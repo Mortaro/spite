@@ -1,0 +1,170 @@
+var root = ""
+var reached = ""
+var opening = List<String>()
+var depth = 0
+var steps = 0
+var ends_missing = false
+var ends_through_a_type = false
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var watches: Watches
+var reader: AbstractSyntaxTree.Shapes.SourceFile
+var place: Integer
+
+# ../../../../documentation/markup.md#a-chain-that-may-be-missing
+func ChainPath(
+    starting_watches: Watches,
+    starting_reader: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_place: Integer,
+) {
+    watches = starting_watches
+    reader = starting_reader
+    place = starting_place
+}
+
+# ../../../../documentation/markup.md#a-chain-that-may-be-missing
+func follow(value: Compiler.Expression, written: String) {
+    root = written
+    reached = text_to(value)
+    ends_through_a_type = is_read_through_a_type(value)
+    watches.type_of(value, reader)
+    ends_missing = watches.found_type.ends_with("?")
+}
+
+# ../../../../documentation/markup.md#a-chain-that-may-be-missing
+func text_to(value: Compiler.Expression): String {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and value.target {
+        var target = present_text_to(value.target)
+        return "{target}.{value.name}"
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and value.target and value.index {
+        var target = present_text_to(value.target)
+        var index = present_text_to(value.index)
+        return "{target}[{index}]"
+    }
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}
+
+# ../../../../documentation/markup.md#a-chain-that-may-be-missing
+func present_text_to(value: Compiler.Expression): String {
+    var text = text_to(value)
+    var is_through_a_type = is_read_through_a_type(value)
+    watches.type_of(value, reader)
+    var written = watches.found_type
+    var where = watches.found_in
+    if not where or not written.ends_with("?") {
+        return text
+    }
+    var present = watches.bare(written)
+    if is_through_a_type or text.contains("[") or text.contains("(") {
+        var step = "step_{place}_{steps}"
+        steps = steps + 1
+        if is_through_a_type {
+            var held = watches.whole.qualified_type_of(present, where)
+            open("var {step}: {held}? = null")
+            open("{step} = {text}")
+        } else {
+            open("var {step} = {text}")
+        }
+        text = step
+    }
+    var condition = text
+    if watches.values.contains(present) or present.starts_with("List<") or present.starts_with("Dictionary<") {
+        var qualified = watches.whole.qualified_type_of(present, where)
+        condition = "{text}.class == {qualified}"
+    }
+    open("if {condition} \{")
+    depth = depth + 1
+    return text
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func is_read_through_a_type(value: Compiler.Expression): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and value.target
+    watches.type_of(value.target, reader)
+    var where = watches.found_in
+    var held = watches.bare(watches.found_type)
+    var types = Types(watches)
+    if where and (types.is_a_type(held, where) or watches.is_a_node(held, where)) {
+        return true
+    }
+    return is_read_through_a_type(value.target)
+}
+
+func open(line: String) {
+    var indent = indent_of(depth + 1)
+    opening.append("{indent}{line}")
+}
+
+# ../../../../documentation/markup.md#a-chain-that-may-be-missing
+func declare(lines: List<String>, watched_type: String) {
+    if depth == 0 and not ends_through_a_type {
+        lines.append("    var watched_{place} = {root}")
+        return
+    }
+    lines.append("    var watched_{place}: {watched_type}? = null")
+    opening.each(lines.append)
+    var indent = indent_of(depth + 1)
+    lines.append("{indent}watched_{place} = {reached}")
+    close(lines)
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func declare_the_place(lines: List<String>) {
+    lines.append("    var watched_{place}: {tree_names.place_class}? = null")
+    opening.each(lines.append)
+    var indent = indent_of(depth + 1)
+    if ends_missing {
+        lines.append("{indent}var node_{place} = {reached}")
+        lines.append("{indent}if node_{place} \{")
+        lines.append("{indent}    watched_{place} = node_{place}.{tree_names.viewed_place}")
+        lines.append("{indent}}")
+    } else {
+        var read = place_read_by(reached)
+        lines.append("{indent}watched_{place} = {read}")
+    }
+    close(lines)
+}
+
+func place_read_by(node: String): String {
+    if node == tree_names.variable {
+        return tree_names.place
+    }
+    var ending = ".{tree_names.variable}"
+    if not node.ends_with(ending) {
+        return "{node}.{tree_names.viewed_place}"
+    }
+    var length = node.length - ending.length
+    var owner = node.slice(0, length)
+    crash owner.class == String
+    return tree_names.place_of(owner)
+}
+
+func close(lines: List<String>) {
+    var closing = depth
+    while closing > 0 {
+        var outer = indent_of(closing)
+        lines.append("{outer}}")
+        closing = closing - 1
+    }
+}
+
+func indent_of(levels: Integer): String {
+    var spaces = List<String>()
+    while spaces.count < levels {
+        spaces.append("    ")
+    }
+    return spaces.join("")
+}
+
+func get_may_be_missing(): Boolean {
+    return depth > 0 or ends_missing
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func narrowed(): String {
+    if depth > 0 or ends_through_a_type or root.contains("[") or root.contains("(") {
+        return "watched_{place}"
+    }
+    return root
+}

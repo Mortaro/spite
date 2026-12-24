@@ -2,11 +2,13 @@
 
 var no_program = Model.ProgramModel()
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var checked = HighIntermediaryRepresentation.HighProgram(no_program)
 var program = Model.ProgramModel()
 var assignments = HighIntermediaryRepresentation.Assignments(no_high)
 var library = Mapping.LibraryFile()
 var compared = List<String>()
 var compares_unknown = false
+var used_classes = Dictionary<String, Boolean>()
 var declared_after = List<String>()
 var keeps_nothing = true
 var shareable = List<String>()
@@ -14,12 +16,13 @@ var unshareable = List<String>()
 var asking = List<String>()
 
 func check(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized() and not high.makes_work
+    fallback high.is_optimized()
     crash high.context
     crash high.waits
     crash high.assignments
     var waits = high.waits
-    fallback not waits.has_callbacks and waits.started.is_empty and waits.started_in_parallel.is_empty
+    fallback waits.started.is_empty
+    checked = high
     program = high.model
     assignments = high.assignments
     find_the_identity_questions(high)
@@ -101,8 +104,13 @@ func judge(statements: List<Compiler.Statement>, at: Integer) {
     statement.shares_the_original = true
 }
 
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
 func is_a_plain_copy(function: Model.FunctionModel): Boolean {
-    fallback function.name == "copy" or function.name == "deep_copy"
+    if function.is_synthetic and function.name == "_deep_copy_through_a_table" {
+        return true
+    }
+    var language_names = Model.LanguageNames()
+    fallback function.name == language_names.copy_name or function.name == language_names.deep_copy_name
     if function.is_synthetic {
         return true
     }
@@ -142,9 +150,11 @@ func is_shareable(class_key: String): Boolean {
 }
 
 func class_is_shareable(class_key: String): Boolean {
+    var language_names = Model.LanguageNames()
     var model = program.class_named(class_key)
     fallback model and not model.is_singleton and not compared.contains(class_key)
-    fallback not model.function_named("drop")
+    fallback not checked.another_thread_counts(class_key)
+    fallback not model.function_named(language_names.drop_name)
     var path = model.file.path.replace("\\", "/")
     var is_a_collection = path.ends_with("/common/spite/list.spite") or path.ends_with("/common/spite/dictionary.spite")
     var is_text = path.ends_with("/common/spite/string.spite") or path.ends_with("/common/spite/buffer.spite")
@@ -274,8 +284,6 @@ func follow_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: follow_a_value(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: follow_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: follow_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: follow_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: follow_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: note_a_keeper()
         HighIntermediaryRepresentation.Values.Function.Value: note_a_keeper()
         HighIntermediaryRepresentation.Values.Function.ValueCall: note_a_keeper()
@@ -341,9 +349,11 @@ func follow_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
 func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgram) {
     compared = List<String>()
     compares_unknown = false
+    used_classes = Dictionary<String, Boolean>()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
+        used_classes[built.function.owner] = true
         if not is_a_given_equals(built.function) {
             ask_in_a_block(built.body)
         }
@@ -353,7 +363,7 @@ func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgra
     while class_index < program.order.count {
         var model = program.order[class_index]
         var key_type = model.bound_types["$key_type"]
-        if key_type {
+        if key_type and used_classes.contains(model.key) {
             note_a_compared(key_type)
         }
         class_index = class_index + 1
@@ -362,7 +372,8 @@ func find_the_identity_questions(high: HighIntermediaryRepresentation.HighProgra
 
 # ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
 func is_a_given_equals(function: Model.FunctionModel): Boolean {
-    return function.is_synthetic and function.name == "equals"
+    var language_names = Model.LanguageNames()
+    return function.is_synthetic and function.name == language_names.equals_name
 }
 
 func note_a_compared(held: Model.Type) {
@@ -458,13 +469,11 @@ func ask_in_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: ask_in_a_value(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: ask_in_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: ask_in_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: ask_in_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: ask_in_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: ask_in_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: ask_in_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: ask_in_a_value_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: ask_in_an_operation(value)
-        HighIntermediaryRepresentation.Values.MakeObject: value.arguments.each(ask_in_a_present)
+        HighIntermediaryRepresentation.Values.MakeObject: ask_in_a_made(value)
         HighIntermediaryRepresentation.Values.Negation: ask_in_a_value(value.negated)
         HighIntermediaryRepresentation.Values.NumberRoom: ask_in_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.PresenceTest: ask_in_a_value(value.tested)
@@ -527,6 +536,12 @@ func note_the_compared_sides(operation: HighIntermediaryRepresentation.Values.Ma
 func ask_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     ask_in_a_value(call.receiver)
     call.arguments.each(ask_in_a_present)
+}
+
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func ask_in_a_made(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    used_classes[made.value_type.name] = true
+    made.arguments.each(ask_in_a_present)
 }
 
 func ask_in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {

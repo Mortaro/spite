@@ -1,0 +1,100 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/asked_outputs"
+var low_ir_path = ".spite/asked_outputs/.spite/build/asked_outputs.low_ir.txt"
+var report_path = ".spite/asked_outputs/.spite/report.md"
+var kept_path = ".spite/asked_outputs/.spite/build/asked_outputs.build_kept"
+
+# ../../../compiler/documentation/development_builds.md#how-a-start-runs
+func ARunWritesWhatItsFlagsAsk() {
+    make_the_folder()
+    write_the_program()
+    run_once("first run")
+    run_once("second run")
+    var kept = text_of(kept_path)
+    var said = without_the_wait(kept.trimmed)
+    console.print("second run kept: {said}")
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func without_the_wait(told: String): String {
+    var at = told.index_of(" (after waiting ")
+    if at.class == Integer {
+        var cut = told.slice(0, at)
+        crash cut.class == String
+        return cut
+    }
+    return told
+}
+
+func run_once(step: String) {
+    remove(low_ir_path)
+    remove(report_path)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--low-ir", "--optimization-report=.spite/report.md"]
+    var running = Process(compiler, arguments)
+    var working: Path? = folder
+    crash working
+    running.working_directory = working
+    running.keeps_errors_apart = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var greeted = printed.contains("asked outputs ran")
+    var wrote_low_ir = exists(low_ir_path)
+    var wrote_report = exists(report_path)
+    console.print("{step} printed: {greeted}")
+    console.print("{step} wrote the low IR: {wrote_low_ir}")
+    console.print("{step} wrote the optimization report: {wrote_report}")
+}
+
+func exists(path: String): Boolean {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func remove(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func make_the_folder() {
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func write_the_program() {
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("func AskedOutputs() \{")
+    lines.append("    console.print(\"asked outputs ran\")")
+    lines.append("}")
+    lines.append("")
+    var file_path: Path? = "{folder}/asked_outputs.spite"
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string(joined)
+}

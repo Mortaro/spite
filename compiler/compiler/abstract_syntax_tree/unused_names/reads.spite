@@ -43,9 +43,8 @@ func read_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         read_type_arguments(expression.generic_arguments, found)
     }
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        read_type_arguments(expression.generic_arguments, found)
-    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    read_type_arguments(expression.generic_arguments, found)
 }
 
 func note_a_read(name: String, found: AbstractSyntaxTree.Walk.Found.Expression) {
@@ -67,7 +66,7 @@ func read_type_arguments(
     }
 }
 
-func read_a_type(written: Compiler.Type?, found: AbstractSyntaxTree.Walk.Found.Expression) {
+func read_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?, found: AbstractSyntaxTree.Walk.Found.Expression) {
     fallback written
     if written.path.count == 1 {
         var name = written.path[0]
@@ -84,17 +83,15 @@ func read_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
         declared.append(statement)
         declared_ends.append(found.expressions_after)
     }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        forget_a_written_name(statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    forget_a_written_name(statement)
 }
 
 func forget_a_written_name(assignment: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     var target = assignment.target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        assigned.append(target.name)
-        forget_one_read(target.name, assignment.line)
-    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    assigned.append(target.name)
+    forget_one_read(target.name, assignment.line)
 }
 
 func forget_one_read(name: String, line: Integer) {
@@ -167,7 +164,7 @@ func next_declaration_line(local: AbstractSyntaxTree.Shapes.Statements.VariableS
 }
 
 # ../../../../documentation/style.md#nothing-unused
-func does_nothing(value: Compiler.Expression?, written: Compiler.Type?): Boolean {
+func does_nothing(value: Compiler.Expression?, written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     fallback value
     fallback not may_convert(value, written)
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
@@ -183,8 +180,8 @@ func does_nothing(value: Compiler.Expression?, written: Compiler.Type?): Boolean
 }
 
 # ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
-func may_convert(value: Compiler.Expression, written: Compiler.Type?): Boolean {
-    fallback written and written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+func may_convert(value: Compiler.Expression, written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
+    fallback written
     var name = written.path.last
     crash name.class == String
     if table {

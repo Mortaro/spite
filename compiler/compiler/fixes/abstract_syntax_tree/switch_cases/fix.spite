@@ -1,8 +1,11 @@
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.SwitchCases.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var found = List<Diagnostics.Problem>()
 var class_name = ""
+var code_before = ""
+var code_after = ""
 
 # ../../../../../documentation/control_flow.md#switch-over-a-union
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
@@ -15,10 +18,9 @@ func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Dia
 
 func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = statement_found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
-        fallback statement_found.holder and not walked.waits(statement_found)
-        fix_a_switch(statement_found, statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
+    fallback statement_found.holder and not walked.waits(statement_found)
+    fix_a_switch(statement_found, statement)
 }
 
 func fix_a_switch(
@@ -50,7 +52,9 @@ func remove_a_repeated_case(
     var repeated = statement.cases[index]
     crash repeated
     var name = printed(repeated.value)
+    code_before = code.of_a_statement(statement)
     statement.cases.remove_at(index)
+    code_after = code.of_a_statement(statement)
     var nothing_written = List<Compiler.WrittenStatement>()
     walked.mark_replaced(statement_found, nothing_written)
     tell(
@@ -177,6 +181,8 @@ func replace(
     written: List<Compiler.WrittenStatement>,
 ) {
     crash statement_found.holder
+    code_before = code.of_a_statement(statement)
+    code_after = code.of_statements(written)
     walked.mark_replaced(statement_found, written)
     var statements = statement_found.holder.statements
     var index = 0
@@ -218,5 +224,6 @@ func tell(statement_found: AbstractSyntaxTree.Walk.Found.Statement, line: Intege
     problem.class_name = class_name
     problem.function_name = statement_found.function_name
     problem.is_fix = true
+    problem.rewrites(code_before, code_after)
     found.append(problem)
 }

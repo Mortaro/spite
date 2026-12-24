@@ -1,0 +1,70 @@
+var console = Console()
+var build = Build()
+var rooms = List<Buffer>()
+
+# ../../../compiler/documentation/proofs.md#a-text-is-written-only-while-nothing-else-holds-it
+func AFunctionValueMayWriteABuffer() {
+    while rooms.count < 3 {
+        var room = Buffer()
+        room.append(1)
+        rooms.append(room)
+    }
+    var writers = List<Function<Buffer, Integer, Nothing>>()
+    writers.append(stamp)
+    writers.append(stamp_twice)
+    var index = 0
+    while index < 6 {
+        var chosen = writers[index % 2]
+        var written = rooms[index % 3]
+        crash chosen
+        crash written
+        chosen(written, index)
+        index = index + 1
+    }
+    var sum = 0
+    index = 0
+    while index < rooms.count {
+        var room = rooms[index]
+        crash room[0]
+        sum = sum + room[0]
+        index = index + 1
+    }
+    console.print("stamped", sum)
+    var gold = spoken("gold")
+    var again = spoken("gold")
+    console.print(gold, again)
+    print_the_literals()
+}
+
+func stamp(room: Buffer, index: Integer) {
+    var number: Byte? = index + 7
+    crash number
+    room[0] = number
+}
+
+func stamp_twice(room: Buffer, index: Integer) {
+    var number: Byte? = index + 9
+    crash number
+    room[0] = number
+    room.append(number)
+}
+
+func spoken(word: String): String {
+    return "{word}!"
+}
+
+func print_the_literals() {
+    var report_path: Path? = "{build.program}/.spite/reports/literals.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## Text literals") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

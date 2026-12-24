@@ -1,0 +1,27 @@
+var console = Console()
+
+var _ping_port = 47402
+
+func UdpPing() {
+    var server = Udp.Server()
+    crash server.open_locally(_ping_port)
+    var client = Udp.Client()
+    crash client.open()
+    var ping: Buffer = "ping"
+    var server_address: IpAddress = "127.0.0.1"
+    crash client.send_to(server_address, _ping_port, ping)
+    var arrived = server.receive()
+    crash arrived
+    var text = arrived.read_as_string()
+    crash text.class == String
+    var sender = arrived.sender_address
+    var sender_port = arrived.sender_port
+    console.print("{text} from {sender}")
+    var pong: Buffer = "pong"
+    crash server.send_to(sender, sender_port, pong)
+    var answer = client.receive()
+    crash answer
+    var answer_text = answer.read_as_string()
+    crash answer_text.class == String
+    console.print(answer_text)
+}

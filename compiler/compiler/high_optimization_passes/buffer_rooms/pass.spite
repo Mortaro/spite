@@ -1,0 +1,156 @@
+var constructors = Dictionary<String, List<HighIntermediaryRepresentation.HighFunction>>()
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    constructors = Dictionary<String, List<HighIntermediaryRepresentation.HighFunction>>()
+    high.built_functions.each(note_a_constructor)
+    high.built_functions.each(mark_in)
+}
+
+func note_a_constructor(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback built.function.is_a_constructor()
+    var owner = built.function.owner
+    var known = constructors[owner]
+    if known.class == List<HighIntermediaryRepresentation.HighFunction> {
+        known.append(built)
+        return
+    }
+    constructors[owner] = [built]
+}
+
+func mark_in(built: HighIntermediaryRepresentation.HighFunction) {
+    mark_in_a_block(built.body)
+    fallback built.function.name == "_attribute_defaults"
+    var owner = built.function.owner
+    var made_by = constructors[owner]
+    fallback made_by.class == List<HighIntermediaryRepresentation.HighFunction> and not made_by.is_empty
+    var index = 0
+    while index < built.body.statements.count {
+        var statement = built.body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+            mark_a_default(statement, made_by)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func mark_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            mark_a_local(statement, block, index)
+        }
+        mark_inside(statement)
+        index = index + 1
+    }
+}
+
+func mark_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        mark_in_a_block(statement.then_branch)
+        mark_in_a_block(statement.else_branch)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        mark_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        mark_in_a_block(statement)
+    }
+}
+
+func mark_a_local(
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    at: Integer,
+) {
+    fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.MakeObject and declared.value.value_type.name == "Buffer"
+    var index = at + 1
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if appends_to_the_local(statement, declared.name) {
+            declared.value.keeps_its_room = true
+            return
+        }
+        index = index + 1
+    }
+}
+
+func appends_to_the_local(statement: Compiler.Statement, name: String): Boolean {
+    if is_an_append_to_a_local(statement, name) {
+        return true
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return any_appends(statement.then_branch, name) or any_appends(statement.else_branch, name)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        return any_appends(statement.body, name)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return any_appends(statement, name)
+    }
+    return false
+}
+
+func any_appends(block: HighIntermediaryRepresentation.Statements.Block?, name: String): Boolean {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if appends_to_the_local(statement, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func mark_a_default(
+    assign: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    made_by: List<HighIntermediaryRepresentation.HighFunction>,
+) {
+    fallback assign.value and assign.value.class == HighIntermediaryRepresentation.Values.MakeObject and assign.value.value_type.name == "Buffer"
+    var name = assign.attribute.name
+    var index = 0
+    while index < made_by.count {
+        var constructor = made_by[index]
+        fallback appends_on_its_own_lines(constructor.body, name)
+        index = index + 1
+    }
+    assign.value.keeps_its_room = true
+}
+
+func appends_on_its_own_lines(body: HighIntermediaryRepresentation.Statements.Block, attribute_name: String): Boolean {
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if is_an_append_to_an_attribute(statement, attribute_name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_an_append_to_a_local(statement: Compiler.Statement, name: String): Boolean {
+    var call = appending_call(statement)
+    fallback call
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    return call.receiver.name == name
+}
+
+func is_an_append_to_an_attribute(statement: Compiler.Statement, name: String): Boolean {
+    var call = appending_call(statement)
+    fallback call
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback call.receiver.object and call.receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return call.receiver.attribute.name == name
+}
+
+func appending_call(statement: Compiler.Statement): HighIntermediaryRepresentation.Values.Call? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback statement.value.function.owner == "Buffer" and statement.value.function.name.starts_with("append")
+    return statement.value
+}

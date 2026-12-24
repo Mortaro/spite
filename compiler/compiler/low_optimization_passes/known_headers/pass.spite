@@ -92,10 +92,9 @@ func note_a_definition(instruction: Compiler.Instruction) {
         definition_counts[register] = count + 1
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        constant_known[instruction.target] = true
-        constant_values[instruction.target] = instruction.number
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    constant_known[instruction.target] = true
+    constant_values[instruction.target] = instruction.number
 }
 
 func defined_once(register: Integer): Boolean {
@@ -112,9 +111,8 @@ func note_an_allocation(instruction: Compiler.Instruction) {
 }
 
 func note_an_alias(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        note_a_copied_root(instruction.target, instruction.source)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    note_a_copied_root(instruction.target, instruction.source)
 }
 
 func note_a_copied_root(target: Integer, source: Integer) {
@@ -145,9 +143,8 @@ func note_a_written_text(instruction: Compiler.Instruction) {
 }
 
 func note_a_header_store(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        note_a_store(instruction)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Store
+    note_a_store(instruction)
 }
 
 func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
@@ -156,7 +153,8 @@ func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var count = header_counts[root]
     crash count.class == Integer
     header_counts[root] = count + 1
-    var known = stored.width == 'bits_64' and not stored.is_swapped and defined_once(stored.source)
+    var width = program.class_word_width()
+    var known = stored.width == width and not stored.is_swapped and defined_once(stored.source)
     if known and constant_known[stored.source] == true {
         var value = constant_values[stored.source]
         crash value.class == Long
@@ -245,7 +243,7 @@ func known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Compil
         return known_length(loaded)
     }
     var root = root_of(loaded.address)
-    fallback root >= 0 and loaded.offset == 0 and loaded.width == 'bits_64' and not loaded.is_swapped
+    fallback root >= 0 and loaded.offset == 0 and loaded.width == program.class_word_width() and not loaded.is_swapped
     fallback header_known[root] == true and header_counts[root] == 1
     var value = header_values[root]
     crash value.class == Long

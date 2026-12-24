@@ -20,10 +20,11 @@ func reads_a_getter(context: Context, written: Compiler.Expression?): Boolean {
 func names_an_own_getter(context: Context, name: String): Boolean {
     fallback context.scope.internal_name_of(name).class != String
     var owner = context.current_class
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(name)
-    var getter = owner.function_named(getter_name)
-    fallback getter and getter.parameters.is_empty
+    var getter = owner.getter_of(name)
+    if not getter and answers_by_a_template(context, owner, name) {
+        return true
+    }
+    fallback getter
     var attribute = owner.attribute_named(name)
     if not attribute {
         return true
@@ -41,10 +42,11 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
     fallback target_type
     fallback context.has_a_class(target_type)
     var owner = context.class_of(target_type)
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(member.name)
-    var getter = owner.function_named(getter_name)
-    fallback getter and getter.parameters.is_empty
+    var getter = owner.getter_of(member.name)
+    if not getter and answers_by_a_template(context, owner, member.name) {
+        return true
+    }
+    fallback getter
     var is_outside = owner.key != context.current_class.key
     var attribute = owner.attribute_named(member.name)
     if is_outside or not attribute {
@@ -52,6 +54,25 @@ func member_reads_a_getter(context: Context, member: AbstractSyntaxTree.Shapes.E
     }
     var accessors = Accessors()
     return not accessors.reads_its_storage(getter, attribute)
+}
+
+# ../../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func answers_by_a_template(context: Context, owner: Model.ClassModel, name: String): Boolean {
+    fallback holds_a_member_template(owner)
+    var templates = context.templates_for_getters()
+    return templates.is_answered_by_a_getter(owner, name)
+}
+
+func holds_a_member_template(owner: Model.ClassModel): Boolean {
+    var index = 0
+    while index < owner.declared_functions.count {
+        var function = owner.declared_functions[index]
+        if function.is_a_member_template() {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func either_index_reads_a_getter(

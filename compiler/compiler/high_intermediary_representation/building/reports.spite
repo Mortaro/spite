@@ -1,3 +1,5 @@
+var generated_lines = Diagnostics.GeneratedLines()
+
 var state = StatementsState()
 
 func Reports(starting_state: StatementsState) {
@@ -17,10 +19,11 @@ func let_go_after_the_check(first_held: Integer, line: Integer) {
 }
 
 func crash_report(): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var crashes = Crashes(state)
     var ring = crashes.assert_ring()
     fallback ring
-    var reporting = ring.function_named("report")
+    var reporting = ring.function_named(library_members.asserts_report)
     crash reporting
     state.context.need(reporting)
     var no_arguments = List<Compiler.Value>()
@@ -72,6 +75,7 @@ func write_the_report(message: String, condition: Compiler.Expression?, mentione
     var declared = HighIntermediaryRepresentation.Statements.Declare(state.report_name, text, empty, line, "")
     statements.add(declared)
     var is_a_narrowing = false
+    state.told_paths = List<String>()
     if condition {
         is_a_narrowing = reports_what_is_missing(condition)
     }
@@ -367,17 +371,41 @@ func held_one_binary(
         return rebuilt_binary(binary, held_class, written_right)
     }
     var left = held_for_the_report(written_left, mode, side_failure, false)
+    if is_logical {
+        var later = held_after_the_left(binary, written_right, right_mode, side_failure)
+        return rebuilt_binary(binary, left, later)
+    }
     var right = held_for_the_report(written_right, right_mode, side_failure, false)
     return rebuilt_binary(binary, left, right)
+}
+
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func held_after_the_left(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    written_right: Compiler.Expression,
+    mode: Integer,
+    at_failure: Integer,
+): Compiler.Expression {
+    var facts_state = StatementsState()
+    facts_state.start_from(state.context)
+    var facts = Statements(facts_state)
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    facts.narrow_by_the_left(binary)
+    var held = held_for_the_report(written_right, mode, at_failure, false)
+    state.context.scope.leave()
+    state.context.pending = kept
+    return held
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
 func tested_of_an_asked_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
     fallback binary.is_a_type_test
     var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     var kept = state.context.pending
     state.context.pending = List<Compiler.Statement>()
-    operators.enter_the_links_of(binary)
+    condition_links.enter_the_links_of(binary)
     var tested = tested_behind_its_links(operators, binary)
     state.context.scope.leave()
     state.context.pending = kept
@@ -502,7 +530,13 @@ func is_a_read_of(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var is_plain = target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     is_plain = is_plain or target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback reads.contains(callee.name) and is_plain and is_a_value_path(target)
+    var condition_links = ConditionLinks(state.values.context, state.values)
+    var kept = state.context.pending
+    state.context.pending = List<Compiler.Statement>()
+    condition_links.enter_the_links_of(target)
     var read = state.values.value_of(target, null)
+    state.context.scope.leave()
+    state.context.pending = kept
     var shown = state.context.shown(read.value_type)
     return crashes.is_a_collection(read.value_type, shown) or shown == "String"
 }
@@ -571,6 +605,35 @@ func gather_every_call_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
 }
 
 func show_a_part(part: ShownPart) {
+    fallback part.value
+    var links = links_before_a_part(part.value)
+    if links.is_empty {
+        show_a_reached_part(part)
+    } else {
+        state.missing_links = links
+        state.part_behind_links = part
+        report_the_links(0)
+        state.part_behind_links = null
+    }
+    links.each(note_a_told_path)
+    state.told_paths.append(part.text)
+}
+
+# ../../../../documentation/failure.md#what-a-crash-reports
+func links_before_a_part(value: Compiler.Expression): List<Compiler.Expression> {
+    var condition_links = ConditionLinks(state.values.context, state.values)
+    fallback is_a_value_path(value)
+    var target = condition_links.target_of_a_path(value)
+    return condition_links.unproven_links_before(target)
+}
+
+func note_a_told_path(link: Compiler.Expression) {
+    var printer = Printers.Spite.ExpressionPrinter(link)
+    var printed = printer.text()
+    state.told_paths.append(printed)
+}
+
+func show_a_reached_part(part: ShownPart) {
     fallback part.value
     var value = state.values.value_of(part.value, null)
     var shown = state.context.shown(value.value_type)
@@ -721,15 +784,17 @@ func append_the_missing(written: Compiler.Expression, printed: String) {
 }
 
 func index_type_of(target: Compiler.Value): Model.Type? {
+    var language_names = Model.LanguageNames()
     fallback state.context.has_a_class(target.value_type)
     var model = state.context.class_of(target.value_type)
-    var reading = model.function_named("get_at")
+    var reading = model.function_named(language_names.get_at_name)
     fallback reading
     fallback reading.parameters.first
     return reading.parameters.first.parameter_type
 }
 
 func append_a_missing_item(read: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, printed: String) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(state.values.context, state.values)
     crash read.target
     crash read.index
@@ -745,7 +810,7 @@ func append_a_missing_item(read: AbstractSyntaxTree.Shapes.Expressions.IndexExpr
         append_a_null_or_missing_item(target, index_value, printed)
     } else if is_listed and shows_the_index {
         var no_arguments = List<Compiler.Value>()
-        var counted = calls.method_call(target, "get_count", no_arguments)
+        var counted = calls.method_call(target, library_members.list_count, no_arguments)
         append_a_missing_index(printed, index_value, counted)
     } else if is_keyed and shows_the_index and holds_nulls {
         append_a_null_or_missing_key(target, index_value, printed)
@@ -771,12 +836,13 @@ func holds_null_items(target: Compiler.Value): Boolean {
 
 # ../../../../documentation/failure.md#what-a-crash-reports
 func append_a_null_or_missing_item(target: Compiler.Value, index_value: Compiler.Value, printed: String) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(state.values.context, state.values)
     var statements = Statements(state)
     var boolean = state.context.boolean()
     var integer = state.context.scalar_type("Integer")
     var no_arguments = List<Compiler.Value>()
-    var counted = calls.method_call(target, "get_count", no_arguments)
+    var counted = calls.method_call(target, library_members.list_count, no_arguments)
     var zero = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
     var from_the_start = HighIntermediaryRepresentation.Values.MachineOperation(
         boolean,
@@ -828,11 +894,12 @@ func append_a_missing_index(printed: String, index_value: Compiler.Value, counte
 
 # ../../../../documentation/failure.md#what-a-crash-reports
 func append_a_null_or_missing_key(target: Compiler.Value, key: Compiler.Value, printed: String) {
+    var language_names = Model.LanguageNames()
     var calls = Calls(state.values.context, state.values)
     var statements = Statements(state)
     var asked = List<Compiler.Value>()
     asked.append(key)
-    var held_key = calls.method_call(target, "contains", asked)
+    var held_key = calls.method_call(target, language_names.contains_name, asked)
     statements.flush_the_pending()
     var outer = state.built
     state.built = List<Compiler.Statement>()
@@ -977,10 +1044,10 @@ func type_asked_about(
     if asked.class != AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         return Written.Getters().written_type_of(state.values.context, asked)
     }
-    var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     var kept = state.context.pending
     state.context.pending = List<Compiler.Statement>()
-    operators.enter_the_links_of(binary)
+    condition_links.enter_the_links_of(binary)
     var read = state.values.value_of(asked, null)
     state.context.scope.leave()
     state.context.pending = kept
@@ -1005,21 +1072,21 @@ func gather_the_links(written: Compiler.Expression) {
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
 func gather_the_links_below_the_attribute(bound: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
     var indexed = bound.target
-    if indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
-        crash indexed.target
-        gather_the_links(indexed.target)
-    }
+    fallback indexed.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    crash indexed.target
+    gather_the_links(indexed.target)
 }
 
 # ../../../documentation/optimizations.md#a-failed-class-test-shows-nothing-present
 func report_the_links(index: Integer) {
-    if index >= state.missing_links.count {
+    if index < state.missing_links.count {
+        var link = state.missing_links[index]
+        report_a_link(link, index)
+    } else if state.part_behind_links {
+        show_a_reached_part(state.part_behind_links)
+    } else {
         fallback not state.asks_only_presence
         state.missing_conjuncts.each(show_a_present_conjunct)
-    } else {
-        var link = state.missing_links[index]
-        crash link
-        report_a_link(link, index)
     }
 }
 
@@ -1037,7 +1104,10 @@ func report_a_link(link: Compiler.Expression, index: Integer) {
         statements.flush_the_pending()
         var present = value.value_type.present()
         var rest = narrowed_rest(link, present, index + 1)
-        var missing = block_of_the_missing(link, printed)
+        var missing = HighIntermediaryRepresentation.Statements.Block(0)
+        if not state.told_paths.contains(printed) {
+            missing = block_of_the_missing(link, printed)
+        }
         var tested = HighIntermediaryRepresentation.Values.PresenceTest(value)
         var made = HighIntermediaryRepresentation.Statements.If(tested, rest, missing, state.context.line, "")
         statements.add(made)
@@ -1095,11 +1165,13 @@ func show_the_values_in_scope(mentioned: List<String>) {
 
 func show_the_scope(mentioned: List<String>) {
     var literals = Literals(state.values.context, state.values)
+    var path = state.context.path()
     var names = state.context.scope.visible_written_names()
     var index = 0
     while index < names.count {
         var name = names[index]
-        if state.shown_count < 12 and not mentioned.contains(name) {
+        var is_made = generated_lines.is_a_made_name(path, name)
+        if state.shown_count < 12 and not mentioned.contains(name) and not is_made {
             show_a_named_value(name)
         }
         index = index + 1
@@ -1119,13 +1191,22 @@ func show_the_attributes(mentioned: List<String>, names: List<String>) {
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
         var is_hidden = state.shown_count >= 12 or mentioned.contains(attribute.name) or names.contains(attribute.name)
-        is_hidden = is_hidden or in_the_library and attribute.name.starts_with("_")
+        is_hidden = is_hidden or in_the_library and attribute.name.starts_with("_") or is_made_for_a_tag(attribute)
         var present = attribute.attribute_type.present()
         if not is_hidden and can_be_shown(present, false) {
             show_a_named_value(attribute.name)
         }
         attribute_index = attribute_index + 1
     }
+}
+
+# ../../../../documentation/failure.md#a-report-names-what-is-written
+func is_made_for_a_tag(attribute: Model.AttributeModel): Boolean {
+    var path = state.context.current_class.file.path
+    if attribute.declaration and not attribute.declaration.path.is_empty {
+        path = attribute.declaration.path
+    }
+    return generated_lines.is_a_made_name(path, attribute.name)
 }
 
 func show_a_named_value(name: String) {

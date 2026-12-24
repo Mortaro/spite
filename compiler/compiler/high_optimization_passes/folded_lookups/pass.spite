@@ -79,6 +79,7 @@ func place_read_by(node: Compiler.Value, held_place: Model.AttributeModel): Comp
 
 # ../../../documentation/optimizations.md#a-lookup-at-one-distance-reads-its-parents
 func folded(lookup: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var node_class = program.class_named(lookup.function.owner)
     crash node_class
     var held_place = node_class.attribute_named(tree_names.viewed_place)
@@ -86,8 +87,8 @@ func folded(lookup: HighIntermediaryRepresentation.Values.Call): Compiler.Value 
     var place_type = held_place.attribute_type
     var place_class = program.class_named(place_type.name)
     crash place_class
-    var parent = place_class.attribute_named("parent")
-    var owner = place_class.attribute_named("owner")
+    var parent = place_class.attribute_named(library_members.tree_place_parent)
+    var owner = place_class.attribute_named(library_members.tree_place_owner)
     var receiver = lookup.receiver
     crash parent
     crash owner

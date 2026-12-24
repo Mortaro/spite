@@ -64,7 +64,8 @@ func lower_local(read: HighIntermediaryRepresentation.Values.LocalRead): Lowered
     var register = state.locals[read.name]
     crash register.class == Integer
     var presence = state.local_presences[read.name]
-    if presence.class == Integer and read.value_type.is_nullable {
+    var two_words = read.value_type.is_nullable or lowering.carries_its_class(read.value_type)
+    if presence.class == Integer and two_words {
         return Lowered(register, presence)
     }
     return lowering.single(register)
@@ -108,7 +109,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     if state.layout.is_back(read.attribute) and not read.value_type.is_nullable {
         conversions.stop_if_gone(loaded, "{read.attribute.owner}.{read.attribute.name}")
     }
-    var is_a_temporary = lowering.is_a_pointer(read.object.value_type) and object.owned
+    var is_a_temporary = lowering.may_point(read.object.value_type) and object.owned
     if state.gathers_for_the_statement and is_a_temporary {
         state.statement_releases.append(object.value)
     } else {
@@ -123,6 +124,12 @@ func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): L
     var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
     fallback register.class == Integer
     var lowering = FunctionLowering(state)
+    var class_word = state.class_words[register]
+    if class_word.class == Integer {
+        var two_words = TwoWordValues(state)
+        var lowered = Lowered(register, class_word)
+        return two_words.in_its_form(lowered, read.attribute.attribute_type)
+    }
     return lowering.single(register)
 }
 
@@ -186,6 +193,12 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     if state.layout.is_back(attribute) {
         return held_back(target)
     }
+    var two_words = TwoWordValues(state)
+    var class_word = two_words.class_word_of_a_place(object.value, attribute, region)
+    if class_word >= 0 {
+        var lowered = Lowered(target, class_word)
+        return two_words.in_its_form(lowered, attribute_type)
+    }
     if not lowering.is_a_nullable_scalar(attribute_type) {
         return lowering.single(target)
     }
@@ -230,9 +243,8 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     var model = state.layout.program.class_named(held)
     crash model
     if state.layout.has_a_class_word(held) {
-        var id_number = state.layout.class_id_of(held)
-        var class_id = lowering.constant(id_number)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(part.value, 0, class_id, 'bits_64', "", false)
+        var class_id = lowering.class_id_constant(held)
+        var stored_id = state.program.class_word_write(part.value, class_id)
         lowering.emit(stored_id)
     }
     var count = lowering.constant(state.layout.immortal_count)
@@ -250,6 +262,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
 func copy_a_number(from: Integer, into: Integer, copied: Model.AttributeModel) {
     var lowering = FunctionLowering(state)
     fallback state.layout.has_a_slot(copied)
+    crash state.layout.class_word_offset_of(copied) < 0
     var offset = state.layout.offset_of(copied)
     var width = lowering.width_of(copied.attribute_type)
     var region = "{copied.owner}.{copied.name}"
@@ -298,6 +311,14 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var singletons = Singletons(state)
+    if made.lives_in_data {
+        var data_lists = DataLists(state)
+        return data_lists.lowered(made)
+    }
+    if made.is_never_made {
+        var nothing_made = lowering.constant(0)
+        return lowering.single(nothing_made)
+    }
     var class_key = made.value_type.name
     var made_model = state.layout.program.class_named(class_key)
     crash made_model
@@ -331,10 +352,11 @@ func shared_empty_room(): Integer {
             bytes.append(0)
             index = index + 1
         }
-        var class_id: Long = layout.class_id_of("Buffer")
+        var class_id: Long = state.class_number("Buffer")
         bytes.write_long_little_endian_at(0, class_id)
         bytes.write_long_little_endian_at(8, layout.immortal_count)
         var label = lowering.state.data_label(bytes)
+        state.note_a_class_word(label, 0, "Buffer")
         var room_at = layout.inline_offset()
         state.note_a_pointer(label, layout.storage_offset, room_at)
         state.keep_the_empty_room(label)
@@ -348,6 +370,7 @@ func shared_empty_room(): Integer {
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback state.program.settings.shares_the_empty_room and not made.skips_the_defaults and made.trimmed_defaults_key.is_empty
     fallback not made.constructor and made.arguments.is_empty
     fallback not state.layout.columnar.contains(class_key) and not state.layout.is_back_held(class_key)
@@ -355,23 +378,25 @@ func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepres
     fallback owner and owner.bound_types["$element_type"]
     var written = owner.file.path.replace("\\", "/")
     fallback written.ends_with("/common/spite/list.spite")
-    var buffer = owner.attribute_named("_buffer")
+    var buffer = owner.attribute_named(library_members.buffer)
     fallback buffer and state.layout.has_a_slot(buffer)
     return owner.declared_attributes.all(holds_only_a_number_or_its_room)
 }
 
 func holds_only_a_number_or_its_room(attribute: Model.AttributeModel): Boolean {
-    var is_counted = attribute.name == "_buffer" or attribute.name == "_length" or attribute.name == "_capacity"
+    var library_members = Symbols.LibraryMembers()
+    var is_counted = attribute.name == library_members.buffer or attribute.name == library_members.length or attribute.name == library_members.list_capacity
     return is_counted or not state.layout.has_a_slot(attribute)
 }
 
 func list_with_the_shared_room(class_key: String): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var object = make_object_with(class_key, "")
     var shared = shared_empty_room()
     var owner = state.layout.program.class_named(class_key)
     crash owner
-    var buffer = owner.attribute_named("_buffer")
+    var buffer = owner.attribute_named(library_members.buffer)
     crash buffer
     var offset = state.layout.offset_of(buffer)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, shared, 'bits_64', "", false)
@@ -404,12 +429,16 @@ func static_object_label(class_key: String): Integer {
         bytes.append(0)
         index = index + 1
     }
-    if state.layout.has_a_class_word(class_key) {
-        var class_id: Long = state.layout.class_id_of(class_key)
+    var has_a_class_word = state.layout.has_a_class_word(class_key)
+    if has_a_class_word {
+        var class_id: Long = state.class_number(class_key)
         bytes.write_long_little_endian_at(0, class_id)
     }
     bytes.write_long_little_endian_at(8, state.layout.immortal_count)
     var label = lowering.state.data_label(bytes)
+    if has_a_class_word {
+        state.note_a_class_word(label, 0, class_key)
+    }
     state.keep_a_static(class_key, label)
     state.name_state(label, "static.{class_key}")
     return label
@@ -419,20 +448,30 @@ func make_object_for(class_key: String, made: HighIntermediaryRepresentation.Val
     if starts_with_the_shared_room(class_key, made) {
         return list_with_the_shared_room(class_key)
     }
-    if made.skips_the_defaults {
-        return make_object_with(class_key, "")
+    var defaults_key = defaults_key_of(class_key, made)
+    if is_made_without_room(class_key, made) {
+        return buffer_without_room(defaults_key)
     }
+    if is_sized_when_it_runs(class_key, made) {
+        return buffer_sized_when_it_runs(made, defaults_key)
+    }
+    return make_object_with(class_key, defaults_key)
+}
+
+# ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
+func defaults_key_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
+    fallback not made.skips_the_defaults
     if not made.trimmed_defaults_key.is_empty {
-        return make_object_with(class_key, "{made.trimmed_defaults_key}$defaults")
+        return "{made.trimmed_defaults_key}$defaults"
     }
     if made.constructor {
         var constructor_key = made.constructor.key()
         if state.trimmed_keys.contains(constructor_key) {
-            return make_object_with(class_key, "{constructor_key}$defaults")
+            return "{constructor_key}$defaults"
         }
         expect_slots_with_defaults(constructor_key)
     }
-    return make_object(class_key)
+    return "{class_key}._attribute_defaults"
 }
 
 func expect_slots_with_defaults(constructor_key: String) {
@@ -444,6 +483,85 @@ func make_object(class_key: String): Integer {
     return make_object_with(class_key, "{class_key}._attribute_defaults")
 }
 
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func is_made_without_room(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    fallback class_key == "Buffer" and state.program.settings.shares_the_empty_room
+    fallback made.constructor and made.arguments.count == 1 and not made.keeps_its_room
+    var asked = made.arguments[0]
+    fallback asked.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return asked.number == 0 or asked.number + 1 > state.layout.inline_room
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func is_sized_when_it_runs(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    fallback class_key == "Buffer" and state.program.settings.shares_the_empty_room
+    fallback made.constructor and made.arguments.count == 1 and not made.keeps_its_room
+    var asked = made.arguments[0]
+    return asked.class == HighIntermediaryRepresentation.Values.LocalRead
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func buffer_sized_when_it_runs(made: HighIntermediaryRepresentation.Values.MakeObject, defaults_key: String): Integer {
+    var lowering = FunctionLowering(state)
+    var asked = lowering.lower_value(made.arguments[0])
+    var zero = lowering.constant(0)
+    var one = lowering.constant(1)
+    var room = lowering.constant(state.layout.inline_room)
+    var object = lowering.new_register()
+    var asking = lowering.new_block()
+    var carrying = lowering.new_block()
+    var apart = lowering.new_block()
+    var made_it = lowering.new_block()
+    var wants_bytes = lowering.new_register()
+    var compared_bytes = LowIntermediaryRepresentation.Instructions.Compare(
+        wants_bytes,
+        'greater',
+        asked.value,
+        zero,
+        true,
+    )
+    lowering.emit(compared_bytes)
+    var bytes_test = LowIntermediaryRepresentation.Instructions.Branch(wants_bytes, asking, apart)
+    lowering.emit(bytes_test)
+    lowering.switch_to(asking)
+    var with_an_end = lowering.address_plus(asked.value, one)
+    var fits = lowering.new_register()
+    var compared_room = LowIntermediaryRepresentation.Instructions.Compare(
+        fits,
+        'less_or_equal',
+        with_an_end,
+        room,
+        true,
+    )
+    lowering.emit(compared_room)
+    var room_test = LowIntermediaryRepresentation.Instructions.Branch(fits, carrying, apart)
+    lowering.emit(room_test)
+    lowering.switch_to(carrying)
+    var with_room = make_object_with("Buffer", defaults_key)
+    var took_the_room = LowIntermediaryRepresentation.Instructions.Copy(object, with_room)
+    lowering.emit(took_the_room)
+    lowering.jump_to(made_it)
+    lowering.switch_to(apart)
+    var without = buffer_without_room(defaults_key)
+    var took_none = LowIntermediaryRepresentation.Instructions.Copy(object, without)
+    lowering.emit(took_none)
+    lowering.jump_to(made_it)
+    lowering.switch_to(made_it)
+    return object
+}
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+func buffer_without_room(defaults_key: String): Integer {
+    var lowering = FunctionLowering(state)
+    var size = state.layout.size_of("Buffer")
+    var object = make_object_sized("Buffer", defaults_key, size)
+    var one = lowering.constant(1)
+    var flag_offset = state.layout.roomless_flag_offset()
+    var marked = LowIntermediaryRepresentation.Instructions.Store(object, flag_offset, one, 'bits_8', "", false)
+    lowering.emit(marked)
+    return object
+}
+
 func make_object_with(class_key: String, defaults_key: String): Integer {
     var lowering = FunctionLowering(state)
     var is_a_text = class_key == "String" and defaults_key == "String._attribute_defaults"
@@ -452,21 +570,21 @@ func make_object_with(class_key: String, defaults_key: String): Integer {
         return joins.empty_text(state.layout.plain_text_room)
     }
     var size = state.layout.made_size_of(class_key)
+    return make_object_sized(class_key, defaults_key, size)
+}
+
+func make_object_sized(class_key: String, defaults_key: String, size: Integer): Integer {
+    var lowering = FunctionLowering(state)
     var size_register = lowering.constant(size)
     var object = lowering.new_register()
-    var class_id = state.layout.class_id_of(class_key)
-    var allocated_class_id = class_id
+    var class_id = state.class_number(class_key)
     var zeroed_bytes = state.layout.size_of(class_key)
-    var allocated = LowIntermediaryRepresentation.Instructions.Allocate(
-        object,
-        size_register,
-        allocated_class_id,
-        zeroed_bytes,
-    )
+    var allocated = LowIntermediaryRepresentation.Instructions.Allocate(object, size_register, class_id, zeroed_bytes)
+    allocated.class_key = class_key
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
-        var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var id_register = lowering.class_id_constant(class_key)
+        var stored_id = state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)
@@ -569,6 +687,21 @@ func operated(
     var comparison = comparison_of(operation.operator)
     if lowering.is_a_decimal(operand_type) {
         return decimal_operation(operation, operand_type, left.value, right.value, target)
+    }
+    var compares_a_class = left.holds_a_class or right.holds_a_class
+    if compares_a_class and (operation.operator == 'equal' or operation.operator == 'not_equal') {
+        var two_words = TwoWordValues(state)
+        var same = two_words.same_words(left, right)
+        crash operation.right
+        counting.discard(left, operand_type)
+        counting.discard(right, operation.right.value_type)
+        if operation.operator == 'equal' {
+            return lowering.single(same)
+        }
+        var zero = lowering.constant(0)
+        var differs = LowIntermediaryRepresentation.Instructions.Compare(target, 'equal', same, zero, true)
+        lowering.emit(differs)
+        return lowering.single(target)
     }
     if comparison {
         var is_signed = lowering.is_signed(operand_type)
@@ -752,6 +885,9 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
     if lowering.is_held_in_place(test.tested.value_type) {
         return class_test_in_place(test, tested)
     }
+    if tested.holds_a_class {
+        return class_test_of_two_words(test, tested)
+    }
     var target = lowering.new_register()
     var zero = lowering.constant(0)
     var present = lowering.new_register()
@@ -771,7 +907,7 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
     lowering.emit(branched)
     lowering.switch_to(reading)
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, tested.value, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(class_id, tested.value)
     lowering.emit(loaded)
     if test.member.kind == 'shape' {
         var fillers = state.layout.program.fillers_of(test.member.name)
@@ -780,8 +916,7 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
         var members = members_of_the_union(test.member)
         test_the_classes(members, class_id, target)
     } else {
-        var wanted = state.layout.class_id_of(test.member.name)
-        var wanted_register = lowering.constant(wanted)
+        var wanted_register = lowering.class_id_constant(test.member.name)
         var compared = LowIntermediaryRepresentation.Instructions.Compare(
             target,
             'equal',
@@ -793,6 +928,32 @@ func lower_class_test(test: HighIntermediaryRepresentation.Values.Class.Membersh
     }
     lowering.jump_to(after)
     lowering.switch_to(after)
+    return lowering.single(target)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func class_test_of_two_words(test: HighIntermediaryRepresentation.Values.Class.Membership, tested: Lowered): Lowered {
+    var lowering = FunctionLowering(state)
+    var two_words = TwoWordValues(state)
+    var class_id = two_words.class_of(tested)
+    var target = lowering.new_register()
+    if test.member.kind == 'shape' {
+        var fillers = state.layout.program.fillers_of(test.member.name)
+        test_the_classes(fillers, class_id, target)
+    } else if test.member.kind == 'union' {
+        var members = members_of_the_union(test.member)
+        test_the_classes(members, class_id, target)
+    } else {
+        var wanted_register = lowering.class_id_constant(test.member.name)
+        var compared = LowIntermediaryRepresentation.Instructions.Compare(
+            target,
+            'equal',
+            class_id,
+            wanted_register,
+            true,
+        )
+        lowering.emit(compared)
+    }
     return lowering.single(target)
 }
 
@@ -816,6 +977,11 @@ func class_test_in_place(test: HighIntermediaryRepresentation.Values.Class.Membe
 
 func presence_of_a_lowered(tested: Lowered): Lowered {
     var lowering = FunctionLowering(state)
+    var two_words = TwoWordValues(state)
+    if tested.holds_a_class {
+        var presence = two_words.is_present(tested)
+        return lowering.single(presence)
+    }
     if tested.presence >= 0 {
         return lowering.single(tested.presence)
     }
@@ -863,8 +1029,7 @@ func test_the_classes(fillers: List<Model.Type>, class_id: Integer, target: Inte
         var filler = fillers[index]
         var is_held = filler.kind == 'object' or filler.kind == 'scalar' or filler.kind == 'enumeration'
         if is_held and not filler.is_a_walked_name {
-            var wanted = state.layout.class_id_of(filler.name)
-            var wanted_register = lowering.constant(wanted)
+            var wanted_register = lowering.class_id_constant(filler.name)
             var matched = lowering.new_register()
             var compared = LowIntermediaryRepresentation.Instructions.Compare(
                 matched,
@@ -904,6 +1069,7 @@ func lower_presence_test(test: HighIntermediaryRepresentation.Values.PresenceTes
 }
 
 func lower_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): Lowered {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var made = lowering.lower_value(room.made)
@@ -915,7 +1081,7 @@ func lower_number_room(room: HighIntermediaryRepresentation.Values.NumberRoom): 
     lowering.emit(stored)
     var buffer_model = state.layout.program.class_named("Buffer")
     crash buffer_model
-    var count_attribute = buffer_model.attribute_named("filled_bytes")
+    var count_attribute = buffer_model.attribute_named(library_members.buffer_filled_bytes)
     crash count_attribute
     var count_offset = state.layout.offset_of(count_attribute)
     var counted = lowering.constant(room.width)
@@ -966,7 +1132,7 @@ func lower_class_object(object: HighIntermediaryRepresentation.Values.Class.Obje
     singletons.halt_on_state(
         slot,
         3,
-        "spite: a drop() at exit read the {kind} of {object.described} after it was let go: reflection objects are let go at exit, newest first, after the singletons made after them\n",
+        "spite: a drop() at exit read the {kind} of {object.described} after it was let go: at exit the program's singletons go first, then the library's singletons and the reflection objects, newest first\n",
     )
     var thread = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.ThreadIdentity(thread)
@@ -1041,22 +1207,20 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
     var described = lowering.lower_value(made.described)
     var target = lowering.new_register()
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(
-        class_id,
-        described.value,
-        0,
-        'bits_64',
-        true,
-        "",
-        false,
-    )
-    lowering.emit(loaded)
+    if described.holds_a_class {
+        var two_words = TwoWordValues(state)
+        var carried_class = two_words.class_of(described)
+        var copied_class = LowIntermediaryRepresentation.Instructions.Copy(class_id, carried_class)
+        lowering.emit(copied_class)
+    } else {
+        var loaded = state.program.class_word_read(class_id, described.value)
+        lowering.emit(loaded)
+    }
     var after = lowering.new_block()
     var index = 0
     while index < made.candidates.count {
         var candidate = made.candidates[index]
-        var wanted = state.layout.class_id_of(candidate)
-        var wanted_register = lowering.constant(wanted)
+        var wanted_register = lowering.class_id_constant(candidate)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(
             matches,

@@ -1,3 +1,4 @@
+var console = Console()
 var gathering = Diagnostics.Gathering()
 var scalar_answers = Model.ScalarAnswers()
 
@@ -14,6 +15,7 @@ var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var late_questions_found = false
 var frames_started = false
 var reloader_added = false
+var most_wrapping_rounds = 8
 var default_order = Building.DefaultOrder()
 var progress = Diagnostics.Progress()
 var unreached_checking: HighIntermediaryRepresentation.UnreachedChecking = ReachedFunctionsChecked()
@@ -33,9 +35,71 @@ func bridge_every_class() {
     bridges.bridge_every_class()
 }
 
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func build(): HighProgram {
+    var symbols = context.resolver.state.symbols
+    if symbols.wrapping_classes.is_empty {
+        context.builds_whole = true
+        var alone = built_once()
+        context.builds_whole = false
+        check_the_body_reads()
+        return alone
+    }
+    var model_before = Building.ModelCheckpoint(context.program)
+    var problem_count = gathering.problems.count
+    var place_count = gathering.told_places.count
+    var failed_count = gathering.failed_checks.count
+    var raised = gathering.raised
+    var reading_broke = gathering.reading_broke
+    var rounds = 1
+    context.builds_whole = true
+    context.late_wrappers_start_again = true
+    var built = built_once()
+    while not context.wrapped_late.is_empty {
+        model_before.put_back()
+        context.program.renew_the_study()
+        gathering.problems.truncate(problem_count)
+        gathering.told_places.truncate(place_count)
+        gathering.failed_checks.truncate(failed_count)
+        gathering.raised = raised
+        gathering.reading_broke = reading_broke
+        start_again()
+        rounds = rounds + 1
+        context.builds_whole = true
+        context.late_wrappers_start_again = rounds < most_wrapping_rounds
+        built = built_once()
+    }
+    context.late_wrappers_start_again = false
+    context.builds_whole = false
+    check_the_body_reads()
+    return built
+}
+
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func start_again() {
+    var plan = context.plan
+    var constants = context.build_constants
+    var judges = context.site_judges
+    context = Building.Context(context.program, context.resolver)
+    context.plan = plan
+    context.build_constants = constants
+    context.site_judges = judges
+    statements_state = Building.StatementsState()
+    statements_state.start_from(context)
+    statements = Building.Statements(statements_state)
+    program = HighProgram(context.program)
+    context.built_so_far = program.built_functions
+    defaults_built = 0
+    late_questions_found = false
+    frames_started = false
+    reloader_added = false
+    default_order = Building.DefaultOrder()
+}
+
+func built_once(): HighProgram {
     bridge_every_class()
     scalar_answers.settle(context.program)
+    find_the_wrapped_functions()
     var entry_class = context.program.class_named(context.program.entry)
     crash entry_class
     context.need_defaults(entry_class.key)
@@ -51,16 +115,24 @@ func build(): HighProgram {
     var keeps_going = true
     while keeps_going {
         build_the_waiting_functions()
+        if not context.wrapped_late.is_empty {
+            return program
+        }
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_late_answers()
         var is_built = context.waiting.is_empty and defaults_built >= context.made_classes.count
-        var is_quiet = is_built and context.late_askers.is_empty
+        var is_settled = is_built and context.late_askers.is_empty
         var found_something = gathering.has_found_something
+        if is_settled and not found_something {
+            write_the_copies()
+        }
+        var is_quiet = is_settled and context.waiting.is_empty and defaults_built >= context.made_classes.count
         if is_quiet and not found_something {
             fill_the_reflection()
             add_the_reloader()
             if context.waiting.is_empty and context.unfilled.is_empty {
+                call_the_writes()
                 start_the_frame_calls()
             }
         }
@@ -68,10 +140,14 @@ func build(): HighProgram {
         var has_more = not context.waiting.is_empty or is_unfilled or not context.late_askers.is_empty
         keeps_going = has_more or defaults_built < context.made_classes.count
         if not keeps_going and not found_something {
-            keeps_going = comparisons_flowed_further()
+            keeps_going = copies_are_behind() or comparisons_flowed_further()
         }
     }
     context.follows_the_comparisons = false
+    if not context.wrapped_late.is_empty {
+        return program
+    }
+    call_the_writes()
     check_the_fingerprints()
     default_order.judge(program)
     var placeholders = Building.PlaceholderDefaults(context)
@@ -120,9 +196,34 @@ func judge_the_tree_reads() {
     }
 }
 
+# ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
+func copies_are_behind(): Boolean {
+    fallback not context.late_copies.is_empty
+    return context.late_copies_written < context.late_copies.count or context.program.study_is_behind()
+}
+
+# ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
+func write_the_copies() {
+    fallback copies_are_behind()
+    context.program.renew_the_study()
+    context.late_copies_written = 0
+    write_the_new_copies()
+}
+
+func write_the_new_copies() {
+    var values = Building.Values(context)
+    var copying = Building.Copying(context, values)
+    while context.late_copies_written < context.late_copies.count {
+        var late = context.late_copies[context.late_copies_written]
+        context.late_copies_written = context.late_copies_written + 1
+        copying.write_a_late_copy(late)
+    }
+}
+
 # ../../../documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
 func check_the_fingerprints() {
-    var read_while_running = context.is_queued("Spite.Class.get_fingerprint") or context.is_queued("Spite.FunctionDeclaration.get_fingerprint")
+    var library_members = Symbols.LibraryMembers()
+    var read_while_running = context.is_queued("Spite.Class.{library_members.class_fingerprint}") or context.is_queued("Spite.FunctionDeclaration.{library_members.class_fingerprint}")
     fallback context.fingerprints_asked or read_while_running
     var values = Building.Values(context)
     var reflection = Building.Reflection(context, values)
@@ -153,9 +254,73 @@ func recompare_the_comparers() {
 }
 
 # ../../documentation/architecture.md#checking-the-functions-nobody-calls
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func find_the_wrapped_functions() {
+    var symbols = context.resolver.state.symbols
+    fallback not symbols.wrapping_classes.is_empty
+    var before = Building.Checkpoint(context, program)
+    var built_defaults = defaults_built
+    var askers = context.late_askers
+    var problem_count = gathering.problems.count
+    var place_count = gathering.told_places.count
+    var failed_count = gathering.failed_checks.count
+    var raised = gathering.raised
+    var reading_broke = gathering.reading_broke
+    var went_on = gathering.goes_on
+    gathering.goes_on = true
+    symbols.wrapping_classes.each(make_a_wrapping_class)
+    var keeps_going = true
+    while keeps_going {
+        build_the_waiting_functions()
+        build_the_waiting_defaults()
+        keeps_going = not context.waiting.is_empty or defaults_built < context.made_classes.count
+    }
+    var wrapped = context.wrappers_of.keys()
+    context.wrappers_of = Dictionary<String, List<String>>()
+    context.unwrapped_bodies = Dictionary<String, Model.FunctionModel>()
+    context.wrapping_count = 0
+    context.late_askers = askers
+    gathering.goes_on = went_on
+    gathering.problems.truncate(problem_count)
+    gathering.told_places.truncate(place_count)
+    gathering.failed_checks.truncate(failed_count)
+    gathering.raised = raised
+    gathering.reading_broke = reading_broke
+    before.put_back()
+    context.program.renew_the_study()
+    defaults_built = built_defaults
+    wrapped.each(mark_a_wrapped_function)
+    context.wrappers_are_found = true
+}
+
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func make_a_wrapping_class(key: String) {
+    var model = context.program.class_named(key)
+    fallback model and model.is_singleton
+    context.need_defaults(key)
+    var values = Building.Values(context)
+    var constructor = values.constructor_of(model)
+    fallback constructor
+    context.need(constructor)
+}
+
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func mark_a_wrapped_function(key: String) {
+    var parts = key.split(".")
+    var name = parts.remove_last()
+    crash name.class == String
+    var joined = parts.join(".")
+    var owner = context.program.class_named(joined)
+    fallback owner
+    var function = owner.function_named(name)
+    fallback function
+    function.has_a_wrapper = true
+}
+
 func check_the_unreached() {
     var before = Building.Checkpoint(context, program)
     context.checks_the_unreached = true
+    make_one_of_each_library_template()
     var checked_classes = 0
     var keeps_going = true
     while keeps_going {
@@ -168,6 +333,7 @@ func check_the_unreached() {
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_late_answers()
+        write_the_new_copies()
         var has_more = not context.waiting.is_empty or defaults_built < context.made_classes.count
         var has_askers = not context.late_askers.is_empty
         keeps_going = has_more or has_askers or checked_classes < context.program.order.count
@@ -175,6 +341,7 @@ func check_the_unreached() {
     default_order.judge(program)
     keep_the_checked(before.built_count)
     before.put_back()
+    context.program.renew_the_study()
     context.checks_the_unreached = false
     defaults_built = context.made_classes.count
 }
@@ -193,9 +360,38 @@ func keep_the_functions_of(key: String) {
     var model = context.program.class_named(key)
     crash model
     var library = Mapping.LibraryFile()
-    var is_checked = library.standard_library.is_the_program or not library.holds(model.file.path)
-    fallback model.bound_types.is_empty and is_checked
+    var checks_the_library = library.standard_library.is_the_program
+    fallback checks_the_library or not library.holds(model.file.path)
+    fallback checks_the_library or model.bound_types.is_empty
     model.declared_functions.each(keep_a_function)
+}
+
+# ../../../documentation/compiler.md#checking-the-standard-library
+func make_one_of_each_library_template() {
+    var library = Mapping.LibraryFile()
+    fallback library.standard_library.is_the_program
+    var symbols = context.resolver.state.symbols
+    var arbitrary = Model.Type('scalar', "Integer")
+    var every = symbols.map.every_class()
+    var index = 0
+    while index < every.count {
+        var class_file = every[index]
+        var read = symbols.file_for(class_file.path)
+        if read and library.holds(class_file.path) {
+            make_one_if_a_template(class_file, read, arbitrary)
+        }
+        index = index + 1
+    }
+}
+
+func make_one_if_a_template(
+    class_file: Mapping.ClassFile,
+    read: AbstractSyntaxTree.Shapes.SourceFile,
+    arbitrary: Model.Type,
+) {
+    var monomorphiser = context.resolver.monomorphiser
+    fallback monomorphiser.is_a_template(read)
+    monomorphiser.make_one_of(class_file, read, arbitrary)
 }
 
 func keep_a_function(function: Model.FunctionModel) {
@@ -213,7 +409,7 @@ func keep_a_function(function: Model.FunctionModel) {
 
 func is_written_for_the_class(function: Model.FunctionModel): Boolean {
     fallback function.declaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     return written.is_a_written_member(function.declaration)
 }
 
@@ -281,9 +477,11 @@ func build_the_needed(): List<HighFunction> {
         build_the_waiting_defaults()
         follow_the_shape_links()
         settle_the_late_answers()
+        write_the_new_copies()
         var has_more = not context.waiting.is_empty or defaults_built < context.made_classes.count
         keeps_going = has_more or not context.late_askers.is_empty
     }
+    call_the_writes()
     default_order.judge(program)
     add_the_synthetics()
     program.makes_work = context.makes_work
@@ -308,6 +506,15 @@ func add_the_reloader() {
     reloader_added = true
     var reloading = context.plan.reloading
     reloading.add_the_reloader(this)
+}
+
+# ../../documentation/architecture.md#a-write-through-a-union-or-a-type-asks-each-class
+func call_the_writes() {
+    var values = Building.Values(context)
+    var writes_by_class = Building.WritesByClass(context, values)
+    writes_by_class.call_the_writes(program.built_functions)
+    writes_by_class.call_the_writes(context.synthetic_functions)
+    writes_by_class.call_the_writes(context.fills)
 }
 
 func start_the_frame_calls() {
@@ -454,32 +661,34 @@ func has_more_to_build(): Boolean {
 }
 
 func need_the_fault_report() {
+    var library_members = Symbols.LibraryMembers()
     var found = context.resolver.state.symbols.find("Spite.Fault", "")
     fallback found
     var fault = context.resolver.monomorphiser.class_model_named("Spite.Fault")
     fallback fault
-    var report = fault.function_named("report")
+    var report = fault.function_named(library_members.fault_report)
     fallback report
     context.need(report)
     fallback context.plan.needs_the_fault_frames
-    var walking = fault.function_named("frames")
+    var walking = fault.function_named(library_members.fault_frames)
     fallback walking
     context.need(walking)
 }
 
 # ../../../documentation/programs.md#run-time-settings-environment
 func need_the_settings_check() {
+    var library_members = Symbols.LibraryMembers()
     var environment = context.resolver.monomorphiser.class_model_named("Environment")
     fallback environment
     var program_class = context.resolver.monomorphiser.class_model_named("Program")
     fallback program_class
-    fallback program_class.function_named("_arguments")
+    fallback program_class.function_named(library_members.program_arguments)
     var found = context.resolver.state.symbols.find("Spite.Settings", "")
     fallback found
     var settings = context.resolver.monomorphiser.class_model_named("Spite.Settings")
     fallback settings
     context.need_defaults(settings.key)
-    var check = settings.function_named("check")
+    var check = settings.function_named(library_members.settings_check)
     fallback check
     context.need(check)
     program.settings_check = check
@@ -557,7 +766,7 @@ func refill_where_it_was_linked(
 # ../../documentation/architecture.md#the-waiting-functions-are-built-in-the-order-they-were-asked-for
 # ../../documentation/optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts
 func build_the_waiting_functions() {
-    while not context.waiting.is_empty {
+    while not context.waiting.is_empty and context.wrapped_late.is_empty {
         var function = context.waiting.remove_first()
         crash function
         build_a_waiting_function(function)
@@ -738,9 +947,18 @@ func build_the_waiting_defaults() {
 }
 
 func build_function(function: Model.FunctionModel) {
+    var language_names = Model.LanguageNames()
     var owner = context.program.class_named(function.owner)
     crash owner
     start(owner, function)
+    var setter_shape = Validators.HighIntermediaryRepresentation.SetterShape.Validator()
+    var setter_shape_answer = setter_shape.check(context, owner, function)
+    if setter_shape_answer.is_a_mistake {
+        context.tell(setter_shape_answer)
+        var nothing_run = Statements.Block(0)
+        finish(function, nothing_run)
+        return
+    }
     function.parameters.each(declare_parameter)
     var known_names = function.known_parameter_functions.keys()
     var known_index = 0
@@ -771,7 +989,7 @@ func build_function(function: Model.FunctionModel) {
         context.resolver.reading.bind_a_type(function.bound_type_name, function.bound_type)
     }
     var body = statements.function_body_of(declaration.body)
-    if function.name == "equals" and function.parameters.count == 1 {
+    if function.name == language_names.equals_name and function.parameters.count == 1 {
         var equality_values = Building.Values(context)
         var equality = Building.Equality(context, equality_values)
         body = equality.guarded(owner, function, body)
@@ -786,13 +1004,18 @@ func build_function(function: Model.FunctionModel) {
     var missing_return = Validators.HighIntermediaryRepresentation.MissingReturn.Validator()
     var missing_return_answer = missing_return.check(context, body, end_line)
     context.tell(missing_return_answer)
+    if context.plan.holds {
+        var fronts = Building.FrontForms(context)
+        fronts.take_off_the_front(owner, function, body)
+    }
     finish(function, body)
 }
 
-# ../../documentation/development_builds.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
+# ../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
 func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_class = owner
     context.current_function = function
+    context.body_reads.start(context.plan.checks_the_body_reads)
     context.object_count = 0
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
@@ -819,17 +1042,20 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.undone_lines = List<Integer>()
     context.undone_texts = List<String>()
     context.undone_depths = List<Integer>()
+    context.undone_types = List<Model.Type>()
     context.loop_reads = List<String>()
     context.logged_calls = List<Compiler.Value>()
     context.first_loop_site = context.loop_sites.count
     context.logged_lines = List<Integer>()
     context.let_go_points = List<Integer>()
+    context.block_end_let_gos = Dictionary<Integer, Integer>()
     context.logged_writes = Dictionary<Integer, Compiler.Statement>()
     context.left_starts = List<Integer>()
     context.left_ends = List<Integer>()
     context.other_branch_starts = List<Integer>()
     context.other_branch_ends = List<Integer>()
     context.shared_lists = List<String>()
+    context.noted_shared_lists = Dictionary<String, Boolean>()
     context.shared_types = List<Model.Type>()
     context.pending = List<Compiler.Statement>()
     context.dropped_reads = List<Compiler.Value>()
@@ -865,6 +1091,87 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     made.is_from_the_source = true
     made.dropped_reads = context.dropped_reads
     program.built_functions.append(made)
+    keep_the_reads(function)
+}
+
+# ../../documentation/high_representation.md#a-body-records-what-it-read
+func keep_the_reads(function: Model.FunctionModel) {
+    fallback context.body_reads.is_on
+    var key = function.key()
+    context.kept_reads[key] = context.body_reads.text()
+}
+
+# ../../documentation/high_representation.md#checking-the-records
+func check_the_body_reads() {
+    fallback context.plan.checks_the_body_reads and not gathering.has_found_something
+    var firsts = program.built_functions.copy()
+    var problem_count = gathering.problems.count
+    var place_count = gathering.told_places.count
+    var failed_count = gathering.failed_checks.count
+    var before = Building.Checkpoint(context, program)
+    var missed = List<String>()
+    var same = 0
+    var noticed = 0
+    var index = 0
+    while index < firsts.count {
+        var first = firsts[index]
+        var answer = read_again(first)
+        if answer == "same" {
+            same = same + 1
+        }
+        if answer == "noticed" {
+            noticed = noticed + 1
+        }
+        if answer == "missed" {
+            var shown = first.function.shown_owner
+            var name = first.function.written_name()
+            missed.append("{shown}.{name}")
+        }
+        index = index + 1
+    }
+    before.put_back()
+    gathering.problems.truncate(problem_count)
+    gathering.told_places.truncate(place_count)
+    gathering.failed_checks.truncate(failed_count)
+    var line_index = 0
+    while line_index < missed.count {
+        var body = missed[line_index]
+        console.error("a record missed what it read: {body}")
+        line_index = line_index + 1
+    }
+    console.error("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
+}
+
+# ../../documentation/high_representation.md#checking-the-records
+func read_again(first: HighFunction): String {
+    var function = first.function
+    fallback first.is_from_the_source and function.declaration and not function.is_synthetic
+    var key = function.key()
+    var first_reads = ""
+    var kept = context.kept_reads[key]
+    if kept {
+        first_reads = kept
+    }
+    var first_printer = Printers.HighIntermediaryRepresentation.Printer(first)
+    var first_text = first_printer.text()
+    var count_before = program.built_functions.count
+    context.site_ordinals = Dictionary<String, Integer>()
+    context.body_reads.forgets_one = context.plan.drops_a_read
+    build_unless_filtered_out(function)
+    context.body_reads.forgets_one = false
+    fallback program.built_functions.count > count_before
+    var again = program.built_functions[count_before]
+    var again_printer = Printers.HighIntermediaryRepresentation.Printer(again)
+    var again_text = again_printer.text()
+    var again_reads = context.body_reads.text()
+    program.built_functions.truncate(count_before)
+    if again_text == first_text {
+        return "same"
+    }
+    if again_reads != first_reads {
+        return "noticed"
+    }
+    return "missed"
 }
 
 func declare_parameter(parameter: Model.ParameterModel) {
@@ -927,7 +1234,7 @@ func build_defaults(class_key: String) {
     default_order.note(owner, groups, body)
 }
 
-# ../../../documentation/json.md#how-it-is-written
+# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-calls-the-library
 func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
     var values = Building.Values(context)
     var literals = Building.Literals(values.context, values)

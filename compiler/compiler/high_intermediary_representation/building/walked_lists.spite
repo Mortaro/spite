@@ -16,8 +16,9 @@ func walked_classes_or_values(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var literals = Literals(context, values)
-    fallback callee.name == "each" and call.arguments.count == 1
+    fallback callee.name == library_members.list_each and call.arguments.count == 1
     var listed = callee.target
     var argument = call.arguments[0]
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -173,7 +174,8 @@ func walked_attributes(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "each" and call.arguments.count == 1
+    var library_members = Symbols.LibraryMembers()
+    fallback callee.name == library_members.list_each and call.arguments.count == 1
     var listed = callee.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return walked_attributes_of(call, listed)
@@ -220,6 +222,7 @@ func walked_by(
     listed: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     argument: Compiler.Expression?,
 ): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var operators = Operators(context, values)
     var walker = walker_written_as(argument)
     fallback walker
@@ -259,7 +262,7 @@ func walked_by(
     }
     fallback object.value_type.kind == 'object' and not object.value_type.is_nullable
     var model = context.class_of(object.value_type)
-    fallback not model.attribute_named("attributes")
+    fallback not model.attribute_named(language_names.attributes_member)
     var held = operators.held_once(object)
     return walked_over_the_attributes(walker, object.value_type, held)
 }
@@ -300,6 +303,7 @@ func walked_declarations_of_a_named_instance(
     walker: Model.FunctionModel,
     target: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var is_a_value = not target.is_a_class_name and not target.name.starts_with("$")
     fallback is_a_value
     var object = values.value_of(target, null)
@@ -308,7 +312,7 @@ func walked_declarations_of_a_named_instance(
     var is_described = walked.name == "Spite.Class" or walked.name == "Spite.Type"
     fallback is_an_instance and not is_described
     var model = context.class_of(walked)
-    fallback not model.attribute_named("attributes")
+    fallback not model.attribute_named(language_names.attributes_member)
     return walked_over_the_attributes(walker, walked, null)
 }
 
@@ -323,7 +327,8 @@ func walked_over_the_attributes(
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if takes_the_attribute(walker, attribute) {
-            walk_one_attribute(walker, attribute, index, described_class, object)
+            var place = model.listed_index_of(attribute.name)
+            walk_one_attribute(walker, attribute, place, described_class, object)
             taken = taken + 1
         }
         index = index + 1
@@ -536,7 +541,7 @@ func note_the_passed_parameters(
             var attribute_index = 0
             while attribute_index < filling.declared_attributes.count {
                 var attribute = filling.declared_attributes[attribute_index]
-                var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
+                var is_walked = attribute.is_listed() and every_other_class_has(template, attribute.name)
                 if is_walked {
                     var copy = templates.declaration_copy_for(template, holder, filling, attribute)
                     var key = template.key()
@@ -704,7 +709,7 @@ func walk_the_declarations(
     var index = 0
     while index < filler.declared_attributes.count {
         var attribute = filler.declared_attributes[index]
-        var is_walked = not attribute.is_made_by_the_compiler() and every_other_class_has(template, attribute.name)
+        var is_walked = attribute.is_listed() and every_other_class_has(template, attribute.name)
         if is_walked {
             var copy = templates.declaration_copy_for(template, holder, filler, attribute)
             var arguments = List<Compiler.Value>()
@@ -738,7 +743,7 @@ func every_other_class_has(template: Model.FunctionModel, name: String): Boolean
         var other = template.narrowed_classes[index]
         if other.kind == 'object' and context.has_a_class(other) {
             var model = context.class_of(other)
-            fallback model.attribute_named(name)
+            fallback model.listed_attribute_named(name)
         }
         index = index + 1
     }
@@ -821,7 +826,8 @@ func walk_the_filler(walker: Model.FunctionModel, filler: Model.ClassModel, own_
     while index < filler.declared_attributes.count {
         var attribute = filler.declared_attributes[index]
         if takes_the_attribute(walker, attribute) {
-            walk_one_attribute(walker, attribute, index, own_type, own)
+            var place = filler.listed_index_of(attribute.name)
+            walk_one_attribute(walker, attribute, place, own_type, own)
         }
         index = index + 1
     }
@@ -837,7 +843,8 @@ func walked_member(walker: Model.FunctionModel, object: Compiler.Value, member: 
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if takes_the_attribute(walker, attribute) {
-            walk_one_attribute(walker, attribute, index, member, proven)
+            var place = model.listed_index_of(attribute.name)
+            walk_one_attribute(walker, attribute, place, member, proven)
             taken = taken + 1
         }
         index = index + 1
@@ -890,6 +897,7 @@ func walked_value_of(walker: Model.FunctionModel, attribute: Model.AttributeMode
 
 # ../../../../documentation/reflection.md#spiteattribute
 func takes_the_attribute(walker: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
+    fallback attribute.is_listed()
     var fitting = Fitting(context, values)
     var reads = Reads(context, values)
     var parameter = walker.parameters[0]
@@ -952,12 +960,13 @@ func walked_receiver(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     var listed = callee.target
     var names_the_attributes = listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "attributes"
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         names_the_attributes = listed.name == "attributes"
     }
-    if names_the_attributes and callee.name == "each" and call.arguments.count == 1 {
+    if names_the_attributes and callee.name == library_members.list_each and call.arguments.count == 1 {
         context.walker_of_the_listing = call.arguments[0]
     }
     var receiver = values.value_of(callee.target, null)

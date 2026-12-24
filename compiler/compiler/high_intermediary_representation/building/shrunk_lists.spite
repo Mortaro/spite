@@ -1,4 +1,22 @@
-var shrinking = ["clear", "remove_at", "remove", "remove_first", "remove_last", "remove_swapping", "truncate", "swap"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var shrinking: List<String> = [
+    language_names.clear_name
+    library_members.remove_at
+    library_members.list_remove
+    library_members.list_remove_first
+    library_members.list_remove_last
+    library_members.list_remove_swapping
+    library_members.list_truncate
+    library_members.list_swap
+]
+var moving: List<String> = [
+    library_members.list_insert
+    library_members.list_prepend
+    library_members.list_reverse
+    language_names.set_at_name
+]
+var items = "$items"
 var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var owner = Model.ClassModel("", "", no_file, false)
 var seen = List<String>()
@@ -14,6 +32,11 @@ func through_reads(starting_owner: Model.ClassModel, function: Model.FunctionMod
 
 func is_shrinking(name: String): Boolean {
     return shrinking.contains(name) or name.starts_with("remove_where")
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func may_move_an_item(name: String): Boolean {
+    return moving.contains(name) or is_shrinking(name)
 }
 
 func holds_items(class_key: String): Boolean {
@@ -92,9 +115,8 @@ func read_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement
 }
 
 func read_expression(expression: Compiler.Expression?) {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        read_a_call(expression)
-    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    read_a_call(expression)
 }
 
 func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
@@ -102,9 +124,8 @@ func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         read_an_own_call(callee.name)
     }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        read_a_member_call(callee)
-    }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    read_a_member_call(callee)
 }
 
 func read_an_own_call(called: String) {

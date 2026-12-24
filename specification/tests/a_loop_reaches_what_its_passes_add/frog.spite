@@ -1,0 +1,38 @@
+var worked = 0
+var total = 0
+var number: Integer
+var pond: Pond
+
+var _rounds = 30000
+var _largest_total = 65521
+var _most_frogs = 9
+var _fewest_frogs = 2
+
+func Frog(starting_number: Integer, starting_pond: Pond) {
+    number = starting_number
+    pond = starting_pond
+}
+
+func work() {
+    var round = 0
+    while round < _rounds {
+        total = (total + round * number) % _largest_total
+        round = round + 1
+    }
+    worked = worked + 1
+}
+
+func jump() {
+    work()
+    if pond.frogs.count < _most_frogs {
+        var other = Frog(number + 1, pond)
+        pond.frogs.append(other)
+    }
+}
+
+func leave() {
+    work()
+    if pond.frogs.count > _fewest_frogs {
+        fallback pond.frogs.remove_last()
+    }
+}

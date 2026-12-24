@@ -1,0 +1,39 @@
+# `Gzip`, `Zlib`, `Deflate`
+
+These make bytes smaller and bring them back. All three do the same and only wrap it differently. Take `Gzip` unless you have to
+read or write a format that says otherwise.
+
+```gdscript title=pack_a_text/pack_a_text.spite entry
+var console = Console()
+var gzip = Gzip()
+
+func PackAText() {
+    var text = "la la la la la la la la la la la la la la la la la la"
+    var bytes: Buffer = text
+    var packed = gzip.compress(bytes)
+    var opened = gzip.decompress(packed)
+    crash opened.class == Buffer
+    var is_smaller = packed.filled_bytes < bytes.filled_bytes
+    var is_same = opened == bytes
+    console.print("smaller", is_smaller, "same", is_same)
+}
+```
+```output
+smaller true same true
+```
+
+| Write | You get |
+|---|---|
+| `gzip.compress(bytes)` | the packed bytes. Something short or random may get a little longer |
+| `gzip.decompress(packed)` | the bytes from before, or `null` if this isn't gzip, is cut off, was damaged or opens into more than 1 GiB |
+
+`Zlib` and `Deflate` have the same two.
+
+| Class | You find it in | Notices damage |
+|---|---|---|
+| `Gzip` | `.gz` files, web servers | yes |
+| `Zlib` | PNG pictures, git | yes |
+| `Deflate` | the inside of ZIP files | only if the result makes no sense |
+
+**A small gzip can open into something huge.** 48 KB can hold 50 MB of zeros, and all of it goes into memory. Refuse large packed bytes
+from strangers before you open them: each byte can become about a thousand. The room grows with what is really unpacked, never by a size the bytes claim.

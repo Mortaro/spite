@@ -1,0 +1,132 @@
+var console = Console()
+var environment = Environment()
+var program = Program()
+
+var given_bits: List<UnsignedInteger> = [
+    0, 2147483648, 2139095040, 4286578688, 2143289344, 1, 2147483649, 8388607, 2139095039, 1065353216, 3212836864, 872415232,
+]
+var numbers = List<Float>()
+var spots = List<Spot>()
+var paces = List<Spot>()
+var wrong = 0
+var compared = 0
+
+# ../../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func NeighbouringNumbersAreComputedInPairs() {
+    load "../spite"
+    given_bits.each(add_a_number)
+    var first = 0
+    while first < numbers.count {
+        compare_from(first)
+        first = first + environment.step
+    }
+    console.print("compared", compared, "wrong", wrong)
+    show_a_move()
+    var written = low_representation()
+    var are_paired = written.contains(", decimal, two at once")
+    console.print("computed two at once:", are_paired)
+}
+
+func add_a_number(bits: UnsignedInteger) {
+    numbers.append(bits.bits_as_float)
+}
+
+func compare_from(first: Integer) {
+    var second = 0
+    while second < numbers.count {
+        var third = 0
+        while third < numbers.count {
+            compare(first, second, third)
+            third = third + environment.step
+        }
+        second = second + environment.step
+    }
+}
+
+func compare(first: Integer, second: Integer, third: Integer) {
+    var place = numbers[first]
+    var speed = numbers[second]
+    var other = numbers[third]
+    crash place.class == Float
+    crash speed.class == Float
+    crash other.class == Float
+    spots.clear()
+    paces.clear()
+    var spot = Spot(place, other, speed)
+    var pace = Spot(speed, place, other)
+    spots.append(spot)
+    paces.append(pace)
+    move_every_spot(other)
+    check_moved(spot.across, place, speed, other)
+    check_moved(spot.along, other, place, other)
+    check_moved(spot.up, speed, other, other)
+    var pulled = Spot(place, speed, other)
+    spots[0] = pulled
+    pull_every_spot(other)
+    check_pulled(pulled.across, place, speed, other)
+    check_pulled(pulled.along, speed, place, other)
+}
+
+func move_every_spot(time: Float) {
+    var index = 0
+    while index < spots.count {
+        var spot = spots[index]
+        var pace = paces[index]
+        crash pace
+        spot.move(pace, time)
+        index = index + 1
+    }
+}
+
+func pull_every_spot(share: Float) {
+    var index = 0
+    while index < spots.count {
+        var spot = spots[index]
+        var pace = paces[index]
+        crash pace
+        spot.pull_to(pace, share)
+        index = index + 1
+    }
+}
+
+func check_moved(found: Float, place: Float, speed: Float, time: Float) {
+    var way = speed * time
+    check(found, place + way)
+}
+
+func check_pulled(found: Float, place: Float, target: Float, share: Float) {
+    var gap = target - place
+    var part = gap / share
+    check(found, place - part)
+}
+
+func check(found: Float, wanted: Float) {
+    compared = compared + 1
+    var both_are_no_number = found != found and wanted != wanted
+    if found.bits != wanted.bits and not both_are_no_number {
+        wrong = wrong + 1
+    }
+}
+
+func show_a_move() {
+    spots.clear()
+    paces.clear()
+    var spot = Spot(1.5, 2.5, 3.5)
+    var pace = Spot(0.5, -0.5, 0.25)
+    spots.append(spot)
+    paces.append(pace)
+    var time: Float = environment.step
+    move_every_spot(time)
+    console.print(spot.across, spot.along, spot.up)
+}
+
+func low_representation(): String {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var written = File(low_path).read_as_string()
+    crash written.class == String
+    return written
+}

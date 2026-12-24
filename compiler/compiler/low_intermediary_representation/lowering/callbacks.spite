@@ -2,9 +2,9 @@ var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var slots = List<Integer>()
 var old_values = List<Integer>()
+var primitives = LowIntermediaryRepresentation.SystemPrimitives()
 
 var _held_back_owner = "D2690: its function value holds it back uncounted; the call counts it while it runs"
-var _thread_storage_out_of_indexes: Long = 4294967295
 var _ticket_place_mask: Long = 16777215
 var _ticket_index_mask: Long = 4095
 
@@ -27,7 +27,7 @@ func handed_for_the_call(argument: Compiler.Value): Integer {
     var asking = List<Integer>()
     asking.append(index)
     var old_value = lowering.new_register()
-    var asked = LowIntermediaryRepresentation.Instructions.ImportCall(old_value, "TlsGetValue", asking, "", 0)
+    var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(old_value, "thread_slot_read", asking)
     lowering.emit(asked)
     set_the_thread_slot(lowering, index, value.value)
     slots.append(index)
@@ -42,7 +42,7 @@ func set_the_thread_slot(making: FunctionLowering, index: Integer, value: Intege
     var setting = List<Integer>()
     setting.append(index)
     setting.append(value)
-    var set = LowIntermediaryRepresentation.Instructions.ImportCall(-1, "TlsSetValue", setting, "", 0)
+    var set = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "thread_slot_written", setting)
     making.emit(set)
 }
 
@@ -64,9 +64,9 @@ func thread_slot_of(label: Integer): Integer {
     lowering.switch_to(claiming)
     var no_arguments = List<Integer>()
     var made = lowering.new_register()
-    var allocated = LowIntermediaryRepresentation.Instructions.ImportCall(made, "TlsAlloc", no_arguments, "", 0)
+    var allocated = LowIntermediaryRepresentation.Instructions.SystemPrimitive(made, "thread_slot", no_arguments)
     lowering.emit(allocated)
-    var none_left = lowering.constant(_thread_storage_out_of_indexes)
+    var none_left = lowering.constant(primitives.no_thread_slot_left)
     var failed = lowering.new_register()
     var compared_failed = LowIntermediaryRepresentation.Instructions.Compare(failed, 'equal', made, none_left, true)
     lowering.emit(compared_failed)
@@ -77,7 +77,7 @@ func thread_slot_of(label: Integer): Integer {
     stop_in(
         lowering,
         stopping,
-        "spite: the program stopped: the system had no thread slot left for a function handed to C (TlsAlloc failed)\n",
+        "spite: the program stopped: the system had no thread slot left for a function handed to C\n",
     )
     lowering.switch_to(claimed)
     var one = lowering.constant(1)
@@ -105,7 +105,7 @@ func thread_slot_of(label: Integer): Integer {
     lowering.switch_to(giving_back)
     var freeing = List<Integer>()
     freeing.append(made)
-    var freed = LowIntermediaryRepresentation.Instructions.ImportCall(-1, "TlsFree", freeing, "", 0)
+    var freed = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "thread_slot_given_back", freeing)
     lowering.emit(freed)
     var took_theirs = LowIntermediaryRepresentation.Instructions.Copy(kept, before)
     lowering.emit(took_theirs)
@@ -194,7 +194,7 @@ func call_trampoline(function_type: Model.Type, label: Integer, message: String)
     var asking = List<Integer>()
     asking.append(index)
     var value = making.new_register()
-    var asked = LowIntermediaryRepresentation.Instructions.ImportCall(value, "TlsGetValue", asking, "", 0)
+    var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(value, "thread_slot_read", asking)
     making.emit(asked)
     stop_when_zero(making, value, stopping, calling)
     stop_in(making, stopping, message)
@@ -204,7 +204,7 @@ func call_trampoline(function_type: Model.Type, label: Integer, message: String)
     return key
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func trampoline_key(): String {
     var number = lowering.state.made_number
     return "_called_from_c_{lowering.state.lowering_key}${number}"
@@ -911,7 +911,10 @@ func take_the_place(
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
+# ../../../../documentation/failure.md#every-thread-keeps-room-for-the-report
 func enter(making: FunctionLowering): Integer {
+    var guarding = MachineWriting(making)
+    guarding.keep_room_for_a_report()
     if not lowering.state.program.collects_cycles {
         return -1
     }

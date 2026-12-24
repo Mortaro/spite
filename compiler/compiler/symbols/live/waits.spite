@@ -1,0 +1,123 @@
+var ending_statements = 2
+var holds: Holds
+var reader: AbstractSyntaxTree.Shapes.SourceFile
+var generated: AbstractSyntaxTree.Markup.GeneratedMembers
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func Waits(
+    starting_holds: Holds,
+    starting_reader: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+) {
+    holds = starting_holds
+    reader = starting_reader
+    generated = starting_generated
+}
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func run() {
+    var blocks = blocks_placing_tags()
+    fallback blocks.count > 1 and blocks.any(hears_a_change)
+    var lines = ["var _live_placing = -1"]
+    var waking = ["", "func _live_wake() \{"]
+    var index = 0
+    while index < blocks.count {
+        var block = blocks[index]
+        lines.append("var _live_waits_{block} = false")
+        waking.append("    if _live_waits_{block} \{")
+        waking.append("        _live_waits_{block} = false")
+        waking.append("        _live_{block}()")
+        waking.append("    }")
+        index = index + 1
+    }
+    waking.append("}")
+    waking.each(lines.append)
+    var text = lines.join("\n")
+    var made = generated.parsed_declarations(text, generated.next_line)
+    made.each(generated.add_a_declaration)
+    generated.take_the_attribute_types(made)
+    blocks.each(let_it_wait)
+}
+
+func blocks_placing_tags(): List<String> {
+    var blocks = List<String>()
+    var prefix = "_live_in_"
+    var index = 0
+    while index < reader.declarations.count {
+        var declaration = reader.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name.starts_with(prefix) {
+            var start = prefix.length
+            var end = declaration.name.length
+            var block = declaration.name.slice(start, end)
+            crash block.class == String
+            blocks.append(block)
+        }
+        index = index + 1
+    }
+    return blocks
+}
+
+func hears_a_change(block: String): Boolean {
+    fallback holds.function_named(reader, "_live_start_{block}")
+    return true
+}
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func let_it_wait(block: String) {
+    if not hears_a_change(block) {
+        holds.keep_the_body_apart(reader, generated, block)
+    }
+    var function = holds.function_named(reader, "_live_{block}")
+    fallback function and function.body
+    var lines = [
+        "func _live_waiting() \{"
+        "    if _live_placing >= 0 and _live_placing != {block} \{"
+        "        _live_waits_{block} = true"
+        "        return"
+        "    }"
+        "    var placed_before = _live_placing"
+        "    _live_placing = {block}"
+        "    _live_placing = placed_before"
+        "    if placed_before < 0 \{"
+        "        _live_wake()"
+        "    }"
+        "}"
+    ]
+    var text = lines.join("\n")
+    var made = generated.parsed_declarations(text, function.line)
+    crash made.first and made.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and made.first.body
+    var waiting = made.first.body.statements
+    var running = List<Compiler.WrittenStatement>()
+    var index = 0
+    while index < waiting.count - ending_statements {
+        var statement = waiting[index]
+        running.append(statement)
+        index = index + 1
+    }
+    index = 0
+    while index < function.body.statements.count {
+        var statement = function.body.statements[index]
+        running.append(statement)
+        if calls(statement, "_live_body_{block}") {
+            add_the_ending(waiting, running)
+        }
+        index = index + 1
+    }
+    function.body.statements = running
+}
+
+func add_the_ending(waiting: List<Compiler.WrittenStatement>, running: List<Compiler.WrittenStatement>) {
+    var index = waiting.count - ending_statements
+    while index < waiting.count {
+        var statement = waiting[index]
+        running.append(statement)
+        index = index + 1
+    }
+}
+
+func calls(statement: Compiler.WrittenStatement, name: String): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+    fallback statement.value and statement.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback statement.value.callee and statement.value.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return statement.value.callee.name == name
+}

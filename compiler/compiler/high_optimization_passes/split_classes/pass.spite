@@ -59,11 +59,12 @@ func note_the_trusted_functions() {
 }
 
 func is_trusted(key: String): Boolean {
+    var language_names = Model.LanguageNames()
     fallback called_keys.contains(key) and not untrusted_keys.contains(key)
     var parts = key.split(".")
     crash parts.last.class == String
     var names = Model.LanguageNames()
-    var spoken_by_the_compiler = parts.last == "drop" or parts.last == names.value_text or parts.last == "deep_copy"
+    var spoken_by_the_compiler = parts.last == language_names.drop_name or parts.last == names.value_text or parts.last == language_names.deep_copy_name
     return not spoken_by_the_compiler and not shape_members.contains(parts.last)
 }
 
@@ -277,8 +278,6 @@ func walk(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: walk(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: walk(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: walk(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: walk(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(walk_a_present)
         HighIntermediaryRepresentation.Values.MachineOperation: walk_in_a_chain(value)
         HighIntermediaryRepresentation.Values.MakeObject: walk_a_making(value)
@@ -418,8 +417,6 @@ func known_of(value: Compiler.Value): String {
         HighIntermediaryRepresentation.Values.AttributeRead: return unknown
         HighIntermediaryRepresentation.Values.Class.OfValue: return unknown
         HighIntermediaryRepresentation.Values.Class.Membership: return unknown
-        HighIntermediaryRepresentation.Values.EnumFromText: return unknown
-        HighIntermediaryRepresentation.Values.EnumText: return unknown
         HighIntermediaryRepresentation.Values.ForeignCall: return unknown
         HighIntermediaryRepresentation.Values.MachineOperation: return unknown
         HighIntermediaryRepresentation.Values.Negation: return unknown

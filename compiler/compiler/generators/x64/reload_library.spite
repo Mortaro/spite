@@ -32,6 +32,8 @@ var known_names = Model.ReloadNames()
 var address: Long
 
 var _breakpoint_padding: Byte = 204
+var _headers_before_the_code: Long = 4096
+var _entries_after_the_record = 40
 
 func ReloadLibrary(starting_spans: FunctionSpans, starting_host: Model.ReloadHost, starting_address: Long) {
     spans = starting_spans
@@ -53,6 +55,7 @@ func written(): Boolean {
     }
     copy_the_code()
     copied_keys.each(relocate)
+    write_the_unwinding()
     write_the_slots()
     var reports_faults = host.states.contains("table.places")
     if reports_faults {
@@ -99,8 +102,14 @@ func note_the_removed() {
         var found = spans.span_of(key)
         var is_still_declared = known_names.declared_keys.contains(key)
         var still_runs = emitter.state.program.running_keys.contains(key)
-        if is_shown and found.class != Integer and not is_still_declared and not still_runs {
-            answer.append("removed {key}")
+        var is_made = host.made_functions.contains(key)
+        if is_shown and not is_made and found.class != Integer and not is_still_declared and not still_runs {
+            var is_told = host.tell_as_removed(key)
+            if not is_told {
+                answer.append("removed {key}")
+            }
+        } else if found.class == Integer {
+            host.removed_functions.remove_at(key)
         }
         index = index + 1
     }
@@ -351,6 +360,81 @@ func write_the_slots() {
     }
 }
 
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+func write_the_unwinding() {
+    fallback emitter.system.unwinds_by_tables
+    var newest = host.states["table.unwind"]
+    var handler = host.stubs["_frame_handler"]
+    fallback newest.class == Long
+    fallback handler.class == Long
+    var described = emitter.state.unwind.numbers_by_start()
+    var swapped = UnwindTables()
+    var index = 0
+    while index < copied_keys.count {
+        var key = copied_keys[index]
+        describe_a_copy(key, described, swapped)
+        index = index + 1
+    }
+    while data.filled_bytes % 8 != 0 {
+        data.append(0)
+    }
+    var previous: Long = 0
+    var known = host.states["table.unwind.reload"]
+    if known.class == Long {
+        previous = known
+    }
+    var base = host.text_base - _headers_before_the_code
+    var placed = code_room + data.filled_bytes
+    var record: Long = address + placed
+    var count: Long = swapped.entry_count
+    data.append_long_little_endian(previous)
+    data.append_long_little_endian(address)
+    data.append_long_little_endian(address + code_room)
+    data.append_long_little_endian(count)
+    data.append_long_little_endian(base)
+    var code_at = distance_from(base, address)
+    var entries_at = distance_from(base, record + _entries_after_the_record)
+    var handler_at = distance_from(base, handler)
+    var table = emitter.system.unwind_tables_of(swapped, code_at, entries_at, handler_at)
+    var copied = 0
+    while copied < table.filled_bytes {
+        var read = table[copied]
+        data.append(read)
+        copied = copied + 1
+    }
+    new_states["table.unwind.reload"] = placed
+    slot_writes.append(newest)
+    slot_writes.append(record)
+}
+
+func describe_a_copy(key: String, described: Dictionary<Integer, Integer>, swapped: UnwindTables) {
+    var span = spans.span_of(key)
+    crash span.class == Integer
+    var start = spans.starts[span]
+    var placed = copy_starts[key]
+    var delta = copy_deltas[key]
+    crash start.class == Integer
+    crash placed.class == Integer
+    crash delta.class == Integer
+    var number = described[start]
+    fallback number.class == Integer
+    var tables = emitter.state.unwind
+    var end = tables.ends[number]
+    var prologue = tables.prologues[number]
+    var allocated = tables.allocations[number]
+    crash end.class == Integer
+    crash prologue.class == Integer
+    crash allocated.class == Integer
+    swapped.add_a_function(placed, end + delta, start + prologue + delta - placed, allocated)
+}
+
+func distance_from(base: Long, place: Long): Integer {
+    var distance = place - base
+    var near: Integer? = distance
+    crash near.class == Integer
+    return near
+}
+
 # ../../../documentation/hot_reload.md#crash-reports-inside-reloaded-code
 func write_the_places() {
     var running = host.states["table.places"]
@@ -564,6 +648,7 @@ func append_a_name(name: String) {
 
 func update_the_host() {
     host.generation = host.generation + 1
+    spans.made_functions.each(host.add_a_made_function)
     var index = 0
     while index < copied_keys.count {
         var key = copied_keys[index]

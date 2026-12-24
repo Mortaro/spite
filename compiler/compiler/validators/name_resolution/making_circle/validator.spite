@@ -11,11 +11,16 @@ var link_lines = List<Integer>()
 var link_functions = List<String>()
 var made = List<String>()
 var answer = Validators.Answer()
+var singleton_rule = Validators.NameResolution.SingletonCircle.Validator()
+var follows_singletons = false
 
 func check(starting_program: Model.ProgramModel, starting_symbols: Symbols.SymbolTable): Validators.Answer {
     program = starting_program
     symbols = starting_symbols
     answer = Validators.Answer()
+    program.order.each(visit_a_class)
+    follows_singletons = true
+    made = List<String>()
     program.order.each(visit_a_class)
     return answer
 }
@@ -80,7 +85,7 @@ func class_made_into(attribute: Model.AttributeModel, value: Compiler.Expression
 
 # ../../../../../documentation/classes_and_files.md#objects-that-make-each-other-in-a-circle
 func constructs(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, made_class: Model.ClassModel): Boolean {
-    fallback not made_class.is_singleton
+    fallback follows_singletons or not made_class.is_singleton
     var callee = call.callee
     var name = ""
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -234,19 +239,45 @@ func add_a_circle(closing: Integer, start: Integer) {
         circle.append(link)
         index = index + 1
     }
-    var opening = closing
-    if start + 1 < making.count {
-        var reached = reached_through[start + 1]
-        crash reached.class == Integer
-        opening = reached
+    if follows_singletons {
+        add_a_circle_of_singletons(circle, start, closing)
+        return
     }
+    var opening = link_leaving(start, closing)
     var first = circle[0]
     crash first
-    add_a_mistake(first, opening, circle)
+    var text = words_of(circle)
+    add_a_mistake(first, opening, text)
 }
 
-func add_a_mistake(model: Model.ClassModel, opening: Integer, circle: List<Model.ClassModel>) {
-    var chain = "'{model.shown}'"
+func link_leaving(place: Integer, closing: Integer): Integer {
+    if place + 1 < making.count {
+        var reached = reached_through[place + 1]
+        crash reached.class == Integer
+        return reached
+    }
+    return closing
+}
+
+# ../../../../documentation/proofs.md#singletons-that-make-each-other-in-a-circle-are-an-error
+func add_a_circle_of_singletons(circle: List<Model.ClassModel>, start: Integer, closing: Integer) {
+    var told_from = singleton_rule.last_singleton_on(circle)
+    fallback told_from >= 0 and not circle.any(is_handed_out_while_made)
+    var first = circle[told_from]
+    crash first
+    var opening = link_leaving(start + told_from, closing)
+    var text = singleton_rule.words_of(circle, told_from)
+    add_a_mistake(first, opening, text)
+}
+
+func is_handed_out_while_made(model: Model.ClassModel): Boolean {
+    return program.binding_circles.binds_in_a_circle(model.key)
+}
+
+func words_of(circle: List<Model.ClassModel>): String {
+    var first = circle[0]
+    crash first
+    var chain = "'{first.shown}'"
     var step = 1
     while step <= circle.count {
         var at = step % circle.count
@@ -259,7 +290,10 @@ func add_a_mistake(model: Model.ClassModel, opening: Integer, circle: List<Model
         chain = "{chain}{joined} makes '{link.shown}'"
         step = step + 1
     }
-    var text = "{chain}: objects that make each other in a circle never finish being made, so one of them has to be handed in through a constructor or made only where it is needed"
+    return "{chain}: objects that make each other in a circle never finish being made, so one of them has to be handed in through a constructor or made only where it is needed"
+}
+
+func add_a_mistake(model: Model.ClassModel, opening: Integer, text: String) {
     var opening_bracket = model.shown.index_of("<")
     var class_name = model.shown
     if opening_bracket.class == Integer {

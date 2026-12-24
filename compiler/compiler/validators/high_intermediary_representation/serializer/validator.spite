@@ -5,7 +5,10 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var format = "JSON"
 var is_reading = false
+var asked_walk = ""
 var visited = List<String>()
+var remedy = ""
+var told_at_their_types = List<Diagnostics.Problem>()
 
 func Validator(starting_context: HighIntermediaryRepresentation.Building.Context) {
     context = starting_context
@@ -24,10 +27,13 @@ func check(serializer: String, made: Model.ClassModel): Validators.Answer {
 }
 
 func refuse(serializer: String, written: String, problem: String): Validators.Answer {
-    var verb = "write"
-    if serializer.ends_with("Reader") {
-        verb = "read"
+    var answer = Validators.Answer()
+    if not told_at_their_types.is_empty {
+        answer.tells_every_mistake = true
+        told_at_their_types.each(answer.mistakes.append)
+        return answer
     }
+    var verb = verb_of(serializer)
     var shown_walk = shown_walk_of(serializer)
     var handles = "{shown_walk} handles classes, lists, dictionaries, enums, numbers, Boolean, String and 'T?'"
     if serializer.starts_with("Binary") {
@@ -39,14 +45,52 @@ func refuse(serializer: String, written: String, problem: String): Validators.An
     var advice = "so keep what it sees to those, or give it a class of its own that holds only them"
     var path = context.path()
     var function_name = context.current_function.name
-    var text = "{shown_walk} cannot {verb} '{written}': {problem}. {handles}, {advice}"
+    var whole = problem
+    if not remedy.is_empty {
+        whole = "{problem}: {remedy}"
+    }
+    var text = "{shown_walk} cannot {verb} '{written}': {whole}. {handles}, {advice}"
     var mistake = Diagnostics.Problem(path, context.line, text)
     mistake.class_name = plain_class_name(context.current_class.shown)
     mistake.function_name = function_name
     mistake.is_among_the_attributes = function_name.is_empty
-    var answer = Validators.Answer()
     answer.mistakes.append(mistake)
     return answer
+}
+
+func verb_of(serializer: String): String {
+    if serializer.ends_with("Reader") {
+        return "read"
+    }
+    return "write"
+}
+
+# ../../../../../documentation/json.md#what-has-no-form-is-told-at-the-attribute
+func tell_at_its_type(model: Model.ClassModel, declared_in: String, line: Integer, problem: String, advice: String) {
+    var path = declared_in
+    if path.is_empty {
+        path = model.file.path
+    }
+    var wanted = remedy
+    if wanted.is_empty {
+        wanted = advice
+    }
+    var walked_in = context.shown_path()
+    var shown_walk = shown_walk_of(asked_walk)
+    var verb = verb_of(asked_walk)
+    var text = "{problem}, and {shown_walk} at {walked_in}:{context.line} {verb}s it: {wanted}"
+    var typed = Diagnostics.Problem(path, line, text)
+    typed.class_name = plain_class_name(model.shown)
+    told_at_their_types.append(typed)
+}
+
+# ../../../../../documentation/json.md#what-has-no-form-is-told-at-the-attribute
+func is_the_authors(model: Model.ClassModel, declared_in: String): Boolean {
+    var path = declared_in
+    if path.is_empty {
+        path = model.file.path
+    }
+    return not context.resolver.state.symbols.map.is_shared(path)
 }
 
 func shown_walk_of(serializer: String): String {
@@ -82,15 +126,15 @@ func problem_of_a_walk(serializer: String, serialized: Model.Type): String {
         format = "binary"
     }
     is_reading = serializer.ends_with("Reader")
+    asked_walk = serializer
+    remedy = ""
+    told_at_their_types = List<Diagnostics.Problem>()
     return problem_of(serialized, "")
 }
 
 func problem_of(serialized: Model.Type, path: String): String {
     var present = serialized.present()
-    var named = "it"
-    if not path.is_empty {
-        named = "'{path}'"
-    }
+    var named = named_or_it(path)
     var present_shown = context.shown(present)
     var shown = plain_name(present_shown)
     switch present.kind {
@@ -110,7 +154,7 @@ func problem_of(serialized: Model.Type, path: String): String {
 # ../../../../../documentation/json.md#a-type-crosses-as-its-attributes
 func shape_problem(named: String, shown: String, shape_type: Model.Type): String {
     if format == "JSON" {
-        return "{named} is typed as the 'type' {shown}, which says what it has, not what it is, so there is no class to read it back into"
+        return "{named} is the 'type' {shown}, which says what it has, not what it is, so there is no class to read it back into"
     }
     var shape = context.program.shape_keyed(shape_type.name)
     crash shape
@@ -120,10 +164,10 @@ func shape_problem(named: String, shown: String, shape_type: Model.Type): String
         if not member.is_an_attribute {
             var names = Model.LanguageNames()
             var asked = names.asked_member(member.name)
-            return "{named} is typed as the 'type' {shown}, which asks for {asked}, and a function has no binary form"
+            return "{named} is the 'type' {shown}, which asks for {asked}, and a function has no binary form"
         }
         if member.name == "class" {
-            return "{named} is typed as the 'type' {shown}, which asks for 'class', and the bytes cannot carry it: what is read back is an object of the 'type' itself, whose class is {shown}"
+            return "{named} is the 'type' {shown}, which asks for 'class', and the bytes do not carry an object's class"
         }
         crash member.answer
         var problem = problem_of(member.answer, "{shown}.{member.name}")
@@ -139,11 +183,26 @@ func shape_problem(named: String, shown: String, shape_type: Model.Type): String
 func object_problem(present: Model.Type, path: String): String {
     fallback format == "JSON" or present.name != "Spite.Class"
     fallback context.has_a_class(present)
+    if format == "binary" and present.name == "Json" {
+        remedy = "hold its text, a String"
+        var named = named_or_it(path)
+        return "{named} holds a Json, which has no binary form"
+    }
     return class_problem(present, path)
 }
 
+func named_or_it(path: String): String {
+    if path.is_empty {
+        return "it"
+    }
+    return "'{path}'"
+}
+
 func union_problem(named: String, shown: String, united: Model.Type): String {
-    fallback format != "JSON" or not is_reading or not names_the_json_value(united)
+    if format == "JSON" and is_reading and names_the_json_value(united) {
+        remedy = "write Json where it says Json.Value"
+        return "{named} names Json.Value, which no Json casts to"
+    }
     if format == "JSON" and not is_reading {
         return unanswered_member_problem(named, shown, united)
     }
@@ -213,26 +272,56 @@ func class_problem(present: Model.Type, path: String): String {
     }
     var library = Mapping.LibraryFile()
     fallback not library.holds(model.file.path)
+    var json_walks = HighIntermediaryRepresentation.Building.JsonWalks()
+    if is_reading and format == "JSON" and json_walks.reads_through_its_conversion(context, model) {
+        var conversion_problem = problem_of_its_conversion(model, "")
+        if not conversion_problem.is_empty {
+            return conversion_problem
+        }
+    }
     return attribute_problem(model)
+}
+
+# ../../../../../documentation/json.md#a-class-made-with-arguments-converts-through-its-first-conversion
+func problem_of_its_conversion(model: Model.ClassModel, path: String): String {
+    var conversion = model.read_conversion
+    crash conversion
+    var source = conversion.parameters[0]
+    crash source
+    var class_name = plain_name(model.shown)
+    var subject = "{class_name}(from:)"
+    var told_before = told_at_their_types.count
+    var found = problem_of(source.parameter_type, subject)
+    fallback not found.is_empty
+    var problem = found.replace("'{subject}' is ", "'{subject}' takes ")
+    if told_at_their_types.count != told_before {
+        return problem
+    }
+    if conversion.declaration and is_the_authors(model, conversion.declaration.path) {
+        var advice = "make it take what {format} holds, such as a String"
+        tell_at_its_type(model, conversion.declaration.path, conversion.declaration.line, problem, advice)
+        return problem
+    }
+    if path.is_empty {
+        return problem
+    }
+    return "'{path}' is {class_name}, and {problem}"
 }
 
 # ../../../../../documentation/json.md#what-a-reader-makes
 func unmade_problem(model: Model.ClassModel, path: String): String {
-    var named = "it"
-    if not path.is_empty {
-        named = "'{path}'"
-    }
+    var named = named_or_it(path)
     var shown = plain_name(model.shown)
     if format == "JSON" and model.read_conversion {
-        var source = model.read_conversion.parameters[0]
-        crash source
-        return problem_of(source.parameter_type, path)
+        return problem_of_its_conversion(model, path)
     }
     var made = "{named} is {shown}, whose constructor takes arguments, so the reader cannot make one to fill"
     if format == "JSON" {
-        return "{made}, and {shown} has no conversion from what JSON holds: give {shown} a constructor without parameters, or a conversion like 'func {shown}(from: String): {shown}?'"
+        remedy = "give {shown} a constructor without parameters, or a conversion like 'func {shown}(from: String): {shown}?'"
+        return "{made}, and {shown} has no conversion from what JSON holds"
     }
-    return "{made}: give {shown} a constructor without parameters, or one that only stores each parameter in a public attribute"
+    remedy = "give {shown} a constructor without parameters, or one that only stores each parameter in a public attribute"
+    return made
 }
 
 # ../../../../../documentation/json.md#a-class-converts-to-json
@@ -273,28 +362,50 @@ func key_problem_of(key: Model.Type, path: String): String {
     var is_whole = key.kind == 'scalar' and whole.contains(key.name)
     var textual = is_text or is_whole or key.kind == 'enumeration'
     if format == "JSON" and not textual {
-        return "{named} is keyed by '{shown}', and a JSON key is text: key it by a String, a whole number or an enum value"
+        remedy = "key it by a String, a whole number or an enum value"
+        return "{named} is keyed by '{shown}', and a JSON key is text"
     }
     return ""
 }
 
 func attribute_problem(model: Model.ClassModel): String {
     var owner = plain_name(model.shown)
+    var first = ""
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        var problem = problem_of_an_attribute(owner, attribute)
-        if not problem.is_empty {
+        remedy = ""
+        var problem = problem_of_an_attribute(model, owner, attribute)
+        if first.is_empty {
+            first = problem
+        }
+        if not problem.is_empty and told_at_their_types.is_empty {
             return problem
         }
         index = index + 1
     }
-    return ""
+    return first
 }
 
-func problem_of_an_attribute(owner: String, attribute: Model.AttributeModel): String {
+# ../../../../../documentation/json.md#what-has-no-form-is-told-at-the-attribute
+func problem_of_an_attribute(model: Model.ClassModel, owner: String, attribute: Model.AttributeModel): String {
     fallback not attribute.name.starts_with("_") and not holds_a_singleton(attribute.attribute_type)
-    return problem_of(attribute.attribute_type, "{owner}.{attribute.name}")
+    var subject = "{owner}.{attribute.name}"
+    var told_before = told_at_their_types.count
+    var found = problem_of(attribute.attribute_type, subject)
+    fallback not found.is_empty
+    var problem = found
+    if not found.contains("'{subject}'") {
+        problem = "in '{subject}', {found}"
+    }
+    if told_at_their_types.count != told_before or not attribute.declaration {
+        return problem
+    }
+    if is_the_authors(model, attribute.declaration.path) {
+        var advice = "make it private, '_{attribute.name}', so it stays out, or convert a class without it"
+        tell_at_its_type(model, attribute.declaration.path, attribute.declaration.line, problem, advice)
+    }
+    return problem
 }
 
 func holds_a_singleton(held: Model.Type): Boolean {

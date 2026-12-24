@@ -76,18 +76,13 @@ func check_an_unclonable_url(fetching: Mapping.GitRun, url: String): Validators.
     return mistake(message)
 }
 
-func check_a_kept_file(finding: CommandLine.Attempt, copy: String): Validators.Answer {
-    fallback not finding.is_done
-    return changed_copy_mistake(finding.place, copy)
-}
-
 func check_a_changed_file(file: String, listed: String, now: String?, copy: String): Validators.Answer {
     fallback now != listed
     return changed_copy_mistake(file, copy)
 }
 
-func check_an_added_file(name: String, kept: List<String>, copy: String): Validators.Answer {
-    fallback not kept.contains(name)
+func check_an_added_file(name: String, is_listed: Boolean, copy: String): Validators.Answer {
+    fallback not is_listed
     return changed_copy_mistake("{copy}/{name}", copy)
 }
 
@@ -114,6 +109,22 @@ func check_a_path_in_a_fetched_copy(origin: String): Validators.Answer {
     fallback origin.is_empty
     return mistake(
         "'{keyword} \"{written}\"' is written in a package fetched from a URL, and names a repository by a path on this machine",
+    )
+}
+
+# ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func check_a_load_from_a_copy(stays_inside: Boolean): Validators.Answer {
+    fallback not stays_inside and not written.contains("@")
+    return mistake(
+        "'{keyword} \"{written}\"' leaves the repository this file was pinned from, and nothing outside it is there: pin the other repository with its commit",
+    )
+}
+
+# ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func check_a_symbolic_link(link: String?): Validators.Answer {
+    fallback link.class == String
+    return mistake(
+        "'{keyword} \"{written}\"' goes through '{link}', a symbolic link in {repository}@{commit}, and a pin follows none: name the place it leads to",
     )
 }
 

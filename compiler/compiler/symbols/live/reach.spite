@@ -1,0 +1,137 @@
+var reads_above = false
+var reads_children = false
+var reads_beside = false
+var reads_below = false
+var reads_parents_of_another = false
+var followed = List<String>()
+var watches: Watches
+var tree: AbstractSyntaxTree.Shapes.SourceFile
+var walk: AbstractSyntaxTree.Walk
+
+# ../../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func Reach(
+    starting_watches: Watches,
+    starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_walk: AbstractSyntaxTree.Walk,
+) {
+    watches = starting_watches
+    tree = starting_tree
+    walk = starting_walk
+}
+
+# ../../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func read_each(lookups: List<String>) {
+    if lookups.is_empty {
+        read_everything()
+        return
+    }
+    lookups.each(read)
+}
+
+func read_everything() {
+    reads_above = true
+    reads_beside = true
+    reads_below = true
+}
+
+func read(lookup: String) {
+    var name = lookup.split("(").first
+    crash name.class == String
+    var function = watches.function_answering(tree, name)
+    if not function {
+        read_everything()
+        return
+    }
+    var others_read_above = reads_above
+    reads_above = false
+    reads_parents_of_another = false
+    followed = List<String>()
+    follow(function)
+    if reads_parents_of_another and not reads_above {
+        reads_below = true
+    }
+    reads_above = reads_above or others_read_above
+}
+
+func follow(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    var key = function.declared_key()
+    fallback not followed.contains(key)
+    followed.append(key)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.function_name == key {
+            read_an_expression(function, found.expression)
+        }
+        index = index + 1
+    }
+}
+
+func read_an_expression(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    expression: Compiler.Expression?,
+) {
+    fallback expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        read_a_name(function, expression.name)
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        read_a_member(function, expression)
+    }
+}
+
+func read_a_name(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String) {
+    var holds = Holds(watches)
+    fallback not holds.is_a_parameter(function, name) and not holds.declaration_in(function.body, name)
+    follow_an_own_member(name)
+}
+
+func follow_an_own_member(name: String) {
+    var called = watches.function_answering(tree, name)
+    fallback called
+    follow(called)
+}
+
+func read_a_member(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+) {
+    var target = name_of(member.target)
+    if target == "this" {
+        follow_an_own_member(member.name)
+    } else if target == watches.tree_names.viewed_place {
+        read_the_own_place(member.name)
+    } else if member.name == "parent" {
+        reads_parents_of_another = true
+    } else if member.name == "children" or member.name == "place_of" {
+        reads_beside = reads_beside or holds_the_parent(function, target)
+    }
+}
+
+func read_the_own_place(name: String) {
+    if name == "parent" {
+        reads_above = true
+    } else if name == "children" {
+        reads_children = true
+    } else if name == "below" {
+        reads_below = true
+    }
+}
+
+func holds_the_parent(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
+    var holds = Holds(watches)
+    var declared = holds.declaration_in(function.body, name)
+    fallback declared and declared.value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = name_of(declared.value.target)
+    return target == watches.tree_names.viewed_place and declared.value.name == "parent"
+}
+
+func name_of(expression: Compiler.Expression?): String {
+    fallback expression and expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name
+}
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func shown(): String {
+    var reads_only_the_children = reads_children and not reads_below
+    return "{reads_above}, {reads_only_the_children}, {reads_beside}, {reads_below}"
+}

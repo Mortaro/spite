@@ -1,38 +1,25 @@
 # Programs: the entry and settings
 
-A program is a folder. Its **entry file** is the file named after the folder (`game/game.spite`, class `Game`),
-and the program runs by constructing that class. There is no `main` and no entry point declaration: the
-entry class's constructor *is* the program, and when it returns the program ends with exit code `0`.
+A program is a folder, and it starts with the file named after the folder: `game/game.spite`, the class `Game`. Running the program
+makes one `Game`, so the constructor is the program. When it returns, the program ends with exit code `0`.
 
 ```bash
 cd game
 spite
 ```
 
-The folder is the only way to name a program: the compiler builds the folder it is run from, and a folder with no
-file named after it is an error naming the file it looked for (`'game' holds no program: a program is a folder
-holding an entry file named after it, 'game/game.spite'`). By
-default the build is the development build ([compiler.md](compiler.md#development-and-release-builds); `--release`
-makes the optimised one) and writes the executable into `.spite/` in that folder, `.spite/build/game.exe`, and runs it; nothing is written beside the program's source
-([compiler.md](compiler.md#where-the-outputs-go)).
-
-Every other `.spite` file in the folder is another class of the program, and every folder inside it is a
-class too ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)): `game/engine/renderer.spite` is
-`Game.Engine.Renderer`, and `game/engine/physics/physics.spite` is the class `Game.Engine.Physics` itself. The
-entry class `Game` (`game/game.spite`) is the program's root and every class of the program is nested in it, yet
-the program writes `Engine.Renderer` or a bare `Renderer` inside `Engine`: a name is looked up from the inside out.
+Every other `.spite` file in the folder is another class of the program, and every folder in it is a class too
+([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)). This page is about what a program is started with: its
+settings, the options it is built with, the standard library, and files carried inside the executable.
 
 ## The entry constructor takes no arguments
 
-The command line is not handed to the entry class. It is read where it is needed, through two singletons that
-work anywhere:
+The command line isn't handed to the entry class. A program reads it by name, wherever it needs it:
 
-| Read it with | What it is |
+| Read it with | What it holds |
 |---|---|
-| `Environment()` | the program's run-time settings, which it declares ([below](#run-time-settings-environment)) |
+| `Environment()` | the settings of this run, which the program declares ([below](#run-time-settings-environment)) |
 | `Build()` | what was decided when the program was compiled ([below](#compile-time-settings-build)) |
-
-So an entry constructor with parameters is an error that names both:
 
 ```gdscript title=entry_arguments_error/entry_arguments_error.spite entry error
 var console = Console()
@@ -45,17 +32,12 @@ func EntryArgumentsError(name: String) {
 is the entry constructor, and it takes no arguments
 ```
 
-The entry class is the one that runs, so it cannot be generic: a `generic` line in it is an error, and what needs
-codegen values goes in a class the entry class makes.
-
-A constructor is setup, not logic, and the entry constructor is no exception: `fallback` is not allowed in any
-constructor ([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). A program whose constructor grows
-complicated splits it into functions it calls, and then reads as a table of contents.
+The entry class can't have `generic` lines, since nobody is there to fill them in. Like in any constructor, `fallback` isn't
+allowed. When the constructor grows, split it into functions, and it reads like a table of contents.
 
 ### A program that never runs anything
 
-A class with functions, no constructor and nothing in its attributes that starts work would build into a program that
-ends at once, without a word. So building it is an error that names the constructor it lacks:
+Only the constructor starts a program. A function called `main` doesn't, so a program without a constructor is an error:
 
 ```gdscript title=turns/turns.spite entry error
 var console = Console()
@@ -68,25 +50,16 @@ func main() {
 nothing in this program ever runs: a program runs by constructing its class, and 'Turns' has no constructor
 ```
 
-No name but the class's own starts a program, `main` and `constructor` included. An attribute may start one: a class
-whose constructor does the work (`var level = Level()`), a call, text a class converts, or anything handed `this` or one
-of the class's functions.
-The error comes only when every attribute holds literals and objects that nothing starts, `Console()` among them. A
-folder that other programs load needs no constructor: `--validate-unreached` never asks for one, and neither does `--repl`, where the
-functions are called by hand.
-
-Nothing reaches the program by position, and a named value is never read by its text: `--level=3` and a bare `--verbose` reach the program only as the
-`Environment` attributes they set, `var level = 0` and `var verbose = false`, typed, with a default and a name the
-compiler checks ([below](#run-time-settings-environment)). `Program` has no `arguments()`, no `argument_named` and no
-`has_flag` to ask the command line anything else, `Environment` has no `unread_settings()`, and a bare `--` is not a
-separator: the built program refuses it, since every value on its command line is a named setting.
+You need no constructor when an attribute starts the work, as in `var level = Level()`, or when the folder is only loaded by other
+programs. `--validate-unreached` and `--repl` never ask for one.
 
 ## Run-time settings: `Environment`
 
-A program's settings are the fields of `Environment`, a singleton in the standard library. The program reopens
-it with a file named `spite/environment.spite` in the `spite` folder beside the program's folder, which its entry
-loads with `load "../spite"` ([packages.md](packages.md#the-spite-folder-beside-the-program)), holding one `var` per
-setting with a literal default, and reads it with `Environment()` anywhere:
+`Environment` is a class of the standard library. A program adds its own settings to it, one `var` with a default for each, in the file
+`spite/environment.spite` beside the program's folder:
+
+    program_settings/program_settings.spite    the program, which loads "../spite"
+    spite/environment.spite                    its settings
 
 ```gdscript title=spite/environment.spite
 var endpoint = "local"
@@ -112,49 +85,60 @@ using the production endpoint
 workers 4 verbose true
 ```
 
-The file belongs in the `spite/` beside the program: an `environment.spite` (or `build.spite`) at the program's root
-would be the program's own class, read by nothing ([classes_and_files.md](classes_and_files.md#reopening-a-class)),
-so the compiler moves it to `../spite/` with a `fixed:` line, `'environment.spite' was the program's own class
-'ProgramSettings.Environment', so its settings were never read, since a file named like a class of the standard
-library makes a class of its own; moved it to '../spite/environment.spite', beside the program's folder, which
-reopens Environment once loaded`, and adds `load "../spite"` to the entry with another. When `../spite/` already
-holds `environment.spite`, it cannot pick which file wins, so the same words end with an error instead: `move what it
-declares into '../spite/environment.spite', which is already there and reopens Environment, and remove it`; and when
-the program's folder is its repository's top folder, the error says to move the program's source down into a folder
-of its own.
+This run was started with
 
-That run is `.spite/build/program_settings.exe --endpoint=production --worker-count=4 --verbose`, after `spite
---build` in `program_settings`: a setting is written like a compiler flag, kebab-case on the command line and
-snake_case in code, and a `Boolean` may be given bare. `spite` itself refuses it, since it is no flag of the
-compiler and no field of the program's `Build`, and runs the program with no flags. Each field is read once, when `Environment()` is first made (and again in a `--hot-reload` build when a save gives a
-setting a new default, [repl.md](repl.md#what-a-reload-can-change)), from the first of:
+```bash
+.spite/build/program_settings.exe --endpoint=production --worker-count=4 --verbose
+```
 
-1. the program's own command line, `--endpoint=production`, given to the built program;
-2. the process environment variable named by the field in upper case, `ENDPOINT`;
-3. a `.env` file the program loaded with `environment.load_from_file(".env")`;
-4. the declared default.
+On the command line a setting is written with hyphens. One that is true or false may stand alone. Each setting takes the first value it
+finds:
 
-Only declared fields are read: nothing else is loaded, so a process variable that names no setting changes nothing,
-and the command line wins over the process environment, which wins over a `.env` file, as it does in dotenv. Every
-value on the command line must be a setting: a flag no field declares, or a word given by position, stops the
-program with exit code 1 and an error saying how to declare it. A flag written in snake_case (`--worker_count=4`
-for `var worker_count = 1`) is refused the same way, with the kebab-case spelling to write. The
-default's literal is the setting's type: `false` is a `Boolean`, a whole number an `Integer`, `""` a `String`.
-A setting of any other type writes its type, and the text given is cast to it the way any text meeting that type is
-([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)): a value of an enum, `var mood: Mood = 'calm'`,
-takes only that enum's value names, the error listing them, and a class of the program, `var paint: Color =
-"#ffffff"`, is read through its `func Color(from: String): Color?`, a text it answers `null` for being refused. A
-value that is not of the setting's type
-(`--verbose=maybe`, or `VERBOSE=maybe` in the environment or a `.env` file) stops the program with exit code 1
-and an error naming the setting, the value and the form it takes, since the program was started wrong and there
-is no line of it to point to.
+1. the command line of the program, `--worker-count=4`;
+2. the environment, `WORKER_COUNT=4`;
+3. a `.env` file, if the program loads one with `environment.load_from_file(".env")`;
+4. the default.
 
-A `.env` file is read the way dotenv reads one, out of the box: `environment.load_from_file(".env")` takes its
-`NAME=value` lines (spaces around the name and the value are trimmed, blank lines and `#` comments skipped), reads
-every setting again, and answers `false` if the file cannot be read, changing nothing. A setting the command line or
-the process environment already gives keeps that value, and a name in the file that no setting declares is reported
-on the error stream (`warning: 'UNKNOWN_THING' in .env names no setting of Environment, so it was not read`) and
-skipped.
+`spite` gives the program no flags, so with `spite` use the environment: `WORKER_COUNT=4 spite`.
+
+The default also says the type. For any other type, write it: a setting may be a value of an enum, `var mood: Mood = 'calm'`, or of any class that
+[a text converts to](classes_and_files.md#constructors-conversions-and-presets), `var paint: Color = "#ffffff"`. Wrong values never pass silently. A flag nobody declared, a word without a name or `--worker-count=many` stops the program with
+exit code 1 and a line that says what to write.
+
+Put the file in `spite/`, not beside the program's other files. There it would be a class of your own, and the compiler moves it for you.
+
+### A setting goes through its setter
+
+A setting comes from outside the program. If `spite/environment.spite` has a
+[setter](functions_and_operators.md#settergetter-interception) for it, the value that was read goes through the setter, as when the program assigns it:
+
+```gdscript title=spite/environment.spite
+var most_workers = 8
+var worker_count = 1
+
+func set_worker_count(value: Integer) {
+    attributes["worker_count"].value = value.clamp(1, most_workers)
+}
+```
+```gdscript title=setting_in_bounds/setting_in_bounds.spite entry vars=worker-count:500,most-workers:16
+var console = Console()
+var environment = Environment()
+
+func SettingInBounds() {
+    load "../spite"
+    console.print(environment.worker_count, "of", environment.most_workers)
+}
+```
+```output
+16 of 16
+```
+
+- Settings are written in the order they are declared. `most_workers` stands above `worker_count`, so the setter sees the 16 that was given.
+- A setting nobody gives keeps its default, and its setter doesn't run.
+- A value of the wrong type stops the program before the setter runs, with the line that says what to write.
+- `load_from_file` reads every setting again, so the setters run again for those that were given.
+
+### A `.env` file
 
 ```gdscript
 var console = Console()
@@ -169,18 +153,12 @@ func Server() {
 }
 ```
 
-The values are read when the program runs, so `if environment.verbose` is an ordinary `if`, with both branches
-compiled in.
+It holds lines like `VERBOSE=true`. Blank lines and lines starting with `#` are skipped. A name that is no setting is reported and
+skipped.
 
-That reading is the whole run-time cost: one pass over the command line and one environment lookup per declared
-field, once, when `Environment()` is first made. A program given any argument makes `Environment()` before its
-entry starts, so one that never makes it still refuses a flag it does not declare, and a program given none pays
-nothing.
+### One set of names
 
-A setting may be named like one of the compiler's own options: `var validate_unreached = "none"` in
-`spite/environment.spite` is read from `--validate-unreached=yes` on the built program's command line, and the compiler's `--validate-unreached` is a different flag, given to `spite`.
-A setting named like a field the program's `spite/build.spite` declares is the error below, since a program's `Build` and
-`Environment` names share one set.
+`Environment` and the program's `Build` may not have a setting of the same name, because one command line can hold both:
 
 ```gdscript title=spite/environment.spite
 var workers = List<String>()
@@ -198,12 +176,13 @@ func SettingTypeError() {
 so it is declared with a default, and its type is one a text converts to
 ```
 
+A setting may have the name of an option of the compiler. `--release` given to `spite` and `--release` given to your program are different
+things.
+
 ## Compile-time settings: `Build`
 
-`Environment` is read when the program **runs**. `Build` is its twin for when the program is **compiled**: a
-singleton in the standard library whose fields are decided by the compiler and written
-into the program as constants. Every compiler option is one of them ([compiler.md](compiler.md#build-options)),
-and a program adds its own by reopening `Build` in a file named `spite/build.spite`, in the `spite` folder beside it:
+`Environment` is read when the program runs. `Build` is decided when it is compiled, and its values are written into the program as
+constants. A program adds its own in `spite/build.spite`:
 
 ```gdscript title=spite/build.spite
 var serve = false
@@ -229,20 +208,11 @@ func BuildSettings() {
 serving as tester
 ```
 
-That is `spite --serve=true` in `build_settings`, with `NAME=tester` in the environment. A `--name=value` naming a
-`Build` field sets that field while compiling; a field no flag sets is read from its variable (`SERVE=true`), then
-from a `.env` file in the folder built (`SERVE=true` as a line of it), and else keeps the default it was declared
-with. Either way `build.serve` is the literal `true` in the built program: `if build.serve { }` is decided while
-compiling, and the branch it does not take is never generated. `name` belongs to `Environment`, so `spite` refuses
-`--name=tester`: the program it runs is given no flags and reads `name` from the environment, and the built
-executable is given `--name=tester` itself.
+This is `spite --serve=true`, with `NAME=tester` in the environment. Since `build.serve` is `true` in this build, the `else` isn't in the
+executable at all.
 
-- A `Boolean` field may be given bare: `--optimized` is `--optimized=true`. Any other bare flag is an error naming
-  the value it needs.
-- The value has to be of the field's type (`--workers=many` for an `Integer` is a compile error, for a `Build`
-  field and an `Environment` one alike), a flag naming no field of either is a compile error listing the fields
-  `Build` has, and an `Environment` field named like a `Build` field is a compile error naming both, since the two
-  share one set of names on the command line. A typo never passes silently.
+A field of `Build` takes the first value it finds: the flag, the environment (`SERVE=true`), a `.env` file in the program's folder, the
+default. A flag that names no field is an error:
 
 ```gdscript title=unknown_flag_error/unknown_flag_error.spite entry error build=verbos:true
 var console = Console()
@@ -255,28 +225,16 @@ func UnknownFlagError() {
 '--verbos' is not a compiler option, and this program's Build declares no 'verbos'
 ```
 
-- A field's default may be a literal, arithmetic on literals (`var seconds: Integer = 2 * 60`, `var offset = -3`), or
-  another field of the same type (`var attempts: Integer = retries`, which takes that field's value, a flag's included): all of these
-  are folded into constants. A default that reads anything else is worked out once, when `Build` is first made.
-- A program's own `spite/build.spite` may give a compiler option a different default: `var optimized = true` builds it
-  optimized unless `--optimized=false` is given. The compiler reads its options before anything runs, so an option
-  is declared with only a literal (`true` or `false`, a whole number, or a text without holes), and anything else is
-  an error at the declaration that says so. The compiler reads the whole program before it decides
-  anything, so what it produces is a default like the rest: `var build = true` only builds it, and
-  `var final_classes = "..."` writes its final classes on every build ([compiler.md](compiler.md#choose-the-outputs)).
-  Formatting is not an option: every compile formats first, and `format` is not a field a program may declare.
-  `target_operating_system` is the one field only a flag sets: declaring it in `spite/build.spite` is a compile error naming
-  the flag, even when it names the system being compiled for. `operating_system` and `program` are supplied by the
-  compiler, and declaring either in `spite/build.spite` is a compile error too (`'Build.operating_system' cannot be
-  declared by a program: it is the system doing the compiling, which the compiler supplies`). The fields that say what one compile writes (`check`,
-  `build`, `executable_path`, `final_classes`, `desugar`, `optimization_report`, `high_ir`, `low_ir`) keep their declared value
-  inside the program: a flag sets what the compile does, not what `build.low_ir` reads, which is `false` unless
-  `spite/build.spite` says otherwise. `check` and `build` both on, from the flags or from `spite/build.spite`, is an error.
-- A loaded package may reopen `Build` in a `spite/build.spite` of its own and declare fields, which the program and the
-  package read alike and a flag sets like the program's own ([packages.md](packages.md#a-package-declares-its-own-build-fields)).
-  `spite/build.spite` files are reopenings like any other and follow load order: where the program's `spite/build.spite` and a
-  package loaded after it declare one field, the package's declaration stays, and a flag sets it either way. So a
-  package names its fields after itself, never `production` or `debug`:
+What to know about the fields:
+
+- **Every option of the compiler is a field too** ([compiler.md](compiler.md#build-options)), so `spite/build.spite` can change its default.
+  `var final_classes = ".spite/final"` writes the final classes on every build. Such a default has to be written out: `true`, a number or
+  a text.
+- **Your own fields** may also be worked out from literals or from another field: `var seconds: Integer = 2 * 60`.
+- **`target_operating_system`** is only set by its flag. `operating_system` and `program` are only read.
+- **What a flag asks of one compile**, such as `--low-ir`, isn't what the program reads: `build.low_ir` is the default.
+- **A package may add fields** in a `spite/build.spite` of its own ([packages.md](packages.md#a-package-declares-its-own-build-fields)).
+  It should name them after itself:
 
 ```gdscript title=build_over_package/engine/spite/build.spite
 var engine_plugins_folder = "plugins"
@@ -297,19 +255,12 @@ plugins from plugins
 engine ember
 ```
 
-`Build` costs nothing when the program runs: every field is a constant written into the program, and nothing is
-read or decided at run time. The one exception is a `--hot-reload` build, where a field the program or a package
-declares is read from the `Build` singleton while the program runs and both branches of a condition on it are
-compiled, so a reload that changes `spite/build.spite` takes effect; the standard library's reads of its own fields stay
-constants. `--final-classes` prints `Build` with its declared defaults, not the values the compile folded, so that
-running the printed program takes its flags again.
+With hot reload, a field you change in `spite/build.spite` changes in the running program.
 
 ### The operating system: `operating_system` and `target_operating_system`
 
-`build.operating_system` is the system doing the compiling, and `build.target_operating_system` the one the
-program is compiled for: `"windows"`, `"linux"` or `"mac"`. The target defaults to the compiling system, and
-`--target-operating-system=linux` sets it to Linux and writes a Linux executable ([compiler.md](compiler.md#linux-builds)). Both are constants, so a condition on
-them keeps one branch:
+`build.target_operating_system` is the system the program is built for, `"windows"` or `"linux"`, and `build.operating_system` the one
+the compiler runs on. An `if` on them leaves only one branch in the program:
 
 ```gdscript title=target_system/target_system.spite entry
 var console = Console()
@@ -327,53 +278,10 @@ known system true
 compiled for this machine true
 ```
 
-Neither `operating_system` nor `program` can be given as a flag or declared in `spite/build.spite`: the compiler supplies both. Which operating
-system a program targets is `Build.target_operating_system`, and the compiler reads that system's folder of the
-standard library, which is the next section.
-
 ## How a program is loaded
 
-Nothing about starting a program is hidden in the compiler. The program is the entry point: the compiler constructs
-its entry class, and there is no launcher around it. What it reads first is the standard library, which every
-program has without a line asking for it, then the program's own folder and the folders its `load` lines name.
-
-### The standard library needs no load
-
-Every program has the standard library for the system it is compiled for, with no `load` line. The library
-holds `common`, what every system shares, and one folder for each operating system (`windows`, `linux`, and `mac`,
-which holds only `Program` so far and is not yet a target) whose
-files reopen the classes that system does differently
-([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)). The compiler reads the
-folder of the system the program is compiled for, `windows` or the one `--target-operating-system` names, and that
-folder loads `common` itself. Where the library comes from, the one inside the compiler or the folder
-`--standard-library-path=<folder>` names, is in [compiler.md](compiler.md#where-the-standard-library-comes-from).
-
-```gdscript
-func Game() {
-    ...
-}
-```
-
-A `load` of the standard library the program is compiled with, its system's folder or `common` (`load
-"../spite_standard_library/windows"`, as older programs wrote), is removed from the program's file with a `fixed:` line,
-so an old program converts itself the first time it is compiled (a constructor that held nothing else goes with
-it, since a class without one is made from its defaults):
-
-```
-game/game.spite:4: fixed: 'load "../spite_standard_library/windows"' loaded the standard library, which every program has without a load; removed it (in Game.Game)
-```
-
-A `load` of another standard library, a folder holding `common` and the system's folder somewhere else, is an error
-that names the flag: a program is compiled with one library, and the command line says which.
-
-```
-game/game.spite:4: error: 'load "../other/spite_standard_library/windows"' loads the standard library at 'D:/other/spite_standard_library', and a program does not load the standard library: every program has one. To compile with that one, remove this load and give --standard-library-path=D:/other/spite_standard_library (in Game.Game)
-```
-
-`load` stays for the program's own folders and its packages ([packages.md](packages.md#load-is-a-bundle-boundary)),
-and it may sit under an `if` on a `Build` field. The program's own folder needs no `load`: it is the root the entry
-file sits in. The entry class is constructed when the executable starts, and its exit code is `0`
-once the constructor returns, or the code a `Program().exit(code)` gives.
+The compiler reads the standard library, the program's folder and the folders that its `load` lines name. Then it makes the entry
+class:
 
 ```gdscript title=loaded_program/loaded_program.spite entry
 var console = Console()
@@ -390,18 +298,21 @@ loaded from true
 for this machine true
 ```
 
-What the executable does around the entry constructor (handing over the command line, and the teardown after it
-returns) is small. The executable leaves the command line to `Environment()`, constructs the entry class, releases the
-singletons and class objects, and, built with `--debug-memory`, prints the allocation balance.
+Nothing hidden runs before your constructor. After it, the singletons are let go, and the program ends with exit code `0`, or the one given
+to `Program().exit(code)`.
+
+`load` is explained in [packages.md](packages.md#load-is-a-bundle-boundary). It may stand under an `if` on a `Build` field.
+
+### The standard library needs no load
+
+Every program has the standard library, in the form for the system it is built for. If you load it anyway, the compiler removes the line.
+Loading another copy of it is an error that names the flag for that, `--standard-library-path`
+([compiler.md](compiler.md#where-the-standard-library-comes-from)).
 
 ## Preloaded files
 
-`preload` carries files in the executable. It is written like `load`: literal text on a line of its own in a
-function, relative to the file that writes it, compiled to nothing at run time, and it may sit under an `if` on a
-`Build` field. It takes a folder or one file, on this machine or in a git repository pinned to a commit (the same
-`.spite/git` copy a `load` of that text uses, so the program needs no git when it runs). The program reads what it
-preloaded through `Volume`, a singleton named by the volume, which is the last folder of what was preloaded, exactly
-as it is spelled on disk:
+`preload` puts files into the executable, so a program can be sent as one file. It is written like `load`, with a path relative to the
+file it stands in. The files are read through a `Volume` with the name of their folder:
 
 ```gdscript
 var console = Console()
@@ -418,40 +329,24 @@ func Game() {
 
 | Written | Its volume | What the volume holds |
 |---|---|---|
-| `preload "bunda"` | `Volume("bunda")` | the whole tree of `bunda` |
-| `preload "bunda/cu.spite"` | `Volume("bunda")` | only `cu.spite` |
-| `preload "../dependency/bin/tool.exe"` | `Volume("bin")` | only `tool.exe` |
-| `preload "github.com/x/art@a3f2c91/textures"` | `Volume("textures")` | the tree of `textures` at that commit |
+| `preload "levels"` | `Volume("levels")` | everything in `levels` |
+| `preload "levels/first.txt"` | `Volume("levels")` | only `first.txt` |
+| `preload "../tools/bin/tool.exe"` | `Volume("bin")` | only `tool.exe` |
+| `preload "github.com/x/art@a3f2c91/textures"` | `Volume("textures")` | the folder `textures` at that commit |
 
-`volume.file(path)` and `volume.directory(path)` answer the same `File` and `Directory` as the disk, reading another
-disk. A file on a volume says so in its path, `assets://levels/first.txt`, the volume's name then the path on it, and
-`File(level.path)` is the same file; a plain path always means the system's disk. `Path` knows the form: such a path
-is rooted, its `parent` stops at `assets://`, and `is_on_a_volume` answers it. `entries()` walks a volume's folders
-as it walks the disk's, sorted, `read_as_buffer` reads a binary file, and a path naming nothing on the volume answers
-as a missing file does. A volume is read only: the writers (`write_string`, `remove`, `move_to`, `create`, ...)
-answer their failure, `last_written` and `lock` answer `null`, and what needs a real file (`Process`, its
-`working_directory`, `FileSystemWatcher`) answers its failure on such a path: write the file to the disk first to run
-it.
+`volume.file(path)` and `volume.directory(path)` give the same `File` and `Directory` you use for the disk. Their path says where they are,
+`assets://levels/first.txt`, and you can write such a path yourself. A path without a volume always means the disk.
 
-The files are read-only data in the executable, as text literals are, stored by their path on the volume and sorted,
-so the same source gives the same executable on any machine; nothing is read or allocated when the program starts. A
-preloaded folder leaves out what starts with `.` (`.git`, `.spite`), as the compiler does with folders it reads. A
-program with no `preload` compiles the volume checks of `File`, `Directory` and `Path` away. The compiler refuses:
+Volumes can only be read. Writing answers that it failed, and so does starting a process from one: write the file to the disk first.
 
-- a `preload` of a path that does not exist, or a bad git path, in the words of `load`;
-- two different folders that make one volume name (names compare as exact text; two files preloaded from one folder
-  are one volume);
-- a volume named by a single letter (`c://` is a drive on Windows) or by `https`, `http`, `ssh`, `git` or `file`,
-  which open a URL: rename the folder;
-- `Volume("x")` when nothing preloads `x`, a literal `File("x://...")` naming no preloaded volume, and a `preload`
-  that no `Volume` reads.
+Files whose names start with `.` are left out. The compiler refuses a path that isn't there, a volume nobody reads or nobody preloaded, two
+folders that would give one volume, and a folder called like a drive or a web address (`c`, `https`).
 
 ## Configuration is a class
 
-There is no configuration file format. A configuration is an ordinary class whose constructor sets its state,
-or, for anything that should differ between runs or builds, a field of `Environment` or `Build`, reopened in
-the program's own folder. Both are Spite, so a setting can be computed, reflected on, and read in the REPL like
-anything else.
+There is no format for configuration files. What differs between runs is a setting of `Environment`, what differs between builds one of
+`Build`, and everything else is a class whose constructor sets its values. All of it is Spite, so a value can be computed, and you can
+look at it in the [REPL](repl.md).
 
 ---
 

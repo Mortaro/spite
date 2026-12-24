@@ -167,7 +167,7 @@ func has_a_loop(function: LowIntermediaryRepresentation.LowFunction): Boolean {
 }
 
 func calls_the_system(instruction: Compiler.Instruction): Boolean {
-    return instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.ThreadPrimitive
+    return instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.SystemPrimitive
 }
 
 func jumps_back(last: Compiler.Instruction, block_index: Integer): Boolean {
@@ -190,13 +190,12 @@ func count_the_calls(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func count_a_call(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        var known = call_counts[instruction.function]
-        if known.class == Integer {
-            call_counts[instruction.function] = known + 1
-        } else {
-            call_counts[instruction.function] = 1
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    var known = call_counts[instruction.function]
+    if known.class == Integer {
+        call_counts[instruction.function] = known + 1
+    } else {
+        call_counts[instruction.function] = 1
     }
 }
 
@@ -245,7 +244,7 @@ func is_copyable(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.CompareExchange: return widens()
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return widens()
         LowIntermediaryRepresentation.Instructions.ImportCall: return instruction.family.is_empty and widens() and calls_a_function()
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return widens() and calls_a_function()
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return widens() and calls_a_function()
         LowIntermediaryRepresentation.Instructions.Allocate: return makes_an_object()
         LowIntermediaryRepresentation.Instructions.Free: return calls_a_function()
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return false
@@ -461,7 +460,7 @@ func is_a_guard_step(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return false
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false
@@ -660,7 +659,7 @@ func ends_with_an_exit(last: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return false
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.VectorLoop: return false
         LowIntermediaryRepresentation.Instructions.Select: return false
@@ -832,7 +831,7 @@ func inline_the_call(
 func note_the_callee_places(callee: LowIntermediaryRepresentation.LowFunction) {
     callee_block_place = callee.place
     callee_call_place = ""
-    fallback callee.placed_by_the_compiler
+    fallback callee.placed_by_the_compiler or callee.place == call_frames.no_place
     callee_block_place = ""
     callee_call_place = callee.place
 }
@@ -963,7 +962,7 @@ func copy_into(made: LowIntermediaryRepresentation.LowBlock, instruction: Compil
         LowIntermediaryRepresentation.Instructions.CompareExchange: copy_compare_exchange(made, instruction)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: copy_atomic_add(made, instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: copy_import_call(made, instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: copy_thread_primitive(made, instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: copy_system_primitive(made, instruction)
         LowIntermediaryRepresentation.Instructions.Allocate: copy_allocate(made, instruction)
         LowIntermediaryRepresentation.Instructions.Free: copy_free(made, instruction)
         LowIntermediaryRepresentation.Instructions.ForeignAddress: crash
@@ -1145,9 +1144,9 @@ func copy_import_call(
     made.instructions.append(copied)
 }
 
-func copy_thread_primitive(
+func copy_system_primitive(
     made: LowIntermediaryRepresentation.LowBlock,
-    calling: LowIntermediaryRepresentation.Instructions.ThreadPrimitive,
+    calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive,
 ) {
     var copied = calling.copy()
     copied.target = moved(calling.target)

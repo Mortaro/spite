@@ -1,0 +1,18 @@
+var trusted = Tls.Certificate()
+var answer = ""
+
+var _port = 47421
+
+func call() {
+    var client = Tls.Client()
+    client.trust(trusted)
+    if not client.connect_locally(_port) {
+        answer = client.refusal
+        return
+    }
+    crash client.write_line("ada")
+    var line = client.read_line()
+    crash line.class == String
+    answer = line
+    client.close()
+}

@@ -1,0 +1,51 @@
+# ../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
+
+var facts: Facts
+
+func WaitedValues(starting_facts: Facts) {
+    facts = starting_facts
+}
+
+func note_a_value_of_its_size(argument_count: Integer) {
+    fallback not facts.follows_values and not facts.starting
+    note_a_waited_key("$value:{argument_count}")
+}
+
+# ../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
+func note_what_a_value_reaches(value: Compiler.Value) {
+    fallback facts.follows_values and not facts.starting
+    var targets = facts.value_targets.targets_of(value, facts.current_key)
+    var parameter = facts.parameter_called(value)
+    if parameter.is_empty {
+        targets.each(note_a_waited_target)
+    } else {
+        targets.each(note_a_parameter_target)
+    }
+}
+
+func note_a_waited_target(key: String) {
+    if facts.is_a_waiting_call(key) {
+        facts.note_waiting()
+    }
+    note_a_waited_key(key)
+}
+
+func note_a_waited_key(key: String) {
+    var waited = facts.waits_callees[facts.current_key]
+    crash waited.class == List<String>
+    if not waited.contains(key) {
+        waited.append(key)
+        facts.waits_learned = facts.waits_learned + 1
+    }
+}
+
+func note_a_parameter_target(key: String) {
+    if not facts.parameter_callees.contains(facts.current_key) {
+        facts.parameter_callees[facts.current_key] = List<String>()
+    }
+    var reached = facts.parameter_callees[facts.current_key]
+    crash reached.class == List<String>
+    if not reached.contains(key) {
+        reached.append(key)
+    }
+}

@@ -139,9 +139,9 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.Arithmetic: return arithmetic_text(instruction)
         LowIntermediaryRepresentation.Instructions.Check: return check_text(instruction)
         LowIntermediaryRepresentation.Instructions.Compare: return "compare {instruction.target} {instruction.comparison} {instruction.left} {instruction.right} {instruction.is_signed}"
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return "decimal {instruction.target} {instruction.operator} {instruction.left} {instruction.right} {instruction.is_double}"
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return "decimal {instruction.target} {instruction.operator} {instruction.left} {instruction.right} {instruction.is_double} {instruction.is_packed}"
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return "decimal compare {instruction.target} {instruction.comparison} {instruction.left} {instruction.right} {instruction.is_double}"
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return "conversion {instruction.target} {instruction.source} {instruction.from_decimal_size} {instruction.to_decimal_size} {instruction.whole_is_signed} {instruction.whole_width}"
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return "conversion {instruction.target} {instruction.source} {instruction.from_decimal_size} {instruction.to_decimal_size} {instruction.whole_is_signed} {instruction.whole_width} {instruction.beside}"
         LowIntermediaryRepresentation.Instructions.Load: return "load {instruction.target} {instruction.address} {instruction.offset} {instruction.width} {instruction.is_signed} {instruction.is_swapped} {instruction.is_invariant} {instruction.cannot_fault} {instruction.region}"
         LowIntermediaryRepresentation.Instructions.Store: return "store {instruction.address} {instruction.offset} {instruction.source} {instruction.width} {instruction.is_swapped} {instruction.region}"
         LowIntermediaryRepresentation.Instructions.Call: return call_text(instruction)
@@ -165,7 +165,7 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.JoinThread: return "join {instruction.thread}"
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return "atomic add {instruction.target} {instruction.address} {instruction.offset} {instruction.amount}"
         LowIntermediaryRepresentation.Instructions.ImportCall: return import_call_text(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return thread_primitive_text(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return system_primitive_text(instruction)
         LowIntermediaryRepresentation.Instructions.CompareExchange: return "exchange {instruction.target} {instruction.address} {instruction.offset} {instruction.expected} {instruction.desired} {instruction.width} {instruction.is_signed}"
         LowIntermediaryRepresentation.Instructions.Stop: return stop_text(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: return "exit {instruction.code}"
@@ -213,9 +213,9 @@ func import_call_text(calling: LowIntermediaryRepresentation.Instructions.Import
     return "import {calling.target} {calling.name} {arguments} [{calling.family}] {sizes} {calling.answer_decimal_size}"
 }
 
-func thread_primitive_text(calling: LowIntermediaryRepresentation.Instructions.ThreadPrimitive): String {
+func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): String {
     var arguments = numbers_text(calling.arguments)
-    return "thread {calling.target} {calling.primitive} {arguments}"
+    return "system {calling.target} {calling.primitive} {arguments}"
 }
 
 func stop_text(stopping: LowIntermediaryRepresentation.Instructions.Stop): String {
@@ -298,7 +298,6 @@ func redirect(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
         instruction.function = kept_key(instruction.function)
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
-        instruction.entry = kept_key(instruction.entry)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.StartThread
+    instruction.entry = kept_key(instruction.entry)
 }

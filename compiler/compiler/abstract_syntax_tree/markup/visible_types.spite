@@ -1,3 +1,5 @@
+var no_namesakes = List<String>()
+var library = AbstractSyntaxTree.LibraryTypes(no_namesakes)
 var declared = Dictionary<String, String>()
 var values = Dictionary<String, Compiler.Expression>()
 var results = Dictionary<String, String>()
@@ -7,6 +9,8 @@ var nullable = List<String>()
 
 # ../../../../documentation/markup.md#an-expression-as-a-child
 func learn_the_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
+    library = AbstractSyntaxTree.LibraryTypes(file.namesakes)
+    typing_file.namesakes = file.namesakes
     file.declarations.each(learn_a_declaration)
 }
 
@@ -32,7 +36,7 @@ func learn_a_result(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     results[function.name] = head
 }
 
-func learn_a_name(name: String, written_type: Compiler.Type?, value: Compiler.Expression?) {
+func learn_a_name(name: String, written_type: AbstractSyntaxTree.Shapes.Types.NamedType?, value: Compiler.Expression?) {
     var head = head_of(written_type)
     if not head.is_empty {
         declared[name] = head
@@ -43,17 +47,15 @@ func learn_a_name(name: String, written_type: Compiler.Type?, value: Compiler.Ex
     values[name] = value
 }
 
-func note_a_nullable(name: String, written_type: Compiler.Type?) {
+func note_a_nullable(name: String, written_type: AbstractSyntaxTree.Shapes.Types.NamedType?) {
     fallback written_type
-    fallback written_type.class == AbstractSyntaxTree.Shapes.Types.NamedType and written_type.is_nullable
+    fallback written_type.is_nullable
     nullable.append(name)
 }
 
-func head_of(written_type: Compiler.Type?): String {
+func head_of(written_type: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
     fallback written_type
-    switch written_type {
-        AbstractSyntaxTree.Shapes.Types.NamedType: return written_type.path.join(".")
-    }
+    return written_type.path.join(".")
 }
 
 # ../../../../documentation/markup.md#generated-names
@@ -128,7 +130,7 @@ func is_a_list_named(name: String): Boolean {
 }
 
 func is_the_list(head: String): Boolean {
-    return head == "List" or head == "Spite.List"
+    return library.is_named(head, "List")
 }
 
 # ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
@@ -173,7 +175,7 @@ func question_about_a_name(name: String): String {
 
 func is_a_boolean(expression: Compiler.Expression?): Boolean {
     var head = head_of_value(expression)
-    return head == "Boolean"
+    return library.is_named(head, "Boolean")
 }
 
 func head_of_value(expression: Compiler.Expression?): String {
@@ -181,14 +183,14 @@ func head_of_value(expression: Compiler.Expression?): String {
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return head_of_name(expression.name)
         AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return head_of_literal(expression)
-        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return "String"
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return library.string
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return ""
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return head_of_call(expression)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return ""
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return head_of_operation(expression)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return head_of_unary(expression)
-        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return "List"
-        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return "Dictionary"
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return library.list
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return library.dictionary
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return ""
     }
 }
@@ -209,12 +211,15 @@ func head_of_name(name: String): String {
 func head_of_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
     var kind = literal.kind
     if kind == 'keyword_true' or kind == 'keyword_false' {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }
 
 func head_of_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    if call.is_a_range_literal {
+        return "Range"
+    }
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return head_of_callee(callee)
@@ -238,14 +243,14 @@ func head_of_operation(operation: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
     var joins = operator == 'and' or operator == 'or'
     var asks_identity = operator == 'equal_equal_equal' or operator == 'not_equal_equal'
     if compares or orders or joins or asks_identity {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }
 
 func head_of_unary(operation: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): String {
     if operation.operator == 'not' {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }

@@ -1,3 +1,5 @@
+var root_keys = Mapping.RootKeys()
+
 var no_model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_model)
 var no_folders = Mapping.FolderMap()
@@ -15,6 +17,9 @@ var singletons = Section("Singletons other threads reach")
 var fixpoint_loops = Section("Fixed-point loops that run every pass")
 var lookups = Section("Lookups that walk their parents")
 var setter_loops = Section("Setter calls in loops of writes")
+var packed_pairs = Section("Neighbouring numbers computed in pairs")
+var parent_links = Section("Links to a parent")
+var cycle_capable: Dictionary<String, Integer>? = null
 var drops = Section("Drop places")
 var is_lowered = false
 var source_lines = Dictionary<String, List<String>>()
@@ -26,7 +31,8 @@ var depths = List<Integer>()
 var depth = 0
 var statement_line = 0
 var whole_numbers = ["Tiny", "Byte", "Short", "UnsignedShort", "Integer", "UnsignedInteger", "Long", "UnsignedLong"]
-var growing = ["append", "prepend", "insert"]
+var library_members = Symbols.LibraryMembers()
+var growing: List<String> = [library_members.list_append, library_members.list_prepend, library_members.list_insert]
 var paths = Outputs.RelativePaths("")
 var report_folder: String
 var program_name: String
@@ -61,6 +67,7 @@ func text(): String {
     add_the_singleton_forms()
     add_the_fixpoint_loops()
     add_the_setter_loops()
+    add_the_parent_links()
     var written = List<String>()
     written.append("# Optimisation report")
     written.append("")
@@ -80,16 +87,61 @@ func text(): String {
     add_a_section(written, fixpoint_loops)
     add_a_section(written, lookups)
     add_a_section(written, setter_loops)
+    add_a_section(written, packed_pairs)
+    add_a_section(written, parent_links)
     add_the_drop_places(written)
     written.append("")
-    return written.join("\n")
+    var report = written.join("\n")
+    return root_keys.shown(report)
 }
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place
 func take_the_drops(low: LowIntermediaryRepresentation.LoweredProgram) {
     is_lowered = true
+    cycle_capable = low.cycle_capable
     var places = DropPlaces(low)
     places.sites.each(add_a_drop_place)
+    low.lowered_functions.each(add_the_pairs)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func add_the_pairs(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback function.packed_pairs > 0 and function.has_a_written_place
+    var parts = function.place.split("\t")
+    var head = parts[0]
+    var owner = parts[1]
+    var name = parts[2]
+    crash head.class == String
+    fallback owner.class == String and name.class == String
+    var colon = head.last_index_of(":")
+    fallback colon.class == Integer
+    var path = head.slice(0, colon)
+    crash path.class == String
+    fallback is_the_programs(path, owner)
+    var line_text = head.slice(colon + 1, head.length)
+    crash line_text.class == String
+    var line: Integer? = line_text
+    fallback line.class == Integer
+    var counted = "{function.packed_pairs} pairs of neighbouring numbers are computed at once"
+    packed_pairs.add(path, line, "`{owner}.{name}`: {counted}, {function.saved_by_pairs} instructions fewer")
+}
+
+# ../../../documentation/architecture.md#a-link-to-a-parent-is-reported
+func add_the_parent_links() {
+    var found = ParentLinks(high.model, cycle_capable)
+    found.find()
+    var index = 0
+    while index < found.links.count {
+        var link = found.links[index]
+        var path = link.holder.file.path.replace("\\", "/")
+        var is_a_generic_class = not link.holder.bound_types.is_empty
+        var is_listed = is_the_programs(path, link.holder.key) or is_a_generic_class and not path.is_empty
+        if is_listed and link.attribute.declaration {
+            var described = found.described(link)
+            parent_links.add(path, link.attribute.declaration.line, described)
+        }
+        index = index + 1
+    }
 }
 
 func add_a_drop_place(site: LowIntermediaryRepresentation.DropSite) {
@@ -349,8 +401,6 @@ func inner_values_of(value: Compiler.Value): List<Compiler.Value> {
         HighIntermediaryRepresentation.Values.AttributeRead: add_present(found, value.object)
         HighIntermediaryRepresentation.Values.Function.Value: add_present(found, value.receiver)
         HighIntermediaryRepresentation.Values.NumberRoom: add_both(found, value.made, value.number)
-        HighIntermediaryRepresentation.Values.EnumText: add_present(found, value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: add_present(found, value.text)
         HighIntermediaryRepresentation.Values.WholeNumber: return found
         HighIntermediaryRepresentation.Values.DecimalNumber: return found
         HighIntermediaryRepresentation.Values.TextConstant: return found
@@ -417,10 +467,11 @@ func add_a_list_reference(list_key: String) {
 }
 
 func why_it_is_a_reference(element: Model.Type, held: Model.ClassModel): String {
+    var language_names = Model.LanguageNames()
     if element.is_nullable {
         return "an item may be null, and only an item that is always there is laid inline"
     }
-    if held.function_named("drop") {
+    if held.function_named(language_names.drop_name) {
         return "'{held.shown}' has a drop(), which runs on the object itself"
     }
     var index = 0
@@ -477,9 +528,8 @@ func article_of(shown: String): String {
 }
 
 func read_a_declaration(statement: Compiler.Statement, place: Integer) {
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        read_a_local(statement, place)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    read_a_local(statement, place)
 }
 
 func read_a_local(declared: HighIntermediaryRepresentation.Statements.Declare, place: Integer) {
@@ -494,9 +544,8 @@ func read_a_local_value(
     if value.class == HighIntermediaryRepresentation.Values.MakeObject {
         read_a_made_local(declared, value, place)
     }
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        read_a_copy(declared, value, place)
-    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    read_a_copy(declared, value, place)
 }
 
 func read_a_made_local(
@@ -529,7 +578,8 @@ func read_a_copy(
     copied: HighIntermediaryRepresentation.Values.Call,
     place: Integer,
 ) {
-    fallback copied.function.name == "copy" and copied.arguments.is_empty
+    var language_names = Model.LanguageNames()
+    fallback copied.function.name == language_names.copy_name and copied.arguments.is_empty
     var copied_type = copied.value_type
     var model = high.model.class_named(copied_type.name)
     fallback model and copied_type.kind == 'object'
@@ -578,7 +628,6 @@ func source_line(path: String, line: Integer): String {
         source_lines[path] = split_lines
         known = split_lines
     }
-    crash known.class == List<String>
     var found = known[line - 1]
     fallback found.class == String
     return found.trimmed
@@ -670,8 +719,6 @@ func escapes(value: Compiler.Value?, name: String): Boolean {
         HighIntermediaryRepresentation.Values.PresenceTest: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Conversion: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.NumberRoom: return any_inner_escapes(value, name)
-        HighIntermediaryRepresentation.Values.EnumText: return any_inner_escapes(value, name)
-        HighIntermediaryRepresentation.Values.EnumFromText: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Class.Object: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Class.OfValue: return any_inner_escapes(value, name)
         HighIntermediaryRepresentation.Values.Function.Fact: return any_inner_escapes(value, name)

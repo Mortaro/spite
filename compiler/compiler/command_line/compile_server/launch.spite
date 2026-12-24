@@ -1,5 +1,6 @@
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 
+var root_keys = Mapping.RootKeys()
 var console = Console()
 var program = Program()
 var environment = Environment()
@@ -24,7 +25,7 @@ func start() {
     start_the_batch(false)
 }
 
-# ../../../documentation/development_builds.md#before-the-entry-runs
+# ../../../documentation/development_builds.md#how-a-start-runs
 func starts_through_a_server(): Boolean {
     stop_a_listening_server()
     var ready_path = command_line.beside_the_executable("development_start")
@@ -143,8 +144,12 @@ func start_hidden(file: String, arguments: String) {
 }
 
 func arguments_text(): String {
+    return arguments_for(false)
+}
+
+func arguments_for(a_start: Boolean): String {
     var words = List<String>()
-    var handed = handed_flags()
+    var handed = handed_flags(a_start)
     var index = 0
     while index < handed.count {
         var pair = handed[index]
@@ -169,8 +174,11 @@ func arguments_text(): String {
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
-func handed_flags(): List<String> {
+func handed_flags(a_start: Boolean): List<String> {
     var handed = environment.handed_settings()
+    if a_start {
+        handed = environment.start_settings()
+    }
     var names = command_line.build_values.keys()
     var index = 0
     while index < names.count {
@@ -189,9 +197,9 @@ func handed_flags(): List<String> {
     return handed
 }
 
-# ../../../documentation/development_builds.md#how-a-start-runs-today-step-4
+# ../../../documentation/development_builds.md#how-a-start-runs
 func arguments_of_the_run(): String {
-    var arguments = arguments_text()
+    var arguments = arguments_for(true)
     var words = arguments.split(" ")
     var kept = words.filter(is_not_the_build_flag)
     return kept.join(" ")
@@ -204,7 +212,7 @@ func is_not_the_build_flag(word: String): Boolean {
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
     var words = List<String>()
-    var handed = handed_flags()
+    var handed = handed_flags(false)
     var index = 0
     while index < handed.count {
         var pair = handed[index]
@@ -300,7 +308,8 @@ func append_a_line(path: String, line: String) {
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
-    fallback file.append_string("{line}\n")
+    var shown_line = root_keys.shown(line)
+    fallback file.append_string("{shown_line}\n")
 }
 
 func remove_a_file(path: String) {
@@ -311,7 +320,7 @@ func remove_a_file(path: String) {
     fallback file.remove()
 }
 
-# ../../../documentation/development_builds.md#how-a-start-runs-today-step-4
+# ../../../documentation/development_builds.md#how-a-start-runs
 func write_the_wait_for_the_start(lines: List<String>) {
     var ready = command_line.beside_the_executable("development_start").replace("/", "\\")
     var ended = command_line.beside_the_executable("development_start_ended").replace("/", "\\")

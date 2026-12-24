@@ -1,0 +1,71 @@
+union Animal {
+    Cat
+    Dog
+}
+
+var console = Console()
+
+var numbers = [1, 2, 3]
+var names = ["a", "b"]
+
+func AProofMadeOnEveryWayHoldsAfterTheIf() {
+    var first = chosen(1, true)
+    var second = chosen(2, false)
+    console.print("proven again in the if", first, second)
+    var missing = named(5)
+    var found = named(0)
+    console.print("assigned when null", missing, found)
+    var left = picked(true, 2)
+    var right = picked(false, 2)
+    console.print("both branches", left, right)
+    var holder = Holder()
+    var held = holder.named(true)
+    console.print("an attribute", held)
+    var rex = Dog("Rex")
+    var tom = Cat("Tom")
+    var fetched_by_rex = fetched(rex, true)
+    var fetched_by_tom = fetched(tom, false)
+    console.print("one member of a union:", fetched_by_rex, "and", fetched_by_tom)
+}
+
+func chosen(index: Integer, is_first: Boolean): Integer {
+    var register = numbers[index]
+    crash register.class == Integer
+    if is_first {
+        register = numbers[index - 1]
+        crash register.class == Integer
+    }
+    return register
+}
+
+func named(index: Integer): String {
+    var name = names[index]
+    if name.class == Null {
+        name = "none"
+    }
+    return name
+}
+
+func picked(first: Boolean, index: Integer): String {
+    var name = names[index]
+    if name.class == String {
+        return name
+    }
+    if first {
+        name = names[0]
+        crash name.class == String
+    } else {
+        name = names[1]
+        crash name.class == String
+    }
+    return name
+}
+
+func fetched(animal: Animal, checks_first: Boolean): String {
+    if checks_first {
+        crash animal.class == Dog
+    } else if animal.class != Dog {
+        return "{animal.name} does not fetch"
+    }
+    return animal.fetch()
+}

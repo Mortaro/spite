@@ -1,0 +1,127 @@
+var library = Mapping.LibraryFile()
+var no_namesakes = List<String>()
+var types = AbstractSyntaxTree.LibraryTypes(no_namesakes)
+var every_name = types.every_name()
+var type_names: Live.Names
+var symbols: SymbolTable
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func Namesakes(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+    type_names = Live.Names(starting_symbols)
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func names_taken_in(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var taken = List<String>()
+    if library.holds(tree.path) {
+        return taken
+    }
+    var declared = names_declared_around(tree)
+    var index = 0
+    while index < every_name.count {
+        var name = every_name[index]
+        var found = symbols.find(name, tree.namespace)
+        if declared.contains(name) or found and not is_the_librarys(found) {
+            taken.append(name)
+        }
+        index = index + 1
+    }
+    return taken
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func names_declared_around(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var declared = List<String>()
+    add_the_declared(tree, declared)
+    var outer = tree.namespace
+    while not outer.is_empty {
+        var class_files = symbols.map.class_files_of(outer)
+        var index = 0
+        while index < class_files.count {
+            var around = tree_around(class_files[index], tree)
+            if around {
+                add_the_declared(around, declared)
+            }
+            index = index + 1
+        }
+        outer = symbols.outer_class_of(outer)
+    }
+    return declared
+}
+
+func tree_around(
+    class_file: Mapping.ClassFile,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    fallback class_file.path != tree.path and not class_file.is_implicit and not is_the_librarys(class_file)
+    var read = symbols.files[class_file.path]
+    if read {
+        return read
+    }
+    return symbols.tree_to_ask_about(class_file)
+}
+
+func add_the_declared(tree: AbstractSyntaxTree.Shapes.SourceFile, declared: List<String>) {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if type_names.is_a_declared_type(declaration) {
+            var name = symbols.name_of(declaration)
+            note(name, declared)
+        }
+        index = index + 1
+    }
+}
+
+func note(name: String, taken: List<String>) {
+    if every_name.contains(name) and not taken.contains(name) {
+        taken.append(name)
+    }
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func names_taken_anywhere(): List<String> {
+    if not symbols.knows_the_mapped_namesakes {
+        symbols.knows_the_mapped_namesakes = true
+        var written = symbols.map.classes_by_namespace.keys()
+        written.each(note_a_taken_name)
+        var folders = symbols.map.implicit_classes.keys()
+        folders.each(note_a_taken_name)
+    }
+    var read = symbols.read_paths()
+    var index = symbols.files_asked_for_namesakes
+    while index < read.count {
+        var path = read[index]
+        note_a_read_file(path)
+        index = index + 1
+    }
+    symbols.files_asked_for_namesakes = read.count
+    return symbols.namesakes
+}
+
+func note_a_read_file(path: String) {
+    fallback not library.holds(path)
+    var tree = symbols.files[path]
+    fallback tree
+    note_a_taken_name(tree.namespace)
+    add_the_declared(tree, symbols.namesakes)
+}
+
+func note_a_taken_name(namespace: String) {
+    var name = namespace.split(".").last
+    crash name.class == String
+    if every_name.contains(name) and is_of_the_program(namespace) {
+        note(name, symbols.namesakes)
+    }
+}
+
+func is_of_the_program(namespace: String): Boolean {
+    var found = symbols.map.class_named(namespace)
+    fallback found
+    return not is_the_librarys(found)
+}
+
+func is_the_librarys(found: Mapping.ClassFile): Boolean {
+    return found.reopens_the_library or library.holds_the_class(found)
+}

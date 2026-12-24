@@ -124,9 +124,10 @@ func is_a_fresh_list(statements: List<Compiler.Statement>, at: Integer): Boolean
 }
 
 func appends_an_item(statement: Compiler.Statement): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "append" and statement.value.function.owner == list_type.name
+    fallback statement.value.function.name == library_members.list_append and statement.value.function.owner == list_type.name
     fallback uses.is_the_local(statement.value.receiver, list_name) and statement.value.arguments.count == 1
     var item = statement.value.arguments[0]
     fallback is_plain(item) and uses.in_value(item, list_name) == 0

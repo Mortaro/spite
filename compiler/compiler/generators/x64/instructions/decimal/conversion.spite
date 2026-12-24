@@ -13,7 +13,9 @@ func Conversion(starting_state: Generators.X64.EmitterState) {
 func emit(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {
     var from_double = conversion.from_decimal_size == 8
     var to_double = conversion.to_decimal_size == 8
-    if conversion.from_decimal_size == 0 {
+    if conversion.beside >= 0 {
+        put_side_by_side(conversion)
+    } else if conversion.from_decimal_size == 0 {
         frames.read_into(encoder.rax, conversion.source)
         encoder.whole_into_decimal(to_double)
         decimals.decimal_from(conversion.target, 0, to_double)
@@ -27,6 +29,25 @@ func emit(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Convers
         resize_the_decimal(to_double)
         decimals.decimal_from(conversion.target, 0, to_double)
     }
+}
+
+# ../../../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func put_side_by_side(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {
+    var target = state.allocation.answers.decimal_home_of(conversion.target)
+    var second_home = state.allocation.answers.decimal_home_of(conversion.beside)
+    var working = 0
+    if target >= 0 and target != second_home {
+        working = target
+    }
+    if conversion.beside == conversion.source {
+        var repeated = decimals.decimal_register_of(conversion.source, 1, false)
+        encoder.repeat_the_low_float(working, repeated)
+    } else {
+        decimals.decimal_into(working, conversion.source, false)
+        var second = decimals.decimal_register_of(conversion.beside, 1, false)
+        encoder.join_the_low_floats(working, second)
+    }
+    decimals.decimal_from(conversion.target, working, true)
 }
 
 func cut_to_the_width(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {

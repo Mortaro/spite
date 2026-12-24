@@ -1,0 +1,140 @@
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+
+var state = FunctionLoweringState()
+
+var _count = 8
+var _flag: Long = 4503599627370496
+var _kept: Long = 576460752303423488
+var _own_counts: Long = 72057589742960640
+
+func FamilyPlaces(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+func before_a_place_is_stored(owner: Integer, attribute: Model.AttributeModel) {
+    fallback holds_a_place(attribute)
+    var children = state.layout.kept_children
+    fallback not children.contains(attribute.attribute_type.name)
+    var passed = List<Integer>()
+    passed.append(owner)
+    var back = state.layout.back_offset_of(attribute.owner)
+    call_from(owner, back, _kept, "_family_reopen_{attribute.owner}", passed)
+}
+
+func after_a_place_is_stored(owner: Integer, attribute: Model.AttributeModel, value: Integer) {
+    fallback holds_a_place(attribute)
+    var child = attribute.attribute_type.name
+    fallback state.layout.kept_children.contains(child)
+    var passed = List<Integer>()
+    passed.append(value)
+    passed.append(owner)
+    var back = state.layout.back_offset_of(attribute.owner)
+    call_from(owner, back, _kept, "_family_added_{child}", passed)
+}
+
+func after_an_item_is_written(list: Integer, element: Model.Type, value: Integer) {
+    fallback element.kind == 'object' and state.layout.kept_children.contains(element.name)
+    var passed = List<Integer>()
+    passed.append(value)
+    passed.append(list)
+    call_from(list, _count, _flag, "_family_added_{element.name}", passed)
+}
+
+func holds_a_place(attribute: Model.AttributeModel): Boolean {
+    fallback state.layout.kept_owners.contains(attribute.owner)
+    fallback state.lowering_name != "_attribute_defaults" and not state.lowering_name.ends_with("$defaults")
+    var index = 0
+    while index < state.layout.kept_children.count {
+        var child = state.layout.kept_children[index]
+        var link = state.layout.link_to_the_kept_parent(child)
+        var study = state.layout.program.kept_parents
+        var is_a_place = study.is_a_place_of(state.layout.program, attribute.attribute_type, child)
+        if is_a_place and link.attribute_type.name == attribute.owner {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func call_from(object: Integer, offset: Integer, least: Long, key: String, passed: List<Integer>) {
+    var lowering = FunctionLowering(state)
+    var word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(word, object, offset, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var bound = lowering.constant(least)
+    var is_plain = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_plain, 'less', word, bound, true)
+    lowering.emit(compared)
+    var telling = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_plain, after, telling)
+    lowering.emit(test)
+    lowering.switch_to(telling)
+    var called = LowIntermediaryRepresentation.Instructions.Call(-1, key, passed, -1, false)
+    lowering.emit(called)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func holds_of(object: Integer, held: Model.Type, count: Integer): Integer {
+    if held.kind != 'object' or not state.layout.kept_children.contains(held.name) {
+        return count
+    }
+    var lowering = FunctionLowering(state)
+    var back = state.layout.back_offset_of(held.name)
+    var word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(word, object, back, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var mask = lowering.constant(_own_counts)
+    var marked = lowering.new_register()
+    var masked = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        marked,
+        'bits_and',
+        word,
+        mask,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(masked)
+    var total = lowering.new_register()
+    var added = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        total,
+        'add',
+        count,
+        marked,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(added)
+    return total
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func unless_it_is_looked_at(object: Integer, is_freed: Integer): Integer {
+    if not state.program.uses_threads or state.layout.kept_children.is_empty {
+        return is_freed
+    }
+    var lowering = FunctionLowering(state)
+    var asking = lowering.new_block()
+    var after = lowering.new_block()
+    var answer = lowering.new_register()
+    var known = LowIntermediaryRepresentation.Instructions.Copy(answer, is_freed)
+    lowering.emit(known)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_freed, asking, after)
+    lowering.emit(test)
+    lowering.switch_to(asking)
+    var passed = List<Integer>()
+    passed.append(object)
+    var gone = lowering.new_register()
+    var called = LowIntermediaryRepresentation.Instructions.Call(gone, "_family_gone", passed, -1, false)
+    lowering.emit(called)
+    var told = LowIntermediaryRepresentation.Instructions.Copy(answer, gone)
+    lowering.emit(told)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    return answer
+}

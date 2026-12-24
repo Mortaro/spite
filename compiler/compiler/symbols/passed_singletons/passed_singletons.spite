@@ -1,0 +1,531 @@
+var library = Mapping.LibraryFile()
+var singletons_rule = Validators.AbstractSyntaxTree.Singletons.Validator()
+var names = Mapping.Names()
+var language_names = Model.LanguageNames()
+var empty_map = Mapping.FolderMap()
+var table = SymbolTable(empty_map)
+var held = SingletonAttributes(table)
+var groups = List<Group>()
+var known_keys = Dictionary<String, String>()
+var tree = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(tree)
+
+func PassedSingletons(starting_table: SymbolTable) {
+    table = starting_table
+    held = SingletonAttributes(table)
+}
+
+# ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+func run(paths: List<String>): List<Group> {
+    paths.each(find_the_takers)
+    if groups.is_empty {
+        return groups
+    }
+    groups.each(judge_a_group)
+    var trees = table.files.values()
+    trees.each(find_the_calls)
+    groups.each(judge_the_calls)
+    while names_are_taken() {
+        names_are_tried_again()
+    }
+    return groups
+}
+
+func find_the_takers(path: String) {
+    fallback not table.generated_texts.contains(path)
+    fallback library.standard_library.is_the_program or not library.holds(path)
+    var read = table.files[path]
+    fallback read
+    tree = read
+    tree.declarations.each(note_a_taker)
+}
+
+func note_a_taker(declaration: Compiler.Declaration) {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback not declaration.is_a_conversion() and declaration.source == "written"
+    var taker = Taker(tree, declaration)
+    var class_file = table.class_files[tree.path]
+    if class_file {
+        taker.class_name = class_file.simple_name
+    }
+    var index = 0
+    while index < declaration.parameters.count {
+        var parameter = declaration.parameters[index]
+        if parameter.declared_type {
+            var key = key_of_a_type(parameter.declared_type, tree.namespace)
+            if not key.is_empty {
+                taker.add(index, parameter.declared_type, key)
+            }
+        }
+        index = index + 1
+    }
+    fallback not taker.places.is_empty
+    add_to_its_group(taker)
+}
+
+func add_to_its_group(taker: Taker) {
+    var constructed = ""
+    if taker.function.name == taker.class_name {
+        constructed = tree.namespace
+    }
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        if group.name == taker.function.name and group.constructed == constructed {
+            group.takers.append(taker)
+            return
+        }
+        index = index + 1
+    }
+    var first = Group(taker.function.name, constructed)
+    first.takers.append(taker)
+    groups.append(first)
+}
+
+func key_of_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType, namespace: String): String {
+    fallback written.asked.is_empty and not written.names_an_attributes_type
+    var path = written.path.join(".")
+    return key_of(path, namespace)
+}
+
+func key_of(written: String, namespace: String): String {
+    fallback not written.is_empty and not written.starts_with("$")
+    var question = "{namespace}|{written}"
+    var known = known_keys[question]
+    if known.class == String {
+        return known
+    }
+    var key = ""
+    var class_files = table.class_files_of(written, namespace)
+    if class_files.any(is_read_as_a_singleton) {
+        crash class_files.last
+        key = class_files.last.namespace
+    }
+    known_keys[question] = key
+    return key
+}
+
+func is_read_as_a_singleton(class_file: Mapping.ClassFile): Boolean {
+    var read = table.files[class_file.path]
+    fallback read
+    return table.singleton_files.opens_with_the_word(read)
+}
+
+func judge_a_group(group: Group) {
+    var first = group.takers[0]
+    crash first
+    var index = 0
+    while index < group.takers.count {
+        var taker = group.takers[index]
+        if not taker.takes_like(first) or not is_removable(taker) {
+            group.is_fixable = false
+        }
+        index = index + 1
+    }
+}
+
+func is_removable(taker: Taker): Boolean {
+    var name = taker.function.name
+    fallback table.may_fix_later(taker.tree.path)
+    fallback not name.starts_with("set_") and name != language_names.equals_name
+    fallback singletons_rule.may_bind(taker.class_name, taker.tree.namespace)
+    fallback not taker.function.parameters.any(gathers_the_rest)
+    var written = walk_of_a_function(taker)
+    var index = 0
+    while index < taker.places.count {
+        var place = taker.places[index]
+        var named = taker.written_types[index]
+        crash place.class == Integer and named
+        var parameter = taker.function.parameters[place]
+        crash parameter
+        fallback not named.is_nullable and is_made_without_arguments(named, taker.tree.namespace)
+        fallback not written.assigns(parameter.name)
+        index = index + 1
+    }
+    return true
+}
+
+func gathers_the_rest(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
+    return parameter.is_variadic
+}
+
+func walk_of_a_function(taker: Taker): AbstractSyntaxTree.Walk {
+    var holder = AbstractSyntaxTree.Shapes.SourceFile(taker.tree.path, taker.tree.namespace)
+    holder.declarations.append(taker.function)
+    return AbstractSyntaxTree.Walk(holder)
+}
+
+func is_made_without_arguments(named: AbstractSyntaxTree.Shapes.Types.NamedType, namespace: String): Boolean {
+    var written = named.path.join(".")
+    var class_files = table.class_files_of(written, namespace)
+    return not class_files.any(takes_arguments)
+}
+
+func takes_arguments(class_file: Mapping.ClassFile): Boolean {
+    var read = table.files[class_file.path]
+    fallback read
+    var index = 0
+    while index < read.declarations.count {
+        var declaration = read.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_constructor_of(class_file.simple_name) {
+            return not declaration.parameters.is_empty
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func find_the_calls(read: AbstractSyntaxTree.Shapes.SourceFile) {
+    tree = read
+    walk = AbstractSyntaxTree.Walk(tree)
+    tree.declarations.each(look_at_a_declaration)
+    walk.expressions.each(look_at_an_expression)
+}
+
+func look_at_a_declaration(declaration: Compiler.Declaration) {
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and declaration.members.find_by_name(group.name) {
+            group.is_reached_through_a_value = true
+        }
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and is_a_namesake(group, declaration) {
+            group.shares_its_name = true
+        }
+        index = index + 1
+    }
+}
+
+func is_a_namesake(group: Group, function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    fallback function.name == group.name and not group.makes_a_class
+    var first = group.takers[0]
+    crash first
+    return function.parameters.count == first.function.parameters.count and not group.holds_the_function(function)
+}
+
+func look_at_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        look_for_a_group(group, found)
+        index = index + 1
+    }
+}
+
+func look_for_a_group(group: Group, found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        look_at_a_call(group, found, expression)
+        return
+    }
+    fallback not found.is_called and not group.makes_a_class
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and expression.name == group.name and group.is_declared_in(tree.namespace) {
+        group.is_reached_through_a_value = true
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == group.name {
+        group.is_reached_through_a_value = true
+    }
+}
+
+func look_at_a_call(
+    group: Group,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    var callee = call.callee
+    var written_class = held.class_made_by(callee)
+    if not written_class.is_empty {
+        fallback group.makes_a_class
+        var made = table.find(written_class, tree.namespace)
+        fallback made and made.namespace == group.constructed
+        note_a_call(group, found, call)
+        return
+    }
+    fallback not group.makes_a_class
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        if callee.name == group.name and group.is_declared_in(tree.namespace) {
+            note_a_call(group, found, call)
+        } else {
+            note_a_template(group, found, call, callee.name)
+        }
+    }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    if callee.name == group.name {
+        note_a_member_call(group, found, call)
+    } else {
+        note_a_template(group, found, call, callee.name)
+    }
+}
+
+func note_a_call(
+    group: Group,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    if not passes_the_singletons(group, found, call) or not table.may_fix_later(tree.path) {
+        group.is_fixable = false
+        return
+    }
+    var site = Site(tree, call, found.line, found.function_name)
+    group.sites.append(site)
+}
+
+func note_a_member_call(
+    group: Group,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    var first = group.takers[0]
+    crash first
+    fallback call.arguments.count == first.function.parameters.count
+    note_a_call(group, found, call)
+}
+
+# ../../../../documentation/collections.md#member-templates-loops-you-do-not-write
+func note_a_template(
+    group: Group,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    called: String,
+) {
+    fallback called.ends_with("_{group.name}") or called.starts_with("{group.name}_")
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var key = key_of_a_value(argument, found.function_name)
+        if not key.is_empty {
+            group.is_fixable = false
+        }
+        index = index + 1
+    }
+}
+
+func passes_the_singletons(
+    group: Group,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Boolean {
+    var first = group.takers[0]
+    crash first
+    fallback call.arguments.count == first.function.parameters.count
+    var index = 0
+    while index < first.places.count {
+        var place = first.places[index]
+        var argument = call.arguments[place]
+        crash argument
+        fallback key_of_a_value(argument, found.function_name) == first.classes[index]
+        index = index + 1
+    }
+    return true
+}
+
+func key_of_a_value(value: Compiler.Expression, function_name: String): String {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var made = held.class_made_by(value.callee)
+        return key_of(made, tree.namespace)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        fallback value.kind == 'keyword_this' and table.singleton_files.opens_with_the_word(tree)
+        return tree.namespace
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var function = walk.function_named(function_name)
+    if function {
+        var parameter = function.parameters.find_by_name(value.name)
+        if parameter and parameter.declared_type {
+            return key_of_a_type(parameter.declared_type, tree.namespace)
+        }
+    }
+    var attribute = walk.attribute_declarations.find_by_name(value.name)
+    fallback attribute
+    var written = held.class_held_by(attribute)
+    return key_of(written, tree.namespace)
+}
+
+func judge_the_calls(group: Group) {
+    var may_call_another = group.shares_its_name and group.sites.any(calls_a_member)
+    if group.is_reached_through_a_value or may_call_another {
+        group.is_fixable = false
+    }
+}
+
+func calls_a_member(site: Site): Boolean {
+    var callee = site.call.callee
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return not callee.is_a_class_name
+    }
+    return false
+}
+
+func names_are_tried_again() {
+    groups.each(forget_the_bindings)
+}
+
+func forget_the_bindings(group: Group) {
+    var index = 0
+    while index < group.takers.count {
+        var taker = group.takers[index]
+        taker.bindings = List<String>()
+        index = index + 1
+    }
+}
+
+func names_are_taken(): Boolean {
+    var found_one = false
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        if group.is_fixable and not every_taker_is_named(group) {
+            group.is_fixable = false
+            found_one = true
+        }
+        index = index + 1
+    }
+    return found_one
+}
+
+func every_taker_is_named(group: Group): Boolean {
+    var index = 0
+    while index < group.takers.count {
+        var taker = group.takers[index]
+        fallback is_named(taker)
+        index = index + 1
+    }
+    return true
+}
+
+func is_named(taker: Taker): Boolean {
+    var written = AbstractSyntaxTree.Walk(taker.tree)
+    var index = 0
+    while index < taker.places.count {
+        var place = taker.places[index]
+        var named = taker.written_types[index]
+        var key = taker.classes[index]
+        crash place.class == Integer and named and key.class == String
+        var parameter = taker.function.parameters[place]
+        crash parameter
+        var binding = binding_for(taker, written, named, key, parameter.name)
+        fallback not binding.is_empty
+        taker.bindings.append(binding)
+        index = index + 1
+    }
+    return true
+}
+
+func binding_for(
+    taker: Taker,
+    written: AbstractSyntaxTree.Walk,
+    named: AbstractSyntaxTree.Shapes.Types.NamedType,
+    key: String,
+    parameter: String,
+): String {
+    var bound = bound_already(taker, written, named, key)
+    if not bound.is_empty {
+        return bound
+    }
+    crash named.path.last.class == String
+    var usual = names.snake_case_of(named.path.last)
+    if is_free(taker, written, usual, key) {
+        return usual
+    }
+    fallback is_free(taker, written, parameter, key)
+    return parameter
+}
+
+func bound_already(
+    taker: Taker,
+    written: AbstractSyntaxTree.Walk,
+    named: AbstractSyntaxTree.Shapes.Types.NamedType,
+    key: String,
+): String {
+    var own = walk_of_a_function(taker)
+    var type_text = Printers.Spite.TypePrinter(named).text()
+    var index = 0
+    while index < written.attribute_declarations.count {
+        var attribute = written.attribute_declarations[index]
+        var value = attribute.value
+        if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and not attribute.declared_type {
+            var shown = Printers.Spite.ExpressionPrinter(value).text()
+            var made = held.class_made_by(value.callee)
+            var is_made_plainly = named.arguments.is_empty and shown == "{made}()"
+            var is_the_same = is_made_plainly or shown == "{type_text}()"
+            if is_the_same and key_of(made, taker.tree.namespace) == key and not is_a_local(own, attribute.name) {
+                return attribute.name
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_a_local(own: AbstractSyntaxTree.Walk, name: String): Boolean {
+    var index = 0
+    while index < own.statements.count {
+        var found = own.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_free(taker: Taker, written: AbstractSyntaxTree.Walk, name: String, key: String): Boolean {
+    fallback not written.function_named(name) and not written.attribute_declarations.find_by_name(name)
+    fallback not is_a_local(written, name) and not is_promised(taker.tree, name, key)
+    var index = 0
+    while index < written.function_declarations.count {
+        var function = written.function_declarations[index]
+        var parameter = function.parameters.find_by_name(name)
+        fallback not parameter or gives_up_the_name(taker.tree.namespace, function, name, key)
+        index = index + 1
+    }
+    return true
+}
+
+func gives_up_the_name(
+    namespace: String,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+    key: String,
+): Boolean {
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        if group.is_fixable and group.is_declared_in(namespace) and group_gives_up(group, function, name, key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func group_gives_up(
+    group: Group,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+    key: String,
+): Boolean {
+    var index = 0
+    while index < group.takers.count {
+        var taker = group.takers[index]
+        if taker.function === function {
+            return taker.gives_up_the_name(name, key)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_promised(file: AbstractSyntaxTree.Shapes.SourceFile, name: String, key: String): Boolean {
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        if group.promises(file, name, key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -352,7 +352,7 @@ func specialised_for_an_attribute(
     attribute: Model.AttributeModel,
     specialised_name: String,
 ): Model.FunctionModel {
-    var attribute_place = attribute_place_of(described_model, attribute.name)
+    var attribute_place = member_index_of(described_model, attribute.name)
     var bound = Model.TemplateBinding(
         place,
         attribute.name,
@@ -398,27 +398,12 @@ func declaration_copy_for(
     return specialised_for_an_attribute(template, holder, place, copy_key, filler, attribute, specialised_name)
 }
 
-func attribute_place_of(model: Model.ClassModel, name: String): Integer {
-    var index = 0
-    var found_place = -1
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if attribute.name == name {
-            found_place = index
-        }
-        index = index + 1
-    }
-    crash found_place >= 0
-    return found_place
-}
-
 func takes_an_attribute(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): Boolean {
-    var written = parameter.declared_type
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        var path = written.path.join(".")
+    if parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        var path = parameter.declared_type.path.join(".")
         var reached = context.resolver.state.symbols.find(path, context.current_class.file.namespace)
         var key = context.resolver.state.symbols.map.key_reached(reached, path)
-        return key == "Spite.AttributeDeclaration" and written.arguments.is_empty
+        return key == "Spite.AttributeDeclaration" and parameter.declared_type.arguments.is_empty
     }
     return false
 }
@@ -468,6 +453,49 @@ func constant_attribute_owner_of(target: Compiler.Expression?): String {
     var model = context.program.class_named(described)
     fallback model
     return model.key
+}
+
+# ../../../../documentation/metaprogramming.md#member-templates
+func getter_answering(owner: Model.ClassModel, name: String): Model.FunctionModel? {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    if owner.function_named(getter_name) {
+        return owner.getter_of(name)
+    }
+    fallback not only_binds(owner, name)
+    return member_template_of(owner, getter_name)
+}
+
+# ../../../../documentation/metaprogramming.md#member-templates
+func setter_answering(owner: Model.ClassModel, name: String): Model.FunctionModel? {
+    var names = Model.AccessorNames()
+    var setter_name = names.setter_of(name)
+    var setter = owner.setter_of(name)
+    if setter or owner.function_named(setter_name) {
+        return setter
+    }
+    fallback not only_binds(owner, name)
+    return member_template_of(owner, setter_name)
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func only_binds(owner: Model.ClassModel, name: String): Boolean {
+    var attribute = owner.attribute_named(name)
+    fallback attribute
+    return attribute.only_binds_a_singleton
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func is_answered_by_a_getter(owner: Model.ClassModel, name: String): Boolean {
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    if owner.function_named(getter_name) {
+        return owner.getter_of(name).class == Model.FunctionModel
+    }
+    fallback not only_binds(owner, name)
+    var tried = List<Model.FunctionModel>()
+    var template = closest_template(owner, getter_name, tried)
+    return template.class == Model.FunctionModel
 }
 
 # ../../../../documentation/reflection.md#what-a-class-declares
@@ -524,9 +552,10 @@ func dictionary_template(
     name: String,
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     fallback owner.bound_types["$value_type"]
-    var values_function = owner.function_named("values")
+    var values_function = owner.function_named(library_members.dictionary_values)
     fallback values_function
     var no_written = List<Compiler.Expression>()
     var listed = calls.called(values_function, receiver, no_written)
@@ -838,6 +867,10 @@ func specialized_over_a_class(
         this,
     )
     context.tell(template_member_answer)
+    var getter = getter_run_by(template, element_type, element_class, member)
+    if getter {
+        member = getter.name
+    }
     var attribute = element_class.attribute_named(member)
     var member_type = context.boolean()
     var is_a_function = true
@@ -916,9 +949,30 @@ func type_of_a_found_member(element_class: Model.ClassModel, member: String): Mo
     return enum_type_of_member(element_class, member)
 }
 
-func enum_members_listing(element_class: Model.ClassModel, value: String): List<String> {
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func getter_run_by(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    element_class: Model.ClassModel,
+    member: String,
+): Model.FunctionModel? {
+    var library = Mapping.LibraryFile()
+    fallback element_type and element_type.name == element_class.key
+    fallback template.declaration and library.holds(template.declaration.path)
+    var attribute = element_class.attribute_named(member)
+    fallback attribute
+    var reads_by_class = ReadsByClass(context, values)
+    return reads_by_class.own_getter_of(element_class, member)
+}
+
+func enum_members_listing(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    element_class: Model.ClassModel,
+    value: String,
+): List<String> {
     var holders = List<String>()
-    var candidates = enum_members_of(element_class)
+    var candidates = enum_members_of(template, element_type, element_class)
     var index = 0
     while index < candidates.count {
         var candidate = candidates[index]
@@ -933,7 +987,11 @@ func enum_members_listing(element_class: Model.ClassModel, value: String): List<
 }
 
 # ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func enum_members_of(element_class: Model.ClassModel): List<String> {
+func enum_members_of(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    element_class: Model.ClassModel,
+): List<String> {
     var accessors = Model.AccessorNames()
     var names = List<String>()
     var index = 0
@@ -941,7 +999,7 @@ func enum_members_of(element_class: Model.ClassModel): List<String> {
         var attribute = element_class.declared_attributes[index]
         var held = attribute.attribute_type
         var is_an_enum = held.kind == 'enumeration' and not held.is_nullable
-        if is_an_enum and not has_a_getter_of_its_own(element_class, attribute.name) {
+        if is_an_enum and not getter_run_by(template, element_type, element_class, attribute.name) {
             names.append(attribute.name)
         }
         index = index + 1
@@ -951,7 +1009,8 @@ func enum_members_of(element_class: Model.ClassModel): List<String> {
         var function = element_class.declared_functions[function_index]
         var answer = values.answer_or_nothing(function)
         var answers_an_enum = answer.kind == 'enumeration' and not answer.is_nullable
-        var is_plain = function.parameters.is_empty and not function.is_a_member_template()
+        var is_written = not function.is_synthetic and not function.is_a_member_template()
+        var is_plain = function.parameters.is_empty and is_written
         var read_name = accessors.read_by(function.name)
         var reads_a_listed_attribute = names.contains(read_name)
         if answers_an_enum and is_plain and not reads_a_listed_attribute {
@@ -960,16 +1019,6 @@ func enum_members_of(element_class: Model.ClassModel): List<String> {
         function_index = function_index + 1
     }
     return names
-}
-
-# ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func has_a_getter_of_its_own(element_class: Model.ClassModel, attribute_name: String): Boolean {
-    var accessors = Model.AccessorNames()
-    var getter_name = accessors.getter_of(attribute_name)
-    var getter = element_class.function_named(getter_name)
-    fallback getter and getter.declaration
-    var written = Symbols.WrittenMembers()
-    return not written.is_a_written_member(getter.declaration)
 }
 
 func enum_type_of_member(element_class: Model.ClassModel, member: String): Model.Type {
@@ -990,8 +1039,8 @@ func specialized_over_an_enum_value(
     written: String,
 ): Model.FunctionModel? {
     var template_member = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
-    var holders = enum_members_listing(element_class, written)
     var element_type = owner.bound_types["$element_type"]
+    var holders = enum_members_listing(template, element_type, element_class, written)
     var template_member_answer = template_member.check_an_enum_value(
         context,
         holders,
@@ -1182,12 +1231,17 @@ func specialized_through_a_function(
     name: String,
     written: String,
 ): Model.FunctionModel? {
+    var element_type = owner.bound_types["$element_type"]
     var word_count = written.split("_").count
     var split = 1
     while split < word_count {
         var member_name = split_words(written, 0, split)
         var function_name = split_words(written, split, word_count)
         var member = values.member_named(element_class, member_name)
+        var getter = getter_run_by(template, element_type, element_class, member)
+        if getter {
+            member = getter.name
+        }
         if not member.is_empty {
             var member_type = enum_type_of_member(element_class, member)
             var is_a_function = not element_class.attribute_named(member)
@@ -1312,12 +1366,12 @@ func union_enum_value(
     fallback first_member
     fallback context.has_a_class(first_member)
     var first_class = context.class_of(first_member)
-    var candidates = enum_members_of(first_class)
+    var element_type = owner.bound_types["$element_type"]
+    refuse_two_members_listing(template, element_type, owner_type, name, written)
+    var candidates = enum_members_of(template, element_type, first_class)
     var index = 0
     while index < candidates.count {
         var candidate = candidates[index]
-        var enum_type = enum_type_of_member(first_class, candidate)
-        var enumeration = values.enum_model_of(enum_type)
         var read_name = candidate
         if read_name.starts_with("get_") {
             var length = read_name.length
@@ -1326,10 +1380,16 @@ func union_enum_value(
             read_name = sliced_read_name
         }
         var answered = union_member_name(owner_type, read_name)
-        var fits = enumeration.values.contains(written) and not answered.is_empty
+        var fits = not answered.is_empty and any_member_lists(united, candidate, written)
         if fits {
             var shape = values.union_shape_of(owner_type, answered)
             var boolean = context.boolean()
+            var member = shape.members[0]
+            crash member
+            var enum_type = values.answer_or_nothing(member)
+            fallback enum_type.kind == 'enumeration' and not enum_type.is_nullable
+            var enumeration = values.enum_model_of(enum_type)
+            fallback enumeration.values.contains(written)
             var compared = compared_with_the_value(enum_type, written)
             var template_index = template.template_index()
             var bound = Model.TemplateBinding(
@@ -1360,6 +1420,63 @@ func union_enum_value(
     return null
 }
 
+# ../../../../documentation/collections.md#member-templates-over-an-enum-value
+func any_member_lists(united: Model.UnionModel, name: String, written: String): Boolean {
+    var reads_by_class = ReadsByClass(context, values)
+    var names = Model.AccessorNames()
+    var read_name = names.name_as_read(name)
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        fallback context.has_a_class(held)
+        var model = context.class_of(held)
+        var answered = reads_by_class.type_answered_by(model, name, read_name)
+        if answered and answered.kind == 'enumeration' {
+            var enumeration = values.enum_model_of(answered)
+            if enumeration.values.contains(written) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/collections.md#member-templates-over-an-enum-value
+func refuse_two_members_listing(
+    template: Model.FunctionModel,
+    element_type: Model.Type?,
+    owner_type: Model.Type,
+    name: String,
+    written: String,
+) {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(owner_type)
+    var accessors = Model.AccessorNames()
+    var found = List<String>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        fallback context.has_a_class(held)
+        var model = context.class_of(held)
+        var listing = enum_members_listing(template, element_type, model, written)
+        var place = 0
+        while place < listing.count {
+            var member = accessors.name_as_read(listing[place])
+            var is_new = not found.contains(member)
+            if is_new and every_member_has(united, member) {
+                found.append(member)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    var shown = context.shown(owner_type)
+    var template_member = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
+    var answer = template_member.check_a_union_enum_value(context, found, name, written, shown)
+    context.tell(answer)
+}
+
 func union_member_name(union_type: Model.Type, wanted: String): String {
     var fitting = Fitting(context, values)
     var united = fitting.union_model_of(union_type)
@@ -1380,8 +1497,7 @@ func every_member_has(united: Model.UnionModel, wanted: String): Boolean {
         fallback context.has_a_class(held)
         var model = context.class_of(held)
         var has_it = model.attribute_named(wanted) or model.function_named(wanted)
-        var getter_name = "get_{wanted}"
-        has_it = has_it or model.function_named(getter_name)
+        has_it = has_it or model.getter_of(wanted)
         fallback has_it
         index = index + 1
     }
@@ -1669,7 +1785,7 @@ func walked_names(member_owner: Model.Type): List<String> {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_made_by_the_compiler() {
+        if attribute.is_listed() {
             names.append(attribute.name)
         }
         index = index + 1
@@ -1691,15 +1807,9 @@ func member_index_of(model: Model.ClassModel, name: String): Integer {
 }
 
 func attribute_index_of(model: Model.ClassModel, name: String): Integer {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if attribute.name == name {
-            return index
-        }
-        index = index + 1
-    }
-    crash
+    var place = model.listed_index_of(name)
+    crash place >= 0
+    return place
 }
 
 # ../../../../documentation/metaprogramming.md#member-templates

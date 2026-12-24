@@ -165,10 +165,11 @@ func new_list(list_type: Model.Type): Compiler.Value {
 }
 
 func append_to(list: Compiler.Value, value: Compiler.Value) {
+    var library_members = Symbols.LibraryMembers()
     var calls = Calls(context, values)
     var arguments = List<Compiler.Value>()
     arguments.append(value)
-    var appended = calls.method_call(list, "append", arguments)
+    var appended = calls.method_call(list, library_members.list_append, arguments)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, context.line)
     context.pending.append(evaluated)
 }
@@ -261,11 +262,19 @@ func item_value_of(written: Compiler.Expression?, wanted: Model.Type): Compiler.
     var is_a_decimal = held.kind == 'scalar' and (held.name == "Double" or held.name == "Float")
     if is_a_text or is_a_decimal {
         var double = context.scalar_type("Double")
+        if value.value_type.is_nullable {
+            double = double.nullable()
+        }
         var given = value
         if held.name == "Float" {
             given = fitting.fitted(value, double)
         }
         return json_holding_the_value(given, wanted)
+    }
+    var json_or_null = JsonOrNull(context, values)
+    var or_null = json_or_null.held_or_null(value, wanted)
+    if or_null {
+        return or_null
     }
     return fitting.fitted(value, wanted)
 }
@@ -298,10 +307,11 @@ func json_members_type(json: Model.Type): Model.Type {
 }
 
 func is_filled_by_entries(wanted: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$key_type"] and model.bound_types["$value_type"]
-    if model.function_named("set_at") {
+    if model.function_named(language_names.set_at_name) {
         return true
     }
     return false
@@ -401,6 +411,7 @@ func store_an_entry(
     key_type: Model.Type,
     value_type: Model.Type,
 ) {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, values)
     var calls = Calls(context, values)
     var key = fitting.fitted_value_of(pair.key, key_type)
@@ -408,7 +419,7 @@ func store_an_entry(
     var arguments = List<Compiler.Value>()
     arguments.append(key)
     arguments.append(value)
-    var stored = calls.method_call(temporary, "set_at", arguments)
+    var stored = calls.method_call(temporary, language_names.set_at_name, arguments)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(stored, context.line)
     context.pending.append(evaluated)
 }
@@ -471,19 +482,20 @@ func set_a_field(
     values.judge_a_private_name(model, name)
     var attribute = model.attribute_named(name)
     var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
-    var unknown_member_answer = unknown_member.check_an_attribute(context, attribute, made.value_type, name)
+    var unknown_member_answer = unknown_member.check_an_attribute(context, attribute, made.value_type, name, null)
     context.tell(unknown_member_answer)
     if not attribute {
         values.go_on_past_a_mistake()
         return
     }
     var value = fitting.fitted_value_of(pair.value, attribute.attribute_type)
-    var names = Model.AccessorNames()
-    var setter_name = names.setter_of(name)
-    if model.function_named(setter_name) {
+    var accessors = Accessors()
+    var declared_setter = model.setter_of(name)
+    var setter = accessors.setter_to_run(context, model, declared_setter, attribute)
+    if setter {
         var arguments = List<Compiler.Value>()
         arguments.append(value)
-        var set = calls.method_call(made, setter_name, arguments)
+        var set = calls.method_call(made, setter.name, arguments)
         var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(set, context.line)
         context.pending.append(evaluated)
         return
@@ -606,10 +618,11 @@ func field_of(
 
 # ../../../../documentation/collections.md#a-literal-converts-like-any-value
 func is_filled_by_items(wanted: Model.Type): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
     var model = context.class_of(wanted)
     fallback model.bound_types["$element_type"]
-    if model.function_named("append") {
+    if model.function_named(library_members.list_append) {
         return true
     }
     return false
@@ -840,7 +853,8 @@ func listed_enum_answer(made: Compiler.Value, declared_answer: Model.Type, symbo
     var function = context.current_function
     var file_path = context.path()
     var shown = context.shown(declared_answer)
-    var message = "spite: '{symbol}' answered a number '{shown}' does not list, at {file_path}:{context.line} in {function.shown_owner}.{function.name}"
+    var function_name = context.shown_function_name()
+    var message = "spite: '{symbol}' answered a number '{shown}' does not list, at {file_path}:{context.line} in {function.shown_owner}.{function_name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
     failed.statements.append(stopped)
@@ -921,6 +935,7 @@ func check_a_library_holder(library: Compiler.Value) {
 }
 
 func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var fitting = Fitting(context, values)
     var listed = index.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -980,7 +995,7 @@ func index_value(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): 
         var found = HighIntermediaryRepresentation.Values.Call(finder, target, finder_arguments, "", "")
         return proven_by_its_path(found, index)
     }
-    var function = owner.function_named("get_at")
+    var function = owner.function_named(language_names.get_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check(context, function, target.value_type, index)
     context.tell(not_indexed_answer)
@@ -1029,11 +1044,12 @@ func item_through_a_type(
     index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     target: Compiler.Value,
 ): Compiler.Value? {
+    var language_names = Model.LanguageNames()
     var typed = value_of_a_type(target, "get_at")
     fallback typed
     var shape = context.program.shape_keyed(typed.value_type.name)
     crash shape
-    var member = shape.member_named("get_at")
+    var member = shape.member_named(language_names.get_at_name)
     var not_indexed = Validators.HighIntermediaryRepresentation.NotIndexed.Validator()
     var not_indexed_answer = not_indexed.check_a_type(context, member, target.value_type)
     context.tell(not_indexed_answer)
@@ -1045,7 +1061,9 @@ func item_through_a_type(
     var fitting = Fitting(context, values)
     var position = fitting.fitted_value_of(index.index, parameter.parameter_type)
     var arguments = [position]
-    var read = HighIntermediaryRepresentation.Values.ShapeCall(shape, member, typed, arguments)
+    var reads_by_class = ReadsByClass(context, values)
+    var answering = reads_by_class.answering(shape, member)
+    var read = HighIntermediaryRepresentation.Values.ShapeCall(shape, answering, typed, arguments)
     return proven_by_its_path(read, index)
 }
 
@@ -1185,8 +1203,10 @@ func checked_in_the_listing(listed: AbstractSyntaxTree.Shapes.Expressions.Member
     fallback described.class == String
     var model = context.program.class_named(described)
     fallback model
+    var reflection = Reflection(context, values)
+    var holds_its_values_itself = reflection.declarations.holds_its_values_itself(model)
     var unknown_attribute_name = Validators.HighIntermediaryRepresentation.UnknownAttributeName.Validator()
-    var unknown_attribute_name_answer = unknown_attribute_name.check(context, model, name)
+    var unknown_attribute_name_answer = unknown_attribute_name.check(context, model, name, holds_its_values_itself)
     context.tell(unknown_attribute_name_answer)
     return name
 }
@@ -1268,49 +1288,56 @@ func proven_by_its_path(
     var path = printer.text()
     var narrowed_type = context.scope.narrowed_type_of(path)
     if narrowed_type and path != context.rechecked_path {
-        note_an_item_read(read, path)
+        note_an_item_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
     }
     return read
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func note_an_item_read(value: Compiler.Value, path: String) {
+func note_an_item_read(value: Compiler.Value, path: String, narrowed_type: Model.Type) {
+    fallback context.is_in_the_programs_own_file()
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        var read = item_read_since_its_check(value, path, narrowed_type)
+        context.narrowed_reads.append(read)
+    }
     fallback value.class == HighIntermediaryRepresentation.Values.Call
+    note_a_called_item_read(value, path, narrowed_type)
+}
+
+func note_a_called_item_read(
+    call: HighIntermediaryRepresentation.Values.Call,
+    path: String,
+    narrowed_type: Model.Type,
+) {
     var shrunk = ShrunkLists()
-    fallback shrunk.holds_items(value.function.owner)
-    var library = Mapping.LibraryFile()
-    var file_path = context.path()
-    fallback not library.holds(file_path)
-    var generated_text = context.resolver.state.symbols.generated_texts[file_path]
-    fallback generated_text.class != String
+    var getters = HighIntermediaryRepresentation.Path.Getters(context.program)
+    if getters.is_an_item_reader(call.function) {
+        var own_read = item_read_since_its_check(call, path, narrowed_type)
+        context.narrowed_reads.append(own_read)
+        return
+    }
+    fallback shrunk.holds_items(call.function.owner)
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
     fallback start < end or not context.loop_bases.is_empty
+    var read = item_read_since_its_check(call, path, narrowed_type)
+    read.watched_lists = shrunk.keys_watching(call)
+    watch_the_shared_lists(read, call)
+    context.narrowed_reads.append(read)
+}
+
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func item_read_since_its_check(
+    value: Compiler.Value,
+    path: String,
+    narrowed_type: Model.Type,
+): HighIntermediaryRepresentation.NarrowedRead {
     var no_type = Model.Type('nothing', "")
     var no_attribute = Model.AttributeModel("", "", no_type, null, false)
-    var read = HighIntermediaryRepresentation.NarrowedRead(path, no_attribute)
-    read.watched_lists = shrunk.keys_watching(value)
-    watch_the_shared_lists(read, value)
-    read.calls = context.logged_calls
-    read.function_key = context.current_function.key()
-    read.call_lines = context.logged_lines
-    read.let_go_points = context.let_go_points
-    read.writes = context.logged_writes
-    read.left_starts = context.left_starts
-    read.left_ends = context.left_ends
-    read.other_branch_starts = context.other_branch_starts.copy()
-    read.other_branch_ends = context.other_branch_ends.copy()
-    read.start = start
-    read.proven_in_frame = context.scope.frame_of(path)
-    read.end = end
-    read.loop_end = end
-    read.line = context.line
-    read.path = file_path
-    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
-    read.owner = every_rule.plain_class_name(context.current_class.shown)
-    read.function_name = every_rule.shown_function_name(context.current_function)
-    context.narrowed_reads.append(read)
+    var read = KeptReads(context).read_since_its_check(path, no_attribute, narrowed_type)
+    read.item_read = value
+    return read
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -1324,13 +1351,24 @@ func watch_the_shared_lists(
     if place.class == HighIntermediaryRepresentation.Values.LocalRead {
         read.own_list = place.name
     }
-    if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        read.object = place
-        read.attribute = place.attribute
+    if holds_values_that_may_be_null(call.function.owner) {
+        read.maybe_item = call
     }
     read.list_type = place.value_type.present()
     read.shared_lists = context.shared_lists
     read.shared_types = context.shared_types
+}
+
+# ../../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func holds_values_that_may_be_null(class_key: String): Boolean {
+    var owner = context.program.class_named(class_key)
+    fallback owner
+    var item_type = owner.bound_types["$element_type"]
+    if not item_type {
+        item_type = owner.bound_types["$value_type"]
+    }
+    fallback item_type
+    return item_type.is_nullable
 }
 
 func is_a_reflection_list(owner: Model.ClassModel): Boolean {
@@ -1349,7 +1387,8 @@ func checked_item(read: Compiler.Value, path: String): Compiler.Value {
     var missing = HighIntermediaryRepresentation.Values.Negation(there)
     var function = context.current_function
     var file_path = context.path()
-    var message = "spite: '{path}' is past the end of its list, at {file_path}:{context.line} in {function.shown_owner}.{function.name}"
+    var function_name = context.shown_function_name()
+    var message = "spite: '{path}' is past the end of its list, at {file_path}:{context.line} in {function.shown_owner}.{function_name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
     failed.statements.append(stopped)
@@ -1389,7 +1428,7 @@ func absent_function_of(
     var model = context.program.class_named(described)
     fallback model
     var matching = values.matching_functions(model, name)
-    fallback matching.is_empty or model.key == context.program.entry
+    fallback matching.is_empty
     var reflection = Reflection(context, values)
     var function_type = reflection.writing.reflection_type("Spite.FunctionDeclaration")
     var maybe = function_type.nullable()

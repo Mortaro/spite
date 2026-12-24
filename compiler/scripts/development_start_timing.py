@@ -1,4 +1,4 @@
-"""The engine of development_start_timing.sh (documentation/development_builds.md, section 6). Read that script's header first.
+"""The engine of development_start_timing.sh (documentation/development_builds.md). Read that script's header first.
 
 python development_start_timing.py COMPILER FOLDER CHANGE LINES -- FLAGS...
 

@@ -83,10 +83,9 @@ func note_the_labels(instruction: Compiler.Instruction, labels: List<Integer>) {
     if instruction.class == Instructions.DataAddress {
         labels.append(instruction.label)
     }
-    if instruction.class == Instructions.Stop {
-        labels.append(instruction.label)
-        instruction.labels.each(labels.append)
-    }
+    fallback instruction.class == Instructions.Stop
+    labels.append(instruction.label)
+    instruction.labels.each(labels.append)
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -141,7 +140,7 @@ func keep_what_was_not_lowered(host: Model.ReloadHost) {
     }
 }
 
-# ../../documentation/development_builds.md#a-reload-writes-a-waiting-function-it-builds-again
+# ../../documentation/development_builds.md#waiting-functions-and-reloads
 func runs_already(host: Model.ReloadHost, key: String): Boolean {
     fallback key != "_start"
     fallback host.digests.contains(key)

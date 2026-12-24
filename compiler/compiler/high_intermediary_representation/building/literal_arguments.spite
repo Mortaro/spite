@@ -117,13 +117,10 @@ func held_shape_function_call(
     fallback member and member.is_an_attribute and member.answer
     var held_type: Model.Type = member.answer
     fallback held_type.kind == 'function'
-    var reads = Reads(context, values)
     var no_arguments = List<Compiler.Expression>()
     var calls = Calls(context, values)
     var read = calls.shape_call(receiver, callee.name, no_arguments)
-    var printer = Printers.Spite.ExpressionPrinter(callee)
-    var path = printer.text()
-    var held = reads.narrowed(read, path)
+    var held = ShapeReads(context, values).read_of(callee, read)
     if held.value_type.is_nullable {
         values.note_a_maybe_null("held", held, "", held.value_type)
         held = values.as_present(held)

@@ -1,0 +1,316 @@
+var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var reached_classes = Dictionary<String, Boolean>()
+var taken_names: List<String>? = null
+var child_key = ""
+var parent_key = ""
+var holder_key = ""
+var program: ProgramModel
+var pairs: ParentPairs
+
+var _reflected_functions = "functions"
+
+func ParentPairStudy(starting_program: ProgramModel, starting_pairs: ParentPairs) {
+    program = starting_program
+    pairs = starting_pairs
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func read_the_program() {
+    var upper = List<ClassModel>()
+    var index = 0
+    while index < program.order.count {
+        var model = program.order[index]
+        if not model.is_singleton {
+            if is_a_parent(model) {
+                upper.append(model)
+            } else {
+                study_the_links_of(model)
+            }
+        }
+        index = index + 1
+    }
+    upper.each(study_the_links_of)
+}
+
+func is_a_parent(model: ClassModel): Boolean {
+    var index = 0
+    while index < program.order.count {
+        var child = program.order[index]
+        if child.key != model.key and links_to(child, model.key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func links_to(child: ClassModel, parent: String): Boolean {
+    var index = 0
+    while index < child.declared_attributes.count {
+        var attribute = child.declared_attributes[index]
+        if is_a_link(attribute) and attribute.attribute_type.name == parent {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_link(attribute: AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and held.is_nullable and held.name != "String"
+    return program.holds_no_count(attribute)
+}
+
+func study_the_links_of(child: ClassModel) {
+    var index = 0
+    while index < child.declared_attributes.count {
+        var attribute = child.declared_attributes[index]
+        if is_a_link(attribute) {
+            study_a_link(child, attribute)
+        }
+        index = index + 1
+    }
+}
+
+func study_a_link(child: ClassModel, attribute: AttributeModel) {
+    var parent = program.class_named(attribute.attribute_type.name)
+    fallback parent
+    child_key = child.key
+    parent_key = parent.key
+    var refusal = refusal_between(child, attribute, parent)
+    if refusal.is_empty {
+        pairs.links[child.key] = attribute
+        return
+    }
+    pairs.refusals["{attribute.owner}.{attribute.name}"] = refusal
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func refusal_between(child: ClassModel, attribute: AttributeModel, parent: ClassModel): String {
+    if child.key == parent.key {
+        return "both ends are one class"
+    }
+    var below = child_kept_by(child.key)
+    if not below.is_empty {
+        return "in a chain only the lowest link is kept (a `{below}` keeps its `{child.shown}`): hold the `{parent.shown}` where it is needed"
+    }
+    if pairs.links.contains(parent.key) {
+        return "a `{parent.shown}` itself keeps its parent"
+    }
+    var second = second_link_of(child, attribute)
+    if second {
+        return "`{child.shown}.{second.name}` is a second link without a count"
+    }
+    var places = 0
+    var index = 0
+    while index < parent.declared_attributes.count {
+        var keeping = parent.declared_attributes[index]
+        if is_a_place(keeping.attribute_type) {
+            places = places + 1
+        } else if leads_to_the_pair(keeping, parent.key) {
+            return "`{parent.shown}.{keeping.name}` may lead to a second hold of the two"
+        }
+        index = index + 1
+    }
+    if places == 0 {
+        return "`{parent.shown}` keeps its `{child.shown}` in no attribute, list or dictionary of its own"
+    }
+    index = 0
+    while index < child.declared_attributes.count {
+        var held = child.declared_attributes[index]
+        if leads_to_the_pair(held, child.key) {
+            return "`{child.shown}.{held.name}` may lead to a second hold of the two"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func child_kept_by(parent: String): String {
+    var kept = pairs.links.keys()
+    var index = 0
+    while index < kept.count {
+        var child = kept[index]
+        var link = pairs.links[child]
+        crash link
+        if link.attribute_type.name == parent {
+            var model = program.class_named(child)
+            crash model
+            return model.shown
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func second_link_of(child: ClassModel, attribute: AttributeModel): AttributeModel? {
+    var index = 0
+    while index < child.declared_attributes.count {
+        var other = child.declared_attributes[index]
+        if other.name != attribute.name and program.holds_no_count(other) {
+            return other
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func is_a_place(held: Type): Boolean {
+    return pairs.is_a_place_of(program, held, child_key)
+}
+
+func leads_to_the_pair(attribute: AttributeModel, holder: String): Boolean {
+    reached_classes = Dictionary<String, Boolean>()
+    holder_key = holder
+    return attribute_leads_to_the_pair(attribute)
+}
+
+func holds_its_owner_back(attribute: AttributeModel): Boolean {
+    if program.function_held_back(attribute) {
+        return true
+    }
+    return program.stores_its_own_held_back(attribute)
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func type_leads_to_the_pair(held: Type): Boolean {
+    if held.is_a_walked_name {
+        return true
+    }
+    switch held.kind {
+        'object': return class_leads_to_the_pair(held.name)
+        'union': return any_class_leads_to_the_pair(held)
+        'shape': return any_class_leads_to_the_pair(held)
+        'function': return a_receiver_leads_to_the_pair()
+        'handle': return true
+        'parameters': return true
+        'nothing': return false
+        'scalar': return false
+        'enumeration': return false
+        'pattern': return false
+    }
+}
+
+func any_class_leads_to_the_pair(held: Type): Boolean {
+    var keys = program.back_references.classes_held_by_type(program, held)
+    if keys.is_empty {
+        return true
+    }
+    return keys.any(class_leads_to_the_pair)
+}
+
+func class_leads_to_the_pair(class_key: String): Boolean {
+    if class_key == child_key or class_key == parent_key {
+        return true
+    }
+    fallback class_key != "String" and class_key != "Buffer" and not reached_classes.contains(class_key)
+    reached_classes[class_key] = true
+    var model = program.class_named(class_key)
+    fallback model
+    fallback not model.is_singleton and not model.function_named("_held_back")
+    var bound = model.bound_types.values()
+    if bound.any(type_leads_to_the_pair) {
+        return true
+    }
+    return model.declared_attributes.any(attribute_leads_to_the_pair)
+}
+
+func attribute_leads_to_the_pair(attribute: AttributeModel): Boolean {
+    fallback not holds_its_owner_back(attribute)
+    if program.holds_no_count(attribute) {
+        fallback may_be_kept(attribute)
+    }
+    return type_leads_to_the_pair(attribute.attribute_type)
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func may_be_kept(attribute: AttributeModel): Boolean {
+    var is_its_own = attribute.owner == child_key and attribute.attribute_type.name == parent_key
+    fallback not is_its_own and attribute.attribute_type.name != holder_key and is_a_link(attribute)
+    var refusal = pairs.refusals["{attribute.owner}.{attribute.name}"]
+    fallback refusal.class != String and attribute.owner != attribute.attribute_type.name
+    return attribute.owner != parent_key
+}
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func a_receiver_leads_to_the_pair(): Boolean {
+    var names = names_taken_as_values()
+    if names.contains(_reflected_functions) {
+        return true
+    }
+    var index = 0
+    while index < program.order.count {
+        var model = program.order[index]
+        if not model.is_singleton and has_a_taken_function(model, names) and class_leads_to_the_pair(model.key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func has_a_taken_function(model: ClassModel, names: List<String>): Boolean {
+    var index = 0
+    while index < model.declared_functions.count {
+        var function = model.declared_functions[index]
+        if names.contains(function.name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func names_taken_as_values(): List<String> {
+    var known = taken_names
+    if known.class == List<String> {
+        return known
+    }
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    var index = 0
+    while index < program.order.count {
+        var model = program.order[index]
+        program.back_references.walk_the_class(walk, model)
+        index = index + 1
+    }
+    var mentions = Dictionary<String, Integer>()
+    index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        crash found.expression
+        var expression = found.expression
+        var name = program.back_references.mentioned_name(expression)
+        note(mentions, name, 1)
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+            var called = program.back_references.mentioned_name(expression.callee)
+            note(mentions, called, -1)
+        }
+        index = index + 1
+    }
+    var names = List<String>()
+    var mentioned = mentions.keys()
+    index = 0
+    while index < mentioned.count {
+        var name = mentioned[index]
+        var count = mentions[name]
+        crash count.class == Integer
+        if count > 0 {
+            names.append(name)
+        }
+        index = index + 1
+    }
+    taken_names = names
+    return names
+}
+
+func note(mentions: Dictionary<String, Integer>, name: String, amount: Integer) {
+    fallback not name.is_empty
+    var known = mentions[name]
+    var count = amount
+    if known.class == Integer {
+        count = known + amount
+    }
+    mentions[name] = count
+}

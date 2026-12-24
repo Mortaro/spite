@@ -1,0 +1,70 @@
+var console = Console()
+
+var tree_node: TreeNode<ABraceHearsTheItemsOfItsOwnList.Piece>
+var pods = [Pod(), Pod()]
+
+func Board() {
+    <Label shown={largest_through_a_local()} />
+    <Label shown={largest_in_place()} />
+    <Label shown={size_at(1)} />
+    <Label shown={total()} />
+    <Label shown={pods.sum_size()} />
+    <Label shown={big()} />
+}
+
+func largest_through_a_local(): Integer {
+    var largest = 0
+    var index = 0
+    while index < pods.count {
+        var pod = pods[index]
+        if pod.size > largest {
+            largest = pod.size
+        }
+        index = index + 1
+    }
+    return largest
+}
+
+func largest_in_place(): Integer {
+    var largest = 0
+    var index = 0
+    while index < pods.count {
+        if pods[index].size > largest {
+            largest = pods[index].size
+        }
+        index = index + 1
+    }
+    return largest
+}
+
+func size_at(index: Integer): Integer {
+    fallback index >= 0 and index < pods.count
+    return pods[index].size
+}
+
+func total(): Integer {
+    return pods.sum_size()
+}
+
+func big(): Integer {
+    var found = pods.filter(is_big)
+    return found.count
+}
+
+func is_big(pod: Pod): Boolean {
+    return pod.size > 5
+}
+
+func report(step: String) {
+    var labels = tree_node.find_direct_children(Label)
+    var parts = List<String>()
+    var index = 0
+    while index < labels.count {
+        var label = labels[index]
+        parts.append("{label.shown}:{label.runs}")
+        label.runs = 0
+        index = index + 1
+    }
+    var joined = parts.join(" ")
+    console.print("{step}: {joined}")
+}

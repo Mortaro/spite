@@ -1,0 +1,71 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+# ../../../compiler/documentation/high_representation.md#checking-the-records
+func ABodyRecordNamesWhatItMissed() {
+    var folder = "{build.program}/a_body_record_names_what_it_missed_inner/reads"
+    make_the_folder("{build.program}/a_body_record_names_what_it_missed_inner")
+    make_the_folder(folder)
+    copy_over(folder, "inner_reads.txt", "reads.spite")
+    copy_over(folder, "inner_cat.txt", "cat.spite")
+    check(folder, "body_reads")
+    check(folder, "body_reads,drop_a_read")
+    check(folder, "body_read")
+}
+
+func check(folder: String, checks: String) {
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--release", "--build", "--standard-library-path={here}/../standard_library"]
+    var building = Process(compiler, arguments)
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = checks
+    var code = building.run()
+    crash code.class == Integer
+    var printed = building.read_output_as_string()
+    crash printed
+    console.print("{checks}: ended with {code}")
+    var lines = printed.split("\n")
+    lines.each(show_a_check_line)
+}
+
+func show_a_check_line(line: String) {
+    var trimmed = line.trim()
+    if trimmed.starts_with("a record missed what it read: ") {
+        console.print(trimmed)
+    }
+    if trimmed.starts_with("body reads: ") {
+        var parts = trimmed.split(", ")
+        var last = parts[parts.count - 1]
+        crash last
+        console.print("body reads counted, {last}")
+    }
+    if trimmed.contains("SPITE_COMPILER_CHECKS") {
+        console.print(trimmed)
+    }
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func copy_over(folder: String, kept: String, named: String) {
+    var kept_path: Path? = "{build.program}/{kept}"
+    crash kept_path
+    var kept_file = File(kept_path)
+    var text = kept_file.read_as_string()
+    crash text
+    var named_path: Path? = "{folder}/{named}"
+    crash named_path
+    var named_file = File(named_path)
+    crash named_file.write_string(text)
+}

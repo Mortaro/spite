@@ -1,0 +1,418 @@
+# ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var edges = LowOptimizationPasses.BlockEdges()
+var operands = LowOptimizationPasses.Operands()
+var definitions = Dictionary<Integer, Compiler.Instruction>()
+var written_again = Dictionary<Integer, Boolean>()
+var arm = List<Integer>()
+var on_true = -1
+var on_false = -1
+
+var _sets_missing_values_apart = true
+var _largest_arm = 64
+var _most_copies = 8
+
+func read_the_function(read: LowIntermediaryRepresentation.LowFunction, read_edges: LowOptimizationPasses.BlockEdges) {
+    function = read
+    edges = read_edges
+    definitions.clear()
+    written_again.clear()
+    var parameter = 0
+    while parameter < function.parameter_count {
+        written_again[parameter] = true
+        parameter = parameter + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_the_definitions)
+        block_index = block_index + 1
+    }
+}
+
+func note_the_definitions(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        if definitions.contains(register) {
+            written_again[register] = true
+        }
+        definitions[register] = instruction
+        index = index + 1
+    }
+}
+
+func rare_arm_of(block_index: Integer): Integer {
+    var block = function.blocks[block_index]
+    crash block
+    var last = block.instructions.last
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return rare_side_of(block, last)
+    }
+    return -1
+}
+
+func rare_side_of(
+    block: LowIntermediaryRepresentation.LowBlock,
+    branch: LowIntermediaryRepresentation.Instructions.Branch,
+): Integer {
+    if branch.when_true == branch.when_false {
+        return -1
+    }
+    var true_is_rare = holds_rare_work(branch.when_true)
+    var false_is_rare = holds_rare_work(branch.when_false)
+    if true_is_rare and not false_is_rare {
+        return branch.when_true
+    }
+    if false_is_rare and not true_is_rare {
+        return branch.when_false
+    }
+    on_true = branch.when_true
+    on_false = branch.when_false
+    var tested = definition_of(branch.condition, block)
+    if tested.class == LowIntermediaryRepresentation.Instructions.Compare {
+        return rare_side_of_a_compare(block, tested)
+    }
+    if is_a_presence(branch.condition, tested) {
+        return missing_arm(on_false, on_true)
+    }
+    return -1
+}
+
+func holds_rare_work(block_index: Integer): Boolean {
+    var block = function.blocks[block_index]
+    fallback block
+    return block.instructions.any(is_rarely_reached)
+}
+
+func is_rarely_reached(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return instruction.function.starts_with("_make_")
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.SystemPrimitive {
+        return instruction.primitive == "pause"
+    }
+    return false
+}
+
+func rare_side_of_a_compare(
+    block: LowIntermediaryRepresentation.LowBlock,
+    outer: LowIntermediaryRepresentation.Instructions.Compare,
+): Integer {
+    var compare = inside_the_negations(block, outer)
+    switch compare.comparison {
+        'less': return arm_out_of_room(block, compare.right, compare.left, on_false, on_true)
+        'less_or_equal': return arm_out_of_room(block, compare.right, compare.left, on_false, on_true)
+        'greater': return arm_out_of_room(block, compare.left, compare.right, on_false, on_true)
+        'greater_or_equal': return arm_out_of_room(block, compare.left, compare.right, on_false, on_true)
+        'equal': return arm_of_nothing(block, compare, on_true, on_false)
+        'not_equal': return arm_of_nothing(block, compare, on_false, on_true)
+    }
+}
+
+func inside_the_negations(
+    block: LowIntermediaryRepresentation.LowBlock,
+    outer: LowIntermediaryRepresentation.Instructions.Compare,
+): LowIntermediaryRepresentation.Instructions.Compare {
+    var compare = outer
+    var peeled = 0
+    while peeled < _most_copies {
+        if compare.comparison != 'equal' or compare.compares_integers or not is_zero(compare.right, block) {
+            return compare
+        }
+        var inner = definition_of(compare.left, block)
+        if inner.class == LowIntermediaryRepresentation.Instructions.Compare {
+            var was_on_true = on_true
+            on_true = on_false
+            on_false = was_on_true
+            compare = inner
+        } else {
+            return compare
+        }
+        peeled = peeled + 1
+    }
+    return compare
+}
+
+# ../../../documentation/optimizations.md#a-buffer-grows-where-its-count-does
+func arm_out_of_room(
+    block: LowIntermediaryRepresentation.LowBlock,
+    larger: Integer,
+    smaller: Integer,
+    larger_is_less: Integer,
+    larger_is_more: Integer,
+): Integer {
+    if reads_a_room(larger, block) and grows(larger_is_less) {
+        return larger_is_less
+    }
+    if reads_a_room(smaller, block) and grows(larger_is_more) {
+        return larger_is_more
+    }
+    return -1
+}
+
+func reads_a_room(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var made = definition_of(register, block)
+    if made.class == LowIntermediaryRepresentation.Instructions.Load {
+        return made.region.ends_with("._capacity") or made.region == "Buffer.reserved_bytes"
+    }
+    return false
+}
+
+func grows(start: Integer): Boolean {
+    follow_the_arm(start)
+    var index = 0
+    while index < arm.count {
+        var held = arm[index]
+        var block = function.blocks[held]
+        crash block
+        if block.instructions.any(is_a_growth) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_growth(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return instruction.function.ends_with("._reserve")
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Resize
+}
+
+func arm_of_nothing(
+    block: LowIntermediaryRepresentation.LowBlock,
+    compare: LowIntermediaryRepresentation.Instructions.Compare,
+    missing: Integer,
+    present: Integer,
+): Integer {
+    if compare.compares_integers {
+        return -1
+    }
+    var tested = -1
+    if is_zero(compare.right, block) {
+        tested = compare.left
+    } else if is_zero(compare.left, block) {
+        tested = compare.right
+    }
+    if tested < 0 or not may_be_missing(tested, compare, block) {
+        return -1
+    }
+    if is_filled_in(tested, block, missing) {
+        return missing
+    }
+    return missing_arm(missing, present)
+}
+
+func may_be_missing(
+    tested: Integer,
+    compare: LowIntermediaryRepresentation.Instructions.Compare,
+    block: LowIntermediaryRepresentation.LowBlock,
+): Boolean {
+    var made = definition_of(tested, block)
+    if made.class == LowIntermediaryRepresentation.Instructions.Load {
+        return made.width == 'bits_64'
+    }
+    return compare.comparison == 'not_equal' or is_a_presence(tested, made)
+}
+
+func is_a_presence(register: Integer, made: Compiler.Instruction?): Boolean {
+    if made.class == LowIntermediaryRepresentation.Instructions.Call {
+        return made.presence == register
+    }
+    return false
+}
+
+func is_zero(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var made = definition_of(register, block)
+    if made.class == LowIntermediaryRepresentation.Instructions.Constant {
+        return made.number == 0
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func is_filled_in(tested: Integer, block: LowIntermediaryRepresentation.LowBlock, missing: Integer): Boolean {
+    var region = region_of(tested, block)
+    fallback not region.is_empty
+    follow_the_arm(missing)
+    var index = 0
+    while index < arm.count {
+        var held = arm[index]
+        var filling = function.blocks[held]
+        crash filling
+        if fills_the_region(filling, region) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func region_of(register: Integer, block: LowIntermediaryRepresentation.LowBlock): String {
+    var made = definition_of(register, block)
+    if made.class == LowIntermediaryRepresentation.Instructions.Load {
+        return made.region
+    }
+    return ""
+}
+
+func fills_the_region(block: LowIntermediaryRepresentation.LowBlock, region: String): Boolean {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.region == region {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func missing_arm(missing: Integer, present: Integer): Integer {
+    if _sets_missing_values_apart and leaves_at_once(missing) and not leaves_at_once(present) {
+        return missing
+    }
+    return -1
+}
+
+func leaves_at_once(start: Integer): Boolean {
+    if ends_in_a_return(start) and only_answers(start) {
+        return true
+    }
+    follow_the_arm(start)
+    var index = 0
+    while index < arm.count {
+        var held = arm[index]
+        fallback only_answers(held) and stays_in_the_arm_or_returns(held)
+        index = index + 1
+    }
+    return not arm.is_empty
+}
+
+func stays_in_the_arm_or_returns(held: Integer): Boolean {
+    var leaving = edges.successors[held]
+    crash leaving.class == List<Integer>
+    return leaving.all(is_the_arm_or_a_return)
+}
+
+func is_the_arm_or_a_return(block_index: Integer): Boolean {
+    var answers = ends_in_a_return(block_index) and only_answers(block_index)
+    return answers or arm.contains(block_index)
+}
+
+func only_answers(block_index: Integer): Boolean {
+    var block = function.blocks[block_index]
+    fallback block
+    return not block.instructions.any(is_work_of_its_own)
+}
+
+func is_work_of_its_own(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return not tidies_up(instruction.function)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        return not instruction.region.is_empty
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt or instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+        return true
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.CopyBytes or instruction.class == LowIntermediaryRepresentation.Instructions.VectorLoop
+}
+
+func tidies_up(name: String): Boolean {
+    return name.starts_with("Spite.Asserts.") or name.starts_with("_make_") or name.starts_with("_free")
+}
+
+func ends_in_a_return(block_index: Integer): Boolean {
+    var block = function.blocks[block_index]
+    fallback block
+    var last = block.instructions.last
+    return last.class == LowIntermediaryRepresentation.Instructions.Return
+}
+
+func follow_the_arm(start: Integer) {
+    arm.clear()
+    var arriving = edges.predecessors[start]
+    crash arriving.class == List<Integer>
+    fallback arriving.count == 1
+    arm.append(start)
+    arm.each(add_what_follows)
+}
+
+func add_what_follows(held: Integer) {
+    var leaving = edges.successors[held]
+    crash leaving.class == List<Integer>
+    var index = 0
+    while index < leaving.count {
+        var next = leaving[index]
+        if arm.count < _largest_arm and not arm.contains(next) and is_entered_only_from_the_arm(next) {
+            arm.append(next)
+        }
+        index = index + 1
+    }
+}
+
+func is_entered_only_from_the_arm(block_index: Integer): Boolean {
+    var arriving = edges.predecessors[block_index]
+    crash arriving.class == List<Integer>
+    return arriving.all(is_in_the_arm)
+}
+
+func is_in_the_arm(block_index: Integer): Boolean {
+    return arm.contains(block_index)
+}
+
+func definition_of(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Compiler.Instruction? {
+    var wanted = register
+    var before = block.instructions.count
+    var copies = 0
+    while copies < _most_copies {
+        var at = last_definition_in(block, wanted, before)
+        var made = definition_at(block, at, wanted)
+        fallback made
+        if made.class == LowIntermediaryRepresentation.Instructions.Copy {
+            wanted = made.source
+        } else {
+            return made
+        }
+        before = 0
+        if at >= 0 {
+            before = at
+        }
+        copies = copies + 1
+    }
+    return null
+}
+
+func last_definition_in(block: LowIntermediaryRepresentation.LowBlock, register: Integer, before: Integer): Integer {
+    var index = before - 1
+    while index >= 0 {
+        var instruction = block.instructions[index]
+        crash instruction
+        operands.read(instruction)
+        if operands.defines.contains(register) {
+            return index
+        }
+        index = index - 1
+    }
+    return -1
+}
+
+func definition_at(
+    block: LowIntermediaryRepresentation.LowBlock,
+    at: Integer,
+    register: Integer,
+): Compiler.Instruction? {
+    if at >= 0 {
+        return block.instructions[at]
+    }
+    fallback not written_again.contains(register)
+    return definitions[register]
+}

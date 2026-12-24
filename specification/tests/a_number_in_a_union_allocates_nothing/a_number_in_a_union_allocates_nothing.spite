@@ -1,0 +1,104 @@
+var console = Console()
+var program = Program()
+
+union Amount {
+    Integer
+    Float
+    Boolean
+}
+
+union Piece {
+    Crate
+    Barrel
+}
+
+enum Mood {
+    'calm'
+    'angry'
+}
+
+union Feeling {
+    Mood
+    String
+}
+
+var _depth = 100
+
+func ANumberInAUnionAllocatesNothing() {
+    var digit = 7
+    var before_held = program.live_allocations()
+    var held: Amount = digit
+    var after_held = program.live_allocations()
+    console.print("a number held in a union:", after_held - before_held)
+    var before_deep = program.live_allocations()
+    var deep = held_while_calling(held, _depth, before_deep)
+    console.print("a hundred numbers held through calls:", deep)
+    var before_answered = program.live_allocations()
+    var answered = made_from(digit + 1)
+    var after_answered = program.live_allocations()
+    console.print("a union answered by a function:", after_answered - before_answered)
+    var crate = Crate(3)
+    var barrel = Barrel(2.5)
+    var first: Piece = crate
+    var second: Piece = barrel
+    var before_read = program.live_allocations()
+    var first_size = first.size
+    var second_size = second.size
+    var after_read = program.live_allocations()
+    console.print("two members read through a union:", after_read - before_read)
+    console.print("they hold:", first_size, second_size)
+    var held_class = described(held)
+    var answered_class = described(answered)
+    console.print("the same as before:", held, answered, held_class, answered_class)
+    var half: Amount = 2.5
+    var negative: Amount = -12
+    var yes: Amount = true
+    console.print("a decimal, a negative number and a Boolean:", half, negative, yes)
+    var half_class = described(half)
+    var negative_class = described(negative)
+    var yes_class = described(yes)
+    console.print("classes:", half_class, negative_class, yes_class)
+    console.print("compared:", held == 7, held == 8, half == 2.5, yes == true)
+    var nothing: Amount? = null
+    var something: Amount? = digit
+    console.print("null and present:", nothing.class == Amount, something.class == Amount, something)
+    var mood: Mood = 'angry'
+    var feeling: Feeling = mood
+    var spoken: Feeling = "fine"
+    console.print("an enum and a text:", feeling, spoken)
+    var kept = List<Amount>()
+    kept.append(held)
+    kept.append(half)
+    kept.append(yes)
+    var first_kept = kept[0]
+    var taken = kept[1]
+    crash taken.class == Amount
+    var taken_class = described(taken)
+    console.print("kept in a list and read back:", first_kept, taken, taken_class, kept.count)
+}
+
+func held_while_calling(amount: Amount, depth: Integer, before: Long): Long {
+    if depth == 0 {
+        return program.live_allocations() - before
+    }
+    var next: Amount = depth
+    var deeper = held_while_calling(next, depth - 1, before)
+    if amount.class == Boolean {
+        return -1
+    }
+    return deeper
+}
+
+func made_from(number: Integer): Amount {
+    return number
+}
+
+func described(amount: Amount): String {
+    if amount.class == Integer {
+        return "an Integer"
+    }
+    if amount.class == Float {
+        return "a Float"
+    }
+    return "a Boolean"
+}

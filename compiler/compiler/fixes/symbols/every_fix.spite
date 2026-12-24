@@ -12,6 +12,7 @@ func fixed_while_reading(table: Symbols.SymbolTable): Boolean {
 func fixed_with_the_packages(table: Symbols.SymbolTable): Boolean {
     var reopened = ReopenedRootClass.Fix()
     reopened.fixed(table)
+    follow_the_moves(table)
     return writer.wrote_what_was_found()
 }
 
@@ -44,7 +45,24 @@ func fixed(table: Symbols.SymbolTable): Boolean {
         writer.found_later(tree, problem)
         index = index + 1
     }
+    fix_the_passed_singletons(table, table.paths_read)
+    follow_the_moves(table)
     return writer.wrote_what_was_found()
+}
+
+# ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+func fix_the_passed_singletons(table: Symbols.SymbolTable, paths: List<String>) {
+    var finding = Symbols.PassedSingletons(table)
+    var groups = finding.run(paths)
+    var fixing = PassedSingleton.Fix()
+    fixing.fixed(groups)
+}
+
+# ../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func follow_the_moves(table: Symbols.SymbolTable) {
+    fallback not writer.later_moves.is_empty
+    var moved_paths = MovedPaths.Fix(table)
+    moved_paths.fixed()
 }
 
 # ../../../../documentation/classes_and_files.md#a-folder-is-a-class
@@ -81,6 +99,7 @@ func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<S
         writer.found_later(tree, problem)
         index = index + 1
     }
+    fix_the_passed_singletons(table, paths)
     writer.run()
 }
 
@@ -96,6 +115,20 @@ func doubled_paths_of(table: Symbols.SymbolTable, path: String): List<Diagnostic
     var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(table, tree, class_file.simple_name)
     var shortened = doubled.shortened(tokens, text)
     fallback not doubled.found_problems.is_empty
+    var before = AbstractSyntaxTree.Words()
+    before.read_a_file(text)
+    var after = AbstractSyntaxTree.Words()
+    after.read_a_file(shortened)
+    var rewritings = List<Diagnostics.Rewriting>()
+    var index = 0
+    while index < doubled.found_problems.count {
+        var problem = doubled.found_problems[index]
+        problem.rewritings.each(rewritings.append)
+        index = index + 1
+    }
+    var words_answer = writer.check_the_words(path, before, after, doubled.found_problems, rewritings)
+    words_answer.tell()
+    fallback not words_answer.is_a_mistake
     writer.save(path, shortened)
     return doubled.found_problems
 }

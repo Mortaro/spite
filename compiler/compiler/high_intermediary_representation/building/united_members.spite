@@ -1,0 +1,364 @@
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+
+func UnitedMembers(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+func member_of_all(
+    union_type: Model.Type,
+    united: Model.UnionModel,
+    shape: Model.ShapeModel,
+    name: String,
+    answered: List<Model.FunctionModel>,
+): Model.FunctionModel {
+    var first = answered.first
+    crash first
+    if answered.any(is_unanswered) {
+        return first
+    }
+    var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
+    var rule_answer = rule.check_the_parameters(context, united, name, answered)
+    context.tell(rule_answer)
+    if rule_answer.is_a_mistake {
+        return first
+    }
+    var answers = answered.map(answer_of)
+    var word = "it answers"
+    if first.is_an_attribute {
+        word = "it is"
+    }
+    var answer = type_every_class_fits(union_type, united, name, word, answers)
+    var changes = not answers.all(answer.is_the_same_as)
+    var parameters = List<Model.ParameterModel>()
+    var index = 0
+    while index < first.parameters.count {
+        var parameter = first.parameters[index]
+        var taken = types_taken_at(answered, index)
+        var given = parameter.parameter_type
+        if not are_each_their_own(taken, united) {
+            given = type_every_class_takes(united, name, taken)
+            changes = changes or not taken.all(given.is_the_same_as)
+        }
+        var made_parameter = Model.ParameterModel(parameter.name, given, parameter.is_variadic)
+        parameters.append(made_parameter)
+        index = index + 1
+    }
+    if not changes {
+        return first
+    }
+    var made = function_of_all(name, shape.key, answer, parameters, first.is_an_attribute)
+    if not first.is_an_attribute {
+        var reads_by_class = ReadsByClass(context, values)
+        var reading_name = reads_by_class.answer_name(shape, name)
+        var reading = function_of_all(reading_name, shape.key, answer, parameters, false)
+        reading.answers_for = name
+        shape.readings[name] = reading
+    }
+    return made
+}
+
+# ../../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
+func answer_through_every_class(shape: Model.ShapeModel) {
+    var reads_by_class = ReadsByClass(context, values)
+    var fillers = context.program.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        reads_by_class.meet(shape, filler)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func judge_a_write(shape: Model.ShapeModel, name: String, written: Model.Type) {
+    var reads_by_class = ReadsByClass(context, values)
+    var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
+    var fillers = context.program.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        fallback context.has_a_class(filler)
+        var model = context.class_of(filler)
+        var attribute = model.attribute_named(name)
+        if attribute and not reads_by_class.is_held_alike(attribute.attribute_type, written) {
+            var rule_answer = rule.check_a_write(context, shape.name, model.shown, attribute, written)
+            context.tell(rule_answer)
+            return
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func type_written_through(union_type: Model.Type, name: String): Model.Type? {
+    var fitting = Fitting(context, values)
+    var writes_by_class = WritesByClass(context, values)
+    var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
+    var united = fitting.union_model_of(union_type)
+    var types = List<Model.Type>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        var model = context.class_of(held)
+        var taken = writes_by_class.type_taken_by(model, name)
+        var rule_answer = rule.check_a_taken_write(context, united.key, model, name, taken)
+        context.tell(rule_answer)
+        fallback taken
+        types.append(taken)
+        index = index + 1
+    }
+    return type_every_class_takes(united, name, types)
+}
+
+func function_of_all(
+    name: String,
+    owner: String,
+    answer: Model.Type,
+    parameters: List<Model.ParameterModel>,
+    is_an_attribute: Boolean,
+): Model.FunctionModel {
+    var answered: Model.Type? = answer
+    if answer.is_nothing {
+        answered = null
+    }
+    var made = Model.FunctionModel(
+        name,
+        owner,
+        answered,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        is_an_attribute,
+        false,
+    )
+    made.parameters = parameters
+    return made
+}
+
+# ../../../documentation/architecture.md#a-failure-stops-its-own-check
+func is_unanswered(member: Model.FunctionModel): Boolean {
+    return member.is_an_attribute and values.answer_or_nothing(member).is_nothing
+}
+
+func answer_of(member: Model.FunctionModel): Model.Type {
+    return values.answer_or_nothing(member)
+}
+
+func types_taken_at(answered: List<Model.FunctionModel>, place: Integer): List<Model.Type> {
+    var types = List<Model.Type>()
+    var index = 0
+    while index < answered.count {
+        var member = answered[index]
+        var parameter = member.parameters[place]
+        crash parameter
+        types.append(parameter.parameter_type)
+        index = index + 1
+    }
+    return types
+}
+
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
+func are_each_their_own(types: List<Model.Type>, united: Model.UnionModel): Boolean {
+    var index = 0
+    while index < types.count {
+        var held = types[index]
+        var member = united.members[index]
+        crash member
+        fallback held.present().is_the_same_as(member)
+        index = index + 1
+    }
+    return true
+}
+
+func type_every_class_fits(
+    union_type: Model.Type,
+    united: Model.UnionModel,
+    name: String,
+    word: String,
+    types: List<Model.Type>,
+): Model.Type {
+    var common = type_that_fits_all(union_type, types)
+    if common {
+        return common
+    }
+    var each_their_own = union_of_what_each_answers(united, name, word, types)
+    if each_their_own {
+        return each_their_own
+    }
+    return first_after_the_refusal(united, name, word, types)
+}
+
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func union_of_what_each_answers(
+    united: Model.UnionModel,
+    name: String,
+    word: String,
+    types: List<Model.Type>,
+): Model.Type? {
+    fallback types.all(is_held_by_a_union)
+    var parts = united.key.split(".")
+    var last = parts.count - 1
+    parts.remove_at(last)
+    var owner_key = parts.join(".")
+    var owner = context.program.class_named(owner_key)
+    fallback owner
+    var simple = "{united.name}_{name}_by_class"
+    var known = owner.union_named(simple)
+    if not known {
+        var members = List<Model.Type>()
+        var index = 0
+        while index < types.count {
+            var held = types[index]
+            var present = held.present()
+            if not members.any(present.is_the_same_as) {
+                members.append(present)
+            }
+            index = index + 1
+        }
+        var made = Model.UnionModel("{owner_key}.{simple}", simple, members)
+        var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
+        made.member_read = name
+        made.read_through = united.key
+        made.answered_by_class = rule.each_class_answers(context, united, word, types)
+        owner.unions.append(made)
+    }
+    var each_their_own = Model.Type('union', "{owner_key}.{simple}")
+    return nullable_as_any(each_their_own, types)
+}
+
+func is_held_by_a_union(held: Model.Type): Boolean {
+    var present = held.present()
+    var kind = present.kind
+    fallback kind != 'enumeration' and kind != 'union' and kind != 'shape'
+    return context.has_a_class(present)
+}
+
+func type_that_fits_all(union_type: Model.Type, types: List<Model.Type>): Model.Type? {
+    var candidates = types.copy()
+    var own_union = union_type.present()
+    candidates.append(own_union)
+    var index = 0
+    while index < candidates.count {
+        var candidate = candidates[index]
+        if fits_every(types, candidate) {
+            return nullable_as_any(candidate, types)
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func fits_every(types: List<Model.Type>, wanted: Model.Type): Boolean {
+    var index = 0
+    while index < types.count {
+        var found = types[index]
+        fallback fits_by_name(found, wanted)
+        index = index + 1
+    }
+    return true
+}
+
+func nullable_as_any(wanted: Model.Type, types: List<Model.Type>): Model.Type {
+    var index = 0
+    while index < types.count {
+        var held = types[index]
+        if held.is_nullable {
+            return wanted.nullable()
+        }
+        index = index + 1
+    }
+    return wanted
+}
+
+func type_every_class_takes(united: Model.UnionModel, name: String, types: List<Model.Type>): Model.Type {
+    var index = 0
+    while index < types.count {
+        var candidate = types[index]
+        if is_taken_by_every(types, candidate) {
+            return candidate
+        }
+        index = index + 1
+    }
+    return first_after_the_refusal(united, name, "it takes", types)
+}
+
+func is_taken_by_every(types: List<Model.Type>, given: Model.Type): Boolean {
+    var index = 0
+    while index < types.count {
+        var taken = types[index]
+        fallback fits_by_name(given, taken) and (taken.is_nullable or not given.is_nullable)
+        index = index + 1
+    }
+    return true
+}
+
+func first_after_the_refusal(
+    united: Model.UnionModel,
+    name: String,
+    word: String,
+    types: List<Model.Type>,
+): Model.Type {
+    var clash = first_clash(types)
+    var rule = Validators.HighIntermediaryRepresentation.UnionMemberType.Validator()
+    var rule_answer = rule.check_a_place(context, united, name, word, types, clash, this)
+    context.tell(rule_answer)
+    crash types.first
+    return types.first
+}
+
+func first_clash(types: List<Model.Type>): List<Integer> {
+    var index = 0
+    while index < types.count {
+        var one = types[index]
+        var other_index = index + 1
+        while other_index < types.count {
+            var other = types[other_index]
+            if not fits_by_name(one, other) and not fits_by_name(other, one) {
+                return [index, other_index]
+            }
+            other_index = other_index + 1
+        }
+        index = index + 1
+    }
+    return [0, types.count - 1]
+}
+
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func fits_by_name(found: Model.Type, wanted: Model.Type): Boolean {
+    var found_present = found.present()
+    var wanted_present = wanted.present()
+    if values.is_the_same_type(found_present, wanted_present) {
+        return true
+    }
+    if found.kind == 'enumeration' and wanted.kind == 'enumeration' {
+        return value_missing_in(wanted, found).is_empty
+    }
+    var fitting = Fitting(context, values)
+    return fitting.fits_the_needed_type(found_present, wanted_present)
+}
+
+func value_missing_in(wanted: Model.Type, found: Model.Type): String {
+    var wanted_enumeration = values.enum_model_of(wanted)
+    var found_enumeration = values.enum_model_of(found)
+    var index = 0
+    while index < found_enumeration.values.count {
+        var value = found_enumeration.values[index]
+        if not wanted_enumeration.values.contains(value) {
+            return value
+        }
+        index = index + 1
+    }
+    return ""
+}

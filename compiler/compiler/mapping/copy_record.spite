@@ -1,0 +1,168 @@
+union Entry {
+    Directory
+    File
+}
+
+var hashing = Cryptography.Sha256()
+
+var hexadecimal = Cache.Hexadecimal()
+var pins = Validators.Mapping.GitLoad.Validator()
+var brought = List<String>()
+var names = List<String>()
+var lines = Dictionary<String, String>()
+var copy: String
+var opening: String
+
+var _brought_mark = "brought\t"
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func CopyRecord(starting_pins: Validators.Mapping.GitLoad.Validator, starting_copy: String, full_commit: String) {
+    pins = starting_pins
+    copy = starting_copy
+    opening = "{full_commit} by folder"
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func is_read(): Boolean {
+    var record_path: Path? = "{copy}.files"
+    var copy_path: Path? = copy
+    crash record_path and copy_path
+    var record = File(record_path)
+    var folder = Directory(copy_path)
+    var text = record.read_as_string()
+    fallback text.class == String and folder.exists()
+    var written = text.lines()
+    fallback written.first == opening
+    var index = 1
+    while index < written.count {
+        var line = written[index]
+        take_a_line(line)
+        index = index + 1
+    }
+    check_for_added_files(folder, "")
+    return true
+}
+
+func take_a_line(line: String) {
+    fallback not line.is_empty
+    if line.starts_with(_brought_mark) {
+        var length = line.length
+        var start = _brought_mark.length
+        var scope = line.slice(start, length)
+        crash scope.class == String
+        note_a_scope(scope)
+        return
+    }
+    var name = name_in(line)
+    fallback lines[name] != line
+    check_a_listed_file(name, line)
+    keep(name, line)
+}
+
+func name_in(line: String): String {
+    var fields = line.split("\t")
+    if fields.count < 3 {
+        return line
+    }
+    var size = fields[0]
+    var digest = fields[1]
+    var start = size.length + digest.length + 2
+    var length = line.length
+    var name = line.slice(start, length)
+    crash name.class == String
+    return name
+}
+
+func keep(name: String, line: String) {
+    if not lines.contains(name) {
+        names.append(name)
+    }
+    lines[name] = line
+}
+
+func note_a_scope(scope: String) {
+    fallback not brought.contains(scope)
+    brought.append(scope)
+}
+
+func note_a_written_file(name: String) {
+    var line = line_of(name)
+    fallback line.class == String
+    keep(name, line)
+}
+
+func holds(name: String): Boolean {
+    return lines.contains(name)
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func line_of(name: String): String? {
+    var file_path: Path? = "{copy}/{name}"
+    fallback file_path
+    var file = File(file_path)
+    var bytes = file.read_as_buffer()
+    fallback bytes.class == Buffer
+    var hashed = hashing.hash(bytes)
+    var digest = hexadecimal.of(hashed)
+    return "{bytes.filled_bytes}\t{digest}\t{name}"
+}
+
+func check_a_listed_file(name: String, line: String) {
+    var now = line_of(name)
+    var pins_answer = pins.check_a_changed_file("{copy}/{name}", line, now, copy)
+    pins_answer.tell()
+}
+
+func check_for_added_files(folder: Directory, prefix: String) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        check_an_entry(entry, prefix)
+        index = index + 1
+    }
+}
+
+func check_an_entry(entry: Entry, prefix: String) {
+    switch entry {
+        Directory: check_for_added_files(entry, "{prefix}{entry.folder_name}/")
+        File: check_an_added_file("{prefix}{entry.file_name}")
+    }
+}
+
+func check_an_added_file(name: String) {
+    fallback name.ends_with(".spite")
+    var is_listed = holds(name)
+    var pins_answer = pins.check_an_added_file(name, is_listed, copy)
+    pins_answer.tell()
+}
+
+func forget() {
+    brought = List<String>()
+    names = List<String>()
+    lines = Dictionary<String, String>()
+}
+
+func save(): Boolean {
+    var written = [opening]
+    var index = 0
+    while index < brought.count {
+        var scope = brought[index]
+        written.append("{_brought_mark}{scope}")
+        index = index + 1
+    }
+    index = 0
+    while index < names.count {
+        var name = names[index]
+        var line = lines[name]
+        crash line.class == String
+        written.append(line)
+        index = index + 1
+    }
+    var record_path: Path? = "{copy}.files"
+    crash record_path
+    var record = File(record_path)
+    var text = written.join("\n")
+    return record.write_string("{text}\n")
+}

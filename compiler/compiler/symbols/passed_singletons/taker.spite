@@ -1,0 +1,59 @@
+# ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+
+var places = List<Integer>()
+var written_types = List<AbstractSyntaxTree.Shapes.Types.NamedType>()
+var classes = List<String>()
+var bindings = List<String>()
+var class_name = ""
+var tree: AbstractSyntaxTree.Shapes.SourceFile
+var function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+
+func Taker(
+    starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+) {
+    tree = starting_tree
+    function = starting_function
+}
+
+func add(place: Integer, written: AbstractSyntaxTree.Shapes.Types.NamedType, class_key: String) {
+    places.append(place)
+    written_types.append(written)
+    classes.append(class_key)
+}
+
+func takes_like(other: Taker): Boolean {
+    fallback function.parameters.count == other.function.parameters.count and places.count == other.places.count
+    var index = 0
+    while index < places.count {
+        fallback places[index] == other.places[index] and classes[index] == other.classes[index]
+        index = index + 1
+    }
+    return true
+}
+
+func gives_up_the_name(name: String, class_key: String): Boolean {
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        var parameter = function.parameters[place]
+        crash parameter
+        if parameter.name == name and classes[index] == class_key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func promises(file: AbstractSyntaxTree.Shapes.SourceFile, name: String, class_key: String): Boolean {
+    fallback tree === file
+    var index = 0
+    while index < bindings.count {
+        if bindings[index] == name and classes[index] != class_key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

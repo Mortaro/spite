@@ -42,10 +42,11 @@ func check_a_passed_value(
     wanted: Model.Type,
     owner: Model.ClassModel?,
 ): Validators.Answer {
+    var library_members = Symbols.LibraryMembers()
     fallback walks_the_function(context, owner)
     fallback given.kind != 'function' and wanted.kind == 'function' and argument
     var called_name = called_name_of(shown)
-    fallback called_name == "each"
+    fallback called_name == library_members.list_each
     var printer = Printers.Spite.ExpressionPrinter(argument)
     var argument_text = printer.text()
     return mistake(
@@ -166,8 +167,9 @@ func check_a_mapped_function(
     owner: Model.ClassModel,
     values: HighIntermediaryRepresentation.Building.Values,
 ): Validators.Answer {
+    var library_members = Symbols.LibraryMembers()
     var with_what = "each element"
-    if name == "map_with_index" {
+    if name == library_members.list_map_with_index {
         with_what = "each element and its index"
     }
     if written_count != 1 {
@@ -195,7 +197,7 @@ func check_a_mapped_function(
     }
     var wanted_parameters = List<Model.Type>()
     wanted_parameters.append(element)
-    if name == "map_with_index" {
+    if name == library_members.list_map_with_index {
         var integer = context.scalar_type("Integer")
         wanted_parameters.append(integer)
     }

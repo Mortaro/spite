@@ -3,7 +3,12 @@
 var children = List<Spite.Tree.Place>()
 var is_listed = false
 var spot = 0
-var _watchers: Observer<Spite.Tree.Place>? = null
+var _place_watchers: Observer<Spite.Tree.Place>? = null
+var _children_watchers: Observer<Spite.Tree.Place>? = null
+var _beside_watchers: Observer<Spite.Tree.Place>? = null
+var _branch_watchers: Observer<Spite.Tree.Place>? = null
+var _watched_count = 0
+var _beside_count = 0
 var owner: Spite.Tree.Placed
 var parent: Spite.Tree.Place?
 
@@ -31,8 +36,7 @@ func insert_child(child: Spite.Tree.Place, index: Integer) {
     child.is_listed = true
     child.spot = 0
     children.insert(index, child)
-    _tell_up()
-    child._tell_down()
+    child._tell_the_move(this, true)
 }
 
 func remove_from_parent() {
@@ -43,8 +47,7 @@ func remove_from_parent() {
     var place = above.place_of(this)
     crash place.class == Integer
     above.children.remove_at(place)
-    above._tell_up()
-    _tell_down()
+    _tell_the_move(above, false)
 }
 
 func remove_children(start: Integer, count: Integer) {
@@ -129,38 +132,218 @@ func is_above(other: Spite.Tree.Place): Boolean {
     return false
 }
 
-func watch_changes(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
-    if not _watchers {
-        _watchers = Observer<Spite.Tree.Place>()
+func watch_changes(
+    heard: Spite.Function<Spite.Tree.Place, Nothing>,
+    reads_above: Boolean,
+    reads_children: Boolean,
+    reads_beside: Boolean,
+    reads_below: Boolean,
+) {
+    if reads_above {
+        _watch_the_place(heard)
     }
-    crash _watchers
-    _watchers.subscribe(heard)
+    if reads_children {
+        _watch_the_children(heard)
+    }
+    if reads_beside {
+        _watch_beside(heard)
+    }
+    if reads_below {
+        _watch_the_branch(heard)
+    }
 }
 
 func unwatch_changes(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
-    fallback _watchers
-    _watchers.unsubscribe(heard)
+    if _place_watchers {
+        _place_watchers.unsubscribe(heard)
+    }
+    if _children_watchers {
+        _children_watchers.unsubscribe(heard)
+    }
+    if _beside_watchers {
+        _beside_watchers.unsubscribe(heard)
+    }
+    fallback _branch_watchers
+    _branch_watchers.unsubscribe(heard)
 }
 
-func _tell_up() {
-    var told: Spite.Tree.Place? = this
-    while told {
-        told._tell()
-        told = told.parent
+func _watch_the_place(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
+    if not _place_watchers {
+        _place_watchers = Observer<Spite.Tree.Place>()
+        _count_the_watched(1)
+    }
+    crash _place_watchers
+    _place_watchers.subscribe(heard)
+}
+
+func _watch_the_children(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
+    if not _children_watchers {
+        _children_watchers = Observer<Spite.Tree.Place>()
+    }
+    crash _children_watchers
+    _children_watchers.subscribe(heard)
+}
+
+func _watch_beside(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
+    if not _beside_watchers {
+        _beside_watchers = Observer<Spite.Tree.Place>()
+        _count_beside(1)
+    }
+    crash _beside_watchers
+    _beside_watchers.subscribe(heard)
+}
+
+func _watch_the_branch(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
+    if not _branch_watchers {
+        _branch_watchers = Observer<Spite.Tree.Place>()
+    }
+    crash _branch_watchers
+    _branch_watchers.subscribe(heard)
+}
+
+func _listed_above(): Spite.Tree.Place? {
+    fallback is_listed
+    return parent
+}
+
+func _count_the_watched(change: Integer) {
+    var higher: Spite.Tree.Place? = this
+    while higher {
+        higher._watched_count = higher._watched_count + change
+        higher = higher._listed_above()
     }
 }
 
-func _tell_down() {
-    _tell()
-    var told = below()
-    told.each(_tell_one)
+func _count_beside(change: Integer) {
+    fallback is_listed and parent
+    parent._beside_count = parent._beside_count + change
 }
 
-func _tell_one(told: Spite.Tree.Place) {
-    told._tell()
+func _tell_the_move(above: Spite.Tree.Place, is_placed: Boolean) {
+    var change = 1
+    if not is_placed {
+        change = -1
+    }
+    if _watched_count > 0 {
+        above._count_the_watched(change * _watched_count)
+    }
+    if _beside_watchers {
+        above._beside_count = above._beside_count + change
+    }
+    fallback _watched_count > 0 or above._is_watched_above()
+    var watched = List<Observer<Spite.Tree.Place>>()
+    above._join_who_reads_the_children(watched)
+    above._join_who_reads_beside(this, watched)
+    var higher: Spite.Tree.Place? = above
+    while higher {
+        higher._join_who_reads_the_branch(watched)
+        higher = higher._listed_above()
+    }
+    _join_who_reads_a_place(watched)
+    var present = List<Integer>()
+    var index = 0
+    while index < watched.count {
+        var starting = watched[index]
+        crash starting
+        var count = starting._start_telling()
+        present.append(count)
+        index = index + 1
+    }
+    index = 0
+    while index < watched.count {
+        var told = watched[index]
+        var count = present[index]
+        crash told
+        crash count.class == Integer
+        told._tell_the_first(this, count)
+        index = index + 1
+    }
+    watched.each(_finish_telling_of)
 }
 
-func _tell() {
-    fallback _watchers
-    _watchers.notify(this)
+func _finish_telling_of(told: Observer<Spite.Tree.Place>) {
+    told._finish_telling()
+}
+
+func _is_watched_above(): Boolean {
+    if _children_watchers or _beside_count > 0 {
+        return true
+    }
+    var higher: Spite.Tree.Place? = this
+    while higher {
+        if higher._branch_watchers {
+            return true
+        }
+        higher = higher._listed_above()
+    }
+    return false
+}
+
+func _join_who_reads_the_children(watched: List<Observer<Spite.Tree.Place>>) {
+    fallback _children_watchers
+    if _children_watchers._tells_nobody() {
+        _children_watchers = null
+        return
+    }
+    watched.append(_children_watchers)
+}
+
+func _join_who_reads_beside(moved: Spite.Tree.Place, watched: List<Observer<Spite.Tree.Place>>) {
+    fallback _beside_count > 0
+    var index = 0
+    while index < children.count {
+        var child = children[index]
+        if child !== moved {
+            child._join_who_reads_next_to_it(watched)
+        }
+        index = index + 1
+    }
+}
+
+func _join_who_reads_next_to_it(watched: List<Observer<Spite.Tree.Place>>) {
+    fallback _beside_watchers
+    if _beside_watchers._tells_nobody() {
+        _beside_watchers = null
+        _count_beside(-1)
+        return
+    }
+    watched.append(_beside_watchers)
+}
+
+func _join_who_reads_the_branch(watched: List<Observer<Spite.Tree.Place>>) {
+    fallback _branch_watchers
+    if _branch_watchers._tells_nobody() {
+        _branch_watchers = null
+        return
+    }
+    watched.append(_branch_watchers)
+}
+
+func _join_who_reads_a_place(watched: List<Observer<Spite.Tree.Place>>) {
+    fallback _watched_count > 0
+    var waiting = List<Spite.Tree.Place>()
+    waiting.append(this)
+    while not waiting.is_empty {
+        var next_place = waiting.remove_last()
+        crash next_place
+        next_place._join_who_reads_the_place(watched)
+        var index = 0
+        while index < next_place.children.count {
+            var child = next_place.children[index]
+            if child._watched_count > 0 {
+                waiting.append(child)
+            }
+            index = index + 1
+        }
+    }
+}
+
+func _join_who_reads_the_place(watched: List<Observer<Spite.Tree.Place>>) {
+    fallback _place_watchers
+    if _place_watchers._tells_nobody() {
+        _place_watchers = null
+        _count_the_watched(-1)
+        return
+    }
+    watched.append(_place_watchers)
 }

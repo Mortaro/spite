@@ -1,5 +1,9 @@
+var code = Printers.Spite.WrittenCode()
 var problem: Diagnostics.Problem? = null
 var was_made = false
+var path = ""
+var removed_text = ""
+var placed_text = ""
 var block: List<Compiler.WrittenStatement>
 var line: Integer
 var written: List<Compiler.WrittenStatement>
@@ -35,6 +39,7 @@ func run() {
 }
 
 func replace_at(index: Integer) {
+    note_the_texts(index)
     if cuts_the_rest {
         block.truncate(index)
     } else {
@@ -49,4 +54,19 @@ func replace_at(index: Integer) {
         block.insert(index + placed, replacement)
         placed = placed + 1
     }
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func note_the_texts(index: Integer) {
+    var removed = List<Compiler.WrittenStatement>()
+    var place = index
+    while place < block.count and (place == index or cuts_the_rest) {
+        var statement = block[place]
+        removed.append(statement)
+        place = place + 1
+    }
+    var placed = written.copy()
+    moved.each(placed.append)
+    removed_text = code.of_statements(removed)
+    placed_text = code.of_statements(placed)
 }

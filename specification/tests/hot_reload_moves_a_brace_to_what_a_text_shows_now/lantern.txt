@@ -1,0 +1,49 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var _most_waits = 1200
+
+func Lantern() {
+    load "../spite"
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var board = Board()
+    var first = board.shown()
+    console.print("text", first)
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    write_the_text()
+    waited = 0
+    var now = first
+    while now == first and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = board.shown()
+        waited = waited + 1
+    }
+    console.print("text after the save", now)
+    board.hero.extra = 5
+    var last = board.shown()
+    console.print("text after a write only the new text shows", last)
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = "{build.program}/.spite/build/lantern.{extension}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_the_text() {
+    var from_path: Path? = "{build.program}/changed_string.txt"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var file_path: Path? = "{build.program}/../spite/string.spite"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

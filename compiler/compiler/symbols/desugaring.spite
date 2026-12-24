@@ -8,14 +8,14 @@ func Desugaring(starting_symbols: SymbolTable) {
 
 # ../../../documentation/markup.md#what-a-tag-becomes
 func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    symbols.pinned_copies.read_a_source(parsing.text)
     var singletons = SingletonAttributes(symbols)
     singletons.asked = asked
     singletons.mark(tree)
     parsing.live_settings = symbols.plan.live_settings()
     parsing.children_types = children_types_of(tree)
     parsing.brace_types = brace_types_of(tree)
-    parsing.taking_class = name_of_the_library_class("Taking", tree.namespace)
-    parsing.taken_class = name_of_the_library_class("Taken", tree.namespace)
+    learn_the_namesakes(tree)
     var written = tree.declarations.copy()
     parsing.desugar(tree)
     fallback written.count != tree.declarations.count and not tree.keeps_its_declared_layout
@@ -23,21 +23,12 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
     lift_the_generated_singletons(tree, written)
 }
 
-# ../../../documentation/style.md#a-file-is-ordered
-func name_of_the_library_class(simple_name: String, namespace: String): String {
-    var name = library_class_named(simple_name, namespace)
-    asked.add("library\t{simple_name}", name)
-    return name
-}
-
-func library_class_named(simple_name: String, namespace: String): String {
-    var whole = "Spite.{simple_name}"
-    var found = symbols.find(simple_name, namespace)
-    var library = symbols.find(whole, "")
-    if found and library and found.path == library.path {
-        return simple_name
-    }
-    return whole
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func learn_the_namesakes(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var namesakes = Namesakes(symbols)
+    tree.namesakes = namesakes.names_taken_in(tree)
+    var answer = tree.namesakes.join(" ")
+    asked.add("namesakes\tlibrary", answer)
 }
 
 # ../../../documentation/style.md#a-file-is-ordered
@@ -119,7 +110,7 @@ func brace_types_of(tree: AbstractSyntaxTree.Shapes.SourceFile): Dictionary<Stri
     return types
 }
 
-# ../cache/contract.md#the-desugared-entry
+# ../../documentation/cache.md#the-desugared-entry
 func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
     var singletons = SingletonAttributes(symbols)
     singletons.look_from(tree)
@@ -150,11 +141,12 @@ func answer_now(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile, si
     if kind == "brace" {
         return brace_types.list_type_of(about, tree)
     }
-    crash kind == "library"
-    return library_class_named(about, tree.namespace)
+    crash kind == "namesakes"
+    var namesakes = Namesakes(symbols)
+    return namesakes.names_taken_in(tree).join(" ")
 }
 
-# ../cache/contract.md#the-desugared-entry
+# ../../documentation/cache.md#the-desugared-entry
 func tell_again(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var rule = Validators.AbstractSyntaxTree.LiveRead.Validator()
     var answer = rule.check(tree)

@@ -21,9 +21,10 @@ func check(
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    var language_names = Model.LanguageNames()
     var result = result_text(function)
     var boolean = boolean_text(result)
-    if function.name == "drop" {
+    if function.name == language_names.drop_name {
         check_exact(
             function,
             "",
@@ -31,7 +32,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
             "is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'",
         )
     }
-    if function.name == "equals" {
+    if function.name == language_names.equals_name {
         check_exact(
             function,
             class_name,
@@ -45,7 +46,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     if function.name == "greater_than" {
         check_a_comparison(function, boolean, "'>' and '<='")
     }
-    if function.name == "get_at" {
+    if function.name == language_names.get_at_name {
         check_get_at(function, result)
     }
 }
@@ -126,9 +127,8 @@ func check_get_at(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDecla
 
 func check_return(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
-        check_return_value(found, statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    check_return_value(found, statement)
 }
 
 func check_return_value(
@@ -152,9 +152,8 @@ func check_return_value(
 
 # ../../../../../documentation/metaprogramming.md#the-wrappers-signature
 func answers_a_reflected_type(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
-    var result = function.result
-    fallback result.class == AbstractSyntaxTree.Shapes.Types.NamedType and result.path.count > 1
-    var first = result.path[0]
+    fallback function.result.class == AbstractSyntaxTree.Shapes.Types.NamedType and function.result.path.count > 1
+    var first = function.result.path[0]
     var parameter_names = function.parameters.map_names()
     return parameter_names.contains(first)
 }

@@ -12,7 +12,7 @@ func read(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.Compare: read_compare(instruction)
         LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: read_decimal_arithmetic(instruction)
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: read_decimal_compare(instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: read_single(instruction.target, instruction.source)
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: read_conversion(instruction)
         LowIntermediaryRepresentation.Instructions.Load: read_single(instruction.target, instruction.address)
         LowIntermediaryRepresentation.Instructions.Store: read_store(instruction)
         LowIntermediaryRepresentation.Instructions.Call: read_call(instruction)
@@ -36,7 +36,7 @@ func read(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.JoinThread: use(instruction.thread)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: read_atomic_add(instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: read_import_call(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: read_thread_primitive(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: read_system_primitive(instruction)
         LowIntermediaryRepresentation.Instructions.CompareExchange: read_compare_exchange(instruction)
         LowIntermediaryRepresentation.Instructions.Stop: read_stop(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: use(instruction.code)
@@ -138,6 +138,12 @@ func read_single(target: Integer, source: Integer) {
     define(target)
 }
 
+func read_conversion(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {
+    use(conversion.source)
+    use(conversion.beside)
+    define(conversion.target)
+}
+
 func read_pair(target: Integer, left: Integer, right: Integer) {
     use(left)
     use(right)
@@ -178,7 +184,7 @@ func read_import_call(calling: LowIntermediaryRepresentation.Instructions.Import
     define(calling.target)
 }
 
-func read_thread_primitive(calling: LowIntermediaryRepresentation.Instructions.ThreadPrimitive) {
+func read_system_primitive(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive) {
     calling.arguments.each(use)
     define(calling.target)
 }
@@ -292,7 +298,7 @@ func retarget(instruction: Compiler.Instruction, replaced: Integer, replacement:
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return false
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false

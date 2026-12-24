@@ -191,8 +191,6 @@ func evaluated(value: Compiler.Value?): Held {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return given_up()
         HighIntermediaryRepresentation.Values.NumberRoom: return number_room(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
-        HighIntermediaryRepresentation.Values.EnumText: return enum_text(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: return enum_from_text(value)
         HighIntermediaryRepresentation.Values.Class.Object: return given_up()
         HighIntermediaryRepresentation.Values.Class.OfValue: return given_up()
         HighIntermediaryRepresentation.Values.Function.Fact: return given_up()
@@ -303,8 +301,9 @@ func evaluated_list(values: List<Compiler.Value>): List<Held> {
 }
 
 func a_fallback_noted(call: HighIntermediaryRepresentation.Values.Call): Held {
+    var library_members = Symbols.LibraryMembers()
     var arguments = evaluated_list(call.arguments)
-    if call.function.name != "failed" or arguments.count != 2 {
+    if call.function.name != library_members.asserts_failed or arguments.count != 2 {
         return given_up()
     }
     var streams = arguments[1]
@@ -330,14 +329,19 @@ func evaluated_call(call: HighIntermediaryRepresentation.Values.Call): Held {
 }
 
 func function_called(function: Model.FunctionModel, receiver: Held, arguments: List<Held>): Held {
+    var library_members = Symbols.LibraryMembers()
+    var language_names = Model.LanguageNames()
     var reads_a_decimal = function.owner == "Double" or function.owner == "Float"
-    if reads_a_decimal and function.name == "_decimal_of" {
+    if reads_a_decimal and function.name == library_members.number_intrinsic_decimal_of {
         return decimal_read(function.owner, arguments)
+    }
+    if function.name == library_members.list_takes_off_the_front or function.name == library_members.list_has_room_again {
+        return numbers.whole_held(0)
     }
     var key = function.key()
     var found = built_functions[key]
     var unguarded = built_functions["{function.owner}._equals_unguarded"]
-    if function.name == "equals" and unguarded {
+    if function.name == language_names.equals_name and unguarded {
         found = unguarded
     }
     if not found {
@@ -407,10 +411,11 @@ func singleton_seen_from_outside(key: String): Held {
 }
 
 func does_work_when_dropped(model: Model.ClassModel): Boolean {
+    var language_names = Model.LanguageNames()
     if drops_with_work.contains(model.key) {
         return drops_with_work[model.key] == true
     }
-    var drop = model.function_named("drop")
+    var drop = model.function_named(language_names.drop_name)
     var does_work = true
     if not drop {
         does_work = false
@@ -610,41 +615,4 @@ func shape_called(called: HighIntermediaryRepresentation.Values.ShapeCall): Held
         return given_up()
     }
     return function_called(found.function, receiver, arguments)
-}
-
-func enum_text(asked: HighIntermediaryRepresentation.Values.EnumText): Held {
-    var number = evaluated(asked.number)
-    if failed or number.kind != 'whole' {
-        return given_up()
-    }
-    var index = 0
-    while index < asked.enumeration.numbers.count {
-        if asked.enumeration.numbers[index] == number.whole {
-            var name = asked.enumeration.values[index]
-            if name.class != String {
-                return given_up()
-            }
-            return text_held(name)
-        }
-        index = index + 1
-    }
-    return given_up()
-}
-
-func enum_from_text(asked: HighIntermediaryRepresentation.Values.EnumFromText): Held {
-    var text = evaluated(asked.text)
-    var object = numbers.object_in(text)
-    if failed or not object {
-        return given_up()
-    }
-    var written = intrinsics.text_of(object)
-    var place = asked.enumeration.values.index_of(written)
-    if place.class != Integer {
-        return Held('absent')
-    }
-    var number = asked.enumeration.numbers[place]
-    if number.class != Long {
-        return given_up()
-    }
-    return numbers.whole_held(number)
 }

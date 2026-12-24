@@ -21,10 +21,22 @@ var index_name = "_index$set"
 var searched_name = "_searched$set"
 var smallest_indexed_count = 16
 var searches_paid_for = 16
-var list_names = ["get_count", "get_at", "append", "contains", "index_of"]
-var dictionary_names = ["contains", "get_at", "set_at"]
-var writing_names = ["append"]
-var placing_names = ["set_at"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var list_names: List<String> = [
+    library_members.list_count
+    language_names.get_at_name
+    library_members.list_append
+    language_names.contains_name
+    library_members.list_index_of
+]
+var dictionary_names: List<String> = [
+    language_names.contains_name
+    language_names.get_at_name
+    language_names.set_at_name
+]
+var writing_names: List<String> = [library_members.list_append]
+var placing_names: List<String> = [language_names.set_at_name]
 var able_owners = List<String>()
 var unable_owners = List<String>()
 
@@ -53,13 +65,13 @@ func can_index(function: Model.FunctionModel): Boolean {
 
 # ../../../documentation/optimizations.md#a-list-used-as-a-set-keeps-a-hash-index
 func keyed_function_of(function: Model.FunctionModel): Model.FunctionModel {
-    if function.name != "truncate" {
+    if function.name != library_members.list_truncate {
         return function
     }
     crash program.context
     var list_owner = program.context.program.class_named(function.owner)
     crash list_owner
-    var searching = list_owner.function_named("index_of")
+    var searching = list_owner.function_named(library_members.list_index_of)
     crash searching
     return searching
 }
@@ -161,18 +173,18 @@ func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
     if known {
         return known
     }
-    if function.name == "append" {
+    if function.name == library_members.list_append {
         return made_append(name)
     }
-    if function.name == "truncate" {
+    if function.name == library_members.list_truncate {
         return made_truncate(name, function)
     }
-    if function.name == "index_of" {
+    if function.name == library_members.list_index_of {
         var searching = list_function("index_of")
         var finding = dictionary_function("get_at")
         return made_search(name, searching, finding)
     }
-    crash function.name == "contains"
+    crash function.name == language_names.contains_name
     var containing = list_function("contains")
     var holding = dictionary_function("contains")
     return made_search(name, containing, holding)

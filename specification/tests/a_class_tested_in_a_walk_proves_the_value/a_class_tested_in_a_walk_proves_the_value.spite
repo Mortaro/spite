@@ -1,0 +1,44 @@
+type Held {
+    class: Class
+}
+
+var console = Console()
+
+# ../../../documentation/reflection.md#known-while-compiling
+func AClassTestedInAWalkProvesTheValue() {
+    var hero = Hero()
+    hero.attributes.each(show_held)
+    hero.attributes.each(show_guarded)
+    hero.attributes.each(show_other)
+    walk_attributes(hero)
+    console.print("kind", hero.kind.name)
+}
+
+func show_held(attribute: Attribute<Held>) {
+    if attribute.class == Tag {
+        console.print(attribute.name, "holds the word", attribute.value.word, "of a", attribute.class.name)
+    }
+    if attribute.class == Integer {
+        console.print(attribute.name, "comes before", attribute.value + 1, "as an", attribute.class.name)
+    }
+}
+
+func show_guarded(attribute: Attribute<Held>) {
+    fallback attribute.class == Tag
+    console.print(attribute.name, "guarded", attribute.value.weight + 1, attribute.class.name)
+}
+
+func show_other(attribute: Attribute<Held>) {
+    if attribute.class != Tag {
+        console.print(attribute.name, "is no tag but", attribute.class.name)
+    } else {
+        console.print(attribute.name, "weighs", attribute.value.weight)
+    }
+}
+
+func walk_attribute(attribute: AttributeDeclaration, hero: Hero) {
+    if attribute.class == Tag and attribute.name == "tag" {
+        var held = hero.attributes[attribute].value
+        console.print("declared", attribute.name, held.word, attribute.class.name)
+    }
+}

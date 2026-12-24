@@ -21,6 +21,8 @@ var _nothing_pending = -1
 var _items_are_last = -2
 var _count_mask: Long = 2305843009213693951
 var _collected_mark: Long = 288230376151711744
+var _unmarked: Long = 4294967295
+var _pointed_from_nowhere: Long = 1
 
 func Freeing(
     starting_high: HighIntermediaryRepresentation.HighProgram,
@@ -44,6 +46,27 @@ func note_built(function: HighIntermediaryRepresentation.HighFunction) {
     built.append(key)
 }
 
+# ../../../documentation/development_builds.md#a-number-is-never-counted
+func stop_unless_it_is_counted(object: Integer, zero: Integer) {
+    var count = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(count, object, 8, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var counted = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(counted, 'not_equal', count, zero, true)
+    lowering.emit(compared)
+    var stopping = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(counted, after, stopping)
+    lowering.emit(test)
+    lowering.switch_to(stopping)
+    var label = lowering.text_label(
+        "spite: a value let go as an object holds no count, so it is a number the compiler took for a pointer: a fault of the compiler\n",
+    )
+    var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
+    lowering.emit(stopped)
+    lowering.switch_to(after)
+}
+
 func lower_the_release() {
     var keys = layout.class_ids.keys()
     links.study(keys)
@@ -63,6 +86,9 @@ func lower_the_release() {
     var test = LowIntermediaryRepresentation.Instructions.Branch(missing, done, counting)
     lowering.emit(test)
     lowering.switch_to(counting)
+    if program.settings.checks_counted_pointers {
+        stop_unless_it_is_counted(object, zero)
+    }
     var lowered_count = lowering.new_register()
     if program.uses_threads {
         var decremented = LowIntermediaryRepresentation.Instructions.AtomicAdd(lowered_count, object, 8, -1)
@@ -115,6 +141,8 @@ func lower_the_release() {
         kept_to_the_end.write()
     }
     write_the_cycle_collector(was_collecting)
+    var families = FamilyWriting(lowering)
+    families.write()
     fallback layout.holds_anything_back
     lower_the_back_counted()
     lower_the_back_count("_point_back", 1)
@@ -166,6 +194,7 @@ func lower_the_back_counted() {
     var count = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(count, object, 8, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    ask_a_parent_going(object, count)
     var freed = lowering.new_register()
     var compared_count = LowIntermediaryRepresentation.Instructions.Compare(freed, 'equal', count, zero, true)
     lowering.emit(compared_count)
@@ -207,6 +236,70 @@ func lower_the_back_counted() {
     program.lowered_functions.append(lowering.state.function)
 }
 
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func ask_a_parent_going(object: Integer, count: Integer) {
+    fallback program.uses_threads and not layout.kept_owners.is_empty
+    var zero = lowering.constant(0)
+    var is_held = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_held, 'not_equal', count, zero, true)
+    lowering.emit(compared)
+    var asking = lowering.new_block()
+    var plain = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_held, plain, asking)
+    lowering.emit(test)
+    lowering.switch_to(asking)
+    var arguments = List<Integer>()
+    arguments.append(object)
+    var rooted = lowering.new_register()
+    var called = LowIntermediaryRepresentation.Instructions.Call(rooted, "_family_root", arguments, -1, false)
+    lowering.emit(called)
+    var answered = LowIntermediaryRepresentation.Instructions.Return(rooted, -1, false)
+    lowering.emit(answered)
+    lowering.switch_to(plain)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func stay_for_a_held_child(key: String, object: Integer) {
+    fallback layout.is_in_a_family(key)
+    var back = layout.back_offset_of(key)
+    var word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(word, object, back, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var most = _pointed_from_nowhere
+    if not layout.kept_owners.contains(key) {
+        most = _unmarked
+    }
+    var bound = lowering.constant(most)
+    var is_free = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_free, 'less_or_equal', word, bound, true)
+    lowering.emit(compared)
+    var settling = lowering.new_block()
+    var staying = lowering.new_block()
+    var freeing = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_free, freeing, settling)
+    lowering.emit(test)
+    lowering.switch_to(settling)
+    var arguments = List<Integer>()
+    arguments.append(object)
+    var answer = lowering.new_register()
+    var settled = LowIntermediaryRepresentation.Instructions.Call(answer, "_family_settle_{key}", arguments, -1, false)
+    lowering.emit(settled)
+    var zero = lowering.constant(0)
+    var is_kept = lowering.new_register()
+    var compared_answer = LowIntermediaryRepresentation.Instructions.Compare(is_kept, 'equal', answer, zero, true)
+    lowering.emit(compared_answer)
+    var kept_test = LowIntermediaryRepresentation.Instructions.Branch(is_kept, staying, freeing)
+    lowering.emit(kept_test)
+    lowering.switch_to(staying)
+    var kept_pending = -1
+    if pending != _nothing_pending {
+        kept_pending = pending
+    }
+    var stayed = LowIntermediaryRepresentation.Instructions.Return(kept_pending, -1, false)
+    lowering.emit(stayed)
+    lowering.switch_to(freeing)
+}
+
 func lower_the_back_count(key: String, amount: Long) {
     lowering.start(key)
     var object = lowering.new_register()
@@ -245,13 +338,34 @@ func lower_the_back_count(key: String, amount: Long) {
         lowering.emit(stored)
     }
     if amount < 0 {
-        free_when_none_is_left(object, left, zero, done)
+        var pointing = links_counted_in(left)
+        free_when_none_is_left(object, pointing, zero, done)
     }
     lowering.jump_to(done)
     lowering.switch_to(done)
     var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
     lowering.emit(nothing)
     program.lowered_functions.append(lowering.state.function)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func links_counted_in(word: Integer): Integer {
+    if layout.kept_children.is_empty {
+        return word
+    }
+    var mask = lowering.constant(_unmarked)
+    var masked = lowering.new_register()
+    var pointing = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        masked,
+        'bits_and',
+        word,
+        mask,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(pointing)
+    return masked
 }
 
 func free_when_none_is_left(object: Integer, left: Integer, zero: Integer, done: Integer) {
@@ -294,7 +408,8 @@ func lower_a_destroy(slot_key: String) {
 
 # ../../../documentation/optimizations.md#a-singleton-still-held-at-exit-outlives-its-turn
 func let_the_singleton_go(model: Model.ClassModel, object: Integer) {
-    var dropping = model.function_named("drop")
+    var language_names = Model.LanguageNames()
+    var dropping = model.function_named(language_names.drop_name)
     if dropping {
         var drop_key = dropping.key()
         if built.contains(drop_key) {
@@ -349,16 +464,20 @@ func lower_a_reflected_let_go(slot_key: String) {
 }
 
 func clear_an_attribute(attribute: Model.AttributeModel, object: Integer) {
-    fallback lowering.is_a_pointer(attribute.attribute_type) and not layout.is_embedded(attribute)
+    fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute) and not layout.is_back(attribute)
     fallback layout.has_a_slot(attribute)
     var offset = layout.offset_of(attribute)
     var held = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, held, "")
     var zero = lowering.constant(0)
     var cleared = LowIntermediaryRepresentation.Instructions.Store(object, offset, zero, 'bits_64', "", false)
     lowering.emit(cleared)
+    var nothing_there = lowering.single(zero)
+    two_words.store_the_class_word(object, attribute, nothing_there, "")
     releasing_site = attribute_site(attribute, "its holder is cleared")
     release_known(held, attribute.attribute_type)
     releasing_site = no_site
@@ -499,6 +618,7 @@ func lower_a_free(key: String) {
         free_a_whole_text(object)
     } else if not is_a_box {
         crash model
+        stay_for_a_held_child(key, object)
         free_the_parts(model, object)
     }
     if is_whole and key == "Buffer" {
@@ -752,7 +872,8 @@ func free_the_parts(model: Model.ClassModel, object: Integer) {
 }
 
 func drop_the_object(model: Model.ClassModel, object: Integer) {
-    var dropping = model.function_named("drop")
+    var language_names = Model.LanguageNames()
+    var dropping = model.function_named(language_names.drop_name)
     if dropping {
         if program.collects_cycles and program.cycle_capable.contains(model.key) {
             call_the_drop_unless_collected(dropping, object)
@@ -772,6 +893,8 @@ func hold_the_last_link(attribute: Model.AttributeModel, object: Integer) {
     last_link = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(last_link, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, last_link, "")
     last_link_type = attribute.attribute_type
     last_link_site = attribute_site(attribute, "its holder is freed, and it goes last so a long chain takes no stack")
 }
@@ -808,13 +931,15 @@ func call_the_drop(dropping: Model.FunctionModel, object: Integer) {
 }
 
 func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
-    fallback lowering.is_a_pointer(attribute.attribute_type) and not layout.is_embedded(attribute)
+    fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute)
     fallback layout.has_a_slot(attribute)
     var offset = layout.offset_of(attribute)
     var held = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, held, "")
     if layout.is_back(attribute) {
         var slot = layout.back_slot_of(attribute)
         var site = attribute_site(
@@ -869,6 +994,12 @@ func release_directly(held: Integer, key: String, site: LowIntermediaryRepresent
     var left = lowering.new_register()
     var known_type = Model.Type('object', key)
     var plain = lowering_counting.counts_plainly(known_type)
+    if plain and program.uses_threads and program.settings.watches_the_counts {
+        var watched = List<Integer>()
+        watched.append(held)
+        var watching = LowIntermediaryRepresentation.Instructions.Call(-1, "_watch_a_plain_count", watched, -1, false)
+        lowering.emit(watching)
+    }
     if program.uses_threads and not plain {
         var decremented = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, held, 8, -1)
         decremented.is_a_count = true
@@ -972,7 +1103,7 @@ func release_the_items(model: Model.ClassModel, element: Model.Type, object: Int
     var test = LowIntermediaryRepresentation.Instructions.Branch(more, body, after)
     lowering.emit(test)
     lowering.switch_to(body)
-    var item = load_an_item(storage, position)
+    var item = load_an_item(storage, position, element)
     releasing_site = LowIntermediaryRepresentation.DropSite("an item of the freed list", "its list is freed")
     release_known(item, element)
     releasing_site = no_site
@@ -995,7 +1126,8 @@ func release_the_items(model: Model.ClassModel, element: Model.Type, object: Int
 }
 
 func storage_of_the_items(model: Model.ClassModel, object: Integer): Integer {
-    var buffer_attribute = model.attribute_named("_buffer")
+    var library_members = Symbols.LibraryMembers()
+    var buffer_attribute = model.attribute_named(library_members.buffer)
     crash buffer_attribute
     var buffer_offset = layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()
@@ -1013,7 +1145,8 @@ func storage_of_the_items(model: Model.ClassModel, object: Integer): Integer {
 }
 
 func count_of_the_items(model: Model.ClassModel, object: Integer): Integer {
-    var length_attribute = model.attribute_named("_length")
+    var library_members = Symbols.LibraryMembers()
+    var length_attribute = model.attribute_named(library_members.length)
     crash length_attribute
     var length_offset = layout.offset_of(length_attribute)
     var length = lowering.new_register()
@@ -1030,14 +1163,16 @@ func count_of_the_items(model: Model.ClassModel, object: Integer): Integer {
     return length
 }
 
-func load_an_item(storage: Integer, position: Integer): Integer {
-    var eight = lowering.constant(8)
+func load_an_item(storage: Integer, position: Integer, element: Model.Type): Integer {
+    var meanings = Meanings()
+    var item_size = meanings.item_size_in(element, layout.program)
+    var size = lowering.constant(item_size)
     var scaled = lowering.new_register()
     var multiplied = LowIntermediaryRepresentation.Instructions.Arithmetic(
         scaled,
         'multiply',
         position,
-        eight,
+        size,
         'bits_64',
         true,
         false,
@@ -1047,11 +1182,17 @@ func load_an_item(storage: Integer, position: Integer): Integer {
     var item = lowering.new_register()
     var loaded_item = LowIntermediaryRepresentation.Instructions.Load(item, address, 0, 'bits_64', true, "", false)
     lowering.emit(loaded_item)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word_of_an_item(address, item, element)
     return item
 }
 
 func hold_the_last_item(storage: Integer, position: Integer, length: Integer, element: Model.Type) {
     last_link = lowering.constant(0)
+    var last_class = lowering.constant(0)
+    if lowering.carries_its_class(element) {
+        lowering.state.class_words[last_link] = last_class
+    }
     last_link_type = element
     last_link_site = LowIntermediaryRepresentation.DropSite(
         "the last item of the freed list",
@@ -1065,15 +1206,20 @@ func hold_the_last_item(storage: Integer, position: Integer, length: Integer, el
     var test = LowIntermediaryRepresentation.Instructions.Branch(any, holding, after)
     lowering.emit(test)
     lowering.switch_to(holding)
-    var item = load_an_item(storage, position)
+    var item = load_an_item(storage, position, element)
     var copied = LowIntermediaryRepresentation.Instructions.Copy(last_link, item)
     lowering.emit(copied)
+    var item_class = lowering.state.class_words[item]
+    if item_class.class == Integer {
+        var copied_class = LowIntermediaryRepresentation.Instructions.Copy(last_class, item_class)
+        lowering.emit(copied_class)
+    }
     lowering.jump_to(after)
     lowering.switch_to(after)
 }
 
 func free_the_storage(object: Integer) {
-    var storage = lowering.storage_of(object)
+    var storage = whole_storage_of(object)
     var zero = lowering.constant(0)
     var missing = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(missing, 'equal', storage, zero, true)
@@ -1100,12 +1246,42 @@ func free_the_storage(object: Integer) {
     lowering.switch_to(after)
 }
 
-# ../../../../documentation/foreign_libraries.md#memory-c-hands-out
-func leave_foreign_memory_alone(object: Integer, after: Integer) {
-    fallback lowering.state.layout.has_slot_named("Buffer._is_foreign")
+# ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
+func whole_storage_of(object: Integer): Integer {
+    var library_members = Symbols.LibraryMembers()
+    var storage = lowering.storage_of(object)
+    if not lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_skipped_bytes}") {
+        return storage
+    }
     var owner = lowering.state.layout.program.class_named("Buffer")
     crash owner
-    var attribute = owner.attribute_named("_is_foreign")
+    var attribute = owner.attribute_named(library_members.buffer_skipped_bytes)
+    crash attribute
+    var offset = lowering.state.layout.offset_of(attribute)
+    var skipped = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(skipped, object, offset, 'bits_32', true, "", false)
+    lowering.emit(loaded)
+    var start = lowering.new_register()
+    var moved_back = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        start,
+        'subtract',
+        storage,
+        skipped,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(moved_back)
+    return start
+}
+
+# ../../../../documentation/foreign_libraries.md#memory-c-hands-out
+func leave_foreign_memory_alone(object: Integer, after: Integer) {
+    var library_members = Symbols.LibraryMembers()
+    fallback lowering.state.layout.has_slot_named("Buffer.{library_members.buffer_is_foreign}")
+    var owner = lowering.state.layout.program.class_named("Buffer")
+    crash owner
+    var attribute = owner.attribute_named(library_members.buffer_is_foreign)
     crash attribute
     var offset = lowering.state.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
@@ -1166,6 +1342,7 @@ func lower_a_free_onto(key: String) {
     onto_object = object
     pending = lowering.new_register()
     lowering.state.function.parameter_count = 2
+    stay_for_a_held_child(key, object)
     drop_the_object(model, object)
     var index = model.declared_attributes.count - 1
     while index >= 0 {
@@ -1226,7 +1403,7 @@ func free_onto_pending(key: String, object: Integer) {
 }
 
 func leave_an_attribute_pending(attribute: Model.AttributeModel, object: Integer) {
-    fallback lowering.is_a_pointer(attribute.attribute_type) and not layout.is_embedded(attribute)
+    fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute)
     fallback layout.has_a_slot(attribute)
     fallback not goes_at_once(attribute)
@@ -1234,7 +1411,12 @@ func leave_an_attribute_pending(attribute: Model.AttributeModel, object: Integer
     var held = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
+    var two_words = TwoWordValues(lowering.state)
+    two_words.note_the_old_class_word(object, attribute, held, "")
+    var counting = Counting(lowering.state)
+    var skipped = counting.skip_unless_it_points(held)
     leave_pending(held)
+    counting.close_the_skip(skipped)
 }
 
 func let_go_at_once(attribute: Model.AttributeModel) {
@@ -1279,8 +1461,11 @@ func leave_the_items_pending(model: Model.ClassModel, element: Model.Type, objec
         false,
     )
     lowering.emit(stepped_back)
-    var item = load_an_item(storage, position)
+    var item = load_an_item(storage, position, element)
+    var counting = Counting(lowering.state)
+    var skipped = counting.skip_unless_it_points(item)
     leave_pending(item)
+    counting.close_the_skip(skipped)
     lowering.jump_to(header)
     lowering.switch_to(after)
 }

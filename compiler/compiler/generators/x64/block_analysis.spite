@@ -16,8 +16,8 @@ func find_the_loop_heads(function: LowIntermediaryRepresentation.LowFunction) {
         index = index + 1
     }
     var position = 0
-    while position < state.allocation.state.layout.count {
-        var block_index = state.allocation.state.layout[position]
+    while position < state.allocation.state.written.count {
+        var block_index = state.allocation.state.written[position]
         var block = function.blocks[block_index]
         crash block
         if block.instructions.last {
@@ -31,18 +31,30 @@ func note_a_back_edge(last: Compiler.Instruction, position: Integer) {
     if last.class == LowIntermediaryRepresentation.Instructions.Jump {
         note_a_head(last.block, position)
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        note_a_head(last.when_true, position)
-        note_a_head(last.when_false, position)
-    }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    note_a_head(last.when_true, position)
+    note_a_head(last.when_false, position)
 }
 
 func note_a_head(target: Integer, position: Integer) {
-    fallback target >= 0 and target < state.allocation.state.layout_positions.count
-    var target_position = state.allocation.state.layout_positions[target]
-    if target_position >= 0 and target_position <= position {
+    fallback target >= 0 and target < state.allocation.state.written_positions.count
+    var target_position = state.allocation.state.written_positions[target]
+    if target_position >= 0 and target_position <= position and not only_comes_back(target, position) {
         state.loop_heads[target] = true
     }
+}
+
+# ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
+func only_comes_back(target: Integer, position: Integer): Boolean {
+    var from = state.allocation.state.written[position]
+    crash from.class == Integer
+    return is_rare(from) and not is_rare(target)
+}
+
+func is_rare(block_index: Integer): Boolean {
+    var block = state.allocation.state.function.blocks[block_index]
+    crash block
+    return block.is_rare
 }
 
 func most_arguments_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
@@ -71,17 +83,24 @@ func argument_count_of(instruction: Compiler.Instruction?): Integer {
     if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
         return instruction.arguments.count
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.ThreadPrimitive {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall {
         return instruction.arguments.count
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.SystemPrimitive {
+        return state.system.words_of_a_primitive(instruction.primitive, instruction.arguments.count)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
+        return state.system.words_of_a_primitive("thread_started", 4)
     }
     return 4
 }
 
 # ../../../documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom
 func rotates_into(head: Integer): Boolean {
-    var head_position = state.allocation.state.layout_positions[head]
+    var head_position = state.allocation.state.written_positions[head]
     crash head_position.class == Integer
     fallback head_position >= 0 and head_position <= state.current_block
+    fallback is_rare(head) or not is_rare(state.current_block_index)
     fallback state.loop_heads[head] == true and not edge_moves.moves_at_the_tail(head) and not state.allocation.answers.moves_at_the_head(head)
     var block = state.allocation.state.function.blocks[head]
     crash block
@@ -107,7 +126,7 @@ func follows_a_rotating_head(
     block_index: Integer,
 ): Boolean {
     fallback position >= 1
-    var previous = state.allocation.state.layout[position - 1]
+    var previous = state.allocation.state.written[position - 1]
     crash previous.class == Integer
     fallback state.loop_heads[previous] == true
     var head = function.blocks[previous]

@@ -1,0 +1,31 @@
+var console = Console()
+var build = Build()
+var roster = Roster()
+
+# ../../../compiler/documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func HotReloadChangesAFusedMember() {
+    var red = Team("red", true, 3)
+    roster.teams.append(red)
+    var blue = Team("blue", false, 5)
+    roster.teams.append(blue)
+    var green = Team("green", true, 4)
+    roster.teams.append(green)
+    count_the_active()
+}
+
+func count_the_active() {
+    var total = roster.teams.filter_is_active().sum_counted_size()
+    var teams = roster.teams.count
+    console.print("counted", total, "in", teams, "teams")
+}
+
+# ../../../documentation/repl.md#remote---repl-port
+func save_team_from(name: String) {
+    var folder = build.program.replace("/", "\\")
+    var no_arguments = List<String>()
+    var copying = Process("copy /y {folder}\\{name} {folder}\\team.spite", no_arguments)
+    var copied = copying.run()
+    if copied != 0 {
+        console.print("team.spite could not be written")
+    }
+}

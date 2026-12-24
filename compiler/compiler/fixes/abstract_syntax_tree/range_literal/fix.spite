@@ -3,6 +3,7 @@ var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var found_problems = List<Diagnostics.Problem>()
 var rule = Validators.AbstractSyntaxTree.RangeLiteral.Validator()
+var questions: Symbols.FileQuestions? = null
 
 # ../../../../../documentation/collections.md#a-range-of-numbers
 func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
@@ -15,9 +16,8 @@ func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
 
 func fix_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        fix_a_call(found, expression)
-    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fix_a_call(found, expression)
 }
 
 func fix_a_call(
@@ -26,7 +26,7 @@ func fix_a_call(
 ) {
     var answer = rule.check(call)
     fallback answer.is_fixable
-    fallback not walk.waits_at(found)
+    fallback not walk.waits_at(found) and names_the_librarys_range()
     walk.mark_changed_at(found)
     var written_printer = Printers.Spite.ExpressionPrinter(call)
     var written = written_printer.text()
@@ -38,5 +38,13 @@ func fix_a_call(
     problem.class_name = class_name
     problem.function_name = found.function_name
     problem.is_fix = true
+    problem.rewrites(written, rewritten)
     found_problems.append(problem)
+}
+
+# ../../../../../documentation/packages.md#the-spite-class-holds-the-library
+func names_the_librarys_range(): Boolean {
+    fallback questions
+    var nearest = Symbols.NearestNames(questions)
+    return nearest.reaches_the_library("Range", walk.file.namespace)
 }

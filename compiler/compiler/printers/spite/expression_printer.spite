@@ -18,6 +18,14 @@ func text(): String {
     return expression_text(printed, 0)
 }
 
+# ../../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
+func text_as_written(): String {
+    replacements.writes_what_was_written = true
+    var written = text()
+    replacements.writes_what_was_written = false
+    return written
+}
+
 func expression_text(expression: Compiler.Expression?, outer: Integer): String {
     crash expression
     var replacement = replacements.replacement_of(expression)
@@ -26,6 +34,10 @@ func expression_text(expression: Compiler.Expression?, outer: Integer): String {
         var replaced = expression_text(replacement, outer)
         replacements.leave()
         return replaced
+    }
+    var saved = replacements.saved_form_of(expression)
+    if saved {
+        return expression_text(saved, outer)
     }
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return identifier_text(expression)
@@ -181,7 +193,7 @@ func left_link_of(
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback not left.is_a_type_test
-    fallback not replacements.replacement_of(left)
+    fallback not replacements.replacement_of(left) and not replacements.saved_form_of(left)
     return left
 }
 

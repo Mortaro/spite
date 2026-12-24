@@ -1,3 +1,7 @@
+var from_line = 0
+var before_line = 0
+var was = List<String>()
+var now = List<String>()
 var function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?
 var old_name: String
 var new_name: String
@@ -13,13 +17,25 @@ func Renaming(
     new_name = starting_new_name
 }
 
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func reaches_only(first_line: Integer, line_after: Integer) {
+    from_line = first_line
+    before_line = line_after
+}
+
+func is_reached(line: Integer): Boolean {
+    fallback line >= from_line
+    return before_line == 0 or line < before_line
+}
+
 func run() {
     crash function
     var index = 0
-    while index < function.parameters.count {
+    while from_line == 0 and index < function.parameters.count {
         var parameter = function.parameters[index]
         if parameter.name == old_name {
             parameter.name = new_name
+            note(old_name, new_name)
         }
         index = index + 1
     }
@@ -32,16 +48,22 @@ func run() {
 
 func rename_a_declared(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == old_name {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    if statement.name == old_name and is_reached(statement.line) {
         statement.name = new_name
+        note(old_name, new_name)
     }
 }
 
 func rename_an_identifier(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        expression.name = renamed(expression.name)
+    fallback is_reached(found.line)
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var name = renamed(expression.name)
+    if name != expression.name {
+        note(expression.name, name)
     }
+    expression.name = name
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -66,4 +88,16 @@ func followed(earlier: Renaming) {
     if function.path == earlier.function.path and function.line == earlier.function.line {
         new_name = earlier.renamed(new_name)
     }
+}
+
+func note(written: String, rewritten: String) {
+    was.append(written)
+    now.append(rewritten)
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func rewriting(path: String): Diagnostics.Rewriting {
+    var written = was.join("\n")
+    var rewritten = now.join("\n")
+    return Diagnostics.Rewriting(path, written, rewritten)
 }

@@ -1,5 +1,6 @@
 var writer = Fixes()
 
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.Mapping.UnneededLoad.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
@@ -49,6 +50,8 @@ func fix_a_load(
     problem.class_name = walk.file.class_name()
     problem.function_name = function_name_of(walk, loaded.line)
     problem.is_fix = true
+    var removed = code.of_a_statement(loaded)
+    problem.removes(removed)
     body.statements.remove_at(index)
     writer.found_later(walk.file, problem)
 }

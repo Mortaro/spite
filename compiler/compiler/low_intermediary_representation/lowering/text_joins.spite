@@ -74,13 +74,15 @@ func counted_length(address: Integer): Integer {
 }
 
 func is_a_join(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback call.is_a_join and call.arguments.count == 1
-    return is_the_librarys(call, "String.sum")
+    return is_the_librarys(call, "String.{library_members.string_sum}")
 }
 
 func is_an_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback call.receiver and call.arguments.count == 1
-    return is_the_librarys(call, "String._append_text")
+    return is_the_librarys(call, "String.{library_members.string_append_text}")
 }
 
 func is_the_librarys(call: HighIntermediaryRepresentation.Values.Call, key: String): Boolean {
@@ -162,23 +164,87 @@ func fresh_text(): Integer {
     }
     is_fresh = true
     var length = added_length()
-    var one = lowering.constant(1)
-    var room = lowering.new_register()
-    var with_an_end = unchecked('add', length, one)
-    copy(room, with_an_end)
-    var least = lowering.constant(lowering.state.layout.inline_room)
-    var small = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(small, 'less', room, least, true)
+    return text_of(length)
+}
+
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func text_of(length: Integer): Integer {
+    var word = lowering.constant(8)
+    var words = lowering.constant(-8)
+    var with_an_end = unchecked('add', length, word)
+    var room = unchecked('bits_and', with_an_end, words)
+    return whole_text(room)
+}
+
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func filled_text(count: Compiler.Value): Integer {
+    var length = lowering.new_register()
+    var asked = room_asked(count)
+    copy(length, asked)
+    var zero = lowering.constant(0)
+    var is_short = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_short, 'less', length, zero, true)
     lowering.emit(compared)
-    var widening = lowering.new_block()
+    var raising = lowering.new_block()
     var sized = lowering.new_block()
-    var test = LowIntermediaryRepresentation.Instructions.Branch(small, widening, sized)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_short, raising, sized)
     lowering.emit(test)
-    lowering.switch_to(widening)
-    copy(room, least)
+    lowering.switch_to(raising)
+    copy(length, zero)
     lowering.jump_to(sized)
     lowering.switch_to(sized)
-    return whole_text(room)
+    return text_of(length)
+}
+
+func room_asked(count: Compiler.Value): Integer {
+    if count.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        crash count.left and count.right
+        var left = lowering.lower_value(count.left)
+        var right = lowering.lower_value(count.right)
+        return unchecked('subtract', left.value, right.value)
+    }
+    var lowered = lowering.lower_value(count)
+    return lowered.value
+}
+
+# ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func first_fill_of(declare: HighIntermediaryRepresentation.Statements.Declare): Compiler.Value? {
+    var library_members = Symbols.LibraryMembers()
+    var layout = lowering.state.layout
+    fallback layout.plain_text_room >= 0 and layout.holds_texts_whole()
+    fallback declare.value and declare.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback declare.value.value_type.name == "String" and not declare.value.constructor and declare.value.arguments.is_empty
+    fallback not declare.value.skips_the_defaults and declare.value.trimmed_defaults_key.is_empty
+    var statements = lowering.state.block_statements
+    var next = lowering.state.statement_index + 1
+    fallback next < statements.count
+    var filling = statements[next]
+    fallback filling.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback filling.value and filling.value.class == HighIntermediaryRepresentation.Values.Call and filling.value.arguments.count == 3
+    var part = "String.{library_members.string_append_part}"
+    var bytes = "String.{library_members.string_append_bytes}"
+    fallback is_the_librarys(filling.value, part) or is_the_librarys(filling.value, bytes)
+    fallback filling.value.receiver and filling.value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback filling.value.receiver.name == declare.name
+    var count = filling.value.arguments[2]
+    fallback count and is_a_plain_count(count)
+    return count
+}
+
+func is_a_plain_count(count: Compiler.Value): Boolean {
+    if count.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        fallback count.operator == 'subtract' and count.left and count.right
+        return is_a_plain_number(count.left) and is_a_plain_number(count.right)
+    }
+    return is_a_plain_number(count)
+}
+
+func is_a_plain_number(value: Compiler.Value): Boolean {
+    fallback value.value_type.name == "Integer"
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return true
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead
 }
 
 func empty_text(default_room: Integer): Integer {
@@ -259,9 +325,10 @@ func whole_text(room: Integer): Integer {
 
 func allocated(class_key: String, size: Integer, zeroed_bytes: Integer): Integer {
     var object = lowering.new_register()
-    var class_id = lowering.state.layout.class_id_of(class_key)
+    var class_id = lowering.state.class_number(class_key)
     var made_zeroed_bytes = zeroed_bytes
     var made = LowIntermediaryRepresentation.Instructions.Allocate(object, size, class_id, made_zeroed_bytes)
+    made.class_key = class_key
     lowering.emit(made)
     header(object, class_key)
     return object
@@ -269,9 +336,8 @@ func allocated(class_key: String, size: Integer, zeroed_bytes: Integer): Integer
 
 func header(object: Integer, class_key: String) {
     if lowering.state.layout.has_a_class_word(class_key) {
-        var class_id = lowering.state.layout.class_id_of(class_key)
-        var id_register = lowering.constant(class_id)
-        var stored_id = LowIntermediaryRepresentation.Instructions.Store(object, 0, id_register, 'bits_64', "", false)
+        var id_register = lowering.class_id_constant(class_key)
+        var stored_id = lowering.state.program.class_word_write(object, id_register)
         lowering.emit(stored_id)
     }
     var one = lowering.constant(1)
@@ -338,7 +404,7 @@ func note_a_piece(piece: Compiler.Value) {
 func note_the_written(text: HighIntermediaryRepresentation.Values.TextConstant) {
     var length = text.text.length
     fallback length != 0
-    var label = lowering.text_label(text.text)
+    var label = lowering.written_text_label(text.text)
     var length_register = lowering.constant(length)
     note(written_kind, -1, length_register, label)
     known_length = known_length + length
@@ -380,7 +446,7 @@ func calls_after(pieces: List<Compiler.Value>, index: Integer): Boolean {
 func note_the_text(piece: Compiler.Value) {
     var lowering_counting = Counting(lowering.state)
     var lowered = lowering.lower_value(piece)
-    var is_a_pointer = lowering.is_a_pointer(piece.value_type)
+    var is_a_pointer = lowering.may_point(piece.value_type)
     if holds_on and is_a_pointer and not lowered.owned {
         lowering_counting.retain(lowered.value)
         lowering.state.pending_releases.append(lowered.value)

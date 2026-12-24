@@ -7,6 +7,9 @@ var components = Dictionary<String, Integer>()
 var component_sizes = Dictionary<Integer, Integer>()
 var receivers = List<String>()
 var fitting = Dictionary<String, List<String>>()
+var unfollowed_receivers = List<String>()
+var value_nodes = List<String>()
+var reach: HighIntermediaryRepresentation.FunctionValueReach? = null
 var links: DeepLinks? = null
 var model: Model.ProgramModel
 var layout: HighIntermediaryRepresentation.Layout
@@ -27,6 +30,7 @@ func study(high: HighIntermediaryRepresentation.HighProgram): Dictionary<String,
     var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
     links = DeepLinks(no_high, layout, lowering)
     note_the_receivers(high)
+    follow_the_values(high)
     if not receivers.is_empty {
         var function_value_id = layout.class_id_of(_function_value)
         crash function_value_id >= 0
@@ -36,6 +40,7 @@ func study(high: HighIntermediaryRepresentation.HighProgram): Dictionary<String,
     holds[_anything] = keys
     note_who_holds(_anything)
     keys.each(note_who_holds)
+    value_nodes.each(note_who_holds)
     find_the_components()
     var capable = Dictionary<String, Integer>()
     var index = 0
@@ -48,7 +53,46 @@ func study(high: HighIntermediaryRepresentation.HighProgram): Dictionary<String,
         }
         index = index + 1
     }
+    value_nodes.append(_function_value)
+    keys.each(note_a_closing_value_of)
+    if not capable.contains(_function_value) and not lowering.state.program.cycle_value_holders.is_empty {
+        var value_component = components[_function_value]
+        crash value_component.class == Integer
+        capable[_function_value] = value_component
+    }
     return capable
+}
+
+# ../../../documentation/optimizations.md#a-function-value-leads-only-to-what-flows-into-it
+func follow_the_values(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback not lowering.state.program.settings.marks_every_suspect and not receivers.contains(_anything)
+    fallback high.waits and high.assignments
+    fallback high.waits.reach
+    reach = high.waits.reach
+    var index = 0
+    while index < high.assignments.taken_as_values.count {
+        var key = high.assignments.taken_as_values[index]
+        if not high.waits.reach.is_taken.contains(key) {
+            add_the_receiver_of(key, unfollowed_receivers)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-function-value-leads-only-to-what-flows-into-it
+func note_a_closing_value_of(holder: String) {
+    fallback components.contains(holder)
+    var component = components[holder]
+    var reached = held_from(holder)
+    var index = 0
+    while index < reached.count {
+        var node = reached[index]
+        if value_nodes.contains(node) and components[node] == component {
+            lowering.state.program.cycle_value_holders[holder] = true
+            return
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
@@ -64,7 +108,10 @@ func may_close(capable: Dictionary<String, Integer>, holder: String, value_type:
         if key == _anything {
             return true
         }
-        if capable.contains(key) and capable[key] == component {
+        if key == _function_value and lowering.state.program.cycle_value_holders.contains(holder) {
+            return true
+        }
+        if key != _function_value and capable.contains(key) and capable[key] == component {
             return true
         }
         index = index + 1
@@ -94,13 +141,32 @@ func note_the_receivers(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < high.assignments.taken_as_values.count {
         var key = high.assignments.taken_as_values[index]
-        var parts = key.split(".")
-        var last = parts.count - 1
-        parts.remove_at(last)
-        var owner = parts.join(".")
-        if is_known(owner) and not receivers.contains(owner) {
-            receivers.append(owner)
-        }
+        add_the_receiver_of(key, receivers)
+        index = index + 1
+    }
+}
+
+func add_the_receiver_of(function_key: String, found: List<String>) {
+    var parts = function_key.split(".")
+    var last = parts.count - 1
+    parts.remove_at(last)
+    var owner = parts.join(".")
+    if is_known(owner) {
+        add_once(owner, found)
+    }
+}
+
+func add_the_noted_receivers(
+    followed: HighIntermediaryRepresentation.FunctionValueReach,
+    function_key: String,
+    led_to: List<String>,
+) {
+    var noted = followed.receiver_types[function_key]
+    fallback noted.class == List<Model.Type>
+    var index = 0
+    while index < noted.count {
+        var receiver_type = noted[index]
+        add_what_is_held(receiver_type, "receiver:{function_key}", led_to)
         index = index + 1
     }
 }
@@ -132,13 +198,49 @@ func note_what_it_holds(key: String) {
     crash links
     var element = class_model.bound_types["$element_type"]
     if element and links.releases_its_items(class_model) {
-        add_the_classes_of(element, reached)
+        if class_model.function_named("_read_value") {
+            add_what_is_held(element, "items:{key}", reached)
+        } else {
+            add_the_classes_of(element, reached)
+        }
     }
     var index = 0
     while index < class_model.declared_attributes.count {
         var attribute = class_model.declared_attributes[index]
         if links.releases_an_attribute(attribute) and not attribute.name.contains("$") {
-            add_the_classes_of(attribute.attribute_type, reached)
+            add_what_is_held(attribute.attribute_type, "attribute:{attribute.owner}.{attribute.name}", reached)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-function-value-leads-only-to-what-flows-into-it
+func add_what_is_held(held_type: Model.Type, place_key: String, reached: List<String>) {
+    var is_a_value = held_type.kind == 'function' and layout.class_ids.contains(_function_value)
+    if not reach or not is_a_value {
+        add_the_classes_of(held_type, reached)
+        return
+    }
+    var node = "value|{place_key}"
+    add_once(node, reached)
+    fallback not holds.contains(node)
+    var led_to = List<String>()
+    holds[node] = led_to
+    value_nodes.append(node)
+    var stored = reach.stored_at(place_key, held_type)
+    var owners = unfollowed_receivers.copy()
+    var index = 0
+    while index < stored.count {
+        var function_key = stored[index]
+        add_the_receiver_of(function_key, owners)
+        add_the_noted_receivers(reach, function_key, led_to)
+        index = index + 1
+    }
+    index = 0
+    while index < owners.count {
+        var owner = owners[index]
+        if is_a_node(owner) {
+            add_once(owner, led_to)
         }
         index = index + 1
     }
@@ -376,7 +478,8 @@ func held_from(key: String): List<String> {
 
 # ../../../../documentation/memory.md#cycles-are-freed
 func holds_its_links_back(class_model: Model.ClassModel): Boolean {
-    var holding_back = class_model.function_named("_held_back")
+    var library_members = Symbols.LibraryMembers()
+    var holding_back = class_model.function_named(library_members.observer_held_back)
     if holding_back {
         return true
     }

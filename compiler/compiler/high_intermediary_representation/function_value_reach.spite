@@ -21,7 +21,10 @@ var bound = Dictionary<String, Boolean>()
 var taken_as_values = List<String>()
 var is_taken = Dictionary<String, Boolean>()
 var taken_by_signature = Dictionary<String, List<String>>()
+var receiver_types = Dictionary<String, List<Model.Type>>()
+var taken_in = Dictionary<String, List<String>>()
 var called_keys = Dictionary<String, Boolean>()
+var seen_keys = Dictionary<String, Boolean>()
 var handed_to_foreign_code = List<String>()
 var hands_unknown_values_to_foreign_code = false
 var current_key = ""
@@ -33,9 +36,11 @@ var visited = -1
 var own_parameters = List<String>()
 var called_parameters = Dictionary<String, Boolean>()
 var handed_parameters = Dictionary<String, List<String>>()
+var had_callers: Dictionary<String, Boolean>
 
 func FunctionValueReach(high: HighProgram) {
     model = high.model
+    had_callers = high.had_callers
     unknown_place = place("?")
     is_unknown[unknown_place] = true
     wake(unknown_place)
@@ -112,8 +117,6 @@ func gather(
         Values.Class.Object: return false
         Values.Class.OfValue: return false
         Values.Class.Membership: return false
-        Values.EnumFromText: return false
-        Values.EnumText: return false
         Values.Function.Fact: return false
     }
 }
@@ -149,8 +152,9 @@ func gather_a_conversion(
 }
 
 func gather_a_call(call: Values.Call, found: List<String>, found_keys: Dictionary<String, Boolean>): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var key = call.function.key()
-    if call.function.name == "_read_value" and not call.function.has_a_body() {
+    if call.function.name == library_members.list_read_value and not call.function.has_a_body() {
         return gather_a_place("items:{call.function.owner}", found, found_keys)
     }
     fallback bodies.contains(key)
@@ -229,6 +233,21 @@ func fallback_for(signature: String): List<String> {
         return same
     }
     return taken_as_values
+}
+
+# ../../documentation/optimizations.md#a-function-value-leads-only-to-what-flows-into-it
+func stored_at(place_key: String, held_type: Model.Type): List<String> {
+    fallback places.contains(place_key)
+    var index = places[place_key]
+    crash index.class == Integer
+    if is_unknown[index] == true {
+        var signature = signatures.signature_of(held_type)
+        var every = fallback_for(signature)
+        return every.copy()
+    }
+    var keys = held[index]
+    crash keys.class == List<String>
+    return keys.copy()
 }
 
 func is_a_function(of_type: Model.Type): Boolean {
@@ -406,7 +425,10 @@ func note_unseen_callers(function: HighFunction) {
     var is_called_by_its_attribute = model.is_an_accessor_its_attribute_calls(function.function)
     var is_seen = called_keys.contains(key) or is_taken.contains(key) or is_called_by_its_attribute
     var is_handed = handed_to_foreign_code.contains(key) or hands_unknown_values_to_foreign_code and is_taken.contains(key)
-    fallback is_handed or not is_seen
+    if is_seen {
+        seen_keys[key] = true
+    }
+    fallback is_handed or not is_seen and not had_callers.contains(key)
     var parameters = function.function.parameters
     var index = 0
     while index < parameters.count {
@@ -524,8 +546,6 @@ func visit(value: Compiler.Value?) {
         Values.AttributeRead: visit_an_attribute(value)
         Values.Class.OfValue: visit_only(value.described)
         Values.Class.Membership: visit_only(value.tested)
-        Values.EnumFromText: visit_only(value.text)
-        Values.EnumText: visit_only(value.number)
         Values.ForeignCall: visit_a_foreign_call(value)
         Values.Function.Value: visit_a_taken_function(value)
         Values.Function.ValueCall: visit_a_value_call(value)
@@ -620,6 +640,7 @@ func visit_a_conversion(conversion: Values.Conversion) {
 # ../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func visit_a_taken_function(taken: Values.Function.Value) {
     visit(taken.receiver)
+    var receiver_place = visited
     if compares_what_it_is_handed {
         visited = place("{current_key}|left")
         return
@@ -629,6 +650,7 @@ func visit_a_taken_function(taken: Values.Function.Value) {
         is_taken[key] = true
         taken_as_values.append(key)
     }
+    note_a_receiver(key, taken.receiver, receiver_place)
     var signature = signatures.signature_of(taken.value_type)
     if not taken_by_signature.contains(signature) {
         var none_yet = List<String>()
@@ -644,6 +666,39 @@ func visit_a_taken_function(taken: Values.Function.Value) {
     visited = made
 }
 
+# ../../documentation/optimizations.md#a-function-value-leads-only-to-what-flows-into-it
+func note_a_receiver(key: String, receiver: Compiler.Value?, receiver_place: Integer) {
+    fallback receiver
+    if not receiver_types.contains(key) {
+        var none_yet = List<Model.Type>()
+        receiver_types[key] = none_yet
+    }
+    var known = receiver_types[key]
+    crash known.class == List<Model.Type>
+    known.append(receiver.value_type)
+    note_a_taker(key)
+    fallback is_a_function(receiver.value_type)
+    var from = receiver_place
+    if from < 0 {
+        from = unknown_place
+    }
+    var into = place("receiver:{key}")
+    flow(from, into)
+}
+
+# ../../documentation/proofs.md#what-a-function-reads-and-writes
+func note_a_taker(key: String) {
+    if not taken_in.contains(key) {
+        var none_yet = List<String>()
+        taken_in[key] = none_yet
+    }
+    var takers = taken_in[key]
+    crash takers.class == List<String>
+    if not takers.contains(current_key) {
+        takers.append(current_key)
+    }
+}
+
 func places_of(arguments: List<Compiler.Value>): List<Integer> {
     var found = List<Integer>()
     var index = 0
@@ -657,12 +712,13 @@ func places_of(arguments: List<Compiler.Value>): List<Integer> {
 }
 
 func visit_a_call(call: Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     visit(call.receiver)
     var key = call.function.key()
     called_keys[key] = true
     var arguments = places_of(call.arguments)
     hand_the_parameters(key, call.arguments)
-    if call.function.name == "_write_value" and not call.function.has_a_body() {
+    if call.function.name == library_members.list_write_value and not call.function.has_a_body() {
         var stored = arguments.last
         var items = place("items:{call.function.owner}")
         if stored.class == Integer {
@@ -673,7 +729,7 @@ func visit_a_call(call: Values.Call) {
     }
     visited = -1
     fallback is_a_function(call.value_type)
-    if call.function.name == "_read_value" and not call.function.has_a_body() {
+    if call.function.name == library_members.list_read_value and not call.function.has_a_body() {
         visited = place("items:{call.function.owner}")
         return
     }

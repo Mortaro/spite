@@ -1,0 +1,157 @@
+var console = Console()
+var program = Program()
+var scale = Scale()
+
+var far = FarWeight()
+var linked = LinkedWeight()
+var listed = ListedWeight()
+var handed = HandedWeight()
+var preset = PresetWeight()
+var reflected = ReflectedWeight()
+var measured = MeasuredWeight()
+var charm = Charm()
+var stone = Stone(2)
+var kernel = DynamicLibrary()
+
+var _rounds = 200
+var _boxed = 9
+var _wait_for_ever = -1
+
+# ../../../compiler/documentation/proofs.md#a-type-nothing-fills-holds-nothing
+func ATypeLocksEveryClassThatFillsIt() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack", Long)
+            DynamicLibrary.Argument("start", Long)
+            DynamicLibrary.Argument("context", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identity", Long)
+        ],
+        Long,
+    )
+    kernel.declarations["WaitForSingleObject"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("handle", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    var read = read_weight()
+    fill_the_scale(read)
+    var hearing = ForeignCallback(scale.hear, 'no_context')
+    var thread = start(hearing.address)
+    var kept = 0
+    var round = 0
+    while round < _rounds {
+        kept = kept + keep_everything(read)
+        round = round + 1
+    }
+    crash wait_for(thread, _wait_for_ever) == 0
+    console.print("heard {scale.heard}, kept {kept}")
+    show("kept_far")
+    show("kept_linked")
+    show("kept_listed")
+    show("kept_handed")
+    show("kept_preset")
+    show("kept_reflected")
+    show("kept_read")
+    show("kept_measured")
+    show("kept_charm")
+    show("kept_stone")
+}
+
+func read_weight(): ReadWeight {
+    var written = ReadWeight()
+    written.size = 19
+    var json: Json = written
+    var read: ReadWeight? = json
+    crash read
+    return read
+}
+
+func fill_the_scale(read: ReadWeight) {
+    var courier = Courier()
+    courier.deliver(far)
+    courier.link(linked)
+    courier.empty_the_scale()
+    scale.listed.append(listed)
+    var taking = scale.take
+    taking(handed)
+    scale.preset = preset
+    var tray = Tray()
+    tray.attributes["reflected"].value = reflected
+    scale.tray = tray
+    scale.read = read
+    scale.measured.append(_boxed)
+    scale.measured.append(measured)
+    read_a_loadout()
+}
+
+func read_a_loadout() {
+    var bytes = Buffer()
+    bytes.append(_boxed)
+    var loadout: Scale.Loadout? = bytes
+    fallback loadout
+    scale.loadout = loadout
+}
+
+func keep_everything(read: ReadWeight): Integer {
+    var keeper = Keeper()
+    keeper.keep(far, linked, listed)
+    keeper.keep_the_next(handed, preset, reflected)
+    keeper.keep_the_rest(read, measured, stone)
+    keeper.keep_the_charm(charm)
+    return keeper.total()
+}
+
+func start(address: Long): Long {
+    var nothing: Long = 0
+    var call = DynamicLibrary.Call(kernel.declarations["CreateThread"])
+    call.arguments["attributes"] = nothing
+    call.arguments["stack"] = nothing
+    call.arguments["start"] = address
+    call.arguments["context"] = nothing
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = nothing
+    return call.call()
+}
+
+func wait_for(handle: Long, milliseconds: Integer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+    call.arguments["handle"] = handle
+    call.arguments["milliseconds"] = milliseconds
+    return call.call()
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var counts = 0
+    var locked = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("retain r") and line.contains("`{name}`") {
+            counts = counts + 1
+            if line.contains("is_atomic=true") {
+                locked = locked + 1
+            }
+        }
+        index = index + 1
+    }
+    var said = "none"
+    if locked > 0 {
+        said = "locked"
+    } else if counts > 0 {
+        said = "plain"
+    }
+    console.print("{name}: {said}")
+}

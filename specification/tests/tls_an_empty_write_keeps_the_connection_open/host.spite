@@ -1,0 +1,21 @@
+var server = Tls.Server()
+var done = false
+
+var _port = 47507
+
+func listen(certificate: Tls.Certificate): Boolean {
+    server.certificate = certificate
+    return server.listen_locally(_port)
+}
+
+func serve() {
+    var peer = server.accept()
+    crash peer
+    var line = peer.read_line()
+    crash line.class == String
+    var nothing_sent = peer.write_string("")
+    crash peer.write_line("heard '{line}', and writing nothing answered {nothing_sent}")
+    peer.close()
+    server.close()
+    done = true
+}

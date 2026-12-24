@@ -1,0 +1,136 @@
+var most_shown = 5
+
+# ../../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func check(
+    path: String,
+    before: AbstractSyntaxTree.Words,
+    after: AbstractSyntaxTree.Words,
+    problems: List<Diagnostics.Problem>,
+    rewritings: List<Diagnostics.Rewriting>,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    var expected = AbstractSyntaxTree.Words()
+    expected.add_all(before)
+    var found = AbstractSyntaxTree.Words()
+    found.add_all(after)
+    var index = 0
+    while index < rewritings.count {
+        var rewriting = rewritings[index]
+        if rewriting.path == path {
+            var written = AbstractSyntaxTree.Words()
+            written.read_a_piece_of_code(rewriting.written)
+            var rewritten = AbstractSyntaxTree.Words()
+            rewritten.read_a_piece_of_code(rewriting.rewritten)
+            var dropped = written.beyond(rewritten)
+            var given = rewritten.beyond(written)
+            found.add_all(dropped)
+            expected.add_all(given)
+        }
+        index = index + 1
+    }
+    var lost = expected.beyond(found)
+    var gained = found.beyond(expected)
+    if lost.known.is_empty and gained.known.is_empty {
+        return answer
+    }
+    var line = line_of_the_first(lost, before)
+    if lost.known.is_empty {
+        line = line_of_the_first(gained, after)
+    }
+    var changed = shown_change(lost, gained)
+    var problem = fault_of(path, line, changed, problems)
+    answer.mistakes.append(problem)
+    return answer
+}
+
+func fault_of(path: String, line: Integer, changed: String, problems: List<Diagnostics.Problem>): Diagnostics.Problem {
+    var fixes = List<Diagnostics.Problem>()
+    var index = 0
+    while index < problems.count {
+        var problem = problems[index]
+        if problem.is_fix and problem.file_path == path {
+            fixes.append(problem)
+        }
+        index = index + 1
+    }
+    var nearest = nearest_to(line, fixes)
+    if not nearest {
+        return Diagnostics.Problem(
+            path,
+            line,
+            "compiler fault: formatting this file would {changed}, so it was not written; the file is as it was",
+        )
+    }
+    var text = "compiler fault: this fix would also {changed}, so it was not written; change the line yourself: {nearest.text}"
+    if fixes.count > 1 {
+        text = "compiler fault: the {fixes.count} fixes of this file would also {changed}, so none was written; change the lines yourself, first this one: {nearest.text}"
+    }
+    var fault = Diagnostics.Problem(path, nearest.line, text)
+    fault.class_name = nearest.class_name
+    fault.function_name = nearest.function_name
+    fault.is_among_the_attributes = nearest.is_among_the_attributes
+    return fault
+}
+
+func nearest_to(line: Integer, fixes: List<Diagnostics.Problem>): Diagnostics.Problem? {
+    var nearest: Diagnostics.Problem? = null
+    var nearest_distance = -1
+    var index = 0
+    while index < fixes.count {
+        var fix = fixes[index]
+        var distance = fix.line - line
+        if distance < 0 {
+            distance = -distance
+        }
+        if nearest_distance < 0 or distance < nearest_distance {
+            nearest = fix
+            nearest_distance = distance
+        }
+        index = index + 1
+    }
+    return nearest
+}
+
+func line_of_the_first(words: AbstractSyntaxTree.Words, held: AbstractSyntaxTree.Words): Integer {
+    fallback words.known.first.class == String
+    return held.line_of(words.known.first)
+}
+
+func shown_change(lost: AbstractSyntaxTree.Words, gained: AbstractSyntaxTree.Words): String {
+    var parts = List<String>()
+    if not lost.known.is_empty {
+        var shown_lost = shown(lost)
+        parts.append("remove {shown_lost}")
+    }
+    if not gained.known.is_empty {
+        var shown_gained = shown(gained)
+        parts.append("add {shown_gained}")
+    }
+    return parts.join(" and ")
+}
+
+func shown(words: AbstractSyntaxTree.Words): String {
+    var parts = List<String>()
+    var index = 0
+    while index < words.known.count {
+        var word = words.known[index]
+        if index < most_shown {
+            var shown_word = quoted(word)
+            parts.append(shown_word)
+        }
+        index = index + 1
+    }
+    var joined = parts.join(", ")
+    var more = words.known.count - most_shown
+    if more > 0 {
+        return "{joined} and {more} more"
+    }
+    return joined
+}
+
+func quoted(word: String): String {
+    if word.starts_with("\"") or word.starts_with("'") {
+        return word
+    }
+    return "'{word}'"
+}

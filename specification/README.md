@@ -1,237 +1,205 @@
 # The specification of Spite
 
-This folder holds the programs the [compiler](../compiler/documentation/README.md) is tested on, and those programs are
-the specification of Spite: a rule is stated by the program that fails when it breaks, not by prose.
+These are the programs that say what Spite is. Each one shows a rule, and the [compiler](../compiler/documentation/README.md)
+is right when all of them come out as written here. When a page of the [documentation](../README.md) and a program disagree,
+the program decides and the page is the bug.
 
-## Where a rule lives
+There are two kinds, each a folder with everything it needs.
 
-- **A behaviour** (what a program prints, answers or halts with) is a `tests/<name>` program.
-- **A refusal** (a program the compiler must reject) is a `conformance/<name>` program, with the exact words of
-  its error in `expected_errors.txt`. One fault per program, so its words are the rule's; a program about how several
-  mistakes are listed together (`several_syntax_mistakes_are_listed_together`) holds several on purpose.
-- **How to write Spite**, the rules and limits a person needs and what an error means, is taught by
-  [spite_documentation](https://github.com/mortaro/spite/blob/master/README.md), one page per
-  part of the language; its titled code blocks run as tests too.
-- **What an agent needs to write Spite** is in the documentation's
-  [skill](https://github.com/mortaro/spite/blob/master/skills/spite/SKILL.md) (`SKILL.md`,
-  `reference.md`).
-- **Why** a rule is what it is, is its row in
-  [DECISIONS.md](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md).
+A program that must run, with what it must answer:
 
-A change to a rule changes its program here and its docs page, the skill included, in the same push. Where a page
-and a program disagree, the program decides and the page is the bug. There is no Markdown specification here any
-more: it was retired once every rule it stated had its program or its docs page (mortaro/spite#24).
+    tests/sum/sum.spite
+    tests/sum/expected_exit_code.txt          10
 
-## The shape
+```gdscript
+func Sum(): Integer {
+    var total = 0
+    var index = 1
+    while index < 5 {
+        total = total + index
+        index = index + 1
+    }
+    return total
+}
+```
 
-Two flat folders. Each subfolder is one test with everything it needs, and it runs on its own in a moment, so a
-change is checked by the tests it touches and not by one long run of everything.
+And a program the compiler must refuse, with the exact words of the error:
 
-    tests/<name>/<name>.spite                 a program that must compile and run
-    tests/<name>/expected_exit_code.txt       the exit code it must leave
-    tests/<name>/expected_output.txt          what it must print, both streams together (optional)
-    tests/<name>/input.txt                    what it reads from the console (optional)
-    tests/<name>/flags.txt                    the compiler's flags after the folder (optional)
-    tests/<name>/arguments.txt                what the program is run with (optional)
-    tests/<name>/runs_on.txt                  the system it runs on, when not every system (optional, `linux` or `windows`)
-    tests/<name>/runs_alone.txt               started after all others, one at a time (optional, empty)
-    tests/<name>/expected_output_on_linux.txt what it prints on Linux, where that differs (optional)
-    tests/<name>/same_bytes_in_another_folder.txt   built again in a deeper folder, and its .exe, .crashes and
-                                              .functions must be the same bytes (optional, empty)
-    conformance/<name>/<name>.spite           a program that must fail to compile
-    conformance/<name>/expected_errors.txt    the errors it must fail with, word for word
+    conformance/duplicate_function/duplicate_function.spite
+    conformance/duplicate_function/expected_errors.txt
 
-A test shares no file with another, so it can be read, changed or moved without touching the rest. A
-conformance program ported from the old repository keeps the old error text exactly: the new compiler must
-write the same words, and a conformance test that fails is a part of the port still to do.
+## Running them
 
-### A program beside its `spite` folder
+The runner is a Spite program too, so it is built by the compiler it tests. That compiler is `compiler/.spite/spite.exe`
+([how to build it](../compiler/documentation/README.md#build-it)). From this folder:
 
-A test that reopens the standard library holds its program one level down, with the `spite` folder it loads beside
-it, as every program does ([packages.md](../documentation/packages.md#the-spite-folder-beside-the-program)):
+    (cd runner && ../../compiler/.spite/spite.exe --build)
+    runner/.spite/build/runner.exe --tests=tests/sum,conformance/duplicate_function
+    runner/.spite/build/runner.exe
 
-    tests/<name>/<name>/<name>.spite          the program, whose entry loads "../spite"
-    tests/<name>/spite/environment.spite      its reopenings of the library
-    tests/<name>/expected_output.txt          the expected files stay in the test's folder
+The first run takes the two tests named. The second takes them all, the programs in the documentation included. It prints
+`FAILED <folder>: <why>` for each that fails, then how many passed, and leaves 1 when any failed.
 
-The runner compiles `tests/<name>/<name>/` whenever it holds `<name>.spite`, and `tests/<name>/` otherwise; the copy
-holds the whole test folder, so the `spite` folder stays the test's own and is never shared between tests.
+| Setting | What it does |
+|---|---|
+| `--tests=tests/float*,conformance/enum*` | runs these. A name ending in `*` takes every folder that starts with it |
+| `--failed` | runs again what failed the last time |
+| `--jobs=4` | runs four at once. Without it, one for each processor |
+| `--time-limit=60` | gives each test 60 seconds to compile and run instead of 300. A test that takes longer is stopped and fails |
+| `--documentation=<folder>` | runs only the programs in the pages of that folder |
+| `--linux` | builds for Linux ([below](#the-suite-on-linux)) |
+| `--both` | compares development and release builds ([below](#the-same-answers-in-both-builds)) |
 
-### A program for another system is built and not run
+You can also run one by hand, like any program:
 
-A test whose `runs_on.txt` names another system than the one the runner was built for (`linux`, with
-`--target-operating-system=linux` in its `flags.txt`) is built like any test, and passes when its executable is
-there; it is not run, since this machine cannot run it. The suite on Linux runs it.
-A test whose `runs_on.txt` says `windows` runs on Windows as any test and is counted as refused by the suite on Linux
-(`runner.exe --linux` and `runner/suite_on_linux.sh`), without being built: a test whose subject is Windows itself
-(its libraries, the `Windows` namespace, `cmd.exe` or PowerShell). A test of the same subject on Linux is its twin, the
-same name with `_on_linux` (or `linux_namespace` for `windows_namespace`), with `runs_on.txt` saying `linux`.
+    cd tests/sum
+    ../../../compiler/.spite/spite.exe
+
+## Adding one
+
+Give a new rule its own program. A behaviour is a `tests/<name>`, a refusal is a `conformance/<name>`. The name says the
+rule. Keep it small: one fault for each refused program, so that its words belong to that rule. Never let two tests share a
+file. Then each can be read, changed and run without the others.
+
+A change of the language changes its program here, its page in the documentation and the
+[skill for agents](../skills/spite/SKILL.md) together.
+
+These files may stand in a test's folder:
+
+| File | What it holds |
+|---|---|
+| `<name>.spite` | the program. It has the folder's name |
+| `expected_errors.txt` | the errors, word for word. Every `conformance/` test has it |
+| `expected_exit_code.txt` | the exit code. Every `tests/` program has it |
+| `expected_output.txt` | what the program prints, errors included. `...` stands for any text |
+| `input.txt` | what it reads from the console |
+| `arguments.txt` | what it is started with |
+| `flags.txt` | flags for the compiler |
+| `runs_on.txt` | `windows` or `linux`, for a test of one system only |
+| `runs_alone.txt` | empty. [It runs after all others, one at a time](#a-test-that-compares-times-runs-alone) |
+| `expected_output_on_linux.txt` | what it prints on Linux, where that differs |
+| `same_bytes_in_another_folder.txt` | empty. It asks that a build in another folder gives the same bytes |
+| `measures_the_build.txt` | [what a development build may answer differently](#what-a-test-may-answer-differently), and why |
+| `runs_in_one_build.txt` | [why only one build can run it](#a-test-about-one-build) |
 
 ### Every run starts fresh
 
-The runner removes a test's copy, `.copies/<name>`, and copies the test's own files into it again before it compiles
-it, so a run never finds what the run before left there (a source the compiler already fixed, a build it kept). A test
-that writes files writes them inside that copy, under `Build().program`, never beside it: the runner removes any
-folder in `.copies` that is no test's before it starts, and fails when a run leaves one. A test that uses this folder's
-`.spite/` names its files there after itself, since the tests run beside each other, and removes them first.
-tests/two_tests_share_no_folder reads every test's source and names the places in `.spite/` two of them write; it skips a
-source whose path is past the Windows limit.
+Each test is compiled in a fresh copy of its folder, `.copies/<name>`, so nothing of the run before is there. It may write files in that copy, which is
+`Build().program` for it, and nowhere else. What it leaves outside is listed as `LEFT BEHIND` and fails the run. A test that has to use this folder's
+`.spite/` names its files after itself and removes them first. `tests/two_tests_share_no_folder` reads every test and names the places two of them write.
 
-### A test on Windows listens only on loopback
+### A refusal lists the same errors in any order
 
-A test that runs on Windows never listens on an address other than loopback (`listen_locally`, `127.0.0.1` or `::1`):
-Windows Defender Firewall asks once for every executable that does, and every worktree builds its tests at a new path,
-so each suite would wait on a prompt no one is there to answer (mortaro/spite#1111). A test that needs every address, like
-tests/a_linux_server_listens_on_both_ip_versions, runs on Linux only.
-
-### The suite on Linux
-
-`runner.exe --linux` (with `--tests=...` to choose, as always) builds each test of `tests/` for Linux instead of
-running it: its `flags.txt` plus `--target-operating-system=linux`. A test whose build is refused for what a Linux
-build lacks (the compiler's or the library's Linux refusals: files, sockets, processes, foreign
-libraries, hot reload, the REPL ...) is Windows' only and is counted apart, so no file marks which tests run on
-Linux: the refusals decide. Any other failed build fails. A built test is copied, with its expected files, into
-`.linux_suite/tests/<name>`.
-
-`SPITE_LINUX_HOST=<host> bash runner/linux_suite.sh [--tests=...]` does that, copies `.linux_suite` to the Linux
-machine `ssh <host>` reaches (into `~/spite/linux_suite`, or `SPITE_LINUX_FOLDER`, made fresh), makes each built
-program executable there (a copy made on Windows carries no mode), and runs `sh run_on_linux.sh .` there: each test's exit code and both streams are compared with its expected files as the
-runner does (trimmed, `...` for any text). Linux keeps an exit code's last 8 bits, so `expected_exit_code.txt` is
-compared by them there (1000 is 232), `arguments.txt` is split by the shell's quoting, and a test whose output
-names the system it was built on keeps what Linux prints in `expected_output_on_linux.txt`. A line `allocations: A frees: F`
-with A equal to F asks only that nothing is left over there, since each system's library makes objects of its own
-(Windows' console holds a `kernel32.dll` library). It exits 1 when a build or a run fails. The tests run in
-`.linux_suite`, which holds a `.spite` folder as `spite_spec` does, so a test's `.spite/...` files land there.
-
-On the Linux machine alone, with the repositories side by side there and a compiler built for Linux,
-`sh runner/suite_on_linux.sh <compiler> [tests/<name> ...]` from `spite_spec` does both halves: it builds each test as
-`runner.exe --linux` does (a fresh copy in `.copies/<name>`, `SPITE_JOBS` at a time, default 4, a Linux refusal
-counted apart), copies each build back into `tests/<name>/.spite/build` as the Windows runner does, and runs them with
-`run_on_linux.sh` from `spite_spec` itself, the copies kept until the run ends. So a test runs as it does on Windows:
-in `spite_spec`, with the repositories beside it, and with its compile's files at `Build.program`. No Windows machine
-is needed, so a train can prove the Linux suite on the Linux machine while Windows proves the rest. `spite_spec`
-must be a repository there, with its history: the `merged_versions` and `pinned_*` tests load
-`"../..@<commit>/..."`, which reads the repository at that commit (a plain copy of the files makes them fail), and
-`pinned_commit_root` loads `mortaros_spite` at a commit, so that one must be a repository beside it too.
-
-### Which build a test is
-
-A build without `--release` is the development build (mortaro/spite#729, D4700), so the runner builds every test
-with its `flags.txt` plus `--release`, the optimised build a program ships as, unless those flags ask for a development
-build themselves: `--development`, `--hot-reload`, `--repl` or `--repl-port` (`--hot-reload=false` included, which keeps
-an inspectable build that swaps nothing). A development run says on its error output which port it listens on
-(`spite: repl listening on 127.0.0.1:41000 ...`); the runner leaves that line out of what it compares, since the port
-is whichever was free, and so the line a typed line says when it waits for a compile server that is still reading the
-program (`spite: the compile server is still reading the program, ...`), since whether a line arrives first is a matter
-of timing. A test that runs the compiler itself gives `--release` too where it means the optimised build.
+The compiler prints an error as soon as it finds it, so the order may change. A refused program passes when it gives the errors of `expected_errors.txt`, in
+whatever order. An error that a later `void:` line takes back doesn't count. For a program that builds, the file lists every `fixed:`, `formatted` and
+`note:` line, so a new note is a difference as well. The runner then compiles such a program once more, as the fixes left it. That compile may tell its notes again,
+but it must change nothing and find no error.
 
 ### An output that changes from run to run
 
-`...` in `expected_output.txt` or `expected_errors.txt` stands for any text on its line. The line
-`allocations: A frees: A`, written with the letter, is any `--debug-memory` line whose two numbers are the same: for a
-program whose loops run in bands, which makes a few objects per band and so more of them on a machine with more
-processors. Any other number a machine's processors change is left out of what the program prints.
+`...` stands for any text on its line. `allocations: A frees: A`, with the letter, stands for any two equal numbers. A program whose loops run on several
+threads needs that, since it makes more objects on a machine with more processors.
+
+### Output that is no text
+
+If a program prints bytes that aren't UTF-8, the runner shows each as a question mark and says so. The test then fails like any other whose output is wrong.
+
+A file of the test that isn't UTF-8 is read the same way, and `git` or a compiler that prints such bytes too.
+
+### Every failed test is named
+
+Each test that fails has one line that starts with `FAILED` and its name, and the last line counts exactly those. That holds when a test can't be judged at
+all: a program that the system can't start, a run that stops halfway, a run that ends without a word. So `grep '^FAILED'` over a run gives you everything
+that went wrong. A line in a program's own output that starts with `FAILED` is moved to the right.
+
+On Linux the lines start with `FAIL`, and a build that leaves no program is one of them.
+
+### A program beside its `spite` folder
+
+A test that [reopens the standard library](../documentation/packages.md#the-spite-folder-beside-the-program) has its program
+one folder deeper, with its `spite` folder beside it:
+
+    tests/<name>/<name>/<name>.spite          the program, which loads "../spite"
+    tests/<name>/spite/environment.spite      what it changes in the library
+    tests/<name>/expected_output.txt
 
 ### A test that compiles a program
 
-A test that runs the compiler itself takes it from the `SPITE_COMPILER` environment variable, which the runner sets to
-the compiler under test for every test it runs, as `suite_on_linux.sh` does on Linux:
+A test that runs the compiler asks for it by the variable the runner sets:
 
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
     var checking = Process(compiler, ["--validate-unreached"])
 
-No test writes where a compiler sits, nor a command of one system's shell: folders and files are made, copied and
-removed with `Directory` and `File`, and a built program is run by the path its build wrote, so the test runs on Windows
-and on Linux alike.
+It makes and removes files with `Directory` and `File`, never with a command of one system, so it runs on Windows and on
+Linux alike.
+
+### A test on Windows listens only on loopback
+
+Listen on `127.0.0.1` or `::1`. Windows asks the person at the computer for permission when a new program listens on every
+address, and every run builds a new program. A test that needs every address runs on Linux only, like
+`tests/a_linux_server_listens_on_both_ip_versions`.
+
+### A program for another system is built and not run
+
+On Windows, a test whose `runs_on.txt` says `linux` passes when its executable is built. The suite on Linux runs it. A test that
+says `windows` is left out there. When something must be shown on both systems and can't be the same program, there are two
+tests, one for each.
+
+## How a test is built
+
+### Which build a test is
+
+A test is built with `--release`, as a program is shipped. A test of the development build asks for it in its `flags.txt` with
+`--development`, `--hot-reload`, `--repl` or `--repl-port`. The line such a program prints about the port it listens on is
+not compared.
 
 ### A rule is checked in every function
 
-A build refuses and fixes only what the program reaches; `--validate-unreached` checks every file and every function,
-called or not (D4540, D5053). A `conformance/` test or a program of the documentation shows a rule, which holds in a
-function nothing calls too, and it is built, so the runner compiles it with `--validate-unreached` beside `--build`
-(`every_function_checked`): the build checks every function and still builds. A `tests/` program is compiled without
-it, as a program is.
-
-### The same answers in both builds
-
-A development build may be slower or faster than a release build, never answer differently (D4530,
-[development_builds.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/development_builds.md)).
-`runner.exe --both` checks it: each test of `tests/` is built twice in a fresh copy, with its `flags.txt` plus `--build`
-(and `--release`, [Which build a test is](#which-build-a-test-is)) and then plus `--hot-reload --build`, and both executables are run alone as the runner runs any test. A test with no
-`arguments.txt` that compiles is then started a third time as a `--hot-reload` run (no `--build`), whose executable
-compiles each function at its first call through its compile server (mortaro/spite#866), and what that run prints
-is compared too (the compiler's `fixed:`, `note:`, `formatted`, progress and listening lines left out). It fails when the exit codes or what they print differ, or when only one of them compiles; the
-expected files are not read. Each
-`conformance/` program is compiled both ways and must be refused with the same words. With no `--tests`, it runs the
-list in `runner/same_in_both_builds.txt`: programs that print reflection, `Class.instances`, walks over attributes and
-classes, singletons and the order they are made in, crash reports, and refusals, which every build tells before a
-program starts, the judging proofs' included (D4671).
+A build refuses only what the program reaches, and `--validate-unreached` looks at every function, called or not. A refused program and
+a program in the documentation show a rule, and the rule holds in a function nobody calls as well. So the runner builds them with
+`--validate-unreached` beside `--build`. The programs in `tests/` are built without it, as yours are.
 
 ### A fixed program is compiled again
 
-A test whose compile prints a `fixed:` line is compiled again in its copy, which now holds the rewritten source. The
-second compile must fix nothing more and refuse nothing the first did not (the same words, at any line), so a fix
-never writes code the same compiler refuses (mortaro/spite#666).
+When the compiler corrects a test's source (`fixed:`), the runner compiles the corrected copy once more. That second compile
+must correct nothing and refuse nothing new, so a fix never writes code that the compiler then refuses.
 
-### A refusal lists the same errors in any order
+### The same answers in both builds
 
-A compile prints each error as soon as it is found, so the order may follow what finishes first (D5233): a
-`conformance/` test passes when its compile prints the lines of `expected_errors.txt` in any order. The closing count
-(`3 errors`) is compared only when `expected_errors.txt` holds one, and a `void: <places>` line leaves out the errors
-at those places and itself, since what counts is the errors left; a `fixed:` line at such a place stays.
-A file that lists only `fixed:`, `formatted` and `note:` lines belongs to a program that builds, and it lists every one
-of them, so a new note is a difference too. Such a program is compiled once more as the fixes left it: that compile
-changes nothing and refuses nothing, and may tell its notes again.
+[A development build answers like a release build](../compiler/documentation/development_builds.md#the-same-answers-as-a-release-build).
+`runner.exe --both` checks that. It builds each test both ways, runs both and compares what they print and their exit codes.
+Then it starts the test a third time as a hot-reload run, in which functions are compiled at their first call. A refused
+program must be refused both ways with the same words. A test that is itself about the development build is compared with a release build too.
+
+Without `--tests` it takes the programs listed in `runner/same_in_both_builds.txt`, chosen where the two could differ most:
+reflection, singletons and the order they are made in, crash reports.
 
 ### A program prints its lines in order
 
 What a program prints is compared line by line, in the order it printed them: line 3 of `expected_output.txt` is the
 third line. Only the errors of a compile may come in any order.
 
-## The format
+### What a test may answer differently
 
-A program has the standard library with no `load` line. The repositories sit side by side under one folder, as
-`gh repo clone` names them (`spite_compiler`, `spite_standard_library`, `spite_spec`), and the runner gives the
-compiler `--standard-library-path=../spite_standard_library` (from this folder), so the library tested is the clone
-beside this one; a test whose `flags.txt` names `--standard-library-path` keeps its own.
+`--both` compares every line, with three exceptions:
 
-## Running them
+- How many allocations `--debug-memory` counts. That as many were freed is compared.
+- A line that `expected_output.txt` writes with `...`.
+- The lines named in `measures_the_build.txt`. That file is for a program that asks about its own build, such as whether a class was left out or how long a list
+  took. Its first line says why, and each line after it is a line of the output, with `...` for any text:
 
-The runner is a Spite program, `runner/runner.spite`, built by the compiler it runs the tests with: install the compiler as
-[getting_started.md](https://github.com/mortaro/spite/blob/master/documentation/getting_started.md#install-the-compiler)
-says, in `../spite_compiler/.spite/` (`bash scripts/bootstrap.sh` there then rebuilds it from source). Run from this folder:
+      a development build keeps every function
+      the shout is compiled ...
 
-    (cd runner && ../../spite_compiler/.spite/spite.exe --build)
-    runner/.spite/build/runner.exe
-    runner/.spite/build/runner.exe --tests=tests/sum,conformance/duplicate_function
+  With the first line alone, only the exit codes are compared.
 
-With no `--tests` it runs every test; `--tests` names the ones to run, separated by commas. A name ending in `*`
-runs every folder that starts with it (`--tests=tests/float*`), and `--failed` runs again only the tests that failed in the last run, so the
-loop while fixing something is the tests it touches, not the whole corpus. It compiles each one with the new compiler,
-`../spite_compiler/.spite/spite.exe`, run inside a copy of its folder made fresh every run (`.copies/<name>`, so a test may change
-files in it), prints `FAILED <folder>: <why>` for each that fails, then how many passed
-and failed, and leaves 1 when any failed.
+A program that answers differently for another reason has found a bug in the compiler.
 
-The tests run in parallel, as many at once as the machine has processors; `--jobs=4` sets how many. Each has
-300 seconds to compile and run, and `--time-limit=60` sets them: a test still running then is stopped, with
-every process it started, and fails with `stopped after 300 seconds, the program did not finish`, so a hang
-fails one test and never stops the run. Each test runs in a process of its own, the runner itself started with
-`--one-test=<folder>`, which is also how to run one test with nothing else around it.
-A runner keeps what its tests print in a folder of its own, `.spite/runner/<process id>`, removed when it finishes (a
-process a test left is stopped with it and may hold its file a moment longer, so the runner tries for ten seconds),
-so two runners can share a checkout as long as they do not run the same test at once (a test's copy and its
-`.spite/build` are shared).
+### A test about one build
 
-### A suite runs what may fail first
-
-A run of every test (no `--tests`, `--failed` or `--both` list) still runs them all, with the same summary and
-counts, but starts with the tests most likely to fail: those that failed in the last whole run (kept in
-`.suite_failed.txt`, or `.suite_failed_for_linux.txt` for `--linux`, beside `.suite_cache` and ignored by git), then
-the `tests/` and `conformance/` folders this checkout changes against `master` (`git diff --name-only master` and the
-files git does not track yet), then the rest. Each failure is printed as soon as its test ends, so a broken landing
-shows within minutes. `runner/suite_on_linux.sh` builds in the same order, keeps its own `.suite_failed_on_linux.txt`,
-and prints each failed build as it happens.
+A program that waits for its own reload, or prints which build it is, has nothing to compare. Its `runs_in_one_build.txt` says why, and `--both` leaves it out and
+counts it.
 
 ### A test that compares times runs alone
 
@@ -243,45 +211,53 @@ after a time limit, runs with the others. `runner/run_on_linux.sh` runs every te
 
 ### One cache for every test
 
-Every copy is a fresh folder, so a build would find its own `.spite/cache` empty
-([compiler.md](https://github.com/mortaro/spite/blob/master/documentation/compiler.md#the-content-cache)). The
-runner, and `runner/suite_on_linux.sh`, hand every test build `--cache-path=.suite_cache` instead, a folder in this one
-that is kept between runs, so the standard library and every file the tests share are read once for all of them. A
-build with the cache makes the same executable as one without it, so no answer changes (D4530). A test that compiles a
-program itself gets the same folder through `CACHE_PATH` (`runner/run_on_linux.sh` too), so that program's cache is
-neither started empty nor written deep inside the test's folder, past the Windows path limit. The tests that check
-the cache itself (`the_cache_folder_is_a_setting`, `a_broken_cache_entry_is_read_again`,
-`a_formatted_file_is_cached_as_written`, `a_markup_file_is_lowered_again_when_an_answer_changes`) and a test whose
-flags name `--cache-path` keep their own. Deleting `.suite_cache` only makes the next run slower;
-`git clean -fdX -e '!.suite_cache/'` clears what a run leaves and keeps it.
+All builds share the cache `.suite_cache`, so the standard library is read once and not for every test. It is kept between
+runs, and deleting it only makes the next run slower. The tests of the cache itself, and those that name a `--cache-path`,
+have their own. A test that compiles a program finds the shared one in the variable `CACHE_PATH`.
 
-One program by hand (the compiler builds it and runs it, or only builds it with `--build`):
+To clean up what the runs left and keep the cache:
 
-    cd tests/exit_code
-    ../../../spite_compiler/.spite/spite.exe
-    ../../../spite_compiler/.spite/spite.exe --build
-    .spite/build/exit_code.exe
+    git clean -fdX -e '!.suite_cache/'
+
+### A suite runs what may fail first
+
+A run of everything starts with what failed in the last one, goes on with the tests changed against `master`, and then does
+the rest. A failure is printed at once, so you see a broken change within minutes. What failed is kept in
+`.suite_failed.txt`.
+
+## The suite on Linux
+
+From Windows, with a Linux machine you reach through `ssh`:
+
+    SPITE_LINUX_HOST=<host> bash runner/linux_suite.sh --tests=tests/sum
+
+It builds the tests here for Linux, copies them over, runs them there and prints what came back. They go to
+`~/spite/linux_suite`, or the folder named in `SPITE_LINUX_FOLDER`, which is emptied first.
+
+On Linux itself, with a compiler built for Linux:
+
+    sh runner/suite_on_linux.sh <compiler>
+    sh runner/suite_on_linux.sh <compiler> tests/sum
+
+It builds and runs `SPITE_JOBS` tests at once, four when that is not set. This folder must be part of a git clone, since some tests
+load code from an older commit.
+
+A program the compiler can't build for Linux, because it uses something only Windows has, is counted apart and doesn't
+fail. Two things are compared differently there. An exit code is cut to its last 8 bits, as Linux does. And where a test
+expects `allocations: 12 frees: 12`, any other two equal numbers will do, since the library makes different objects there.
 
 ## The documentation's programs
 
-The runner also builds the titled programs of the [documentation](../README.md)
-(`--documentation=<folder>` names another). A run with no `--tests` runs them with the rest,
-`--documentation=<folder>` alone runs only them, and each is `docs/<name>` in `--tests`, `--failed` and the failures. The
-rules are the documentation's:
+Many code blocks in the documentation, the [library's pages](../standard_library/documentation/README.md) and the skills are
+programs, and the runner builds and runs them so that no page shows code that
+doesn't work. A block takes part when it has a title:
 
-- A fenced `gdscript` or `spite` block with `title=<name>/<file>` is a file of the program `<name>`; the block marked
-  `entry` is its entry file, and the blocks that follow it with the same name are more of its files. An untitled
-  block is a fragment and is skipped.
-- A block titled `spite/<file>` is a file of the `spite` folder beside the next program on the page, which loads it
-  with `load "../spite"`; that program is written out one level down (`.spite/docs/<name>/<name>/`, with
-  `.spite/docs/<name>/spite/` beside it), so each program's `spite` folder is its own.
-- Its `entry` block may say `error` (it must be refused), `build=key:value,...` (the flags `--key=value` it is
-  compiled with) and `vars=key:value,...` (the settings `KEY=value` it is compiled and run with).
-- An `output` or `diagnostic` block right below the program's last file, with nothing but blank lines between, is
-  what it prints when run, or what the compiler prints for it: every line of a `diagnostic` must be among what the
-  compiler prints, spaces aside.
+- `title=<program>/<file>` makes the block a file of that program. The one marked `entry` is where the program starts, and the
+  blocks after it with the same program name are its other files. A block without a title is only shown.
+- A block titled `spite/<file>` belongs to the `spite` folder beside the next program on the page.
+- An `output` block right after the program's last file is what it prints. A `diagnostic` block there is what the compiler says.
+- On the `entry` block, `error` means the program must be refused, `build=key:value` gives the compiler `--key=value`,
+  and `vars=key:value` sets a variable for it.
 
-Each program is written out into `.spite/docs/<name>/` of this repository, so `../../..` from it is this
-repository, and built there with `--build` and this folder's standard library. One marked `error` must fail;
-any other must build, and one with an `output` is run in its folder and must print it exactly, apart from spaces at
-the ends of lines. Two programs with one name both fail, since each needs a folder of its own.
+Such a program is `docs/<program>` in `--tests` and in the failures. It is written to `.spite/docs/<program>/` and built
+there. Two programs may not have the same name.

@@ -69,8 +69,18 @@ func get_has_a_commit(): Boolean {
 }
 
 func get_stays_inside(): Boolean {
-    var leaves = _folder.starts_with("..") or _folder.starts_with("/") or _folder.starts_with("\\")
-    return not leaves and not _has_a_drive(_folder)
+    var is_rooted = _folder.starts_with("/") or _folder.starts_with("\\")
+    fallback not is_rooted and not _has_a_drive(_folder)
+    var steps = _folder.replace("\\", "/").split("/")
+    var depth = 0
+    var index = 0
+    while index < steps.count {
+        var step = steps[index]
+        depth = depth + _depth_of(step)
+        fallback depth >= 0
+        index = index + 1
+    }
+    return true
 }
 
 func get_is_local(): Boolean {
@@ -112,6 +122,14 @@ func _as_text(): String {
         return "{_repository}@{_commit}"
     }
     return "{_repository}@{_commit}/{_folder}"
+}
+
+func _depth_of(step: String): Integer {
+    if step == ".." {
+        return -1
+    }
+    fallback not step.is_empty and step != "."
+    return 1
 }
 
 func _last_at_sign(text: String): Integer? {

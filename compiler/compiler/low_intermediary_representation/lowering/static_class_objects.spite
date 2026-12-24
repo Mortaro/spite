@@ -31,7 +31,7 @@ func label_of(slot_key: String): Integer {
         bytes.append(0)
         index = index + 1
     }
-    var class_id: Long = state.layout.class_id_of(kind)
+    var class_id: Long = state.class_number(kind)
     bytes.write_long_little_endian_at(0, class_id)
     bytes.write_long_little_endian_at(8, state.layout.immortal_count)
     if state.layout.is_back_held(kind) {
@@ -40,6 +40,7 @@ func label_of(slot_key: String): Integer {
         bytes.write_long_little_endian_at(back_slot, one)
     }
     var label = lowering.state.data_label(bytes)
+    state.note_a_class_word(label, 0, kind)
     state.keep_a_static(slot_key, label)
     return label
 }

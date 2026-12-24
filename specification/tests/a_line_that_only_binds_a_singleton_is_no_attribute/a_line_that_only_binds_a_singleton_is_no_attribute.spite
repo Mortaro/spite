@@ -1,0 +1,57 @@
+var console = Console()
+
+var reader = Reader()
+var writer = Writer()
+
+func ALineThatOnlyBindsASingletonIsNoAttribute() {
+    writer.write()
+    var seen = reader.seen()
+    console.print("seen", seen)
+    console.print("walked:")
+    writer.attributes.each(show)
+    Writer.attributes.each(describe)
+    var reader_count = Reader.attributes.count
+    var writer_count = Writer.attributes.count
+    console.print("declared", reader_count, writer_count)
+    var functions = Writer.functions.map_names().join(" ")
+    console.print("functions", functions)
+    var writing = Writer.functions["write"]
+    crash writing
+    var reads = writing.reads.map_names().join(" ")
+    var writes = writing.writes.map_names().join(" ")
+    console.print("reads", reads)
+    console.print("writes", writes)
+    console.print("state", Reader.is_stateful, Writer.is_stateful)
+    show_at_run_time()
+    var runner = Runner<Ledger>()
+    var noted = runner.noted()
+    var runner_count = runner.class.attributes.count
+    console.print("a runner of a singleton", noted, runner_count)
+    console.debug(writer)
+    var gauge = Gauge()
+    var shown = gauge.shown()
+    console.print(shown, "after", gauge.reads, "reads through the template")
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    console.print(attribute.declaration.index, attribute.name, attribute.value)
+}
+
+func describe(attribute: AttributeDeclaration) {
+    console.print(attribute.index, attribute.name, attribute.class)
+}
+
+func show_at_run_time() {
+    var kinds = List<Class>()
+    kinds.append(Reader)
+    kinds.append(Writer)
+    kinds.each(show_a_kind)
+}
+
+func show_a_kind(kind: Class) {
+    var names = kind.attributes.keys().join(" ")
+    console.print(kind.name, "lists '{names}'")
+    var name = kind.attributes["name"]
+    fallback name
+    console.print("name stands at", name.index)
+}

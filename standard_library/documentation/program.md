@@ -1,0 +1,119 @@
+# `Program`
+
+The program that is running: where it was started, how it waits and how it ends. There is one: `var program = Program()`.
+
+```gdscript title=short_wait/short_wait.spite entry
+var console = Console()
+var program = Program()
+
+func ShortWait() {
+    var a_moment = Duration(5, 'milliseconds')
+    program.sleep(a_moment)
+    var missing = program.environment("NOBODY_SET_THIS")
+    console.print("waited, and the variable is", missing)
+    program.exit(0)
+}
+```
+```output
+waited, and the variable is null
+```
+
+| Write | It does |
+|---|---|
+| `program.sleep(duration)` | waits for a [`Duration`](time.md), in whole milliseconds. Functions that run at the same time go on. 0 or less only lets those have their turn |
+| `program.exit(1)` | ends the program at once. 0 says that all went well, any other number that it didn't. A program that reaches its end leaves 0 by itself |
+
+| Write | You get |
+|---|---|
+| `program.environment("HOME")` | a variable of the environment, or `null` if it isn't set. On Linux it is `null` too if its bytes aren't text. For settings of your own, [`Environment`](#environment) is easier |
+| `program.working_directory()` | the folder it was started in, where a path such as `levels/forest.txt` begins |
+| `program.executable_path()` | the file it was started from |
+| `program.command_line()` | everything it was started with, in one text. Again, [`Environment`](#environment) is easier |
+| `program.live_allocations()` | how many pieces of memory are in use |
+| `program.live_bytes()` | how many bytes those are |
+
+The two paths are `null` if the system doesn't tell or if they aren't proper text. An environment variable that is set to nothing is `null` on
+Windows and an empty text on Linux.
+
+Take `live_bytes` before and after something to see what it left behind. A program that asks counts each piece of memory, which
+makes it a little slower. One that never asks doesn't.
+
+# `Environment`
+
+The settings that are chosen when the program starts. You declare them, each with a value to begin with, in `spite/environment.spite`
+beside the program's folder, and read them as attributes:
+
+```gdscript title=spite/environment.spite
+var port_number = 8080
+var verbose = false
+```
+```gdscript title=chosen_port/chosen_port.spite entry vars=port-number:9000
+var console = Console()
+var environment = Environment()
+
+func ChosenPort() {
+    load "../spite"
+    console.print("port", environment.port_number, "verbose", environment.verbose)
+}
+```
+```output
+port 9000 verbose false
+```
+
+This one was started with `--port-number=9000`. Where else a setting can come from, which types it can have and what happens with a
+wrong one is in [programs.md](../../documentation/programs.md#run-time-settings-environment).
+
+| Write | It does |
+|---|---|
+| `environment.load_from_file(".env")` | also takes settings from the lines `NAME=value` of that file. `false` if it can't be read. The command line and the system's environment still win |
+
+# `Build`
+
+The settings that are chosen when the program is compiled. They are fixed in the finished program, so a part behind
+`if build.debug_memory { }` isn't in it at all when that is `false`. You declare your own in `spite/build.spite`
+([programs.md](../../documentation/programs.md#compile-time-settings-build)).
+
+```gdscript title=which_system/which_system.spite entry
+var console = Console()
+var build = Build()
+
+func WhichSystem() {
+    var path_separator = "/"
+    if build.target_operating_system == "windows" {
+        path_separator = "\\"
+    }
+    console.print(path_separator.length, build.development)
+}
+```
+```output
+1 false
+```
+
+These are always there. They are the compiler's own options, and [compiler.md](../../documentation/compiler.md#build-options) says what
+each one does.
+
+| Attribute | What it says |
+|---|---|
+| `build.target_operating_system` | the system it is built for: `"windows"` or `"linux"` |
+| `build.operating_system` | the system it was built on |
+| `build.program` | the folder of the program |
+| `build.development` | whether this is a build for working on the program, not for others to use |
+| `build.hot_reload` | whether changes you save go into the running program |
+| `build.repl`, `build.repl_port` | whether you can type lines into it, and at which port |
+| `build.debug_memory` | whether it reports memory that is never freed |
+| `build.trace_fallbacks` | whether it writes a line for each `fallback` it takes |
+| `build.optimized` | nothing but what you gave it, for your own code to read |
+| `build.build`, `build.executable_path` | whether it was only built and not run, and into which file |
+| `build.validate_unreached` | whether code that nothing uses was checked too |
+| `build.standard_library_path` | the folder the library came from |
+| `build.high_ir`, `build.low_ir`, `build.final_classes`, `build.desugar`, `build.optimization_report` | what the compiler was asked to write about its own work |
+
+# `Reload`
+
+Says whether the running program was changed while it ran, for a program that has to work something out again then. There is one: `var
+reload = Reload()`. How changing a running program works is in [repl.md](../../documentation/repl.md#knowing-what-a-reload-rebuilt).
+
+| Write | You get |
+|---|---|
+| `reload.generation()` | how often it was changed. 0 in a release build |
+| `reload.rebuilt_since(2)` | the names of the classes that changed after the second time |

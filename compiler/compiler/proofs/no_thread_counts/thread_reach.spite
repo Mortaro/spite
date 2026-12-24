@@ -6,8 +6,12 @@ var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunctio
 var waiting = List<String>()
 var seen = List<String>()
 var counted_classes = List<String>()
+var counted_alone = List<String>()
+var called_on_this = Dictionary<String, Boolean>()
 var counts_the_taken_owners = false
 var reaches_every_class = false
+var runs_beside_the_program = false
+var makers = Dictionary<String, List<String>>()
 var plain_classes = List<String>()
 var is_halting = false
 var current_key = ""
@@ -27,11 +31,22 @@ func ThreadReach(
         var built = starting_high.built_functions[index]
         var key = built.function.key()
         built_by_key[key] = built
+        note_a_maker(built.function, key)
         index = index + 1
     }
 }
 
 func add_a_root(key: String) {
+    var built = built_by_key[key]
+    if built {
+        count_a_class(built.function.owner)
+    }
+    waiting.append(key)
+}
+
+# ../../../documentation/proofs.md#a-band-counts-of-its-own-object-only-what-it-reads
+func add_a_band_root(key: String) {
+    called_on_this[key] = true
     waiting.append(key)
 }
 
@@ -51,7 +66,11 @@ func follow_a_function(key: String) {
     fallback built
     var model = built.function
     current_key = key
-    count_a_class(model.owner)
+    if called_on_this.contains(key) {
+        count_the_object_alone(model.owner)
+    } else {
+        count_a_class(model.owner)
+    }
     var index = 0
     while index < model.parameters.count {
         var parameter = model.parameters[index]
@@ -91,6 +110,9 @@ func count_a_class(class_key: String) {
     var model = high.model.class_named(class_key)
     fallback model
     counted_classes.append(class_key)
+    if runs_beside_the_program {
+        follow_what_the_class_runs(model)
+    }
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
@@ -107,6 +129,62 @@ func count_a_class(class_key: String) {
         crash bound_type
         count_a_type(bound_type)
         bound_index = bound_index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-band-counts-of-its-own-object-only-what-it-reads
+func count_the_object_alone(class_key: String) {
+    fallback not counted_alone.contains(class_key)
+    fallback is_halting or not plain_classes.contains(class_key)
+    fallback high.model.class_named(class_key)
+    counted_alone.append(class_key)
+}
+
+func every_counted_class(): List<String> {
+    var every = counted_classes.copy()
+    var index = 0
+    while index < counted_alone.count {
+        var class_key = counted_alone[index]
+        if not every.contains(class_key) {
+            every.append(class_key)
+        }
+        index = index + 1
+    }
+    return every
+}
+
+func note_a_maker(function: Model.FunctionModel, key: String) {
+    fallback function.is_a_constructor()
+    var known = makers[function.owner]
+    if known {
+        known.append(key)
+        return
+    }
+    var made = List<String>()
+    made.append(key)
+    makers[function.owner] = made
+}
+
+# ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
+func follow_what_the_class_runs(model: Model.ClassModel) {
+    waiting.append("{model.key}.drop")
+    fallback model.is_singleton
+    waiting.append("{model.key}._attribute_defaults")
+    var constructors = makers[model.key]
+    fallback constructors
+    constructors.each(add_a_root)
+}
+
+# ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
+func add_the_fault_report() {
+    var keys = built_by_key.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if key.starts_with("Spite.Fault.") {
+            add_a_root(key)
+        }
+        index = index + 1
     }
 }
 
@@ -135,10 +213,18 @@ func count_the_members(union_key: String) {
 
 func count_the_fillers(shape_key: String) {
     var fillers = high.model.fillers_of(shape_key)
-    if fillers.is_empty {
+    if fillers.is_empty and not holds_nothing(shape_key) {
         reaches_every_class = true
     }
     fillers.each(count_a_type)
+}
+
+# ../../../documentation/proofs.md#a-type-nothing-fills-holds-nothing
+func holds_nothing(shape_key: String): Boolean {
+    crash high.context
+    fallback not high.context.plan.holds
+    fallback high.model.shape_keyed(shape_key)
+    return true
 }
 
 func count_the_owners_of_taken_functions() {
@@ -186,6 +272,7 @@ func add_the_counted(other: ThreadReach) {
         }
         index = index + 1
     }
+    other.counted_alone.each(count_the_object_alone)
     if other.reaches_every_class {
         reaches_every_class = true
     }
@@ -271,7 +358,7 @@ func read_a_value(value: Compiler.Value?) {
     fallback value
     count_a_type(value.value_type)
     switch value {
-        HighIntermediaryRepresentation.Values.AttributeRead: read_a_value(value.object)
+        HighIntermediaryRepresentation.Values.AttributeRead: read_the_object(value.object)
         HighIntermediaryRepresentation.Values.Call: read_a_call(value)
         HighIntermediaryRepresentation.Values.MakeObject: read_a_making(value)
         HighIntermediaryRepresentation.Values.MachineOperation: read_a_value_in_a_chain(value)
@@ -284,8 +371,6 @@ func read_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: read_a_function_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: read_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.ShapeCall: read_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: read_a_value(value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: read_a_value(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: read_a_value(value.described)
         HighIntermediaryRepresentation.Values.WholeNumber: return
         HighIntermediaryRepresentation.Values.DecimalNumber: return
@@ -332,10 +417,22 @@ func read_both(first: Compiler.Value?, second: Compiler.Value?) {
     read_a_value(second)
 }
 
+# ../../../documentation/proofs.md#a-band-counts-of-its-own-object-only-what-it-reads
+func read_the_object(object: Compiler.Value?) {
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        count_the_object_alone(object.value_type.name)
+        return
+    }
+    read_a_value(object)
+}
+
 func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var key = call.function.key()
     waiting.append(key)
-    read_a_value(call.receiver)
+    if call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
+        called_on_this[key] = true
+    }
+    read_the_object(call.receiver)
     call.arguments.each(read_a_present)
 }
 
@@ -365,7 +462,7 @@ func read_a_function_value_call(call: HighIntermediaryRepresentation.Values.Func
 
 func read_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     var fillers = high.model.fillers_of(call.shape.key)
-    if fillers.is_empty {
+    if fillers.is_empty and not holds_nothing(call.shape.key) {
         reaches_every_class = true
     }
     var filling = high.model.functions_filling(call.shape.key, call.member.name)

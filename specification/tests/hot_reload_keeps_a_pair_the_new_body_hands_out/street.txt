@@ -1,0 +1,72 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var house = House()
+
+var _most_waits = 1200
+
+func Street() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var first = house.which()
+    console.print(first)
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("the compile server listens")
+    write_the_new_house()
+    waited = 0
+    var now = house.which()
+    while now == first and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = house.which()
+        waited = waited + 1
+    }
+    console.print(now)
+    var told = log_text()
+    var lines = told.split("\n")
+    lines.each(print_an_answer)
+}
+
+func print_an_answer(line: String) {
+    if line.starts_with("answered ") {
+        var parts = line.split(" in ")
+        var first_part = parts[0]
+        crash first_part
+        console.print(first_part)
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/street.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func write_the_new_house() {
+    var changed_path: Path? = "{build.program}/changed.txt"
+    crash changed_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text
+    var house_path: Path? = "{build.program}/house.spite"
+    crash house_path
+    var house_file = File(house_path)
+    crash house_file.write_string(text)
+}

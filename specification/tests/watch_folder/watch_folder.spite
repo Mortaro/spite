@@ -1,0 +1,27 @@
+var console = Console()
+var program = Program()
+
+var _most_tries = 250
+
+func WatchFolder() {
+    var folder = Directory(".spite/documentation_watch")
+    crash folder.create()
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(folder)
+    var level_path: Path? = "{folder.path}/level.txt"
+    crash level_path
+    crash File(level_path).write_string("three goblins")
+    var changed = watcher.changes()
+    var tries = 0
+    var twenty_milliseconds = Duration(20, 'milliseconds')
+    while changed.is_empty and tries < _most_tries {
+        program.sleep(twenty_milliseconds)
+        changed = watcher.changes()
+        tries = tries + 1
+    }
+    var changed_paths = changed.join(", ")
+    console.print("changed:", changed_paths)
+    var again = watcher.changes()
+    var again_count = again.count
+    console.print("changed since:", again_count)
+}

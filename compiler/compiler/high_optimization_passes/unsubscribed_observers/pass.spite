@@ -3,7 +3,8 @@
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var quiet = HighIntermediaryRepresentation.QuietValues(program)
-var told_functions = ["notify", "unsubscribe"]
+var library_members = Symbols.LibraryMembers()
+var told_functions: List<String> = [library_members.observer_notify, library_members.observer_unsubscribe]
 var copying_functions = ["copy", "deep_copy"]
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = [
     'present'
@@ -59,6 +60,11 @@ func kept_functions(
 }
 
 func leave_out_of_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    var function_key = function.function.key()
+    if program.unsubscribed_observers.contains(function_key) {
+        function.body.statements = List<Compiler.Statement>()
+        return
+    }
     left_out = 0
     names_left_unread = List<String>()
     leave_out_of_a_block(function.body)
@@ -117,10 +123,19 @@ func is_a_told_change(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback not statement.waited
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback told_functions.contains(statement.value.function.name)
-    fallback program.unsubscribed_observers.contains(statement.value.function.owner)
+    fallback tells_nobody(statement.value.function)
     fallback is_none_or_effect_free(statement.value.receiver)
     return are_effect_free(statement.value.arguments)
+}
+
+# ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func tells_nobody(function: Model.FunctionModel): Boolean {
+    var key = function.key()
+    if program.unsubscribed_observers.contains(key) {
+        return true
+    }
+    fallback told_functions.contains(function.name)
+    return program.unsubscribed_observers.contains(function.owner)
 }
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
@@ -128,7 +143,8 @@ func is_a_copied_observer(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     fallback copying_functions.contains(statement.value.function.name)
-    fallback program.unsubscribed_observers.contains(statement.value.function.owner)
+    var classes = ObserverClasses(program)
+    fallback classes.is_never_told(statement.attribute)
     fallback is_none_or_effect_free(statement.object) and is_none_or_effect_free(statement.value.receiver)
     return are_effect_free(statement.value.arguments)
 }
@@ -176,8 +192,6 @@ func is_effect_free(value: Compiler.Value): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -199,7 +213,7 @@ func is_a_quiet_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
 }
 
 func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "_read_value" and not call.function.has_a_body()
+    fallback call.function.name == library_members.list_read_value and not call.function.has_a_body()
     fallback is_none_or_effect_free(call.receiver)
     return are_effect_free(call.arguments)
 }

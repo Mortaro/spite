@@ -1,0 +1,186 @@
+var console = Console()
+
+var pages = "../standard_library/documentation"
+var library = "../standard_library"
+var systems = ["common", "windows", "linux"]
+var bindings = ["windows/spite/windows", "linux/spite/linux"]
+var classes = Dictionary<String, LibraryClass>()
+var described = Dictionary<String, String>()
+var machinery = Machinery()
+var broken = 0
+
+# ../../../standard_library/documentation/README.md#how-these-pages-are-kept-true
+func LibraryPagesAreTrue() {
+    systems.each(read_a_system)
+    names_in(pages).each(judge_a_page)
+    classes.keys().each(judge_whether_it_is_described)
+    if broken == 0 {
+        console.print("the library's pages describe everything it has, and nothing else")
+    }
+}
+
+func names_in(place: String): List<String> {
+    var path: Path? = place
+    crash path
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var names = List<String>()
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            File: names.append(entry.file_name)
+            Directory: names.append("{entry.folder_name}/")
+        }
+        index = index + 1
+    }
+    return names
+}
+
+func read_a_system(system: String) {
+    read_a_folder("{system}/spite", "")
+}
+
+func read_a_folder(folder: String, outer_name: String) {
+    fallback not bindings.contains(folder)
+    var names = names_in("{library}/{folder}")
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var simple_name = name.replace("/", "").replace(".spite", "").pascal_case
+        var full_name = simple_name
+        if not outer_name.is_empty {
+            full_name = "{outer_name}.{simple_name}"
+        }
+        if simple_name == outer_name {
+            full_name = outer_name
+        }
+        if name.ends_with("/") {
+            var inner = name.replace("/", "")
+            read_a_folder("{folder}/{inner}", full_name)
+        } else {
+            read_a_class(full_name, "{library}/{folder}/{name}")
+        }
+        index = index + 1
+    }
+}
+
+func read_a_class(name: String, place: String) {
+    var text = text_of(place)
+    var held = classes[name]
+    if held {
+        held.read(text)
+        return
+    }
+    var found = LibraryClass(name)
+    found.read(text)
+    classes[name] = found
+}
+
+func text_of(place: String): String {
+    var path: Path? = place
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func judge_a_page(page: String) {
+    fallback page.ends_with(".md")
+    var list = List<String>()
+    var section = Section(page, list)
+    var lines = text_of("{pages}/{page}").lines()
+    var is_an_example = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var named = section.names_in(line)
+        if line.starts_with("```") {
+            is_an_example = not is_an_example
+        } else if not is_an_example and named.count > 0 {
+            judge_a_section(section)
+            section = Section(page, named)
+        } else if not is_an_example {
+            section.read(line)
+        }
+        index = index + 1
+    }
+    judge_a_section(section)
+}
+
+func judge_a_section(section: Section) {
+    var index = 0
+    while index < section.names.count {
+        judge_a_class(section.names[index], section)
+        index = index + 1
+    }
+    fallback section.names.count > 0
+    index = 0
+    while index < section.listed.count {
+        var listed = section.listed[index]
+        if not is_in_one_of(section.names, listed) {
+            tell("{section.page} lists {listed}, which {section.names} doesn't have")
+        }
+        index = index + 1
+    }
+}
+
+func is_in_one_of(names: List<String>, member: String): Boolean {
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var held = classes[name]
+        if held and held.has(member) {
+            return true
+        }
+        index = index + 1
+    }
+    return machinery.everywhere.contains(member)
+}
+
+func judge_a_class(name: String, section: Section) {
+    var held = classes[name]
+    if not held {
+        tell("{section.page} describes {name}, which the library doesn't have")
+        return
+    }
+    var other_page = described[name]
+    if other_page.class == String {
+        tell("{name} is described twice, in {other_page} and {section.page}")
+    }
+    described[name] = section.page
+    var index = 0
+    while index < held.members.count {
+        var member = held.members[index]
+        if not machinery.holds(name, member) and not held.is_shown_in(member, section.spans) {
+            tell("{section.page} doesn't describe {name}.{member}")
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < held.enum_values.count {
+        var value = held.enum_values[index]
+        if not section.spans.contains(value) and not machinery.members.contains("{name}.{value}") {
+            tell("{section.page} doesn't describe {name}'s {value}")
+        }
+        index = index + 1
+    }
+}
+
+func judge_whether_it_is_described(name: String) {
+    var is_machinery = machinery.classes.contains(name)
+    var is_described = described.contains(name)
+    if is_machinery and is_described {
+        tell("{name} is described and is also on the list of machinery")
+    }
+    if not is_machinery and not is_described {
+        tell("no page describes {name}")
+    }
+}
+
+func tell(what: String) {
+    broken = broken + 1
+    console.print(what)
+}

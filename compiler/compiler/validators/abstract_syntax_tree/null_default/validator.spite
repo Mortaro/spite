@@ -36,7 +36,7 @@ func check_codegen_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.A
     check_declared(attribute.name, attribute.declared_type, attribute.value, attribute.line, "attribute")
 }
 
-func names_a_codegen_type(declared_type: Compiler.Type?): Boolean {
+func names_a_codegen_type(declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     if declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
         crash declared_type.path.first.class == String
         return declared_type.path.first.starts_with("$")
@@ -46,10 +46,9 @@ func names_a_codegen_type(declared_type: Compiler.Type?): Boolean {
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        function_name = found.function_name
-        check_variable(statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    function_name = found.function_name
+    check_variable(statement)
 }
 
 func check_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
@@ -58,7 +57,7 @@ func check_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
 
 func check_declared(
     name: String,
-    declared_type: Compiler.Type?,
+    declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?,
     value: Compiler.Expression?,
     line: Integer,
     what: String,

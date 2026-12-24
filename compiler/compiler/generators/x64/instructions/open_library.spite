@@ -1,18 +1,16 @@
 var state = Generators.X64.EmitterState()
 var encoder = Generators.X64.Encoder()
-var fixups = Generators.X64.Fixups(state)
 var frames = Generators.X64.Frames(state)
 
 # ../../../../../documentation/foreign_libraries.md#opening-a-library
 func OpenLibrary(starting_state: Generators.X64.EmitterState) {
     state = starting_state
     encoder = starting_state.encoder
-    fixups = Generators.X64.Fixups(starting_state)
     frames = Generators.X64.Frames(starting_state)
 }
 
 func emit(open: LowIntermediaryRepresentation.Instructions.OpenLibrary) {
     frames.read_into(encoder.rcx, open.name)
-    fixups.call_import("LoadLibraryA")
+    state.system.call_a_primitive("library_opened")
     frames.write_from(open.target, encoder.rax)
 }

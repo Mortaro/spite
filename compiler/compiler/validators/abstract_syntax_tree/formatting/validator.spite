@@ -1,4 +1,3 @@
-var console = Console()
 var replacements = Printers.Spite.Replacements()
 
 var path = ""
@@ -31,18 +30,24 @@ func check_the_texts(
     checked_path: String,
     written: AbstractSyntaxTree.Shapes.SourceFile,
     read_again: AbstractSyntaxTree.Shapes.SourceFile,
-) {
+): Validators.Answer {
+    var answer = Validators.Answer()
     var held = texts_of(written)
     replace_the_texts(written, held)
     var printed = texts_of(read_again)
     var lost = first_text_missing_from(held, printed)
     var gained = first_text_missing_from(printed, held)
-    var kept = lost.class != String and gained.class != String
-    fallback not kept
+    if lost.class != String and gained.class != String {
+        return answer
+    }
     var was = shown(lost)
     var now = shown(gained)
-    console.error("the formatter would change a text in {checked_path}: it reads {was} and would print {now}")
-    crash kept
+    refuse_the_fixes(
+        answer,
+        checked_path,
+        "the formatter would change a text: it reads {was} and would print {now}, so it is not written",
+    )
+    return answer
 }
 
 # ../../../../../documentation/style.md#what-the-formatter-rewrites

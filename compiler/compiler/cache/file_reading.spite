@@ -1,4 +1,4 @@
-# ../../documentation/development_builds.md#units
+# ../../documentation/cache.md#units
 
 var cache = Cache()
 var gathering = Diagnostics.Gathering()
@@ -6,10 +6,10 @@ var generated_lines = Diagnostics.GeneratedLines()
 
 var desugared_key = ""
 
-var _version = 6
-var _desugared_version = 4
+var _version = 8
+var _desugared_version = 10
 
-# ../../documentation/development_builds.md#units
+# ../../documentation/cache.md#units
 func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile {
     var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
     cache.sources.note(parsing.path, parsing.namespace, digest)
@@ -21,9 +21,12 @@ func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile 
     if kept.class == Buffer {
         var reading = FileEntry.TreeReading(kept, parsing.path)
         var entry = reading.entry()
-        parsing.tokens = entry.tokens
-        parsing.comments = entry.tree.comments
-        return entry.tree
+        if entry {
+            parsing.tokens = entry.tokens
+            parsing.comments = entry.tree.comments
+            return entry.tree
+        }
+        cache.put_aside(key)
     }
     var raised = gathering.raised
     var tree = parsing.run()
@@ -34,7 +37,7 @@ func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile 
     return tree
 }
 
-# contract.md#the-file-entry
+# ../../documentation/cache.md#the-file-entry
 func keep_the_read_back(read_back: Fixes.ReadBack) {
     var parsing = read_back.parsing
     var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
@@ -51,13 +54,13 @@ func bytes_of(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.Sourc
     return writing.bytes_of(entry)
 }
 
-# ../../documentation/development_builds.md#keys
+# ../../documentation/cache.md#keys
 func key_of(parsing: AbstractSyntaxTree): String {
     var digest = cache.file_digests.digest_of(parsing.path, parsing.text)
     return key_of_the_digest(parsing, digest)
 }
 
-# ../../documentation/development_builds.md#keys
+# ../../documentation/cache.md#keys
 func key_of_the_digest(parsing: AbstractSyntaxTree, digest: String): String {
     var key = Key("file", _version)
     key.add(parsing.namespace)
@@ -68,7 +71,7 @@ func key_of_the_digest(parsing: AbstractSyntaxTree, digest: String): String {
     return key.text()
 }
 
-# contract.md#the-desugared-entry
+# ../../documentation/cache.md#the-desugared-entry
 func desugared(
     parsing: AbstractSyntaxTree,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
@@ -89,10 +92,13 @@ func desugared(
         if kept.class == Buffer {
             var reading = FileEntry.TreeReading(kept, parsing.path)
             var entry = reading.desugared_entry()
-            generated_lines.hold_the_rows(parsing.path, entry.held_rows)
-            desugaring.tell_again(entry.tree)
-            desugared_key = answered_key
-            return entry.tree
+            if entry {
+                generated_lines.hold_the_rows(parsing.path, entry.held_rows)
+                desugaring.tell_again(entry.tree)
+                desugared_key = answered_key
+                return entry.tree
+            }
+            cache.put_aside(answered_key)
         }
     }
     var raised = gathering.raised
@@ -115,7 +121,7 @@ func desugared(
     return tree
 }
 
-# contract.md#the-desugared-entry
+# ../../documentation/cache.md#the-desugared-entry
 func desugared_key_of(parsing: AbstractSyntaxTree, desugaring: Symbols.Desugaring): String {
     var read_key = key_of(parsing)
     var key = Key("desugared", _desugared_version)
@@ -126,7 +132,7 @@ func desugared_key_of(parsing: AbstractSyntaxTree, desugaring: Symbols.Desugarin
     return key.text()
 }
 
-# ../../documentation/development_builds.md#keys
+# ../../documentation/cache.md#keys
 func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
     var key = Key("answered", _desugared_version)
     key.add(early_key)

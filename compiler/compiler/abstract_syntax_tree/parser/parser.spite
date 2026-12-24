@@ -19,10 +19,12 @@ var comments = List<AbstractSyntaxTree.Shapes.Comment>()
 var comment_index = 0
 var beyond_every_line = 2147483647
 var numbers_are_the_compilers = false
+var depth = 0
 var path: String
 var namespace: String
 var tokens: List<AbstractSyntaxTree.Tokens.Token>
 
+var _deepest = 256
 var _open_brace_code = 123
 var _close_brace_code = 125
 
@@ -277,7 +279,7 @@ func generic_declaration(): AbstractSyntaxTree.Shapes.Declarations.GenericDeclar
         return empty_generic(start.line)
     }
     var name_token = advance()
-    var bound: Compiler.Type? = null
+    var bound: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         bound = type_reference()
@@ -288,7 +290,7 @@ func generic_declaration(): AbstractSyntaxTree.Shapes.Declarations.GenericDeclar
 }
 
 func empty_generic(line: Integer): AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
-    var no_bound: Compiler.Type? = null
+    var no_bound: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     var written = AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration("", no_bound)
     written.line = line
     return written
@@ -468,7 +470,7 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
         return empty_type_member
     }
     var name = advance()
-    var result: Compiler.Type? = null
+    var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         result = type_reference()
@@ -478,14 +480,14 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
 }
 
 func get_empty_type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
-    var no_result: Compiler.Type? = null
+    var no_result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     return AbstractSyntaxTree.Shapes.Types.TypeMember("", no_result)
 }
 
 func attribute_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
     var start = advance()
     var name = name_expected()
-    var declared: Compiler.Type? = null
+    var declared: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         declared = type_reference()
@@ -520,7 +522,7 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     } else {
         keep_unfit('function_parameters')
     }
-    var result: Compiler.Type? = null
+    var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         result = type_reference()
@@ -700,7 +702,7 @@ func statement(): Compiler.WrittenStatement {
 func variable_statement(): Compiler.WrittenStatement {
     var start = advance()
     var name = name_expected()
-    var declared: Compiler.Type? = null
+    var declared: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
         declared = type_reference()
@@ -932,6 +934,18 @@ func simple_statement(line: Integer): Compiler.WrittenStatement {
 
 func block(): AbstractSyntaxTree.Shapes.Statements.Block {
     var start = current()
+    if not goes_deeper() {
+        comes_back()
+        var cut = AbstractSyntaxTree.Shapes.Statements.Block(no_statements)
+        cut.line = start.line
+        return cut
+    }
+    var written = block_inside(start)
+    comes_back()
+    return written
+}
+
+func block_inside(start: AbstractSyntaxTree.Tokens.Token): AbstractSyntaxTree.Shapes.Statements.Block {
     if lost or not opening_brace_expected() {
         var broken = AbstractSyntaxTree.Shapes.Statements.Block(no_statements)
         broken.line = start.line
@@ -982,7 +996,27 @@ func at_end_of_statement(): Boolean {
 }
 
 func expression(): Compiler.Expression {
-    return or_expression()
+    if not goes_deeper() {
+        comes_back()
+        return AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("")
+    }
+    var value = or_expression()
+    comes_back()
+    return value
+}
+
+# ../../../../documentation/compiler.md#nothing-nests-more-than-256-levels-deep
+func goes_deeper(): Boolean {
+    depth = depth + 1
+    if depth <= _deepest {
+        return true
+    }
+    keep_unfit('nesting')
+    return false
+}
+
+func comes_back() {
+    depth = depth - 1
 }
 
 func binary_of(
@@ -1040,7 +1074,13 @@ func and_expression(): Compiler.Expression {
 func not_expression(): Compiler.Expression {
     if check('not') {
         var keyword = advance()
+        if not goes_deeper() {
+            comes_back()
+            var identifier_expression = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("")
+            return unary_of('not', identifier_expression, keyword)
+        }
         var operand = not_expression()
+        comes_back()
         return unary_of('not', operand, keyword)
     }
     return comparison_expression()
@@ -1200,7 +1240,13 @@ func product_expression(): Compiler.Expression {
 func negated_expression(): Compiler.Expression {
     if check('minus') {
         var sign = advance()
+        if not goes_deeper() {
+            comes_back()
+            var identifier_expression = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("")
+            return unary_of('minus', identifier_expression, sign)
+        }
         var operand = negated_expression()
+        comes_back()
         return unary_of('minus', operand, sign)
     }
     return postfix_expression()
@@ -1301,7 +1347,7 @@ func member_after(before: Compiler.Expression): Compiler.Expression {
     return member
 }
 
-# ../../../../documentation/collections.md#listt
+# ../../../../standard_library/documentation/list.md
 # ../../../../documentation/collections.md#a-range-of-numbers
 func call_on_the_same_line(before: Compiler.Expression): Compiler.Expression? {
     fallback continues_the_line()
@@ -1627,11 +1673,11 @@ func text_after(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression {
     return text
 }
 
-func type_reference(): Compiler.Type {
+func type_reference(): AbstractSyntaxTree.Shapes.Types.NamedType {
     return type_at('type')
 }
 
-func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): Compiler.Type {
+func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): AbstractSyntaxTree.Shapes.Types.NamedType {
     var quiet = quiet_type()
     if quiet {
         return quiet
@@ -1640,7 +1686,7 @@ func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): Compiler.Type {
     return AbstractSyntaxTree.Shapes.Types.NamedType(no_path, no_arguments)
 }
 
-func quiet_type(): Compiler.Type? {
+func quiet_type(): AbstractSyntaxTree.Shapes.Types.NamedType? {
     var token = current()
     var kind = token.kind
     if kind == 'class_name' or kind == 'generic_name' or kind == 'name' {
@@ -1649,7 +1695,17 @@ func quiet_type(): Compiler.Type? {
     return null
 }
 
-func named_type_after(): Compiler.Type {
+func named_type_after(): AbstractSyntaxTree.Shapes.Types.NamedType {
+    if not goes_deeper() {
+        comes_back()
+        return AbstractSyntaxTree.Shapes.Types.NamedType(no_path, no_arguments)
+    }
+    var written = named_type_inside()
+    comes_back()
+    return written
+}
+
+func named_type_inside(): AbstractSyntaxTree.Shapes.Types.NamedType {
     var first = advance()
     var path = List<String>()
     path.append(first.text)
@@ -1849,6 +1905,7 @@ func hole_between(inner: String): Compiler.Expression? {
     var hole_lexer = AbstractSyntaxTree.Lexer(inner, text_line)
     var hole_tokens = hole_lexer.tokens_of()
     var hole_parser = Parser(path, namespace, hole_tokens)
+    hole_parser.depth = depth
     var value = hole_parser.expression_of_a_hole()
     var hole = Hole(hole_tokens, hole_lexer.unread, hole_parser.unfit)
     holes.append(hole)
@@ -1989,6 +2046,19 @@ func markup_here(lexeme: String): Boolean {
 
 # ../../../../documentation/markup.md
 func markup_element(): AbstractSyntaxTree.Shapes.Markup.Element {
+    var opening = current()
+    if not goes_deeper() {
+        comes_back()
+        var cut = AbstractSyntaxTree.Shapes.Markup.Element("")
+        cut.line = opening.line
+        return cut
+    }
+    var element = markup_element_inside()
+    comes_back()
+    return element
+}
+
+func markup_element_inside(): AbstractSyntaxTree.Shapes.Markup.Element {
     var opening = advance()
     var tag = markup_tag_name()
     var element = AbstractSyntaxTree.Shapes.Markup.Element(tag)

@@ -132,7 +132,7 @@ func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
 }
 
 func check_local_singleton(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    fallback not value_classes.contains(class_name) and not classes_called_on_no_object.contains(walk.file.namespace)
+    fallback may_bind(class_name, walk.file.namespace)
     var made_name = constructed_name(made)
     var printer = Printers.Spite.ExpressionPrinter(made)
     var written = printer.text()
@@ -140,6 +140,11 @@ func check_local_singleton(made: AbstractSyntaxTree.Shapes.Expressions.CallExpre
     refuse(
         "'{made_name}' is a singleton, bound here as a local: bind it once beside the attributes, 'var {bound} = {written}', so every singleton the class uses is at the top of its file",
     )
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func may_bind(name: String, namespace: String): Boolean {
+    return not value_classes.contains(name) and not classes_called_on_no_object.contains(namespace)
 }
 
 func scan_present(expression: Compiler.Expression?) {
@@ -250,9 +255,8 @@ func is_a_singleton(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression):
 
 func is_a_plain_type(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument): Boolean {
     fallback argument.is_type
-    var written = argument.type_reference
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        return is_a_plain_path(written.path)
+    if argument.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        return is_a_plain_path(argument.type_reference.path)
     }
     return false
 }
@@ -294,7 +298,7 @@ func check_a_local_binding(
     class_name = starting_class_name
     questions = starting_questions
     fallback binds_its_singletons_at_the_top()
-    fallback not value_classes.contains(class_name) and not classes_called_on_no_object.contains(walk.file.namespace)
+    fallback may_bind(class_name, walk.file.namespace)
     var made = local.value
     fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and is_a_singleton(made)
     fallback not local.declared_type
@@ -318,7 +322,7 @@ func check_an_inline_binding(
     class_name = starting_class_name
     questions = starting_questions
     fallback binds_its_singletons_at_the_top()
-    fallback not value_classes.contains(class_name) and not classes_called_on_no_object.contains(walk.file.namespace)
+    fallback may_bind(class_name, walk.file.namespace)
     fallback is_a_singleton(made)
     fallback made.arguments.all(is_a_literal)
     fallback not is_a_binding(made)

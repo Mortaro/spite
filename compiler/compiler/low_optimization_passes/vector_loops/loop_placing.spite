@@ -79,6 +79,7 @@ func pair_is_checked(first: Integer, second: Integer): Boolean {
 }
 
 func place_the_loop() {
+    state.sums.learn_the_facts()
     var loop_finding = LoopFinding(state)
     var made = LowIntermediaryRepresentation.LowBlock()
     var head = state.function.blocks[state.header]
@@ -132,12 +133,11 @@ func redirect(from_block: Integer, to_block: Integer) {
     if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump and block.instructions.last.block == state.header {
         block.instructions.last.block = to_block
     }
-    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        if block.instructions.last.when_true == state.header {
-            block.instructions.last.when_true = to_block
-        }
-        if block.instructions.last.when_false == state.header {
-            block.instructions.last.when_false = to_block
-        }
+    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    if block.instructions.last.when_true == state.header {
+        block.instructions.last.when_true = to_block
+    }
+    if block.instructions.last.when_false == state.header {
+        block.instructions.last.when_false = to_block
     }
 }

@@ -1,0 +1,69 @@
+type Fighter {
+    name: String
+    life: Life?
+    ally: Fighter?
+}
+
+var console = Console()
+
+func AMemberBehindATypeIsNarrowed() {
+    var hero = Hero()
+    var ghost = Ghost()
+    hero.life = Life()
+    ghost.ally = hero
+    show(hero)
+    show(ghost)
+    var fighters = List<Fighter>()
+    fighters.append(hero)
+    fighters.append(ghost)
+    fighters.each(show)
+    fighters.each(tire)
+    fighters.each(heal)
+    fighters.each(follow)
+    fighters.each(tell)
+}
+
+func show(fighter: Fighter) {
+    if fighter.life {
+        console.print(fighter.name, "has", fighter.life.points)
+    } else {
+        console.print(fighter.name, "has none")
+    }
+}
+
+func tire(fighter: Fighter) {
+    while fighter.life and fighter.life.points > 3 {
+        fighter.life.points = fighter.life.points - 1
+    }
+    fallback fighter.life
+    console.print(fighter.name, "is down to", fighter.life.points)
+}
+
+func heal(fighter: Fighter) {
+    if not fighter.life {
+        fighter.life = Life()
+    }
+    crash fighter.life
+    console.print(fighter.name, "is up to", fighter.life.points)
+    fighter.life = null
+    show(fighter)
+}
+
+func follow(fighter: Fighter) {
+    if fighter.ally.life {
+        console.print(fighter.name, "follows", fighter.ally.life.points)
+    } else {
+        console.print(fighter.name, "follows nobody alive")
+    }
+    fallback fighter.ally
+    fighter.ally.life = Life()
+    fallback fighter.ally.life
+    console.print(fighter.name, "heals", fighter.ally.life.points)
+}
+
+func tell(fighter: Fighter) {
+    switch fighter.life {
+        Life: console.print(fighter.name, "ends with", fighter.life.points)
+        Null: console.print(fighter.name, "ends with none")
+    }
+}

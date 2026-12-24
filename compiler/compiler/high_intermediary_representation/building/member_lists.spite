@@ -19,14 +19,16 @@ func add_the_attributes(class_model: Model.ClassModel, model: Model.ClassModel) 
     var declaration_type = writing.reflection_type("Spite.AttributeDeclaration")
     writing.need_the_making(declaration_type)
     var listed = writing.given_collection(class_model, "attributes")
+    var place = 0
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_made_by_the_compiler() {
-            var made = declarations.attribute_declaration_of(attribute, index, model)
+        if attribute.is_listed() {
+            var made = declarations.attribute_declaration_of(attribute, place, model)
             var local = writing.kept(made, declaration_type)
             var key = writing.text(attribute.name)
             writing.placed(listed, key, local)
+            place = place + 1
         }
         index = index + 1
     }
@@ -64,14 +66,13 @@ func add_the_functions(
     var argument_type = writing.reflection_type("Spite.Argument")
     writing.need_the_making(argument_type)
     state.stand_in = receiver
-    var equality = Equality(state.context, state.values)
-    equality.list_the_given_equals(model)
+    var functions = ListedFunctions(state.context, state.values).of(model)
     var index = 0
-    while index < model.declared_functions.count {
-        var declared = model.declared_functions[index]
-        if declarations.is_listed(declared) and receiver {
+    while index < functions.count {
+        var declared = functions[index]
+        if receiver {
             add_a_function_object(listed, declared, model, with_accesses)
-        } else if declarations.is_listed(declared) {
+        } else {
             add_a_declaration_object(listed, declared, model, with_accesses)
         }
         index = index + 1

@@ -1,0 +1,237 @@
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+
+var pairs = List<Pair>()
+var known = Dictionary<String, Integer>()
+var members = Dictionary<Integer, Integer>()
+var uses_left = Dictionary<Integer, Integer>()
+var removed_places = List<Integer>()
+var shared_regions = SharedRegions()
+var written_place = -1
+var calculations = 0
+var root = -1
+var registers: Registers
+var line: StraightLine
+var first_store: LowIntermediaryRepresentation.Instructions.Store
+var second_store: LowIntermediaryRepresentation.Instructions.Store
+
+var _most_pairs = 64
+var _low_half: Long = 4294967295
+
+func Group(
+    starting_registers: Registers,
+    starting_line: StraightLine,
+    starting_first: LowIntermediaryRepresentation.Instructions.Store,
+    starting_second: LowIntermediaryRepresentation.Instructions.Store,
+) {
+    registers = starting_registers
+    line = starting_line
+    first_store = starting_first
+    second_store = starting_second
+}
+
+func find_the_pairs() {
+    root = pair_of(first_store.source, second_store.source)
+}
+
+func gather_the_root() {
+    pairs.clear()
+    known.clear()
+    members.clear()
+    calculations = 0
+    root = -1
+    fallback line.is_steady(first_store.source) and line.is_steady(second_store.source)
+    var gathered = Pair('gathered', first_store.source, second_store.source)
+    pairs.append(gathered)
+    root = 0
+}
+
+func pair_of(first: Integer, second: Integer): Integer {
+    var key = "{first} {second}"
+    var held = known[key]
+    if held.class == Integer {
+        return held
+    }
+    var found = made_pair(first, second)
+    if not found or pairs.count >= _most_pairs {
+        return -1
+    }
+    pairs.append(found)
+    var index = pairs.count - 1
+    known[key] = index
+    return index
+}
+
+func made_pair(first: Integer, second: Integer): Pair? {
+    if registers.constant_of(first).class == Long and registers.constant_of(second).class == Long {
+        return Pair('constant', first, second)
+    }
+    if first == second {
+        fallback line.is_steady(first)
+        return Pair('repeated', first, second)
+    }
+    var first_place = line.place_of(first)
+    var second_place = line.place_of(second)
+    fallback first_place >= 0 and second_place >= 0
+    var first_made = line.instructions[first_place]
+    var second_made = line.instructions[second_place]
+    crash first_made and second_made
+    var found: Pair? = null
+    if first_made.class == LowIntermediaryRepresentation.Instructions.Load and second_made.class == LowIntermediaryRepresentation.Instructions.Load {
+        found = read_pair(first_made, second_made, first_place)
+    }
+    if first_made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and second_made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+        found = calculated_pair(first_made, second_made)
+    }
+    fallback found
+    found.place = first_place
+    found.second_place = second_place
+    members[first] = first_place
+    members[second] = second_place
+    return found
+}
+
+func read_pair(
+    first: LowIntermediaryRepresentation.Instructions.Load,
+    second: LowIntermediaryRepresentation.Instructions.Load,
+    first_place: Integer,
+): Pair? {
+    fallback first.width == 'bits_32' and second.width == 'bits_32' and not first.is_swapped and not second.is_swapped
+    fallback first.address == second.address and line.is_steady(first.address)
+    fallback first.offset >= 0 and first.offset % 8 == 0 and second.offset == first.offset + 4
+    fallback shared_regions.is_one_owners(first.region, second.region)
+    fallback not line.was_written_singly(first, first_place)
+    var found = Pair('read', first.target, second.target)
+    found.region_key = shared_regions.key_of(first.region, second.region)
+    return found
+}
+
+func calculated_pair(
+    first: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+    second: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
+): Pair? {
+    fallback first.operator == second.operator and may_be_paired(first.operator)
+    fallback not first.is_double and not second.is_double and not first.is_packed and not second.is_packed
+    var left = pair_of(first.left, second.left)
+    fallback left >= 0
+    var right = pair_of(first.right, second.right)
+    fallback right >= 0
+    var found = Pair('calculation', first.target, second.target)
+    found.left = left
+    found.right = right
+    calculations = calculations + 1
+    return found
+}
+
+func may_be_paired(operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator): Boolean {
+    var adds = operator == 'add' or operator == 'subtract'
+    return adds or operator == 'multiply' or operator == 'divide'
+}
+
+func get_place(): Integer {
+    var latest = -1
+    var index = 0
+    while index < pairs.count {
+        var pair = pairs[index]
+        var last_place = pair.last_place
+        if last_place > latest {
+            latest = last_place
+        }
+        index = index + 1
+    }
+    return latest
+}
+
+func keeps_every_read(until: Integer, own_store_place: Integer): Boolean {
+    var index = 0
+    while index < pairs.count {
+        var pair = pairs[index]
+        if pair.kind == 'read' {
+            fallback keeps_the_read(pair.place, until, own_store_place)
+            fallback keeps_the_read(pair.second_place, until, own_store_place)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func keeps_the_read(load_place: Integer, until: Integer, own_store_place: Integer): Boolean {
+    var reading = line.instructions[load_place]
+    crash reading
+    fallback reading.class == LowIntermediaryRepresentation.Instructions.Load
+    var comes_after = own_store_place < load_place
+    fallback not comes_after or not line.may_write(own_store_place, reading)
+    return line.holds_until(reading, load_place, until, own_store_place)
+}
+
+func reads_only(paired_regions: Dictionary<String, Boolean>): Boolean {
+    var index = 0
+    while index < pairs.count {
+        var pair = pairs[index]
+        if pair.kind == 'read' {
+            fallback paired_regions.contains(pair.region_key)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func saved_instructions(): Integer {
+    written_place = place
+    uses_left.clear()
+    removed_places.clear()
+    take_a_use(first_store.source)
+    take_a_use(second_store.source)
+    var written = 1 + pairs.count(costs_an_instruction)
+    return removed_places.count + 2 - written
+}
+
+func costs_an_instruction(pair: Pair): Boolean {
+    if pair.kind == 'constant' {
+        return constant_number(pair) != 0
+    }
+    return pair.kind != 'repeated' or line.repeated_before(pair.first, written_place) < 0
+}
+
+func take_a_use(register: Integer) {
+    var place = members[register]
+    fallback place.class == Integer
+    var left = uses_left_of(register) - 1
+    uses_left[register] = left
+    fallback left == 0
+    removed_places.append(place)
+    var made = line.instructions[place]
+    crash made
+    fallback made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic
+    take_a_use(made.left)
+    take_a_use(made.right)
+}
+
+func take_the_uses() {
+    var taken = uses_left.keys()
+    var index = 0
+    while index < taken.count {
+        var register = taken[index]
+        var left = uses_left[register]
+        crash left.class == Integer
+        registers.uses[register] = left
+        index = index + 1
+    }
+}
+
+func uses_left_of(register: Integer): Integer {
+    var left = uses_left[register]
+    if left.class == Integer {
+        return left
+    }
+    return registers.uses_of(register)
+}
+
+func constant_number(pair: Pair): Long {
+    var first = registers.constant_of(pair.first)
+    var second = registers.constant_of(pair.second)
+    crash first.class == Long and second.class == Long
+    var first_half = first.bits_and(_low_half)
+    var second_half = second.bits_and(_low_half)
+    var high = second_half.shifted_left(32)
+    return high.bits_or(first_half)
+}

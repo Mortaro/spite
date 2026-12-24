@@ -1,0 +1,139 @@
+var console = Console()
+
+# ../../../documentation/proofs.md#what-follows-a-while-starts-with-the-opposite-of-its-condition
+func AfterAWhileTheOppositeHolds() {
+    a_value()
+    set_to_null_last()
+    a_class_test()
+    a_class_test_on_null()
+    both_sides_of_an_or()
+    a_path_with_its_links()
+    a_list_no_longer_empty()
+    a_call_before_the_value()
+    never_entered()
+    var left = left_from_the_body(1)
+    console.print("left from the body", left)
+    var ended = left_from_the_body(4)
+    console.print("ended by the condition", ended)
+    inside_another_loop()
+}
+
+func a_value() {
+    var source = Source(3)
+    var value: Source? = null
+    while not value {
+        value = source.next_value()
+    }
+    console.print("a value", value.number)
+}
+
+func set_to_null_last() {
+    var source = Source(2)
+    var value: Source? = null
+    var turns = 0
+    while not value {
+        value = source.next_value()
+        turns = turns + 1
+        if turns < 4 {
+            value = null
+        }
+    }
+    console.print("set to null last", value.number, turns)
+}
+
+func a_class_test() {
+    var source = Source(3)
+    var word = source.next_word()
+    while word.class != String {
+        word = source.next_word()
+    }
+    console.print("a class test", word.length)
+}
+
+func a_class_test_on_null() {
+    var source = Source(2)
+    var value: Source? = null
+    while value.class == Null {
+        value = source.next_value()
+    }
+    console.print("a class test on null", value.number)
+}
+
+func both_sides_of_an_or() {
+    var source = Source(3)
+    var first: Source? = null
+    var second: Source? = null
+    while not first or not second {
+        first = second
+        second = source.next_value()
+    }
+    console.print("both sides of an or", first.number, second.number)
+}
+
+func a_path_with_its_links() {
+    var source = Source(1)
+    while not source.kept or not source.kept.kept {
+        if source.kept {
+            source.kept.kept = Source(8)
+        } else {
+            source.kept = Source(7)
+        }
+    }
+    console.print("a path", source.kept.number, source.kept.kept.number)
+}
+
+func a_list_no_longer_empty() {
+    var source = Source(2)
+    var found = List<Source>()
+    while found.is_empty {
+        var value = source.next_value()
+        if value {
+            found.append(value)
+        }
+    }
+    console.print("a list no longer empty", found[0].number)
+}
+
+func a_call_before_the_value() {
+    var source = Source(3)
+    while not source.has_asked_enough() or not source.kept {
+        source.kept = Source(source.asked)
+    }
+    console.print("a call before the value", source.kept.number)
+}
+
+func never_entered() {
+    var source = Source(1)
+    var value = source.next_value()
+    while not value {
+        value = source.next_value()
+    }
+    console.print("never entered", value.number)
+}
+
+func left_from_the_body(patience: Integer): Integer {
+    var source = Source(3)
+    var value: Source? = null
+    while not value {
+        if source.asked >= patience {
+            return -1
+        }
+        value = source.next_value()
+    }
+    return value.number
+}
+
+func inside_another_loop() {
+    var sum = 0
+    var turn = 1
+    while turn < 4 {
+        var source = Source(turn)
+        var value: Source? = null
+        while not value {
+            value = source.next_value()
+        }
+        sum = sum + value.number
+        turn = turn + 1
+    }
+    console.print("inside another loop", sum)
+}

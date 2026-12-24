@@ -389,8 +389,6 @@ func read_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Conversion: read_a_value(value.converted)
         HighIntermediaryRepresentation.Values.Class.OfValue: read_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: read_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: read_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: read_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: read_a_shape_call(value.library, value.arguments)
         HighIntermediaryRepresentation.Values.MachineOperation: read_a_chain(value)
         HighIntermediaryRepresentation.Values.MakeObject: read_a_making(value)
@@ -469,18 +467,20 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     fallback reads_a_node(call.receiver)
     var holder = holder_of_a_node(call.receiver)
+    var library_members = Symbols.LibraryMembers()
     fallback call.function.declaration
     fallback is_the_node_class(call.function.owner) or is_the_place_class(call.function.owner)
-    if call.function.declaration.name == "remove_from_parent" {
+    if call.function.declaration.name == library_members.tree_node_remove_from_parent {
         note_a_removal(holder)
         return
     }
-    if call.function.declaration.name == "remove_children" {
+    if call.function.declaration.name == library_members.tree_node_remove_children {
         note_a_removal("")
         return
     }
     var called_name = call.function.declaration.name
-    var places = called_name == "append_child" or called_name == "insert_child" or called_name == "place_child"
+    var is_a_child = called_name == library_members.tree_node_append_child or called_name == library_members.tree_node_insert_child
+    var places = is_a_child or called_name == tree_names.placing_a_child
     if places and call.places_what_was_passed {
         note_a_brace(holder, call.may_drop_what_was_passed)
         return
@@ -494,7 +494,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         note_a_placement(call, holder)
         return
     }
-    fallback call.function.declaration.name == "find_first_parent"
+    fallback call.function.declaration.name == library_members.tree_node_find_first_parent
     fallback call.function.answer and call.function.answer.kind == 'object'
     lookups.append(call)
     lookup_holders.append(holder)
@@ -867,7 +867,7 @@ func shown_name(key: String): String {
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func note_a_gathering(call: HighIntermediaryRepresentation.Values.Call) {
-    fallback call.function.name == "add_child"
+    fallback call.function.name == tree_names.gathering_a_child
     if call.places_what_was_passed {
         note_a_brace(reading_class, call.may_drop_what_was_passed)
         return
@@ -877,7 +877,7 @@ func note_a_gathering(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func note_a_passed(call: HighIntermediaryRepresentation.Values.Call) {
-    var drops = call.function.name == "add_child"
+    var drops = call.function.name == tree_names.gathering_a_child
     if call.places_what_was_passed {
         add_once(forwarders, reading_class, call.passes_to)
         if drops {

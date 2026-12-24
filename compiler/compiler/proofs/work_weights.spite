@@ -8,6 +8,12 @@ var unknown_bound = 8
 var largest_bound = 1000000
 var lightest_banded = 256
 var work_per_band_start = 1000000
+var work_per_band = 100000
+var skips_the_endings = false
+var is_rough = false
+var may_skip = false
+var rough_functions = List<String>()
+var skipping_functions = List<String>()
 var numbers_nothing_writes: Dictionary<String, Compiler.Value>
 
 func WorkWeights(high: HighIntermediaryRepresentation.HighProgram) {
@@ -32,37 +38,105 @@ func weight_of_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
 func weight_of_function(key: String): Integer {
     var known = weights[key]
     if known.class == Integer {
+        if rough_functions.contains(key) {
+            is_rough = true
+        }
+        if skipping_functions.contains(key) {
+            may_skip = true
+        }
         return known
     }
     var built = built_by_key[key]
+    if studying.contains(key) {
+        is_rough = true
+    }
     fallback built and not studying.contains(key)
+    var was_rough = is_rough
+    var could_skip = may_skip
+    is_rough = false
+    may_skip = false
     studying.append(key)
     var weight = weight_of_block(built.body)
     crash studying.remove_last().class == String
     weights[key] = weight
+    if is_rough {
+        rough_functions.append(key)
+    }
+    if may_skip {
+        skipping_functions.append(key)
+    }
+    is_rough = is_rough or was_rough
+    may_skip = may_skip or could_skip
     return weight
 }
 
-# ../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
-func least_count_of_weight(weight: Integer): Integer {
-    var least = (work_per_band_start + weight - 1) / weight
-    if least < 2 {
-        least = 2
+# ../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func items_of_a_band(weight: Integer): Integer {
+    return least_count_of(weight, work_per_band)
+}
+
+func least_count_of(weight: Integer, work: Integer): Integer {
+    if weight < 1 {
+        return work
     }
-    return least
+    return (work + weight - 1) / weight
 }
 
 func weight_of_block(block: HighIntermediaryRepresentation.Statements.Block?): Integer {
     fallback block
+    fallback not skips_the_endings or not ends_the_program(block)
     var total = 0
+    var may_leave = false
+    var after_a_way_out = 0
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
         var weight = weight_of_statement(statement)
         total = capped(total + weight)
+        if may_leave {
+            after_a_way_out = capped(after_a_way_out + weight)
+        }
+        may_leave = may_leave or may_return(statement)
         index = index + 1
     }
+    if after_a_way_out >= lightest_banded {
+        note_what_may_be_skipped()
+    }
     return total
+}
+
+# ../../documentation/optimizations.md#a-pass-that-may-skip-its-heavy-part-is-measured
+func may_return(statement: Compiler.Statement): Boolean {
+    var waiting = [statement]
+    while not waiting.is_empty {
+        var asked = waiting.remove_last()
+        crash asked
+        if asked.class == HighIntermediaryRepresentation.Statements.Return {
+            return true
+        }
+        if asked.class == HighIntermediaryRepresentation.Statements.If {
+            add_the_statements(asked.then_branch, waiting)
+            add_the_statements(asked.else_branch, waiting)
+        }
+        if asked.class == HighIntermediaryRepresentation.Statements.While {
+            add_the_statements(asked.body, waiting)
+        }
+        if asked.class == HighIntermediaryRepresentation.Statements.Block {
+            add_the_statements(asked, waiting)
+        }
+    }
+    return false
+}
+
+func add_the_statements(block: HighIntermediaryRepresentation.Statements.Block?, waiting: List<Compiler.Statement>) {
+    fallback block
+    block.statements.each(waiting.append)
+}
+
+# ../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    fallback block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+    return not block.statements.last.then
 }
 
 func weight_of_statement(statement: Compiler.Statement): Integer {
@@ -111,7 +185,7 @@ func bound_of(condition: Compiler.Value?): Integer {
             return attribute_bound(right)
         }
     }
-    return unknown_bound
+    return guessed_bound()
 }
 
 # ../../documentation/optimizations.md#independent-calls-in-a-row-run-at-once
@@ -129,7 +203,19 @@ func attribute_bound(read: HighIntermediaryRepresentation.Values.AttributeRead):
     if number and number.class == HighIntermediaryRepresentation.Values.WholeNumber {
         return literal_bound(number.number)
     }
+    return guessed_bound()
+}
+
+# ../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func guessed_bound(): Integer {
+    is_rough = true
     return unknown_bound
+}
+
+# ../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func unseen_work(): Integer {
+    is_rough = true
+    return 0
 }
 
 func literal_bound(written: Long): Integer {
@@ -155,6 +241,7 @@ func weight_of_an_if(branch: HighIntermediaryRepresentation.Statements.If): Inte
         link = link.else_if()
     }
     var weight = weight_of_block(last.else_branch)
+    var stops = last.else_branch and ends_the_program(last.else_branch)
     while not links.is_empty {
         var current = links.remove_last()
         crash current
@@ -164,9 +251,29 @@ func weight_of_an_if(branch: HighIntermediaryRepresentation.Statements.If): Inte
         if weight > heavier {
             heavier = weight
         }
+        stops = stops or ends_the_program(current.then_branch)
+        if not stops {
+            note_a_choice(then_weight, weight)
+        }
+        stops = false
         weight = capped(1 + tested + heavier)
     }
     return weight
+}
+
+# ../../documentation/optimizations.md#a-pass-that-may-skip-its-heavy-part-is-measured
+func note_a_choice(first: Integer, second: Integer) {
+    var is_first_heavy = first >= lightest_banded
+    var is_second_heavy = second >= lightest_banded
+    if is_first_heavy != is_second_heavy {
+        note_what_may_be_skipped()
+    }
+}
+
+# ../../documentation/optimizations.md#a-pass-that-may-skip-its-heavy-part-is-measured
+func note_what_may_be_skipped() {
+    is_rough = true
+    may_skip = true
 }
 
 func weight_of_values(values: List<Compiler.Value>): Integer {
@@ -195,16 +302,14 @@ func weight_of_value(value: Compiler.Value?): Integer {
         HighIntermediaryRepresentation.Values.LocalRead: return 0
         HighIntermediaryRepresentation.Values.ThisRead: return 0
         HighIntermediaryRepresentation.Values.AttributeRead: return 0
-        HighIntermediaryRepresentation.Values.MakeObject: return 0
-        HighIntermediaryRepresentation.Values.ForeignCall: return 0
+        HighIntermediaryRepresentation.Values.MakeObject: return unseen_work()
+        HighIntermediaryRepresentation.Values.ForeignCall: return unseen_work()
         HighIntermediaryRepresentation.Values.Class.Membership: return 0
         HighIntermediaryRepresentation.Values.PresenceTest: return 0
         HighIntermediaryRepresentation.Values.Function.Value: return 0
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return 0
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return unseen_work()
         HighIntermediaryRepresentation.Values.NumberRoom: return 0
-        HighIntermediaryRepresentation.Values.ShapeCall: return 0
-        HighIntermediaryRepresentation.Values.EnumText: return 0
-        HighIntermediaryRepresentation.Values.EnumFromText: return 0
+        HighIntermediaryRepresentation.Values.ShapeCall: return unseen_work()
         HighIntermediaryRepresentation.Values.Class.Object: return 0
         HighIntermediaryRepresentation.Values.Class.OfValue: return 0
         HighIntermediaryRepresentation.Values.Function.Fact: return 0
@@ -227,6 +332,10 @@ func weight_of_value_in_a_chain(operation: HighIntermediaryRepresentation.Values
         var link = links[index]
         crash link
         var on_the_right = weight_of_value(link.right)
+        var may_be_skipped = link.operator == 'and' or link.operator == 'or'
+        if may_be_skipped and on_the_right >= lightest_banded {
+            note_what_may_be_skipped()
+        }
         total = capped(total + on_the_right)
         index = index - 1
     }

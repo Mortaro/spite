@@ -1,0 +1,49 @@
+var console = Console()
+
+var tree_node: TreeNode<ABraceHearsATreeThroughAType.Piece>
+var hero: Hero.Fighter = Hero()
+
+func Board() {
+    <Label shown={placed_on(hero)} />
+    <Label shown={size_on(hero)} />
+    <Label shown={total_on(hero)} />
+    <Label shown={hero.placed} />
+    <Label shown={hero.first_size} />
+    <Label shown={hero.total} />
+}
+
+func placed_on(someone: Hero.Fighter): Integer {
+    var pods = someone.tree_node.find_all_children(Pod)
+    return pods.count
+}
+
+func size_on(someone: Hero.Fighter): Integer {
+    var pod = someone.tree_node.find_first_child(Pod)
+    fallback pod
+    return pod.size
+}
+
+func total_on(someone: Hero.Fighter): Integer {
+    var pods = someone.tree_node.find_all_children(Pod)
+    var total = 0
+    var index = 0
+    while index < pods.count {
+        total = total + pods[index].size
+        index = index + 1
+    }
+    return total
+}
+
+func report(step: String) {
+    var labels = tree_node.find_direct_children(Label)
+    var parts = List<String>()
+    var index = 0
+    while index < labels.count {
+        var label = labels[index]
+        parts.append("{label.shown}:{label.runs}")
+        label.runs = 0
+        index = index + 1
+    }
+    var joined = parts.join(" ")
+    console.print("{step}: {joined}")
+}

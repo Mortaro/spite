@@ -4,6 +4,26 @@ var machine = MachineWriting(lowering)
 var start_text = "spite: the program stopped: the system could not start a thread for a Parallel (CreateThread failed)\n"
 var forever: Long = 4294967295
 
+var _pool_size = 144
+var _work_arrives = 8
+var _idle_workers = 16
+var _work_is_done = 40
+var _looking_workers = 48
+var _queued_works = 56
+var _sleeping_callers = 64
+var _unfinished_works = 72
+var _first_queued = 128
+var _last_queued = 136
+var _block_is_done = 8
+var _next_block = 32
+var _longest_look: Long = 60000
+var _ticks_of_a_band: Long = 100000
+var _longest_counted_item: Long = 1000000000
+var _shortest_sure_item: Long = 100000
+var _all_processor_groups: Long = 65535
+var _low_32_bits: Long = 4294967295
+var _milliseconds_of_a_nap: Long = 1000
+
 func PoolWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
     machine = MachineWriting(starting_lowering)
@@ -12,12 +32,35 @@ func PoolWriting(starting_lowering: FunctionLowering) {
 # ../../../documentation/optimizations.md#a-parallel-runs-on-a-thread-the-program-keeps
 func write_the_pool() {
     fallback not machine.is_written("_pool_submit")
-    lowering.state.program.pool_state = machine.zeroed_label(48)
+    lowering.state.program.pool_state = machine.zeroed_label(_pool_size)
     lowering.state.program.name_state(lowering.state.program.pool_state, "pool")
     lowering.state.program.watches_waits = true
+    write_the_processor_count()
     write_submit()
     write_worker()
+    write_bands_that_pay()
     write_join()
+}
+
+# ../../../documentation/optimizations.md#the-number-of-processors-is-asked-once
+func write_the_processor_count() {
+    machine.begin("_processors_counted", 0)
+    var label = machine.zeroed_label(8)
+    lowering.state.program.name_state(label, "processors")
+    var place = machine.data_at(label)
+    var known = machine.loaded(place, 0)
+    var is_unknown = machine.is_zero(known)
+    var asked_before = machine.opened_when(is_unknown)
+    var every_group = machine.constant_of(_all_processor_groups)
+    var groups = machine.one_listed(every_group)
+    var answered = machine.answered_by_the_system("processor_count", groups)
+    var low_half = machine.constant_of(_low_32_bits)
+    var counted = machine.both(answered, low_half)
+    machine.stored(place, 0, counted)
+    machine.answered(counted)
+    machine.closed(asked_before)
+    machine.answered(known)
+    machine.finish()
 }
 
 func state(): Integer {
@@ -26,33 +69,51 @@ func state(): Integer {
 
 func lock(pool: Integer) {
     var locking = machine.one_listed(pool)
-    machine.thread_primitive("lock", locking)
+    machine.system_primitive("lock", locking)
 }
 
 func unlock(pool: Integer) {
     var locking = machine.one_listed(pool)
-    machine.thread_primitive("unlock", locking)
+    machine.system_primitive("unlock", locking)
 }
 
 func sleep_on(pool: Integer, offset: Integer) {
+    sleep_at_most(pool, offset, forever)
+}
+
+func sleep_at_most(pool: Integer, offset: Integer, milliseconds: Long) {
     var condition = machine.plus_number(pool, offset)
-    var timeout = machine.constant_of(forever)
+    var timeout = machine.constant_of(milliseconds)
     var exclusive = machine.constant_of(0)
     var sleeping = machine.three_listed(condition, pool, timeout)
     sleeping.append(exclusive)
-    machine.thread_primitive("wait_on_condition", sleeping)
+    machine.system_primitive("wait_on_condition", sleeping)
 }
 
 func wake_all_on(pool: Integer, offset: Integer) {
     var condition = machine.plus_number(pool, offset)
     var waking = machine.one_listed(condition)
-    machine.thread_primitive("wake_all_on_condition", waking)
+    machine.system_primitive("wake_all_on_condition", waking)
 }
 
 func wake_one_on(pool: Integer, offset: Integer) {
     var condition = machine.plus_number(pool, offset)
     var waking = machine.one_listed(condition)
-    machine.thread_primitive("wake_one_on_condition", waking)
+    machine.system_primitive("wake_one_on_condition", waking)
+}
+
+# ../../../documentation/optimizations.md#a-thread-looks-for-a-moment-before-it-sleeps
+func look_at(address: Integer, offset: Integer) {
+    var word = machine.plus_number(address, offset)
+    var longest = machine.constant_of(_longest_look)
+    var looking = machine.two_listed(word, longest)
+    machine.system_primitive("looked_at_briefly", looking)
+}
+
+func count_at(pool: Integer, offset: Integer, amount: Long) {
+    var before = machine.loaded(pool, offset)
+    var after = machine.plus_number(before, amount)
+    machine.stored(pool, offset, after)
 }
 
 func write_submit() {
@@ -60,23 +121,30 @@ func write_submit() {
     count_the_work("_cycle_work_started")
     var pool = state()
     lock(pool)
-    var idle = machine.loaded(pool, 16)
+    count_at(pool, _unfinished_works, 1)
+    var idle = machine.loaded(pool, _idle_workers)
     var has_idle = machine.compared_to('greater', idle, 0)
     var none_idle = machine.opened_when(has_idle)
     var fewer = machine.plus_number(idle, -1)
-    machine.stored(pool, 16, fewer)
-    machine.stored_number(0, 32, 0)
-    var tail = machine.loaded(pool, 32)
+    machine.stored(pool, _idle_workers, fewer)
+    machine.stored_number(0, _next_block, 0)
+    var tail = machine.loaded(pool, _last_queued)
     var is_empty = machine.is_zero(tail)
     var queued_after = machine.opened_when(is_empty)
-    machine.stored(pool, 24, 0)
+    machine.stored(pool, _first_queued, 0)
     machine.closed(queued_after)
     var was_empty = machine.opened_unless(is_empty)
-    machine.stored(tail, 32, 0)
+    machine.stored(tail, _next_block, 0)
     machine.closed(was_empty)
-    machine.stored(pool, 32, 0)
-    wake_one_on(pool, 8)
+    machine.stored(pool, _last_queued, 0)
+    count_at(pool, _queued_works, 1)
+    var queued = machine.loaded(pool, _queued_works)
+    var looking = machine.loaded(pool, _looking_workers)
+    var needs_a_sleeper = machine.compared('greater', queued, looking)
     unlock(pool)
+    var one_looks = machine.opened_when(needs_a_sleeper)
+    wake_one_on(pool, _work_arrives)
+    machine.closed(one_looks)
     machine.answered_nothing()
     machine.closed(none_idle)
     unlock(pool)
@@ -88,7 +156,7 @@ func write_submit() {
     machine.halted(start_text)
     machine.closed(started)
     var closing = machine.one_listed(thread)
-    machine.thread_primitive("let_the_thread_go", closing)
+    machine.system_primitive("let_the_thread_go", closing)
     machine.answered_nothing()
     machine.finish()
 }
@@ -96,6 +164,7 @@ func write_submit() {
 func write_worker() {
     machine.begin("_pool_worker", 1)
     machine.writing.state.function.ends_a_thread = true
+    machine.keep_room_for_a_report()
     var pool = state()
     var current = machine.kept(0)
     var top = machine.loop_top()
@@ -106,34 +175,28 @@ func write_worker() {
     machine.writing.emit(ran)
     count_the_work("_cycle_work_ended")
     lock(pool)
-    machine.stored_number(current, 8, 1)
-    wake_all_on(pool, 40)
+    machine.stored_number(current, _block_is_done, 1)
+    count_at(pool, _unfinished_works, -1)
+    wake_the_sleeping_callers(pool)
     var counted = machine.variable(0)
+    look_for_work(pool, counted)
+    nap_before_the_sleep(pool)
     var waiting = machine.loop_top()
-    var head = machine.loaded(pool, 24)
+    var head = machine.loaded(pool, _first_queued)
     var nothing_queued = machine.is_zero(head)
     var taken = machine.loop_while(nothing_queued)
-    var uncounted = machine.is_zero(counted)
-    var already = machine.opened_when(uncounted)
-    var idle = machine.loaded(pool, 16)
-    var more = machine.plus_number(idle, 1)
-    machine.stored(pool, 16, more)
-    var one = machine.constant_of(1)
-    machine.copied(counted, one)
-    machine.closed(already)
-    sleep_on(pool, 8)
+    sleep_on(pool, _work_arrives)
     machine.loop_back(waiting, taken)
-    var next = machine.loaded(head, 32)
-    machine.stored(pool, 24, next)
+    var next = machine.loaded(head, _next_block)
+    machine.stored(pool, _first_queued, next)
+    count_at(pool, _queued_works, -1)
     var last = machine.is_zero(next)
     var more_queued = machine.opened_when(last)
-    machine.stored_number(pool, 32, 0)
+    machine.stored_number(pool, _last_queued, 0)
     machine.closed(more_queued)
     var took_unreserved = machine.is_zero(counted)
     var giving_back = machine.opened_when(took_unreserved)
-    var reserved = machine.loaded(pool, 16)
-    var given_back = machine.plus_number(reserved, 1)
-    machine.stored(pool, 16, given_back)
+    count_at(pool, _idle_workers, 1)
     machine.closed(giving_back)
     unlock(pool)
     machine.copied(current, head)
@@ -145,27 +208,123 @@ func write_worker() {
     machine.finish()
 }
 
+func wake_the_sleeping_callers(pool: Integer) {
+    var callers = machine.loaded(pool, _sleeping_callers)
+    var one_sleeps = machine.compared_to('greater', callers, 0)
+    var nobody_sleeps = machine.opened_when(one_sleeps)
+    wake_all_on(pool, _work_is_done)
+    machine.closed(nobody_sleeps)
+}
+
+# ../../../documentation/optimizations.md#a-thread-looks-for-a-moment-before-it-sleeps
+func look_for_work(pool: Integer, counted: Integer) {
+    var head = machine.loaded(pool, _first_queued)
+    var nothing_queued = machine.is_zero(head)
+    var one_queued = machine.opened_when(nothing_queued)
+    count_at(pool, _idle_workers, 1)
+    var one = machine.constant_of(1)
+    machine.copied(counted, one)
+    count_at(pool, _looking_workers, 1)
+    unlock(pool)
+    look_at(pool, _first_queued)
+    lock(pool)
+    count_at(pool, _looking_workers, -1)
+    machine.closed(one_queued)
+}
+
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func write_bands_that_pay() {
+    machine.begin("_bands_that_pay", 2)
+    var nothing = machine.none_listed()
+    var now = machine.answered_by_the_system("counted_ticks", nothing)
+    var passed = machine.difference_of(now, 0)
+    var spent = machine.kept(passed)
+    var longest = machine.constant_of(_longest_counted_item)
+    lower_to(spent, longest)
+    var work = machine.product_of(spent, 1)
+    var each_band = machine.constant_of(_ticks_of_a_band)
+    var paid = machine.quotient_of(work, each_band)
+    var bands = machine.kept(paid)
+    answer_one_below_two(bands)
+    var nothing_given = machine.none_listed()
+    var processors = machine.called("_processors_counted", nothing_given)
+    var pool = state()
+    var unfinished = machine.loaded(pool, _unfinished_works)
+    var free = machine.difference_of(processors, unfinished)
+    lower_to(bands, free)
+    lower_to(bands, 1)
+    answer_one_below_two(bands)
+    var is_short = machine.compared_to('less', spent, _shortest_sure_item)
+    var is_sure = machine.opened_when(is_short)
+    var zero = machine.constant_of(0)
+    var unsure = machine.difference_of(zero, bands)
+    machine.answered(unsure)
+    machine.closed(is_sure)
+    machine.answered(bands)
+    machine.finish()
+}
+
+func lower_to(value: Integer, most: Integer) {
+    var is_above = machine.compared('greater', value, most)
+    var lowered = machine.opened_when(is_above)
+    machine.copied(value, most)
+    machine.closed(lowered)
+}
+
+func answer_one_below_two(bands: Integer) {
+    var is_one = machine.compared_to('less', bands, 2)
+    var several = machine.opened_when(is_one)
+    var one = machine.constant_of(1)
+    machine.answered(one)
+    machine.closed(several)
+}
+
+# ../../../documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
+func nap_before_the_sleep(pool: Integer) {
+    var head = machine.loaded(pool, _first_queued)
+    var nothing_queued = machine.is_zero(head)
+    var one_queued = machine.opened_when(nothing_queued)
+    sleep_at_most(pool, _work_arrives, _milliseconds_of_a_nap)
+    var head_after = machine.loaded(pool, _first_queued)
+    var still_nothing = machine.is_zero(head_after)
+    var woken = machine.opened_when(still_nothing)
+    unlock(pool)
+    var nothing = machine.none_listed()
+    machine.system_primitive("large_blocks_given_back", nothing)
+    lock(pool)
+    machine.closed(woken)
+    machine.closed(one_queued)
+}
+
 func write_join() {
     machine.begin("_pool_join", 1)
-    var done = machine.loaded(0, 8)
-    var running = machine.opened_when(done)
-    machine.answered_nothing()
-    machine.closed(running)
+    answer_when_done()
+    look_at(0, _block_is_done)
+    answer_when_done()
     var waited = machine.one_listed(0)
     machine.called_for_nothing("_waits_work", waited)
     var pool = state()
     lock(pool)
+    count_at(pool, _sleeping_callers, 1)
     var top = machine.loop_top()
-    var finished = machine.loaded(0, 8)
+    var finished = machine.loaded(0, _block_is_done)
     var unfinished = machine.is_zero(finished)
     var ended = machine.loop_while(unfinished)
-    sleep_on(pool, 40)
+    sleep_on(pool, _work_is_done)
     machine.loop_back(top, ended)
+    count_at(pool, _sleeping_callers, -1)
     unlock(pool)
     var nothing = machine.none_listed()
     machine.called_for_nothing("_waits_left", nothing)
     machine.answered_nothing()
     machine.finish()
+}
+
+func answer_when_done() {
+    var done = machine.loaded(0, _block_is_done)
+    var running = machine.opened_when(done)
+    machine.answered_nothing()
+    machine.closed(running)
 }
 
 # ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program

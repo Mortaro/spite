@@ -1,0 +1,234 @@
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+
+var uses_threads = false
+var shared_owners = List<String>()
+var edges = LowOptimizationPasses.BlockEdges()
+var operands = LowOptimizationPasses.Operands()
+var shared_regions = SharedRegions()
+var next_register = 0
+var function: LowIntermediaryRepresentation.LowFunction
+var registers: Registers
+var paired_regions: Dictionary<String, Boolean>
+var stores_together: Boolean
+
+func Pass(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_regions: Dictionary<String, Boolean>,
+    starting_stores_together: Boolean,
+) {
+    function = starting_function
+    paired_regions = starting_regions
+    stores_together = starting_stores_together
+    registers = Registers(starting_function)
+}
+
+func transform() {
+    fallback not function.is_resumable
+    fallback stores_together or registers.calculates
+    edges.read_the_function(function)
+    fallback edges.is_regular
+    shared_regions.uses_threads = uses_threads
+    shared_regions.shared_owners = shared_owners
+    next_register = operands.most_register_of(function)
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if edges.is_reachable(block_index) and not follows_one_block(block_index) {
+            pair_the_line_from(block_index)
+        }
+        block_index = block_index + 1
+    }
+    if function.packed_pairs > 0 {
+        function.register_count = next_register
+    }
+}
+
+func follows_one_block(block_index: Integer): Boolean {
+    fallback block_index > 0 and edges.reachable_predecessor_count(block_index) == 1
+    var arriving = edges.predecessors[block_index]
+    crash arriving.class == List<Integer>
+    var before = arriving.find(edges.is_reachable)
+    crash before.class == Integer
+    var leaving = edges.successors[before]
+    crash leaving.class == List<Integer>
+    return leaving.count == 1
+}
+
+func pair_the_line_from(first_block: Integer) {
+    var line = StraightLine(registers)
+    var block_index = first_block
+    while block_index >= 0 {
+        var block = function.blocks[block_index]
+        crash block
+        line.add_a_block(block)
+        block_index = block_after(block_index)
+    }
+    var place = 0
+    while place < line.instructions.count {
+        var instruction = line.instructions[place]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Store and not line.is_removed(place) {
+            pair_a_store(line, place, instruction)
+        }
+        place = place + 1
+    }
+    line.write_the_blocks()
+}
+
+func block_after(block_index: Integer): Integer {
+    var leaving = edges.successors[block_index]
+    crash leaving.class == List<Integer>
+    if leaving.first.class == Integer and leaving.first != block_index and follows_one_block(leaving.first) {
+        return leaving.first
+    }
+    return -1
+}
+
+func pair_a_store(line: StraightLine, place: Integer, store: LowIntermediaryRepresentation.Instructions.Store) {
+    fallback store.width == 'bits_32' and not store.is_swapped and store.offset >= 0 and store.offset % 4 == 0
+    fallback line.is_steady(store.address) and shared_regions.is_one_threads(store.region)
+    var comes_first = store.offset % 8 == 0
+    var beside = store.offset + 4
+    if not comes_first {
+        beside = store.offset - 4
+    }
+    var last_place = line.place_of_the_neighbour(place, store, beside)
+    fallback last_place >= 0
+    var neighbour = line.instructions[last_place]
+    crash neighbour
+    fallback neighbour.class == LowIntermediaryRepresentation.Instructions.Store and shared_regions.is_one_owners(store.region, neighbour.region)
+    var group = Group(registers, line, store, neighbour)
+    if not comes_first {
+        group = Group(registers, line, neighbour, store)
+    }
+    group.shared_regions = shared_regions
+    group.find_the_pairs()
+    var pays = pays_off(group, place)
+    if stores_together and is_read_in_pairs(group) and not pays {
+        group.gather_the_root()
+        pays = group.root >= 0
+    }
+    if pays {
+        write_the_group(line, group, place, last_place)
+    }
+}
+
+func pays_off(group: Group, own_store_place: Integer): Boolean {
+    fallback group.root >= 0 and group.keeps_every_read(group.place, own_store_place)
+    var saved = group.saved_instructions()
+    if stores_together {
+        return is_read_in_pairs(group) and saved >= 0 and group.reads_only(paired_regions)
+    }
+    return group.calculations > 0 and saved >= 2
+}
+
+func is_read_in_pairs(group: Group): Boolean {
+    var key = shared_regions.key_of(group.first_store.region, group.second_store.region)
+    return paired_regions.contains(key)
+}
+
+func write_the_group(line: StraightLine, group: Group, own_store_place: Integer, last_place: Integer) {
+    var saved = group.saved_instructions()
+    var place = group.place
+    if place < 0 {
+        place = last_place
+    }
+    var index = 0
+    while index < group.pairs.count {
+        var pair = group.pairs[index]
+        write_the_pair(line, group, pair, place)
+        index = index + 1
+    }
+    var root = group.pairs[group.root]
+    crash root
+    var first = group.first_store
+    var together = LowIntermediaryRepresentation.Instructions.Store(
+        first.address,
+        first.offset,
+        root.made,
+        'bits_64',
+        first.region,
+        false,
+    )
+    line.add_after(last_place, together)
+    line.remove(own_store_place)
+    line.remove(last_place)
+    group.removed_places.each(line.remove)
+    group.take_the_uses()
+    function.packed_pairs = function.packed_pairs + 1
+    function.saved_by_pairs = function.saved_by_pairs + saved
+}
+
+func write_the_pair(line: StraightLine, group: Group, pair: Pair, place: Integer) {
+    if pair.kind == 'repeated' {
+        var held = line.repeated_before(pair.first, place)
+        if held >= 0 {
+            pair.made = held
+            return
+        }
+        line.note_a_repeated(pair.first, place, next_register)
+    }
+    pair.made = next_register
+    next_register = next_register + 1
+    var written = instruction_of(line, group, pair)
+    line.add_after(place, written)
+}
+
+func instruction_of(line: StraightLine, group: Group, pair: Pair): Compiler.Instruction {
+    switch pair.kind {
+        'read': return read_of(line, pair)
+        'calculation': return calculation_of(line, group, pair)
+        'repeated': return both_of(pair)
+        'gathered': return both_of(pair)
+        'constant': return constant_of(group, pair)
+    }
+}
+
+func read_of(line: StraightLine, pair: Pair): Compiler.Instruction {
+    var first = line.instructions[pair.place]
+    crash first
+    crash first.class == LowIntermediaryRepresentation.Instructions.Load
+    paired_regions[pair.region_key] = true
+    return LowIntermediaryRepresentation.Instructions.Load(
+        pair.made,
+        first.address,
+        first.offset,
+        'bits_64',
+        false,
+        first.region,
+        false,
+    )
+}
+
+func calculation_of(line: StraightLine, group: Group, pair: Pair): Compiler.Instruction {
+    var first = line.instructions[pair.place]
+    var left = group.pairs[pair.left]
+    var right = group.pairs[pair.right]
+    crash first and left and right
+    crash first.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic
+    var calculated = LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic(
+        pair.made,
+        first.operator,
+        left.made,
+        right.made,
+        true,
+    )
+    calculated.is_packed = true
+    return calculated
+}
+
+func both_of(pair: Pair): Compiler.Instruction {
+    var both = LowIntermediaryRepresentation.Instructions.Decimal.Conversion(
+        pair.made,
+        pair.first,
+        4,
+        8,
+        true,
+        'bits_64',
+    )
+    both.beside = pair.second
+    return both
+}
+
+func constant_of(group: Group, pair: Pair): Compiler.Instruction {
+    var number = group.constant_number(pair)
+    return LowIntermediaryRepresentation.Instructions.Constant(pair.made, number)
+}

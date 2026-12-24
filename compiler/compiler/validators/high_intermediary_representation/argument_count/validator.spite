@@ -49,6 +49,28 @@ func check_a_method(
     return refuse(context, "{owner}.{name}", wanted, given)
 }
 
+# ../../../../documentation/proofs.md#a-call-gives-every-argument
+func check_a_built_call(
+    context: HighIntermediaryRepresentation.Building.Context,
+    line: Integer,
+    called: Model.FunctionModel,
+    given: Integer,
+): Validators.Answer {
+    var wanted = called.parameters.count
+    fallback given < wanted
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var owner_name = called.owner
+    var owner = context.program.class_named(called.owner)
+    if owner {
+        owner_name = rules.plain_class_name(owner.shown)
+    }
+    return rules.mistake_at(
+        context,
+        line,
+        "the compiler calls '{owner_name}.{called.name}' here with {given} of the {wanted} arguments it takes: this is an error of the compiler, not of the program",
+    )
+}
+
 # ../../../../../documentation/values_and_types.md#an-object-literal-takes-the-class-its-place-wants
 func check_an_object_literal(
     context: HighIntermediaryRepresentation.Building.Context,

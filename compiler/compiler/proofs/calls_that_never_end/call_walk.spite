@@ -18,6 +18,11 @@ var exits = List<String>()
 var has_left = false
 var is_open = true
 var is_certain = true
+var walking: Model.FunctionModel? = null
+var short_calls = List<Model.FunctionModel>()
+var short_callers = List<Model.FunctionModel>()
+var short_counts = List<Integer>()
+var short_lines = List<Integer>()
 var program = Model.ProgramModel()
 
 # ../../../documentation/proofs.md#a-function-that-always-calls-itself-is-an-error
@@ -77,6 +82,7 @@ func certain_calls_of(built: HighIntermediaryRepresentation.HighFunction): List<
 
 func walk_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     current = built.function.key()
+    walking = built.function
     line = 0
     heard = Dictionary<String, Boolean>()
     so_far = List<String>()
@@ -278,8 +284,6 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Conversion: walk_a_value(value.converted)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: walk_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: walk_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: walk_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: walk_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: walk_an_operation(value)
         HighIntermediaryRepresentation.Values.MakeObject: walk_a_making(value)
@@ -307,8 +311,22 @@ func walk_a_function_value(value: HighIntermediaryRepresentation.Values.Function
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     walk_a_value(call.receiver)
     call.arguments.each(walk_a_present)
+    if is_gathering {
+        note_a_short_call(call.function, call.arguments.count)
+    }
     var key = call.function.key()
     hear_a_call(key)
+}
+
+# ../../../documentation/proofs.md#a-call-gives-every-argument
+func note_a_short_call(called: Model.FunctionModel, given: Integer) {
+    fallback given < called.parameters.count
+    fallback called.has_a_body() or called.is_written_by_the_compiler
+    crash walking
+    short_calls.append(called)
+    short_callers.append(walking)
+    short_counts.append(given)
+    short_lines.append(line)
 }
 
 func walk_an_unknown_call(called: Compiler.Value?, arguments: List<Compiler.Value>) {
@@ -350,6 +368,9 @@ func walk_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall
 func walk_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
     making.arguments.each(walk_a_present)
     fallback making.constructor
+    if is_gathering {
+        note_a_short_call(making.constructor, making.arguments.count)
+    }
     var key = making.constructor.key()
     hear_a_call(key)
 }

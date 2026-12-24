@@ -21,11 +21,33 @@ func check_a_function(
     return mistake(context, "{article} {shown} has no attribute or function '{name}'")
 }
 
+# ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func check_a_union_member(
+    context: HighIntermediaryRepresentation.Building.Context,
+    function: Model.FunctionModel?,
+    shown: String,
+    name: String,
+    holders: List<String>,
+): Validators.Answer {
+    fallback not function
+    var names = Model.LanguageNames()
+    if name == names.value_text or holders.is_empty {
+        return check_a_function(context, function, shown, name)
+    }
+    var article = every_rule.article_of(shown)
+    var listed = holders.join(", ")
+    return mistake(
+        context,
+        "only {listed} has '{name}', and {article} {shown} may be another class: read it where its class is proven, like inside 'if value.class == {holders[0]} \{ }' (a call in the path, or a write or call since the test that may change it, undoes the proof)",
+    )
+}
+
 func check_a_member(
     context: HighIntermediaryRepresentation.Building.Context,
     function: Model.FunctionModel?,
     receiver_type: Model.Type,
     name: String,
+    receiver: Compiler.Expression?,
 ): Validators.Answer {
     fallback not function
     var shown = context.shown(receiver_type)
@@ -52,7 +74,26 @@ func check_a_member(
     if not private_advice.is_empty {
         return mistake(context, private_advice)
     }
+    var making_advice = advice_for_a_held_class(context, receiver, shown, name)
+    if not making_advice.is_empty {
+        return mistake(context, making_advice)
+    }
     return check_a_function(context, function, shown, name)
+}
+
+# ../../../../../documentation/reflection.md#a-class-held-is-no-object-of-it
+func advice_for_a_held_class(
+    context: HighIntermediaryRepresentation.Building.Context,
+    receiver: Compiler.Expression?,
+    shown: String,
+    name: String,
+): String {
+    fallback shown == "Spite.Class" and receiver
+    var is_a_name = receiver.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and not receiver.is_a_class_name
+    var is_a_member = receiver.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and receiver.name != "class"
+    fallback is_a_name or is_a_member
+    var held = context.written_text_of(receiver)
+    return "a Spite.Class has no attribute or function '{name}': '{held}' holds a class, and what its objects have belongs to an object, which '{held}()' makes"
 }
 
 # ../../../../../documentation/classes_and_files.md#private-names
@@ -127,9 +168,14 @@ func check_an_attribute(
     attribute: Model.AttributeModel?,
     value_type: Model.Type,
     name: String,
+    receiver: Compiler.Expression?,
 ): Validators.Answer {
     fallback not attribute
     var shown = context.shown(value_type)
+    var making_advice = advice_for_a_held_class(context, receiver, shown, name)
+    if not making_advice.is_empty {
+        return mistake(context, making_advice)
+    }
     return check_a_function(context, null, shown, name)
 }
 
@@ -141,7 +187,7 @@ func check_a_walked_call(
     name: String,
 ): Validators.Answer {
     var function = declared.function_named(name)
-    return check_a_member(context, function, receiver_type, name)
+    return check_a_member(context, function, receiver_type, name, null)
 }
 
 # ../../../../../documentation/reflection.md#a-class-and-an-instance-of-it
@@ -151,12 +197,10 @@ func check_a_walked_read(
     receiver_type: Model.Type,
     name: String,
 ): Validators.Answer {
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(name)
     fallback not declared.attribute_named(name)
-    fallback not declared.function_named(getter_name)
+    fallback not declared.getter_of(name)
     fallback not declared.function_named(name)
-    return check_an_attribute(context, null, receiver_type, name)
+    return check_an_attribute(context, null, receiver_type, name, null)
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -168,9 +212,7 @@ func check_a_spelling(
     fallback not owner.function_named(callee.name)
     var spelled = spelled_member(owner.shown, callee.name)
     fallback not spelled.is_empty
-    var names = Model.AccessorNames()
-    var getter_name = names.getter_of(spelled)
-    fallback owner.function_named(spelled) or owner.function_named(getter_name)
+    fallback owner.function_named(spelled) or owner.getter_of(spelled)
     var sites = HighIntermediaryRepresentation.Building.FixableSite()
     fallback sites.tree_of_a_value(context, callee)
     var fixable = Validators.Answer()
@@ -193,7 +235,7 @@ func spelled_member(shown: String, name: String): String {
     return maths_spelling(name)
 }
 
-# ../../../../../documentation/game_maths.md#angles
+# ../../../../../standard_library/documentation/vectors.md#radians-degrees
 func angle_function(shown: String, name: String): String {
     fallback shown == "Float"
     var spelled = name

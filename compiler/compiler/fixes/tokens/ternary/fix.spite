@@ -52,13 +52,27 @@ func rewrite(
     }
     written = List<AbstractSyntaxTree.Tokens.Token>()
     var added_lines = 3
+    var written_again = ""
     if first.kind == 'keyword_return' {
         write_a_return(head, condition, chosen, otherwise, line)
     } else if first.kind == 'keyword_variable' {
         write_a_declaration(head, condition, chosen, otherwise, line)
+        var name = head[1]
+        crash name
+        written_again = name.lexeme
     } else {
         write_an_assignment(head, condition, chosen, otherwise, line)
         added_lines = 4
+        var head_words = List<String>()
+        place = start
+        while place < condition_start {
+            var token = tokens[place]
+            crash token
+            var word = token.as_written()
+            head_words.append(word)
+            place = place + 1
+        }
+        written_again = head_words.join(" ")
     }
     shift_the_lines_below(tokens, comments, line, added_lines)
     var removed = index + 3
@@ -80,6 +94,7 @@ func rewrite(
     )
     problem.class_name = class_name
     problem.is_fix = true
+    problem.adds(written_again)
     found_problems.append(problem)
 }
 

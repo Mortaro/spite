@@ -1,0 +1,65 @@
+var wrong = 0
+var kept = List<Long>()
+
+var _shortest = 130
+var _step = 37
+var _garbage: Long = -1
+var _seed: Integer
+
+func Worker(seed: Integer) {
+    _seed = seed
+}
+
+func leave_large_blocks_full() {
+    var last = full_of_garbage(_shortest + _seed * _step)
+    var shorter = full_of_garbage(_shortest + _seed)
+    kept = full_of_garbage(_shortest + _seed * 3)
+    if last.count + shorter.count + kept.count < _shortest * 3 {
+        wrong = wrong + 1
+    }
+}
+
+func let_go_of_what_it_kept() {
+    kept = List<Long>()
+}
+
+func full_of_garbage(length: Integer): List<Long> {
+    var filled = List<Long>()
+    while filled.count < length {
+        filled.append(_garbage)
+    }
+    return filled
+}
+
+func count_in_new_large_blocks() {
+    var length = _shortest + _seed * 5
+    var places = Dictionary<Integer, Integer>()
+    var index = 0
+    while index < length {
+        places[index * 7] = index
+        index = index + 1
+    }
+    var found = 0
+    index = 0
+    while index < length * 7 {
+        var place = places[index]
+        if place.class == Integer {
+            found = found + 1
+            if place * 7 != index {
+                wrong = wrong + 1
+            }
+        }
+        index = index + 1
+    }
+    if found != length {
+        wrong = wrong + 1
+    }
+    var text = "x"
+    while text.length < length * 8 {
+        text = "{text}{text}"
+    }
+    var cut = text.slice(0, length)
+    if cut.class != String or cut.contains("\0") or cut.length != length {
+        wrong = wrong + 1
+    }
+}

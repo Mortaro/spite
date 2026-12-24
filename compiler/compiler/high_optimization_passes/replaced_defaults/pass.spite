@@ -115,11 +115,19 @@ func trim_after_the_makings() {
     }
 }
 
+# ../../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
 # ../../../documentation/optimizations.md#a-receiver-nothing-reads-is-made-without-its-defaults
 func trim_the_unread_receivers() {
     crash program
+    crash quiet
     var found = UnreadReceivers(program)
     var index = 0
+    while index < found.unread.count {
+        var receiver = found.unread[index]
+        receiver.is_never_made = quiet.makes_nothing_seen(receiver)
+        index = index + 1
+    }
+    index = 0
     while index < found.makings.count {
         var made = found.makings[index]
         var written = found.written_after[index]
@@ -132,6 +140,7 @@ func trim_the_unread_receivers() {
 func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, written: List<String>) {
     crash program
     crash unread
+    fallback not made.is_never_made
     var class_key = made.value_type.name
     fallback program.is_an_ordinary_class(class_key) and not unread.keeps_its_declared_layout(class_key)
     var found = defaults[class_key]
@@ -266,9 +275,8 @@ func reads_in_order(body: HighIntermediaryRepresentation.Statements.Block): Bool
 }
 
 func note_a_written_default(written: List<String>, statement: Compiler.Statement) {
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        written.append(statement.attribute.name)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    written.append(statement.attribute.name)
 }
 
 func holds_every_one(names: List<String>, wanted: List<String>): Boolean {
@@ -400,8 +408,6 @@ func is_only_kept(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Class.Membership: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
         HighIntermediaryRepresentation.Values.Function.Value: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
         HighIntermediaryRepresentation.Values.MachineOperation: return false
@@ -465,9 +471,8 @@ func lands_on_a_new_object(object: Compiler.Value?, assigned: List<String>): Boo
 }
 
 func take_back_a_write(skipped: List<String>, statement: Compiler.Statement) {
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        take_back(skipped, statement.attribute.name)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    take_back(skipped, statement.attribute.name)
 }
 
 func take_back(skipped: List<String>, name: String) {
@@ -530,12 +535,11 @@ func keep_the_first_uses_of_a_statement(
     left: HighIntermediaryRepresentation.Statements.Block,
     statement: Compiler.Statement,
 ) {
-    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        keep_the_first_uses(left, statement)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    keep_the_first_uses(left, statement)
 }
 
-# ../contract.md#what-a-copy-leaves-out
+# ../../../documentation/architecture.md#what-a-copy-leaves-out
 func keep_the_first_uses(
     left: HighIntermediaryRepresentation.Statements.Block,
     written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
@@ -679,8 +683,6 @@ func observe(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Conversion: observe(value.converted)
         HighIntermediaryRepresentation.Values.Class.OfValue: observe(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: observe(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: observe(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: observe(value.number)
         HighIntermediaryRepresentation.Values.Function.Value: observe_a_function_value(value)
         HighIntermediaryRepresentation.Values.MachineOperation: observe_in_a_chain(value)
         HighIntermediaryRepresentation.Values.NumberRoom: observe_both(value.made, value.number)
@@ -726,7 +728,8 @@ func observe_left_link_of(
 
 # ../../../documentation/optimizations.md#a-reflection-field-nothing-reads-has-no-slot
 func observe_a_function_value(value: HighIntermediaryRepresentation.Values.Function.Value) {
-    if value.function.name != "_not_made" {
+    var library_members = Symbols.LibraryMembers()
+    if value.function.name != library_members.function_not_made {
         observe(value.receiver)
     }
 }
@@ -770,8 +773,6 @@ func reads_a_local(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false

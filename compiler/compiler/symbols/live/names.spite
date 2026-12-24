@@ -1,0 +1,101 @@
+var root = Model.LanguageNames()
+var symbols: SymbolTable
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func Names(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+}
+
+# ../../../../documentation/classes_and_files.md#a-folder-is-a-class
+func declared(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Name? {
+    fallback not written.contains("<")
+    var parts = written.split(".")
+    var name = parts.remove_last()
+    crash name.class == String
+    if parts.is_empty {
+        return declared_near(name, where)
+    }
+    var whole = declared_as_a_file(written, name, where)
+    if whole {
+        return whole
+    }
+    var owner_name = parts.join(".")
+    var owner_file = symbols.find(owner_name, where.namespace)
+    fallback owner_file
+    var owner = symbols.tree_read_or_asked(owner_file)
+    fallback owner
+    return declared_in(owner, name)
+}
+
+# ../../../../documentation/classes_and_files.md#a-folder-is-a-class
+func declared_near(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): Name? {
+    var own = declared_in(where, name)
+    if own {
+        return own
+    }
+    var outer = symbols.outer_class_of(where.namespace)
+    while not outer.is_empty {
+        if symbols.map.has("{outer}.{name}") {
+            return declared_as_a_file(name, name, where)
+        }
+        var found = declared_in_a_class(outer, name)
+        if found {
+            return found
+        }
+        outer = symbols.outer_class_of(outer)
+    }
+    var in_the_library = declared_in_a_class(root.owner, name)
+    if in_the_library {
+        return in_the_library
+    }
+    return declared_as_a_file(name, name, where)
+}
+
+func declared_in_a_class(namespace: String, name: String): Name? {
+    var class_file = symbols.map.class_named(namespace)
+    fallback class_file
+    var owner = symbols.tree_read_or_asked(class_file)
+    fallback owner
+    return declared_in(owner, name)
+}
+
+func declared_in(owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): Name? {
+    var declaration = declaration_named(owner, name)
+    fallback declaration
+    return Name(declaration, owner, "{owner.namespace}.{name}")
+}
+
+# ../../../../documentation/classes_and_files.md#a-folder-is-a-class
+func declared_as_a_file(written: String, name: String, where: AbstractSyntaxTree.Shapes.SourceFile): Name? {
+    var class_file = symbols.find(written, where.namespace)
+    fallback class_file
+    var owner = symbols.tree_read_or_asked(class_file)
+    fallback owner and owner.declarations.count == 1
+    var declaration = declaration_named(owner, name)
+    fallback declaration
+    return Name(declaration, owner, class_file.namespace)
+}
+
+func declaration_named(owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): Compiler.Declaration? {
+    var index = 0
+    while index < owner.declarations.count {
+        var declaration = owner.declarations[index]
+        if is_a_declared_type(declaration) and symbols.name_of(declaration) == name {
+            return declaration
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_a_declared_type(declaration: Compiler.Declaration): Boolean {
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: return true
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: return true
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: return true
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return false
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return false
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return false
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return false
+    }
+}

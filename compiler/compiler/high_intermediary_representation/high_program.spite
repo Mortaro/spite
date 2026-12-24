@@ -28,6 +28,7 @@ var frame_hold_texts = List<String>()
 var unfused_chain_paths = List<String>()
 var unfused_chain_lines = List<Integer>()
 var unfused_chain_texts = List<String>()
+var keys_keeping_a_chain = List<String>()
 var fresh_literal_paths = List<String>()
 var fresh_literal_lines = List<Integer>()
 var fresh_literal_texts = List<String>()
@@ -43,7 +44,6 @@ var setter_loop_texts = List<String>()
 var fixpoint_worklists = List<FixpointWorklist>()
 var band_fresh_classes = Dictionary<String, List<String>>()
 var band_count_names = Dictionary<String, String>()
-var banded_walks = Dictionary<String, Integer>()
 var writes_walks_ask_about = List<String>()
 var band_held_types = Dictionary<String, List<Model.Type>>()
 var band_ending_blocks = List<Statements.Block>()
@@ -57,10 +57,14 @@ var memo_made_singletons = Dictionary<String, List<String>>()
 var list_makings = Dictionary<String, Values.MakeObject>()
 var list_makings_found = false
 var absent_attributes = List<String>()
+var attributes_through_shapes = List<String>()
+var makes_observers_at_first_use = false
+var empty_slots = Dictionary<String, List<String>>()
 var unsubscribed_observers = List<String>()
 var shared_members = List<String>()
 var quiet_singletons = List<String>()
 var packs_layouts = false
+var had_callers = Dictionary<String, Boolean>()
 var rebuilt_attributes = Dictionary<String, Model.FunctionModel>()
 var folded_attributes = Dictionary<String, Compiler.Value>()
 var numbers_nothing_writes = Dictionary<String, Compiler.Value>()
@@ -98,6 +102,11 @@ var counts_alone_outside_the_work = false
 
 func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model
+}
+
+# ../../documentation/proofs.md#no-other-thread-counts-a-class
+func another_thread_counts(class_key: String): Boolean {
+    return counts_every_class_atomically or thread_counted_classes.contains(class_key)
 }
 
 # ../../documentation/hot_reload.md#a-reload-keeps-what-the-class-releases
@@ -169,5 +178,8 @@ func is_deferred(key: String): Boolean {
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func observers_nothing_subscribes_to(): List<String> {
     var untold = UntoldObservers()
-    return untold.of(built_functions, model)
+    if replaced_library_classes.contains("TreeNode") {
+        return untold.of(built_functions, model)
+    }
+    return untold.with_the_unheard_moves(built_functions, model)
 }

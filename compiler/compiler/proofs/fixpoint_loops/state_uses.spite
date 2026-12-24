@@ -548,8 +548,9 @@ func note_an_each(value: Compiler.Value) {
 }
 
 func each_taken_function(value: Compiler.Value): String {
+    var library_members = Symbols.LibraryMembers()
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.name == "each" and value.function.owner.starts_with("List_of_")
+    fallback value.function.name == library_members.list_each and value.function.owner.starts_with("List_of_")
     fallback value.arguments.count == 1
     var taken = value.arguments[0]
     return group.own_function_reached(taken)
@@ -673,10 +674,11 @@ func is_not_in_the_else(fact: String): Boolean {
 }
 
 func note_a_listing_guard(condition: Compiler.Value?) {
+    var language_names = Model.LanguageNames()
     fallback condition
     fallback condition.class == HighIntermediaryRepresentation.Values.Negation
     fallback condition.negated
-    fallback condition.negated.class == HighIntermediaryRepresentation.Values.Call and condition.negated.function.name == "contains"
+    fallback condition.negated.class == HighIntermediaryRepresentation.Values.Call and condition.negated.function.name == language_names.contains_name
     fallback condition.negated.arguments.first
     note_a_listing(condition.negated, condition.negated.arguments.first)
 }
@@ -709,8 +711,9 @@ func note_a_binding(statement: Compiler.Statement) {
 }
 
 func whole_state_of(value: Compiler.Value): String {
+    var language_names = Model.LanguageNames()
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.name == "get_at" and value.function.owner.starts_with("Dictionary_of_")
+    fallback value.function.name == language_names.get_at_name and value.function.owner.starts_with("Dictionary_of_")
     fallback value.receiver
     return own_state_attribute(value.receiver)
 }
@@ -744,20 +747,20 @@ func add_the_conditions(condition: Compiler.Value?) {
 }
 
 func add_a_condition(part: Compiler.Value) {
+    var language_names = Model.LanguageNames()
     fallback part.class == HighIntermediaryRepresentation.Values.Negation
     fallback part.negated
-    if part.negated.class == HighIntermediaryRepresentation.Values.Call and part.negated.function.name == "contains" {
+    if part.negated.class == HighIntermediaryRepresentation.Values.Call and part.negated.function.name == language_names.contains_name {
         var argument = part.negated.arguments[0]
         crash argument
         var pair = own_entries.pair_text(part.negated.receiver, argument)
         absent.append(pair)
     }
-    if part.negated.class == HighIntermediaryRepresentation.Values.PresenceTest {
-        crash part.negated.tested
-        var place = own_entries.entry_text(part.negated.tested)
-        if not place.is_empty {
-            absent_entries.append(place)
-        }
+    fallback part.negated.class == HighIntermediaryRepresentation.Values.PresenceTest
+    crash part.negated.tested
+    var place = own_entries.entry_text(part.negated.tested)
+    if not place.is_empty {
+        absent_entries.append(place)
     }
 }
 
@@ -804,6 +807,7 @@ func note_a_guard(part: Compiler.Value, statements: List<Compiler.Statement>, fr
 }
 
 func contains_tested(part: Compiler.Value): HighIntermediaryRepresentation.Values.Call? {
+    var language_names = Model.LanguageNames()
     var tested = part
     if tested.class == HighIntermediaryRepresentation.Values.Negation {
         var negated = tested.negated
@@ -816,7 +820,7 @@ func contains_tested(part: Compiler.Value): HighIntermediaryRepresentation.Value
         tested = negated
     }
     fallback tested.class == HighIntermediaryRepresentation.Values.Call
-    fallback tested.function.name == "contains" and tested.arguments.count == 1
+    fallback tested.function.name == language_names.contains_name and tested.arguments.count == 1
     return tested
 }
 
@@ -882,10 +886,11 @@ func opens_a_once_region(block: HighIntermediaryRepresentation.Statements.Block,
 }
 
 func adds_an_own_entry(statement: Compiler.Statement): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value
     fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "append" and statement.value.arguments.count == 1
+    fallback statement.value.function.name == library_members.list_append and statement.value.arguments.count == 1
     var root = state_of(statement.value.receiver)
     fallback not root.is_empty
     var argument = statement.value.arguments[0]
@@ -917,7 +922,13 @@ func leftmost(value: Compiler.Value): Compiler.Value {
     }
     if value.class == HighIntermediaryRepresentation.Values.Call and value.is_a_join {
         crash value.receiver
-        return leftmost(value.receiver)
+        var opening = leftmost(value.receiver)
+        if opening.class == HighIntermediaryRepresentation.Values.TextConstant and opening.text.is_empty {
+            var following = value.arguments[0]
+            crash following
+            return leftmost(following)
+        }
+        return opening
     }
     return value
 }
@@ -1410,9 +1421,11 @@ func refuse_one(why: String) {
 }
 
 func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     note_a_reach(call)
     var key = call.function.key()
-    if key == "Spite.Asserts.failed" {
+    if key == "Spite.Asserts.{library_members.asserts_failed}" {
         refuse_ring("`{current_key}` may take a `fallback`, which the fallback ring records")
     }
     var root = state_of(call.receiver)
@@ -1424,20 +1437,20 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         refuse_four("`{current_key}` calls `{key}` on `{root}`")
         return
     }
-    if name == "contains" {
+    if name == language_names.contains_name {
         read_a_contains(call, root)
         return
     }
-    fallback name != "get_at" or not owner.starts_with("Dictionary_of_")
-    if name == "append" {
+    fallback name != language_names.get_at_name or not owner.starts_with("Dictionary_of_")
+    if name == library_members.list_append {
         read_an_append(call, root)
         return
     }
-    if name == "set_at" and owner.starts_with("Dictionary_of_") {
+    if name == language_names.set_at_name and owner.starts_with("Dictionary_of_") {
         read_a_set(call, root)
         return
     }
-    if name == "copy" {
+    if name == language_names.copy_name {
         note_a_keyed_read(call, root)
         return
     }
@@ -1472,10 +1485,11 @@ func note_a_keyed_read(call: HighIntermediaryRepresentation.Values.Call, root: S
 }
 
 func note_a_separator(call: HighIntermediaryRepresentation.Values.Call) {
+    var language_names = Model.LanguageNames()
     fallback is_judged
     fallback call.receiver
     fallback call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    fallback call.function.name == "contains" and call.function.owner.starts_with("List_of_")
+    fallback call.function.name == language_names.contains_name and call.function.owner.starts_with("List_of_")
     separated.append(current_key)
 }
 
@@ -1491,7 +1505,8 @@ func read_key(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value 
 }
 
 func read_key_of_entry(entry: Compiler.Value, call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
-    if entry.class == HighIntermediaryRepresentation.Values.Call and entry.function.name == "get_at" {
+    var language_names = Model.LanguageNames()
+    if entry.class == HighIntermediaryRepresentation.Values.Call and entry.function.name == language_names.get_at_name {
         var key = entry.arguments[0]
         crash key
         return key
@@ -1621,7 +1636,8 @@ func accounted_in(value: Compiler.Value): Integer {
 }
 
 func stored_mentions(call: HighIntermediaryRepresentation.Values.Call): Integer {
-    fallback call.function.name == "set_at" and call.arguments.count == 2
+    var language_names = Model.LanguageNames()
+    fallback call.function.name == language_names.set_at_name and call.arguments.count == 2
     var stored = call.arguments[1]
     if mentions_state(stored) {
         return 1

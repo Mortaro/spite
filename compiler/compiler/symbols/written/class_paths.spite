@@ -1,0 +1,317 @@
+var old_names = List<String>()
+var new_names = List<String>()
+var namespaces = List<List<String>>()
+var moved_paths = List<String>()
+var is_inside = false
+var writes = false
+var changed = false
+var was = List<String>()
+var now = List<String>()
+var hidden_name = ""
+var own_names = List<String>()
+var walked_namespace = ""
+var folder_namespace = ""
+var statements = List<AbstractSyntaxTree.Walk.Found.Statement>()
+var is_in_made_code = false
+var table: SymbolTable
+var word: String
+
+# ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func ClassPaths(starting_table: SymbolTable, starting_word: String, moved: List<Mapping.ClassFile>) {
+    table = starting_table
+    word = starting_word
+    crash moved.first
+    folder_namespace = table.enclosing(moved.first.namespace)
+    var index = 0
+    while index < moved.count {
+        var file = moved[index]
+        moved_paths.append(file.path)
+        var length = file.simple_name.length
+        var start = word.length
+        var rest = file.simple_name.slice(start, length)
+        crash rest.class == String
+        if not rest.is_empty {
+            old_names.append(file.simple_name)
+            new_names.append(rest)
+            var segments = file.namespace.split(".")
+            namespaces.append(segments)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func names_one(walk: AbstractSyntaxTree.Walk): Boolean {
+    writes = false
+    return walked(walk)
+}
+
+# ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func rewrite(walk: AbstractSyntaxTree.Walk): Boolean {
+    writes = true
+    return walked(walk)
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func rewriting(path: String): Diagnostics.Rewriting {
+    var written = was.join("\n")
+    var rewritten = now.join("\n")
+    return Diagnostics.Rewriting(path, written, rewritten)
+}
+
+# ../../../documentation/architecture.md#code-the-compiler-writes-is-marked
+func note(written: String, rewritten: String) {
+    fallback not is_in_made_code
+    was.append(written)
+    now.append(rewritten)
+}
+
+func walked(walk: AbstractSyntaxTree.Walk): Boolean {
+    changed = false
+    hidden_name = ""
+    was = List<String>()
+    now = List<String>()
+    is_inside = moved_paths.contains(walk.file.path)
+    walked_namespace = walk.file.namespace
+    own_names = List<String>()
+    statements = walk.statements
+    is_in_made_code = false
+    walk.file.declarations.each(note_an_own_name)
+    walk.file.declarations.each(rewrite_a_declaration)
+    walk.statements.each(rewrite_a_statement)
+    walk.expressions.each(rewrite_an_expression)
+    return changed
+}
+
+func note_an_own_name(declaration: Compiler.Declaration) {
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: own_names.append(declaration.name)
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: own_names.append(declaration.name)
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: own_names.append(declaration.name)
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return
+    }
+}
+
+func rewrite_a_declaration(declaration: Compiler.Declaration) {
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: rewrite_a_type(declaration.bound)
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: rewrite_a_union(declaration)
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: declaration.members.each(rewrite_a_member)
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: rewrite_a_type(declaration.declared_type)
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: rewrite_a_function(declaration)
+    }
+}
+
+func rewrite_a_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
+    var index = 0
+    while index < declaration.member_types.count {
+        var named = declaration.member_types[index]
+        var written = declaration.member_names[index]
+        crash named and written.class == String
+        var segments = written.split(".")
+        var path = new_path(segments)
+        if path.class == List<String> and writes {
+            var joined = path.join(".")
+            note(written, joined)
+            declaration.member_names[index] = joined
+            named.path = path
+        }
+        index = index + 1
+    }
+}
+
+func rewrite_a_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
+    rewrite_a_type(member.result)
+}
+
+func rewrite_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    is_in_made_code = function.source != "written"
+    function.parameters.each(rewrite_a_parameter)
+    rewrite_a_type(function.result)
+    is_in_made_code = false
+}
+
+func rewrite_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    rewrite_a_type(parameter.declared_type)
+}
+
+func rewrite_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?) {
+    fallback written
+    rewrite_a_named(written)
+}
+
+func rewrite_a_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
+    named.arguments.each(rewrite_an_argument)
+    var path = new_path(named.path)
+    if path.class == List<String> and writes {
+        var written = named.path.join(".")
+        var joined = path.join(".")
+        note(written, joined)
+        named.path = path
+    }
+}
+
+func rewrite_an_argument(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument) {
+    fallback argument.is_type
+    rewrite_a_type(argument.type_reference)
+}
+
+func rewrite_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    fallback found.statement
+    fallback found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    is_in_made_code = found.statement.is_written_by_the_compiler
+    rewrite_a_type(found.statement.declared_type)
+}
+
+func rewrite_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    is_in_made_code = stands_in_made_code(found.statement_place)
+    switch found.expression {
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: rewrite_an_identifier(found.expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: rewrite_a_member_read(found.expression)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: found.expression.generic_arguments.each(rewrite_an_argument)
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return
+        Null: return
+    }
+}
+
+func stands_in_made_code(place: Integer): Boolean {
+    fallback place >= 0 and place < statements.count
+    var holder = statements[place]
+    fallback holder.statement
+    return holder.statement.is_written_by_the_compiler
+}
+
+func rewrite_an_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
+    identifier.generic_arguments.each(rewrite_an_argument)
+    var segments = identifier.name.split(".")
+    var path = new_path(segments)
+    if path.class == List<String> and writes {
+        var joined = path.join(".")
+        note(identifier.name, joined)
+        identifier.name = joined
+    }
+}
+
+# ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func rewrite_a_member_read(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    member.generic_arguments.each(rewrite_an_argument)
+    fallback old_names.contains(member.name)
+    var segments = written_segments(member)
+    fallback not segments.is_empty
+    var path = moved_path(segments)
+    fallback path.class == List<String> and writes
+    var new_last = path.count - 1
+    var target = member.target
+    crash target
+    var through = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(target, word)
+    through.line = member.line
+    through.column = member.column
+    through.is_a_class_name = member.is_a_class_name
+    var renamed = path[new_last]
+    crash renamed.class == String
+    note(member.name, "{word}.{renamed}")
+    member.target = through
+    member.name = renamed
+}
+
+func written_segments(expression: Compiler.Expression?): List<String> {
+    var segments = List<String>()
+    fallback expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        segments = expression.name.split(".")
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        segments = written_segments(expression.target)
+        if not segments.is_empty {
+            segments.append(expression.name)
+        }
+    }
+    return segments
+}
+
+# ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func new_path(segments: List<String>): List<String>? {
+    var moved = moved_path(segments)
+    if moved.class == List<String> {
+        return moved
+    }
+    return path_into_the_library(segments)
+}
+
+# ../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
+func path_into_the_library(segments: List<String>): List<String>? {
+    var first = segments.first
+    fallback first.class == String
+    fallback first == word and is_around_the_new_folder() and not own_names.contains(first)
+    var found = table.find(first, walked_namespace)
+    var library = table.find("Spite.{first}", "")
+    fallback found and library and found.path == library.path
+    changed = true
+    hidden_name = first
+    var written = segments.join(".")
+    var whole = "Spite.{written}"
+    return whole.split(".")
+}
+
+func is_around_the_new_folder(): Boolean {
+    return walked_namespace == folder_namespace or walked_namespace.starts_with("{folder_namespace}.")
+}
+
+func moved_path(segments: List<String>): List<String>? {
+    var index = 0
+    while index < old_names.count {
+        var old = old_names[index]
+        var namespace = namespaces[index]
+        var rest = new_names[index]
+        crash namespace.class == List<String> and rest.class == String
+        var at = segments.index_of(old)
+        if at.class == Integer and ends_the_namespace(segments, at, namespace) {
+            changed = true
+            return path_through_the_word(segments, at, rest)
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func ends_the_namespace(segments: List<String>, at: Integer, namespace: List<String>): Boolean {
+    fallback at < namespace.count
+    var back = 0
+    while back <= at {
+        var written = segments[at - back]
+        var named = namespace[namespace.count - 1 - back]
+        fallback written == named
+        back = back + 1
+    }
+    return true
+}
+
+func path_through_the_word(segments: List<String>, at: Integer, rest: String): List<String> {
+    var path = List<String>()
+    var index = 0
+    while index < segments.count {
+        var segment = segments[index]
+        if index == at and is_inside and at == 0 {
+            path.append(rest)
+        } else if index == at {
+            path.append(word)
+            path.append(rest)
+        } else {
+            path.append(segment)
+        }
+        index = index + 1
+    }
+    return path
+}

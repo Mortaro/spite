@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+
+var helper = Helper()
+
+var places = List<Place>()
+
+# ../../../compiler/documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func ANumberAHelperReachesIsWrittenAlone() {
+    var called = ForeignCallback(helper.move_when_called, 'no_context')
+    crash called.address != 0
+    var frames = 0
+    var pause = Duration(1, 'milliseconds')
+    var place = Place(1.5, 2.5)
+    places.append(place)
+    while not helper.done {
+        frames = frames + 1
+        if frames == 1 {
+            helper.write_a_file()
+        }
+        places.each(move_a_place)
+        program.sleep(pause)
+    }
+    var spot = Spot(1.5, 2.5)
+    var step = 0
+    while step < frames {
+        spot.move(spot, 2.0)
+        step = step + 1
+    }
+    var are_alike = spot.across == place.across and spot.along == place.along
+    console.print("alike {are_alike}, written {helper.written}, moved {helper.moved}")
+    var place_is_paired = is_paired("Place")
+    var spot_is_paired = is_paired("Spot")
+    console.print("one thread's place in pairs: {place_is_paired}, the helper's spot: {spot_is_paired}")
+}
+
+func move_a_place(place: Place) {
+    place.move(place, 2.0)
+}
+
+func is_paired(name: String): Boolean {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var written = File(low_path).read_as_string()
+    crash written.class == String
+    var lines = written.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("bits_64") and line.contains("{name}.across") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -1,0 +1,217 @@
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+
+var model = Model.ProgramModel()
+var holders_of = Dictionary<String, List<String>>()
+var through_singletons_of = Dictionary<String, List<String>>()
+var met = List<Model.Type>()
+var is_open = false
+var untold_observers: List<String>
+
+func CallReach(starting_model: Model.ProgramModel, starting_untold: List<String>) {
+    model = starting_model
+    untold_observers = starting_untold
+}
+
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func may_reach(value: Compiler.Value, owner: String, assignments: Assignments): Boolean {
+    var holders = holders_of_class(owner)
+    met = List<Model.Type>()
+    is_open = false
+    meet(value)
+    if is_open or any_type_holds(met, holders) {
+        return true
+    }
+    return reaches_a_holding_singleton(assignments, holders)
+}
+
+func meet(value: Compiler.Value) {
+    var pending = List<Compiler.Value?>()
+    pending.append(value)
+    while not pending.is_empty {
+        var next = pending.remove_last()
+        meet_one(next, pending)
+    }
+}
+
+func meet_one(value: Compiler.Value?, pending: List<Compiler.Value?>) {
+    fallback value
+    met.append(value.value_type)
+    switch value {
+        Values.Call: hand_a_call(value.receiver, value.arguments, pending)
+        Values.Conversion: pending.append(value.converted)
+        Values.AttributeRead: pending.append(value.object)
+        Values.Class.OfValue: pending.append(value.described)
+        Values.Class.Membership: pending.append(value.tested)
+        Values.ForeignCall: open()
+        Values.Function.Value: open()
+        Values.Function.ValueCall: open()
+        Values.MachineOperation: hand_both(value.left, value.right, pending)
+        Values.MakeObject: value.arguments.each(pending.append)
+        Values.Negation: pending.append(value.negated)
+        Values.NumberRoom: hand_both(value.made, value.number, pending)
+        Values.PresenceTest: pending.append(value.tested)
+        Values.ShapeCall: hand_a_call(value.receiver, value.arguments, pending)
+        Values.WholeNumber: return
+        Values.DecimalNumber: return
+        Values.TextConstant: return
+        Values.NullConstant: return
+        Values.LocalRead: return
+        Values.ThisRead: return
+        Values.Class.Object: return
+        Values.Function.Fact: return
+    }
+}
+
+func open() {
+    is_open = true
+}
+
+func hand_a_call(receiver: Compiler.Value?, arguments: List<Compiler.Value>, pending: List<Compiler.Value?>) {
+    pending.append(receiver)
+    arguments.each(pending.append)
+}
+
+func hand_both(first: Compiler.Value?, second: Compiler.Value?, pending: List<Compiler.Value?>) {
+    pending.append(first)
+    pending.append(second)
+}
+
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func reaches_a_holding_singleton(assignments: Assignments, holders: List<String>): Boolean {
+    var index = 0
+    while index < assignments.current_calls.count {
+        var key = assignments.current_calls[index]
+        if not assignments.indices.contains(key) {
+            return true
+        }
+        var reached = assignments.reach_of(key)
+        if reaches_a_holder(assignments, reached, holders) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func reaches_a_holder(assignments: Assignments, reached: List<Boolean>, holders: List<String>): Boolean {
+    var writing_anything = assignments.writers[assignments.anything]
+    var index = 0
+    while index < reached.count {
+        var is_reached = reached[index] == true
+        if is_reached and holds_there(assignments, index, holders) {
+            return true
+        }
+        if is_reached and writing_anything.class == List<Integer> and writing_anything.contains(index) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func holds_there(assignments: Assignments, index: Integer, holders: List<String>): Boolean {
+    var key = assignments.keys[index]
+    crash key.class == String
+    if key.starts_with("$") {
+        return key != "$drop" and key != "$apart"
+    }
+    var held = assignments.held_drops.held_by[key]
+    fallback held.class == List<Compiler.Model.Type>
+    var through = holders_through_singletons(holders)
+    return any_type_holds(held, through)
+}
+
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func holders_through_singletons(holders: List<String>): List<String> {
+    var owner = holders[0]
+    crash owner.class == String
+    var known = through_singletons_of[owner]
+    if known.class == List<String> {
+        return known
+    }
+    var through = holders.filter(is_a_singleton_key)
+    if not through.is_empty {
+        grow(through)
+    }
+    through_singletons_of[owner] = through
+    return through
+}
+
+func is_a_singleton_key(key: String): Boolean {
+    var known = model.class_named(key)
+    fallback known
+    return known.is_singleton
+}
+
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func holders_of_class(class_key: String): List<String> {
+    var known = holders_of[class_key]
+    if known.class == List<String> {
+        return known
+    }
+    var holders = [class_key]
+    grow(holders)
+    holders_of[class_key] = holders
+    return holders
+}
+
+func grow(holders: List<String>) {
+    var changed = true
+    while changed {
+        changed = false
+        var index = 0
+        while index < model.order.count {
+            var candidate = model.order[index]
+            if not holders.contains(candidate.key) and holds_one_of(candidate, holders) {
+                holders.append(candidate.key)
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+# ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
+func holds_one_of(candidate: Model.ClassModel, holders: List<String>): Boolean {
+    fallback not untold_observers.contains(candidate.key)
+    var bound = candidate.bound_types.values()
+    var holds_by_attributes = any_attribute_holds(candidate.declared_attributes, holders) or any_attribute_holds(candidate.left_out_attributes, holders)
+    return holds_by_attributes or any_type_holds(bound, holders)
+}
+
+func any_attribute_holds(attributes: List<Model.AttributeModel>, holders: List<String>): Boolean {
+    var index = 0
+    while index < attributes.count {
+        var attribute = attributes[index]
+        if is_a_holder(attribute.attribute_type, holders) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func any_type_holds(held: List<Model.Type>, holders: List<String>): Boolean {
+    var index = 0
+    while index < held.count {
+        var one = held[index]
+        if is_a_holder(one, holders) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
+func is_a_holder(held: Model.Type, holders: List<String>): Boolean {
+    if held.kind == 'object' {
+        return holders.contains(held.name) or not model.class_named(held.name)
+    }
+    if held.kind == 'union' and not held.members.is_empty {
+        return any_type_holds(held.members, holders)
+    }
+    var kinds = held.kind == 'union' or held.kind == 'function' or held.kind == 'shape' or held.kind == 'parameters'
+    return kinds or held.kind == 'handle'
+}

@@ -1,0 +1,65 @@
+var is_learned = false
+var library = Mapping.LibraryFile()
+var links = Dictionary<String, AttributeModel>()
+var refusals = Dictionary<String, String>()
+
+var _list_class = "List<"
+var _dictionary_class = "Dictionary<"
+
+# ../../documentation/proofs.md#a-held-child-keeps-its-parent
+func learn(program: ProgramModel) {
+    fallback not is_learned
+    is_learned = true
+    var study = ParentPairStudy(program, this)
+    study.read_the_program()
+}
+
+func children(starting_program: ProgramModel): List<String> {
+    learn(starting_program)
+    return links.keys()
+}
+
+func link_of(child: String): AttributeModel? {
+    return links[child]
+}
+
+func is_kept(starting_program: ProgramModel, attribute: AttributeModel): Boolean {
+    learn(starting_program)
+    var link = links[attribute.owner]
+    fallback link
+    return link.name == attribute.name
+}
+
+func refusal_of(attribute: AttributeModel): String {
+    var refusal = refusals["{attribute.owner}.{attribute.name}"]
+    fallback refusal.class == String
+    return refusal
+}
+
+func is_a_place_of(asked_program: ProgramModel, held: Type, child: String): Boolean {
+    fallback held.kind == 'object' and not held.is_a_walked_name
+    if held.name == child {
+        return true
+    }
+    return is_a_list_of(asked_program, held.name, child) or is_a_dictionary_of(asked_program, held.name, child)
+}
+
+func is_a_list_of(asked_program: ProgramModel, class_key: String, child: String): Boolean {
+    var list = asked_program.class_named(class_key)
+    fallback list and list.shown.starts_with(_list_class) and library.holds(list.file.path)
+    return binds_the_child(list, "$element_type", child)
+}
+
+func is_a_dictionary_of(asked_program: ProgramModel, class_key: String, child: String): Boolean {
+    var dictionary = asked_program.class_named(class_key)
+    fallback dictionary and dictionary.shown.starts_with(_dictionary_class) and library.holds(dictionary.file.path)
+    var key_type = dictionary.bound_types["$key_type"]
+    fallback key_type and (key_type.kind != 'object' or key_type.name == "String")
+    return binds_the_child(dictionary, "$value_type", child)
+}
+
+func binds_the_child(model: ClassModel, name: String, child: String): Boolean {
+    var bound = model.bound_types[name]
+    fallback bound
+    return bound.kind == 'object' and not bound.is_a_walked_name and bound.name == child
+}

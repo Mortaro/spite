@@ -1,0 +1,90 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/held"
+var joined = "remove 'String', 'Integer' and add 'StringInteger'"
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func AFixBeyondItsWordsIsNotWritten() {
+    make_the_folder()
+    var read_fix = program_text("String, Integer", "count += 1", "\"calm\"")
+    var broken_read_fix = program_text("StringInteger", "count = count + 1", "\"calm\"")
+    try("a fix made while reading", read_fix, broken_read_fix, joined, "Spite has no '+='")
+    var later_fix = program_text("String, Integer", "count = count + 1", "'calm'")
+    var broken_later_fix = program_text("StringInteger", "count = count + 1", "\"calm\"")
+    try("a fix made after building", later_fix, broken_later_fix, joined, "'calm' in single quotes")
+    var formatted = program_text("String,Integer", "count += 1", "\"calm\"")
+    var whole = program_text("String, Integer", "count = count + 1", "\"calm\"")
+    try("a whole fix", formatted, whole, joined, "Spite has no '+='")
+    var removing = program_text("String, Integer", "var spare = count", "\"calm\"")
+    var broken_removing = program_text("String, Integer", "show(count)", "\"calm\"")
+    try("a word left elsewhere", removing, broken_removing, "add 'count', 'show'", "'spare' was never read")
+}
+
+func try(what: String, written: String, broken: String, change: String, fix: String) {
+    var here = program.working_directory()
+    crash here.class == String
+    write_text("{folder}/held.spite", written)
+    write_text(".spite/broken_words.txt", broken)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--check", "--release"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.keeps_errors_apart = true
+    checking.environment_variables["SPITE_BREAK_THE_WORDS"] = "{here}/.spite/broken_words.txt"
+    var checked_code = checking.run()
+    crash checked_code.class == Integer
+    var errors = checking.read_errors_as_string()
+    crash errors.class == String
+    var fault = "error: compiler fault: this fix would also {change}, so it was not written; change the line yourself: {fix}"
+    var is_told = errors.contains(fault)
+    var entry_path: Path? = "{folder}/held.spite"
+    crash entry_path
+    var entry = File(entry_path)
+    var text = entry.read_as_string()
+    crash text.class == String
+    var is_as_written = text == written
+    console.print(what, "checked", checked_code, "faulted", is_told, "as it was", is_as_written)
+}
+
+func make_the_folder() {
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func program_text(keys: String, change: String, argument: String): String {
+    var lines = List<String>()
+    lines.append("union Kept \{")
+    lines.append("    Dictionary<{keys}>")
+    lines.append("    List<Integer>")
+    lines.append("}")
+    lines.append("")
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("var count = 0")
+    lines.append("")
+    lines.append("func Held() \{")
+    lines.append("    var kept: Kept = List<Integer>()")
+    lines.append("    console.print(kept.count)")
+    lines.append("    {change}")
+    lines.append("    show({argument})")
+    lines.append("}")
+    lines.append("")
+    lines.append("func show(text: String) \{")
+    lines.append("    console.print(text, count)")
+    lines.append("}")
+    lines.append("")
+    return lines.join("\n")
+}
+
+func write_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

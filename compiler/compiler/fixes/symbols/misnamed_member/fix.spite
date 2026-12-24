@@ -6,7 +6,8 @@ var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
 var old_name = ""
 var new_name = ""
-var changed = false
+var was = List<String>()
+var now = List<String>()
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(starting_table: Symbols.SymbolTable) {
@@ -50,39 +51,48 @@ func fix_or_refuse(index: Integer) {
 
 func rename_in_a_walk(walk: AbstractSyntaxTree.Walk) {
     fallback table.may_fix_later(walk.file.path)
-    changed = false
+    was = List<String>()
+    now = List<String>()
     walk.function_declarations.each(rename_a_function)
     walk.attribute_declarations.each(rename_an_attribute)
     walk.file.declarations.each(rename_enum_values)
     walk.expressions.each(rename_an_expression)
-    fallback changed
+    fallback not was.is_empty
     writer.later_trees[walk.file.path] = walk.file
+    var written = was.join("\n")
+    var rewritten = now.join("\n")
+    var rewriting = Diagnostics.Rewriting(walk.file.path, written, rewritten)
+    writer.later_rewritings.append(rewriting)
+}
+
+func note(written: String, rewritten: String) {
+    was.append(written)
+    now.append(rewritten)
 }
 
 func rename_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     if function.name == old_name {
         function.name = new_name
-        changed = true
+        note(old_name, new_name)
     }
 }
 
 func rename_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
     if attribute.name == old_name {
         attribute.name = new_name
-        changed = true
+        note(old_name, new_name)
     }
 }
 
 func rename_enum_values(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
-        declaration.values.each(rename_an_enum_value)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration
+    declaration.values.each(rename_an_enum_value)
 }
 
 func rename_an_enum_value(value: AbstractSyntaxTree.Shapes.Declarations.EnumValue) {
     if value.name == old_name {
         value.name = new_name
-        changed = true
+        note("'{old_name}'", "'{new_name}'")
     }
 }
 
@@ -106,13 +116,13 @@ func rename_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
 func rename_a_symbol(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression) {
     if literal.kind == 'symbol_literal' and literal.text == old_name {
         literal.text = new_name
-        changed = true
+        note("'{old_name}'", "'{new_name}'")
     }
 }
 
 func renamed(name: String): String {
     if name == old_name {
-        changed = true
+        note(old_name, new_name)
         return new_name
     }
     if not name.starts_with("{old_name}.") {
@@ -122,6 +132,6 @@ func renamed(name: String): String {
     var end = name.length
     var rest = name.slice(start, end)
     crash rest.class == String
-    changed = true
+    note(old_name, new_name)
     return "{new_name}{rest}"
 }

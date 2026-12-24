@@ -17,7 +17,9 @@ var deferred = List<Model.FunctionModel>()
 var made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
 var shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
 var ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
-var set_names = ["contains", "index_of", "append"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var set_names: List<String> = [language_names.contains_name, library_members.list_index_of, library_members.list_append]
 var studying_names = List<String>()
 var studying_the_programs = List<String>()
 var library = Mapping.LibraryFile()
@@ -32,6 +34,8 @@ var own_class = ""
 var holder: Model.FunctionModel? = null
 var own_written = List<String>()
 var element_written = false
+var fills_a_slot = false
+var followed_types = List<Model.Type>()
 var shared_element_read = ""
 var written_places = List<String>()
 var places_read_elsewhere = List<String>()
@@ -41,6 +45,7 @@ var read_singletons = List<String>()
 var checking_deferred = List<String>()
 var confined_owner = ""
 var guards_made_singletons = false
+var holds_only_the_item = false
 var guarded_singletons = List<String>()
 var parted_lists = List<String>()
 var loose_lists = List<String>()
@@ -90,22 +95,12 @@ func proves_a_deferral(function: Model.FunctionModel): Boolean {
     return not gave_up
 }
 
-# ../../../../documentation/proofs.md#every-loop-in-a-proof-settles-with-no-round-limit
-func proves(element_key: String, pass: Model.FunctionModel): Boolean {
-    element_class = element_key
-    stored_changed = true
-    while stored_changed and not gave_up {
-        stored_changed = false
-        answers = Dictionary<String, Integer>()
-        var no_arguments = List<Integer>()
-        var no_bindings = Bindings()
-        var answered = study(pass, item, no_arguments, no_bindings)
-        fallback is_known(answered)
+# ../../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
+func item_origin(): Integer {
+    if holds_only_the_item {
+        return item
     }
-    give_up_on_a_read_element_a_pass_writes()
-    give_up_on_a_singleton_a_call_changes()
-    give_up_on_a_write_a_call_reads()
-    return not gave_up
+    return owned
 }
 
 # ../../../../documentation/proofs.md#every-loop-in-a-proof-settles-with-no-round-limit
@@ -130,6 +125,7 @@ func proves_a_loop(
         guarded_places = List<Compiler.Value>()
         guarded_keys = List<String>()
         walked_edges = List<String>()
+        followed_types = List<Model.Type>()
         made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
@@ -143,7 +139,7 @@ func proves_a_loop(
         current.index_name = index_name
         current.slot = slot
         current.locals[index_name] = 0
-        current.locals[item_name] = owned
+        current.locals[item_name] = item_origin()
         current.changed = true
         while current.changed and not gave_up {
             current.changed = false
@@ -208,7 +204,7 @@ func note_what_no_count_holds(of_type: Model.Type) {
 func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
     var model = high.model.class_named(own_class)
     crash model
-    if model.room_size > 0 or model.key.starts_with("DynamicLibrary.") or model.function_named("drop") {
+    if model.room_size > 0 or model.key.starts_with("DynamicLibrary.") or model.function_named(language_names.drop_name) {
         give_up("it writes its own `{model.shown}`, whose objects are not plain to copy")
         return
     }
@@ -249,7 +245,11 @@ func may_run_a_drop(of_type: Model.Type): Boolean {
     }
     if of_type.kind == 'object' {
         var model = high.model.class_named(of_type.name)
-        if not model or model.function_named("drop") {
+        if not model or model.function_named(language_names.drop_name) {
+            return true
+        }
+        var children = high.model.children_keeping_their_parent()
+        if children.contains(of_type.name) {
             return true
         }
     }
@@ -437,13 +437,14 @@ func supplied(
 ): Integer {
     var name = function.name
     var items_key = "{function.owner}.$items"
-    if name == "_read_value" {
+    if name == library_members.list_read_value {
         note_a_read(items_key, this_origin)
         var held = 0
         if has(this_origin, fresh) {
             held = stored_at(items_key)
         }
         if has(this_origin, owned) {
+            follow(function.answer)
             var reached = stored_at(items_key)
             var owned_items = joined(reached, owned)
             held = joined(held, owned_items)
@@ -453,7 +454,7 @@ func supplied(
         }
         return checked(held, function.answer)
     }
-    var asks = name == "_item_size" or name == "_item_held_once$made" or name == "_is_held_once$made" or name == "_key_bits"
+    var asks = name == "_item_size" or name == "_item_held_once$made" or name == "_is_held_once$made" or name == library_members.dictionary_key_bits
     var only_reads = name.starts_with("_read") or asks
     if only_reads {
         note_a_read(items_key, this_origin)
@@ -466,7 +467,7 @@ func supplied(
     }
     note_a_write(items_key, this_origin)
     write_through(this_origin, receiver, function.owner)
-    if name == "_write_value" {
+    if name == library_members.list_write_value {
         crash argument_origins.last.class == Integer
         if has(argument_origins.last, own_copy) {
             give_up("it keeps its own object in a list")
@@ -474,6 +475,12 @@ func supplied(
         store(items_key, argument_origins.last)
     }
     return 0
+}
+
+# ../../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func follow(of_type: Model.Type?) {
+    fallback of_type and not is_plain(of_type)
+    followed_types.append(of_type)
 }
 
 func stored_at(key: String): Integer {
@@ -613,6 +620,9 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
     }
     note_a_write("{attribute.owner}.{attribute.name}", object_origin)
     write_through(object_origin, written.object, attribute.owner)
+    if has(object_origin, owned) {
+        follow(attribute.attribute_type)
+    }
     if has(object_origin, fresh) or has(object_origin, owned) {
         store("{attribute.owner}.{attribute.name}", value_origin)
     }
@@ -642,8 +652,10 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
             add_once(written_places, "{value.function.owner}.$items")
             add_once(used_places, "{value.function.owner}.$items")
         }
-        var slot_value = value.arguments.last
-        fallback reads(current, slot_value)
+        if value.arguments.last and not is_plain(value.arguments.last.value_type) {
+            fills_a_slot = true
+        }
+        fallback reads(current, value.arguments.last)
         return
     }
     fallback reads(current, value)
@@ -655,7 +667,7 @@ func is_the_walked_slot(current: Study, call: HighIntermediaryRepresentation.Val
 }
 
 func is_the_slot_write(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "set_at" and call.arguments.count == 2
+    fallback call.function.name == language_names.set_at_name and call.arguments.count == 2
     var places = HighOptimizationPasses.BandedLoops.Places()
     var is_its_own = places.is_the_same(call.receiver, current.slot)
     var is_its_answer = places.is_the_same(call.receiver, answer_slot)
@@ -770,8 +782,6 @@ func origin_of_a_value(current: Study, value: Compiler.Value): Integer {
         HighIntermediaryRepresentation.Values.Negation: return origin_of_both(current, value.negated, null)
         HighIntermediaryRepresentation.Values.Class.Membership: return origin_of_both(current, value.tested, null)
         HighIntermediaryRepresentation.Values.PresenceTest: return origin_of_both(current, value.tested, null)
-        HighIntermediaryRepresentation.Values.EnumFromText: return origin_of_both(current, value.text, null)
-        HighIntermediaryRepresentation.Values.EnumText: return origin_of_a_text(current, value.number)
         HighIntermediaryRepresentation.Values.Class.OfValue: return origin_of_a_text(current, value.described)
         HighIntermediaryRepresentation.Values.Conversion: return origin_of_a_conversion(current, value)
         HighIntermediaryRepresentation.Values.ForeignCall: return given_up_origin("it makes a foreign call")
@@ -883,6 +893,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
         origin = joined(origin, held)
     }
     if has(object_origin, owned) {
+        follow(attribute.attribute_type)
         var reached = joined(held, owned)
         origin = joined(origin, reached)
     }
@@ -1216,7 +1227,7 @@ func origin_of_a_singleton(
 # ../../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
 func is_a_parted_append(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback current.is_a_loop_body
-    fallback call.function.name == "append" and call.function.owner.starts_with("List_of_")
+    fallback call.function.name == library_members.list_append and call.function.owner.starts_with("List_of_")
     fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
     return parted_lists.contains(call.receiver.name)
 }
@@ -1274,7 +1285,7 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
     if of_type.kind == 'object' and not seen.contains(of_type.name) {
         seen.append(of_type.name)
         var model = high.model.class_named(of_type.name)
-        if not model or model.function_named("drop") {
+        if not model or model.function_named(language_names.drop_name) {
             return true
         }
         var index = 0

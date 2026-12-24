@@ -1,19 +1,24 @@
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 
 var library = Mapping.LibraryFile()
+var watch_names = Model.WatchNames()
+var heard = List<String>()
+var untold = List<String>()
 
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func of(built_functions: List<HighFunction>, model: Model.ProgramModel): List<String> {
+    var library_members = Symbols.LibraryMembers()
     var subscribed = List<String>()
     var index = 0
     while index < built_functions.count {
         var built = built_functions[index]
-        if built.function.name == "subscribe" {
+        if built.function.name == library_members.subscribe {
             subscribed.append(built.function.owner)
         }
         index = index + 1
     }
-    var untold = List<String>()
+    heard = List<String>()
+    untold = List<String>()
     var class_index = 0
     while class_index < model.order.count {
         var observer = model.order[class_index]
@@ -23,5 +28,44 @@ func of(built_functions: List<HighFunction>, model: Model.ProgramModel): List<St
         }
         class_index = class_index + 1
     }
+    built_functions.each(note_a_hearing)
+    built_functions.each(note_a_telling)
     return untold
+}
+
+# ../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func note_a_hearing(built: HighFunction) {
+    if built.function.name == watch_names.watching {
+        heard.append(built.function.owner)
+    }
+}
+
+# ../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func note_a_telling(built: HighFunction) {
+    if built.function.name == watch_names.telling and not heard.contains(built.function.owner) {
+        var key = built.function.key()
+        untold.append(key)
+    }
+}
+
+# ../../documentation/optimizations.md#a-move-in-a-tree-nobody-hears-walks-nothing
+func with_the_unheard_moves(built_functions: List<HighFunction>, model: Model.ProgramModel): List<String> {
+    var found = of(built_functions, model)
+    var index = 0
+    while index < model.order.count {
+        var tree = model.order[index]
+        if library.holds(tree.file.path) and hears_no_move(tree, model) {
+            found.append("{tree.key}.{watch_names.telling_a_move}")
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func hears_no_move(tree: Model.ClassModel, model: Model.ProgramModel): Boolean {
+    fallback tree.function_named(watch_names.telling_a_move)
+    var hearing = tree.attribute_named(watch_names.holding_who_hears_a_move)
+    fallback hearing
+    var observer = hearing.attribute_type.name
+    return untold.contains(observer) or model.left_out_classes.contains(observer)
 }

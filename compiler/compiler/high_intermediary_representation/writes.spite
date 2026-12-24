@@ -1,112 +1,228 @@
+var path_parts = Path.Parts()
+
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func undoes(read: NarrowedRead, index: Integer): Boolean {
+func undoes(read: NarrowedRead, index: Integer, model: Model.ProgramModel): Boolean {
+    if undoes_the_way_there(read, index) {
+        return true
+    }
     crash read.writes.class == Dictionary<Integer, Compiler.Statement>
     var write = read.writes[index]
     fallback write
     if write.class == Statements.Assign.Attribute {
         fallback not write.is_to_a_fresh_object
-        if writes_the_way_there(write, read.object) {
-            return true
-        }
-        var is_another_place = is_the_attribute(write.attribute, read) and not is_the_same_place(write.object, read.object)
+        var is_another_place = is_the_attribute(write.attribute, read, model) and not is_the_same_place(write.object, read.object)
         return is_another_place and may_break(write.value, read)
     }
     if write.class == Statements.Assign.ThroughShape {
-        if names_the_way_there(write.member, read.object) {
-            return true
-        }
+        fallback not is_its_own_member(write, read)
         return write.member == read.attribute.name and may_break(write.value, read)
     }
     return false
 }
 
-# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func renews_a_list(read: NarrowedRead, index: Integer): Boolean {
+# ../../documentation/proofs.md#assigning-undoes-a-proof
+func is_its_own_member(write: Statements.Assign.ThroughShape, read: NarrowedRead): Boolean {
+    fallback read.member_read and write.member == read.attribute.name
+    return is_the_same_place(write.object, read.object)
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func undoes_the_way_there(read: NarrowedRead, index: Integer): Boolean {
+    var is_met_again = read.is_met_by_the_next_pass(index)
+    return writes_the_way_of(read, index, is_met_again)
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func undoes_the_list(read: NarrowedRead, index: Integer): Boolean {
     crash read.writes.class == Dictionary<Integer, Compiler.Statement>
     var write = read.writes[index]
     fallback write
-    if write.class == Statements.Assign.Attribute {
-        fallback not write.is_to_a_fresh_object
-        return writes_the_way_there(write, read.object)
+    fallback read.item_read.class == Values.Call
+    var is_met_again = read.is_met_by_the_next_pass(index)
+    return writes_the_way_there(write, read.item_read.receiver, is_met_again)
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func is_through_another_name(read: NarrowedRead, index: Integer): Boolean {
+    return not undoes_the_way_there(read, index) or writes_the_way_of(read, index, false)
+}
+
+func writes_the_way_of(read: NarrowedRead, index: Integer, is_met_again: Boolean): Boolean {
+    crash read.writes.class == Dictionary<Integer, Compiler.Statement>
+    var write = read.writes[index]
+    fallback write
+    var way = way_to(read)
+    return writes_the_way_there(write, way, is_met_again)
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func way_to(read: NarrowedRead): Compiler.Value? {
+    if read.item_read {
+        return read.item_read
     }
-    if write.class == Statements.Assign.ThroughShape {
-        return names_the_way_there(write.member, read.object)
+    if read.copy_line != 0 and not read.getter.is_empty {
+        return read.path_value
+    }
+    return read.object
+}
+
+func writes_the_way_there(write: Compiler.Statement, way: Compiler.Value?, is_met_again: Boolean): Boolean {
+    fallback way
+    if writes_the_step(write, way, is_met_again) {
+        return true
+    }
+    var parts = path_parts.of(way)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if writes_the_way_there(write, part, is_met_again) {
+            return true
+        }
+        index = index + 1
     }
     return false
 }
 
-func writes_the_way_there(write: Statements.Assign.Attribute, way: Compiler.Value?): Boolean {
-    fallback way
-    if way.class == Values.Conversion {
-        return writes_the_way_there(write, way.converted)
+func writes_the_step(write: Compiler.Statement, step: Compiler.Value, is_met_again: Boolean): Boolean {
+    if write.class == Statements.Assign {
+        return is_met_again and step.class == Values.LocalRead and step.name == write.name
     }
-    if way.class == Values.Call {
-        return writes_the_way_there(write, way.receiver)
+    if write.class == Statements.Assign.Attribute {
+        return writes_an_attribute_step(write, step, is_met_again)
     }
-    if way.class == Values.ShapeCall {
-        return write.attribute.name == way.member.name or writes_the_way_there(write, way.receiver)
+    if write.class == Statements.Assign.ThroughShape {
+        return names_the_step(write.member, step)
     }
-    fallback way.class == Values.AttributeRead
-    var same_attribute = write.attribute.owner == way.attribute.owner and write.attribute.name == way.attribute.name
-    if same_attribute and not is_the_same_place(write.object, way.object) {
-        return true
-    }
-    return writes_the_way_there(write, way.object)
+    return false
 }
 
-func names_the_way_there(member: String, way: Compiler.Value?): Boolean {
-    fallback way
-    if way.class == Values.Conversion {
-        return names_the_way_there(member, way.converted)
+func writes_an_attribute_step(
+    write: Statements.Assign.Attribute,
+    step: Compiler.Value,
+    is_met_again: Boolean,
+): Boolean {
+    fallback names_the_step(write.attribute.name, step)
+    var holder = holder_of(step)
+    if is_met_again and is_the_same_place(write.object, holder) {
+        return true
     }
-    if way.class == Values.Call {
-        return names_the_way_there(member, way.receiver)
+    fallback not write.is_to_a_fresh_object
+    if step.class == Values.AttributeRead {
+        return write.attribute.owner == step.attribute.owner and not is_the_same_place(write.object, holder)
     }
-    if way.class == Values.ShapeCall {
-        return way.member.name == member or names_the_way_there(member, way.receiver)
+    return true
+}
+
+func holder_of(step: Compiler.Value): Compiler.Value? {
+    if step.class == Values.AttributeRead {
+        return step.object
     }
-    fallback way.class == Values.AttributeRead
-    return way.attribute.name == member or names_the_way_there(member, way.object)
+    if step.class == Values.ShapeCall {
+        return step.receiver
+    }
+    return null
+}
+
+func names_the_step(member: String, step: Compiler.Value): Boolean {
+    if step.class == Values.ShapeCall {
+        return step.member.name_as_asked() == member
+    }
+    return step.class == Values.AttributeRead and step.attribute.name == member
 }
 
 func attributes_of(read: NarrowedRead, model: Model.ProgramModel): List<Model.AttributeModel> {
     var found = List<Model.AttributeModel>()
-    found.append(read.attribute)
-    gather_the_way_there(read.object, model, found)
+    if read.member_read {
+        gather_a_member(read.member_read, read.attribute.name, model, found)
+        return found
+    }
+    if not read.attribute.name.is_empty {
+        found.append(read.attribute)
+    }
+    var way = way_to(read)
+    gather_the_way_there(way, model, found)
+    return found
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func attributes_of_the_list(read: NarrowedRead, model: Model.ProgramModel): List<Model.AttributeModel> {
+    var found = List<Model.AttributeModel>()
+    if read.item_read.class == Values.Call {
+        gather_the_way_there(read.item_read.receiver, model, found)
+    }
+    return found
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func attributes_of_the_index(read: NarrowedRead, model: Model.ProgramModel): List<Model.AttributeModel> {
+    var found = List<Model.AttributeModel>()
+    if read.item_read.class == Values.Call {
+        var arguments = read.item_read.arguments
+        var index = 0
+        while index < arguments.count {
+            var argument = arguments[index]
+            gather_the_way_there(argument, model, found)
+            index = index + 1
+        }
+    }
     return found
 }
 
 func gather_the_way_there(way: Compiler.Value?, model: Model.ProgramModel, found: List<Model.AttributeModel>) {
     fallback way
-    if way.class == Values.Conversion {
-        gather_the_way_there(way.converted, model, found)
-    }
-    if way.class == Values.Call {
-        gather_the_way_there(way.receiver, model, found)
-    }
     if way.class == Values.ShapeCall {
-        gather_a_member(way, model, found)
+        var asked = way.member.name_as_asked()
+        gather_a_member(way, asked, model, found)
+        return
     }
     if way.class == Values.AttributeRead {
-        gather_an_attribute(way, model, found)
+        found.append(way.attribute)
+    }
+    gather_the_parts_of(way, model, found)
+}
+
+func gather_the_parts_of(way: Compiler.Value, model: Model.ProgramModel, found: List<Model.AttributeModel>) {
+    var parts = path_parts.of(way)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        gather_the_way_there(part, model, found)
+        index = index + 1
     }
 }
 
-func gather_an_attribute(read: Values.AttributeRead, model: Model.ProgramModel, found: List<Model.AttributeModel>) {
-    found.append(read.attribute)
-    gather_the_way_there(read.object, model, found)
-}
-
-func gather_a_member(call: Values.ShapeCall, model: Model.ProgramModel, found: List<Model.AttributeModel>) {
+func gather_a_member(
+    call: Values.ShapeCall,
+    name: String,
+    model: Model.ProgramModel,
+    found: List<Model.AttributeModel>,
+) {
     var fillers = model.fillers_of(call.shape.key)
     var index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        var attribute = Model.AttributeModel(call.member.name, filler.name, call.value_type, null, false)
+        var attribute = Model.AttributeModel(name, filler.name, call.value_type, null, false)
         found.append(attribute)
         index = index + 1
     }
-    gather_the_way_there(call.receiver, model, found)
+    gather_the_parts_of(call, model, found)
+}
+
+# ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func getters_on_the_path(read: NarrowedRead, model: Model.ProgramModel): Path.Getters {
+    var found = Path.Getters(model)
+    found.asks_the_item_readers = read.is_in_the_programs_own_file
+    if read.copy_line != 0 {
+        found.gather(read.path_value)
+        return found
+    }
+    if read.member_read {
+        found.gather(read.member_read)
+        return found
+    }
+    var way = way_to(read)
+    found.gather(way)
+    return found
 }
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -150,7 +266,39 @@ func written_name(read: NarrowedRead, index: Integer): String {
     if write.class == Statements.Assign.ThroughShape {
         return write.member
     }
+    if write.class == Statements.Assign {
+        return written_local(write.name, read)
+    }
     return read.attribute.name
+}
+
+# ../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func written_local(internal_name: String, read: NarrowedRead): String {
+    if read.shown.contains(internal_name) {
+        return internal_name
+    }
+    var words = internal_name.split("_")
+    crash words.remove_last().class == String
+    return words.join("_")
+}
+
+# ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
+func stores_a_present_item(read: NarrowedRead, value: Compiler.Value): Boolean {
+    fallback read.item_read
+    if value.class == Values.Call and read.item_read.class == Values.Call {
+        fallback value.function.name == "set_at" and is_the_same_place(value.receiver, read.item_read.receiver)
+        return keeps_the_proof(value.arguments, read)
+    }
+    if value.class == Values.ShapeCall and read.item_read.class == Values.ShapeCall {
+        fallback value.member.name_as_asked() == "set_at" and is_the_same_place(value.receiver, read.item_read.receiver)
+        return keeps_the_proof(value.arguments, read)
+    }
+    return false
+}
+
+func keeps_the_proof(arguments: List<Compiler.Value>, read: NarrowedRead): Boolean {
+    fallback arguments.last
+    return not may_break(arguments.last, read)
 }
 
 func may_break(value: Compiler.Value?, read: NarrowedRead): Boolean {
@@ -158,21 +306,52 @@ func may_break(value: Compiler.Value?, read: NarrowedRead): Boolean {
         return true
     }
     crash value
-    if value.class == Values.Conversion and value.value_type.is_nullable {
+    return value_breaks(value, read.narrowed_type)
+}
+
+func value_breaks(value: Compiler.Value, narrowed: Model.Type): Boolean {
+    var present = value.value_type.present()
+    if present.is_the_same_as(narrowed) {
+        return may_be_missing(value)
+    }
+    if value.class == Values.Conversion and is_wrapped(value) {
         crash value.converted
-        return breaks(value.converted.value_type, read.narrowed_type)
+        return value_breaks(value.converted, narrowed)
     }
-    return breaks(value.value_type, read.narrowed_type)
+    return narrowed.kind != 'union' or may_be_missing(value)
 }
 
-func breaks(written: Model.Type, narrowed: Model.Type): Boolean {
-    if written.is_nullable {
-        return true
+func may_be_missing(value: Compiler.Value): Boolean {
+    if value.class == Values.Conversion {
+        if value.answers_null_when_it_does_not_fit and not value.is_proven_to_fit {
+            return true
+        }
+        if is_wrapped(value) {
+            crash value.converted
+            return may_be_missing(value.converted)
+        }
     }
-    return narrowed.kind != 'union' and not written.is_the_same_as(narrowed)
+    return value.value_type.is_nullable
 }
 
-func is_the_attribute(attribute: Model.AttributeModel, read: NarrowedRead): Boolean {
+func is_wrapped(conversion: Values.Conversion): Boolean {
+    return conversion.kind == 'nullable' or conversion.kind == 'into_union' or conversion.kind == 'into_shape'
+}
+
+func is_the_attribute(attribute: Model.AttributeModel, read: NarrowedRead, model: Model.ProgramModel): Boolean {
+    if read.member_read {
+        fallback attribute.name == read.attribute.name
+        var fillers = model.fillers_of(read.member_read.shape.key)
+        var index = 0
+        while index < fillers.count {
+            var filler = fillers[index]
+            if filler.name == attribute.owner {
+                return true
+            }
+            index = index + 1
+        }
+        return false
+    }
     return attribute.owner == read.attribute.owner and attribute.name == read.attribute.name
 }
 
@@ -193,6 +372,10 @@ func is_the_same_place(first: Compiler.Value?, second: Compiler.Value?): Boolean
     if first.class == Values.AttributeRead and second.class == Values.AttributeRead {
         var same_attribute = first.attribute.owner == second.attribute.owner and first.attribute.name == second.attribute.name
         return same_attribute and is_the_same_place(first.object, second.object)
+    }
+    if first.class == Values.ShapeCall and second.class == Values.ShapeCall {
+        var same_member = first.member.name == second.member.name and first.arguments.is_empty and second.arguments.is_empty
+        return same_member and is_the_same_place(first.receiver, second.receiver)
     }
     return false
 }

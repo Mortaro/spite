@@ -49,6 +49,11 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   [ "$project" != "$copy" ] && built_project=$folder/$name
   mkdir -p "$built_project/.spite" && cp -R "$project/.spite/build" "$built_project/.spite/build"
   printf '%s\n%s\n' "$copy" "${copy#"$here"/}" > "$built_project/.spite/built_in.txt"
+  # ../README.md#every-failed-test-is-named
+  if [ ! -f "$built_project/.spite/build/$name" ]; then
+    echo "FAIL $folder: it compiled for Linux, and $built_project/.spite/build/$name is not there"
+    exit 0
+  fi
   echo "BUILT $folder"
   exit 0
 fi
@@ -70,6 +75,11 @@ if [ $# = 0 ]; then
 fi
 started=$(date +%s)
 printf '%s\n' "$@" | SUITE_ON_LINUX_ONE=1 xargs -P "$jobs" -n 1 sh "$0" "$compiler" | tee .spite/suite_built.txt | grep --line-buffered -E '^(FAIL|REFUSED)'
+# ../README.md#every-failed-test-is-named
+printf '%s\n' "$@" | sed 's#/$##' | awk 'FILENAME != "-" { sub(/:$/, "", $2); told[$2] = 1; next }
+  !told[$0] { print "FAIL " $0 ": its build ended and never said whether it passed" }' .spite/suite_built.txt - > .spite/suite_silent.txt
+cat .spite/suite_silent.txt
+cat .spite/suite_silent.txt >> .spite/suite_built.txt
 built_lines=$(cat .spite/suite_built.txt)
 built=$(printf '%s\n' "$built_lines" | grep -c '^BUILT')
 refused=$(printf '%s\n' "$built_lines" | grep -c '^REFUSED')

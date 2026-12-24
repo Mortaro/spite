@@ -1,0 +1,152 @@
+var console = Console()
+var clock = Clock()
+
+var long_count = 100000
+var short_count = 10000
+var short_rounds = 10
+var slowest_times = 4
+var allowed_milliseconds = 100
+var rounds_that_grow = 200
+var pieces_held = 40
+var pieces_taken = 30
+var pieces_added = 60
+
+func AListKeepsItsFrontInEveryBuild() {
+    var started = clock.elapsed()
+    var long_total = drained(long_count)
+    var between = clock.elapsed()
+    var short_total = 0
+    var round = 0
+    while round < short_rounds {
+        short_total = short_total + drained(short_count)
+        round = round + 1
+    }
+    var ended = clock.elapsed()
+    var long_taken = between - started
+    var short_taken = ended - between
+    var long_milliseconds = long_taken.total('milliseconds')
+    var short_milliseconds = short_taken.total('milliseconds')
+    var allowed = short_milliseconds * slowest_times + allowed_milliseconds
+    var takes_linear_time = long_milliseconds <= allowed
+    console.print(long_total, short_total, takes_linear_time)
+    texts_after_the_front()
+    numbers_that_grow()
+    objects_let_go()
+    flags_and_missing()
+    copies_and_walks()
+}
+
+func drained(wanted: Integer): Integer {
+    var queue = List<Integer>()
+    var index = 0
+    while index < wanted {
+        queue.append(index)
+        index = index + 1
+    }
+    var total = 0
+    while not queue.is_empty {
+        var next = queue.remove_first()
+        crash next.class == Integer
+        total = total + next % 7
+    }
+    return total
+}
+
+func texts_after_the_front() {
+    var names = ["one", "two", "three", "four", "five"]
+    var first = names.remove_first()
+    var second = names.remove_first()
+    crash first.class == String and second.class == String
+    names.prepend("zero")
+    names.insert(1, "half")
+    names.append("six")
+    names.remove_at(2)
+    var last = names.remove_last()
+    crash last.class == String
+    var joined = names.join(",")
+    console.print(first, second, last, joined, names.count)
+    names.clear()
+    names.append("again")
+    var again = names.join(",")
+    console.print(again)
+}
+
+func numbers_that_grow() {
+    var sizes = List<Long>()
+    var next = 0
+    var taken = 0
+    var round = 0
+    while round < rounds_that_grow {
+        sizes.append(next)
+        sizes.append(next + 1)
+        sizes.append(next + 2)
+        next = next + 3
+        var front = sizes.remove_first()
+        crash front.class == Long
+        var is_in_order = front == taken
+        crash is_in_order
+        taken = taken + 1
+        round = round + 1
+    }
+    sizes.reverse()
+    var first = sizes.first
+    var last = sizes.last
+    crash first.class == Long and last.class == Long
+    console.print("grown", sizes.count, first, last)
+}
+
+func objects_let_go() {
+    var tally = Tally()
+    var held = List<Piece>()
+    var index = 0
+    while index < pieces_held {
+        var piece = Piece(index, tally)
+        held.append(piece)
+        index = index + 1
+    }
+    var taken = 0
+    while taken < pieces_taken {
+        crash held.remove_first()
+        taken = taken + 1
+    }
+    var after_taking = tally.let_go
+    index = 0
+    while index < pieces_added {
+        var piece = Piece(index, tally)
+        held.append(piece)
+        index = index + 1
+    }
+    var front = held.first
+    crash front
+    console.print("let go", after_taking, held.count, front.number, tally.let_go)
+    held.clear()
+    console.print("let go", tally.let_go)
+}
+
+func flags_and_missing() {
+    var flags = [true, false, false, true]
+    crash flags.remove_first().class == Boolean
+    var shown = flags.join(",")
+    var maybe: List<Integer?> = [1, null, 3]
+    maybe.remove_at(0)
+    maybe.append(4)
+    var front = maybe[0]
+    var is_missing = front.class != Integer
+    console.print(shown, maybe.count, is_missing)
+}
+
+func copies_and_walks() {
+    var words = ["a", "b", "c", "d"]
+    words.remove_at(0)
+    var other = words.copy()
+    other.append("e")
+    words.append("f")
+    words.each(show)
+    var copied = other.join(",")
+    var is_same = words == other
+    console.print(copied, is_same)
+}
+
+func show(word: String) {
+    console.print("walked", word)
+}

@@ -1,0 +1,75 @@
+# ../../../documentation/proofs.md#what-a-function-reads-and-writes
+
+var program = Model.ProgramModel()
+var built = List<HighIntermediaryRepresentation.HighFunction>()
+var filled = List<HighIntermediaryRepresentation.HighFunction>()
+var reach: HighIntermediaryRepresentation.FunctionValueReach? = null
+var taken_from = Dictionary<String, List<String>>()
+
+func follow(starting_program: Model.ProgramModel, functions: List<HighIntermediaryRepresentation.HighFunction>) {
+    program = starting_program
+    built = functions
+}
+
+func follow_also(functions: List<HighIntermediaryRepresentation.HighFunction>) {
+    filled = functions
+}
+
+func reached_by(value: Compiler.Value, function_key: String): List<String> {
+    var followed = followed_reach()
+    return followed.reached_by(value, function_key)
+}
+
+# ../../../documentation/proofs.md#a-function-value-handed-to-a-call-is-called-only-where-the-call-calls-it
+func may_be_called_by(callee: String, index: Integer): Boolean {
+    var followed = followed_reach()
+    return followed.may_call_what_it_is_handed(callee, index)
+}
+
+func takers_of(key: String): List<String> {
+    var followed = followed_reach()
+    var takers = followed.taken_in[key]
+    if takers.class == List<String> {
+        return takers
+    }
+    return List<String>()
+}
+
+func followed_reach(): HighIntermediaryRepresentation.FunctionValueReach {
+    if reach {
+        return reach
+    }
+    var walked = HighIntermediaryRepresentation.HighProgram(program)
+    built.each(walked.built_functions.append)
+    filled.each(walked.built_functions.append)
+    var made = HighIntermediaryRepresentation.FunctionValueReach(walked)
+    reach = made
+    return made
+}
+
+func note_what_it_was_taken_from(noted_as: String, slots: List<String>): Boolean {
+    if taken_from[noted_as].class != List<String> {
+        taken_from[noted_as] = List<String>()
+    }
+    var known = taken_from[noted_as]
+    crash known.class == List<String>
+    var is_new = false
+    var index = 0
+    while index < slots.count {
+        var slot = slots[index]
+        if not known.contains(slot) {
+            known.append(slot)
+            is_new = true
+        }
+        index = index + 1
+    }
+    return is_new
+}
+
+func attributes_it_was_taken_from(noted_as: String): List<String> {
+    var known = taken_from[noted_as]
+    if known.class == List<String> {
+        return known
+    }
+    return List<String>()
+}

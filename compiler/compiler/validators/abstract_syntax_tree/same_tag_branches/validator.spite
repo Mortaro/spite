@@ -258,14 +258,13 @@ func know_a_declaration(declaration: Compiler.Declaration) {
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
         known_names.append(declaration.name)
     }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        known_names.append(declaration.name)
-        if declaration.name.starts_with("get_") {
-            var length = declaration.name.length
-            var computed = declaration.name.slice(4, length)
-            crash computed.class == String
-            known_names.append(computed)
-        }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    known_names.append(declaration.name)
+    if declaration.name.starts_with("get_") {
+        var length = declaration.name.length
+        var computed = declaration.name.slice(4, length)
+        crash computed.class == String
+        known_names.append(computed)
     }
 }
 
@@ -374,7 +373,9 @@ func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
     return ""
 }
 
-func written_type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Compiler.Type? {
+func written_type_of(
+    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+): AbstractSyntaxTree.Shapes.Types.NamedType? {
     if attribute.declared_type {
         return attribute.declared_type
     }
@@ -389,8 +390,7 @@ func written_type_of(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
 }
 
 # ../../../../../documentation/markup.md#branches-that-make-the-same-tag-become-one
-func reads_alike(written: Compiler.Type, namespace: String): Boolean {
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+func reads_alike(written: AbstractSyntaxTree.Shapes.Types.NamedType, namespace: String): Boolean {
     var name = written.path.join(".")
     var there = symbols.class_files_of(name, namespace)
     var here = symbols.class_files_of(name, file.namespace)

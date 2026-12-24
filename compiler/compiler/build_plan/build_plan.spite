@@ -1,4 +1,4 @@
-# ../../documentation/development_builds.md#9-why-the-architecture-stays-clean
+# ../../documentation/settings_and_plan.md#the-build-plan
 
 enum Kind {
     'release'
@@ -28,22 +28,28 @@ var has_a_running_program = false
 var adds_live_hooks = false
 var follows_the_compared_flows = true
 var leaves_replaced_defaults_uncompared = true
+var leaves_out_unheard_observers = true
 var watches_the_folders = false
 var checks_the_loaded_files = false
 var checks_every_function = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
 var checks_the_memory = false
+var watches_the_counts = false
+var forgotten_class = ""
 var folds_every_build_setting = true
 var fallback_trace_streams = 0
 var names_crash_sites_briefly = false
+var checks_the_body_reads = false
+var drops_a_read = false
+var checks = AskedChecks()
 
-# ../../documentation/development_builds.md#the-rule
+# ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
 func BuildPlan(flags: Dictionary<String, String>) {
     decide(flags)
 }
 
-# ../../documentation/development_builds.md#the-rule
+# ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
 func decide(flags: Dictionary<String, String>) {
     var serves_a_port = port_is_served(flags)
     var asks_for_a_session = flags["repl"] == "true" or serves_a_port
@@ -55,6 +61,7 @@ func decide(flags: Dictionary<String, String>) {
     holds = swaps or flags["development"] == "true"
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
+    leaves_out_unheard_observers = not holds
     checks_every_function = flags["validate_unreached"] == "true"
     is_lowered = not checks_every_function or flags["build"] == "true"
     translates_alone = is_lowered and swaps
@@ -90,6 +97,18 @@ func decide(flags: Dictionary<String, String>) {
     answers_in_the_server = flags.contains("compile_server")
 }
 
+# ../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
+func ask_for_the_checks() {
+    fallback not answers_in_the_server
+    checks = AskedChecks()
+    checks.read_what_is_asked()
+    checks_the_body_reads = checks.asks("body_reads")
+    drops_a_read = checks.asks("drop_a_read")
+    if checks.is_any {
+        starts_through_the_server = false
+    }
+}
+
 func port_is_served(flags: Dictionary<String, String>): Boolean {
     var port = flags["repl_port"]
     fallback port.class == String
@@ -112,26 +131,26 @@ func get_kind_of_the_build(): Kind {
     return 'release'
 }
 
-# ../../documentation/development_builds.md#the-rule
+# ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
 func proofs(): Proofs {
-    var a_later_line_may_read = reloads or calls_quickly
-    var listing = ProofList(this, not a_later_line_may_read)
+    var listing = ProofList(this, not calls_quickly, reloads)
     return listing.listed
 }
 
-# ../../documentation/hot_reload.md#an-unread-attribute-waits-for-the-next-start
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
 func proofs_after_a_swap(): Proofs {
-    var listing = ProofList(this, false)
+    var listing = ProofList(this, false, true)
     return listing.listed
 }
 
-# ../../documentation/development_builds.md#the-rule
+# ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
 func high_passes(): HighOptimizationPasses {
     var listing = HighPassList(this)
     return listing.passes
 }
 
-# ../../documentation/development_builds.md#the-rule
+# ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
 func low_passes(): LowOptimizationPasses {
     var listing = LowPassList(this)
     return listing.passes
@@ -144,10 +163,13 @@ func get_lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.follows_parameters = not swaps
     settings.marks_every_suspect = swaps
     settings.frees_every_cycle_at_the_end = swaps
-    settings.passes_foreign_faults = not swaps
+    settings.runs_swapped_code = swaps
     settings.names_its_state = swaps
     settings.checks_the_memory = checks_the_memory
+    settings.watches_the_counts = watches_the_counts and not swaps
+    settings.forgotten_class = forgotten_class
     settings.settles_after_a_reload = swaps
+    settings.checks_counted_pointers = swaps
     return settings
 }
 

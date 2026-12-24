@@ -10,8 +10,16 @@ var walked_key = ""
 var marking = false
 var at_once = false
 var in_bands_alone = false
-var kept_names = ["get_count", "get_is_empty", "contains", "index_of", "equals"]
-var item_reading_names = ["get_at", "get_first", "get_last"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var kept_names: List<String> = [
+    library_members.list_count
+    library_members.list_is_empty
+    language_names.contains_name
+    library_members.list_index_of
+    language_names.equals_name
+]
+var item_reading_names: List<String> = [language_names.get_at_name, library_members.first, library_members.last]
 var reading_names = [
     "each"
     "join"
@@ -26,21 +34,73 @@ var reading_names = [
     "sum_by"
     "sort_by"
 ]
-var item_writing_names = ["set_at", "insert", "prepend"]
-var item_taking_names = ["remove_last", "remove_first"]
-var removing_names = ["remove_at", "remove", "clear", "reverse", "swap", "remove_swapping"]
-var set_names = ["contains", "index_of", "append"]
+var item_writing_names: List<String> = [
+    language_names.set_at_name
+    library_members.list_insert
+    library_members.list_prepend
+]
+var item_taking_names: List<String> = [library_members.list_remove_last, library_members.list_remove_first]
+var removing_names: List<String> = [
+    library_members.remove_at
+    library_members.list_remove
+    language_names.clear_name
+    library_members.list_reverse
+    library_members.list_swap
+    library_members.list_remove_swapping
+]
+var set_names: List<String> = [language_names.contains_name, library_members.list_index_of, library_members.list_append]
 var shortening_name = "truncate"
-var queue_names = ["append", "get_count", "get_is_empty", "remove_first", "get_first", "get_at", "clear"]
-var queue_writing_names = ["remove_first", "clear"]
-var queue_rewritten_names = ["get_count", "get_is_empty", "remove_first", "get_first", "get_at", "clear"]
-var smallest_names = ["append", "get_count", "get_is_empty", "clear"]
-var smallest_taking_names = ["get_at", "remove_at"]
-var smallest_rewritten_names = ["append", "clear"]
-var smallest_entry_names = ["get_at", "set_at", "contains", "get_count", "get_is_empty", "remove_at", "clear"]
-var smallest_entry_rewritten_names = ["get_at", "set_at", "remove_at", "clear"]
+var queue_names: List<String> = [
+    library_members.list_append
+    library_members.list_count
+    library_members.list_is_empty
+    library_members.list_remove_first
+    library_members.first
+    language_names.get_at_name
+    language_names.clear_name
+]
+var queue_writing_names: List<String> = [library_members.list_remove_first, language_names.clear_name]
+var queue_rewritten_names: List<String> = [
+    library_members.list_count
+    library_members.list_is_empty
+    library_members.list_remove_first
+    library_members.first
+    language_names.get_at_name
+    language_names.clear_name
+]
+var smallest_names: List<String> = [
+    library_members.list_append
+    library_members.list_count
+    library_members.list_is_empty
+    language_names.clear_name
+]
+var smallest_taking_names: List<String> = [language_names.get_at_name, library_members.remove_at]
+var smallest_rewritten_names: List<String> = [library_members.list_append, language_names.clear_name]
+var smallest_entry_names: List<String> = [
+    language_names.get_at_name
+    language_names.set_at_name
+    language_names.contains_name
+    library_members.list_count
+    library_members.list_is_empty
+    library_members.remove_at
+    language_names.clear_name
+]
+var smallest_entry_rewritten_names: List<String> = [
+    language_names.get_at_name
+    language_names.set_at_name
+    library_members.remove_at
+    language_names.clear_name
+]
 var steady = SteadyKeys()
-var keyed_names = ["contains", "get_count", "get_is_empty", "remove_at", "clear", "keys", "equals"]
+var keyed_names: List<String> = [
+    language_names.contains_name
+    library_members.list_count
+    library_members.list_is_empty
+    library_members.remove_at
+    language_names.clear_name
+    library_members.dictionary_listed_keys
+    language_names.equals_name
+]
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
 var whole_numbers = ["Integer", "Long", "Short", "Byte", "UnsignedInteger", "UnsignedLong", "UnsignedShort"]
 
@@ -148,7 +208,7 @@ func holds_keys(list_type: Model.Type): Boolean {
 func is_keyed(list_class: String): Boolean {
     var model = high.model.class_named(list_class)
     fallback model
-    var searching = model.function_named("index_of")
+    var searching = model.function_named(library_members.list_index_of)
     fallback searching
     return takes_a_key(searching)
 }
@@ -321,8 +381,6 @@ func place_of(value: Compiler.Value): String {
         HighIntermediaryRepresentation.Values.ForeignCall: return place_of_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: return walked(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: return walked(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: return walked(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: return walked(value.number)
         HighIntermediaryRepresentation.Values.MachineOperation: return walked_in_a_chain(value)
         HighIntermediaryRepresentation.Values.Negation: return walked(value.negated)
         HighIntermediaryRepresentation.Values.NumberRoom: return walked_both(value.made, value.number)
@@ -623,12 +681,12 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
         return ""
     }
     if kept_names.contains(name) {
-        if name == "contains" or name == "index_of" {
+        if name == language_names.contains_name or name == library_members.list_index_of {
             note_a_search(list)
         }
         return ""
     }
-    if name == "append" {
+    if name == library_members.list_append {
         join_each(arguments, list, call.arguments)
         return ""
     }
@@ -638,7 +696,7 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
     if reading_names.contains(name) {
         var items = element_of(list)
         taint(items)
-        if name == "find" {
+        if name == library_members.find {
             return items
         }
         return copied_list(call.value_type, items)
@@ -705,7 +763,7 @@ func note_a_queue_use(call: HighIntermediaryRepresentation.Values.Call, list: St
         places.note_a_use_beside_a_queue(list)
         return
     }
-    if name == "remove_first" {
+    if name == library_members.list_remove_first {
         places.note_a_take_from_the_front(list)
     }
     if queue_writing_names.contains(name) and not is_made_by_its_band(call) {
@@ -776,12 +834,12 @@ func note_a_smallest_entry_use(call: HighIntermediaryRepresentation.Values.Call,
     fallback not marking
     var name = call.function.name
     var is_kept = smallest_entry_names.contains(name)
-    var is_taken = name == "keys" and call.in_a_smallest_take
+    var is_taken = name == library_members.dictionary_listed_keys and call.in_a_smallest_take
     if not is_kept and not is_taken {
         places.note_a_use_beside_the_smallest(dictionary)
         return
     }
-    var writes = name == "set_at" or name == "clear" or name == "remove_at"
+    var writes = name == language_names.set_at_name or name == language_names.clear_name or name == library_members.remove_at
     if writes and not is_made_by_its_band(call) {
         note_a_use_at_once(dictionary)
     }
@@ -819,7 +877,7 @@ func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list:
         places.note_a_use_beside_the_smallest(list)
         return
     }
-    var writes = name == "append" or name == "clear" or name == "remove_at"
+    var writes = name == library_members.list_append or name == language_names.clear_name or name == library_members.remove_at
     if writes and not is_made_by_its_band(call) {
         note_a_use_at_once(list)
     }
@@ -829,7 +887,7 @@ func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list:
 func mark_a_smallest_call(call: HighIntermediaryRepresentation.Values.Call, list: String) {
     fallback marking
     var name = call.function.name
-    var is_taking = name == "remove_at" and call.in_a_smallest_take
+    var is_taking = name == library_members.remove_at and call.in_a_smallest_take
     fallback smallest_rewritten_names.contains(name) or is_taking
     var key = places.smallest_key_of(list)
     fallback not key.is_empty
@@ -841,10 +899,10 @@ func place_of_a_dictionary_call(call: HighIntermediaryRepresentation.Values.Call
     var name = call.function.name
     note_a_smallest_entry_use(call, dictionary)
     mark_a_smallest_entry_call(call, dictionary)
-    if name == "get_at" {
+    if name == language_names.get_at_name {
         return element_of(dictionary)
     }
-    if name == "set_at" {
+    if name == language_names.set_at_name {
         var stored = arguments.last
         crash stored.class == String
         var held = element_of(dictionary)

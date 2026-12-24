@@ -1,512 +1,272 @@
 # Compiler command line
 
-The compiler compiles one program. A program is a folder, and its entry file is the one named after the folder:
-compiling `game` compiles `game/game.spite`, whose class `Game` is constructed to start the program. The compiler
-builds the folder it is run from: `cd game`, then `spite`. The compiler
-is written in Spite, builds itself, runs on Windows x64, and writes machine code directly, for Windows x64 and, with
-[`--target-operating-system=linux`](#linux-builds), for Linux x64: there is no C compiler, linker
-or other toolchain behind it, and nothing to install beside the compiler, which carries the standard library every program has without a `load` line inside it ([where the standard library comes from](#where-the-standard-library-comes-from)). The command
-below is written `spite`, for the compiler's executable, `spite.exe`.
-
-The compiler first reads the program (what it names of the standard library, the program's folder, its `spite/build.spite`
-and every folder it `load`s; [a build does not read a file nothing names](#every-function-is-checked), `--validate-unreached` reads them all) and only then decides
-what to produce, from the program's
-[`Build`](programs.md#compile-time-settings-build). Every option is a field of `Build`, given as `--name=value`
-(a `Boolean` option may be given bare, `--validate-unreached`). A flag is written in kebab-case and sets the `snake_case` field
-of the same name: `--executable-path=build/game.exe` sets `Build.executable_path`, and a field a program declares in
-its own `spite/build.spite`, `worker_stack_size`, is given as `--worker-stack-size=256`. Nothing is written beside the
-program's source unless a path says so ([where the outputs go](#where-the-outputs-go)).
-
-```
-spite                               in game: the development build, run: hot reload and lines of Spite on a free port
-spite --release                     the optimised build, run: every pass, no port, no swap; what you ship and measure
-spite --validate-unreached          check every file and function, reached or not, building nothing
-spite --build                       build it without running it (add --release for the optimised executable)
-spite --connect --command="x"       send a line to the program a plain spite runs in this folder
-spite --executable-path=out/game.exe    build it there
-spite --cache-path=D:/caches/spite   keep what compiles learn in that folder, shared by every program naming it
-spite --serve=true                  set a field the program's spite/build.spite declares
-spite --final-classes=.spite/final  also write the merged classes as Spite into .spite/final
-spite --final-classes=.spite/final --desugar    the same, with every operator written as the call it makes
-spite --high-ir                     also write the high representation, .spite/build/<name>.high_ir.txt
-spite --low-ir                      the same for the low representation, .spite/build/<name>.low_ir.txt
-```
-
-Each instruction in the low representation ends with ` | ` and every field it holds as `name=value` (a list as
-`[a,b]`, a vector loop's lists as a count), so a field an optimisation forgets to carry shows in the file. Each
-statement in the high representation, and each `function` line, ends the same way: a value it holds is its own fields
-in braces, `{name=x ...}`, a list of values `[{...}, {...}]`, a block `{statements=3 statements line=12 ...}`, a type
-its name, a function its key, and a missing one `null`.
-
-Where a program goes parallel shows in the low representation by name (D4432): a thread starts as
-`r5 = a thread running _pool_worker(r3)`, and the pool and the scheduler take a lock (`lock r4`, `unlock r4`), wait
-(`wait on the condition r6, giving back the lock r4 while it waits`), wake (`wake one thread waiting on the condition
-r6`), let a thread go, read the clock and pause with instructions of their own. No system's function (`CreateThread`,
-a futex) is named there: each system writes its own form of them
-([the list](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own)).
-
-Every drop, free and retain also ends with ` | site: ` and where it comes from: the name it lets go (a local, a
-parameter, an attribute, or `a made Badge` for a value nothing names), the line, and why it happens there, for example
-`` site: `badge` at line 26: the end of its scope ``. The reasons are the end of a scope, the function returning, an
-overwrite, a name hidden by a new declaration, the last use of a value nothing keeps, a holder that is freed (its
-attributes, at the line that declares them), or the proof that frees it: a back reference that holds no count (D755),
-a pair whose closing slot is cleared first (D2595), a function value holding its object back (D2690), and a value
-handed to the cycle collector as a suspect or a drop point where it looks at them. A drop a proof removed is listed
-after the function's blocks as `proven, no drop written: ...`: an object that lives in registers or the frame, a
-value handed uncounted to the place that keeps it, and a store into an unreached holder, which closes no cycle.
-
-An arithmetic operation in the high representation shows what the compiled code does with it. One the compiler
-worked out while compiling is its number with the source after it, `(6 folded from cut subtract 1)`: the program
-holds `6`, not a subtraction. One proven never to overflow says so, `(index add 1, proven to fit)`, and a division
-whose divisor is proven never zero (nor `-1` under the smallest number) says `(total divide count, divisor
-proven)`: neither has a check that crashes. Any other whole-number arithmetic is checked as it runs.
-
-Every flag is a `Build` field, listed under [Build options](#build-options). Flags mix
-freely, and the outputs combine: one compile can build the executable and write its final classes. `--optimized`
-marks a release build: `Build.optimized` is true, which the program's own code can read. A production build is
-optimised the same way with it or without it, so `--optimized` does not make the program faster. `--optimized=false` stays allowed and switches it off even where
-the program's `spite/build.spite` says `true`. `--target-operating-system=linux` (or `windows`, or `mac`) sets
-`Build.target_operating_system`, which a program reads to choose its own code, and with `linux` the executable is a
-static ELF64 Linux one ([Linux builds](#linux-builds)). `mac` is not a target yet: the compiler writes no
-Mac executable and the library's `mac` folder holds only `Program`, so a `mac` compile is refused before it reads the
-program, with one error saying so.
-
-## Development and release builds
-
-A build without `--release` is the **development build** (D4690, D4700): `spite`, `spite --build` and `spite
---validate-unreached` alike. It is made to start and change fast, not to run fast: the plain translation with no optimisation
-pass, every function in a slot a save can re-point, the file watcher of [live reload](repl.md#live-reload---hot-reload)
-and the [REPL](repl.md#remote---repl-port) listening on `127.0.0.1`. It accepts and refuses exactly what the
-optimised build does, with the same words, and its program prints and answers the same; only the speed differs.
-`Build.development` and `Build.hot_reload` are `true` in it.
-
-- **The port.** With no `--repl-port`, the program listens on the first free port from 41000 and keeps it (two
-  programs starting together never take the same one), says so on its error output,
-  `spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect
-  --command="..." in this folder`, and writes it to `.spite/build/<name>.repl_port`. `spite --connect` with no port,
-  run in the program's folder, finds it there ([repl.md](repl.md#remote---repl-port)). The listener has no
-  authentication: anything on the machine can run code in the program through it.
-- **A program that ends still ends.** Once the entry constructor returns, the program ends as written, unless a
-  client is connected right then (it serves that client until it closes). An explicit `--repl-port=N`, or `--repl`
-  at the terminal, keeps the program running after its constructor until a line ends it (`Program().exit(0)`), as
-  a tool or a person driving it needs (D4701).
-- `--hot-reload=false` keeps the build inspectable without swapping code or listening; `--repl` or `--repl-port` with
-  it still listen, without the watcher. It is the same plain translation: no optimisation pass, each value in its own
-  frame slot, so it builds as fast as a hot-reload build, even when the program looks functions up by name and so
-  keeps every one.
-
-`--release` makes the **optimised build**: every pass, tree shaking, nothing in slots, never a port and never a swap.
-It is what you ship, what a benchmark measures and what the compiler's own build uses. Given with `--development`,
-`--hot-reload`, `--repl` or `--repl-port` it is refused: `'--release' makes the optimised build, which never swaps
-code nor listens for lines, and '--hot-reload' asks for the development build, which a build without --release
-already is: leave out one of them`. `--release` is the compiler's own flag, not a `Build` field; `--optimized` still
-only sets `Build.optimized`.
-
-Live reload and the REPL run on Windows, so a Linux build (`--target-operating-system=linux`, or the Linux compiler)
-has no development build: with or without `--release` it is the optimised one.
-
-How the compiler is built from source, and how it is put together, is in
-the compiler's own
-[README.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/README.md) and
-[architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md); the programs that
-define what it must accept and refuse are in
-[the specification](../specification/README.md). [Getting started](getting_started.md) installs it and
-runs a first program.
-
-## Name the program
+The compiler is one program, `spite`. It builds the program of the folder it is run from:
 
 ```bash
 cd game
 spite
 ```
 
-`spite` builds the folder it is run from, which is how a program is named: `cd game` and then `spite`.
-Nothing on the command line is given by position: every value is a named setting.
+This compiles `game/game.spite` and the classes it uses, and runs the result. This page lists everything else you can ask of it.
 
-The folder supplies the program's other classes, and the entry class's constructor takes no arguments: the
-program reads its command line through `Environment()` and what its build decided through `Build()`. A folder
-with no entry file named after it is an error naming the file it looked for
-(`error: 'game' holds no program: a program is a folder holding an entry file named after it, 'game/game.spite'`). The
-compiler compiles itself the same way, `cd spite_compiler/compiler` then `spite`, whose entry is
-`spite_compiler/compiler/compiler.spite`, loading its settings from `spite_compiler/spite/` beside it.
+```
+spite                               the development build, run: save a file and it changes while it runs
+spite --release                     the optimised build, run: what you ship and measure
+spite --build                       build without running (add --release for the optimised executable)
+spite --validate-unreached          look for mistakes in everything, build nothing
+spite --connect --command="x"       send a line of Spite to the program a plain spite runs in this folder
+spite --executable-path=out/game.exe    put the executable there
+spite --target-operating-system=linux --build    build for Linux
+spite --optimization-report=report.md   write down what could not be made faster, and why
+spite --final-classes=.spite/final  write every class out as Spite, with all its files merged
+spite --debug-memory                count what is allocated and freed
+spite --player-count=4               set a field of the program's own Build
+```
 
-## How a program is loaded
+A flag is the name of a setting in kebab-case. `--executable-path=build/game.exe` sets `Build.executable_path`. A setting that
+is true or false may be given bare: `--build`. Flags can be combined and come in any order. A word that is not a flag is
+an error.
 
-The compiler reads the standard library for the system the program is compiled for, then follows the `load` lines
-of the program's entry file in order, then of each file it reaches.
-[programs.md](programs.md#how-a-program-is-loaded) walks through it.
+## Development and release builds
+
+A build without `--release` is a **development build**. It is quick to build and made to change while it runs. It reloads what
+you save ([live reload](repl.md#live-reload---hot-reload)) and listens for lines of Spite ([the REPL](repl.md#remote---repl-port)).
+It accepts and refuses the same programs as a release build, with the same words, and the program answers the same. Only the
+speed differs.
+
+`--release` makes the **optimised build**. It never listens and never changes. `--release` can't be combined with
+`--development`, `--hot-reload`, `--repl` or `--repl-port`.
+
+About the development build:
+
+- **The port.** The program takes the first free port from 41000 on and says which:
+
+      spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect --command="..." in this folder
+
+  The port is also written to `.spite/build/<name>.repl_port`, where `spite --connect` finds it. Only programs on your own
+  machine can reach the port, but any of them can run code through it.
+- **The end.** The program still ends when its constructor returns. With `--repl`, or a port you name with `--repl-port`, it
+  stays until a line ends it: `Program().exit(0)`.
+- **Without reloading.** `--hot-reload=false` makes a development build that neither reloads nor listens. Add `--repl` or
+  `--repl-port` to type lines into it anyway.
+
+On Linux there is no development build. Every build there is the optimised one.
+
+A program can ask which build it is: `Build.development` and `Build.hot_reload` are true in a development build.
 
 ## Where the standard library comes from
 
-Every program has the standard library with no `load` line. The compiler reads the folder of the system the
-program is compiled for (`windows`, or the one `--target-operating-system` names), which reopens `common`, from one
-place:
-
-- `--standard-library-path=<folder>` names the folder that holds the library's `common` and system folders,
-  relative to the program's folder or absolute. It is how a branch, a fork or a copy of the library is compiled
-  with, and a program reads it as `Build.standard_library_path`, a `Path`.
-- With no flag, the library inside the compiler's own executable: the compiler preloads `spite_standard_library`
-  when it is itself built ([programs.md](programs.md#preloaded-files)), so `spite.exe` alone is a whole
-  installation, and the library's files are `spite_standard_library://windows/...`.
-  `Build.standard_library_path` is then `spite_standard_library://`.
+Every program has the standard library, and nothing has to be installed for it: a copy is inside the compiler. To use
+another, name the folder that holds its `common` and `windows` folders:
 
 ```
-spite --standard-library-path=../my_library     compile with the library in ../my_library
+spite --standard-library-path=../my_library
 ```
 
-A flag that names no folder, one that is not a library, and a bare flag are errors, each naming the fix:
-
-```
-'--standard-library-path=nowhere' names no folder: give the folder that holds the standard library, with its 'common' and 'windows' folders, or leave the flag out to use the library built into the compiler
-'--standard-library-path=assets' names a folder that is not a standard library: a standard library holds a 'common' folder and one for each system, and it has no 'common' folder
-```
-
-A `load` of the library in use is removed from the program's file with a `fixed:` line, and a `load` of another
-library is an error that names the flag to give instead ([programs.md](programs.md#the-standard-library-needs-no-load)).
+The folder is relative to the program's, or absolute. The program can read it as `Build.standard_library_path`. A `load` of the
+standard library isn't needed, and the compiler removes it
+([programs.md](programs.md#the-standard-library-needs-no-load)).
 
 ### A library file is named the same on every machine
 
-An error, a crash report and the `.crashes` map name a file of the standard library by its place in the library,
-`spite_standard_library://common/spite/list.spite`, never by where the library sits on the disk, so the same program prints
-the same words on every machine and with either source:
+Errors and crash reports name a file of the library by its place in the library, wherever that is on the disk, so a program
+prints the same words on every machine:
 
 ```
 spite: the program stopped at spite_standard_library://common/spite/buffer.spite:431 in Buffer.append_buffer, site 50ee37c2 (start=1, wanted=-1, item_count=0)
 ```
 
-The library's own frames and fallbacks are left out of a crash's call chain, as before
-([failure.md](failure.md#what-a-crash-reports)).
-
 ## Where it runs
 
-`spite` runs the program attached to the terminal: its output appears as it is printed, its standard input
-is yours, and the compiler exits with the program's exit code, so a script can run `spite` where it would
-run the executable. The program is given no flag at all: it reads its settings from the environment and from the
-`.env` file of the folder, like any program run by hand ([programs.md](programs.md#run-time-settings-environment)).
+`spite` runs the program in your terminal and in the folder you are in. You see its output as it is printed, what you type is
+its input, and `spite` ends with the program's exit code. A relative path the program opens, `File("save.txt")`, is
+relative to that folder.
 
-The program the compiler builds runs in the folder you ran it from, its own: a relative path the program opens
-(`File("save.txt")`, `Directory("levels")`, a cache folder) is relative to that folder, not to the compiler's
-repository, and so is a library it loads by a relative path (`library.load_file("fixture.dll")`).
+The program gets no flags from `spite`. It reads its settings from the environment and from a `.env` file in the folder, or
+from flags when you start the executable yourself ([programs.md](programs.md#run-time-settings-environment)).
 
 ## Choose the outputs
 
-The compiler reads the program first, and decides what to produce only after, from `Build`, so a program's own
-`spite/build.spite` can choose its outputs like any other option ([programs.md](programs.md#compile-time-settings-build)).
-`spite` builds the executable and runs it, with its settings. Two flags say to stop sooner:
-`--validate-unreached` (`Build.validate_unreached`) checks every file and every function, reached or not, and builds
-nothing, and `--build` (`Build.build`) builds the executable without running it; given together, the build checks
-everything and builds too. `final_classes` writes the program back out as Spite into a folder, beside whatever
-else the build does ([below](#inspect-merged-classes)), and `optimization_report` writes what the compiler could not
-optimise into a file ([below](#read-what-was-not-optimised)); the defaults are in [Build options](#build-options).
-
-`--validate-unreached` still reads and compiles the program and reports [its errors](#how-many-errors-are-listed), and writes nothing but the
-formatting, which is not an output: every compile does it first ([below](#formatting)). It writes no executable
-and never touches one an earlier build left, so checking while the program runs is safe:
+`spite` builds the executable and runs it. `--build` stops before running, `--validate-unreached` before building:
 
 ```bash
-cd game
-spite            # build .spite/build/game.exe and run it
-spite --build    # build it, run nothing
-spite --validate-unreached    # check every file and function, reached or not; build nothing
+spite                         # build .spite/build/game.exe and run it
+spite --build                 # build it, run nothing
+spite --validate-unreached    # find the mistakes, write no executable
 ```
 
-A build never leaves an old executable behind. `spite` and `spite --build` first remove the executable
-an earlier build left at their path, so when the build fails, nothing is left there that still runs the old code:
-the executable at that path is always the one the last build made, or none. That holds when the program cannot be
-read too: a program with a text that never closes removes the old executable, and builds nothing. A `--hot-reload` or
-REPL run whose program, compiler and flags are unchanged since that build starts it instead of building again
-([repl.md](repl.md)); any other such run removes it first like a build.
+A build checks what your program uses. `--validate-unreached` checks [every file and every function](#every-function-is-checked). Given
+together with `--build`, it checks everything and builds too.
 
-Whole-program steps (tree shaking, the constants `Build` folds, which templates are made) run on the complete
-program before any output is written, so every output describes the program that was built.
+Alone, it never touches an executable that is there, so you can use it while the program runs. A build does the opposite: it
+first removes the old executable. If the build fails, nothing is left that runs old code. Only a development run whose files,
+compiler and flags are the same as last time starts the executable that is there.
+
+Every compile, `--validate-unreached` included, first [formats your files](#formatting).
+
+These flags write something in addition, and can be combined with each other and with any build:
+
+| Flag | What it writes |
+|---|---|
+| `--final-classes=<folder>` | [every class as compiled](#inspect-merged-classes), as Spite. `--desugar` writes them with every operator as a call |
+| `--optimization-report=<file>` | [what could not be made faster](#read-what-was-not-optimised), and why |
+| `--high-ir`, `--low-ir` | the program in the compiler's two inner forms ([how to read them](../compiler/documentation/executable.md#the-files-beside-it)) |
 
 ## Where the outputs go
 
-**Nothing is written beside the program's source unless a path says so**. Each output has its own path
-option, and without one it goes into `.spite/`, a folder inside the program's own folder. `.spite/` holds only what
-the compiler writes, and can be deleted whenever you like; no `.spite/` folder is ever read as part of a program.
+Nothing is written beside your source unless you give a path. Everything goes to `.spite/` in the program's folder, which you
+can delete at any time.
 
-| Output | Path option | Default |
-|---|---|---|
-| the executable | `executable_path` | `<program>/.spite/build/<name>.exe` on Windows, `<program>/.spite/build/<name>` on Linux |
-| the high representation | none: `high_ir` is on or off | not written; `--high-ir` writes `<program>/.spite/build/<name>.high_ir.txt` |
-| the low representation | none: `low_ir` is on or off | not written; `--low-ir` writes `<program>/.spite/build/<name>.low_ir.txt` |
+| File | What it is |
+|---|---|
+| `.spite/build/<name>.exe` | the executable, `<name>` on Linux. `--executable-path` puts it elsewhere, in a folder that exists |
+| `.spite/build/<name>.functions` | which function each address belongs to. A crash report reads it to name the functions of a [native fault](failure.md#what-a-native-fault-reports) |
+| `.spite/build/<name>.crashes` | the condition behind each `crash` and `fallback` ([failure.md](failure.md#what-a-crash-reports)) |
+| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt` | written with `--high-ir` and `--low-ir` |
+| `.spite/git/` | the repositories a `load` pins to a commit ([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)) |
+| `.spite/cache/` | [the content cache](#the-content-cache) |
 
-The executable's exit code is `0` once the entry constructor returns, or the code a `Program().exit(code)` gives. A path moves the executable:
-
-```bash
-spite --build --executable-path=build/game.exe
-```
-
-`.spite/git/` holds the checkouts of the repositories a program's `load`s pin to a commit
-([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)), and `.spite/file_digests` the digest of each
-file the last compile read, so an unchanged file is not hashed again ([below](#the-content-cache)).
+You can ship the executable alone. Without the two files beside it, a crash report says less.
 
 ### The content cache
 
-What a compile learns about a file is kept, so the next compile that reads the same file takes it instead of working
-it out again. Every build uses it, a `--validate-unreached`, a `--build`, a `--hot-reload` start and a reload alike, and a build with
-it makes the same executable, byte for byte, as one without it. It never changes an answer: an entry is named by the
-digest of everything it was made from, so an edited file, a new compiler or another setting finds no entry and works
-the file out again.
+The compiler keeps what it learned about each file, so the next compile doesn't read an unchanged file again. The cache never
+changes a result. Each entry is named by everything it was made from, so an edited file or a new compiler simply finds
+none.
 
-The cache lives in the program's own `.spite/cache/` unless `--cache-path` names another folder, like any other
-setting: on the command line, as `CACHE_PATH` in the environment or in the program's `.env` (a relative path counts
-from the program's folder). Programs that name the same folder share it, so the standard library, an engine such as
-Slop and every package are read once for all of them, whichever program loads them and from whatever folder:
+It lives in `.spite/cache/`. Programs that name the same folder share it, and then read the standard library and their packages
+once between them:
 
 ```text
-spite --build --cache-path=D:/caches/spite
+spite --cache-path=D:/caches/spite
 ```
 
-Each compiler keeps a folder of its own inside it, named by the digest of the source it was built from (the second line
-of its `.functions`, below), so the Windows and the Linux compiler of one version share it; a compiler's folder no
-compile has used for 30 days is removed, and so are a folder's oldest entries once it passes 8 GB. Nothing else in the
-folder is touched. The whole cache can be deleted whenever you like: the next compile only takes longer. It can be
-sent, too: copied to another folder or machine and named there by `--cache-path`, it is used as it is, since nothing
-in it names a folder of the machine that made it, and a folder made on Windows serves a Linux compiler of the same
-version for every file both systems read.
-
-Today it keeps each file's tokens and tree, as read, and its tree once its markup is lowered, kept with the answers it
-got from the classes it names (is a class a singleton, does a tag take children), so a file is lowered again only when
-one of those answers changes; the code built from it comes next (mortaro/spite#860). Many compiles may share it at once,
-in one program or in many: an entry is written once and never changed, a writer writes it beside the others and gives
-it its name in one step, and an entry that is cut short or changed is not used, so the file is read again and the
-entry written again. A file that does not read cleanly is never kept: its mistakes are told on every compile.
-
-A folder the path names is created for a final-classes folder and a report, but not for the executable: the folder of
-`--executable-path` has to exist. `--executable-path` given with `--validate-unreached` and no `--build`, which builds no
-executable, is an error (`'--executable-path' says where the executable goes, and '--validate-unreached' alone builds
-none: give --build too`),
-so a path never passes silently. Every `Build`
-field is a constant in the built program, the paths included.
-
-Beside every executable the compiler writes `<name>.functions`: one line per function of the code, with its start
-and end as offsets from the start of the code section and its key. A function written into every one of its callers has
-no code of its own and no line there. Nothing of it is in the executable. When a native
-fault halts the program, the crash report reads that file to name the function that faulted and the functions that
-called it ([failure.md](failure.md)); without the file it prints only the fault line. Its second line, `# source <digest>`,
-is the digest of every file the build read, which names the cache folder of a compiler
-([above](#the-content-cache)). Beside it goes
-`<name>.crashes` too, one line per `crash` and `fallback` site, which a crash report's identity is looked up in
-([failure.md](failure.md#what-a-crash-reports)).
+`CACHE_PATH` in the environment or in a `.env` file does the same. The folder may be used by many compiles at once, copied to
+another machine, and deleted. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
+oldest entries when the folder passes 8 GB.
 
 ## Linux builds
 
-`--target-operating-system=linux` builds a static ELF64 executable for x86-64 Linux: no C library, no system loader
-and no shared library it needs, so it runs on any x86-64 Linux kernel as it is. It follows Linux's conventions: the file is named
-`<name>` with no ending (unless `--executable-path` names another), and the compiler sets its `File.is_executable`
-after writing it, which adds execute permission where the umask gave read permission (usually 0755), so `./<name>` runs
-it without a `chmod`; a hot-reload library is made runnable the same way. `<name>.functions` and `<name>.crashes` stay
-data files (usually 0644). Its code uses the System V calling convention, and it asks the kernel for everything with system
-calls: memory with `mmap` and `munmap`, the console with `write` and `read`, the end of the program with `exit_group`.
-The program and the standard library are compiled from the library's `linux` folder, which reopens `common` as
-`windows` does ([below](#where-the-standard-library-comes-from)).
+```bash
+spite --build --target-operating-system=linux
+```
 
-What a Linux build runs is the language and its standard library: arithmetic, classes, lists, dictionaries, text,
-the console, the command line and the environment (the `Environment` settings), `Program.exit`, `sleep`, the `Clock`,
-files, folders and locks (`open`, `read`, `write`, `statx`, `getdents64`, `flock`), file watching (`inotify`, a watch
-on each folder of a watched tree), child processes (`fork`, then `execve` of `/bin/sh -c` with the command line, its
-output read through pipes and `poll`), time zones (the TZif files of `/usr/share/zoneinfo`, and `/etc/localtime` or
-`TZ` for the machine's own), secure random bytes (`getrandom`), reading a decimal number from text (Spite's own exact
-reading, rounded as `strtod` rounds), and sockets (TCP, UDP, WebSocket, HTTP; a host name is looked up in `/etc/hosts`,
-then asked of the name servers `/etc/resolv.conf` lists). Every one of them is a system call `Linux.Kernel` declares,
-and no C library is used (D4189). A crash prints its words on the error stream and ends with its exit code (the low 8
-bits of the code, as Linux keeps). It runs on threads as a Windows build does: the work the compiler spreads over the
-processors runs on a pool of Linux threads (`clone`, each with its own stack and thread block), and the pool's locks,
-condition variables and joins wait on futexes. What is not built yet is refused while compiling, naming what is
-missing, never left to fail while running:
+This writes `.spite/build/<name>`, a file that runs on any x86-64 Linux as it is. It needs no C library, because it asks the
+kernel for everything itself. It is already marked as executable.
 
-- a Windows library (a file name ending in `.dll`) is refused, `a Linux build opens shared objects ('.so' files), not
-  a Windows library`, and a function of `"kernel"` that is no system call the build carries is refused too. A shared
-  object is opened by Spite's own loader in the library's `linux` folder (`DynamicLibrary.load_file`,
-  [foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)), and a call into it or a
-  `ForeignCallback` handed to it uses the System V convention, as every call of a Linux build does. The loader maps
-  a self-contained shared object itself; one built on the C library (`libc.so.6`, or one that needs it) is opened by
-  the system's own dynamic linker ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library));
-- hot reload and the REPL inside a Linux program are refused by the Linux generator with `a Linux build cannot swap
-  new code in yet` (mortaro/spite#297): the library's `linux` folder already swaps code in and reads
-  typed lines through `Linux.Kernel` (a room kept near the program with `mmap`, the standard input read with `poll`
-  and `read`), and the Linux generator writes the reload host, the reload library, the crash rescues and the first-call
-  stub, but the compile server still starts through `cmd.exe` and translates for Windows;
-- `--hot-reload`, `--repl` and a run (no `--build` or `--validate-unreached`) with `--target-operating-system=linux` are refused
-  on the command line: a compiler built for Windows does not run, reload or talk to a Linux program.
+What works on Windows works there too: files, folders and watching them, processes, sockets, threads, time zones, crash
+reports. The exceptions:
 
-A compiler is a program too, so it builds for Linux and runs there: with no `--target-operating-system` a compiler
-builds for the system it was built for, so a compiler built for Linux builds Linux programs, itself included, and runs
-what it builds (`--build` and a run; its own restarts after a fix name its path the Linux way). The compiler's
-`scripts/selfbuild_on_linux.sh` builds it on Linux round after round to its fixed point, starting from a compiler a
-Windows compiler built with `--target-operating-system=linux`, and `spite_spec`'s `runner/suite_on_linux.sh` builds and
-runs the Linux suite there, so a proof can be split between a Windows and a Linux machine.
+- **Hot reload and the REPL** run on Windows only.
+- **Windows libraries.** Opening a `.dll` is refused while compiling. Shared objects (`.so`) can be opened, those that need the
+  C library included ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
+- **Exit codes** keep only their lowest 8 bits, as Linux does.
 
-The spec suite runs on a Linux machine with one command from Windows
-([how the suite runs](../specification/README.md#running-them)): every test whose Linux
-build is not refused is built, copied over ssh and run there. A crash names its frames as on Windows (walked through
-the frame pointers, through resumable functions too), and the command line reaches the program with Windows' quoting,
-so the settings read the same. A native fault (a null read, a stack overflow, a division by zero, an illegal
-instruction) is reported as on Windows ([failure.md](failure.md#what-a-native-fault-reports)): the program listens
-for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` on an alternate stack each thread has, and writes the same
-`spite.fault` line and function lines.
+From Windows you can only build for Linux, so give `--build` or `--validate-unreached`. A compiler built for Linux builds and runs Linux
+programs there, itself included.
 
-A foreign library a program opens without calling it
-(`library.load_file("kernel32.dll")`) is not refused yet: it fails to open when the program runs.
+A program chooses its own code for a system with
+[`Build.target_operating_system`](programs.md#compile-time-settings-build). `mac` is a name it accepts, but there is no Mac
+build, so the compiler refuses it at once.
 
 ## Build options
 
-Every option is a `Build` field with a literal default, declared by the standard library's `Build`:
+Every option is a field of the class `Build`:
 
 | Option | Default | What it does |
 |---|---|---|
-| `check` | `false` | only checks that the program compiles: no executable, nothing run ([above](#choose-the-outputs)) |
-| `build` | `false` | builds the executable without running it |
-| `executable_path` | `""` | where the executable goes; `""` is `<program>/.spite/build/<name>.exe`, or `<name>` with no ending on Linux ([above](#where-the-outputs-go)) |
+| `build` | `false` | builds without running |
+| `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too. Without `build`, it builds nothing |
+| `executable_path` | `""` | where the executable goes. `""` is `.spite/build/<name>.exe` |
 | `final_classes` | `""` | writes the merged classes to this folder |
-| `desugar` | `false` | writes those classes with every operator as the call it makes ([below](#see-the-classes-desugared)) |
-| `optimization_report` | `""` | writes what could not be optimised, and why, to this file ([below](#read-what-was-not-optimised)) |
-| `high_ir` | `false` | writes the program's high representation to `<program>/.spite/build/<name>.high_ir.txt` |
-| `low_ir` | `false` | writes the program's low representation to `<program>/.spite/build/<name>.low_ir.txt` |
-| `optimized` | `false` | marks a release build the program's own code can read; a production build is optimised the same way without it |
-| `development` | `false`; `true` without `--release` | an [inspectable build](#development-builds-and-tree-shaking): nothing tree-shaken, internals as ordinary objects |
-| `repl` | `false` | runs the program, then opens a REPL on it at the terminal ([repl.md](repl.md)) |
-| `repl_port` | `0` (a free one) | the port the REPL listens on in `127.0.0.1` while the program runs; `0` takes the first free one from 41000 in a build that swaps code ([repl.md](repl.md#remote---repl-port)) |
-| `hot_reload` | `false`; `true` without `--release` | swaps changed classes into the running program, and listens for lines; implies `development` ([repl.md](repl.md#live-reload---hot-reload)) |
-| `debug_memory` | `false` | counts allocations and frees and prints them when the program ends ([below](#counting-memory---debug-memory)) |
-| `trace_fallbacks` | `false` | writes each `fallback` taken of the program to the error stream as it fails, not only in a crash's report ([failure.md](failure.md#what-a-crash-reports)) |
-| `target_operating_system` | `windows` | the system the program reads it is built for, `windows`, `linux` or `mac`, and whose library folder is read; `windows` writes a Windows x64 executable and `linux` a static ELF64 Linux one ([Linux builds](#linux-builds)), and `mac` is refused up front with one error, since the compiler writes no Mac executable yet and its library folder holds only `Program`; read from the flag alone, never from `spite/build.spite` ([above](#where-the-standard-library-comes-from)) |
-| `operating_system` | `windows` | cannot be given, nor declared in `spite/build.spite`: the compiler supplies the system it runs on |
-| `standard_library_path` | `spite_standard_library://` | the folder holding the standard library; the default is the copy inside the compiler ([above](#where-the-standard-library-comes-from)) |
-| `program` | the folder named | cannot be given: it is the folder on the command line |
+| `desugar` | `false` | writes them with every operator as the call it makes |
+| `optimization_report` | `""` | writes what could not be made faster to this file |
+| `high_ir`, `low_ir` | `false` | write the compiler's inner forms of the program |
+| `optimized` | `false` | something for your own code to read, to mark a build. It changes nothing about how the program is compiled |
+| `development` | `true` without `--release` | the [development build](#development-and-release-builds) |
+| `hot_reload` | `true` without `--release` | swaps saved changes into the running program and listens for lines |
+| `repl` | `false` | opens a REPL in the terminal beside the running program |
+| `repl_port` | `0` | the port to listen on, from 1 to 65535. `0` takes a free one |
+| `debug_memory` | `false` | [counts allocations and frees](#counting-memory---debug-memory) |
+| `trace_fallbacks` | `false` | writes a line for each `fallback` taken, when it is taken ([failure.md](failure.md#what-a-crash-reports)) |
+| `target_operating_system` | the compiler's own | `windows` or `linux`. Only the flag sets it |
+| `standard_library_path` | the copy in the compiler | [the standard library](#where-the-standard-library-comes-from) |
+| `operating_system`, `program` | | the system the compiler runs on and the program's folder. You can read them, not set them |
 
-```bash
-spite --debug-memory
-spite --build --executable-path=build/game.exe --debug-memory
+A program sets its own defaults, and adds options of its own, in [`spite/build.spite`](programs.md#compile-time-settings-build):
+
+```gdscript
+var debug_memory = true
+var player_count = 4
 ```
 
-A program may give an option a different default by reopening `Build` in its own `spite/build.spite`
-(`var debug_memory = true` to always count its memory), and add options of its own the same
-way. No option is read before the program is, so every one of them, the outputs included, can be given a default
-there, written as a literal (`true`, a number, or a text without `{}` in it), since the compiler reads it before
-anything runs. Every `Build` field is
-a constant in the built program, so with `var build = Build()` beside the attributes, `if build.debug_memory { }`
-keeps one branch.
-
-None of this is in the program that is built: choosing, building and writing outputs is the compiler's own
-work, and `Build` is a folded singleton that holds nothing at run time. Only four options add code to the program,
-and only to a build that asks for them: `--debug-memory` its allocation table, `--repl` and `--repl-port` the REPL
-and a slot per function, `--hot-reload` a slot per function and a file watcher, and `--trace-fallbacks` a write
-in each `fallback` taken. Each one's cost is on its
-page.
+A default there is a number, a text or `true` or `false`, written out. In the built program every option is a constant, so
+`if build.debug_memory { }` costs nothing and leaves only one branch.
 
 ### Measure only a production build
 
-The development build, the plain `spite`, is slower on purpose. It exists to start fast and tell you more while the
-program runs: every function sits in a slot so it can be swapped, and a REPL line can be compiled into the running
-program. None of that is free, and none of it is meant to be fast.
-
-So any benchmark or performance comparison of Spite uses `--release`, with no `--debug-memory` (which counts every
-allocation). A number measured on any other build describes the tooling, not the program.
+Use `--release` for every benchmark, without `--debug-memory`. In a development build every function can be replaced while the
+program runs, and nothing is optimised. A number measured there says something about the tools and nothing about your program.
 
 ## Pass settings to the program
 
-The compiler is an executable like any other: each of its flags is a setting its own `spite/environment.spite`
-declares, read and checked the way a program's are ([programs.md](programs.md#run-time-settings-environment)).
-Running it is the compile of the program it builds, so the same command line also sets the fields that
-program's `spite/build.spite` declares, kebab-case like the compiler's own:
+There are two kinds of settings, and they are given in different places.
+
+**Settings of the build** are given to `spite`. They become constants in the program:
 
 ```bash
-spite --debug-memory --player-count=2
+spite --player-count=2        # sets Build.player_count
 ```
 
-`--debug-memory` is the compiler's and `--player-count=2` sets `Build.player_count`, written into the build as a
-constant. A field of the program's own `spite/build.spite` that no flag sets is read from its variable,
-`PLAYER_COUNT=2`, then from a `PLAYER_COUNT=2` line of a `.env` file in the folder built, the variable winning, and
-else keeps its default ([programs.md](programs.md#compile-time-settings-build)). A value read there that does not
-fit the field's type is an error naming where it was read: `'VOLUME=many' in .env sets 'Build.volume', which is an
-Integer: a whole number, like VOLUME=3`. The compiler's own settings are read from the environment too:
-`OPTIMIZED=true` is `--optimized`. Any other flag is an error,
-a setting of the program's `Environment` too: that one is given to the executable,
-`.spite/build/game.exe --volume=7`, or read from the environment by the program `spite` runs, which is given no
-flags. Nothing is given by position: a word that is not a flag (`spite ada`) is an error naming the setting form.
-There is no `--` separator: a bare `--` is an error showing the form above.
+Without the flag, the variable `PLAYER_COUNT` is read, then a line `PLAYER_COUNT=2` in the folder's `.env` file, then the default
+in `spite/build.spite`. The compiler's own options work the same way: `OPTIMIZED=true` is `--optimized`.
 
-Compiler flags and program settings share one set of names, so an `Environment` field named like a `Build` field
-is a compile error naming both. A flag naming no field of either is an error listing the fields `Build` has, a
-setting given the snake_case spelling is an error naming the kebab one, and a value that is not of the setting's
-type is an error naming the forms it takes, so typos never pass silently.
+**Settings of the run** are fields of the program's `Environment`. They are given to the running program:
+
+```bash
+VOLUME=7 spite
+.spite/build/game.exe --volume=7
+```
+
+[programs.md](programs.md#run-time-settings-environment) explains both. A field may not have the same name in `Build` and in
+`Environment`.
 
 ## Formatting
 
-**The compiler is the formatter, and every compile formats first**. Once the whole program has been read,
-each of the program's own files whose formatted text differs from what is on disk is rewritten, printing
-`formatted <path>`, and the program is read again, so what is compiled, and every line an error names, is the
-formatted file. Nothing turns this off, and a file the formatter refuses stops the compile: a program is never
-compiled from text that is not in the one style. A refused file is
-`<path>: error: the formatter refuses it, and a program compiles only once formatted: <reason>`, and the compiler
-exits with status 1. A file that does not lex or parse is reported by reading the program, before the formatter
-sees it. The files formatted are the ones read from the program's folder and every folder below it (and the `spite/` beside it), never a loaded package's or the standard library's, which their own compile formats ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)); a build does not read a file nothing names, so it leaves it as it is, while `--validate-unreached` reads and formats every one ([below](#every-function-is-checked)). Reading a program, or a folder it loads, skips every folder named `.spite`, `.spite-cache` or `.git`, so what a build or a version control tool keeps there is never read as part of the program.
+Every compile first writes your files in the one style. A file that changes is told with `formatted <path>`, and what is
+compiled is the formatted file, so the lines in an error are the lines you see. Nothing turns this off, and there is no
+command that only formats: an editor or linter runs `spite --validate-unreached`. What is rewritten and what is refused is on
+[style.md](style.md).
 
-**A file edited during the compile is never overwritten.** Just before writing a formatted or fixed file, the compiler
-reads it again; if it no longer holds the text the compile read (another editor or agent changed it meanwhile), it is
-left as it is now,
-`<path>: note: it changed while it was being compiled, so it is left as it is and the program is read again` is
-printed, and the program is read again from disk. This holds in every mode that writes fixes (a build, `--validate-unreached`,
-`--hot-reload` and its compile server), and a file the compile never read is never written either, unless it does
-not exist yet: the file of a class a folder names, which a fix gives a declaration, is made. The compile server
-never starts itself again for such a file: it says `... left as it is and the next reload compiles it`, and the save
-reloads as any other. A file whose formatting does not change is never written, so its modification time never moves.
+Only your own files are written: the program's folder with everything below it, and the `spite/` folder beside it. A package you
+load is formatted by [its own compile](packages.md#a-package-is-fixed-by-its-own-compile). A build leaves a file that nothing
+names as it is, and `--validate-unreached` formats that one too. Folders named `.spite` and `.git` are never read.
 
-There is no command that only formats. A linter or a language server runs `spite --validate-unreached` in the program's folder, which formats the
-program and checks it without building, and there is no mode that checks the formatting without writing it: the
-fix is always the compiler's own. What the formatter rewrites, and what it refuses to, is [style.md](style.md).
+**A file you edit during the compile is never overwritten.** Right before writing, the compiler reads the file again. If it
+changed, your text stays, the compiler says so and compiles again:
+
+    <path>: note: it changed while it was being compiled, so it is left as it is and the program is read again
 
 ## A file moved during the compile was never there
 
-A compile reads the program's folder as it is when it reads each file: a file another editor or agent moves, renames or
-deletes after the compile listed the folder and before it read the file is left out, as if it had never been listed,
-instead of stopping the compile with `this file could not be read`. What named its class then meets the folder as it
-now is (`unknown type`, or the class from the file's new place, which the compile reads when something names it). In a
-`--hot-reload` run the move is a save like any other, and the next reload compiles the folder as it now is. The
-program's entry file is the one file a compile cannot do without: when it was listed but cannot be read, the compile
-stops with `the entry file '<path>' was listed in its folder but could not be read`, naming the path.
+A file that is moved, renamed or deleted while the compiler is reading the folder counts as if it had not been there. If its
+class is now somewhere else in the folder, it is found there. If it is gone, you get `unknown type`, as you would on the next
+compile. Only the entry file has to stay.
 
 ## Development builds and tree shaking
 
-A normal build keeps only what the program uses: a condition on a codegen value or a `Build` field keeps one
-branch, a template exists only for the names called, and reflection only where it is read
-([metaprogramming.md](metaprogramming.md#tree-shaking)).
+A release build holds only what the program uses: a branch that a build setting rules out, a template nobody calls or a class
+nothing reaches is not in it ([metaprogramming.md](metaprogramming.md#tree-shaking)).
 
-An **inspectable build** (a build without `--release`, or `--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps every attribute in its
-declared place and the singletons that hold nothing, such as `Build`, as ordinary objects. Every inspectable
-build, `--development` alone included, builds the functions a release build builds and proves what a release build
-proves, so it accepts every program a release build accepts (a build that swaps code starts the program first, and its
-compile server runs the proofs that only judge right after, printing their refusals on the program's console); a build that swaps code (`--hot-reload`, `--repl`,
-`--repl-port`) compiles a function the running program lacks when a reload or a REPL line first calls it, and adds it
-([repl.md](repl.md#live-reload---hot-reload)); run on Windows without `--build`, it writes the machine code of what the
-program reaches before it runs, and of every other function at its first call ([repl.md](repl.md#how-it-works)). A `false` form (`--development=false`) does not
-make a build inspectable, and `--optimized` together with a REPL flag is still an inspectable build. Every other
-build is a production build, where unused things are tree-shaken, down to the classes nothing reachable uses. Conditions on
-codegen values and `Build` fields fold in both: they are facts of the build, not values the running program could
-change. Which optimisation applies in which build is in [optimizations.md](optimizations.md).
+A development build proves the same things and folds the same conditions, but keeps every attribute where it is declared, so
+that a line you type can still read it. It writes a function's machine code when the program first needs it
+([how a development build starts](../compiler/documentation/development_builds.md)).
 
 ### Every function is checked
 
-`--validate-unreached` compiles every function of your classes outside a generic class, called or not, so a mistake in one nobody
-calls is reported like any other. Every other build, `--build`, a run and a development build alike, checks and fixes
-only what the program reaches: a mistake in a function nothing calls waits until something calls it, as a mistake in
-a file nothing names does (mortaro/spite#872). For `--build` and running, your classes are the
-ones the program names, from the entry on: a file nothing names, in the program's folder, a folder it loads or a
-package ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)), is only looked through for the
-`load`s it writes, which apply as if it were read, so skipping it never changes what builds. It is not checked or
-formatted, so such a build passes with a mistake in it. `--validate-unreached` checks everything: it reads and checks
-every file of the program's folder and of every package it loads, named or not, so it reports that mistake, and
-formats the program's own.
-A reflection walk names only the classes it keeps
-([reflection.md](reflection.md#a-walk-reads-only-what-its-filter-keeps)). A development build reads the same files as a
-release build, so both answer the same: a save, or a line typed later
-([repl.md](repl.md#typing-spite-into-a-running-program)), that names a class nothing named before reads it then. A
-session that does not watch your files (`--repl --hot-reload=false`) reads every file at the start, since its lines are
-compiled against the files as the program loaded them ([repl.md](repl.md#loading-what-you-changed)). A name no class
-holds reads them all to say which classes declare it.
+A build looks only at what the program reaches. A mistake in a function that nothing calls, or in a file that nothing names,
+waits until something uses it. `--validate-unreached` looks at everything: every file of the program's folder and of the packages it loads,
+and every function in them.
 
 ```gdscript
 func never_called(): Integer {
@@ -519,154 +279,63 @@ $ spite --validate-unreached
 game.spite:9: error: this class has no function 'missing_function' (in Game.never_called)
 ```
 
-`--validate-unreached` compiles them after the functions the program reaches and then sets aside everything they made, so what it
-says of the program is what the reached functions make: a class only they make, a copy function, a shape they fill or
-the order objects are numbered in never changes it. The rules a function is built against refuse in every function;
-the proofs that need the whole program (that a value is present, that an attribute is read) prove the reached
-functions, and an attribute read only in a function nobody calls still counts as read. In a build that swaps code, a
-reload or REPL line that reaches one builds it then, and refuses it then if it is wrong. A function that takes
-a reflection object a walk or a constant argument hands it (a `Class`, a folder's included, or a declaration) is
-checked in the copies made for what it is handed, never on its own.
+Run it before you share a change. Three things to know:
+
+- A function of a generic class is only checked for the types it is used with.
+- A function that is handed a `Class` or a declaration is checked for the ones a walk or call hands it.
+- An attribute that only an uncalled function reads counts as read.
+
+In a file that nothing names, a build still follows the `load` lines, so leaving the file out never changes what is built.
 
 ### Checking the standard library
 
-A standard library is a folder, not a program: it holds `common` and a folder per system, and no entry file. Run
-`spite --validate-unreached` in it and every function of every class of `common` and of this machine's system is
-checked as if it were called, with that folder as the library, so a mistake in a library function no program calls
-yet is reported now. A plain `spite`, `--build` or a run there says so instead of looking for an entry:
-
-```
-'D:/spite/standard_library' is a standard library, which holds no program: 'spite --validate-unreached' in it checks every function of the library as if it were called
-```
-
-The check is a program of its own made for it, `.spite/standard_library_check/standard_library_check.spite`, an empty
-entry beside the library's other build outputs. A library function, like any, is never rewritten by a fix: what
-would be fixed in a program is an error there.
+If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its folder. It checks every
+function of every class, called or not. A generic class is checked once, made with `Integer` for every type it takes
+(`List<Integer>`, `Dictionary<Integer, Integer>`). A mistake there is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
+nothing else can be run in it.
 
 ## Counting memory: `--debug-memory`
 
-`--debug-memory` builds the program with a table of live allocations and prints `allocations: N frees: N` when it ends.
-The two numbers differ only when something leaked, and then the report names the classes whose instances are
-still alive, which is how a cycle a program with threads keeps shows up ([memory.md](memory.md#cycles-are-freed)). The table costs a
-lookup on every allocation and free, and exists only in a `--debug-memory` build: any other build
-keeps no table.
-
-The same build fills every byte of fresh memory the program has not written with `0xA5`, a buffer's room
-and its grown tail included, so code that reads bytes nobody wrote reads the same wrong
-value on every run instead of passing by luck: a `Long` read from such room is `-6510615555426900571`. Any
-other build hands out memory as before.
-
-Beside the executable, a `--debug-memory` build also writes `<name>.classes`: one line per class the program makes,
-its number and its name (`12`, a tab, `Game.Player`). The same number sits in the 32 bytes the build keeps in front of every
-object, so a tool that reads a running program's memory can count what is alive by class (no other build writes
-the file).
-
-## Inspect merged classes
-
-`--final-classes=folder` writes the discovered, merged classes as readable `.spite` files, one per class, in the
-project's own folder structure: a class of the program is written where its file sits in the program's folder
-(`game/game.spite` at `game.spite`, `game/ui/button.spite` at `ui/button.spite`, a loaded `game/libs/kit/` at
-`libs/kit/`), a class loaded from outside the program's folder under its root's folder (`load "../kit"` at
-`kit/tools/hammer.spite`). A class of the standard library is printed whole under `library/` (`library/string.spite`,
-`library/spite/class.spite`), as the program ends up with it, for reading: that folder holds its own `.final-classes`
-file, so it is never part of the printed program, which reads the library itself. What a loaded `spite`
-folder supplied to a library class (a reopening, a monkey patch) stands there too, under the link to its file, and is not
-printed again in the program: the printed `load` line still names that folder, so the printed program reopens the class
-with exactly those members. A class merged from several files is written once, where its first file of the
-program sits. It is useful after a `load` or a reopening: the file holds the declarations that won, so reopening
-stops being invisible. What it writes is a program, not a report: running the printed
-entry file runs the same program. `Build` is printed with the defaults it
-was declared with (the program's own `spite/build.spite` included), not the values this build folded, so running the
-printed program takes its flags again. A repository loaded at two commits is one library, so each of its classes
-is printed once, as the commits merged it ([packages.md](packages.md#two-versions-of-one-repository)).
-
-Each function is marked with one comment line above it linking the `.spite` file that supplied it, and the files
-that supplied the attributes are linked once each at the top of the file, where a comment about the class belongs:
-the program's own file, a file it loads, or the reopening that replaced it, as a path relative to the printed file.
-The files are printed by the one printer the formatter uses, so compiling the printed folder rewrites nothing. The
-folder holds a `.final-classes` file, which is what lets a comment there link a `.spite` file
-([style.md](style.md#comments-are-links)), so the printed program compiles with its links checked like any other.
-A link is checked at the path its `..` steps lead to, so one that climbs out of a deep printed folder and back into a
-deep source folder is found even where the path written out would pass Windows' 260 characters.
-A folder holding that file is never part of the program around it: printed into the program's own folder
-(`--final-classes=final`), the classes are not read as the program's source the next time it compiles.
-
-The classes are printed **as written, summed**: a class merged from several files is one file, each member under
-the link to the file that supplied it, so a monkey patch shows which file replaced what, and a file with tags and
-live blocks keeps its markup as it was written (`<Twin shown={shown} />`, an `if`/`else` that places tags inside a
-branch of another, [markup.md](markup.md#a-choice-inside-a-choice)). What the compiler generates for a class besides
-its markup is printed as it is: the setter it adds for an attribute a live block watches (`set_shown`, which writes
-the storage and runs `_live_0()`) is printed with the type the attribute was given (`func set_shown(value: Boolean)`)
-and its calls, and compiling the printed file gives that setter no second call. A setter that tells another class's
-live piece (`set_name`, ending in `_jsx_tell("name")`) makes its class watched as soon as the printed class is read,
-so it builds even when the program reads the class before the live piece that watches it. The members every class is
-given are printed as functions of the class too, since the compiler writes them into it right after reading it: an
-attribute's `func set_age(value: Integer)` and `func get_age(): Integer` where the class writes none and no
-`set_attribute` or `get_attribute` template, and `equals`, `copy` and `deep_copy` where it writes none
-([Every attribute has a setter and a getter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
-[Every class has equals](functions_and_operators.md#every-class-has-equals)). The `_live_*`
-members the markup becomes are not printed: compiling the printed markup makes them again, so a printed folder of a
-program with tags and live blocks builds and runs as the same program. `--desugar` is the view with no markup at
-all ([below](#see-the-classes-desugared)).
-Members are printed as code that compiles: `TreeNode<Spite.Tree.Placed>` written in a file names the library's tree
-type, a variable holding a singleton the compiler adds is printed among the variables holding singletons, as the
-formatter writes it, a parameter a generated function never reads is printed with its `_` (`_given_to`), a class is
-named as short as the file it is printed in can name it (`Row`, not `Shop.Row`, and `Function`, not
-`Spite.Function`), and a member of the class itself is read by its name (`children`, not `this.children`).
-
-What is written is what the program **ends up with**, not what was written down: the classes come from the
-generator after it has run, so a class the generator never made is not there, and a generic template the program
-instantiates is printed from its merged file, so the printed program can instantiate it again. Tree shaking of a production build runs after that, so a library class
-the program never uses (`FileSystemWatcher`, `Tcp.Server`) may still be printed although it was dropped from the executable.
-The classes the compiler writes for itself (the copy table, the REPL's prompt, the fault report, the types that guard a
-comparison of function values or of two objects against a cycle) are not printed: compiling the printed program writes
-them again, and a `spite` folder inside the printed program would be refused.
-
-Every class the program names comes from a file of the program or of the standard library, including `DynamicLibrary`,
-`String` and the numbers (`Integer`, `Long`, `Double`, ...), so every one of them is printed like a
-class of your own. A function whose body the compiler supplies (such as a `Buffer`'s reads and writes) is added to its
-class as the compiler's own reopening, and is printed as a declaration without a body:
-
-```gdscript
-func _read_integer_at(at: Integer): Integer
-func _write_integer_at(at: Integer, value: Integer)
+```bash
+spite --release --debug-memory
 ```
 
-A declaration without a body is what the compiler reads back, so the printed program still compiles: the
-printed file reopens the class with the same members, and the compiler supplies the same bodies
-again. Anywhere else, a `func` with no body is an error, because only the compiler can supply one.
+When the program ends, it prints `allocations: N frees: N`. If the two differ, something was never let go, and the lines after
+it name the classes ([memory.md](memory.md#cycles-are-freed)). Counting makes the program slower. Any other build has nothing
+of it.
 
-`instantiated/` holds one file per generic instantiation besides, named for the values it was given
-(`weapon_integer_true.spite`, class `WeaponIntegerTrue`), written as a `type` with the members that instantiation has,
-for reading what each instantiation ended up with.
+Such a build also fills new memory with the byte `0xA5`. Code that reads bytes nobody wrote then gets the same wrong value every
+time and doesn't pass by luck.
 
-The folder has no default: anything inside the program's own folder would be read back as part of the program,
-so the folder is always named. It combines with every build; with `--validate-unreached` it is the only thing written:
+Beside the executable it writes `<name>.classes`, a number and a name for each class. The same number stands in front of every
+object in memory, for tools that read the memory of a running program.
+
+## Inspect merged classes
 
 ```bash
 spite --final-classes=.spite/final --validate-unreached
 ```
 
+This writes every class the program ends up with, as Spite you can read, format and compile. It shows what is otherwise
+spread over several files. After a `load` or a [reopening](packages.md) you see which declaration won.
+
+- **One file for each class**, in the same folders as your source. A class that came from several files is written once. Above
+  each function stands a link to the file it came from.
+- **The standard library** is written to `library/`, for reading. What your program changed in a library class is written at the
+  top, where the printed program reopens it.
+- **Generic classes** are written as templates. `instantiated/` shows each with its types filled in, such as
+  `weapon_integer_true.spite`.
+- **Markup** stays as you wrote it. What the compiler makes of it is left out, since compiling the folder makes it again.
+- **Functions the compiler supplies**, such as those that read a `Buffer`, are written without a body. The compiler gives them
+  one when it reads the folder. In your own files a function must have a body.
+
+The folder is a program: compile it, and it does what yours does. It is never read as part of the program around it, so it
+may lie inside. A class the program doesn't use after all can still be in it, since unused code is dropped after the classes are
+written. What the compiler writes for itself, such as the REPL's prompt, is not there.
+
 ### See the classes desugared
 
-`--desugar`, given beside `--final-classes`, writes the same files in the same folders, with nothing left written
-as sugar: what [Every operator is a function](functions_and_operators.md#every-operator-is-a-function) says each
-operator calls is written as that call.
-
-- `a + b`, `a - b`, `a * b`, `a / b` and `a % b` are `a.sum(b)`, `a.subtract(b)`, `a.multiply(b)`, `a.divide(b)` and
-  `a.remainder(b)`, numbers included, so `count + 1` is `count.sum(1)`;
-- `a == b` is `a.equals(b)` and `a != b` is `not a.equals(b)`; `a < b` and `a > b` are `a.less_than(b)` and
-  `a.greater_than(b)`, and `a <= b` and `a >= b` are `not a.greater_than(b)` and `not a.less_than(b)`;
-- `-a` is `a.negated`, the read of `get_negated()` (a written number such as `-1` stays a number);
-- `a[x]` is `a.get_at(x)`, and `a[x] = v` is the statement `a.set_at(x, v)`.
-
-What reads no function stays as written: `and`, `or`, `not`, `===` and `!==`, a comparison with `null`, a class test
-(`shape.class == Circle`), the `==` by which a class's given `equals` compares an attribute that holds a singleton, an
-enum, a union, a `type` or a function value, and the storage `attributes["age"].value`, which the accessors themselves read and write.
-Markup is gone too: a tag is printed as the calls it becomes (`var twin_6 = Twin()`, `twin_6.children = twin_6_children`), a live block as the `_live_*` attributes and functions that keep it
-current, and an `if`/`else` that sits in a branch of another `if`/`else` because it places tags is printed as one `if`
-per branch, a `chose_<line>` flag saying which branch ran (the tags are calls now, which would no longer make the
-nesting legal).
+Add `--desugar` to see [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
 
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
@@ -679,7 +348,7 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 }
 ```
 
-is printed
+is written as
 
 ```gdscript
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
@@ -692,188 +361,115 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 }
 ```
 
-The desugared folder is for reading, not for building: compiled again, a call by an operator's name is rewritten back
-to the operator where it can be, and refused where it cannot
-([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)). Until it is
-rewritten, such a call is judged as its operator, so a markup `if`/`else` whose printed branches each advance with
-`live_at.sum(1)` is not refused as the same work in both branches.
-`desugar` is a `Build` field like `final_classes`: `--desugar`, the `DESUGAR` variable or `var desugar = true` in
-`spite/build.spite` (beside `var final_classes = ".spite/final"`) sets it, and without a `final_classes` folder it is an error: `'--desugar' says how '--final-classes' writes the classes, and no
-'--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar`.
+| You write | It becomes |
+|---|---|
+| `a + b`, `a - b`, `a * b`, `a / b`, `a % b` | `a.sum(b)`, `a.subtract(b)`, `a.multiply(b)`, `a.divide(b)`, `a.remainder(b)` |
+| `a == b`, `a != b` | `a.equals(b)`, `not a.equals(b)` |
+| `a < b`, `a > b` | `a.less_than(b)`, `a.greater_than(b)` |
+| `a <= b`, `a >= b` | `not a.greater_than(b)`, `not a.less_than(b)` |
+| `-a` | `a.negated` |
+| `a[x]`, `a[x] = v` | `a.get_at(x)`, `a.set_at(x, v)` |
+
+An attribute without a setter or getter gets the ones [the compiler writes](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
+and a tag becomes the calls it stands for. What calls no function stays: `and`, `or`, `not`, `===`, a class test.
+
+These files are for reading. Compiled again, they would be corrected back: Spite asks for
+[the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function).
 
 ## Read what was not optimised
-
-The compiler optimises on its own and says nothing about what worked ([optimizations.md](optimizations.md)). What it
-could **not** do is what costs you, so `--optimization-report=file` writes exactly that: one Markdown file listing
-every place an optimisation fell back, each line a link to the source line and the reason, so every line is
-something you can act on. Nothing is written without the flag, and the program built is the same either way.
-A link opens from the report's folder: it is relative to that folder when the report and the source sit on the
-same drive (a relative report path is read from the folder `spite` runs in), and the source's absolute path when
-they do not.
 
 ```bash
 spite --optimization-report=.spite/optimization.md --validate-unreached
 ```
 
-With `--validate-unreached` the report costs no build: the compiler still runs every optimisation a build runs, all but turning
-the program into machine code, so it lists the same places in the time a check takes, except the drop places,
-which only a build has.
-
-The report has one section per optimisation, with how many places it lists:
-
-- **Lists that hold references**: each `List<T>` whose items are kept as references, at the line that first made
-  it, and why `T` cannot be laid inline (an attribute that is text, a list or another object, a `drop()`, a function
-  using `this` as a value), or that it would fit inline but the list is given objects that were not made for it or
-  its items are used for more than reading.
-- **Lists not in the frame**: a local list that could have lived in the function's frame
-  ([optimizations.md](optimizations.md#a-local-list-of-known-size-lives-in-the-frame)) and did not: appended to in
-  a loop, more items than the frame holds, or the line that does more than read it.
-- **Objects not in the frame**: a local made by a constructor that stays on the heap
-  ([optimizations.md](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame)), with the line
-  that lets it go (`kept.append(badge)`), or what about its class keeps every object on the heap.
-- **Copies not elided**: a `var twin = original.copy()` that allocates, with the line that lets the copy go, or
-  why its class cannot be copied into the frame.
-- **Overflow checks kept**: each `+`, `-`, `*` or `-` in front of a whole number that keeps its check
-  ([optimizations.md](optimizations.md#arithmetic-a-range-proves-is-not-checked)), with the operand whose range
-  nothing proves or the ranges that let the answer pass its type
-  (`` `product * 3` keeps its overflow check: 'product' runs from -2147483648 to 2147483647, so the answer may not
-  fit in an Integer ``). Hold a total in a wider type, or bound a value where it is made, and the line goes.
-- **Waits that hold the frame**: each piece of frame work the compiler would have started
-  ([concurrency.md](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)) that waits in place instead, with
-  why: the piece or the frame writes something back from a value it read before a wait
-  (`` `tally.add_late()` waits in place: Tally.add_late writes `count` from a value it read before a wait, and the
-  frame could write it while the call waits ``), what follows it would see the difference
-  (`` `store.save()` waits in place: what runs after it before its wait ends touches `Store.saved`, which it touches
-  too ``), or the loop around it would no longer wait. Read the value again after the wait, or move what depends on
-  the piece into it, and the line goes.
-- **Text literals made on each evaluation**: each text literal that still allocates every time it runs
-  ([optimizations.md](optimizations.md#a-text-literal-is-made-once-in-the-programs-data)), with why: it starts a
-  local the function writes into (`` `""` is made on each evaluation: it starts `made`, which is written in place,
-  so each evaluation makes a text of its own ``), or a function answers it and its caller writes that answer. When
-  the program writes a text something else may hold, or the build is inspectable, every literal is made each time,
-  and the section has one line instead, at the place that does it (`` every text literal is made on each
-  evaluation: `loud` is written in place, but it starts from a text something else may hold ``). Write into a
-  copy of its own (`var loud = name.copy()`), and the line goes.
-- **Loops run in order**: each `while index < list.count` loop over a list's positions, heavy enough for bands,
-  that runs in order ([concurrency.md](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands)), with the first thing its passes do that
-  the compiler cannot prove keeps each pass to its own item, and the function where they do it
-  (`` a loop over the positions of a `List<Shape>` runs in order: it writes `Driver.tally` of something it does not
-  own (in `Worker.tallied`) ``). Only a build fills this section; `--validate-unreached` chooses no bands.
-- **Singletons other threads reach**: each singleton that bands or overlapped work reach, with the
-  form the compiler chose for it and why (`` `Journal` takes no lock: nothing another thread runs touches what
-  changes in it; a band writes down its calls that only change it and makes them in order after the join ``): no
-  lock when it never changes, atomic updates for a counter or flag, a lock (shared by a counted loop of reads), or
-  its own lock. Only a build fills this section.
-- **Lookups that walk their parents**: each `tree_node.find_first_parent(Kind)` that walks up the tree instead of reading a fixed
-  number of parents ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)), with why:
-  the `Kind` is at more than one distance (`` `find_first_parent(Camera)` walks the parents of a `Gun`: where it is placed, the
-  `Camera` is 1 or 2 parents up, not one distance ``), a placement is known only while running, it is read while the
-  object is made, or the build swaps code. Write the class in one place, and the line goes.
-- **Setter calls in loops of writes**: each loop whose body writes an attribute through a setter that stores and then
-  calls functions of its object (a live piece's setter), with whether those calls run once after the loop
-  ([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)) or on every write, and why
-  (`` the calls of `set_amount` run on every write: the loop reads what the setter's calls write ``). An inspectable
-  build fills nothing here.
-- **Drop places**: every place the built program lets a value go, in the program's own files, as a table: the place
-  (a link to the line), what goes (`` `badge` ``, `` the attribute `tags` ``, `` a made `Badge` ``) and why, with the
-  same reasons as `--low-ir`'s ` | site: ` above, and the places a proof frees with no drop written (`` no drop is
-  written: ... lives in the frame, uncounted, and goes with it ``). Only a build fills this section; `--validate-unreached` lowers
-  nothing and says so.
-
-A line looks like this, its link relative to the report's folder so it opens from wherever the file is read:
+The compiler makes your program fast without being asked, and says nothing about it. This report lists the places where it
+couldn't, each with a link to the line and the reason:
 
 ```markdown
 - [game/game.spite:23](game/game.spite#L23): `badge` (`Badge`) is made on the heap: line 24 lets it go: `badges.append(badge)`
 ```
 
-Like `--final-classes`, the report describes what the program ends up with: a function that tree shaking removes
-reports nothing, and the library's lines are listed with the program's, sorted by file and line, since they cost
-the program the same. An inspectable build (`--development`, `--repl`, `--repl-port`, `--hot-reload`) places
-nothing in the frame by design; its report says so and lists only the lists that hold references and the overflow
-checks kept.
+| Section | What it lists | What may help |
+|---|---|---|
+| Lists that hold references | lists whose items are not stored in the list itself | plain attributes, items made for the list |
+| Lists not in the frame | small local lists that need an allocation | |
+| Objects not in the frame | objects that need an allocation, with the line that keeps them | |
+| Copies not elided | copies that need one | |
+| Overflow checks kept | arithmetic whose result may not fit | a wider type, or a bound on the value where it is made |
+| Waits that hold the frame | waits that could not happen beside [the frame's other work](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) | read a value again after the wait |
+| Text literals made on each evaluation | texts written in the code that are made new every time, because something writes into them | write into a copy |
+| Loops run in order | big loops over a list that could not be [split over the processors](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands), with the first thing that stops it | |
+| Singletons other threads reach | which lock each one has, or why it needs none | |
+| Links to a parent | each attribute that names an object which keeps this one, as `Player.team` where `Team.players` holds the player, and whether [a held child keeps its parent](memory.md#a-held-child-keeps-its-parent) | hold the parent as well |
+| Lookups that walk their parents | `find_first_parent` calls whose [distance isn't always the same](optimizations.md#a-lookup-at-one-distance-reads-its-parents) | |
+| Setter calls in loops of writes | whether the setter's calls run [once after the loop](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes) or for each write | |
+| Neighbouring numbers computed in pairs | the functions where [two `Float`s side by side](optimizations.md#two-neighbouring-numbers-are-computed-at-once) share their instructions, with how many that saves | |
+| Drop places | where each value is let go | |
+
+With `--validate-unreached` alone the report takes no longer than the check, but the loops, singletons and drop places are only known to a
+build. Take `--release` for a report of what you ship: a development build optimises nothing, so its report is short.
+
+The report describes the program that is built. An unused function isn't in it, and lines of the library are, since they cost you the
+same.
 
 ## Errors and usage
 
-A word given by position (`spite game`, `spite format`), a folder with no entry file, an entry constructor that takes
-arguments, an entry class with a `generic` line, `--validate-unreached` given with `--executable-path` and no `--build`, a flag given
-twice, a flag with an underscore, a `--name=value` that names no field of `Build` or `Environment`, and a bare `--`
-are errors, each naming the fix. The underscore one reads `'--player_name' is written '--player-name': flags and
-settings are kebab-case on the command line, and the field they set is 'player_name'`, and it is checked before
-anything is read. `--target-operating-system` is read from the flag alone: a `var target_operating_system` in
-`spite/build.spite` is an error naming the flag, and it takes only `windows`, `linux` or `mac`. A `var operating_system` or
-`var program` in `spite/build.spite` is an error too: the compiler supplies both.
+An error says where, what and, if there is one, the way to write it:
 
-A few more, each with the words it prints:
+    <path>:<line>: error: <message> (in <Class>.<function>)
 
-- `--operating-system` and `--program` cannot be given: the compiler supplies both. `'--program' cannot be given:
-  the program is the folder the compiler runs in, 'cd folder' then 'spite', and Build.program is set from it`.
-- A value of the wrong type: `the setting Environment.optimized was given 'maybe', which is not a Boolean, 'true'
-  or 'false': write --optimized=true on the command line, or OPTIMIZED=true in the environment or a .env file` for
-  one of the compiler's own settings, and `'--volume=many' was given to the compiler, but 'Build.volume' is an
-  Integer: a whole number, like --volume=3` for a field of the program's `Build`. A text setting given bare
-  (`--optimization-report` with no `=file`) is refused the same way.
-- `--repl-port` takes a port from 1 to 65535: `--repl-port takes a port number from 1 to 65535: spite
-  --repl-port=4000`.
-- An unknown flag lists every field the program's `Build` declares and shows both places a setting can belong:
-  `'--nothing' is not a compiler option, and this program's Build declares no 'nothing' (it declares validate_unreached, build,
-  ...). To decide it when compiling, reopen Build in the program's spite/build.spite with 'var nothing = ...'; to read it
-  when the program runs, declare it in spite/environment.spite with 'var nothing = ...' and give it to the program's
-  executable`.
+The exit code is then 1. A mistake in a flag is told before anything is read:
 
-An error is `<path>:<line>: error: <message> (in <Class>.<function>)`, with the function's name even when the error
-is in its signature, and `(in <Class>.)` for one among a class's attributes and types.
+- `'--player_name' is written '--player-name'`: flags use hyphens.
+- An unknown flag lists the options there are, and says where a setting of your own goes: `spite/build.spite` for one that is
+  decided when compiling, `spite/environment.spite` for one that is read when the program runs.
+- A value of the wrong type names the forms it takes: `'--volume=many' was given to the compiler, but 'Build.volume' is an
+  Integer: a whole number, like --volume=3`.
+- A flag given twice, a value without its flag (`spite game`), and flags that contradict each other
+  (`--release --repl`) are refused.
+
+### Nothing nests more than 256 levels deep
+
+Parentheses, list and dictionary brackets, blocks, tags, the types inside `<...>` and the holes of a text each add a
+level, and 256 levels is the limit for all of them, in every build and on every system. A program that nests deeper is
+refused at the place where it passes 256, with one error, instead of running the compiler out of stack or time:
+
+    <path>:<line>: error: this nests more than 256 levels deep, the limit for everything that nests ...
+
+No program written by hand comes near it. A generated one gives an inner part a name of its own with `var` and nests that
+name. A chain of operators, as in `a + b + c`, is not nesting: it may be as long as you like.
 
 ## How many errors are listed
 
-A compile lists its errors together, so one compile tells you what to fix. A failure stops its own check, and the
-checks go on to the rest:
+One compile tells you as much as it can:
 
-- A file that does not lex or parse lists every reading mistake in it and stops there; the other files are still read
-  and checked. Its spelling mistakes (a mark, a text or a number Spite does not read, a word from another language)
-  come first, since a file spelt wrong is not what was meant. Once it spells right, every syntax mistake is listed:
-  after one, the compiler reads on from the next statement of the same block or the next declaration, past the braces
-  the broken one opened, so an unclosed brace is one error, not one for every line after it. If it is the entry file,
-  the compile stops there.
-- Each rule on a read file reports what it finds and goes on, so two unread locals are two errors. A line is told once:
-  a second mistake on it waits for the next compile.
-- A function that does not type-check stops that function, and every other reached function is still built. Functions
-  reached only through it are not, so errors there wait for the next compile.
-- A statement shape the compiler refuses but has no fix it can write for (a walk that only collects, in a markup
-  file) is told and the check goes on, so every such place comes in the same compile, not one more pass each.
-- A stage whose input is broken does not run: errors in reading leave out the types, and a type error leaves out the
-  proofs that need the whole build (unread names, values that may be null, the rest of the build's facts), which come
-  once it builds. An error from an earlier stage never echoes as a false one in a later stage.
+- A file that can't be read as Spite lists every such mistake in it. The other files are still checked.
+- A function with a wrong type is left at its first mistake. Every other function is still checked.
+- What needs the whole program, such as a value that may be null or a name nobody reads, is told once all types fit. So a
+  second round of errors after fixing the first is normal.
+- One line of code is told one mistake at a time.
 
-Each error is printed as soon as it is certain, in the order the compile finds it, and the list is complete: there is
-no cut-off, in the program's files or in loaded packages. Fixes the compiler made on the way are printed when it writes them, a `note:` once per check, and
-the exit code is 1. Errors are read by agents more than by people, so each line says what it must and no more
-(D5236).
+An error is printed as soon as the compiler is sure of it, and none is left out, however many there are.
 
 ### The same mistake elsewhere is one short line
 
-A mistake is printed in full the first time. The same mistake again (the same words) at another place is one line
-that keeps the place and the words before the advice, and says `(as above)`:
+A mistake is told in full once. The next places with the same mistake only get their line:
 
 ```
 combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in Combat.Attack.strike)
 combat/arrow.spite:8: error: unknown type 'Node' (as above)
 ```
 
-A repeated `fixed:` line is shortened the same way.
+`fixed:` lines are shortened in the same way.
 
 ### A check ends with the count of errors left
 
-The last line of a compile that failed is the count of errors left, `3 errors` (`1 error`); each was printed above
-it. When the compiler's fixes changed the files and it compiled them again, the errors printed before the fixes that
-the second compile no longer finds are named once, in one line of places, `void: combat/attack.spite:12, ...`, and
-are not counted. A second compile that finds nothing more prints that line too, and no count. Places are always the path from where the compiler runs, never a bare file name that two files
-share.
+The last line says how many errors are left, `3 errors`. Sometimes the compiler corrects a file and compiles again, and an error it had already printed is gone.
+Then a line before the last names those places, and they aren't counted:
 
-### A check runs in one process
-
-A file that does not read and a function that does not type-check cost nothing more than reading or building them
-once: the check leaves each out and goes on in the same process, so the first error shows as soon as it is found
-and nothing is redrawn on the terminal.
+```
+void: combat/attack.spite:12
+```
 
 ---
 

@@ -119,10 +119,22 @@ func writes_one_of(statement: Compiler.Statement, names: List<String>): Boolean 
 }
 
 func holds_an_untouched_observer(attribute: Model.AttributeModel): Boolean {
-    var held = attribute.attribute_type
-    fallback held.kind == 'object' and program.unsubscribed_observers.contains(held.name)
+    fallback is_never_told(attribute)
     var key = "{attribute.owner}.{attribute.name}"
     return not touched_attributes.contains(key)
+}
+
+# ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func is_never_told(attribute: Model.AttributeModel): Boolean {
+    if attribute.holds_its_watchers() {
+        var watch_names = Model.WatchNames()
+        var telling_key = watch_names.telling_key(attribute.owner)
+        if program.unsubscribed_observers.contains(telling_key) {
+            return true
+        }
+    }
+    var held = attribute.attribute_type
+    return held.kind == 'object' and program.unsubscribed_observers.contains(held.name)
 }
 
 func note_a_candidate(observer_key: String) {

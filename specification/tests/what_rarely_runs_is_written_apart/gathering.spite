@@ -1,0 +1,66 @@
+var sum = 0
+var misses = 0
+var numbers = List<Integer>()
+var packed: Parcel? = null
+var parcels = List<Parcel?>()
+
+var _miss = 1009
+
+func gather(passes: Integer): Integer {
+    var step = 0
+    while step < passes {
+        numbers.append(step * 3)
+        sum = sum + step
+        step = step + 1
+    }
+    return sum + numbers.count
+}
+
+func write_down(passes: Integer): Integer {
+    fallback passes >= 0
+    return Ledger().noted(passes)
+}
+
+func weigh_the_first(passes: Integer): Integer {
+    var parcel = parcel_at(passes)
+    fallback parcel
+    var weighed = 0
+    var step = 0
+    while step < passes {
+        weighed = weighed + parcel.weight % (step + 2)
+        step = step + 1
+    }
+    return weighed
+}
+
+func count_the_misses(passes: Integer): Integer {
+    var step = 0
+    while step < passes {
+        var parcel = parcel_at(step)
+        if parcel {
+            sum = sum + parcel.weight
+        } else {
+            misses = misses + _miss
+        }
+        step = step + 1
+    }
+    return misses
+}
+
+func parcel_at(at: Integer): Parcel? {
+    if parcels.is_empty {
+        parcels.append(null)
+        var parcel = Parcel(7)
+        parcels.append(parcel)
+        parcels.append(null)
+    }
+    return parcels[at % 3]
+}
+
+func pack(passes: Integer): Integer {
+    if not packed {
+        packed = Parcel(passes)
+    }
+    crash packed
+    return packed.weight + passes
+}

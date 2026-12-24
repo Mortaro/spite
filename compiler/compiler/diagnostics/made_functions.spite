@@ -1,0 +1,256 @@
+# ../../../documentation/failure.md#a-report-names-what-is-written
+
+singleton
+
+var generated_lines = GeneratedLines()
+
+var accessors = Model.AccessorNames()
+var language_names = Model.LanguageNames()
+var numbered_piece = "_live_"
+var assembling = "_live_assemble"
+var pieces = [
+    "_live_"
+    "_live_in_"
+    "_live_hand_"
+    "_live_each_"
+    "_live_body_"
+    "_set_block_"
+    "_children_of_"
+    "_live_assemble"
+]
+var band_mark = "$band"
+var split_ending = "$band_split"
+var making_an_object = ["_attribute_defaults", "_rebuilt_", "_made_anew"]
+var left_out = [
+    "_live_take_"
+    "_live_keep_"
+    "_live_again_"
+    "_live_reassemble"
+    "_live_reloaded"
+    "_live_listen_to_reloads"
+    "_live_written"
+    "_live_run"
+    "_live_reads"
+    "_live_hold_"
+    "_live_any_"
+    "_live_start_"
+    "_live_stop_"
+    "_live_settle_"
+    "_live_wake"
+    "_live_watching_"
+    "_live_heard_"
+    "_live_held_heard_"
+    "_live_node_heard_"
+    "_live_list_heard_"
+    "_jsx_tell"
+    "jsx_watch_writes"
+    "jsx_unwatch_writes"
+    "_again_take_"
+    "_again_forget_"
+    "_set_again_"
+    "_passed_again_"
+]
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func hold(file: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
+    var written = accessors.written_by(name)
+    var read = accessors.read_by(name)
+    if declares(file, written) or declares(file, read) {
+        hold_a_setter(file, name, written)
+        return
+    }
+    if is_listed(name, pieces) or is_listed(name, left_out) {
+        var constructor_name = file.class_name()
+        generated_lines.hold_a_name(file.path, name, constructor_name)
+        return
+    }
+    if is_an_accessor(name) {
+        hold_a_setter(file, name, written)
+        return
+    }
+    crash not name.starts_with("_")
+}
+
+func hold_a_setter(file: AbstractSyntaxTree.Shapes.SourceFile, name: String, attribute: String) {
+    fallback not attribute.is_empty
+    var setter = accessors.setter_of(attribute)
+    fallback setter != name
+    generated_lines.hold_a_name(file.path, name, setter)
+}
+
+func declares(file: AbstractSyntaxTree.Shapes.SourceFile, attribute: String): Boolean {
+    fallback not attribute.is_empty
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == attribute {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
+func reported(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.SourceFile): String {
+    fallback not splits_a_loop(function)
+    var name = before_its_mark(function)
+    if function.declaration and name.starts_with("{function.declaration.name}_") {
+        return function.declaration.name
+    }
+    if function.is_an_attribute or not may_be_made(name) {
+        return name
+    }
+    var stands_for = generated_lines.named_at(file.path, name)
+    if stands_for != name {
+        fallback not is_listed(name, left_out)
+        return stands_for
+    }
+    if not name.starts_with("_") {
+        return name
+    }
+    if function.declaration {
+        if generated_lines.is_written_after_the_file(function.declaration) {
+            return name
+        }
+        return function.declaration.name
+    }
+    if is_an_accessor(name) {
+        return name
+    }
+    return stands_for_a_call(name, file)
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func stands_beside_what_is_written(function: Model.FunctionModel, reported_name: String): Boolean {
+    var written = function.written_name()
+    fallback reported_name != written and not written.contains(band_mark)
+    if not function.declaration {
+        return true
+    }
+    return function.declaration.source != "written"
+}
+
+func may_be_made(name: String): Boolean {
+    return name.starts_with("_") or name.starts_with("jsx_")
+}
+
+func stands_for_a_call(name: String, file: AbstractSyntaxTree.Shapes.SourceFile): String {
+    if is_listed(name, making_an_object) {
+        return file.class_name()
+    }
+    if name == "_copy_of_this" {
+        return language_names.copy_name
+    }
+    if name == "_deep_copy_of_this" or name == "_deep_copy_through_a_table" {
+        return language_names.deep_copy_name
+    }
+    if name == "_equals_unguarded" {
+        return language_names.equals_name
+    }
+    return ""
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func before_its_mark(function: Model.FunctionModel): String {
+    var name = function.written_name()
+    var mark = name.index_of("$")
+    if mark.class != Integer or mark == 0 {
+        return name
+    }
+    var written = name.slice(0, mark)
+    crash written.class == String
+    return written
+}
+
+func is_an_accessor(name: String): Boolean {
+    var written = accessors.written_by(name)
+    var read = accessors.read_by(name)
+    return not written.is_empty or not read.is_empty
+}
+
+# ../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
+func goes_on_in(function: Model.FunctionModel): Boolean {
+    if function.written_name().contains(band_mark) {
+        return true
+    }
+    fallback function.declaration and generated_lines.is_written_after_the_file(function.declaration)
+    return function.name == assembling
+}
+
+# ../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func splits_a_loop(function: Model.FunctionModel): Boolean {
+    return function.written_name().ends_with(split_ending)
+}
+
+# ../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line
+func markup_of(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.SourceFile): String {
+    fallback function.declaration
+    var name = before_its_mark(function)
+    fallback may_be_made(name)
+    var stands_for = generated_lines.named_at(file.path, name)
+    var constructor_name = file.class_name()
+    fallback stands_for != name and stands_for == constructor_name
+    var line = function.declaration.line
+    if generated_lines.is_written_after_the_file(function.declaration) {
+        line = generated_lines.written_line_or(file.path, line, 0)
+    }
+    var parts = file.path.replace("\\", "/").split("/")
+    crash parts.last.class == String
+    if line < 1 {
+        return "the markup in {parts.last}"
+    }
+    return "the markup at {parts.last}:{line}"
+}
+
+# ../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line
+func shown_as_a_call(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var markup = markup_of(function, file)
+    if not markup.is_empty {
+        return markup
+    }
+    var name = reported(function, file)
+    if name.is_empty {
+        return "a call here"
+    }
+    return "'{name}(...)'"
+}
+
+# ../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line
+func shown_as_a_step(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.SourceFile, owner: String): String {
+    var name = reported(function, file)
+    fallback not name.is_empty
+    var markup = markup_of(function, file)
+    if not markup.is_empty {
+        return markup
+    }
+    return "'{owner}.{name}'"
+}
+
+func is_listed(name: String, forms: List<String>): Boolean {
+    var index = 0
+    while index < forms.count {
+        var form = forms[index]
+        if is_of_the_form(name, form) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_of_the_form(name: String, form: String): Boolean {
+    if name == form {
+        return true
+    }
+    fallback form.ends_with("_") and name.starts_with(form)
+    if form != numbered_piece {
+        return true
+    }
+    var length = name.length
+    var start = form.length
+    var numbered = name.slice(start, length)
+    fallback numbered.class == String
+    var number: Integer? = numbered
+    return number.class == Integer
+}

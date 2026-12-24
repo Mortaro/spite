@@ -1,0 +1,55 @@
+var hears_a_node = false
+var declared = List<String>()
+var left = List<String>()
+var joined = List<String>()
+var piece: String
+var place: Integer
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func Watch(starting_piece: String, starting_place: Integer) {
+    piece = starting_piece
+    place = starting_place
+}
+
+func seen(): String {
+    return "_live_seen_{piece}_{place}"
+}
+
+func told_function(): String {
+    return "_live_heard_{piece}_{place}"
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func add_when_moved(lines: List<String>) {
+    var seen_name = seen()
+    declared.each(lines.append)
+    lines.append("    var earlier_{place} = {seen_name}")
+    lines.append("    if earlier_{place} !== watched_{place} \{")
+    add_indented(left, "        ", lines)
+    add_indented(joined, "        ", lines)
+    lines.append("        {seen_name} = watched_{place}")
+    lines.append("    }")
+}
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func add_the_leaving(lines: List<String>) {
+    var seen_name = seen()
+    lines.append("    var earlier_{place} = {seen_name}")
+    add_indented(left, "    ", lines)
+}
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func add_the_joining(lines: List<String>) {
+    var seen_name = seen()
+    declared.each(lines.append)
+    add_indented(joined, "    ", lines)
+    lines.append("    {seen_name} = watched_{place}")
+}
+
+func add_indented(written: List<String>, indent: String, lines: List<String>) {
+    var index = 0
+    while index < written.count {
+        lines.append("{indent}{written[index]}")
+        index = index + 1
+    }
+}

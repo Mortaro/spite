@@ -1,0 +1,196 @@
+var console = Console()
+
+func AConditionProvesItsLinksInEveryPlace() {
+    var last = Node()
+    last.name = "last"
+    var middle = Node()
+    var node = Node()
+    console.print("plain, no link")
+    plain_and(node, true)
+    plain_or(node, true)
+    plain_else_if(node, true)
+    plain_fallback(node, true)
+    plain_not(node)
+    var has_left = plain_leaving(node)
+    console.print(has_left)
+    plain_while(node)
+    node.next = middle
+    middle.next = last
+    console.print("plain")
+    plain_and(node, true)
+    plain_or(node, true)
+    plain_else_if(node, true)
+    plain_fallback(node, true)
+    plain_not(node)
+    var has_left_a_chain = plain_leaving(node)
+    console.print(has_left_a_chain)
+    plain_while(node)
+    plain_crash(node, true)
+    plain_or(node, false)
+    var rig = Rig()
+    console.print("class, no link")
+    tested_and(rig, true)
+    tested_or(rig, true)
+    tested_else_if(rig, true)
+    tested_fallback(rig, true)
+    tested_not(rig)
+    var has_left_a_rig = tested_leaving(rig)
+    console.print(has_left_a_rig)
+    tested_while(rig)
+    var skeleton = Skeleton()
+    skeleton.heights.append(0.0)
+    rig.skeleton = skeleton
+    console.print("class")
+    tested_and(rig, true)
+    tested_or(rig, true)
+    tested_else_if(rig, true)
+    tested_fallback(rig, true)
+    tested_not(rig)
+    var has_left_a_full_rig = tested_leaving(rig)
+    console.print(has_left_a_full_rig)
+    tested_while(rig)
+    tested_crash(rig, true)
+    tested_or(rig, false)
+}
+
+func plain_and(node: Node, is_open: Boolean) {
+    if is_open and node.next.next {
+        console.print("and", node.next.next.name)
+    }
+    if node.next.next and is_open {
+        console.print("and first", node.next.next.name)
+    }
+}
+
+func plain_or(node: Node, is_open: Boolean) {
+    if not is_open or not node.next.next {
+        console.print("or: none")
+    } else {
+        console.print("or", node.next.next.name)
+    }
+    if is_open and not node.next.next {
+        console.print("or: open and none")
+    }
+    if is_open or node.next.next {
+        console.print("or: either")
+    }
+}
+
+func plain_not(node: Node) {
+    if not node.next.next {
+        console.print("not: none")
+    } else {
+        console.print("not", node.next.next.name)
+    }
+    fallback node.next.next
+    console.print("reached")
+}
+
+func plain_else_if(node: Node, is_open: Boolean) {
+    if not is_open {
+        console.print("closed")
+    } else if node.next.next {
+        console.print("else if", node.next.next.name)
+    } else {
+        console.print("else if: none")
+    }
+}
+
+func plain_leaving(node: Node): Boolean {
+    if not node.next.next {
+        console.print("leaving")
+        return false
+    }
+    console.print("left behind", node.next.next.name)
+    return true
+}
+
+func plain_fallback(node: Node, is_open: Boolean) {
+    fallback is_open and node.next.next
+    console.print("fallback", node.next.next.name)
+}
+
+func plain_crash(node: Node, is_open: Boolean) {
+    crash is_open and node.next.next
+    console.print("crash", node.next.next.name)
+}
+
+func plain_while(node: Node) {
+    var turns = 0
+    while turns < 2 and node.next.next {
+        console.print("while", node.next.next.name)
+        turns = turns + 1
+    }
+    console.print("turns", turns)
+}
+
+func tested_and(rig: Rig, is_open: Boolean) {
+    if is_open and rig.skeleton.heights[0].class == Float {
+        console.print("and", rig.skeleton.heights[0])
+    }
+    if rig.skeleton.heights[0].class == Float and is_open {
+        console.print("and first", rig.skeleton.heights[0])
+    }
+}
+
+func tested_or(rig: Rig, is_open: Boolean) {
+    if not is_open or not rig.skeleton.heights[0].class == Float {
+        console.print("or: none")
+    } else {
+        console.print("or", rig.skeleton.heights[0])
+    }
+    if is_open and not rig.skeleton.heights[0].class == Float {
+        console.print("or: open and none")
+    }
+    if is_open or rig.skeleton.heights[0].class == Float {
+        console.print("or: either")
+    }
+}
+
+func tested_not(rig: Rig) {
+    if not rig.skeleton.heights[0].class == Float {
+        console.print("not: none")
+    } else {
+        console.print("not", rig.skeleton.heights[0])
+    }
+    fallback rig.skeleton.heights[0].class == Float
+    console.print("reached")
+}
+
+func tested_else_if(rig: Rig, is_open: Boolean) {
+    if not is_open {
+        console.print("closed")
+    } else if rig.skeleton.heights[0].class == Float {
+        console.print("else if", rig.skeleton.heights[0])
+    } else {
+        console.print("else if: none")
+    }
+}
+
+func tested_leaving(rig: Rig): Boolean {
+    if not rig.skeleton.heights[0].class == Float {
+        console.print("leaving")
+        return false
+    }
+    console.print("left behind", rig.skeleton.heights[0])
+    return true
+}
+
+func tested_fallback(rig: Rig, is_open: Boolean) {
+    fallback is_open and rig.skeleton.heights[0].class == Float
+    console.print("fallback", rig.skeleton.heights[0])
+}
+
+func tested_crash(rig: Rig, is_open: Boolean) {
+    crash is_open and rig.skeleton.heights[0].class == Float
+    console.print("crash", rig.skeleton.heights[0])
+}
+
+func tested_while(rig: Rig) {
+    var turns = 0
+    while turns < 2 and rig.skeleton.heights[0].class == Float {
+        console.print("while", rig.skeleton.heights[0])
+        turns = turns + 1
+    }
+    console.print("turns", turns)
+}

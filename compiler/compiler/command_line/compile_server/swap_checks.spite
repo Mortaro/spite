@@ -6,6 +6,7 @@ var gathering = Diagnostics.Gathering()
 var command_line = CommandLine()
 var checks_were_stopped = false
 var checks_spent = ""
+var unread_attributes = ""
 var sites_before = 0
 var reads_before = 0
 
@@ -40,6 +41,10 @@ func checked_after_the_swap(high: HighIntermediaryRepresentation.HighProgram): S
         checks_were_stopped = is_asked_again(asked_path)
         index = index + 1
     }
+    if not checks_were_stopped {
+        var unread_judge = Proofs.EveryAttributeIsRead.Proof()
+        unread_judge.judge_the_session(high)
+    }
     gathering.goes_on = false
     high.numbers_nothing_writes = kept_numbers
     checks_spent = "the slowest check, {slowest_name}, {slowest} ms"
@@ -47,8 +52,15 @@ func checked_after_the_swap(high: HighIntermediaryRepresentation.HighProgram): S
         forget_what_was_found()
         return ""
     }
+    var waiting = gathering.problems.filter(waits_for_a_reader)
     var found = gathering.problems.filter(is_a_refusal)
+    unread_attributes = listed(waiting)
     return listed_and_forgotten(found)
+}
+
+# ../../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func waits_for_a_reader(problem: Diagnostics.Problem): Boolean {
+    return problem.waits_for_a_reader
 }
 
 # ../../../documentation/hot_reload.md#a-typed-line-is-checked-on-what-it-built
@@ -118,15 +130,17 @@ func is_asked_again(path: String): Boolean {
 
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 func listed_and_forgotten(found: List<Diagnostics.Problem>): String {
-    var text = ""
-    if not found.is_empty {
-        var listing = Diagnostics.Listing(found, command_line.program_folder, gathering.map, true)
-        var report = listing.report()
-        var printer = Printers.Diagnostics.Printer(report)
-        text = printer.text().trimmed
-    }
+    var text = listed(found)
     forget_what_was_found()
     return text
+}
+
+func listed(found: List<Diagnostics.Problem>): String {
+    fallback not found.is_empty
+    var listing = Diagnostics.Listing(found, command_line.program_folder, gathering.map, true)
+    var report = listing.report()
+    var printer = Printers.Diagnostics.Printer(report)
+    return printer.text().trimmed
 }
 
 func is_a_refusal(problem: Diagnostics.Problem): Boolean {

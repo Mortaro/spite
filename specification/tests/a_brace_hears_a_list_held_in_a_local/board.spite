@@ -1,0 +1,67 @@
+var console = Console()
+
+var tree_node: TreeNode<ABraceHearsAListHeldInALocal.Piece>
+var hero = Hero()
+var own = List<Pod>()
+var shows_its_own = false
+
+func Board() {
+    <Label shown={count_through_a_local()} />
+    <Label shown={size_through_a_local()} />
+    <Label shown={own_through_a_local()} />
+    <Label shown={count_of(hero.pods)} />
+    <Label shown={count_of_an_answer()} />
+    <Label shown={count_of_either()} />
+    <Label shown={hero.total} />
+}
+
+func count_through_a_local(): Integer {
+    var pods = hero.pods
+    return pods.count
+}
+
+func size_through_a_local(): Integer {
+    var pods = hero.pods
+    fallback pods.count > 0
+    return pods[0].size
+}
+
+func own_through_a_local(): Integer {
+    var pods = own
+    return pods.count
+}
+
+func count_of(pods: List<Pod>): Integer {
+    return pods.count
+}
+
+func pods_shown(): List<Pod> {
+    return hero.pods
+}
+
+func count_of_an_answer(): Integer {
+    var pods = pods_shown()
+    return pods.count
+}
+
+func count_of_either(): Integer {
+    var pods = hero.pods
+    if shows_its_own {
+        pods = own
+    }
+    return pods.count
+}
+
+func report(step: String) {
+    var labels = tree_node.find_direct_children(Label)
+    var parts = List<String>()
+    var index = 0
+    while index < labels.count {
+        var label = labels[index]
+        parts.append("{label.shown}:{label.runs}")
+        label.runs = 0
+        index = index + 1
+    }
+    var joined = parts.join(" ")
+    console.print("{step}: {joined}")
+}

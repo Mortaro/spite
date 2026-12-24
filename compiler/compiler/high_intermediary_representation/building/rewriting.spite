@@ -26,7 +26,7 @@ func read_a_called_attribute(
 ): Model.FunctionModel? {
     var reads = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
     if call.is_written_by_the_compiler {
-        fallback reads.is_read_by_the_compiler(owner, name, call)
+        fallback reads.is_read_by_the_compiler(context, owner, name, call)
     } else {
         var answer = reads.check(context, owner, name, receiver, call)
         fallback answer.is_fixable or answer.is_a_mistake
@@ -34,10 +34,10 @@ func read_a_called_attribute(
         var fixing = Fixes.AfterBuilding.EveryFix()
         fixing.fixed_a_called_attribute(context, owner, name, receiver, call)
     }
-    var names = Model.AccessorNames()
     var read_name = reads.read_name_of(name)
-    var getter_name = names.getter_of(read_name)
-    return owner.function_named(getter_name)
+    var values = Values(context)
+    var templates = Templates(context, values)
+    return templates.getter_answering(owner, read_name)
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -50,7 +50,7 @@ func read_through(
     return fixing.fixed_a_read_through(context, shown, member)
 }
 
-# ../../../../documentation/standard_library.md#bytes-are-a-buffer
+# ../../../../standard_library/documentation/bytes.md
 func rewrite_a_byte_list(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, refused: Validators.Answer) {
     fallback refused.is_a_mistake
     var fixing = Fixes.AfterBuilding.EveryFix()
@@ -63,16 +63,15 @@ func rewrite_a_conversion(
     made_type: Model.Type,
     expected: Model.Type?,
     refused: Validators.Answer,
-): Boolean {
+) {
     var conversions = Validators.HighIntermediaryRepresentation.ConversionByName.Validator()
     var rewrite = conversions.check_a_rewrite(context, made_type, expected, refused)
     if not rewrite.is_fixable {
         context.tell(refused)
-        return false
+        return
     }
     var fixing = Fixes.AfterBuilding.EveryFix()
     fixing.fixed_a_conversion_by_name(context, call, made_type, expected, refused)
-    return true
 }
 
 # ../../../../documentation/functions_and_operators.md#use-the-operator-not-its-function

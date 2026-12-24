@@ -1,0 +1,453 @@
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+
+func ReadsByClass(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func own_getter_of(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var templates = Templates(context, values)
+    var getter = templates.getter_answering(model, name)
+    fallback getter and getter.parameters.is_empty and getter.answer
+    var attribute = model.attribute_named(name)
+    if not attribute {
+        return getter
+    }
+    var accessors = Accessors()
+    fallback not accessors.reads_its_storage(getter, attribute)
+    return getter
+}
+
+func type_read_from(model: Model.ClassModel, attribute: Model.AttributeModel): Model.Type {
+    var getter = own_getter_of(model, attribute.name)
+    if not getter {
+        return attribute.attribute_type
+    }
+    crash getter.answer
+    return getter.answer
+}
+
+# ../../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
+func answering(shape: Model.ShapeModel, member: Model.FunctionModel): Model.FunctionModel {
+    var known = shape.readings[member.name]
+    if known {
+        return known
+    }
+    if not member.is_an_attribute or not member.answer {
+        return member
+    }
+    var is_an_attribute = true
+    var reading = Model.FunctionModel(
+        member.name,
+        member.owner,
+        member.answer,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        is_an_attribute,
+        false,
+    )
+    shape.readings[member.name] = reading
+    var fillers = context.program.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        meet_a_reading(shape, member.name, filler)
+        index = index + 1
+    }
+    return reading
+}
+
+# ../../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
+func meet(shape: Model.ShapeModel, filler: Model.Type) {
+    fallback not shape.readings.is_empty
+    var names = shape.readings.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        meet_a_reading(shape, name, filler)
+        index = index + 1
+    }
+}
+
+func meet_a_reading(shape: Model.ShapeModel, name: String, filler: Model.Type) {
+    fallback context.has_a_class(filler)
+    var reading = shape.readings[name]
+    crash reading
+    if not reading.is_an_attribute {
+        make_the_answer(shape, name, reading, filler)
+        return
+    }
+    crash reading.answer
+    fallback not answers_from_its_storage(filler, name, reading.answer)
+    reading.is_an_attribute = false
+    reading.name = answer_name(shape, name)
+    reading.answers_for = name
+    var fillers = context.program.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count {
+        var held = fillers[index]
+        make_the_answer(shape, name, reading, held)
+        index = index + 1
+    }
+    make_the_answer(shape, name, reading, filler)
+}
+
+func answer_name(shape: Model.ShapeModel, name: String): String {
+    var shown_key = shape.key.replace(".", "_").replace("|", "_")
+    return "_{name}_held_as_{shown_key}"
+}
+
+func answers_from_its_storage(filler: Model.Type, name: String, wanted: Model.Type): Boolean {
+    var model = context.class_of(filler)
+    fallback not own_getter_of(model, name)
+    var attribute = model.attribute_named(name)
+    if not attribute {
+        return true
+    }
+    return is_held_alike(attribute.attribute_type, wanted)
+}
+
+func is_held_alike(found: Model.Type, wanted: Model.Type): Boolean {
+    if wanted.kind == 'shape' {
+        return true
+    }
+    fallback found.is_nullable == wanted.is_nullable
+    if wanted.kind == 'union' {
+        return found.kind == 'union'
+    }
+    if found.kind == 'enumeration' and wanted.kind == 'enumeration' and found.name != wanted.name {
+        return has_the_same_numbers(found, wanted)
+    }
+    return true
+}
+
+func has_the_same_numbers(found: Model.Type, wanted: Model.Type): Boolean {
+    var found_enumeration = values.enum_model_of(found)
+    var wanted_enumeration = values.enum_model_of(wanted)
+    var index = 0
+    while index < found_enumeration.values.count {
+        var value = found_enumeration.values[index]
+        fallback number_of(wanted_enumeration, value) == found_enumeration.numbers[index]
+        index = index + 1
+    }
+    return true
+}
+
+func number_of(enumeration: Model.EnumModel, value: String): Long? {
+    var place = enumeration.values.index_of(value)
+    fallback place.class == Integer
+    return enumeration.numbers[place]
+}
+
+# ../../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
+func make_the_answer(shape: Model.ShapeModel, name: String, reading: Model.FunctionModel, filler: Model.Type) {
+    fallback context.has_a_class(filler)
+    var is_a_value = is_read_as_a_value(shape, name)
+    make_an_answer(name, is_a_value, reading, filler)
+}
+
+func make_an_answer(name: String, is_a_value: Boolean, reading: Model.FunctionModel, filler: Model.Type) {
+    var model = context.class_of(filler)
+    fallback not model.function_named(reading.name)
+    var made = started_answer(model, reading)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(filler)
+    var function = model.function_named(name)
+    if function and not is_a_value {
+        call_its_own(function, own, reading, body)
+    } else {
+        var value = value_read_from(model, own, name)
+        answer_with(value, reading, body)
+    }
+    finish_the_answer(made, body)
+}
+
+func is_read_as_a_value(shape: Model.ShapeModel, name: String): Boolean {
+    var member = shape.member_named(name)
+    fallback member
+    return member.is_an_attribute
+}
+
+func started_answer(model: Model.ClassModel, reading: Model.FunctionModel): Model.FunctionModel {
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        reading.name,
+        model.key,
+        reading.answer,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    made.parameters = reading.parameters
+    model.declared_functions.append(made)
+    return made
+}
+
+func finish_the_answer(made: Model.FunctionModel, body: HighIntermediaryRepresentation.Statements.Block) {
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    context.need(made)
+}
+
+func value_read_from(
+    model: Model.ClassModel,
+    own: HighIntermediaryRepresentation.Values.ThisRead,
+    name: String,
+): Compiler.Value {
+    var getter = own_getter_of(model, name)
+    if getter {
+        context.need(getter)
+        var no_arguments = List<Compiler.Value>()
+        return HighIntermediaryRepresentation.Values.Call(getter, own, no_arguments, "", "")
+    }
+    var attribute = model.attribute_named(name)
+    if not attribute {
+        return values.unbuilt()
+    }
+    if own.value_type.kind == 'scalar' {
+        var reads = Reads(context, values)
+        return reads.scalar_attribute(own, attribute)
+    }
+    return HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
+}
+
+func call_its_own(
+    function: Model.FunctionModel,
+    own: HighIntermediaryRepresentation.Values.ThisRead,
+    reading: Model.FunctionModel,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    context.need(function)
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < function.parameters.count {
+        var taken = function.parameters[index]
+        var given = reading.parameters[index]
+        crash given
+        var read = HighIntermediaryRepresentation.Values.LocalRead(given.parameter_type, given.name)
+        var argument = held_as(read, taken.parameter_type, "taken_{given.name}", body)
+        arguments.append(argument)
+        index = index + 1
+    }
+    var called = HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+    if reading.answer {
+        answer_with(called, reading, body)
+        return
+    }
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    body.statements.append(evaluated)
+}
+
+func answer_with(
+    value: Compiler.Value,
+    reading: Model.FunctionModel,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    crash reading.answer
+    var answered = held_as(value, reading.answer, "answered", body)
+    var returned = HighIntermediaryRepresentation.Statements.Return(answered, 0)
+    body.statements.append(returned)
+}
+
+# ../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func held_as(
+    value: Compiler.Value,
+    wanted: Model.Type,
+    name: String,
+    body: HighIntermediaryRepresentation.Statements.Block,
+): Compiler.Value {
+    var given = value.value_type
+    if given.kind == 'enumeration' and wanted.kind == 'enumeration' and given.name != wanted.name {
+        return named_alike(value, wanted, name, body)
+    }
+    var fitting = Fitting(context, values)
+    return fitting.fitted(value, wanted)
+}
+
+func named_alike(
+    value: Compiler.Value,
+    wanted: Model.Type,
+    name: String,
+    body: HighIntermediaryRepresentation.Statements.Block,
+): Compiler.Value {
+    var given = value.value_type
+    var given_name = "{name}_given"
+    var declared = HighIntermediaryRepresentation.Statements.Declare(given_name, given, value, 0, "")
+    body.statements.append(declared)
+    var held: Compiler.Value = HighIntermediaryRepresentation.Values.LocalRead(given, given_name)
+    var is_always_there = not given.is_nullable and not wanted.is_nullable
+    if is_always_there and has_the_same_numbers(given, wanted) {
+        return HighIntermediaryRepresentation.Values.Conversion(wanted, 'proven', held, "")
+    }
+    var given_present = given.present()
+    var wanted_present = wanted.present()
+    if given.is_nullable {
+        held = HighIntermediaryRepresentation.Values.Conversion(given_present, 'present', held, "")
+    }
+    var as_it_is = HighIntermediaryRepresentation.Values.Conversion(wanted_present, 'proven', held, "")
+    var fitting = Fitting(context, values)
+    var kept = fitting.fitted(as_it_is, wanted)
+    var starting = kept
+    if given.is_nullable {
+        starting = HighIntermediaryRepresentation.Values.NullConstant(wanted)
+    }
+    var translated = HighIntermediaryRepresentation.Statements.Declare(name, wanted, starting, 0, "")
+    body.statements.append(translated)
+    var renumbered = renumbered_values(held, wanted, name)
+    if not given.is_nullable {
+        renumbered.each(body.statements.append)
+        return HighIntermediaryRepresentation.Values.LocalRead(wanted, name)
+    }
+    var present_block = HighIntermediaryRepresentation.Statements.Block(0)
+    var keeping = HighIntermediaryRepresentation.Statements.Assign(name, kept, 0)
+    present_block.statements.append(keeping)
+    renumbered.each(present_block.statements.append)
+    var whole = HighIntermediaryRepresentation.Values.LocalRead(given, given_name)
+    var is_there = HighIntermediaryRepresentation.Values.PresenceTest(whole)
+    var test = HighIntermediaryRepresentation.Statements.If(is_there, present_block, null, 0, "")
+    body.statements.append(test)
+    return HighIntermediaryRepresentation.Values.LocalRead(wanted, name)
+}
+
+func renumbered_values(held: Compiler.Value, wanted: Model.Type, name: String): List<Compiler.Statement> {
+    var tests = List<Compiler.Statement>()
+    var literals = Literals(context, values)
+    var fitting = Fitting(context, values)
+    var boolean = context.boolean()
+    var given_enumeration = values.enum_model_of(held.value_type)
+    var wanted_enumeration = values.enum_model_of(wanted)
+    var wanted_present = wanted.present()
+    var index = 0
+    while index < given_enumeration.values.count {
+        var value = given_enumeration.values[index]
+        var number = given_enumeration.numbers[index]
+        crash number.class == Long
+        if number_of(wanted_enumeration, value) != number {
+            var compared = HighIntermediaryRepresentation.Values.WholeNumber(held.value_type, number, false)
+            var is_it = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', held, compared, null)
+            var same_value = literals.enum_value(value, wanted_present)
+            var fitted_value = fitting.fitted(same_value, wanted)
+            var assigned = HighIntermediaryRepresentation.Statements.Assign(name, fitted_value, 0)
+            var branch = HighIntermediaryRepresentation.Statements.Block(0)
+            branch.statements.append(assigned)
+            var test = HighIntermediaryRepresentation.Statements.If(is_it, branch, null, 0, "")
+            tests.append(test)
+        }
+        index = index + 1
+    }
+    return tests
+}
+
+# ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
+func read_as_declared(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
+    var given = value.value_type
+    fallback given.kind == 'enumeration' and wanted.kind == 'enumeration' and given.name != wanted.name
+    var typed_copy = context.current_function.typed_copy
+    fallback typed_copy
+    var object = object_read_of(value)
+    fallback object.class == HighIntermediaryRepresentation.Values.LocalRead
+    var typed = TypedCopies(context, values)
+    var declared = typed.declared_type_in(typed_copy, object.name)
+    var name = name_read_of(value)
+    fallback declared and context.has_a_class(object.value_type)
+    fallback answers_as_declared(declared, name, wanted)
+    var model = context.class_of(object.value_type)
+    var key = wanted.name.replace(".", "_")
+    var answer = wanted.present()
+    if given.is_nullable {
+        answer = answer.nullable()
+    }
+    var members = UnitedMembers(context, values)
+    var no_parameters = List<Model.ParameterModel>()
+    var reading = members.function_of_all("_{name}_held_as_{key}", model.key, answer, no_parameters, false)
+    var is_a_value = value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    make_an_answer(name, is_a_value, reading, object.value_type)
+    var made = model.function_named(reading.name)
+    crash made
+    var no_arguments = List<Compiler.Value>()
+    var fitting = Fitting(context, values)
+    var called = HighIntermediaryRepresentation.Values.Call(made, object, no_arguments, "", "")
+    return fitting.fitted(called, wanted)
+}
+
+func object_read_of(value: Compiler.Value): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return value.object
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.is_empty {
+        return value.receiver
+    }
+    return null
+}
+
+func name_read_of(value: Compiler.Value): String {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return value.attribute.name
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return value.function.name
+    }
+    return ""
+}
+
+func answers_as_declared(declared: Model.Type, name: String, wanted: Model.Type): Boolean {
+    var names = Model.AccessorNames()
+    var read_name = names.name_as_read(name)
+    if declared.kind == 'shape' {
+        var shape = context.program.shape_keyed(declared.name)
+        fallback shape
+        var member = shape.member_named(read_name)
+        fallback member and member.answer
+        return member.answer.name == wanted.name
+    }
+    fallback declared.kind == 'union'
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(declared)
+    var types = List<Model.Type>()
+    var index = 0
+    while index < united.members.count {
+        var held = united.members[index]
+        fallback context.has_a_class(held)
+        var model = context.class_of(held)
+        var answered = type_answered_by(model, name, read_name)
+        fallback answered
+        types.append(answered)
+        index = index + 1
+    }
+    var members = UnitedMembers(context, values)
+    var common = members.type_that_fits_all(declared, types)
+    fallback common
+    return common.name == wanted.name
+}
+
+func type_answered_by(model: Model.ClassModel, name: String, read_name: String): Model.Type? {
+    var attribute = model.attribute_named(read_name)
+    if attribute {
+        return type_read_from(model, attribute)
+    }
+    var function = model.function_named(name)
+    if not function {
+        function = own_getter_of(model, read_name)
+    }
+    fallback function
+    return function.answer
+}

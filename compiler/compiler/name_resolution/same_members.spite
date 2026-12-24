@@ -87,13 +87,9 @@ func add_the_written_members(
 ) {
     var index = 0
     while index < declaration.member_names.count {
-        var written = declaration.member_names[index]
-        var found = state.symbols.find(written, owner.file.namespace)
-        if found {
-            members.append(found.namespace)
-        } else {
-            members.append(written)
-        }
+        var member = declaration.member_types[index]
+        var answer = resolved_type_text(member, owner)
+        members.append(answer)
         index = index + 1
     }
 }
@@ -113,7 +109,7 @@ func add_the_written_signatures(
 }
 
 # ../../../documentation/packages.md#the-spite-class-holds-the-library
-func written_type_text(written: Compiler.Type?): String {
+func written_type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
     fallback written
     var printer = Printers.Spite.TypePrinter(written)
     var text = printer.text()
@@ -121,16 +117,21 @@ func written_type_text(written: Compiler.Type?): String {
 }
 
 # ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
-func resolved_type_text(written: Compiler.Type?, owner: Model.ClassModel): String {
+func resolved_type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType?, owner: Model.ClassModel): String {
     var text = written_type_text(written)
-    if not written or written.class != AbstractSyntaxTree.Shapes.Types.NamedType {
+    if not written {
         return text
     }
     var path = written.path.join(".")
     var found = state.symbols.find(path, owner.file.namespace)
     var name = path
+    var bound = owner.bound_types[path]
     if found {
         name = found.namespace
+    } else if bound and bound.is_nullable {
+        name = "{bound.name}?"
+    } else if bound {
+        name = bound.name
     }
     if not written.arguments.is_empty {
         var arguments = List<String>()

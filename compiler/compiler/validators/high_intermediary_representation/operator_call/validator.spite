@@ -25,8 +25,9 @@ func check_a_rewrite(
     name: String,
     refused: Validators.Answer,
 ): Validators.Answer {
+    var language_names = Model.LanguageNames()
     fallback refused.is_a_mistake
-    if name == "set_at" {
+    if name == language_names.set_at_name {
         var statement = context.block_statements[context.block_index]
         fallback statement and statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
         fallback statement.value === call
@@ -77,7 +78,8 @@ func check_a_bare_call(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     function: Model.FunctionModel,
 ): Validators.Answer {
-    var indexes = function.name == "get_at" or function.name == "set_at"
+    var language_names = Model.LanguageNames()
+    var indexes = function.name == language_names.get_at_name or function.name == language_names.set_at_name
     fallback context.current_function.name != function.name and not indexes
     var is_a_number = scalars.is_a_scalar(context.current_class.key)
     return refuse_an_operator_name(context, call, function.name, function, "this", is_a_number)
@@ -91,6 +93,7 @@ func refuse_an_operator_name(
     receiver_text: String,
     is_on_a_number: Boolean,
 ): Validators.Answer {
+    var language_names = Model.LanguageNames()
     var path = context.path()
     var generated_text = context.resolver.state.symbols.generated_texts[path]
     fallback generated_text.class != String
@@ -114,14 +117,15 @@ func refuse_an_operator_name(
     }
     var written = operator_call_written(name, operator, receiver_text, written_arguments)
     var text = "'{name}' is what '{operator}' calls: write '{written}'"
-    if name == "equals" and written_arguments.first.class == String {
+    if name == language_names.equals_name and written_arguments.first.class == String {
         text = "{text}, or '{receiver_text} != {written_arguments.first}' for 'not {receiver_text}.equals({written_arguments.first})'"
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    return rules.mistake(context, text)
+    return rules.mistake_in_the_writing(context, context.line, text)
 }
 
 func operator_written(name: String, written_count: Integer): String {
+    var language_names = Model.LanguageNames()
     var binary = ["sum", "subtract", "multiply", "divide", "remainder", "equals", "less_than", "greater_than"]
     var operators = ["+", "-", "*", "/", "%", "==", "<", ">"]
     var position = binary.index_of(name)
@@ -134,11 +138,11 @@ func operator_written(name: String, written_count: Integer): String {
     if is_a_negation {
         return "-"
     }
-    var is_a_read = name == "get_at" and written_count == 1
+    var is_a_read = name == language_names.get_at_name and written_count == 1
     if is_a_read {
         return "[]"
     }
-    var is_a_write = name == "set_at" and written_count == 2
+    var is_a_write = name == language_names.set_at_name and written_count == 2
     if is_a_write {
         return "[] ="
     }
@@ -146,14 +150,15 @@ func operator_written(name: String, written_count: Integer): String {
 }
 
 func operator_call_written(name: String, operator: String, receiver: String, arguments: List<String>): String {
+    var language_names = Model.LanguageNames()
     var first = arguments.first
     if first.class != String {
         return "{operator}{receiver}"
     }
-    if name == "get_at" {
+    if name == language_names.get_at_name {
         return "{receiver}[{first}]"
     }
-    if name == "set_at" {
+    if name == language_names.set_at_name {
         crash arguments.last.class == String
         return "{receiver}[{first}] = {arguments.last}"
     }

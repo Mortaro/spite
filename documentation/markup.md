@@ -1,12 +1,25 @@
 # Markup: JSX
 
-A tree of objects, the kind a user interface is built from, can be written as tags. The compiler turns the tags into
-the statements you would write by hand, before it resolves a single name, so nothing after that knows tags existed:
-no new type and no rule that holds only for tags. A function written with tags builds what the same function written
-by hand builds, with one addition: while a brace or a live block runs, each tag takes back the object it made on the
-last run ([below](#a-tag-made-while-a-piece-runs-is-taken-back)). A component is built from its constructor
-([below](#a-constructor-assembles-its-tags)); a function named `render` means nothing of its own, and a tag it
-returns is a value like any other.
+You can write a tree of objects as tags. That suits a user interface, a scene of a game, or anything else that is made of parts inside parts:
+
+```gdscript
+var title = "Inventory"
+
+func Inventory() {
+    <Panel title={title}>
+        <Note content="first" />
+    </Panel>
+    <Note content="below" />
+}
+```
+
+A tag makes an object of the class it names. This component has a panel with a note in it, and another note below. If `title` is given a new value later,
+the panel shows it. All of them stand in one tree, and [each can ask](#a-tree-the-language-keeps) what is above and below it.
+
+The compiler turns tags into the statements that you would write by hand, before it does anything else. So all other rules of the language hold for them,
+and there is nothing to set up.
+
+## What a tag becomes
 
 ```gdscript
 func wardrobe(): Theme.Window {
@@ -20,7 +33,7 @@ func wardrobe(): Theme.Window {
 }
 ```
 
-is built exactly as
+is the same as
 
 ```gdscript
 func wardrobe(): Theme.Window {
@@ -41,73 +54,36 @@ func wardrobe(): Theme.Window {
 }
 ```
 
-when no brace or live block is running. While one runs, `Theme.Window()`, `View()` and `Text()` are each first looked
-for among the objects the same tag made on that piece's last run
-([below](#a-tag-made-while-a-piece-runs-is-taken-back)).
+- **The class** is named as in code, `<Theme.Window>`. Its constructor takes no arguments.
+- **A prop** is an assignment, so it runs the setter if there is one:
 
-Markup by ordinary calls still works: a library may keep constructors with arguments and chained modifiers
-(`Framework.View(heading, cells).row().gap(4)`), and a program may mix both.
+| Written | Assigns |
+|---|---|
+| `title="Wardrobe"` | the text |
+| `justify_content='center'` | an enum value |
+| `padding={24}`, `on_close={close_sidebar}` | any expression |
+| `wrap` | `true` |
 
-## What a tag becomes
-
-- A tag naming a class, `<View>` or a dotted `<Theme.Window>`, makes an object with no arguments:
-  `var view_3 = View()`. A class whose constructor takes parameters is the ordinary error of a call missing its
-  arguments, at the tag's line. A tag names its class the way code does: inside `sidebar/`, a class of that folder
-  is `<ClassPicker />`, and `<Sidebar.ClassPicker />` is rewritten to it with a `fixed:` line
-  ([packages.md](packages.md#a-class-of-its-own-folder-is-named-plainly)); a class of another folder keeps
-  its path, `<Theme.Panel>`.
-- An attribute is an assignment, so it goes through `set_<name>` when the class declares one, exactly as
-  `view.padding = 24` does. `name="text"` assigns the text (with every conversion a text literal has, such as a
-  `Color` from `"#ff8000"`), `name='value'` an enum value, `name={expression}` any expression, and a bare `name`
-  assigns `true`. An attribute the class has no attribute or setter for is the ordinary assignment error.
-- Attributes are assigned in the order written, then the children are built in order, gathered in a list and handed over
-  as one more assignment, `panel_3.children = panel_3_children` ([below](#the-children-a-tag-is-passed)).
+- **The children** are built in the order you wrote them and assigned to `children`, as one list. The class says there
+  [what it takes and where they stand](#the-children-a-tag-is-passed).
 
 ## Where a tag stands
 
-A tag stands where a value stands on its own line: `return <View />` and `var view = <View />` (with or without a
-declared type), or, in a constructor that takes no arguments, on its own line as a statement
-([below](#a-constructor-assembles-its-tags)). Its statements are inserted before that line; `var view = <View />` makes the object in `view` itself.
-A tag anywhere else, such as a call's argument (`show(<View />)`), is an error: no constructor is ever an argument.
-The line before never takes a tag in: after `crash name.class == String`, a `<Row>` on the next line is a tag, not a type
-of `String`.
+A tag stands after `return` or after `var name =`. In a constructor without arguments it can also stand on a line of its own. It can't be an argument of a
+call. Put it into a `var` first and pass that. The line before never takes a tag in: after `crash name.class == String`, a `<Row>` on the next line is a tag,
+not a type of `String`.
 
 ## A constructor assembles its tags
 
-In a constructor that takes no arguments, a tag can stand on its own line, as a statement. It is built as above and
-stands under the component whose constructor it is, `this`, in the order written: the component is the tag's
-`tree_node.parent`, and the tag is one of the component's `tree_node.children()`
-([a tree the language keeps](#a-tree-the-language-keeps)). A tag inside an `if`, `while` or `switch` of the constructor
-stands under the component too, never under the block, so a component holds as many top-level tags as it writes and needs
-no fragment. A `switch` case holding one tag, `'box': <Cube />` or `'box': return <Cube size={2} />`, is the one statement
-a case holds, however many statements the tag is built as.
+In a constructor without arguments, a tag on its own line stands below the component, in the order you wrote them. So `Inventory` above makes a `Panel`, sets
+its `title`, hands it the first `Note`, and places the panel and then the second `Note` below the inventory.
 
-The tags written inside another tag are the children the component passes to it
-([below](#the-children-a-tag-is-passed)). So
-
-```gdscript
-var title = "Inventory"
-
-func Inventory() {
-    <Panel title={title}>
-        <Note content="first" />
-    </Panel>
-    <Note content="below" />
-}
-```
-
-makes a `Panel`, sets its `title`, makes the first `Note`, hands it over in a list as `panel.children`, and places the
-panel and then the second `Note` under the inventory. Every object is made with its place in the tree already known, so its
-constructor can look up from there.
-
-A tag on its own line anywhere else, in a function or in a constructor that takes arguments, is refused.
+You can write as many tags as you like, in an `if`, a `while` or a `switch` as well. The component declares nothing for that: tags on their own line never go
+into its `children`.
 
 ### A brace at the top of a constructor
 
-A brace on its own line at the top level of a constructor that assembles tags, `{extra}`, stands under the component, as a
-tag written there would, between the tags written before and after it: one object, or a list's entries in order. It is
-live the same way as a brace among a tag's children ([below](#a-brace-among-the-children)). The formatter keeps it as
-written, on one line:
+`{extra}` on a line of its own places what `extra` holds. If it is a list, [each of its entries](#a-list-in-a-brace-is-followed) is placed:
 
 ```gdscript
 var _passed = List<Component>()
@@ -120,439 +96,152 @@ func Wrapper() {
 }
 ```
 
-`Wrapper()` has two objects under it, the note from `_passed` first. Anywhere else, `{value}` on its own line is a block
-holding one statement, as before.
+## The children a tag is passed
 
-## A brace runs again when what it reads is written
+What you write inside a tag is given to the object that the tag makes, in its `children`. That is an attribute like any other. It says what the tag takes, and
+`{children}` in the constructor says where they stand:
 
-In a constructor that assembles its tags, an attribute a tag sets from what the component's own attributes hold runs
-again whenever one of them is written. A parent passes props after
-the constructor has run (a tag makes its object with no arguments, then assigns), so this is what makes a brace show
-the prop and not its default:
+```gdscript title=passed_where_placed/passed_where_placed.spite entry
+type Piece {
+    tree_node: TreeNode<PassedWherePlaced.Piece>
+}
 
-```gdscript
-var label = "none"
-var count = 0
+var glow = 1
 
-func Slot() {
-    var shown = "{label} x{count}"
-    <Panel title={shown} />
+var tree_node: TreeNode<PassedWherePlaced.Piece>
+
+func PassedWherePlaced() {
+    <Orbit>
+        <Bloom intensity={glow} />
+    </Orbit>
+    report()
+    glow = 3
+    report()
+}
+
+func report() {
+    var blooms = tree_node.find_all_children(Bloom)
+    var bloom = blooms[0]
+    crash bloom
+    bloom.show()
 }
 ```
+```gdscript title=passed_where_placed/orbit.spite
+var children = List<PassedWherePlaced.Piece>()
 
-`slot.label = "cup"` sets the panel's title to `"cup x0"`. The compiler keeps the panel in a private
-`_live_panel_7`, writes the assignment again as a function of its own, `_live_0()`, and calls it from the end of the
-setter of every attribute it reads, `set_label` and `set_count`, writing those setters where the class has none
-(`attributes["label"].value = value`, then the call). A local the brace reads joins it: `_live_0` makes `shown` again
-before it assigns, so a local is never a stale copy. Nothing else in the constructor runs again. In a build that
-swaps code (`--hot-reload`, the REPL) the compiler writes the setter of every public attribute it can follow, read or
-not, and each setter runs the pieces through one `_live_written(name)`, so an edit that stops or starts reading a public
-attribute keeps the class's functions and reloads as a body edit.
+func Orbit() {
+    <Camera>
+        {children}
+    </Camera>
+}
+```
+```gdscript title=passed_where_placed/camera.spite
+var children = List<PassedWherePlaced.Piece>()
+var zoom = 2
 
-Only what can be followed is live: an attribute of the class, the locals the brace reads, what another object it
-reaches holds, the changes of a list or dictionary it reads, and what a function of the class it calls reads. An
-attribute with no written type gets the same setter as one with a type, and its setter takes the type the attribute
-has, read from its default ([classes_and_files.md](classes_and_files.md#an-attribute-takes-the-type-of-its-default)):
-`var order = ["red", "green"]` is a `List<String>`, `var size = Vector3(1.0, 1.0, 1.0)` a `Vector3<Float>`
-and `var full = Thing.Full()` what `Full` answers, so writing it runs the pieces that read it. An `if`, `while` or `switch` that writes tags is a live block of its own
-([below](#a-live-block-among-the-children)).
+func Camera() {
+    {children}
+}
+```
+```gdscript title=passed_where_placed/bloom.spite
+var console = Console()
 
-### A local given again
+var intensity = 0
 
-A local the brace reads joins it with every line that gives it a value before the tag: its `var`, a later
-assignment at the constructor's top level, and an `if`, `while` or `switch` at the top level that assigns it. The
-piece runs those lines again, in the order written, before it assigns:
+var tree_node: TreeNode<PassedWherePlaced.Piece>
+
+func show() {
+    var camera = tree_node.find_first_parent(Camera)
+    console.print("intensity", intensity, "zoom", camera.zoom)
+}
+```
+```output
+intensity 1 zoom 2
+intensity 3 zoom 2
+```
+
+- **`children` is what the component was given. `tree_node.children()` is what stands directly below it.** The orbit was given the bloom, but below it stands
+  only the camera. The bloom stands below the camera.
+- **The type says what fits.** With `var children = List<Row>()`, a tag that is no `Row` is an error at its line. It can be a class, a `type`, a union or
+  `String`.
+- **They still belong to the one who wrote them.** `{glow}` is the `glow` of `PassedWherePlaced`.
+- **They are made once, and the list holds them.** If `{children}` stands in an `if`, the same objects leave the tree and come back, with everything they hold.
+  In the meantime they stand in no tree, and their `tree_node.parent` is `null`.
+- **You can also use the list yourself**, for example to count it or to build rows from it. A class that takes children and never uses them is an error where a
+  tag gives it some. So is one that declares no `children`.
+- **An object stands in one place.** Two `{children}` are allowed only if never both of them stand, as in the branches of an `if` or the cases of a `switch`:
 
 ```gdscript
-func Slot() {
-    var shown = "none"
-    if count > 0 {
-        shown = "{label} x{count}"
+func Layout() {
+    if is_wide {
+        <Row>{children}</Row>
+    } else {
+        <Column>{children}</Column>
     }
-    <Panel title={shown} />
 }
 ```
 
-`_live_0()` makes `shown`, runs the `if`, then sets the title, so `slot.count = 2` shows `"cup x2"`. An `if` that gives
-several locals brings each of them along, so a brace reading one of them also makes the others the `if` gives. A line after the
-tag is not part of it, as it was not when the constructor ran. A local given a value inside a block among the
-children, or inside a top-level statement that also writes tags, cannot be run again on its own: it is a read the
-compiler cannot follow ([below](#a-read-the-compiler-cannot-follow)).
+You can also hand over a list that you have made, `<View children={buttons} />`, but not both that and nested tags. A class with a `set_children` gets the
+list there, once, after the other props.
 
-### Another object's attribute
+## An expression as a child
 
-A brace that reads an attribute of another object, `label={item.name}` with `var item = Item()`, runs again when
-that object's attribute is written, and when `item` itself is given another object. The compiler decides it over the
-whole program while compiling: only the classes some live piece reads get a hidden list of the pieces
-watching each object, a private `_jsx_writes` (an `Observer<String>`, which `jsx_watch_writes`, `jsx_unwatch_writes`
-and `_jsx_tell` only subscribe to, unsubscribe from and notify), and the setter of each attribute read tells it the attribute's name; a class no piece reads keeps its plain setters.
-The setter is the one the class writes, with the telling appended, or one the compiler writes.
+`{expression}` between tags is one child, in its place. It can be an object, a call that makes one, as in `{badge()}`, or a list, which
+puts in each of its entries. While it is `null`, nothing stands there.
 
-The piece fills and empties that list itself: after it runs, `_live_watching_0()` reads `item` again and, when it
-holds another object than last time, leaves the old one's list and joins the new one's, so a piece hears only the
-object it shows. A chain is followed link by link (`item.owner.name` watches `item` for `owner` and the owner for
-`name`), and so is a list entry (`items[0].name`). A function called on the object (`item.describe()`) counts as
-reading every attribute of its class.
-This holds wherever the component's file is read: when it is read late (a class only a test class makes) and the
-object's class was already resolved, the compiler resolves that class again with its new members.
+There is no `condition && <Tag />`. Use an [`if`](#statements-among-the-children).
 
-### A list a brace reads
+### A list in a brace is followed
 
-A `List` or `Dictionary` the brace reads (`items.count`, `items[0]`, `prices["tea"]`) is followed through its own
-`subscribe`: every change of the list runs the piece again, and assigning another list moves the subscription to it,
-the same way as another object above.
-This holds wherever the component's file is read, a class only a test class makes (`Test(Tests)`) included.
+What you append to the list is placed, what you remove leaves the tree, and the others are not touched:
 
-A piece is told by the list it subscribed to and no other. The compiler follows that list over the whole program:
-the attribute that holds it, the locals, parameters and answers it passes through (a public `names` read or written
-from another class, `shelf.names = ["pot", "pan"]` or `shelf.names.append("cup")`, included), and any other attribute
-it is stored in. Only a change made on one of those runs the piece, so an `append` on another `List<String>`
-elsewhere in the program reaches no piece, and a proof across that `append` is kept. A list handed somewhere the
-compiler cannot follow (stored as an item of another list or dictionary, read through a `type`,
-returned by a function used as a value) may be changed by anyone holding it, so a change of any list of
-its type may run the piece, and a proof across it is undone as for any call that may write
-([failure.md](failure.md#nothing-fails-silently)).
+```gdscript title=a_followed_list/a_followed_list.spite entry
+var console = Console()
 
-### A call reads what its function reads
-
-A brace calling a function of the class, `title={describe()}`, reads what that function's own lines read, and what
-the functions they call read, the same way as the brace's own lines. Reading an attribute the class computes, a
-name with a getter and no attribute of its own (`var shown = shown_color` with `func get_shown_color(): Color`), is a
-call of that getter, so the piece runs again when what the getter reads is written.
-
-### A local is followed by what it holds
-
-A local whose value is not a chain of attributes, and a parameter or local of a function the piece calls, is followed
-by the object it holds each time the piece runs: when its line gives it a value, the piece starts listening to that
-object's attributes it reads, and when the piece runs again it stops listening to all of them and listens to what its
-locals hold this time. A local holding a list or dictionary is followed through what gave it its value, as the
-piece reads that line too: `var drawn = panel_layers()` runs the piece again when what `panel_layers` reads is
-written. The same holds for a list given among the children a tag is passed, since the block is made again with
-its line, and for a block after that line reading it (`while index < drawn.count`). So the piece runs again when one of those
-objects is written, and for no other write:
-
-```gdscript
-var items = List<Item>()
-var chosen = 0
-
-func Board() {
-    <Panel title={name_at(chosen)} />
+func AFollowedList() {
+    var shelf = Shelf()
+    var lamp = Lamp()
+    lamp.name = "lamp"
+    shelf.items.append(lamp)
+    var pot = Lamp()
+    pot.name = "pot"
+    shelf.items.insert(0, pot)
+    show(shelf)
+    shelf.items.remove_at(1)
+    show(shelf)
+    console.print(lamp.tree_node.parent === shelf)
 }
 
-func name_at(index: Integer): String {
-    var found = items[index]
-    fallback found
-    return found.name
+func show(shelf: Shelf) {
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    var names = placed.map_names()
+    var shown = names.join(", ")
+    console.print(shown)
 }
 ```
+```gdscript title=a_followed_list/shelf.spite
+var items = List<Lamp>()
 
-`board.chosen = 1` runs the piece, and so does `board.items[1].name = "lid"` while `chosen` is 1, since `found` held
-that item when the piece last ran; a write of another item's `name`, or of any other attribute, runs nothing. A local
-whose value is `var held = hero.belonging_at(slot)` follows the object `belonging_at` answered. A member of what a call answers when that answer is a
-number, a text or a `Boolean` (`points_left().absolute`, `maximum_grade().maximum(1)`) reads nothing more than
-the call. A local the function makes itself (`var parts = List<String>()`, `var shown = Item()`) is its own, as the
-piece's other locals are. A chain through a followed local is followed link by link (`actor.position.x` listens to
-`actor` for `position`, and to the object `position` holds). A link whose class the compiler cannot read is
-reported as for any other object ([below](#a-read-the-compiler-cannot-follow)), and the piece then also runs again
-whenever an attribute of the component is written, as it did before it was followed. The type of what a local holds is the
-one written on it, or the one the compiler reads from its value: an attribute, a computed attribute (what its getter
-answers, `var held = pending_item` through `get_pending_item`), an entry of a list, what a function of the class or of
-the object's class answers, or the class it makes.
-
-### A live piece only reads
-
-A live piece runs again whenever what it reads is written, so it must not write itself: a brace, a block or a call
-that assigns an attribute of the component (`count = count + 1`), writes through one (`item.name = "cup"`), or
-changes a list or dictionary it holds (`items.append(item)`), in its own lines or in a function of the class it
-calls, is refused:
-
-```
-shelf.spite:9: error: 'if shown' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in 'count = count + 1'. Write it in a function a handler calls, and let the piece read what it wrote
-```
-
-Locals are its own, so a loop's counter and the tags it builds are not writes. A write inside a function of another
-class it calls is not found yet.
-
-### A write has run its pieces by the next line
-
-The pieces a write reaches run inside the write, before the line after it: `slot.count = 2` followed by
-`console.print(panel.title)` prints the new title, in a game, a test or a plain program alike, and so does every read
-of what the pieces wrote. There is no frame to wait for and nothing to flush, and a setter's own lines and the
-pieces run in the order the writes are made. Writing one attribute ten times in a row runs its pieces ten times,
-except in a loop where the compiler proves no one could tell: there the pieces run once, after the loop
-([optimizations.md](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes)).
-
-### A piece gives its value to the tag that stands
-
-A brace's call can make the component's tags again before it answers: it writes another object's attribute, that
-object's watchers run the parent's pieces, and the parent takes this component again, so its tags are made anew. A
-piece therefore works out its value first and then gives it to the tag that stands at that moment: the tag made
-anew gets the newest value, the one thrown away is never drawn into, and a component whose tag went away in between
-is left as it is. A piece whose tag is already gone when it starts works nothing out. In `_live_0()` the first question
-is held in a Boolean, so it proves nothing about the tag, and the tag is proven once, on the line before the write.
-The value is a local, declared with the type the write takes: the parameter of the setter the tag's file writes for
-that prop when it has one, else the attribute's own type. Nothing is read
-from the tag to learn it, so a prop with only a setter works and a getter never runs for it, and a number or a list in
-the brace is read as the prop wants it, as it is when the tag is first made.
-
-### A type the compiler writes is whole
-
-Code the compiler makes for a brace names types: the list a watcher listens to, the object a brace reads through, the
-value given to a prop, a local kept for the children. It never writes a type you could not write there. An attribute or a
-local that takes its type from `Vector3(1.5, 2.0, 3.0)` is written in that code as `Vector3<Float>`: a class's codegen
-values are read from the numbers, texts and `true` or `false` its constructor is given, as they are where you wrote the
-call. So `[Vector3(1.5, 2.0, 3.0)]` in a live loop, a class of your own with a codegen value, and a local made inside an
-`if` all work without the `<Float>`.
-
-A class of yours may have the name of a library class. `var value = 0.0` in your `uniform/float.spite` is still a number, so
-`<Uniform.Float value={size} />` takes one each time `size` is written. The same holds for your component beside a `list.spite`,
-an `integer.spite` or an `observer.spite` of yours: the code made for its braces and tags always means the library's.
-
-Where an argument does not say its type by itself (`Vector3(width, 2.0, 3.0)`), a value given to a prop takes the class of
-the value, and an object or list a brace reads through is not followed, which the compiler notes. A local kept for the
-children still needs its `<Float>` written there.
-
-### A read the compiler cannot follow
-
-A read the compiler cannot follow while compiling makes the piece run again whenever any attribute of the component
-is written, and the compiler reports where, as a note that does not stop the build:
-
-```
-slot.spite:6: note: '{pick().name}' reads 'pick().name', which the compiler cannot follow while compiling, so it runs again whenever an attribute of 'Slot' is written
-```
-
-These are: a member of what a call answers when the answer is an object (`pick().name`), a call through a function
-value kept in an attribute or local, and a local given a value where it cannot be run again
-([above](#a-local-given-again)). A local or parameter is followed by what it holds instead
-([above](#a-local-is-followed-by-what-it-holds)). An object whose class the compiler cannot read (a `type`, a union, or a class of the
-standard library other than a list or dictionary) is reported the same way, and its writes are not heard. A class of
-a folder the program loads (`load "shop"`) is read like the program's own, and its writes are heard.
-
-### An error in a live piece names its line
-
-A live piece is the brace's or block's own lines run again, so it is read at the lines they were written on: an error
-inside a `{expression}`, inside an `if`, `while` or `switch` among the children, or in a local it makes again names the
-line written in the file, never a line of the generated function, and is placed in the constructor it was written in
-(`(in Shelf.Shelf)`), never in the generated function's name.
-
-### A live block among the children
-
-An `if`, `while` or `switch` that writes tags, at the constructor's top level or among the children of a tag there,
-is a live block: it is written again as a function of its own, `_live_<n>()`, which the
-constructor calls in its place and which runs again whenever something it reads is written, its condition and every
-line and brace inside it alike. Its tags take the place they were written in: each run puts its tags between the tags
-before and after the block, in order. One that is already there stays where it is, one the run no longer makes is taken out
-(its `tree_node.parent` becomes `null`), so what is written after the block never moves. At the top level that place is
-under the component; among a tag's children it is in the list the component passes to that tag, which each run hands over
-again, whole ([below](#the-children-a-tag-is-passed)).
-
-Repeated children stay a `while` that writes tags: the fixer that turns a walk into `each`, `map` or a range
-([control_flow.md](control_flow.md#while-is-the-only-loop)) leaves any loop with tags alone. A range a component reads includes both its ends: `0..count - 1` is `count`
-numbers, and with a `count` of 0 it is `0..-1`, which is empty ([a range of numbers](collections.md#a-range-of-numbers)).
-
-### A tag in a live block is matched
-
-A tag in a live block is not made again on every run. Each tag written in the block keeps the objects its last run
-made, and a run takes one back before it makes a new one:
-
-- a tag with a `key` takes the kept object whose `key` equals its own: `===` when the class declares `key` as one
-  of the program's classes, `==` for a number, a text or another value;
-- a tag without one takes the kept objects in order, the first run's first object for the first tag made.
-
-A kept object taken back keeps its own state and its own live pieces, and gets every attribute the tag writes
-again, its children among them as one list; one no run takes back is dropped with the block's other leftovers.
-`key` is an ordinary attribute, so a class with tags in a live block that are keyed declares it.
-When two kept objects have the same `key`, the one the last run made first is taken first.
-
-### Branches that make the same tag become one
-
-An `if`, `else if` and `else` chain whose every branch is one tag of the same class, with the same props in the same
-order and the same children, differing only in the values of some props, makes a new object each time the branch
-changes, since each tag keeps only what it made. The fixer writes it as one tag whose differing props read computed
-attributes ([a call reads what its function reads](#a-call-reads-what-its-function-reads)), so the one object is kept
-and only the prop is written again:
-
-```gdscript
-if selected {
-    <Ui.Box position='absolute' background={_selected_fill} />
-} else {
-    <Ui.Box position='absolute' background={_rest_fill} />
+func Shelf() {
+    {items}
 }
 ```
-
-becomes `<Ui.Box position='absolute' background={box_background} />` and
-
-```gdscript
-func get_box_background(): Color {
-    if selected {
-        return _selected_fill
-    }
-    return _rest_fill
-}
+```gdscript title=a_followed_list/lamp.spite
+var name = ""
+```
+```output
+pot, lamp
+pot
+false
 ```
 
-with `fixed: the branches made the same 'Ui.Box', differing only in 'background'; wrote one tag whose 'background'
-reads 'box_background', computed by 'get_box_background': 'box_background' is only made up from the tag and the prop,
-so give it a name that says what it is`. The name is the tag's class and the prop; rename it to what it means. The
-getter's answer is the type the class declares for the prop, and one getter is written for each prop that differs.
-
-A `switch` whose every case is one such tag is written the same way, and its getter switches on the same value:
-
-```gdscript
-switch mood {
-    'calm': <Row title={_rest_title} shade={1} />
-    'busy': <Row title={_busy_title} shade={2} />
-    'quiet': <Row title={_rest_title} shade={3} />
-}
-```
-
-becomes `<Row title={row_title} shade={row_shade} />`, `get_row_shade` answers `switch mood { 'calm': return 1
-'busy': return 2 'quiet': return 3 }`, one case per line, and the message says `the cases made the same 'Row'`.
-When every case but one answers the same, the getter is the `if` that [a switch with one exception](control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value)
-asks for (`if mood == 'busy' { return _busy_title }`, then `return _rest_title`), and a case answering what `_:`
-answers is left to `_:`.
-
-It is not written when a branch makes another tag, other props or other children, makes no tag (a chain without a
-last `else`), runs any other statement, gives a different `key`, or reads a local or a parameter the getter could not
-read, and when the chain sits inside another `if`, `while` or `switch`, or after a `fallback`, a `crash` or an `if`
-that returns, since the getter would not see what those narrowed. When an earlier join in the same file already
-made the name, the next one counts on (`panel_title_2`, then `panel_title_3`). When the program declares the name
-(`box_background`, `get_box_background` or `set_box_background`), it is an error naming the prop: rename what holds
-the name, or write the one tag yourself.
-
-### What a run costs
-
-A tag takes its kept object from the end of the kept list, which the run reverses when it starts, so taking one back
-moves nothing; a keyed tag looks from the object the last run made first and stops at the first one whose `key`
-equals its own, so rows that keep their order are matched one by one. The objects that stand at the start and at the end of
-the block in the same order as before are not touched; only those between are taken out and put in. So a row appended to a
-long list costs one placing, and nothing that listens to the tree hears about the rows that stayed.
-
-### A brace among the children
-
-A brace among a tag's children, `{rows()}` or `{chosen}`, is live the same way when it reads something that can be
-written: it runs again as a whole, and what it answers replaces what it attached last time, in its place, the tags it
-made taken back from its last run ([below](#a-tag-made-while-a-piece-runs-is-taken-back)). A call returning tags,
-`{rows()}`, is live for what its function reads
-directly; the tags it returns keep their own live braces, so a write one of them reads runs that tag's piece, not
-the call. A `List` it answers is placed entry by entry, and a list it names is followed
-([below](#a-list-in-a-brace-is-followed)).
-
-### A tag made while a piece runs is taken back
-
-While a brace or a live block runs, every tag it makes takes back an object it made on its last run, wherever the tag
-is written: in the block itself, in a function the brace calls, or in a function that one calls, at any depth. So
-`{rows()}` does not make its rows again each time it runs; each row keeps its state, and the work it did when it was
-made, its constructor and everything below it, is not done again:
-
-```gdscript
-var names = ["a", "b"]
-
-func Board() {
-    <Panel>
-        {rows()}
-    </Panel>
-}
-
-func rows(): List<Row> {
-    return names.map(row_of)
-}
-
-func row_of(name: String): Row {
-    return <Row key={name} title={name} />
-}
-```
-
-`board.names = ["c", "a", "b"]` runs the brace again: the rows `a` and `b` are the objects they were, with what was
-clicked on them, now after a new `c`. A tag takes back an object of its own class that the same tag made on the same
-piece's last run:
-
-- a tag with a `key` takes the one whose `key` equals its own, compared as in a live block
-  ([above](#a-tag-in-a-live-block-is-matched));
-- a tag without one takes them by position and depth: the first object the tag made on the last run under the same
-  parent for the first one it makes now, and so on. The parent is the object whose tag is being filled around it (a
-  tag made while another tag's children are built), or none at the top of the run, so a row taken back by its `key`
-  takes back its own children, wherever the row moved.
-
-A new object is made only when none matches, and an object no tag takes back is dropped with the rest of the last
-run. A taken-back object gets every attribute its tag writes again, its children included, as on any run; nothing
-else of it is made again. In a tree ([below](#a-tree-the-language-keeps)) the children its tag placed under it on the
-last run are taken out first, and those of this run are placed after the ones its constructor placed. The same
-function called where no piece is running makes new objects, as written: only a piece that runs again has a last run
-to take from. Two tags are never one object, even of one class, as in a live
-block. Each component keeps what each of its pieces made, so two components, or two braces calling the same function,
-never take each other's objects.
-
-The compiler writes it as plain code: a tag in a function first asks `Spite.Taking`, the one object that knows which
-piece is running, then looks through the objects its tag made on that piece's last run, kept in a private
-`_taken_<tag>` of the object whose function holds the tag (a `Spite.Taken<Row>`, made the first time a piece runs it).
-A brace or live block tells `Spite.Taking` when it starts and when it ends. Both are classes of the standard library
-(`common/spite/taking.spite` and `taken.spite`), read the first time a program needs them like any library class; the
-compiler writes only the members that vary with the component, `var _taking = Taking()` among the variables holding
-singletons and one `_taken_<tag>` per tag, where and as the formatter would write them.
-
-### A reload runs the pieces again
-
-In a `--hot-reload` or `--repl` build, every attribute a tag sets in an assembly, every brace among its children and
-every `if`, `while` or `switch` among them that writes tags is a live piece, even one that reads nothing that can be
-written, and each component that holds pieces runs all of them once more after every reload that swaps code in. So saving `width={60}` over `width={30}` resizes the running objects in place: no restart, no
-other state lost, and a tag in a live block is matched by `key` or position as on any run. The component hears the
-reload through `Reload().rebuilt`'s `subscribe`, which never keeps it alive, so a component that is let go leaves
-nothing behind. A reload never lands inside a piece: the pieces hold no check point, so a piece that is running
-finishes before the next reload swaps code in and runs the pieces again. Function bodies reload as before. Such a build names a tag's local by its path, not its line: a tag at
-the top of the constructor by its count among the tags of its name there (`panel_tag_1`, `panel_tag_2`), a tag inside
-another by the name of the one it sits in and its count among the tags of its name there
-(`panel_tag_2_caption_1`), so moving a tag to another line changes nothing the objects hold, and adding a tag changes
-the names of no tag but the later ones of the same name beside it. Other builds make none of this.
-
-### A reload that changes the tags
-
-In a `--hot-reload` or `--repl` build, a reload may add, remove, move or wrap the tags of a constructor that
-assembles: one whose statements, from its first tag on, are tags, braces, blocks that write tags, `var`s, and
-assignments to those `var`s, and which declares no `var` before its first tag but in the statements right before
-it (`var facing = ...` and then the tags: those `var`s run again with the tags). What else comes before the first
-tag (a `load`, a call that fills attributes) runs once, when the object is made. Each running component of the class is
-assembled again, once, right after the reload: its own children are taken out, and the constructor's statements from
-its first tag on run again in order, each tag taking back the object the same tag (by its
-[path](#a-reload-runs-the-pieces-again)) made last time, with its own state, and writing every attribute again; a tag
-no earlier run wrote makes a new object, and an object no tag takes back any more stays out of the tree. A tag in a
-live block is matched by `key` or position as on any run. So wrapping a chat in a container, adding a caption or
-removing a field shows at once and keeps what the other tags hold:
-
-```gdscript
-func Login() {
-    <Theme.Caption text="ACCOUNT" />
-    <Ui.Container>
-        <Theme.Field value={_account} />
-    </Ui.Container>
-}
-```
-
-saved as
-
-```gdscript
-func Login() {
-    <Theme.Caption text="WELCOME" />
-    <Theme.Caption text="ACCOUNT" />
-    <Ui.Container>
-        <Theme.Field value={_account} />
-    </Ui.Container>
-}
-```
-
-keeps the running field, with what was typed into it, and shows the new caption first. The first caption takes back
-the object the first caption made, so it now reads `WELCOME`, and the second one is made. The children a
-parent hands the component are its own `children`, which it keeps, and its brace places them again. A constructor that
-does anything else after its first tag (calls a function, writes an attribute) keeps the refusal: a reload that changes its tags changes
-the component's hidden `_live_` attributes and is refused as a change of attributes it cannot make
-([repl.md](repl.md#what-a-reload-can-change)).
+- It can be any list that a brace can follow: an attribute, one of another object, as in `{store.items}`, what a function returns, or `children`.
+- An entry that is placed somewhere else leaves the place it had. One that is in the list twice stands where it comes first.
+- The entries have to fit where they are placed. Where `children` takes texts, a list of texts or numbers is shown as text.
 
 ## Statements among the children
 
-Inside a tag a constructor assembles, a line among the children that starts with `if`, `while`, `switch` or `var` is
-a statement, written as anywhere else, and the tags it writes are children passed to the tag around it, never to the
-block, gathered in their place in the one list that tag is handed. So a
-child shown only sometimes is an `if`, and a child per entry is a `while`:
+In a constructor, `if`, `while`, `switch` and `var` can stand among the children:
 
 ```gdscript
 func Inventory() {
@@ -572,22 +261,13 @@ func Inventory() {
 }
 ```
 
-The statement runs where it is written, between the children before and after it, so `used` is counted before the
-note that shows it is built. A text that starts its own line with one of those four words followed by a space is read
-as that statement; put such a text in an attribute, `content="if ..."`. A tag that a constructor does not assemble
-(one after `return` or `var name =`) builds its `children` as one list, so a statement there is refused: build the
-list in a local and hand it as `children={list}`.
+So a child that is there only sometimes is an `if`, and one child for each entry is a `while`.
+
+A line of text that starts with one of these four words is taken as a statement. Put such a text into a prop.
 
 ## A choice inside a choice
 
-Wherever tags are placed, an `if`/`else` may sit directly inside a branch of another `if`/`else` when its branches
-place tags, so a themed button that may also be disabled is written as the two choices it is. Everywhere else that
-nesting is an error ([control_flow.md](control_flow.md#if)). The inner `if`/`else` places tags when a tag stands on
-its own line, is given to a `var` or is returned anywhere inside one of its branches, at any depth; that holds at a
-constructor's top level, among a tag's children, among the children a wrapper is passed, and in a function returning
-a tag. An inner `if`/`else` that only chooses a value, even right before a tag, is the error as before: name the
-choice in a function. `--final-classes` prints it as written; `--final-classes --desugar` prints the tags as calls,
-so it writes such an inner choice as one `if` per branch ([compiler.md](compiler.md#see-the-classes-desugared)).
+An `if` and `else` directly inside another is [usually an error](control_flow.md#if). Where the branches place tags it is fine:
 
 ```gdscript title=choice_inside_a_choice/choice_inside_a_choice.spite entry
 var console = Console()
@@ -633,221 +313,20 @@ themed, greyed
 plain
 ```
 
-In a constructor that assembles, the outer `if` and everything inside it are one live block
-([above](#a-live-block-among-the-children)): writing what any of its conditions reads runs it again, and it shows the
-branches that hold now. Each tag is its own object ([above](#a-tag-in-a-live-block-is-matched)): a run that stays in
-a branch takes back the objects its tags made last time, with their state, and a run that leaves it drops them;
-coming back makes new ones. Two tags in two branches are never one object, even of one class.
-
-## The children a tag is passed
-
-What is written inside a tag is passed to the object the tag makes, in its `children`, an attribute its class declares
-like any other. It says what the tag takes, and `{children}` in the constructor says where they stand:
-
-```gdscript title=passed_where_placed/passed_where_placed.spite entry
-type Piece {
-    tree_node: TreeNode<PassedWherePlaced.Piece>
-}
-
-var glow = 1
-var tree_node: TreeNode<PassedWherePlaced.Piece>
-
-func PassedWherePlaced() {
-    <Orbit>
-        <Bloom intensity={glow} />
-    </Orbit>
-    report()
-    glow = 3
-    report()
-}
-
-func report() {
-    var blooms = tree_node.find_all_children(Bloom)
-    var bloom = blooms[0]
-    crash bloom
-    bloom.show()
-}
-```
-```gdscript title=passed_where_placed/orbit.spite
-var children = List<PassedWherePlaced.Piece>()
-
-func Orbit() {
-    <Camera>
-        {children}
-    </Camera>
-}
-```
-```gdscript title=passed_where_placed/camera.spite
-var children = List<PassedWherePlaced.Piece>()
-var zoom = 2
-
-func Camera() {
-    {children}
-}
-```
-```gdscript title=passed_where_placed/bloom.spite
-var console = Console()
-
-var intensity = 0
-var tree_node: TreeNode<PassedWherePlaced.Piece>
-
-func show() {
-    var camera = tree_node.find_first_parent(Camera)
-    console.print("intensity", intensity, "zoom", camera.zoom)
-}
-```
-```output
-intensity 1 zoom 2
-intensity 3 zoom 2
-```
-
-- **`children` and `tree_node.children()` are two things.** `children` is what the component was given; `tree_node.children()`
-  is what stands directly under it. Above, the orbit's `children` holds the bloom, and only the camera stands under the
-  orbit; the bloom's parent is the camera.
-- **Its type is what the tag takes**, a `type`, a union, one class or `String`: `var children = List<Row>()` takes rows and
-  nothing else, and a tag that doesn't fit is an error at its line. What the brace places is checked against the tree
-  as well.
-- **It is handed over once**, after the object is made and its other attributes are set, like every attribute: through
-  `set_children` when the class writes one. The props of a passed tag are read where it is written: `glow` above is the
-  program's, and writing it sets the bloom again.
-- **The objects are made once and held by the list.** Where the brace stands decides where they stand. A brace inside an `if` that
-  goes and comes back places the same objects again, with what they hold; their `tree_node` always tells where they are now.
-- **What is held and not placed stands in no tree**: its `tree_node.parent` is `null`. What stands under it stays under it.
-- **A class may use its children in its own way.** One that never writes `{children}` but reads the list, to count it or
-  to place some entries itself, is fine; so is `var children = List<Component>()` in one that builds rows from what it is
-  given. A class that takes children and never uses them is refused where a tag passes some, and so is a class that declares none.
-- **An object stands in one place**, so two `{children}` are allowed only where one of them stands at a time, in the
-  branches of an `if` or the cases of a `switch`:
-
-```gdscript
-func Layout() {
-    if is_wide {
-        <Row>{children}</Row>
-    } else {
-        <Column>{children}</Column>
-    }
-}
-```
-
-A live block or a live brace among the children ([above](#a-live-block-among-the-children)) hands the list over again each
-time it runs, with the objects that stayed in it the same ones, so a wrapper hears about it as about any write to its
-`children`.
-
-The compiler follows the children through the brace when it proves what stands above them
-([below](#placement-is-proven-while-compiling)): every child passed to an `Orbit` stands under a `Camera`, so
-`tree_node.find_first_parent(Camera)` in `Bloom` is a `Camera`. A brace inside another wrapper's tag passes them on, and the
-proof follows them there. It stays a `Camera?` when the brace is inside a live block, or when the class writes its
-`children` itself.
-
-A tag's children are gathered in the order written, a child's own children before the next child. The list is made empty and
-filled, so the default a class gives its `children` is never made for a tag that passes some.
-
-## An expression as a child
-
-`{expression}` between tags is a child in its place among the nested tags. A name
-goes in as it is; any other expression is held in a local first, named for the function it calls
-(`badge_6` for `badge()`), since a call is never an argument. A list puts in each of its entries, in order
-([below](#a-list-in-a-brace-is-followed)), and a value that may be `null` puts in nothing while it is.
-
-A list can be handed as the attribute as well, `<View children={buttons} />`, which is the same as a tag holding only
-`{buttons}`. A tag that sets `children` and holds children too is refused, and so is a `Boolean` child (there is no
-`condition && <Tag />`): write the tag in an `if`.
-
-### A list in a brace is followed
-
-A list of components in a brace places each entry, and the brace follows it: what is appended is placed, what is
-removed leaves the tree, and the entries that stay are not touched.
-
-```gdscript title=a_followed_list/a_followed_list.spite entry
-var console = Console()
-
-func AFollowedList() {
-    var shelf = Shelf()
-    var lamp = Lamp()
-    lamp.name = "lamp"
-    shelf.items.append(lamp)
-    var pot = Lamp()
-    pot.name = "pot"
-    shelf.items.insert(0, pot)
-    show(shelf)
-    shelf.items.remove_at(1)
-    show(shelf)
-    console.print(lamp.tree_node.parent === shelf)
-}
-
-func show(shelf: Shelf) {
-    var placed = shelf.tree_node.find_direct_children(Lamp)
-    var names = placed.map_names()
-    var shown = names.join(", ")
-    console.print(shown)
-}
-```
-```gdscript title=a_followed_list/shelf.spite
-var items = List<Lamp>()
-
-func Shelf() {
-    {items}
-}
-```
-```gdscript title=a_followed_list/lamp.spite
-var name = ""
-```
-```output
-pot, lamp
-pot
-false
-```
-
-- The list can be an attribute, one of another object the component holds (`{store.items}`), a getter's or a function's answer
-  (`{visible_items()}`), or `children`. Writing the attribute with another list places that one instead.
-- The same object keeps its own state for as long as something holds it. It stands in one place at a time, so an entry that is placed
-  elsewhere leaves the place it had, and one listed twice stands where it is listed first.
-- The entries must fit where they are placed: `{names}`, a `List<String>`, inside a `<Panel>` that takes components is the
-  ordinary error for a value of another type. A `Text` whose `children` is a `List<String>` takes texts, and numbers as their text.
-- A `List<Lamp>?` places nothing while it is `null`.
-
-## A number given to a prop
-
-A number written as a prop's whole value, `<Sword attack_speed={1.2} />`, needs no named attribute: the prop's name
-says what the number means ([values_and_types.md](values_and_types.md#named-numbers)). A `key={146}` is a prop
-too, and a `--hot-reload` build judges every prop as the release build does. Inside an expression,
-`width={146 * scale}`, the number still needs its name. The same holds outside markup: a number written as the whole
-value of an attribute, `sword.width = 146`, is named by the attribute, so the tag and the plain code it stands for are
-judged alike.
-
-## A prop that gives the default is removed
-
-A prop that sets an attribute to the constant its class already declares as the default says nothing, so the fixer
-removes it: with `Ui.Box`'s `var top = 0`, `<Ui.Box top={0} left={4} />` becomes `<Ui.Box left={4} />`, `fixed:
-'top={0}' gives 'top' the default 'Ui.Box' already has; removed it`. A constant is a number, a text without holes, an
-enum value, `true` (a bare prop) or `false`, written the same way on both sides. The prop stays when its value or the
-default is anything else (a computed default, a read, a call), when the class declares `set_top`, and when any of its
-functions writes `top` (the constructor could have given it another value before the prop runs).
-
 ## Text between tags
 
-A body of text and no tag, `<Text>Face</Text>`, is one `String` child: the text is one text literal with its
-`{holes}` in it, and the tag's children are that one text, `text_4.children = ["Face"]`. Its spaces and line breaks
-are each one space and it is trimmed at both ends, so `<Label>{count} items</Label>` assigns `["{count} items"]`, and
-each hole follows the rules of any hole: it shows through its `String(from:)`, and a value with none is refused at its
-line. A body of `{expressions}` alone, with no text beside them, is one `String` child too when every hole is
-text, a number or a `Boolean` (`<Ui.Text>{name}</Ui.Text>`, `<Ui.Text>{first}{last}</Ui.Text>`), live and under hot
-reload alike; a hole holding a piece of the tree, or a value the compiler cannot tell is text there, keeps the rule
-above: each is one child. The tag's `children` must take a `String`; one that does not is refused at the tag:
+`<Text>Face</Text>` has one child, the text. It may have holes: `<Label>{count} items</Label>`. Line breaks and spaces in it count as one space. The
+class's `children` has to take texts:
 
 ```diagnostic
 '<View>' holds only text, which is one String child, and its 'children' holds 'Component', which a String does not fit: give 'View' children that take a String, or put the text in an attribute, as in 'content="..."'
 ```
 
-Text beside nested tags is the `content` attribute, as before: the run of text between two tags is assigned to
-`content`. A `{` or `<` cannot be written in text; put such text in an attribute, `content="a < b"`.
+Text beside other tags goes to the attribute `content`. A `{` or a `<` can't be written in text. Use a prop: `content="a < b"`.
 
 ### A comment among the children
 
-A `#` followed by a space, written right after a tag or as the first thing on a line among a tag's children, starts a
-comment, not text: the rest of the line is the comment, and it is refused the way any comment inside a function is,
-at its line, with nothing else read differently. A `#` that a `<` follows on the same line, or that text runs into
-(`<Label>#1</Label>`, `<Label>rank # 1</Label>`), stays text.
+There are no comments among tags, as there are none in functions:
 
 ```gdscript title=a_comment_among_the_children/a_comment_among_the_children.spite entry error
 var console = Console()
@@ -878,81 +357,306 @@ var text = ""
 a comment may not appear inside a function or a declaration body: a line that needs explaining becomes a named function instead.
 ```
 
+`<Label>#1</Label>` is text.
+
 ## A lowercase tag calls a function
 
-`<health_bar filled={health} missing={missing} />` calls `health_bar` of the same class, written in the same
-file. The attributes are matched to its parameters by name and passed in the order it declares them:
-`health_bar(health, missing)`. So a function's parameters are its tag's props: `func weapon(grade: Integer)`
-is used as `<weapon grade={1} />`, and each value goes into its parameter with every conversion a value has there, as it
-would in the hand-written call (`grade="3"` gives an `Integer`, `tint="#ff8000"` a `Color`, `rarity='rare'` an enum value,
-a bare `shiny` a `true`). Its answer is held in a local and is one child like any other.
+`<health_bar filled={health} missing={missing} />` calls `health_bar(health, missing)` of the same class. The props are the function's parameters, by
+name. It is a quick way to make a small component. It takes no children.
 
-A lowercase tag takes no children: nested tags or `{expression}` children inside it are refused, so a component
-written as a function stays simple and builds what it holds itself. A parameter named `children` is an ordinary one,
-given as `children={parts}`.
+## A number given to a prop
 
-## Generated names
+`<Sword attack_speed={1.2} />` needs [no name for the number](style.md#a-number-gets-a-name), since the prop is its name. In `width={146 * scale}` it
+does.
 
-A generated local is named for its tag in snake case and the line it starts on: `window_2`, `view_3`, `health_bar_5`.
-A second one with the same name in the function adds a count, `view_3_2`. The list of what a tag
-holds is named for the tag, `panel_6_children`. So a crash report reads like the code.
+## A prop that gives the default is removed
+
+If `Ui.Box` starts with `var top = 0`, then `<Ui.Box top={0} left={4} />` becomes `<Ui.Box left={4} />`.
+
+## A brace runs again when what it reads is written
+
+This is what keeps a user interface up to date. In a constructor, a brace that reads something is run again whenever that is written:
+
+```gdscript
+var label = "none"
+var count = 0
+
+func Slot() {
+    var shown = "{label} x{count}"
+    <Panel title={shown} />
+}
+```
+
+After `slot.label = "cup"`, the panel's title is `"cup x0"`. Only this one prop is set again. The rest of the constructor doesn't run.
+
+You declare nothing for that. The compiler sees what the brace reads:
+
+| The brace reads | It runs again when |
+|---|---|
+| an attribute of the component | the attribute is written |
+| [a local](#a-local-given-again) | what the local was made from is written |
+| [another object's attribute](#another-objects-attribute) | that attribute is written, or another object takes its place |
+| [a list or a dictionary](#a-list-a-brace-reads) | it changes, or another one takes its place |
+| [what a function returns](#a-call-reads-what-its-function-reads) | what the function reads is written |
+| [a lookup in the tree](#a-lookup-read-by-a-live-piece-runs-again) | the tree changes there |
+
+A brace, or a block with tags, that runs again is called a live piece.
+
+### A local given again
+
+The local is made anew first, with all the lines that gave it its value:
+
+```gdscript
+func Slot() {
+    var shown = "none"
+    if count > 0 {
+        shown = "{label} x{count}"
+    }
+    <Panel title={shown} />
+}
+```
+
+After `slot.count = 2` the title is `"cup x2"`. This works for lines at the top level of the constructor, before the tag.
+
+### Another object's attribute
+
+With `var item = Item()`, `label={item.name}` runs again when `item.name` is written, and when `item` becomes another object. Longer paths such as
+`item.owner.name` and `items[0].name` work too. Classes that no brace reads pay nothing for it. Who watches an object belongs to that object: a copy starts
+with nobody, and `==` doesn't compare it.
+
+### What another object's function reads
+
+`{hero.total}` runs again when anything is written that `get_total` reads, and at no other write:
+
+```gdscript
+var tree_node: TreeNode<Garden.Piece>
+
+func get_total(): Integer {
+    var total = 0
+    var pods = tree_node.find_all_children(Pod)
+    var index = 0
+    while index < pods.count {
+        var pod = pods[index]
+        total = total + pod.size
+        index = index + 1
+    }
+    return total
+}
+```
+
+So `<Label shown={hero.total} />` runs again when a `Pod` is placed under the hero, moved or taken out, and when the `size` of one of them is written.
+
+The function has to do nothing but read. If it also writes something, uses a singleton or makes tags, the piece runs again at every write of a public attribute
+of the hero, and the compiler [tells you](#a-read-the-compiler-cannot-follow).
+
+### A chain that may be missing
+
+Objects on the way may be `null`. While `hero` is `null`, a piece that reads `hero.life.points` waits for a hero. When there is one, it follows it, and when it
+goes, it lets go of it.
+
+### An object held as a type
+
+The same works when `hero` is held as a `type`. The compiler knows every class of the program that is given to it, and follows the ones that are. A class of the
+standard library can't tell when it is written, so the compiler notes it:
+
+```
+shelf.spite: note: a brace reads through a 'Named', and the compiler cannot hear a write to a 'File' given to it: it does not run again when that object is written
+```
+
+### A list a brace reads
+
+`items.count`, `items[0]` and `prices["tea"]` follow the list or dictionary, whoever changes it. A list that is stored where the compiler can't follow it,
+such as inside another list, may make the piece run more often than needed, and never too seldom.
+
+### A list read item by item
+
+A piece follows the items that it reads, and no others:
+
+```gdscript
+var pods = List<Pod>()
+
+func Board() {
+    <Label shown={size_at(1)} />
+    <Label shown={pods.sum_size()} />
+}
+
+func size_at(index: Integer): Integer {
+    fallback index >= 0 and index < pods.count
+    return pods[index].size
+}
+```
+
+The first label follows the second pod, the other one all of them. A long list costs only what changed: after an `append` to ten thousand pods, the piece starts to
+follow one more.
+
+### What a list is asked
+
+`pods.sum_size()`, `pods.any_ready()` and the other [member templates](collections.md#member-templates-loops-you-do-not-write) read that attribute of every item, so
+the piece runs again when one of them is written. It is the same with a function that you hand over, as in `pods.filter(is_big)`.
+
+### An object shown as text
+
+`"{pod}"` runs again when something is written that the [`String(from: Pod)`](values_and_types.md#a-hole-shows-a-value-through-stringfrom) reads, and `"{pods}"`
+when the list changes or something in it that is shown. If the object comes out of another object's function, put it into a local first:
+`var best = hero.best()`, then `"{best}"`.
+
+### A call reads what its function reads
+
+`title={describe()}` runs again when anything is written that `describe` reads, or a function that it calls. A
+[getter](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter) counts as such a call.
+
+### A local is followed by what it holds
+
+Inside a function that a brace calls, a local is followed by the object it held the last time:
+
+```gdscript
+var items = List<Item>()
+var chosen = 0
+
+func Board() {
+    <Panel title={name_at(chosen)} />
+}
+
+func name_at(index: Integer): String {
+    var found = items[index]
+    fallback found
+    return found.name
+}
+```
+
+A local that names a path, such as `var pods = hero.pods`, counts as that path. One that is given a value several times is followed by each of them.
+
+`board.chosen = 1` runs the piece. While `chosen` is 1, so does a new name for that item. New names for other items don't.
+
+### A live piece only reads
+
+A live piece must not write to the component, since that would run it again:
+
+```
+shelf.spite:9: error: 'if shown' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in 'count = count + 1'. Write it in a function a handler calls, and let the piece read what it wrote
+```
+
+Its own locals, such as the counter of a loop, are fine.
+
+### A write has run its pieces by the next line
+
+There is no frame to wait for. After `slot.count = 2`, the next line already sees the panel's new title. Ten writes run the piece ten times, except in a
+loop where nobody could tell the difference. There it runs once, after the loop.
+
+### One change runs a piece once
+
+If a piece hears of the same change in two ways, for example through two names of one list, it still runs once. It never runs because of something that it did
+itself, such as placing its own tags in a tree that it reads.
+
+Two live blocks of one component never run inside each other. If placing the tags of one changes what the other reads, the other runs right after it, so the tags
+stay in the order you wrote them.
+
+### A piece gives its value to the tag that stands
+
+Working out a brace may replace the very tag that it is for, when the call in it writes something that the parent's tags depend on. So the value is worked out
+first and then given to the tag that is there at that moment. If the tag is gone, nothing happens.
+
+### A type the compiler writes is whole
+
+You don't have to write types for the compiler's sake. `[Vector3(1.5, 2.0, 3.0)]` in a live loop works, though nothing says `Vector3<Float>`. Only where the
+arguments don't show the type, as in `Vector3(width, 2.0, 3.0)`, does a local that is kept for passed children need it written.
+
+### A read the compiler cannot follow
+
+Some reads can't be followed, such as an attribute of what a call returns, `pick().name`. The piece then runs again whenever any attribute of the component
+is written, and the compiler tells you:
+
+```
+slot.spite:6: note: '{pick().name}' reads 'pick().name', which the compiler cannot follow while compiling, so it runs again whenever an attribute of 'Slot' is written
+```
+
+It is the same for a function kept in an attribute. For an object held as a union, or one of a class of the standard library that is no list or dictionary, the note
+says that its writes are not heard. When a function of another object does more than read, the note names it:
+
+```
+board.spite: note: a brace of 'Board' reads 'counter.asked', and the compiler cannot follow everything its function reads: it may not run again when something only that function reads is written
+```
+
+### An error in a live piece names its line
+
+Errors and crashes in a brace name the line where you wrote it. An error elsewhere whose way goes through your tags says `the markup at shelf.spite:6`.
+
+### A live block among the children
+
+An `if`, `while` or `switch` with tags in it is live as a whole. When something in it or in its condition is written, it runs again, and its new tags take
+the place of the old ones. The tags before and after it stay as they are, and so do the ones of its own that it makes again in the same order. A row more at the
+end of a long list costs one placing.
+
+### A brace among the children
+
+`{rows()}` between tags is live too. What it returns takes the place of what it returned before.
+
+### A tag in a live block is matched
+
+When a block runs again, its tags don't make everything anew. Each tag takes back the object that it made the last time, with everything that has happened
+to it since, and sets its props again:
+
+- **With a `key`**, it takes the object with the same `key`.
+- **Without one**, it takes them in order: the first object for the first tag, and so on.
+
+Objects that no tag takes back are dropped. Give a `key` to entries that can change their order. `key` is an ordinary attribute, so the class declares it.
+
+### A tag made while a piece runs is taken back
+
+This also holds for tags in functions that a brace calls:
+
+```gdscript
+var names = ["a", "b"]
+
+func Board() {
+    <Panel>
+        {rows()}
+    </Panel>
+}
+
+func rows(): List<Row> {
+    return names.map(row_of)
+}
+
+func row_of(name: String): Row {
+    return <Row key={name} title={name} />
+}
+```
+
+After `board.names = ["c", "a", "b"]`, the rows `a` and `b` are the same objects as before, and `c` is new.
+
+Two tags in the source never share an object, not even in two branches of an `if`.
+
+### Branches that make the same tag become one
+
+An `if` whose branches make the same tag with one different prop would make a new object at each change. The compiler rewrites it, so that only the prop
+changes:
+
+```gdscript
+if selected {
+    <Ui.Box position='absolute' background={_selected_fill} />
+} else {
+    <Ui.Box position='absolute' background={_rest_fill} />
+}
+```
+
+becomes `<Ui.Box position='absolute' background={box_background} />` and
+
+```gdscript
+func get_box_background(): Color {
+    if selected {
+        return _selected_fill
+    }
+    return _rest_fill
+}
+```
+
+The name is made from the tag and the prop. Give it a better one. A `switch` is treated the same way.
 
 ## A tree the language keeps
 
-Everything a tag places stands in one tree, and `tree_node` is an object's place in it: `child.tree_node.parent` is the
-object above, whether or not the class of `child` says anything about a tree. A class that looks around in the tree
-itself declares it, naming what the tree holds, and one that doesn't look declares nothing:
-
-```gdscript
-var tree_node: TreeNode<Stage.Piece>
-```
-
-- **It is declared without a value.** The compiler gives it before the attributes' own values are worked out and before
-  the constructor runs, and for an object a tag makes its `parent` is already the object it will stand under. An object
-  made in code, `Lamp()`, has one without a parent until something places it. Writing `tree_node`, or giving it a value,
-  is an error: an object moves with `append_child`, `insert_child` and `remove_from_parent`.
-- **The type between `<` and `>` is what the tree holds**: a `type`, a union, or one class. It is what `parent`, `root` and
-  the lookups answer when no narrower one is asked for, and a tag whose class doesn't fit it is an error at the tag's
-  line. A library that builds its own tree names its own, `TreeNode<Slop.Component>`.
-- **A type asks for less.** A `type` listing `tree_node: TreeNode<Stage.Piece>` is met by every class with the other
-  members, also by one that declares no `tree_node`, since whatever stands in a tree has one. A type that says nothing of
-  `tree_node` can be the type of a tree too.
-- **A class that declares none belongs to no tree in particular**, so a plain `Label` can stand in two trees of different
-  types in one program, wherever it fits. One that declares `TreeNode<Stage.Piece>` stands only in a tree of `Stage.Piece`;
-  a tag placing it in another one is an error naming both.
-- Inside its own file a class that declares no `tree_node` doesn't know the name, and on an object of a class nothing
-  ever places, `lamp.tree_node` is an unknown attribute like any other.
-
-A top-level tag of a constructor stands under the component, one in `{children}` where the brace stands, and one in a live
-block between the tags around the block; the ones that stay are not touched when the block runs again.
-
-`TreeNode` is a class of the standard library written in plain Spite. The same tree can be built by hand, for a test or a layout box, with `append_child`, `insert_child`, `remove_from_parent` and `remove_children`. Every lookup answers the objects
-themselves, never their nodes, so `===` compares one identity. A lookup takes a class or a `type` (its parameter is the
-union `TreeNode.Wanted` of `Class` and `Type`), is compiled for the one written at the call, and answers it
-([A class or a type in one parameter](reflection.md#a-class-or-a-type-in-one-parameter),
-[A list of the class compared](reflection.md#a-list-of-the-class-compared)):
-
-| Member | Answers |
-|---|---|
-| `parent` | the object above, `null` at the root |
-| `children()` | the objects directly below, in order |
-| `root` | the topmost object |
-| `find_first_parent(Kind)` | the nearest object above that is a `Kind`, starting at the parent, or `null` |
-| `find_all_parents(Kind)` | every object above that is a `Kind`, nearest first |
-| `find_direct_children(Kind)` | the direct children that are a `Kind` |
-| `find_all_children(Kind)` | every object below that is a `Kind`, in tree order (depth first, children in order) |
-| `find_first_child(Kind)` | the first of those, or `null` |
-| `find_child_by_key(key)` | the first object below whose `key` is that text, or `null` |
-| `index` | its place among its parent's children, `null` at the root |
-| `siblings()` | its parent's other children |
-| `next`, `previous` | the sibling after or before it, or `null` |
-| `has_child(other)` | whether `other` is below it |
-| `inside_tree` | whether it has a parent or children |
-| `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()` | write the tree by hand, as tags do; a child placed elsewhere is moved |
-| `remove_children(start, count)` | takes out up to `count` children from `start` on (a `start` below 0 is the first child), each with its `remove_from_parent()` |
-
-Placing an object under itself or under one below it halts. What a member answers when no class or type was asked
-for is the tree's type, narrowed like any value typed by a `type`.
+Everything that a tag places stands in one tree, and `tree_node` is an object's place in it. `child.tree_node.parent` is the object above. That works from
+outside for every class. A class that looks around in the tree itself declares it, with the type of what the tree holds:
 
 ```gdscript title=tree_by_node/tree_by_node.spite entry
 type Piece {
@@ -993,17 +697,23 @@ func aim() {
 zoom 2
 ```
 
-`Camera` never looks around, so it declares no `tree_node`; it takes children, so it declares those.
+`Camera` never looks around, so it declares no `tree_node`.
+
+- **You give it no value.** It is there before the constructor runs, and an object made by a tag already knows its `parent` then. An object made in code,
+  `Lamp()`, has no parent until something places it. Writing `tree_node` is an error.
+- **The type says what the tree holds.** It is a `type`, a union or one class. It is also what `parent` and the other questions answer, if you ask for nothing
+  narrower. A tag that doesn't fit is an error at its line. A library names its own: `TreeNode<Shop.Component>`.
+- **A `type` that lists `tree_node` is met by every class with its other members**, also by one that doesn't declare it.
+- **A class without a `tree_node` can stand in any tree** where it fits, such as a plain `Label`. One that declares `TreeNode<Stage.Piece>` stands only in a tree of
+  `Stage.Piece`.
+
+`tree_node.children()`, `tree_node.next`, `tree_node.find_all_children(Gun)` and everything else it can answer is in
+[tree.md](../standard_library/documentation/tree.md), and so is how to put a tree together by hand. The answers are your objects. What you look for is a class or a
+`type`, and what may be missing is a `T?`.
 
 ### A lookup read by a live piece runs again
 
-A live piece that reads a lookup, `tree_node.find_all_children(Lamp)`, `tree_node.children()` or `tree_node.find_first_parent(Camera)` alike, runs again
-whenever the tree changes where the lookup can see it: when an object is placed or taken out anywhere below the node,
-and when the node itself, or one above it, is moved. The piece listens to the node it reads, as it listens to a
-list it reads ([A list a brace reads](#a-list-a-brace-reads)), from the end of the constructor on, so no
-`on_enter_tree` bookkeeping is written for it.
-A node no piece listens to tells no one, and what it would tell with is left out of the program
-([optimizations.md](optimizations.md#an-observer-nothing-subscribes-to-is-never-told)).
+A piece that asks the tree, for example for all lamps, runs again when the tree changes there:
 
 ```gdscript title=live_lookup/live_lookup.spite entry
 type Piece {
@@ -1046,119 +756,104 @@ lamps 1
 lamps 2
 ```
 
+What it found is followed too. If the piece reads the `size` of each pod it found, a new `size` runs it as well.
+
+#### A brace hears a move that can change what it reads
+
+| The piece asks for | It runs again when |
+|---|---|
+| `parent`, `find_first_parent` | the object, or one above it, is moved |
+| `children()`, `find_direct_children` | something directly below it is placed or taken out |
+| `find_all_children`, `find_first_child`, `find_child_by_key`, `has_child` | anything below it is placed, moved or taken out |
+| `index`, `siblings()`, `next`, `previous` | the object or one above it is moved, or something beside it changes |
+
+One move runs a piece once. Moving a branch that no piece looks at costs the same however large it is.
+
 ### Placement is proven while compiling
 
-Tags are written down, so the compiler knows where each object they make is placed. Where every tag that places a
-class has the class asked for above it, at every step up to the top, `tree_node.find_first_parent(Kind)` read by that class (on
-its own `tree_node`, or on the `tree_node` of another object of that class) is a `Kind` proven present: it is read as a `Kind`,
-with no check, and a `crash`, `fallback` or `if` on it is the usual "already proven" error. Above, `Gun` is only ever
-placed inside a `Camera`, so `camera.zoom` needs no check.
-
-The steps follow the tags as written, not every tag of a class. From the tag that places the class, the next step
-is the tag that places the object holding that tag when both sit in the same function, and only then the tags that
-place the class holding the tag: `<Transform><Body /></Transform>` in `Arena` goes up through that `Transform` to
-the tags placing `Arena`, so a `Transform` that `Lamp` places outside any `World` says nothing about `Body`.
-
-A tag that places the class where the class asked for can never be above it is a compile error at that tag: the
-object holding the tag is placed by no tag, or made by code, so it is a root with nothing above it:
+The compiler sees where each tag stands. In the first example, every `Gun` is written inside a `Camera`, so `tree_node.find_first_parent(Camera)` is a
+`Camera` and not a `Camera?`, and needs no check. A `Gun` written elsewhere is an error:
 
 ```
 'Gun' is placed here with no Camera above it, and Gun.aim reads tree_node.find_first_parent(Camera)
 ```
 
-The answer stays a `Kind?`, narrowed like any other, where a placement is known only while the program runs:
+It stays a `Camera?` where the place is only known while the program runs: when objects are also placed by code, when the tag is in a live block, and
+while the object is still being made, for example in its constructor.
 
-- the class, or one above it, is also made by code, placed by hand (`append` or `insert` written in the program,
-  or handed a value typed by a `type` or a union), taken out by hand (`remove_from_parent()`), or placed by a live block, which
-  takes its tags out again;
-- the lookup is read while the object, or one it is placed under on the way to the class asked for, is made: in its
-  constructor, its defaults, or any function they can reach, another object's function, a function value or a
-  member of a `type` included (`Gun()` calling `sight.aim(this)`, which reads `gun.tree_node.find_first_parent(Camera)`), before
-  its tag places it. The same function called once the tag has placed the object, from the program's constructor
-  after the tags, is proven.
+## A reload runs the pieces again
 
-A proven lookup is still tested where it is read (a folded one at each parent step), so a proof that turned out
-wrong is never a read through `null`: the program stops naming the lookup,
+With [`--hot-reload`](repl.md#live-reload---hot-reload), a change to a tag shows in the running program as soon as you save. Change `width={30}` to `width={60}`, and
+the objects on the screen get the new width. Nothing else in them changes.
 
+### A reload that changes the tags
+
+You can also add, remove, move or wrap tags:
+
+```gdscript
+func Login() {
+    <Theme.Caption text="ACCOUNT" />
+    <Ui.Container>
+        <Theme.Field value={_account} />
+    </Ui.Container>
+}
 ```
-spite: 'tree_node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the object was read before its tag placed it, at <file>:<line> in <function>
+
+saved as
+
+```gdscript
+func Login() {
+    <Theme.Caption text="WELCOME" />
+    <Theme.Caption text="ACCOUNT" />
+    <Ui.Container>
+        <Theme.Field value={_account} />
+    </Ui.Container>
+}
 ```
 
-A proven `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every place the class is put, through a
-wrapper's brace too, reads that many parents instead of walking: above, `Gun` reads its parent for its
-`Camera` ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)).
+keeps the field and what was typed into it. From its first tag on, the constructor runs again, and each tag takes back its object.
 
-## Positions
+This works for a constructor that, from its first tag on, holds only tags, braces, blocks with tags, and `var`s with their assignments. What comes before
+the first tag runs once, when the object is made. Any other constructor can't be changed this way, and the reload says so
+([repl.md](repl.md#what-a-reload-can-change)).
 
-Every generated statement carries the line of the tag, attribute or child it came from, so an error, a crash report and
-`spite.frame` point at that line: an attribute on a line of its own is
-reported at its own line, whether it is set through a setter or passed to a lowercase tag's function, and only what is
-about the tag as a whole (an unknown tag, a parameter left out) is reported at the tag's line. A call written by hand
-over several lines does the same: an error about one argument names that argument's line. A live piece keeps those
-lines too ([above](#an-error-in-a-live-piece-names-its-line)).
+### A reload keeps the passed children
+
+Children that were passed to another component keep their objects too, when either of the two files changes.
 
 ## How it is written
 
-The formatter writes tags in one style, as it writes everything else: a tag and its attributes on one line when they
-fit in 120 columns, otherwise one attribute per line with the closing `>` or `/>` on its own line; each child on its
-own line one level deeper; text with its holes on one line, and a tag holding only text on the tag's line when it
-fits (`<Label>{count} items</Label>`); a tag with no children self-closing, with one space before `/>` on its line
-(`<Ui.Image />`) and none before an opening tag's `>` (`<Ui.Text>`), whichever way it was written; `name="text"` and
-`name='value'` without braces. A file that holds tags is rewritten by the fixes found while reading it, and by those
-found after building in every function or attribute that reads the same as written: the file is read again from its
-text, that declaration takes the fix and the tags elsewhere stay tags. A fix found while reading reaches the code inside the tags as it reaches any other code: a prop, a brace and a statement among the tags, so `<Label text={"hello " + name} />` is written `<Label text="hello {name}" />`; a statement that stands among the tags has no block around it, so a fix that would add, move or remove a statement beside it leaves it as it is. So a type a literal already says
-(`var scale: Float = 1`), `<>` on a class that is not generic, a number a preset spells digit for digit and a
-suggested type are written in a file with tags as anywhere else, wherever the declaration they sit in holds no tag,
-and so are the fixes inside such a function: a local nothing reads, which making does nothing, is removed (`fixed:
-'spare' was never read, and making it does nothing; removed it`), and a parameter of a function replacing a reopened
-one that nothing reads is renamed `_damage`. These two wait for the next read of a file that already takes another
-fix, such as a loop rewritten as a member template, so neither is lost to the other. Inside a function that holds tags, a fix found after building is
-written for every statement that holds no tag: the statement at the fix's line reads the same as written, so it
-takes the fix in the file as it is written, and the tags around it stay tags (`fallback item` before
-`return <Badge text={item.name} />` is removed, `item.price < _beyond_an_integer` is turned around), and an `if`
-that only returns before the code after it becomes a `fallback` there too (`if not _ready { return null }` before
-`return <Label text="ready" />` is written `fallback _ready`). A fix on a statement that holds a tag is told as an
-error instead, except the ones below.
+The compiler [formats](style.md#what-the-formatter-rewrites) tags as well: on one line if they fit, otherwise with one prop on each line. A tag without
+children is `<Ui.Image />`.
+
+Other fixes are made in a file with tags as in any other, also inside a tag. Where a fix would have to change a statement around a tag, you may get an error in its
+place and change it yourself.
 
 ### A fix of one value reaches a tag
 
-A fix found after building that only rewrites one value, a call, a member, a comparison or a literal, is written into
-that value's own place in the file even on a line that holds a tag: in a prop, a brace or a statement among the tags.
-Only that value's text changes, and the tag around it stays as its author wrote it, so
-`<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes `<Label count={_count + 1} text="calm" size={2.0} />`.
-A number a preset spells digit for digit (`size={3.1415927}` is written `size={Float.Pi()}`) and a `<>` the
-arguments decide (`position={Vector3(1.0, 2.0, 3.0)}`) are written the same way. The value is found by its line and
-column in the file as it is written; one the compiler wrote itself has no such place and stays the error.
+A fix of a single value changes only that value. `<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes `<Label count={_count + 1} text="calm" size={2.0} />`.
 
 ### A fix of a statement reaches a tag
 
-A fix that removes a statement or replaces one with what it runs is made in the file as it is written too, when the
-statement stands in a block: a `crash name` that proves nothing inside a `while` among the tags is removed, an `if`
-decided while compiling gives way to the tags it holds, and a `_:` after cases that name every value goes from a
-`switch` whose cases return tags. A copy made only to narrow (`var name = names.first`) goes with every read of it, the
-ones inside the tags too: `text="hello {name}"` becomes `text="hello {names.first}"`. A statement standing directly among the tags has no block around it, so such a fix
-of it stays the error. Three or more `if`s returning a tag each are not gathered into a `switch`: a tag is built in
-several steps, so they are not a chain of plain returns.
+A statement inside a block, such as an `if` or a `while` among the tags, is fixed as well. One that stands directly among the tags stays an error. Three `if`s that
+each return a tag don't become a `switch`.
 
 ### A local that only returns its tag
 
-A local that holds a tag and is returned on the next line, `var badge = <Badge text="kept" />` before `return badge`,
-is written as `return <Badge text="kept" />` in the file as it is written, as a local holding any other value is
-(`fixed: 'badge' was declared only to be returned on the next line; wrote its tag after 'return'`). One with a
-written type is left as it is.
+`var badge = <Badge text="kept" />` followed by `return badge` becomes `return <Badge text="kept" />`.
 
 ### A loop a member template replaces is rewritten in a file that holds tags
 
-A `while` that only walks a list for what a member template does in one line
-([collections](collections.md#member-templates-loops-you-do-not-write)) is rewritten in a file that holds tags too,
-and so is a file whose attributes a live piece watches ([above](#another-objects-attribute)). The compiler writes the
-rewrite into the file as it is written, tags and all, not into the code it builds the tags into. When the list that
-loop filled is then only returned, that local goes as well, so `var shown = ready.map_with_index(shortcut_of)` followed
-by `return shown` becomes `return ready.map_with_index(shortcut_of)`, as it does in any other file.
+This goes for a loop that a function of the list does in one line ([style.md](style.md#the-short-form-is-the-only-form)), and for an attribute that nobody
+reads. A loop that writes tags stays.
 
-An attribute nothing reads, which making does nothing, is removed from a file that holds tags the same way, from the
-file as it is written (`fixed: the attribute 'spare' was never read, and making it does nothing; removed it`). One that
-code still writes stays the error, since those writes sit in the code the tags were built into.
+## Generated names
+
+Crash reports and `--final-classes` show names that the compiler made. `view_3` is the `View` tag on line 3.
+
+## Positions
+
+An error names the line of the prop or the child that it is about, also when a tag goes over many lines.
 
 ## What the compiler refuses
 
@@ -1168,13 +863,12 @@ code still writes stays the error, since those writes sit in the code the tags w
 '<health_bar>' leaves out 'missing', a parameter of 'health_bar': set it on the tag, as in 'missing={value}'
 '<health_bar>' holds children, and a lowercase tag calls 'health_bar', which takes none: build them inside 'health_bar', or name a class whose 'children' takes them
 '<View>' sets 'children' and holds children: give them one way, as nested tags or as 'children={list}'
+'{is_open}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children={list}'
 '<View>' holds children, and 'View' declares none: write 'var children = List<Stage.Piece>()' in it, naming what it takes, and '{children}' where they stand
 '<View>' holds children, and 'View' never uses them: write '{children}' in its constructor, where they stand
 '<View>' holds children, and the 'children' of 'View' is no list: declare it as 'var children = List<Stage.Piece>()', naming what it takes
 '{children}' places what the tag of 'View' holds, and 'View' declares no 'children': write 'var children = List<Stage.Piece>()', naming what it takes
 '{children}' stands in two places at once, and an object stands in one: keep one of them, or put them in the two branches of an 'if'
-'{is_open}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children={list}'
 a tag stands only after 'return' or 'var name =', which it is built before: build it into a local there and pass the local
 '<Note>' stands on its own line in 'show', and only a constructor that takes no arguments attaches a tag written there: write it in 'Inventory()', or after 'return' or 'var name ='
-'<View>' holds the statement 'if shown \{' among its children, and only a tag a constructor that takes no arguments assembles holds statements: build its children in a local list and hand it as 'children=\{list}'
 ```

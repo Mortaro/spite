@@ -1,0 +1,100 @@
+# ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+
+func FrontForms(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
+func take_off_the_front(
+    owner: Model.ClassModel,
+    function: Model.FunctionModel,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var library_members = Symbols.LibraryMembers()
+    fallback function.name == library_members.remove_at and keeps_its_front(owner)
+    var place = place_of_the_move(body)
+    fallback place >= 0 and place + 1 < body.statements.count
+    var moving = body.statements[place]
+    var shrinking = body.statements[place + 1]
+    fallback moving.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback shrinking.class == HighIntermediaryRepresentation.Statements.Evaluate and calls(shrinking.value, library_members.list_shrink_to)
+    var index = index_moved_to(moving)
+    fallback index
+    var asked = asked_of(owner, library_members.list_takes_off_the_front, index)
+    var nothing_more = HighIntermediaryRepresentation.Statements.Block(moving.line)
+    var as_written = HighIntermediaryRepresentation.Statements.Block(moving.line)
+    as_written.statements.append(moving)
+    as_written.statements.append(shrinking)
+    var choosing = HighIntermediaryRepresentation.Statements.If(asked, nothing_more, as_written, moving.line, "")
+    body.statements[place] = choosing
+    body.statements.remove_at(place + 1)
+}
+
+# ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
+func room_again(owner: Model.ClassModel): HighIntermediaryRepresentation.Statements.If? {
+    var library_members = Symbols.LibraryMembers()
+    fallback context.plan.holds and keeps_its_front(owner)
+    var integer = context.scalar_type("Integer")
+    var wanted = HighIntermediaryRepresentation.Values.LocalRead(integer, "wanted")
+    var asked = asked_of(owner, library_members.list_has_room_again, wanted)
+    var leaving = HighIntermediaryRepresentation.Statements.Block(0)
+    var left = HighIntermediaryRepresentation.Statements.Return(null, 0)
+    leaving.statements.append(left)
+    return HighIntermediaryRepresentation.Statements.If(asked, leaving, null, 0, "")
+}
+
+func keeps_its_front(owner: Model.ClassModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    var forms = HeldOnceForms(context)
+    fallback forms.is_a_list(owner)
+    fallback owner.function_named(library_members.list_takes_off_the_front)
+    fallback owner.function_named(library_members.list_has_room_again)
+    return true
+}
+
+func asked_of(
+    owner: Model.ClassModel,
+    name: String,
+    argument: Compiler.Value,
+): HighIntermediaryRepresentation.Values.Call {
+    var forms = HeldOnceForms(context)
+    var asking = forms.needed(owner, name)
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var arguments = List<Compiler.Value>()
+    arguments.append(argument)
+    return HighIntermediaryRepresentation.Values.Call(asking, own, arguments, "", "")
+}
+
+func place_of_the_move(body: HighIntermediaryRepresentation.Statements.Block): Integer {
+    var library_members = Symbols.LibraryMembers()
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and calls(statement.value, library_members.list_move_values) {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func calls(value: Compiler.Value?, name: String): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return value.function.name == name
+}
+
+func index_moved_to(moving: HighIntermediaryRepresentation.Statements.Evaluate): Compiler.Value? {
+    var call = moving.value
+    fallback call.class == HighIntermediaryRepresentation.Values.Call
+    var moved_to = call.arguments[1]
+    fallback moved_to
+    var rooms = RoomForms(context)
+    return rooms.again(moved_to)
+}

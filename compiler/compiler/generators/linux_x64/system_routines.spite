@@ -5,6 +5,7 @@ var encoder = Generators.X64.Encoder()
 var start_stack_label = -1
 var command_line_label = -1
 var thread_slot_count_label = -1
+var prompt_event_label = -1
 var carried_names = ["write", "isatty", "strlen", "exit", "_exit", "c_thread_makers"]
 var c_block = "10 1F 00 00"
 var adopted_link = "18 1F 00 00"
@@ -78,7 +79,11 @@ var c_thread_releaser_label = -1
 
 var _no_such_thread = "FD"
 var _thread_block_size = "00 20 00 00"
-var _thread_mapping_size = "00 30 04 04"
+var _beside_a_threads_stack = 274_432
+var _block_after_the_stack = 266_240
+var _record_after_the_stack = 4_064
+var _guard_page = 4096
+var _room_under_the_first_stack = 134_217_728
 var _signal_stack_size = "00 00 04 00"
 var _jump_if_below = 130
 var _jump_if_above_or_equal = 131
@@ -94,12 +99,15 @@ var _store_decimal_register = "7F"
 var _load_decimal_register = "6F"
 var _keeping = "51 52 56 57 41 50 41 51 41 52 41 53"
 var _giving_back = "41 5B 41 5A 41 59 41 58 5F 5E 5A 59 C3"
-var _first_thread_stack_limit = "B8 00 00 00 04"
 var _map_anonymous_pages_of_a_block = "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05"
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
 var _answer_zero = "31 C0"
+var _past_the_last_slot_is_none_left = "3D 50 01 00 00 72 05 B8 FF FF FF FF"
+var _closed_pipes_ignored = "6A 00 6A 00 6A 00 6A 01 BF 0D 00 00 00 48 89 E6 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05 48 83 C4 20"
+var _interrupted_sleep_resumed = "48 89 E7 48 89 E6 B8 23 00 00 00 0F 05 48 83 F8 FC 74 ED"
+var _rcx_into_r8 = "49 89 C8"
 var _largest_pooled_block = "00 00 04 00"
 var _heap_chunk_size = "00 00 40 00"
 var _heap_state_size = 160
@@ -117,7 +125,8 @@ func emit_the_start(entry: String): Integer {
     code("31 ED")
     at_label("48 89 25", start_stack_label)
     code("48 83 E4 F0")
-    raise_the_first_threads_stack_limit()
+    code(_closed_pipes_ignored)
+    give_the_first_thread_its_stack()
     code(
         "31 FF BE {_thread_block_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
     )
@@ -136,10 +145,35 @@ func emit_the_start(entry: String): Integer {
     return start
 }
 
+# ../../../documentation/architecture.md#a-thread-reserves-the-stack-its-frames-need
+func give_the_first_thread_its_stack() {
+    var reserved = state.value_allocation.reserved_stack
+    if reserved < _room_under_the_first_stack {
+        raise_the_first_threads_stack_limit()
+        return
+    }
+    with_a_size("31 FF BE", reserved + _guard_page)
+    code("BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05")
+    code(_is_a_failed_call)
+    var no_region = encoder.jump_if(_jump_if_above)
+    code("48 89 C7 BE 00 10 00 00 31 D2 B8 0A 00 00 00 0F 05")
+    with_a_size("48 8D A7", reserved + _guard_page)
+    land(no_region)
+}
+
+func with_a_size(text: String, size: Integer) {
+    code(text)
+    encoder.dword(size)
+}
+
+func thread_mapping_size(): Integer {
+    return state.value_allocation.reserved_stack + _beside_a_threads_stack
+}
+
 # ../../../documentation/architecture.md#the-linux-target
 func raise_the_first_threads_stack_limit() {
     code("48 83 EC 10 BF 03 00 00 00 48 89 E6 B8 61 00 00 00 0F 05")
-    code(_first_thread_stack_limit)
+    with_a_size("B8", state.value_allocation.reserved_stack)
     code("48 3B 44 24 08 48 0F 47 44 24 08 48 3B 04 24 48 0F 42 04 24 48 89 04 24")
     code("BF 03 00 00 00 48 89 E6 B8 A0 00 00 00 0F 05 48 83 C4 10")
 }
@@ -174,7 +208,7 @@ func emit_the_routines() {
         }
     }
     routine_names = names
-    if names.contains("GetProcAddress") or names.contains("LoadLibraryA") {
+    if names.contains("library_function") or names.contains("library_opened") {
         emit_the_carried_functions()
     }
     names.each(emit_a_routine)
@@ -230,7 +264,7 @@ func emit_the_carried_functions() {
     code("84 C0")
     var same = encoder.jump_if(_jump_if_equal)
     code("48 FF C7 48 FF C6")
-    back(comparing)
+    encoder.jump_to(comparing)
     land(same)
     code("31 C0 C3")
     land(differ)
@@ -322,7 +356,7 @@ func emit_the_table_finding(found_jumps: List<Integer>) {
     found_jumps.append(found)
     land(other)
     code("49 83 C1 10 49 FF C8")
-    back(looking)
+    encoder.jump_to(looking)
     land(no_table)
     land(not_there)
 }
@@ -360,25 +394,26 @@ func answers(name: String): Boolean {
 # ../../../documentation/architecture.md#the-linux-target
 func written_routines(): List<String> {
     return [
-        "LoadLibraryA"
-        "GetProcAddress"
-        "WriteFile"
-        "HeapAlloc"
-        "HeapFree"
-        "HeapReAlloc"
-        "VirtualAlloc"
-        "VirtualFree"
-        "TlsAlloc"
+        "library_opened"
+        "library_function"
+        "written"
+        "heap_block"
+        "zeroed_heap_block"
+        "heap_block_given_back"
+        "heap_block_grown"
+        "zeroed_heap_block_grown"
+        "pages"
+        "thread_slot"
         "lstrlenA"
-        "GetCommandLineW"
+        "command_line"
         "RtlLookupFunctionEntry"
         "RtlVirtualUnwind"
         "AddVectoredExceptionHandler"
-        "SetUnhandledExceptionFilter"
-        "CreateThread"
-        "WaitForSingleObject"
-        "CloseHandle"
+        "last_fault_handler"
+        "thread_started"
+        "thread_joined"
         "let_the_thread_go"
+        "prompt_event"
         "lock"
         "unlock"
         "wait_on_condition"
@@ -403,27 +438,27 @@ func emit_the_body(name: String) {
     var simple = simple_body(name)
     if simple.class == String {
         code(simple)
-    } else if name == "LoadLibraryA" {
+    } else if name == "library_opened" {
         emit_the_library_opening()
-    } else if name == "GetProcAddress" {
+    } else if name == "library_function" {
         emit_the_function_finding()
-    } else if name == "WriteFile" {
+    } else if name == "written" {
         emit_the_writing()
-    } else if name == "HeapAlloc" {
+    } else if name == "heap_block" or name == "zeroed_heap_block" {
         emit_the_heap_allocating()
-    } else if name == "HeapFree" {
+    } else if name == "heap_block_given_back" {
         emit_the_heap_freeing()
-    } else if name == "HeapReAlloc" {
+    } else if name == "heap_block_grown" or name == "zeroed_heap_block_grown" {
         emit_the_heap_resizing()
-    } else if name == "VirtualAlloc" {
+    } else if name == "pages" {
         emit_the_page_reserving()
-    } else if name == "VirtualFree" {
-        emit_the_page_freeing()
-    } else if name == "TlsAlloc" {
+    } else if name == "prompt_event" {
+        emit_the_prompt_event()
+    } else if name == "thread_slot" {
         emit_the_slot_counting()
     } else if name == "lstrlenA" {
         emit_the_text_length()
-    } else if name == "GetCommandLineW" {
+    } else if name == "command_line" {
         emit_the_command_line()
     } else if name == "RtlLookupFunctionEntry" {
         emit_the_function_entry()
@@ -431,9 +466,9 @@ func emit_the_body(name: String) {
         emit_the_unwinding()
     } else if name == "AddVectoredExceptionHandler" {
         emit_the_fault_listening()
-    } else if name == "SetUnhandledExceptionFilter" {
+    } else if name == "last_fault_handler" {
         emit_the_filter_keeping()
-    } else if name == "CreateThread" {
+    } else if name == "thread_started" {
         emit_the_thread_start()
     } else if name == "adopt_for_the_c_library" {
         emit_the_c_thread_adopting()
@@ -446,20 +481,24 @@ func emit_the_body(name: String) {
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_threads_body(name: String) {
-    if name == "WaitForSingleObject" {
+    if name == "thread_joined" {
         code("48 8D B9 00 1F 00 00 8B 17 85 D2 74 0E 31 F6 45 31 D2 B8 CA 00 00 00 0F 05 EB EC 31 C0")
-    } else if name == "CloseHandle" or name == "let_the_thread_go" {
+    } else if name == "let_the_thread_go" {
         code("48 81 F9 00 00 01 00 72 1D 8B 81 00 1F 00 00 85 C0 75 13")
-        code("48 8B B9 08 1F 00 00 BE {_thread_mapping_size} B8 0B 00 00 00 0F 05 {_answer_one}")
+        var mapped = thread_mapping_size()
+        with_a_size("48 8B B9 08 1F 00 00 BE", mapped)
+        code("B8 0B 00 00 00 0F 05 {_answer_one}")
     } else if name == "lock" {
         code("48 89 CF BA 01 00 00 00 31 C0 F0 0F B1 17 74 21")
         code("B8 02 00 00 00 87 07 85 C0 74 16 BE 80 00 00 00 BA 02 00 00 00 45 31 D2 B8 CA 00 00 00 0F 05 EB DF 31 C0")
     } else if name == "unlock" {
         code("48 89 CF 31 C0 87 07 83 F8 02 75 11 BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 31 C0")
     } else if name == "wait_on_condition" {
-        code("49 89 C8 49 89 D1 41 8B 10 52")
+        code("4D 8B D0 4C 8B C1 4C 8B CA 41 8B 10 52")
         code("31 C0 41 87 01 83 F8 02 75 14 4C 89 CF BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 5A")
-        code("4C 89 C7 BE 80 00 00 00 45 31 D2 B8 CA 00 00 00 0F 05")
+        code("49 8B F8 BE 80 00 00 00 48 83 EC 10 41 83 FA FF 75 05 45 33 D2 EB 25")
+        code("8B CA 41 8B C2 33 D2 41 BA E8 03 00 00 41 F7 F2 48 89 04 24 48 69 D2 40 42 0F 00 48 89 54 24 08 8B D1")
+        code("4C 8B D4 B8 CA 00 00 00 0F 05 48 83 C4 10")
         code(
             "B8 02 00 00 00 41 87 01 85 C0 74 19 4C 89 CF BE 80 00 00 00 BA 02 00 00 00 45 31 D2 B8 CA 00 00 00 0F 05 EB DB",
         )
@@ -488,23 +527,24 @@ func simple_body(name: String): String? {
 
 func simple_bodies(): Dictionary<String, String> {
     var bodies = Dictionary<String, String>()
-    bodies["ExitProcess"] = "89 CF B8 E7 00 00 00 0F 05"
-    bodies["GetStdHandle"] = "B8 F6 FF FF FF 29 C8 48 63 C0"
-    bodies["GetProcessHeap"] = _answer_one
-    bodies["FreeLibrary"] = _answer_one
-    bodies["TlsFree"] = _answer_one
-    bodies["SetEvent"] = _answer_one
-    bodies["CreateEventA"] = _answer_one
+    bodies["program_ended"] = "89 CF B8 E7 00 00 00 0F 05"
+    bodies["standard_stream"] = "48 89 C8"
+    bodies["pages_emptied"] = "48 89 CF 48 89 D6 BA 04 00 00 00 B8 1C 00 00 00 0F 05 {_answer_one}"
+    bodies["pages_given_back"] = "48 89 CF 48 89 D6 B8 0B 00 00 00 0F 05 {_answer_one}"
+    bodies["library_closed"] = _answer_one
+    bodies["thread_slot_given_back"] = _answer_one
     bodies["SetThreadStackGuarantee"] = _answer_one
+    bodies["RtlInstallFunctionTableCallback"] = _answer_one
     bodies["rearm_the_guard"] = _answer_one
-    bodies["GetLastError"] = _answer_zero
-    bodies["SetLastError"] = _answer_zero
+    bodies["last_error"] = _answer_zero
+    bodies["last_error_restored"] = _answer_zero
     bodies["RtlCaptureContext"] = "48 8B 44 24 40 48 89 81 F8 00 00 00 48 8D 44 24 48 48 89 81 98 00 00 00 48 89 A9 A0 00 00 00 {_answer_zero}"
-    bodies["CreateWaitableTimerExW"] = _answer_zero
-    bodies["SetWaitableTimer"] = _answer_zero
+    bodies["rest"] = "89 C8 31 D2 41 B8 E8 03 00 00 41 F7 F0 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 {_interrupted_sleep_resumed} 48 83 C4 10 {_answer_one}"
+    bodies["prompt_woken"] = "C7 01 01 00 00 00 48 89 CF BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 {_answer_one}"
+    bodies["rested_or_prompted"] = "49 89 C8 89 D0 31 D2 41 B9 E8 03 00 00 41 F7 F1 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 4C 89 C7 BE 80 00 00 00 31 D2 49 89 E2 B8 CA 00 00 00 0F 05 48 83 C4 10 31 C0 41 87 00"
     bodies["GetCurrentThreadId"] = "65 8B 04 25 48 00 00 00"
-    bodies["TlsGetValue"] = "65 48 8B 04 CD 80 14 00 00"
-    bodies["TlsSetValue"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
+    bodies["thread_slot_read"] = "65 48 8B 04 CD 80 14 00 00"
+    bodies["thread_slot_written"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
     bodies["clock_ticks"] = "49 89 C8 48 83 EC 10 BF 01 00 00 00 48 89 E6 B8 E4 00 00 00 0F 05 48 8B 04 24 48 69 C0 00 CA 9A 3B 48 03 44 24 08 48 83 C4 10 49 89 00 {_answer_one}"
     bodies["GetModuleHandleA"] = "48 B8 00 00 40 00 00 00 00 00"
@@ -519,12 +559,18 @@ func simple_bodies(): Dictionary<String, String> {
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_thread_start() {
-    code("41 50 41 51 31 FF BE {_thread_mapping_size} BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9")
+    code("49 89 C8 49 89 D1")
+    var reserved = state.value_allocation.reserved_stack
+    var mapped = thread_mapping_size()
+    with_a_size("41 50 41 51 31 FF BE", mapped)
+    code("BA 03 00 00 00 41 BA 22 40 00 00 49 C7 C0 FF FF FF FF 45 31 C9")
     code("B8 09 00 00 00 0F 05 41 59 41 58")
     code(_is_a_failed_call)
     var no_region = encoder.jump_if(_jump_if_above)
     code("48 89 C7 BE 00 10 00 00 31 D2 B8 0A 00 00 00 0F 05")
-    code("48 8D B7 E0 0F 00 04 4C 89 06 4C 89 4E 08 4C 8D 8F 00 10 04 04 4D 89 09 49 89 B9 08 1F 00 00")
+    with_a_size("48 8D B7", reserved + _record_after_the_stack)
+    with_a_size("4C 89 06 4C 89 4E 08 4C 8D 8F", reserved + _block_after_the_stack)
+    code("4D 89 09 49 89 B9 08 1F 00 00")
     code("49 8D 91 00 1F 00 00 49 89 D2 45 31 C0 BF 00 0F 3D 00 B8 38 00 00 00 0F 05 48 85 C0")
     var child = encoder.jump_if(_jump_if_equal)
     var refused = encoder.jump_if(_jump_if_negative)
@@ -538,7 +584,8 @@ func emit_the_thread_start() {
     emit_the_c_block_release()
     code("89 DF B8 3C 00 00 00 0F 05")
     land(refused)
-    code("49 8B B9 08 1F 00 00 BE {_thread_mapping_size} B8 0B 00 00 00 0F 05")
+    with_a_size("49 8B B9 08 1F 00 00 BE", mapped)
+    code("B8 0B 00 00 00 0F 05")
     land(no_region)
     code(_answer_zero)
     land(started)
@@ -615,7 +662,7 @@ func emit_the_ended_threads_block(): Integer {
     var claimed = encoder.jump_if(_jump_if_equal)
     land(alive)
     code("4D 8B 80 {adopted_link}")
-    back(walking)
+    encoder.jump_to(walking)
     land(none_ended)
     return claimed
 }
@@ -627,7 +674,7 @@ func emit_the_adopted_block_kept() {
     at_label("48 8B 05", adopted)
     code("49 89 80 {adopted_link}")
     at_label("F0 4C 0F B1 05", adopted)
-    back_if(_jump_if_not_equal, pushing)
+    encoder.jump_if_to(_jump_if_not_equal, pushing)
 }
 
 func adopted_blocks(): Integer {
@@ -767,19 +814,15 @@ func refer_to(target: Integer) {
 }
 
 func emit_the_writing() {
-    code("48 89 CF 48 89 D6 44 89 C2 4D 89 CA")
+    code("48 89 CF 48 89 D6 44 89 C2")
     var writing = encoder.position()
     code("48 85 D2")
     var written = encoder.jump_if(_jump_if_equal)
     code("B8 01 00 00 00 0F 05 48 85 C0")
     var failed = encoder.jump_if(_jump_if_less_or_equal)
     code("48 01 C6 48 29 C2")
-    back(writing)
+    encoder.jump_to(writing)
     land(written)
-    code("4D 85 D2")
-    var not_asked = encoder.jump_if(_jump_if_equal)
-    code("45 89 02")
-    land(not_asked)
     code(_answer_one)
     var done = encoder.jump()
     land(failed)
@@ -789,11 +832,13 @@ func emit_the_writing() {
 
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func emit_the_heap_allocating() {
+    code(_rcx_into_r8)
     take_a_heap_block()
 }
 
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func emit_the_heap_freeing() {
+    code(_rcx_into_r8)
     code("4D 85 C0")
     var nothing = encoder.jump_if(_jump_if_equal)
     give_a_heap_block_back()
@@ -803,6 +848,8 @@ func emit_the_heap_freeing() {
 
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func emit_the_heap_resizing() {
+    code("49 89 D1")
+    code(_rcx_into_r8)
     code("49 8B 40 F0 48 83 F8 10")
     var mapped = encoder.jump_if(_jump_if_above_or_equal)
     code("89 C1 BA 20 00 00 00 48 D3 E2 48 83 EA 10 49 39 D1")
@@ -894,7 +941,7 @@ func take_the_heap_lock(trying: String) {
     code(trying)
     var held = encoder.jump_if(_jump_if_equal)
     code("F3 90")
-    back(spinning)
+    encoder.jump_to(spinning)
     land(held)
 }
 
@@ -909,6 +956,7 @@ func heap_label(): Integer {
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_page_reserving() {
+    code("48 89 CA")
     code("52 48 8D B2 00 00 01 00")
     code(_map_anonymous_pages)
     code("5A")
@@ -929,15 +977,11 @@ func emit_the_page_reserving() {
     land(done)
 }
 
-func emit_the_page_freeing() {
-    code("41 81 F8 00 80 00 00")
-    var decommitting = encoder.jump_if(_jump_if_not_equal)
-    code("48 89 CF BE 00 00 01 00 B8 0B 00 00 00 0F 05")
-    var done = encoder.jump()
-    land(decommitting)
-    code("48 89 CF 48 89 D6 BA 04 00 00 00 B8 1C 00 00 00 0F 05")
-    land(done)
-    code(_answer_one)
+# ../../../documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
+func emit_the_prompt_event() {
+    prompt_event_label = zeroed_label(8)
+    state.program.name_state(prompt_event_label, "prompt.event")
+    at_label("48 8D 05", prompt_event_label)
 }
 
 func emit_the_slot_counting() {
@@ -945,6 +989,7 @@ func emit_the_slot_counting() {
     state.program.name_state(thread_slot_count_label, "thread.slot_count")
     code(_answer_one)
     at_label("F0 0F C1 05", thread_slot_count_label)
+    code(_past_the_last_slot_is_none_left)
 }
 
 func emit_the_text_length() {
@@ -953,7 +998,7 @@ func emit_the_text_length() {
     code("80 3C 01 00")
     var ended = encoder.jump_if(_jump_if_equal)
     code("48 FF C0")
-    back(counting)
+    encoder.jump_to(counting)
     land(ended)
 }
 
@@ -973,10 +1018,10 @@ func emit_the_command_line() {
     code("80 3F 00")
     var argument_measured = encoder.jump_if(_jump_if_equal)
     code("48 83 C2 04 48 FF C7")
-    back(each_byte)
+    encoder.jump_to(each_byte)
     land(argument_measured)
     code("48 83 C2 06 49 FF C1")
-    back(measuring)
+    encoder.jump_to(measuring)
     land(measured)
     code("51 41 50 48 89 D6")
     code(_map_anonymous_pages)
@@ -1003,12 +1048,12 @@ func emit_the_command_line() {
     code("66 C7 07 5C 00 48 83 C7 02")
     land(plain)
     code("66 89 07 48 83 C7 02 48 FF C6")
-    back(copying)
+    encoder.jump_to(copying)
     land(backslashes)
     write_the_backslashes(copying)
     land(copied)
     code("66 C7 07 22 00 48 83 C7 02 49 FF C1")
-    back(writing)
+    encoder.jump_to(writing)
     land(written)
     code("66 C7 07 00 00")
     at_label("48 8B 05", command_line_label)
@@ -1094,7 +1139,7 @@ func write_the_backslashes(copying: Integer) {
     code("41 80 3A 5C")
     var counted = encoder.jump_if(_jump_if_not_equal)
     code("49 FF C2")
-    back(counting)
+    encoder.jump_to(counting)
     land(counted)
     code("4D 89 D3 49 29 F3 41 0F B6 02 85 C0")
     var at_the_end = encoder.jump_if(_jump_if_equal)
@@ -1109,10 +1154,10 @@ func write_the_backslashes(copying: Integer) {
     code("4D 85 DB")
     var wrote = encoder.jump_if(_jump_if_equal)
     code("66 C7 07 5C 00 48 83 C7 02 49 FF CB")
-    back(writing)
+    encoder.jump_to(writing)
     land(wrote)
     code("4C 89 D6")
-    back(copying)
+    encoder.jump_to(copying)
 }
 
 func write_and_leave(text: String) {
@@ -1191,14 +1236,4 @@ func at_label(text: String, label: Integer) {
 func land(at: Integer) {
     var here = encoder.position()
     encoder.patch_dword(at, here - (at + 4))
-}
-
-func back_if(condition_code: Integer, target: Integer) {
-    var at = encoder.jump_if(condition_code)
-    encoder.patch_dword(at, target - (at + 4))
-}
-
-func back(target: Integer) {
-    var at = encoder.jump()
-    encoder.patch_dword(at, target - (at + 4))
 }

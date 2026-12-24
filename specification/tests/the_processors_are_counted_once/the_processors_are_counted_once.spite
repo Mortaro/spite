@@ -1,0 +1,73 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _filler_count = 128
+var _rounds = 5
+var _fills_a_round = 3
+
+# ../../../compiler/documentation/optimizations.md#the-number-of-processors-is-asked-once
+func TheProcessorsAreCountedOnce() {
+    var fillers = List<Filler>()
+    var index = 0
+    while index < _filler_count {
+        var filler = Filler(index)
+        fillers.append(filler)
+        index = index + 1
+    }
+    var round = 0
+    while round < _rounds {
+        fillers.each(fill)
+        fillers.each(fill_twice)
+        round = round + 1
+    }
+    var right = 0
+    index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        if filler.is_right(_rounds * _fills_a_round) {
+            right = right + 1
+        }
+        index = index + 1
+    }
+    console.print("fillers with the right sum:", right)
+    read_the_low_ir()
+    var asking = lines_with("= how many processors run threads")
+    console.print("the program asks the system in one place only:", asking == 1)
+    var reading = lines_with("= _processors_counted(")
+    console.print("loops that read the count:", reading > 0)
+}
+
+func fill(filler: Filler) {
+    filler.fill()
+}
+
+func fill_twice(filler: Filler) {
+    filler.fill()
+    filler.fill()
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func lines_with(part: String): Integer {
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.contains(part) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}

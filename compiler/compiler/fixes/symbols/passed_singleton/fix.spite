@@ -1,0 +1,147 @@
+var writer = Fixes()
+
+var rule = Validators.Mapping.PassedSingleton.Validator()
+
+# ../../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+func fixed(groups: List<Symbols.PassedSingletons.Group>) {
+    var fixable = groups.filter(is_to_be_fixed)
+    fixable.each(drop_the_arguments)
+    fixable.each(drop_the_parameters)
+}
+
+func is_to_be_fixed(group: Symbols.PassedSingletons.Group): Boolean {
+    var answer = rule.check(group)
+    return answer.is_fixable
+}
+
+func drop_the_arguments(group: Symbols.PassedSingletons.Group) {
+    var taker = group.takers[0]
+    crash taker
+    var index = 0
+    while index < group.sites.count {
+        var site = group.sites[index]
+        drop_at_a_call(group, site, taker.places)
+        index = index + 1
+    }
+}
+
+func drop_at_a_call(group: Symbols.PassedSingletons.Group, site: Symbols.PassedSingletons.Site, places: List<Integer>) {
+    var dropped = List<String>()
+    var index = places.count - 1
+    while index >= 0 {
+        var place = places[index]
+        crash place.class == Integer
+        var argument = site.call.arguments[place]
+        crash argument
+        var shown = Printers.Spite.ExpressionPrinter(argument).text()
+        dropped.append(shown)
+        site.call.arguments.remove_at(place)
+        index = index - 1
+    }
+    var written = Printers.Spite.ExpressionPrinter(site.call).text()
+    var given = dropped.join("' and '")
+    var text = "'{group.name}' was given '{given}', a singleton it reaches itself; wrote '{written}'"
+    if dropped.count > 1 {
+        text = "'{group.name}' was given '{given}', singletons it reaches itself; wrote '{written}'"
+    }
+    var problem = Diagnostics.Problem(site.tree.path, site.line, text)
+    problem.class_name = site.tree.namespace
+    problem.function_name = site.function_name
+    problem.is_among_the_attributes = site.function_name.is_empty
+    problem.is_fix = true
+    dropped.each(problem.removes)
+    writer.found_later(site.tree, problem)
+}
+
+func drop_the_parameters(group: Symbols.PassedSingletons.Group) {
+    group.takers.each(drop_the_parameters_of)
+}
+
+func drop_the_parameters_of(taker: Symbols.PassedSingletons.Taker) {
+    var index = taker.places.count - 1
+    while index >= 0 {
+        var place = taker.places[index]
+        var written = taker.written_types[index]
+        var binding = taker.bindings[index]
+        crash place.class == Integer and written and binding.class == String
+        drop_a_parameter(taker, place, written, binding)
+        index = index - 1
+    }
+}
+
+func drop_a_parameter(
+    taker: Symbols.PassedSingletons.Taker,
+    place: Integer,
+    written: AbstractSyntaxTree.Shapes.Types.NamedType,
+    binding: String,
+) {
+    var parameter = taker.function.parameters[place]
+    crash parameter
+    var name = parameter.name
+    var shown = Printers.Spite.TypePrinter(written).text()
+    var is_read = is_read_in(taker, name)
+    taker.function.parameters.remove_at(place)
+    var text = "'{taker.function.name}' took the singleton '{shown}' as '{name}', which every class reaches itself; removed the parameter"
+    if is_read {
+        text = "'{taker.function.name}' took the singleton '{shown}' as '{name}', which every class reaches itself; removed the parameter and read '{binding}', bound beside the attributes"
+    }
+    var problem = Diagnostics.Problem(taker.tree.path, taker.function.line, text)
+    problem.class_name = taker.tree.namespace
+    problem.function_name = taker.function.declared_key()
+    problem.is_fix = true
+    problem.removes("{name} {shown}")
+    if is_read {
+        read_the_binding(taker, problem, name, binding, written)
+    }
+    writer.found_later(taker.tree, problem)
+}
+
+func is_read_in(taker: Symbols.PassedSingletons.Taker, name: String): Boolean {
+    var holder = AbstractSyntaxTree.Shapes.SourceFile(taker.tree.path, taker.tree.namespace)
+    holder.declarations.append(taker.function)
+    var walk = AbstractSyntaxTree.Walk(holder)
+    return walk.names(name)
+}
+
+func read_the_binding(
+    taker: Symbols.PassedSingletons.Taker,
+    problem: Diagnostics.Problem,
+    name: String,
+    binding: String,
+    written: AbstractSyntaxTree.Shapes.Types.NamedType,
+) {
+    if name != binding {
+        var renaming = Fixes.Renaming(taker.function, name, binding)
+        renaming.run()
+        var rewriting = renaming.rewriting(taker.tree.path)
+        problem.rewritings.append(rewriting)
+    }
+    var made = made_by(written, taker.function.line)
+    var top = Fixes.SingletonLine(taker.tree)
+    var added = top.bound(binding, made, taker.function.line)
+    fallback added
+    var shown = Printers.Spite.ExpressionPrinter(made).text()
+    problem.adds("{binding} {shown}")
+}
+
+func made_by(written: AbstractSyntaxTree.Shapes.Types.NamedType, line: Integer): Compiler.Expression {
+    var first = written.path[0]
+    crash first.class == String
+    var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
+    identifier.is_a_class_name = true
+    identifier.line = line
+    var callee: Compiler.Expression = identifier
+    var index = 1
+    while index < written.path.count {
+        var part = written.path[index]
+        var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(callee, part)
+        member.is_a_class_name = true
+        member.line = line
+        callee = member
+        index = index + 1
+    }
+    var no_arguments = List<Compiler.Expression>()
+    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, written.arguments, no_arguments)
+    made.line = line
+    return made
+}

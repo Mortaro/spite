@@ -1,5 +1,6 @@
 var attribute_type = Type('nothing', "")
 var foreign_names = List<String>()
+var only_binds_a_singleton = false
 var name: String
 var owner: String
 var declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration?
@@ -19,7 +20,18 @@ func AttributeModel(
     is_a_key_slot = starting_is_a_key_slot
 }
 
+# ../../../documentation/markup.md#another-objects-attribute
+func holds_its_watchers(): Boolean {
+    var watch_names = WatchNames()
+    return name == watch_names.holding
+}
+
 # ../../../documentation/reflection.md#the-compilers-own-attributes-are-not-listed
 func is_made_by_the_compiler(): Boolean {
-    return name.starts_with("_live_")
+    return name.starts_with("_live_") or name.starts_with("_jsx_")
+}
+
+# ../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func is_listed(): Boolean {
+    return not is_made_by_the_compiler() and not only_binds_a_singleton
 }

@@ -173,6 +173,7 @@ func holds_a_plain_value(attribute: Model.AttributeModel): Boolean {
 }
 
 func walk_a_function(function: HighFunction) {
+    var language_names = Model.LanguageNames()
     var key = function.function.key()
     walked_owner = function.function.owner
     walked_name = function.function.name
@@ -180,7 +181,7 @@ func walk_a_function(function: HighFunction) {
     walked_escapes = List<String>()
     walked_starts = List<String>()
     walked_locals = Dictionary<String, List<String>>()
-    if function.function.name == "drop" {
+    if function.function.name == language_names.drop_name {
         drop_by_class[walked_owner] = key
     }
     walk_a_block(function.body)
@@ -299,8 +300,6 @@ func walk_a_value(value: Compiler.Value?) {
         Values.AttributeRead: walk_a_held_object(value.object)
         Values.Class.OfValue: walk_a_value(value.described)
         Values.Class.Membership: walk_a_value(value.tested)
-        Values.EnumFromText: walk_a_value(value.text)
-        Values.EnumText: walk_a_value(value.number)
         Values.ForeignCall: value.arguments.each(walk_a_value)
         Values.Function.Value: walk_a_value(value.receiver)
         Values.Function.ValueCall: walk_a_value_call(value)
@@ -357,9 +356,8 @@ func note_a_start(work: Compiler.Value) {
         var key = work.function.key()
         note_once(walked_starts, key)
     }
-    if work.class == Values.ShapeCall {
-        note_a_shape_start(work)
-    }
+    fallback work.class == Values.ShapeCall
+    note_a_shape_start(work)
 }
 
 func note_a_shape_start(work: Values.ShapeCall) {

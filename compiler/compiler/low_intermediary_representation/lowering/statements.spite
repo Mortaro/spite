@@ -85,7 +85,9 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
         return
     }
     state.line = declare.line
-    var value = lower_a_declared_value(declare)
+    var two_words = TwoWordValues(state)
+    var lowered_value = lower_a_declared_value(declare)
+    var value = two_words.in_its_form(lowered_value, declare.declared_type)
     var register = lowering.new_register()
     state.locals[declare.name] = register
     state.register_names[register] = declare.name
@@ -98,20 +100,23 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(register, value.value)
     lowering.emit(copied)
-    if lowering.is_a_pointer(declare.declared_type) and not borrowed {
+    if lowering.travels_as_two_words(declare.declared_type) {
+        var presence = lowering.new_register()
+        state.local_presences[declare.name] = presence
+        var copied_presence = LowIntermediaryRepresentation.Instructions.Copy(presence, value.presence)
+        lowering.emit(copied_presence)
+        if value.holds_a_class {
+            state.class_words[register] = presence
+        }
+    }
+    if lowering.may_point(declare.declared_type) and not borrowed {
         counting.hold(register)
         state.held_types[register] = declare.declared_type
         if declare.holds_only_frames {
             counting.mark_frames_only(register)
         }
         counting.note_the_count(register, declare.declared_type)
-        note_a_closing_slot(declare.name, register)
-    }
-    if lowering.travels_as_two_words(declare.declared_type) {
-        var presence = lowering.new_register()
-        state.local_presences[declare.name] = presence
-        var copied_presence = LowIntermediaryRepresentation.Instructions.Copy(presence, value.presence)
-        lowering.emit(copied_presence)
+        note_a_closing_slot(declare.name, declare.declared_type, register)
     }
     if declare.hides != "" {
         let_go_of_the_hidden(declare.hides)
@@ -119,8 +124,9 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
 }
 
 # ../../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
-func note_a_closing_slot(name: String, register: Integer) {
-    var slot = state.layout.program.closing_slot_of(state.lowering_key, name)
+func note_a_closing_slot(name: String, declared_type: Model.Type, register: Integer) {
+    fallback state.lowered_from
+    var slot = state.layout.program.closing_slot_of(state.lowered_from, name, declared_type)
     fallback slot
     state.closing_slots[register] = slot
     state.closing_names[register] = name
@@ -160,6 +166,12 @@ func lower_a_declared_value(declare: HighIntermediaryRepresentation.Statements.D
         var reads = ListReads(lowering)
         return reads.held_item(given)
     }
+    var joins = TextJoins(lowering)
+    var count = joins.first_fill_of(declare)
+    if count {
+        var made = joins.filled_text(count)
+        return counting.owned(made)
+    }
     return counting.lower_a_kept_value(declare.value)
 }
 
@@ -168,7 +180,7 @@ func is_a_borrowed_item(
     conversion: HighIntermediaryRepresentation.Values.Conversion,
 ): Boolean {
     var lowering = FunctionLowering(state)
-    fallback state.borrows_parameters and not state.resumable_mode and lowering.is_a_pointer(declare.declared_type)
+    fallback state.borrows_parameters and not state.resumable_mode and lowering.may_point(declare.declared_type)
     fallback conversion.kind == 'proven' and not state.reassigned_names.contains(declare.name)
     var read = conversion.converted
     if read.class == HighIntermediaryRepresentation.Values.Call {
@@ -180,7 +192,7 @@ func is_a_borrowed_item(
 func is_a_borrowed_read(read: HighIntermediaryRepresentation.Values.Call, name: String): Boolean {
     var lowering = FunctionLowering(state)
     var reads = ListReads(lowering)
-    fallback reads.gets.is_a_plain_get(read) and lowering.is_a_pointer(read.value_type)
+    fallback reads.gets.is_a_plain_get(read) and lowering.may_point(read.value_type)
     var watched = List<String>()
     fallback gather_the_sources(read, watched) and state.assignments
     var after = state.statement_index + 1
@@ -350,8 +362,9 @@ func writes_back(
     read: HighIntermediaryRepresentation.Values.Call,
     name: String,
 ): Boolean {
+    var language_names = Model.LanguageNames()
     var lowering = FunctionLowering(state)
-    fallback written.function.name == "set_at" and written.function.owner == read.function.owner
+    fallback written.function.name == language_names.set_at_name and written.function.owner == read.function.owner
     var reads = ListReads(lowering)
     fallback reads.gets.is_the_library_list(written.function, "list.spite") and written.arguments.count == 2
     fallback is_the_same_path(written.receiver, read.receiver)
@@ -424,7 +437,7 @@ func is_assigned_between(name: String, after: Integer, back: Integer): Boolean {
 
 func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Declare, value: Lowered): Boolean {
     var lowering = FunctionLowering(state)
-    fallback state.borrows_parameters and not value.owned and lowering.is_a_pointer(declare.declared_type)
+    fallback state.borrows_parameters and not value.owned and lowering.may_point(declare.declared_type)
     fallback not state.reassigned_names.contains(declare.name)
     if lowering.is_a_singleton_type(declare.declared_type) and declare.value {
         return lowering.is_a_singleton_type(declare.value.value_type)
@@ -462,8 +475,6 @@ func gather_the_sources(given: Compiler.Value?, watched: List<String>): Boolean 
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -488,9 +499,10 @@ func gather_through_an_attribute(
 }
 
 func gather_through_a_slot(call: HighIntermediaryRepresentation.Values.Call, watched: List<String>): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var reads = ListReads(lowering)
-    var is_a_read = not call.function.has_a_body() and call.function.name == "_read_value"
+    var is_a_read = not call.function.has_a_body() and call.function.name == library_members.list_read_value
     fallback is_a_read or reads.gets.is_a_plain_get(call)
     var list_key = call.function.owner
     watched.append("[]{list_key}")
@@ -504,23 +516,32 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     state.line = assign.line
-    var value = counting.lower_a_kept_value(assign.value)
+    var two_words = TwoWordValues(state)
     var register = state.locals[assign.name]
     crash register.class == Integer
     crash assign.value
     var assigned_type = assign.value.value_type
+    var lowered_value = counting.lower_a_kept_value(assign.value)
+    var value = two_words.in_its_form(lowered_value, assigned_type)
+    var presence = state.local_presences[assign.name]
     counting.kept(value, assigned_type)
     var old = lowering.new_register()
     var saved = LowIntermediaryRepresentation.Instructions.Copy(old, register)
     lowering.emit(saved)
+    if value.holds_a_class and presence.class == Integer {
+        var old_class = lowering.new_register()
+        var saved_class = LowIntermediaryRepresentation.Instructions.Copy(old_class, presence)
+        lowering.emit(saved_class)
+        state.class_words[old] = old_class
+    }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(register, value.value)
     lowering.emit(copied)
-    if lowering.is_a_pointer(assigned_type) {
+    if lowering.may_point(assigned_type) {
         counting.settle_before_letting_go(old, assigned_type)
         counting.release_overwritten(old, assigned_type, "`{assign.name}`")
     }
-    var presence = state.local_presences[assign.name]
     fallback presence.class == Integer
+    crash value.presence >= 0
     var copied_presence = LowIntermediaryRepresentation.Instructions.Copy(presence, value.presence)
     lowering.emit(copied_presence)
 }
@@ -599,11 +620,15 @@ func lowered_or_shared(assign: HighIntermediaryRepresentation.Statements.Assign.
         var lowering = FunctionLowering(state)
         return lowering.single(shared)
     }
-    return counting.lower_a_kept_value(assign.value)
+    var two_words = TwoWordValues(state)
+    var kept = counting.lower_a_kept_value(assign.value)
+    crash assign.value
+    return two_words.class_word_for_a_place(kept, assign.attribute, assign.value.value_type)
 }
 
 func is_an_empty_list_room(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
-    fallback state.program.settings.shares_the_empty_room and assign.attribute.name == "_buffer"
+    var library_members = Symbols.LibraryMembers()
+    fallback state.program.settings.shares_the_empty_room and assign.attribute.name == library_members.buffer
     var name = state.lowering_name
     fallback name == "_attribute_defaults" or name.ends_with("$defaults")
     var list_key = assign.attribute.owner
@@ -662,16 +687,55 @@ func is_a_fresh_slot(assign: HighIntermediaryRepresentation.Statements.Assign.At
     var at = state.fresh_attributes.index_of(assign.attribute.name)
     fallback at.class == Integer
     state.fresh_attributes.remove_at(at)
-    return lowering.is_a_pointer(assign.attribute.attribute_type) and not lowering.is_a_nullable_scalar(assign.attribute.attribute_type)
+    return lowering.may_point(assign.attribute.attribute_type) and not lowering.is_a_nullable_scalar(assign.attribute.attribute_type)
 }
 
 func store_in_a_fresh_slot(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
+    var two_words = TwoWordValues(state)
     var offset = state.layout.offset_of(attribute)
     counting.kept(value, attribute.attribute_type)
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', region, false)
     lowering.emit(stored)
+    two_words.store_the_class_word(object, attribute, value, region)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func store_the_first(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var offset = state.layout.offset_of(attribute)
+    crash state.layout.class_word_offset_of(attribute) < 0
+    counting.kept(value, attribute.attribute_type)
+    var zero = lowering.constant(0)
+    var before = lowering.new_register()
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        object,
+        offset,
+        zero,
+        value.value,
+        'bits_64',
+        true,
+    )
+    lowering.emit(claimed)
+    var won = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(won, 'equal', before, zero, true)
+    lowering.emit(compared)
+    var keeping = lowering.new_block()
+    var letting_go = lowering.new_block()
+    var done = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(won, keeping, letting_go)
+    lowering.emit(test)
+    lowering.switch_to(keeping)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', region, false)
+    lowering.emit(stored)
+    lowering.jump_to(done)
+    lowering.switch_to(letting_go)
+    counting.release(value.value)
+    lowering.jump_to(done)
+    lowering.switch_to(done)
 }
 
 func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
@@ -680,9 +744,12 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     var offset = state.layout.offset_of(attribute)
     var attribute_type = attribute.attribute_type
     var width = lowering.width_of(attribute_type)
+    var two_words = TwoWordValues(state)
     counting.kept(value, attribute_type)
+    var families = FamilyPlaces(state)
+    families.before_a_place_is_stored(object, attribute)
     var old = lowering.new_register()
-    if lowering.is_a_pointer(attribute_type) {
+    if lowering.may_point(attribute_type) {
         var loaded_old = LowIntermediaryRepresentation.Instructions.Load(
             old,
             object,
@@ -693,10 +760,13 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
             false,
         )
         lowering.emit(loaded_old)
+        two_words.note_the_old_class_word(object, attribute, old, region)
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, width, region, false)
     lowering.emit(stored)
-    if lowering.is_a_pointer(attribute_type) {
+    two_words.store_the_class_word(object, attribute, value, region)
+    families.after_a_place_is_stored(object, attribute, value.value)
+    if lowering.may_point(attribute_type) {
         counting.settle_before_letting_go(old, attribute_type)
         counting.release_overwritten(old, attribute_type, "the attribute `{attribute.name}`")
     }
@@ -718,14 +788,8 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
 }
 
 func store_a_back_reference(object: Integer, attribute: Model.AttributeModel, value: Lowered) {
-    var lowering = FunctionLowering(state)
     var counting = Counting(state)
-    var offset = state.layout.offset_of(attribute)
-    var old = lowering.new_register()
-    var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, object, offset, 'bits_64', true, "", false)
-    lowering.emit(loaded_old)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', "", false)
-    lowering.emit(stored)
+    var old = exchange_the_link(object, attribute, value)
     var slot = state.layout.back_slot_of(attribute)
     var pointing = "D755 back reference: it points back without a count, so only its back word goes up"
     count_back(value.value, slot, "_point_back", attribute.name, pointing)
@@ -734,6 +798,28 @@ func store_a_back_reference(object: Integer, attribute: Model.AttributeModel, va
     }
     var letting_go = "overwritten; D755 back reference: it held no count, so only its back word goes down"
     count_back(old, slot, "_let_go_back", attribute.name, letting_go)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    var old = lowering.new_register()
+    var is_made_here = state.lowering_name == "_attribute_defaults" or state.lowering_name.ends_with("$defaults")
+    if state.layout.keeps_a_parent(attribute) and not is_made_here {
+        var arguments = List<Integer>()
+        arguments.append(object)
+        arguments.append(value.value)
+        var key = "_family_move_{attribute.owner}"
+        var moved = LowIntermediaryRepresentation.Instructions.Call(old, key, arguments, -1, false)
+        lowering.emit(moved)
+        return old
+    }
+    var offset = state.layout.offset_of(attribute)
+    var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, object, offset, 'bits_64', true, "", false)
+    lowering.emit(loaded_old)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, 'bits_64', "", false)
+    lowering.emit(stored)
+    return old
 }
 
 func count_back(object: Integer, slot: Integer, helper: String, attribute_name: String, reason: String) {
@@ -777,7 +863,7 @@ func store_through_shape(
         return
     }
     var class_id = lowering.new_register()
-    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_id, object, 0, 'bits_64', true, "", false)
+    var loaded = state.program.class_word_read(class_id, object)
     lowering.emit(loaded)
     var after = lowering.new_block()
     var fillers = state.layout.reached_fillers(shape.key)
@@ -822,8 +908,7 @@ func store_in_a_filler(
     crash model
     var attribute = model.attribute_named(member)
     crash attribute
-    var wanted = state.layout.class_id_of(filler.name)
-    var wanted_register = lowering.constant(wanted)
+    var wanted_register = lowering.class_id_constant(filler.name)
     var matches = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', class_id, wanted_register, true)
     lowering.emit(compared)
@@ -842,13 +927,15 @@ func store_in_a_filler(
     lowering.switch_to(next)
 }
 
-func store_in_place(object: Integer, attribute: Model.AttributeModel, value: Lowered, value_type: Model.Type) {
+func store_in_place(object: Integer, attribute: Model.AttributeModel, given: Lowered, value_type: Model.Type) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
+    var two_words = TwoWordValues(state)
+    var value = two_words.class_word_for_a_place(given, attribute, value_type)
     var offset = state.layout.offset_of(attribute)
     var width = lowering.width_of(attribute.attribute_type)
     var old = lowering.new_register()
-    if lowering.is_a_pointer(value_type) {
+    if lowering.may_point(value_type) {
         var loaded_old = LowIntermediaryRepresentation.Instructions.Load(
             old,
             object,
@@ -859,10 +946,12 @@ func store_in_place(object: Integer, attribute: Model.AttributeModel, value: Low
             false,
         )
         lowering.emit(loaded_old)
+        two_words.note_the_old_class_word(object, attribute, old, "")
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, value.value, width, "", false)
     lowering.emit(stored)
-    fallback lowering.is_a_pointer(value_type)
+    two_words.store_the_class_word(object, attribute, value, "")
+    fallback lowering.may_point(value_type)
     counting.release_overwritten(old, value_type, "the attribute `{attribute.name}`")
 }
 
@@ -1167,7 +1256,7 @@ func closes_a_cycle(assign: HighIntermediaryRepresentation.Statements.Assign.Att
     fallback state.program.collects_cycles and state.lowering_name != "_attribute_defaults"
     fallback not assign.closes_no_cycle
     var lowering = FunctionLowering(state)
-    fallback lowering.is_a_pointer(assign.attribute.attribute_type)
+    fallback lowering.may_point(assign.attribute.attribute_type)
     fallback assign.value
     var holder = assign.attribute.owner
     crash assign.object

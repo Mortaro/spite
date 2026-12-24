@@ -11,7 +11,7 @@ func count_inside_the_lock(loaded: Lowered, attribute: Model.AttributeModel) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var attribute_type = attribute.attribute_type
-    fallback lowering.is_a_pointer(attribute_type) and not loaded.owned
+    fallback lowering.may_point(attribute_type) and not loaded.owned
     counting.retain_counted(loaded.value, attribute_type)
     loaded.owned = true
 }
@@ -103,7 +103,7 @@ func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.Mak
     return key
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func make_the_wanted(wanted: LowIntermediaryRepresentation.WantedMaker) {
     state.begin_once(wanted.key, "maker")
     var slot_key = singleton_slot_key(wanted.class_key, wanted.made)
@@ -295,7 +295,7 @@ func lock_a_singleton(class_key: String) {
     var spins = lowering.new_register()
     var counting = LowIntermediaryRepresentation.Instructions.Copy(spins, no_spins)
     lowering.emit(counting)
-    if state.waits and state.waits.skips_locks_while_idle {
+    if state.waits and state.waits.skips_the_lock_while_idle(class_key) {
         claim_while_idle(slot, thread, trying, taken)
     } else {
         lowering.jump_to(trying)
@@ -306,7 +306,7 @@ func lock_a_singleton(class_key: String) {
     var no_wait = lowering.constant(0)
     var pause_arguments = List<Integer>()
     pause_arguments.append(no_wait)
-    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
+    var paused = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "pause", pause_arguments)
     lowering.emit(paused)
     watch_the_wait(class_key, slot, spins)
     var retrying = lowering.new_block()
@@ -541,7 +541,7 @@ func wait_for_the_filling(slot: Integer, thread: Integer, made: Integer, after: 
     var no_wait = lowering.constant(0)
     var pause_arguments = List<Integer>()
     pause_arguments.append(no_wait)
-    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
+    var paused = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "pause", pause_arguments)
     lowering.emit(paused)
     lowering.jump_to(waiting)
     lowering.switch_to(taking)
@@ -592,7 +592,7 @@ func wait_for_the_maker(slot: Integer, thread: Integer, class_key: String, objec
     var no_wait = lowering.constant(0)
     var pause_arguments = List<Integer>()
     pause_arguments.append(no_wait)
-    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
+    var paused = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "pause", pause_arguments)
     lowering.emit(paused)
     lowering.jump_to(waiting)
     lowering.switch_to(taking)
@@ -641,7 +641,8 @@ func stop_in_a_circle(class_key: String) {
 
 # ../../../documentation/architecture.md#the-list-let-go-at-exit
 func halt_once_let_go(class_key: String, function_name: String) {
-    fallback function_name != "drop"
+    var language_names = Model.LanguageNames()
+    fallback function_name != language_names.drop_name
     var lowering = FunctionLowering(state)
     var label = slot_label_of(class_key)
     var slot = lowering.new_register()
@@ -815,7 +816,7 @@ func share_a_singleton(class_key: String): Integer {
     var no_wait = lowering.constant(0)
     var pause_arguments = List<Integer>()
     pause_arguments.append(no_wait)
-    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
+    var paused = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "pause", pause_arguments)
     lowering.emit(paused)
     lowering.jump_to(trying)
     lowering.switch_to(shared)
@@ -868,7 +869,7 @@ func wait_for_the_readers(slot: Integer) {
     var no_wait = lowering.constant(0)
     var pause_arguments = List<Integer>()
     pause_arguments.append(no_wait)
-    var paused = LowIntermediaryRepresentation.Instructions.ThreadPrimitive(-1, "pause", pause_arguments)
+    var paused = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "pause", pause_arguments)
     lowering.emit(paused)
     lowering.jump_to(waiting)
     lowering.switch_to(after)

@@ -1,0 +1,344 @@
+# ../../../documentation/proofs.md#a-crash-only-a-name-reaches
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var proof = Proof()
+var library = Mapping.LibraryFile()
+var positions = Dictionary<String, Integer>()
+var entered = List<String>()
+var looked_up = Dictionary<String, String>()
+var coming_back = Dictionary<String, Boolean>()
+var all_come_back = true
+var is_over = false
+
+var _finite_classes = [
+    "Console"
+    "String"
+    "List"
+    "Dictionary"
+    "Buffer"
+    "Integer"
+    "Long"
+    "Short"
+    "Byte"
+    "Float"
+    "Double"
+    "Boolean"
+    "Spite.Function"
+    "Spite.FunctionDeclaration"
+]
+
+func SureRuns(high: HighIntermediaryRepresentation.HighProgram, starting_proof: Proof) {
+    program = high
+    proof = starting_proof
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key()
+        positions[key] = index
+        index = index + 1
+    }
+    start_at_the_entry()
+}
+
+func start_at_the_entry() {
+    fallback program.entry
+    var entry_key = program.entry.key()
+    var defaults = "{program.entry.owner}._attribute_defaults"
+    if positions[defaults].class == Integer {
+        enter(defaults)
+        fallback comes_back_from(defaults)
+    }
+    enter(entry_key)
+}
+
+func runs(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var key = function.function.key()
+    return entered.contains(key)
+}
+
+func function_at(key: String): HighIntermediaryRepresentation.HighFunction? {
+    var position = positions[key]
+    fallback position.class == Integer
+    return program.built_functions[position]
+}
+
+func enter(key: String) {
+    var function = function_at(key)
+    fallback function and not entered.contains(key)
+    fallback not is_library_code(function.function.owner)
+    entered.append(key)
+    var outer_names = looked_up
+    var outer_end = is_over
+    looked_up = Dictionary<String, String>()
+    is_over = false
+    follow_a_block(function.body)
+    looked_up = outer_names
+    is_over = outer_end
+}
+
+func is_library_code(owner_key: String): Boolean {
+    var owner = program.model.class_named(owner_key)
+    fallback owner
+    return library.holds(owner.file.path)
+}
+
+# ../../../documentation/proofs.md#a-crash-only-a-name-reaches
+func follow_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count and not is_over {
+        var statement = block.statements[index]
+        follow_a_statement(statement)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-crash-only-a-name-reaches
+func follow_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: follow_an_if(statement)
+        HighIntermediaryRepresentation.Statements.Block: follow_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Declare: follow_a_named_value(statement.name, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: follow_a_named_value(statement.name, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: follow_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Evaluate: follow_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Return: end_with(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: is_over = true
+        HighIntermediaryRepresentation.Statements.While: is_over = true
+        HighIntermediaryRepresentation.Statements.Stop: is_over = true
+    }
+}
+
+func end_with(value: Compiler.Value?) {
+    follow_a_value(value)
+    is_over = true
+}
+
+func follow_a_named_value(name: String, value: Compiler.Value?) {
+    looked_up[name] = function_named_by(value)
+    follow_a_value(value)
+}
+
+# ../../../documentation/proofs.md#a-crash-only-a-name-reaches
+func follow_a_value(value: Compiler.Value?) {
+    var outermost = without_conversions(value)
+    if outermost.class == HighIntermediaryRepresentation.Values.Call and what_it_is_given_comes_back(outermost) {
+        enter_what_it_calls(outermost)
+    }
+    if outermost.class == HighIntermediaryRepresentation.Values.Function.ValueCall and outermost.arguments.is_empty {
+        var named = function_named_by(outermost.called)
+        enter(named)
+    }
+    if not value_comes_back(value) {
+        is_over = true
+    }
+}
+
+func what_it_is_given_comes_back(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback value_comes_back(call.receiver)
+    return call.arguments.all(value_comes_back)
+}
+
+func enter_what_it_calls(call: HighIntermediaryRepresentation.Values.Call) {
+    var key = call.function.key()
+    if key == "Spite.Function.call_function" {
+        key = function_named_by(call.receiver)
+    }
+    enter(key)
+}
+
+# ../../../documentation/proofs.md#a-crash-only-a-name-reaches
+func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    if not value_comes_back(branch.condition) {
+        is_over = true
+        return
+    }
+    var decided = proof.decided_of_a_branch(branch)
+    if not branch.crashes_unless.is_empty {
+        is_over = decided == 1
+        return
+    }
+    if decided == 1 {
+        follow_a_block(branch.then_branch)
+        return
+    }
+    if decided == 0 {
+        follow_a_block(branch.else_branch)
+        return
+    }
+    looked_up = Dictionary<String, String>()
+    is_over = not goes_on_and_comes_back(branch.then_branch) or not goes_on_and_comes_back(branch.else_branch)
+}
+
+func goes_on_and_comes_back(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block_comes_back(block)
+    return not may_leave(block)
+}
+
+func may_leave(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block
+    return block.statements.any(may_leave_at)
+}
+
+func may_leave_at(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return may_leave(statement.then_branch) or may_leave(statement.else_branch)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return may_leave(statement)
+    }
+    return statement.class == HighIntermediaryRepresentation.Statements.Return
+}
+
+# ../../../documentation/proofs.md#a-crash-only-a-name-reaches
+func comes_back_from(key: String): Boolean {
+    var known = coming_back[key]
+    if known.class == Boolean {
+        return known
+    }
+    coming_back[key] = false
+    var function = function_at(key)
+    fallback function
+    var answer = block_comes_back(function.body)
+    coming_back[key] = answer
+    return answer
+}
+
+func block_comes_back(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    if not block {
+        return true
+    }
+    return block.statements.all(statement_comes_back)
+}
+
+func statement_comes_back(statement: Compiler.Statement): Boolean {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: return an_if_comes_back(statement)
+        HighIntermediaryRepresentation.Statements.Block: return block_comes_back(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return value_comes_back(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: return value_comes_back(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return value_comes_back(statement.value)
+        HighIntermediaryRepresentation.Statements.Evaluate: return value_comes_back(statement.value)
+        HighIntermediaryRepresentation.Statements.Return: return value_comes_back(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return false
+        HighIntermediaryRepresentation.Statements.While: return false
+        HighIntermediaryRepresentation.Statements.Stop: return true
+    }
+}
+
+func an_if_comes_back(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    fallback value_comes_back(branch.condition)
+    fallback block_comes_back(branch.then_branch)
+    return block_comes_back(branch.else_branch)
+}
+
+# ../../../documentation/proofs.md#a-crash-only-a-name-reaches
+func value_comes_back(value: Compiler.Value?): Boolean {
+    if not value {
+        return true
+    }
+    var outer = all_come_back
+    all_come_back = true
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_statement(evaluated)
+    var answer = all_come_back
+    all_come_back = outer
+    return answer
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if all_come_back {
+        all_come_back = one_value_comes_back(value)
+    }
+    return value
+}
+
+func one_value_comes_back(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return a_call_comes_back(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return a_making_comes_back(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return not may_be_asked_for_its_text(value)
+    }
+    var is_unknown_call = value.class == HighIntermediaryRepresentation.Values.ShapeCall or value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
+    return not is_unknown_call and value.class != HighIntermediaryRepresentation.Values.ForeignCall
+}
+
+func a_call_comes_back(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback not call.arguments.any(may_be_called)
+    var key = call.function.key()
+    fallback key != "Spite.Function.call_function"
+    if is_library_code(call.function.owner) {
+        return is_a_finite_class(call.function.owner) and not call.function.name.starts_with("read")
+    }
+    if call.function.name == "_function_list" {
+        return true
+    }
+    return comes_back_from(key)
+}
+
+func a_making_comes_back(making: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    fallback not making.arguments.any(may_be_called)
+    if is_library_code(making.value_type.name) {
+        return true
+    }
+    var defaults = "{making.value_type.name}._attribute_defaults"
+    fallback not function_at(defaults) or comes_back_from(defaults)
+    if not making.constructor {
+        return true
+    }
+    var key = making.constructor.key()
+    return comes_back_from(key)
+}
+
+func may_be_called(value: Compiler.Value): Boolean {
+    return value.value_type.kind == 'function'
+}
+
+func may_be_asked_for_its_text(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    fallback conversion.value_type.kind == 'shape'
+    crash conversion.converted
+    var given_type = conversion.converted.value_type
+    return given_type.kind != 'scalar' and not is_library_code(given_type.name)
+}
+
+func is_a_finite_class(owner_key: String): Boolean {
+    var owner = program.model.class_named(owner_key)
+    fallback owner
+    var parts = owner.shown.split("<")
+    var head = parts[0]
+    crash head.class == String
+    return _finite_classes.contains(head)
+}
+
+# ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
+func function_named_by(value: Compiler.Value?): String {
+    var found = without_conversions(value)
+    if found.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var known = looked_up[found.name]
+        fallback known.class == String
+        return known
+    }
+    fallback found.class == HighIntermediaryRepresentation.Values.Call and found.arguments.count == 1
+    var listed = without_conversions(found.receiver)
+    fallback listed.class == HighIntermediaryRepresentation.Values.Call and listed.function.name == "_function_list"
+    var written = without_conversions(found.arguments[0])
+    fallback written.class == HighIntermediaryRepresentation.Values.TextConstant
+    var model = program.model.class_named(listed.function.owner)
+    fallback model
+    var function = model.function_named(written.text)
+    fallback function and function.parameters.is_empty
+    return function.key()
+}
+
+func without_conversions(value: Compiler.Value?): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return without_conversions(value.converted)
+    }
+    return value
+}

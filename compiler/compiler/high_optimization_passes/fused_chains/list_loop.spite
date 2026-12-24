@@ -1,0 +1,239 @@
+# ../../../documentation/optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop
+
+var position = ""
+var item = ""
+var step = ""
+var is_one_walk = false
+var answers_the_items = false
+var before = List<Compiler.WrittenStatement>()
+var readings = List<Compiler.WrittenStatement>()
+var middle = List<Compiler.WrittenStatement>()
+var after = List<Compiler.WrittenStatement>()
+var owner: Model.ClassModel
+
+var _library_members = Symbols.LibraryMembers()
+var _language_names = Model.LanguageNames()
+var _own_names = List<String>()
+var _new_lists = List<String>()
+
+func ListLoop(starting_owner: Model.ClassModel, function: Model.FunctionModel) {
+    owner = starting_owner
+    is_one_walk = reads_each_item_once(function)
+}
+
+func reads_each_item_once(function: Model.FunctionModel): Boolean {
+    var binding = function.binding_or_empty
+    fallback function.declaration and not binding.member.is_empty
+    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
+    var template = declaration.parameters[binding.template_index]
+    fallback declaration.body and declaration.result and template
+    var loop = split_around_the_loop(declaration.body)
+    fallback loop
+    fallback walks_from_first_to_last(loop)
+    note_the_own_names(declaration)
+    fallback before.all(only_starts) and middle.all(only_gathers) and after.all(leaves_the_list_alone)
+    var printer = Printers.Spite.DeclarationPrinter(declaration)
+    var written = printer.text()
+    answers_the_items = written.contains("$element_type")
+    step = step_answered(declaration, template.name)
+    return true
+}
+
+func split_around_the_loop(
+    body: AbstractSyntaxTree.Shapes.Statements.Block,
+): AbstractSyntaxTree.Shapes.Statements.WhileStatement? {
+    var loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement? = null
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+            fallback not loop
+            loop = statement
+        } else if loop {
+            after.append(statement)
+        } else {
+            before.append(statement)
+        }
+        index = index + 1
+    }
+    return loop
+}
+
+func walks_from_first_to_last(loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement): Boolean {
+    var condition = loop.condition
+    fallback loop.body and condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback condition.operator == 'less' and is_the_count(condition.right)
+    position = name_of(condition.left)
+    fallback not position.is_empty and before.any(is_the_start)
+    var statements = loop.body.statements
+    fallback statements.last and text_of(statements.last) == "{position} = {position} + 1"
+    var index = 0
+    while index + 1 < statements.count {
+        var statement = statements[index]
+        if index == 0 {
+            fallback reads_the_item(statement)
+            readings.append(statement)
+        } else if index == 1 and text_of(statement) == "crash {item}" {
+            readings.append(statement)
+        } else {
+            middle.append(statement)
+        }
+        index = index + 1
+    }
+    return not middle.is_empty
+}
+
+func text_of(statement: Compiler.WrittenStatement): String {
+    var printer = Printers.Spite.StatementPrinter(statement)
+    return printer.text()
+}
+
+func text_of_a_value(value: Compiler.Expression?): String {
+    fallback value
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}
+
+func name_of(value: Compiler.Expression?): String {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.name
+}
+
+func is_the_count(value: Compiler.Expression?): Boolean {
+    var written = text_of_a_value(value)
+    var name = written.replace("this.", "")
+    return name == _library_members.length or "get_{name}" == _library_members.list_count
+}
+
+func is_the_start(statement: Compiler.WrittenStatement): Boolean {
+    return text_of(statement) == "var {position} = 0"
+}
+
+func reads_the_item(statement: Compiler.WrittenStatement): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback not statement.declared_type
+    item = statement.name
+    var written = text_of_a_value(statement.value)
+    var read = "{_library_members.list_read_value}({position})"
+    var got = "{_language_names.get_at_name}({position})"
+    return written == read or written == got
+}
+
+func note_the_own_names(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    declaration.parameters.each(note_a_parameter)
+    before.each(note_a_local)
+    var walk = walk_of(middle)
+    walk.statements.each(note_a_found_local)
+    var walk_after = walk_of(after)
+    walk_after.statements.each(note_a_found_local)
+    _own_names.append(item)
+}
+
+func note_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    _own_names.append(parameter.name)
+}
+
+func note_a_found_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    fallback found.statement
+    note_a_local(found.statement)
+}
+
+func note_a_local(statement: Compiler.WrittenStatement) {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback statement.name != position
+    _own_names.append(statement.name)
+    if is_a_new_list(statement.value) {
+        _new_lists.append(statement.name)
+    }
+}
+
+func is_a_new_list(value: Compiler.Expression?): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return name_of(value.callee) == "List" and value.arguments.is_empty
+}
+
+func walk_of(statements: List<Compiler.WrittenStatement>): AbstractSyntaxTree.Walk {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    statements.each(walk.read_statement)
+    return walk
+}
+
+func walk_of_one(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Walk {
+    var alone = List<Compiler.WrittenStatement>()
+    alone.append(statement)
+    return walk_of(alone)
+}
+
+func only_starts(statement: Compiler.WrittenStatement): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    if is_a_new_list(statement.value) {
+        return true
+    }
+    var walk = walk_of_one(statement)
+    return walk.called_names().is_empty and walk.expressions.all(is_not_the_lists)
+}
+
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+func only_gathers(statement: Compiler.WrittenStatement): Boolean {
+    var walk = walk_of_one(statement)
+    return walk.expressions.all(only_appends) and walk.expressions.all(is_not_the_lists)
+}
+
+func only_appends(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    if not found.is_called {
+        return true
+    }
+    var callee = found.expression
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback callee.name == _library_members.list_append
+    var gathered = name_of(callee.target)
+    return _new_lists.contains(gathered)
+}
+
+func leaves_the_list_alone(statement: Compiler.WrittenStatement): Boolean {
+    var walk = walk_of_one(statement)
+    return walk.expressions.all(is_not_the_lists)
+}
+
+func is_not_the_lists(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    var written = found.expression
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return written.kind != 'keyword_this'
+    }
+    var name = name_of(written)
+    if _own_names.contains(name) {
+        return true
+    }
+    fallback not owner.function_named(name) and not owner.getter_of(name)
+    return name != position and not owner.attribute_named(name)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop
+func step_answered(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, member: String): String {
+    fallback declaration.result and _new_lists.count == 1 and before.count == 2
+    var gathered = _new_lists[0]
+    var ending = after.map(text_of)
+    fallback ending.join("\n") == "return {gathered}"
+    var printer = Printers.Spite.TypePrinter(declaration.result)
+    var answered = printer.text()
+    var starting = before.map(text_of)
+    fallback starting.contains("var {gathered} = {answered}()")
+    var read = "{item}.attributes[{member}].value"
+    var lines = middle.map(text_of)
+    var written = lines.join("\n")
+    var append = _library_members.list_append
+    if answered == "List<$element_type>" and written == "if {read} \{\n    {gathered}.{append}({item})\n}" {
+        return "filter"
+    }
+    fallback answered == "List<{member}.class>"
+    if written == "{gathered}.{append}({read})" {
+        return "map"
+    }
+    var named = middle.first
+    fallback named.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    if written == "var {named.name} = {read}\n{gathered}.{append}({named.name})" {
+        return "map"
+    }
+    return ""
+}

@@ -16,6 +16,9 @@ func retyped_names(function: Model.FunctionModel): List<String> {
     var key = function.key()
     var known = context.retyped_parameters[key]
     if known.class == List<String> {
+        var known_names = known.join(" ")
+        context.body_reads.note("retyped parameters", key, known_names)
+        fallback not context.body_reads.forgets()
         return known
     }
     var names = List<String>()
@@ -29,6 +32,8 @@ func retyped_names(function: Model.FunctionModel): List<String> {
         index = index + 1
     }
     context.retyped_parameters[key] = names
+    var all_names = names.join(" ")
+    context.body_reads.note("retyped parameters", key, all_names)
     return names
 }
 
@@ -184,11 +189,11 @@ func copied_type(given: Model.Type, wanted: Model.Type): Model.Type? {
 }
 
 func fits_as_a_copy(given: Model.Type, wanted: Model.Type): Boolean {
-    var fitting = Fitting(context, values)
     if wanted.kind == 'union' {
         return values.is_a_member_of(given, wanted)
     }
     if wanted.kind == 'shape' {
+        var fitting = Fitting(context, values)
         fallback fitting.has_the_shape_members(given, wanted)
         note_a_copied_fit(given, wanted)
         return true
@@ -437,10 +442,12 @@ func judge_a_member_assigned_through_its_type(
         return not rule_answer.mistakes.is_empty
     }
     fallback member.is_an_attribute
+    var writes_by_class = WritesByClass(context, values)
+    fallback not writes_by_class.own_setter_of(owner, name)
     var names = Model.AccessorNames()
-    var getter_name = names.getter_of(name)
     var setter_name = names.setter_of(name)
-    var getter = owner.function_named(getter_name)
+    var templates = Templates(context, values)
+    var getter = templates.getter_answering(owner, name)
     var getter_answer = rule.check_a_write_beside_a_getter(
         context,
         shown,

@@ -1,0 +1,335 @@
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var library = Mapping.LibraryFile()
+var made_here = List<String>()
+var needed = List<HighIntermediaryRepresentation.Values.AttributeRead>()
+var needed_keys = List<String>()
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized()
+    high.makes_observers_at_first_use = true
+    make_at_first_use_in(high, high.built_functions)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func make_at_first_use_in(
+    high: HighIntermediaryRepresentation.HighProgram,
+    functions: List<HighIntermediaryRepresentation.HighFunction>,
+) {
+    program = high
+    functions.each(make_at_first_use)
+}
+
+func make_at_first_use(function: HighIntermediaryRepresentation.HighFunction) {
+    if function.function.name == "_attribute_defaults" {
+        leave_out_the_defaults(function)
+    }
+    made_here = List<String>()
+    guard_a_block(function.body)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func is_made_at_first_use(attribute: Model.AttributeModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    var of_type = attribute.attribute_type
+    fallback of_type.kind == 'object' and not of_type.is_nullable
+    var holder = program.model.class_named(attribute.owner)
+    fallback holder and library.holds(holder.file.path)
+    var held = program.model.class_named(of_type.name)
+    fallback held and held.shown.starts_with("Observer<") and library.holds(held.file.path)
+    fallback held.attribute_named(library_members.observer_count)
+    fallback not held.declared_functions.any(is_a_constructor)
+    return has_a_slot_to_leave_empty(attribute)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func has_a_slot_to_leave_empty(attribute: Model.AttributeModel): Boolean {
+    var key = key_of(attribute)
+    fallback not program.attributes_through_shapes.contains(key) and not program.absent_attributes.contains(key)
+    fallback not program.rebuilt_attributes.contains(key) and not program.folded_attributes.contains(key)
+    if program.layout {
+        fallback not program.layout.is_back(attribute) and not program.layout.is_embedded(attribute)
+    }
+    return true
+}
+
+func is_a_constructor(function: Model.FunctionModel): Boolean {
+    return function.is_a_constructor()
+}
+
+func leave_out_the_defaults(function: HighIntermediaryRepresentation.HighFunction) {
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < function.body.statements.count {
+        var statement = function.body.statements[index]
+        if not is_a_left_out_default(statement) {
+            kept.append(statement)
+        }
+        index = index + 1
+    }
+    function.body.statements = kept
+}
+
+func is_a_left_out_default(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.object and statement.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback is_made_at_first_use(statement.attribute)
+    note_an_empty_slot(statement.attribute)
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func note_an_empty_slot(attribute: Model.AttributeModel) {
+    var names = program.empty_slots[attribute.owner]
+    if names.class != List<String> {
+        var first = List<String>()
+        first.append(attribute.name)
+        program.empty_slots[attribute.owner] = first
+        return
+    }
+    if not names.contains(attribute.name) {
+        names.append(attribute.name)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func asks_whether_made(read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
+    return read.value_type.is_nullable and not read.attribute.attribute_type.is_nullable
+}
+
+func key_of(attribute: Model.AttributeModel): String {
+    return "{attribute.owner}.{attribute.name}"
+}
+
+func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var known = made_here.count
+    var kept = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var told = told_only_when_made(statement)
+        if told {
+            kept.append(told)
+        } else {
+            guards_before(statement).each(kept.append)
+            kept.append(statement)
+            guard_inside(statement)
+            note_what_is_made(statement)
+        }
+        index = index + 1
+    }
+    block.statements = kept
+    made_here.truncate(known)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func told_only_when_made(statement: Compiler.Statement): Compiler.Statement? {
+    var library_members = Symbols.LibraryMembers()
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    var name = statement.value.function.name
+    fallback name == library_members.observer_notify or name == library_members.observer_unsubscribe
+    var receiver = statement.value.receiver
+    fallback receiver and receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback receiver.object and receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback is_made_at_first_use(receiver.attribute)
+    var key = key_of(receiver.attribute)
+    fallback not made_here.contains(key)
+    fallback statement.value.arguments.all(is_a_local_read)
+    var telling = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    telling.statements.append(statement)
+    var is_made = presence_of(receiver.object, receiver.attribute)
+    return HighIntermediaryRepresentation.Statements.If(is_made, telling, null, statement.line, "")
+}
+
+func is_a_local_read(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead
+}
+
+func presence_of(object: Compiler.Value, attribute: Model.AttributeModel): Compiler.Value {
+    var held = copied(object)
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(held, attribute)
+    read.value_type = attribute.attribute_type.nullable()
+    return HighIntermediaryRepresentation.Values.PresenceTest(read)
+}
+
+func copied(object: Compiler.Value): Compiler.Value {
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return HighIntermediaryRepresentation.Values.ThisRead(object.value_type)
+    }
+    crash object.class == HighIntermediaryRepresentation.Values.LocalRead
+    return HighIntermediaryRepresentation.Values.LocalRead(object.value_type, object.name)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func guards_before(statement: Compiler.Statement): List<Compiler.Statement> {
+    needed = List<HighIntermediaryRepresentation.Values.AttributeRead>()
+    needed_keys = List<String>()
+    look_at_the_values_of(statement)
+    var guards = List<Compiler.Statement>()
+    var index = 0
+    while index < needed.count {
+        var read = needed[index]
+        var guarding = made_first(read, statement.line)
+        guards.append(guarding)
+        index = index + 1
+    }
+    return guards
+}
+
+func look_at_the_values_of(statement: Compiler.Statement) {
+    var walking = HighOptimizationPasses.Rewriting(this)
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: statement.value = walking.rewritten_or_none(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: statement.value = walking.rewritten_or_none(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: look_at_a_write(walking, statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: look_at_a_shape_write(walking, statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: look_at_an_evaluation(walking, statement)
+        HighIntermediaryRepresentation.Statements.If: look_at_the_conditions(walking, statement)
+        HighIntermediaryRepresentation.Statements.While: statement.condition = walking.rewritten_or_none(statement.condition)
+        HighIntermediaryRepresentation.Statements.Return: statement.value = walking.rewritten_or_none(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: look_at_a_stop(walking, statement)
+        HighIntermediaryRepresentation.Statements.Block: return
+    }
+}
+
+func look_at_a_write(
+    walking: HighOptimizationPasses.Rewriting,
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+) {
+    written.object = walking.rewritten_or_none(written.object)
+    written.value = walking.rewritten_or_none(written.value)
+}
+
+func look_at_a_shape_write(
+    walking: HighOptimizationPasses.Rewriting,
+    written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape,
+) {
+    written.object = walking.rewritten_or_none(written.object)
+    written.value = walking.rewritten_or_none(written.value)
+}
+
+func look_at_an_evaluation(
+    walking: HighOptimizationPasses.Rewriting,
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+) {
+    evaluated.value = walking.rewritten_or_none(evaluated.value)
+    evaluated.waited = walking.rewritten_or_none(evaluated.waited)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_at_the_conditions(
+    walking: HighOptimizationPasses.Rewriting,
+    branch: HighIntermediaryRepresentation.Statements.If,
+) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        current.condition = walking.rewritten_or_none(current.condition)
+        current.decided_condition = walking.rewritten_or_none(current.decided_condition)
+        link = current.else_if()
+    }
+}
+
+func look_at_a_stop(
+    walking: HighOptimizationPasses.Rewriting,
+    stopped: HighIntermediaryRepresentation.Statements.Stop,
+) {
+    walking.rewrite_the_list(stopped.shown)
+    stopped.then = walking.rewritten_or_none(stopped.then)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        note_a_read(value)
+    }
+    return value
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    fallback not asks_whether_made(read) and is_made_at_first_use(read.attribute)
+    crash read.object
+    var object = read.object
+    var key = key_of(read.attribute)
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        fallback not made_here.contains(key)
+    } else {
+        crash object.class == HighIntermediaryRepresentation.Values.LocalRead
+        key = "{object.name}:{key}"
+    }
+    fallback not needed_keys.contains(key)
+    needed_keys.append(key)
+    needed.append(read)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func made_first(read: HighIntermediaryRepresentation.Values.AttributeRead, line: Integer): Compiler.Statement {
+    crash read.object
+    var attribute = read.attribute
+    var is_made = presence_of(read.object, attribute)
+    var nothing_to_do = HighIntermediaryRepresentation.Statements.Block(line)
+    var no_arguments = List<Compiler.Value>()
+    var made = HighIntermediaryRepresentation.Values.MakeObject(attribute.attribute_type, null, no_arguments, "", false)
+    var holder = copied(read.object)
+    var filling = HighIntermediaryRepresentation.Statements.Assign.Attribute(holder, attribute, made, line)
+    filling.keeps_the_first = true
+    var making = HighIntermediaryRepresentation.Statements.Block(line)
+    making.statements.append(filling)
+    return HighIntermediaryRepresentation.Statements.If(is_made, nothing_to_do, making, line, "")
+}
+
+func guard_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        guard_a_block(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        guard_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        guard_an_if(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        var known = made_here.count
+        var tested = made_by_the_test(current)
+        if tested.class == String {
+            made_here.append(tested)
+        }
+        guard_a_block(current.then_branch)
+        made_here.truncate(known)
+        link = current.else_if()
+        if not link {
+            guard_a_block(current.else_branch)
+        }
+    }
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func made_by_the_test(branch: HighIntermediaryRepresentation.Statements.If): String? {
+    fallback branch.condition and branch.condition.class == HighIntermediaryRepresentation.Values.PresenceTest
+    fallback branch.condition.tested and branch.condition.tested.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback branch.condition.tested.object and branch.condition.tested.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback is_made_at_first_use(branch.condition.tested.attribute)
+    return key_of(branch.condition.tested.attribute)
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func note_what_is_made(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    var tested = made_by_the_test(statement)
+    fallback tested.class == String
+    fallback statement.else_branch and statement.else_branch.statements.count == 1
+    var filling = statement.else_branch.statements[0]
+    fallback filling.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback key_of(filling.attribute) == tested
+    made_here.append(tested)
+}

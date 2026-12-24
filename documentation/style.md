@@ -1,99 +1,60 @@
 # Style: the compiler is the formatter and the linter
 
-Style in Spite is not a matter of taste, and there is no style guide to follow: the compiler either rewrites your
-code into the one style or refuses it with an error that names the fix. It has no warnings and no switch to turn
-a rule off. What cannot be rewritten safely, such as a name or a structure, is an error; everything else is rewritten.
+You never think about style in Spite. Write the program in any order and with any spacing, and compile it. The compiler puts the file in shape, corrects
+what has only one right answer, and tells you about the rest:
+
+```
+formatted game/hero.spite
+game/hero.spite:12: fixed: 'item_cnt' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'item_count' (in Hero.collect)
+```
+
+There are no options, no warnings and no command that only formats. This page shows what is changed for you, what you have to change yourself, and why.
 
 ## Why one style, and no warnings
 
-A formatter that offers choices, and a linter that warns, hand every choice back to whoever is writing. Two ways of
-doing one thing is a decision somebody makes again at every place it appears, so Spite keeps one: before adding a
-way to do something, look for the one that already exists, and when two exist, remove one. Conversions are the
-example: `Float.from_integer(count)` and `count.to_float()` both look reasonable, nobody could say which class owns a
-conversion, and so only the conversion in the class it makes exists, `func Float(from: Integer): Float?`, which the
-compiler applies wherever the value meets the class.
+Two ways to write one thing are a decision that somebody makes again and again. So there is one way, and the compiler knows it. A warning is a decision
+as well, and one that a reader in a hurry skips. So the compiler either fixes something or refuses it.
 
-For the same reason there are no warnings. A warning is a decision left to the reader, and a reader who skims will
-skip it. The compiler either rewrites your code into the one style or refuses it. Syntax follows the same rule:
-before a new form is added, check whether something that exists already says it.
+None of this reaches the finished program.
 
 ## What the formatter rewrites
 
-Every compile formats the program's own files it reads (a build leaves a file nothing names as it is; `--validate-unreached` reads and formats every file), printing `formatted <path>` for each one it changed, and then reads
-the program again, so what it compiles is the formatted file. Nothing turns this off, and there is no command
-that only formats: `--validate-unreached` formats and checks without building ([compiler.md](compiler.md#formatting)):
+Each compile formats the files of your program that it reads:
 
-- 4 spaces per level, never a tab; no trailing whitespace; one line break at the end of the file.
-- Every line ends with `\n` alone. A line written with `\r\n` or a lone `\r` is read as one line break, and the
-  file is written back with `\n` and a `fixed:` line. Each Spite repository's `.gitattributes` holds
-  `* text=auto eol=lf`, so a Windows checkout has `\n` too.
-- A UTF-8 byte order mark (the bytes EF BB BF, which some Windows editors and PowerShell's `Set-Content -Encoding utf8`
-  write) at the very start of a file is read past and removed, with a `fixed:` line. One anywhere else is an error:
-  `a byte order mark (U+FEFF) is not something Spite reads here: ...`.
-- A file is UTF-8 text. A byte that is no part of a UTF-8 character, such as a Latin-1 `é` (the one byte E9) from a
-  script or editor that saved in another encoding, is an error at its line that names the byte, its offset in the
-  file (counted from 0) and its column in the line, so you can find it and save the file again as UTF-8:
-  `this file is not UTF-8 text: the byte 0xE9 at byte offset 72 of the file (column 20 of this line) is not part of a UTF-8 character: save the file as UTF-8`.
-- K&R braces: `func name() {`, `} else {`, `} else if other {`. An empty body is `{ }`, and an empty `else` is
-  dropped. An `else` holding nothing but an `if` with no `else` of its own is joined into the chain:
-  `} else { if other { ... } }` becomes `} else if other { ... }`.
-- A comment is `# text`, one space after `#`. What is between a text's quotes is never touched, escapes and all.
-- One space around binary operators and after `,` and `:`; none inside `( )` and `[ ]`.
-- The fewest parentheses that keep the meaning: `1 + 2 * 3`, not `1 + (2 * 3)`.
-- A list, object or call that fits in 120 columns goes on one line with `, `; a longer one is broken one entry
-  per line, with no commas for a list or object literal and with trailing commas for a call.
-- One blank line between declarations at file level, except inside a group of attributes: the attributes holding
-  singletons, the public ones and the private ones each stand together, with one blank line between two groups
-  ([below](#a-file-is-ordered)).
-- A self-closing tag has one space before `/>` and an opening tag none before `>`: `<Ui.Image />`, `<Ui.Text>`
-  ([markup.md](markup.md#how-it-is-written)).
-- A switch case with one short statement stays on its line; `crash false` becomes a bare `crash`, the one form
-  for a branch that cannot happen ([failure.md](failure.md#crash)).
+- 4 spaces for each level, never a tab. No spaces at the end of a line, and one line break at the end of the file.
+- `func name() {`, `} else {`, `} else if other {`. An empty body is `{ }`, and an empty `else` goes.
+- One space around operators and after `,` and `:`, none inside `( )` and `[ ]`.
+- Only the parentheses that are needed: `1 + 2 * 3`.
+- A list, an object or a call stays on one line if it fits into 120 columns. Otherwise each entry gets its own line.
+- One blank line between functions and between groups of attributes.
+- Markup tags as in [markup.md](markup.md#how-it-is-written).
+- Lines end with `\n`. A `\r\n` is changed, and so is a byte order mark at the start of the file.
 
-It never reorders code or drops a comment, or anything else: before a file is written, by a fix or by the formatter,
-every word, number, text and sign the compiler read in it must stand in what it prints. It re-reads its own output
-and checks that the program and every comment survived, and if it cannot prove that, it leaves the file alone and says why, which is an error that stops
-the compile, so a program is never compiled from text that is not in the one style.
+A file has to be UTF-8. The error for one that isn't names the first byte that is wrong and where it is.
 
-Everything on this page happens while compiling. None of it reaches the built program, which carries no trace
-of the formatter or of any of these checks.
+The formatter never changes what a program does, never drops a comment and never touches the text between quotes. It checks its own result, and leaves the
+file alone if it isn't sure.
+
+Files of packages that you load and of the standard library are never changed.
 
 ## Why code is written this way
 
-Every rule on this page comes from one fact: Spite is written mostly by AI and read by people who skim. A long way
-round that the compiler accepts is a pattern that spreads, and a model copies the messy code it has seen, so the
-short form is made the only form the compiler accepts. In the same spirit:
+Most Spite is written by AI and read by people in a hurry. A detour that the compiler accepts gets copied and spreads, so the short form is the only form.
+For the same reason:
 
-- **No clever code.** A program is not improved by being surprising, and almost all of it is written by a model that
-  needs no trick to be fast.
-- **No `for`.** There is `while`, and there are the member templates that write the loop for you
-  ([collections.md](collections.md#member-templates-loops-you-do-not-write)).
-- **No destructuring and no lambdas.** They are pleasant to type, but a person is not the one typing, so they cost
-  readability for nothing. Read members by name, and pass a named function, which is bound to its instance
-  ([functions_and_operators.md](functions_and_operators.md)).
-- **No overloading.** One name means one function, and an argument is cast to the parameter's type, so a reader
-  never works out which of several meanings was chosen.
-- **No copying a value into a local only to narrow it.** `var watcher = tracker` then `fallback watcher` is a habit
-  from languages that cannot narrow a path. Narrow the name or the path itself: `fallback tracker`,
-  `fallback tracker.target` ([failure.md](failure.md#narrowing-a-path)).
-- **No em dashes, anywhere**: not the character, and not two hyphens between spaces standing in for one, in code,
-  comments, documentation, diagnostics or commit messages. End the sentence, or use a colon, a comma or
-  parentheses. Command-line flags such as `--optimized` are not dashes.
+- **No clever code.** You don't need tricks to be fast. That is the compiler's work ([write_it_plainly.md](write_it_plainly.md)).
+- **No `for`.** There is `while`, and for lists there are [functions that write the loop for you](collections.md#member-templates-loops-you-do-not-write).
+- **No destructuring and no lambdas.** Read attributes by their name, and pass [a function](functions_and_operators.md#functions-are-values) that has
+  one.
+- **No overloading.** One name is one function.
+- **No long dashes**, in code, comments or messages. End the sentence, or use a comma, a colon or parentheses.
 
 ## A file is ordered
 
-A file holds, in this order: the `singleton` line, `generic` lines, enums, unions, types, variables, the
-constructor, then functions ([classes_and_files.md](classes_and_files.md#what-a-file-holds)). The variables come in
-three groups: those holding a singleton (a class whose file starts with `singleton`, whatever the variable's own
-name; a class of another system's standard library, like `Windows.Kernel32` in a Linux build, counts as that library
-makes it, so a file is grouped the same for every target), then public ones, then private ones (`_name`); inside each, one with a default comes before one without, and
-otherwise the order written is kept. One blank line stands between two groups that both have variables, and none
-inside a group. The functions after the constructor, conversions and presets are the public ones, then the private
-ones, each in the order written. A file of yours that is out of order is put back in order by the compiler, which
-moves each declaration (with the comment lines right above it) and says so, then compiles the fixed file. A file of
-your repository that the program loads from past its folder is grouped the same way; a file outside your repository
-(another repository, a package, the library) is never refused over its order
-([packages.md](packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile)):
+A file holds, from top to bottom: `singleton`, `generic` lines, enums, unions, types, attributes, the constructor, functions. The attributes stand in
+three groups: singletons, public ones, private ones. In each group, those with a default come first. Public functions stand before private ones.
+
+You don't have to keep this order. Write this:
 
 ```gdscript title=declaration_order_error/declaration_order_error.spite entry
 var console = Console()
@@ -110,10 +71,6 @@ late
 ```diagnostic
 fixed: a variable came after the constructor here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, conversions, presets, public functions, then private functions
 ```
-
-A file written in any order of groups is grouped the same way, and since the compiler gives defaults in the order
-their reads need ([classes_and_files.md](classes_and_files.md#defaults-are-given-in-the-order-their-reads-need)), a
-public default may read a private attribute below it:
 
 ```gdscript title=grouped_file/grouped_file.spite entry
 var _count = 2
@@ -138,7 +95,7 @@ func report() {
 20
 ```
 
-is rewritten as:
+and the second file becomes:
 
 ```gdscript
 var console = Console()
@@ -161,182 +118,79 @@ func _show() {
 }
 ```
 
+`total` may use `_count`, which stands below it, since [defaults are given in the order that they need](classes_and_files.md#defaults-are-given-in-the-order-their-reads-need).
+
 ## The compiler fixes what has one fix
 
-Anything with exactly one fix is treated like the order of a file: the compiler fixes it in the file and prints a
-`fixed:` line for it on the error output, `<path>:<line>: fixed: <what was wrong>; <what it did> (in
-<Class>.<function>)`, the line being the one the mistake was on, so you read what changed. A `fixed:` line is only
-printed for a change that was made: two fixes in one statement (a last `if` that becomes `fallback` and a dead check
-inside it) are both made, and a fix whose statement another fix took away waits for the next compile. While a file
-is read, a fix never applies to a piece another fix already rewrote in that pass: a statement another fix replaced,
-one around it or one inside it, or a statement whose expression another fix rewrote, waits, and the compiler fixes
-the file again on the text it wrote, in the same compile, until no fix waits. Two `if`s that only return, one
-inside the other, become one `if` joined with `and`, and then a `fallback` on both tests: `fallback first != 1 or
-second != 9`, never less than was there. The written file is read back before it is saved: fixes that would leave
-it fewer tests of one kind (equality, order, other) or fewer functions called than it held, when none of them removes code on purpose (statements
-after a `return`, a repeated case, a default replaced on every path, the value an `if` returned that is what
-`fallback` returns), are not saved, and that is an error naming them (`shop.spite: error: its fixes would leave 7
-functions called where it called 8, so they are not written: line 13 ...`); the file stays as it was. Otherwise it
-compiles the fixed file. Fixes that leave every file as it was would bring the same mistakes back on the next
-compile, so they are not made: each is the error `this fix leaves the file as it was, so it is not made again and
-the compile stops: <the fix>`, told once, and the compile stops there instead of starting again. A mistake whose fix needs a choice stays an error. Fixes are written only inside the root's
-namespace, the program's own files: a loaded package's file, a repository pinned to a commit and the standard
-library are never rewritten, so there a mistake with one fix stays the error, naming that file, for the package's
-own compile to fix ([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
+When a mistake has exactly one right correction, the compiler makes it in your file, says so with a `fixed:` line and goes on. When there is a choice, it
+is an error and you decide.
 
-What the compiler fixes for you, and what it leaves as an error:
+| What | Example | Becomes |
+|---|---|---|
+| Habits from other languages | `total += value`, `total++` | `total = total + value`, `total = total + 1` |
+| | `&&`, `\|\|`, `!ready` | `and`, `or`, `not ready` |
+| | `let`, `const`, `fn`, `def`, `nil`, `elif` | `var`, `var`, `func`, `func`, `null`, `else if` |
+| | `new Creature()`, `this.name`, `line;` | `Creature()`, `name`, `line` |
+| | `var cold = wait > 10 ? "long" : "short"` | a `var` and an `if` |
+| | `value << 3`, `flags & mask` | `value.shifted_left(3)`, `flags.bits_and(mask)` |
+| Checks that aren't needed | `fallback player` when `player` is known to be there | nothing |
+| | an `if` whose condition is known | the code that runs |
+| | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
+| Long ways to say something | see [the table below](#the-short-form-is-the-only-form) | |
+| Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
+| Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
+| | `retrun value` | `return value` |
+| | a file or folder with the wrong case | renamed, with each `load` of it |
+| | `Request()` when only `Http.Request` can be meant | `Http.Request()` |
+| Functions behind operators | `first.sum(4)`, `person.get_age()` | `first + 4`, `person.age` |
+| Singletons made in place | `Console().print(text)` | `var console = Console()` and `console.print(text)` |
+| Order | an attribute below a function | moved to its place, with its comment |
+| Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
+| | `func Meters(from: String): Meters` | `func Meters(from: String): Meters?` |
+| | a comma between two entries of an enum or a union | each entry on its own line |
 
-- **Dead checks.** A `fallback`, `crash` or `if` on a value that is already narrowed or proven present is removed (an
-  `if` becomes the code it runs, an `if not` its `else`); an `if` or `while` decided while compiling goes, or
-  becomes its body; a `fallback` that is always false goes with the code after it. A class test the value's own class
-  already answers, used as a value (kept in a variable, passed, given to a prop, joined with `and`, `or` or `not`), becomes `true` or
-  `false`, and what holds it is shortened as far as that decides it: `ready and item.class == Item` becomes `ready`. A
-  side that calls something is kept, so it still runs: `ask() and item.class == Rock` becomes `ask() and false`. A `while` that is always true,
-  and a check that something undid stay errors, and so does a write or
-  a call that may undo a proof, which keeps the check and answers at run time. A local taken from a narrowed path
-  is proven too: after `crash thing.store`, `var held = thing.store` and `if held` loses its `if`. These fixes rest
-  on what was narrowed, and a later proof may still take that back (a call between the check and a read, a loop's
-  next pass): when one does, the compile fails with those lines as you wrote them.
-- **Shapes with one short form.** A last `if` that only checks a value becomes `fallback` (except in a constructor,
-  which takes no `fallback`, where it stays as it is), an `if` that only returns the default becomes `fallback`, and an `else if` that only returns
-  is hoisted to a `fallback` above its `if` when one choice fits. A copy made only to narrow goes and its uses name
-  what it copied. Statements after a `return` go.
-- **Unused things with no effect.** An unread local or attribute, or a `load` nothing names, whose value and writes do
-  nothing is removed with every write; one a call makes or writes stays an error. A class of the loaded folder
-  named anywhere (`Test(Pkg.Tests)`) counts as naming it, and so does a name that starts inside it and does not resolve
-  ([packages.md](packages.md#a-loaded-package-is-read-as-far-as-it-is-used)).
-- **Loads.** A `load` of the standard library the program is compiled with is removed, since every program has it
-  ([programs.md](programs.md#the-standard-library-needs-no-load)). A `load` of an absolute path becomes the path
-  relative to its file (one on another drive stays the error), and of two loads in one block where one folder lies
-  inside the other, the inner one goes. An `import "folder"` or `require "folder"` on a
-  line of its own inside a function becomes `load "folder"`; anywhere else, and `import folder` with no quotes, it
-  stays the error `there are no imports`.
-- **Borrowed syntax.** What another language writes and Spite has one spelling for is rewritten: `total += value`
-  becomes `total = total + value` (and `-=`, `*=`, `/=`, the value in parentheses where it needs them), `total++`
-  and `total--` on a line of their own become `total = total + 1` and `total = total - 1`, `&&`, `||` and `!` become
-  `and`, `or` and `not`, a `;` ending a line goes, `&Type` becomes `Type`, `let` and `const` become `var`, `fn` and
-  `def` become `func`, `nil` becomes `null`, `} elif` becomes `} else if`, `new Creature(` becomes `Creature(`,
-  `this.name` and `this.run()` become `name` and `run()` (unless a local or parameter of the function has that name),
-  and `load("level")` becomes `load "level"`. A number written with an exponent is written
-  in full (`2.5e3` becomes `2_500.0`, `1e-5` becomes `0.00001`, and one too large for a `Long` ends in `.0`) and a misplaced `_` in a number goes (`1__000` becomes
-  `1_000`). A case or a written key missing its `:` gets it (`'red' return 30` becomes `'red': return 30`), and
-  `generic $a, $b` becomes a line for each.
-  A comma between two entries of an enum or a union goes, and each stands on its own line. A comma inside `<...>`,
-  `(...)`, `[...]` or `{...}` belongs to what it is in and stays, so a union may list `Dictionary<String, Integer>`.
-  A bit operator between two plain operands that make the whole value of a `var`, an assignment or a `return`
-  becomes its function (`value << 3` becomes `value.shifted_left(3)`, `**` `power`, `&` `bits_and`, `|`
-  `bits_or`, `^` `bits_exclusive_or`, `~flags` `flags.bits_inverted`), and so does `a ? b : c` with plain `b`
-  and `c` there, written as an `if` (`var cold = wait > 10 ? "long" : "short"` becomes `var cold = "short"` and an
-  `if` setting `"long"`); anywhere else they stay errors. A compound assignment to anything but a plain name or path (`items[next()] += 1`) stays the error, since
-  writing it out would make the call twice.
-- **Abbreviated spellings.** A maths function called by its abbreviation on a
-  number becomes its spelled-out name (`value.sqrt()` becomes `value.square_root`, `abs` becomes `absolute`), and text's
-  `upper()` and `lower()` become `upper_case` and `lower_case`.
-  An enum value literal where text is wanted, `greet('world')`, becomes the text `"world"`.
-- **Names with one meaning.** An unknown type with exactly one class it can mean is written as that class, in a
-  declaration and in a call (`Server.Component.Eye()` becomes `Component.Eye()`), and so is a bare name that is the
-  last part of exactly one class, in a type, a call in a function and an attribute's default (`var request = Request()`
-  becomes `Http.Request()`), so a class moved into a namespace moves every program that names it on its next build.
-  The guess keeps what is written: a name written with codegen values (`Node<Item>`) is written as a class only when
-  that class takes as many, so a plain `Something.Node` is never guessed for it and `unknown type 'Node'` stays the
-  error. A library rename is never written into a program's code (D5052): a program may name its own class `Node`;
-  and a
-  type declared by one class named outside it (`Job` for `Player.Job`) is named through its class. A function an
-  operator calls, called by its name (`first.sum(4)`, `names.get_at(0)`, `get_negated()`), becomes the operator (`first +
-  4`, `names[0]`, `-this`), through a `type` or a union too, and `shelf.set_at(0, 3)` on a line of its own becomes
-  `shelf[0] = 3`. A getter or setter called by name, written or the compiler's own, becomes the read or the write
-  (`get_turns()` becomes `turns`, `set_turns(3)` on a line of its own becomes `turns = 3`, `count.get_this()` becomes
-  `count`, `count.set_this(4)` on a line of its own `count = 4`), and so does
-  `person.get_attribute('age')` (`person.age`) and `person.set_attribute('age', 2)` on a line of its own. `creature ==
-  Fish` becomes `creature.class == Fish`. A conversion by name where the place already wants that class goes
-  (`var age: Integer? = Integer("42")` becomes `= "42"`). `<...>` on a class that is not generic goes, and so does
-  `<...>` after a codegen value (`$held<Integer>`), in a generic class too. An empty
-  constructor taking no parameters goes, since a class without one is made from its defaults.
-- **Shapes with one plain form.** Text joined to a value with `+` puts the value inside it (`"hello " + name`
-  becomes `"hello {name}"`), an `if` holding only another `if` with no `else` becomes one `if` joined with `and`,
-  and a local declared only to be returned on the next line is returned itself. A text of one value and nothing
-  else, `"{count}"`, becomes the value where the place converts it (assigned, declared, returned, passed, a key,
-  joined to text: `var shown: String = count`) when the value is surely there, a literal or a name declared without
-  `?`; anywhere else, name the text first (`var count_text: String = count`). A call in the hole stays the error
-  where it would become an argument or a key, since a call is never inside another. A constructor passed as an
-  argument is made first on a line of its own, named for its class (`screen.add(CounterButton(3))` becomes `var
-  counter_button = CounterButton(3)` and `screen.add(counter_button)`), unless that name is taken in the function or
-  the class, the class is a singleton, or one argument may be a conversion by name of a class that declares one.
-- **Switches with one plain form.** A switch that only asks whether its value is one case, `Fish: return true`
-  `_: return false`, becomes `return creature.class == Fish`; one case and `_:` that both return become an `if` on
-  that case returning early, then what `_:` did; a switch whose cases all do the same but one becomes `if` on the
-  exception with the rest in its `else`. A `_:` after cases that already name every member or value answers for
-  nothing and goes. Three `if`s or more that each compare one enum value with its values and return become one
-  `switch` ([control_flow.md](control_flow.md#switch-over-values)) when they name every value (a `return` or `crash`
-  after them goes, since nothing reaches it), or when one statement after them, or their `else`, becomes the case of
-  every value they leave out; otherwise they stay the error. A case written twice with the same body loses the second, and an enum value,
-  a union member or a dictionary entry listed twice the same loses the second; two with different bodies or values
-  stay the error, since keeping one is a choice.
-- **Loops a template says.** A `while` that only does what a template does
-  ([collections.md](collections.md#member-templates-loops-you-do-not-write)) becomes that template's line: its counter
-  goes, so does the empty list or `0` it started from, and so does the `return` after it that the template now
-  answers (`var total = items.sum_price()`, `return items.any_in_stock()`, `items.each_restock()`). In a generic class
-  or a walk it stays the error.
-- **Singletons.** A singleton bound as a local or made inline (`Console().print(...)`, `greet(Console())`) is bound
-  once beside the attributes, `var console = Console()`, and that name is used, unless the name is already taken by
-  something else.
-- **Member names across files.** An attribute, function or enum value whose name has one snake_case spelling
-  (`calcTotal`, `hit__count`, `strike_`, `Knight`) is renamed everywhere the program names it, its own files and
-  every other file of the root, unless another declaration already has the new name. An enum, union or type named
-  in the wrong case (`enum job_kind`) is renamed in PascalCase (`JobKind`) in its file, unless that name is also a
-  value there; another file naming it as it was then gets the one-suggestion fix of an unknown type.
-- **Walked attributes.** Inside a template over the attributes of a class, `value[attribute]` reads `value.get_at`
-  and not the attribute: it becomes `value.attributes[attribute].value`, reads and writes alike
-  ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)).
-- **Names.** A local or parameter with one right spelling is renamed, and a keyword one letter off is corrected. A
-  file or folder of the program with one right spelling is renamed on the disk, with every `load` that names it
-  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)).
-- **Placement.** A declaration out of order is moved with the comment lines above it (attributes grouped as
-  singletons, public, private, and public functions before private ones, [below](#a-file-is-ordered)), a comment in
-  the wrong place moves to the top of the file, and a `union` or `type` two
-  classes of one root declare alike moves to the class of the lowest folder holding both, with every use rewritten.
-- **Paths.** A path that names a folder and then its own file, `Framework.Framework.Component`, becomes
-  `Framework.Component`, since a folder is its own class ([classes_and_files.md](classes_and_files.md#a-folder-is-a-class)),
-  and a path that spells the folder a class is in becomes the plain name
-  ([packages.md](packages.md#a-class-of-its-own-folder-is-named-plainly)).
+A fix is only made in the files of your own program. In a package it stays an error, to be fixed where the package is compiled
+([packages.md](packages.md#a-package-is-fixed-by-its-own-compile)).
+
+When several fixes meet in one place, they are made one after the other in the same compile. Before a file is saved, the compiler reads what it wrote. If the
+fixed file would check less or call fewer functions than before, and no fix was meant to remove that, the file stays as it was and the error names the
+fixes.
+
+Some mistakes look as if they had one fix and don't. An unused local whose value comes from a call stays an error, since removing the line would also
+remove the call. If the written type converts the value, the line stays as it is and there is no error: `var north: Gate? = "north"` runs your
+`Gate(from: String)`, which may do more than make a `Gate`. Renaming to a name that is already taken stays an error as well.
+
+### A fix changes only the words it says
+
+Before a corrected file is saved, the compiler counts its words, before and after. A fix says which words it takes away and which it writes, and if anything else is
+different, the compiler made a mistake. Then your file stays as it was, and you get an error at that line:
+
+```
+shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Integer' and add 'StringInteger', so it was not written; change the line yourself: Spite has no '+='; wrote 'count = count + 1'
+```
+
+Correct the line yourself, and the compile goes on. If several fixes changed the file, the error says how many and shows the one nearest to the word. Words that only changed
+their order, and a changed operator, aren't noticed.
+
+### A saved file holds what its author wrote
+
+A fix changes the lines that its `fixed:` line names and nothing else. The compiler learns more about your program while it builds, such as the value that
+`tree_node` is given, and keeps that to itself. Its messages quote the code as it stands in your file.
 
 ## Names
 
-A name with one right spelling is renamed for you ([above](#the-compiler-fixes-what-has-one-fix)): a local or a
-parameter in its function, an attribute, function or enum value across the program, an enum, union or type in its
-file, and a file or folder of the program with every `load` that names it. A name with more than one right
-spelling (an abbreviation of several meanings, a single letter) stays an error, each with what to choose:
+- **`snake_case`** for variables, attributes, parameters, functions, enum values, files and folders. **`PascalCase`** for classes, enums, unions and
+  types.
+- **`_name`** is private to its class. There is one underscore between two words, and none at the end.
+- **No abbreviations.** `message` and not `msg`, `index` and not `idx`, `maximum` and not `max`. `id` is allowed.
+- **No single letters**, except `x`, `y`, `z` and `w`, which are the names of what they hold.
+- **Not the name of a function of the class**, since that name already means the function. `var stem = file_stem(path)`.
+- **Not a class that hides another** ([classes_and_files.md](classes_and_files.md#a-class-name-means-one-class)).
+- **Not** `attributes`, `functions`, `instances` or `class` for an attribute or a function. Every object already has those.
 
-- `snake_case` for variables, attributes, parameters, functions, enum values, files and folders (a package's
-  root folder too: `window_plugin`, never `window-plugin`); `PascalCase` for classes, enums, unions and
-  types. A file or folder of the program with one right spelling is renamed, with every `load` that names it
-  ([classes_and_files.md](classes_and_files.md#a-misnamed-file-or-folder-is-renamed)).
-- **Never a single letter**, except the axis names `x`, `y`, `z` and `w`, which are the names of what they
-  hold and abbreviate nothing: `position.x`, `var x = 0.0`.
-- **Never an abbreviation.** Every `_`-separated word of a name is checked against a list (`msg`, `idx`, `val`, `cfg`,
-  `tmp`, `str`, `len`, `max`, `min`, `init`, `env`, `dir`, `doc`, `btn`, `cnt`, `addr`, ...), and the error or the fix
-  spells every matching word out (`max_len` is `maximum_length`). The plural of an abbreviation is the same (`msgs`,
-  `idxs`, `bufs`), and so are the language's own words used as names: `int`, `char`, `bool`, `fn`. `id` is allowed.
-- **Any word another language reserves is yours too**: `register`, `short`, `default`, `unsigned`, `static`, `stdout` or
-  `near` are ordinary names for a variable, attribute, parameter or function, and the compiler keeps your spelling in
-  reflection, `--final-classes`, crash traces and errors. `int`, `char`, `bool`, `min` and `max` are still
-  abbreviations, because they are abbreviations here.
-- **One underscore between words**, and at most one in front to make a name private: `hit__count`, `__strike`
-  and `strike_` are errors. That is what keeps the names the compiler makes for a class (how it allocates, counts
-  and releases one, under names with `___` in them) out of the way of yours, so `allocate`, `make`, `release`,
-  `destroy`, `discard`, `default`, `perform`, `hot`, `slot` or `waiting` are ordinary names. The exceptions are the
-  few words reflection answers for every object: a function or attribute cannot be named `attributes`, `functions`,
-  `instances` or `class`.
-- **Never a function's name.** A local, parameter or attribute named like a function of its class is an error,
-  since the function's name is already a value ([functions_and_operators.md](functions_and_operators.md#functions-are-values)):
-  `var stem = file_stem(path)`, not `var file_stem = file_stem(path)`.
-- **Never a class that hides another.** A class named like a class its code can see from a class around it
-  (`Physics.Plugin` beside a root `Plugin`) is an error naming both
-  ([A class name means one class](classes_and_files.md#a-class-name-means-one-class)). One named like a class of
-  the standard library is allowed and is the program's own (`game/color.spite` is `Game.Color`, nearer than the
-  library's `Spite.Color`).
-- **Names say what they do.** The standard library follows the same rule: `append` and `prepend` rather than
-  `add`, `upper_case` rather than `upper()`, `remove_last()` rather than `pop()`.
+Words that other languages reserve, such as `default`, `register` or `static`, are ordinary names here.
+
+What has one right spelling is renamed for you, everywhere in the program:
 
 ```gdscript title=lint_error/lint_error.spite entry
 var console = Console()
@@ -347,17 +201,8 @@ func LintError() {
     console.print(msg)
 }
 ```
-The compiler renames it everywhere the program names it: `fixed: 'msg' abbreviates; renamed it 'message'
-everywhere`. An attribute, function or enum value with one right spelling is renamed in every file of the program,
-unless another declaration already has that name, or the program reads it from its class like a preset (`Alarm.Loud`):
-then the name stays an error, since `Loud` may be meant as a preset. A local or a parameter with one right spelling is renamed in its function, and the compiler says so: `itemCount` to
-`item_count`, `total__price` to `total_price`, `item_cnt` to `item_count` (`fixed: 'item_cnt' abbreviated, and Spite has no abbreviations
-outside its own keywords; renamed it 'item_count'`). A name that is already taken stays an error, and so does one that would
-become a word of the language. A word that could mean several things stays an error, and you write the one
-you mean: `'temp_file' abbreviates 'temp', which could mean 'temporary' or 'temperature'`. The words with several meanings
-are `temp`, `res`, `dir`, `init`, `ext`, `desc`, `pos`, `cur`, `curr`, `auth`, `proc`, `ver`, `sep`, `conf`, `req`, `prev`,
-`val`, `doc`, `spec`, `calc`, `arr`, `cb`, `int`, `opt`, `lst` and `fmt`. A keyword one letter off at the start of a line is
-corrected the same way: `retrun` to `return`.
+
+`temp` could be `temporary` or `temperature`, so there the error lists what it may mean and you choose. The same goes for a single letter:
 
 ```gdscript title=single_letter/single_letter.spite entry error
 var console = Console()
@@ -374,23 +219,13 @@ is a single letter: give it a name that says what it holds
 
 ### The words of a name
 
-An abbreviation is a name you have to translate, so there are none: `DLL` became `DynamicLibrary`. The exceptions are
-small and exact. A well-known acronym followed by a full word that carries the meaning, as in `Http.Client`, because
-most people know HTTP and few know what it stands for; the acronym is written as a word, `Http`, not `HTTP`. And the
-axis names `x`, `y`, `z` and `w`, which are the names of what they hold.
+A good name says where and what, without a comment. `add` doesn't say where, so a list has `append` and `prepend`. `pop` is `remove_last`.
 
-A name should say where and what without a comment to disambiguate it. `add` does not say where, so lists have
-`append` and `prepend`.
+A well-known short name may stand before a full word, as in `Http.Client`. It is written like a word, `Http` and not `HTTP`.
 
 ## Nothing unused
 
-A local variable that is never read is an error: remove it. Only reading counts, so a variable that is
-assigned and never read is unused too, and there is no spelling that silences it: a variable nobody reads
-is work the program did for nothing. A parameter is the one exception, because a signature can need a parameter
-its body ignores: name it `_name` to say so. A `_name` that *is* read is renamed `name` in the file, since the prefix says it is
-not, and a parameter whose signature is dictated from outside (an operator function's, for one) needs no `_` at
-all (see the exemptions below). Everywhere else a leading `_` means private to its
-class ([reflection.md](reflection.md#reflection-is-read-only)).
+What nobody reads is work for nothing, so it is an error:
 
 ```gdscript title=unused_error/unused_error.spite entry error
 var console = Console()
@@ -405,12 +240,7 @@ func UnusedError() {
 'forgotten' is never read: remove it
 ```
 
-An unread local whose value does nothing, a literal, a text with no hole or a name, has one fix, so the compiler
-removes it from the file and says so: `fixed: 'forgotten' was never read, and making it does nothing; removed it`. It
-removes one only ever assigned such values the same way, with every write. One made or written by a call stays an error, since
-removing it would drop the call, and one whose value its written type converts stays as written, with no error: `var north: Gate? =
-"north"` runs `Gate(from: String)`, which may do more than build a value, so the line runs as written. A class that
-declares no conversion converts nothing, so an unread `var held: Item? = null` goes with every `held = first`.
+Only reading counts. A variable that is written and never read is unused too:
 
 ```gdscript title=written_not_read/written_not_read.spite entry error
 var console = Console()
@@ -425,15 +255,13 @@ func WrittenNotRead() {
 'total' is never read: remove it
 ```
 
-An attribute nothing reads is an error the same way, and goes from the file the same way when its value and everything written to it in its class do nothing. A `load` in the entry class of a folder no class outside it names is removed too. A private `_name` attribute is no
-exception, since only its own class can read it. Writing an attribute is not reading it, so one that is only
-assigned is still unused. A read is anything that takes the attribute's value: its name in the class's own
-functions, `thing.world` from another class, `x.attributes[attribute].value` in a template or a walk (which is how the JSON
-and byte conversions and `console.debug` read), a name written in `attributes["..."]` (`Tag.attributes["label"]`, or
-`attributes["_open"]` in the class itself, which names that attribute in the code), a union's members or a `type` a class is admitted to, and what a `type` names when a class is asked whether it fits it (`$item_type.satisfies_type(Named)`) and does. A walk that only looks
-at `attribute.name` or `attribute.class` reads the attribute's description, not the attribute, so an attribute
-kept only as a marker for such a walk is an error, and so is one kept only for what its constructor starts
-(`var server = Server()` that nothing reads), whatever its name:
+If making the value does nothing else, as with a number or a text, the compiler removes the line itself.
+
+An unused singleton is an error too, though making it may do something, such as adding wrappers. Remove the line if you don't need that, or read something of
+the singleton if you do.
+
+**Attributes** follow the same rule. Something reads an attribute when it takes its value: by its name, through a walk over
+`attributes`, or because the object is turned into text or JSON. Asking only for the name or the class of an attribute doesn't read it:
 
 ```gdscript title=unused_marker/world.spite
 singleton
@@ -459,104 +287,28 @@ func classify(attribute: AttributeDeclaration) {
 the attribute 'world' is never read: remove it, or read something of it if what making it does must stay
 ```
 
-**A package's public attributes are judged where their readers are.** A public attribute is data a class offers
-to code it cannot see, so a folder the program `load`s is not held to what this one program reads of it: a
-`ui` package's `color` that only a `render` package reads is fine in a program that loads `ui` without `render`.
-The check covers the program's own folder and the standard library (always compiled whole, so its reads are the
-same in every program). A singleton binding is checked everywhere, loaded
-packages included: `var world = World()` offers nothing another class could not bind itself, so an unread
-one is the error above wherever it is. Its words give both ways out, since making a singleton may do more than
-set its own attributes (`var watcher = Watcher()` whose constructor adds wrappers): removing the line removes that
-too, so read something of it where what its making does must stay.
+A public attribute of a package you load is not checked, since other programs may read it. Neither is a function that nobody calls. It is left out of the
+finished program anyway ([compiler.md](compiler.md#development-builds-and-tree-shaking)).
 
-A read is a read of one class's attribute: `tag.label` reads `Tag.label`, so a `label` the entry declares and
-never reads is the error above even when another class's `label` is read everywhere. The standard library's own
-code is no exception: a library function that reads its own `item_count` reads no program class's `item_count`,
-and one made for a program's class (a `List<Tag>`'s) reads only what that copy reads of `Tag`. A generic class of the program reads, in a function nobody calls, only the classes it can reach: the classes
-its copies are made for, the classes its file names, and the classes those hold in an attribute or take and answer in
-a function. An uncalled `first.label` in `Shelf<$item_type>` reads `Box.label` when a `Shelf<Box>` is made, and no
-unrelated `Tag.label`.
+**A parameter** that has to be there but isn't needed starts with `_`, as in `_name`. If you read it after all, the compiler takes the `_` away. Operators,
+setters, conversions and templates need no `_`, since their parameters aren't yours to choose.
 
-Unused means unread anywhere in the source, not unreachable. A function nobody calls is not an error, private or
-public: its callers may be code this compile cannot see, and the production build drops it anyway
-([compiler.md](compiler.md#development-builds-and-tree-shaking)). A member of a `type` nothing reads is never an
-error for the same reason: a `type` may be there for code in other packages. It still reads what it names, so what it
-reads counts as used. An attribute of a class that fits a `type` the program asks about is kept for it too, even when
-no code reads it: a `Cat` whose `name` only `Named` names is still a `Named` when a `Checker<Named>` asks
-`item.class.satisfies_type($wanted_type)` of it, or when `Cat.satisfies_type(Named)` is asked, since removing `name`
-would change the answer. Every build compiles and checks it, so its `other.name` reads the class of `other`, as a
-called one does. Only a body the compiler does not build (in a generic class, or one that
-takes a function, a shape or a member a walk hands it) counts its `x.name` for every class with a `name`, and so does one in a function a codegen
-or `Build` test cuts a branch from. A call there, `x.name()`, is a call and not a read: it counts only for an
-attribute holding a function, so an uncalled `names.count` never hides an unread `count`. A standard library function nobody calls reads nothing of yours, so `other.red` in
-`Color.equals` never hides an unread `red` of your class. A few attributes are never checked, because the compiler reads them itself: a number
-class's or `String`'s storage, and `Build` and `Environment` settings.
-
-**A parameter that needs no `_`** is one whose signature is dictated from outside: the parameter of an operator
-function (`equals(other)`, `sum(other)`, `get_at(index)`), the single parameter of a setter that names a real
-attribute (`set_age(value)`), the `from` of a conversion, which may answer the same for every value of its class
-(`func String(from: Lonely): String { return "lonely" }`), and every parameter of a template over members, a
-function with a parameter named by a word of its own name and typed `AttributeDeclaration`, `FunctionDeclaration` or
-`Argument` (`save_attribute(attribute: AttributeDeclaration)`), whose signature is the template's
-([metaprogramming.md](metaprogramming.md)). A two-parameter `set_age` follows the ordinary rule. A function that
-replaces another by reopening its class keeps the parameters of the one it replaces
-([classes_and_files.md](classes_and_files.md#reopening-a-class)), so the `_` is its one fix: the compiler writes it,
-`fixed: the parameter 'damage' was never read, and 'hit' replaces the function of the class it reopens, so it keeps
-its parameters; renamed it '_damage'`. Every other unread parameter is `the parameter 'amount' is never read: remove
-it, or name it '_amount' if the signature needs it`.
-
-**The check waits for the rest.** The unread-attribute check runs only when the program has no other error, so a
-statement that fails and was the only reader of an attribute gives you its own error first; the same goes for a local
-declared by a statement that failed.
+If the program has other errors, those come first, and unused attributes are reported once they are fixed. In a running `--hot-reload` program an unused public
+attribute is only reported, and the save still goes in, so you can write the attribute first and the file that reads it next.
 
 ## Comments are links
 
-A comment is one line that holds nothing but a link to a heading in a markdown file, and it sits right above a
-function or at the top of the file, as the class's heading. The compiler moves one written anywhere else between
-declarations (above an attribute, an `enum` or a `type`) to the top of the file and says so; one inside a function, or
-inside the body of an `enum`, a `union` or a `type`, is an error. Prose above a two-line function that explains the compiler instead of the code is the habit this
-rule ends, and a note that is needed becomes a section somewhere a reader can open:
+A comment is one line with a link to a heading in a markdown file. It stands above a function, or at the top of the file for the whole class:
 
 ```gdscript
 # notes.md#why-this-program-exists
 func Game() {
 ```
 
-The path is resolved from the folder of the file the comment is in, as `load` resolves its folder, and the compiler
-checks that the file exists and has that heading, so a link cannot rot silently. A heading is found the way GitHub
-makes its anchor: lowercase, punctuation dropped, spaces turned into hyphens (`What's new in "version" 2?` is
-`whats-new-in-version-2`), and a heading repeated in the file takes `-1`, `-2` and so on after the first, so the
-second `## Details` is `#details-1`; a `#` line inside a fenced code block is not a heading. Prose in a comment, `//` and `/* */` are errors, and each one asks
-whether the note is needed at all: if a reader could work it out from the code, delete it; if it is lasting
-knowledge, write the section and link to it; if it warns against a change, a test or a compile error pushes
-harder than prose. A line inside a function that seems to need explaining becomes a named function instead:
-a name, unlike a comment, is visible to reflection, `--final-classes` and every tool.
+The path starts at the folder of the file. The compiler checks that the page and the heading exist, so a link can't go stale. The anchor is the one that
+GitHub makes: lowercase, no punctuation, hyphens for spaces, and `-1` for a second heading of the same name.
 
-A link may also be absolute, to a markdown file of a Spite repository on GitHub:
-
-```gdscript
-# https://github.com/mortaro/spite/blob/master/documentation/style.md#comments-are-links
-func Game() {
-```
-
-The compiler looks for the page in the folders above the file, by its path in the repository (`documentation/style.md` here), and takes it from the
-outermost one that has it, since the repository's own folder is further out than any folder in it. So a package or a library with a `documentation` folder of
-its own still links to Spite's pages. It checks the page there, file and heading, as it checks a relative link. If the page is nowhere but one of these folders
-has a `documentation`, the link is an error. Without such a folder the link is not checked, so a file read anywhere
-compiles, a library copied without its markdown too. Any other absolute link is an error.
-
-The standard library's files follow these rules too, and link only this way: a relative link in one is an error, so
-its links hold wherever the library is read, from a folder checked out alone or from inside the compiler, and are
-checked wherever the repository around it is there. A file of a pinned repository has its comments dropped when it
-is read, and a loaded package's file keeps them, so a fix written into it keeps them too, but no comment rule
-looks at either and their links are not checked: a package loaded pinned with `@` compiles without the markdown it
-links beside it.
-
-The one other link is the one `--final-classes` writes: in the folder it prints, each attribute and function is
-marked with a comment linking the `.spite` file that supplied it (`# ../../game/hero.spite`), with no anchor, so
-the printed classes name where every declaration came from and still compile. Only a file under a folder
-`--final-classes` wrote (it holds a `.final-classes` file) may link a `.spite` file; anywhere else it is `this
-comment links to 'helper.spite', a .spite file, and only a file '--final-classes' wrote may link one`.
+Any other comment is an error:
 
 ```gdscript title=prose_comment_error/prose_comment_error.spite entry error
 var console = Console()
@@ -570,10 +322,33 @@ func ProseCommentError() {
 this comment is not a link: a comment is one line holding only a link to a markdown section
 ```
 
+When you want to write one, ask what it is for:
+
+- **It says what the code does.** Leave it away, or give the line a name by making it a function.
+- **It explains why.** Write it down in a page, where there is room for it, and link to it.
+- **It warns of a change.** Write a test. It pushes harder than a sentence.
+
+Between functions, a comment in the wrong place moves to the top of the file. Inside a function it is an error.
+
+You can also link to a page of a Spite repository on GitHub, with its full address:
+
+```gdscript
+# https://github.com/mortaro/spite/blob/master/documentation/style.md#comments-are-links
+func Game() {
+```
+
+When the compiler moves a file or a page, the links to it [follow](classes_and_files.md#what-a-moved-file-names-follows-it).
+
+The compiler looks for the page in the folders above the file, by its path in the repository (`documentation/style.md` here), and takes it from the
+outermost one that has it, so a package with a `documentation` folder of its own still links to Spite's pages. If the page is nowhere but one of those
+folders has a `documentation`, the link is an error; without such a folder it isn't checked. The standard library links only this way. Links in packages
+you load are not checked.
+
+In the folder that `--final-classes` writes, the comments link to the `.spite` file each part came from. That is allowed only there.
+
 ## A number gets a name
 
-A number inside an expression says nothing about what it means, so it is named first, by a private attribute of
-the class:
+`146097` in the middle of a calculation tells a reader nothing. Give it a name:
 
 ```gdscript
 var _days_in_400_years = 146097
@@ -583,98 +358,55 @@ func days_of(cycles: Integer, remaining: Integer): Integer {
 }
 ```
 
-`146097` in the middle of the arithmetic is an error that asks for this form:
-`the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here`. A tag attribute's whole value is already named by the prop, so `width={146}` stands, and so does the whole value written to an attribute, `sword.width = 146`
-([values_and_types.md](values_and_types.md#named-numbers)).
-It covers a whole number of three or more digits that is neither a power of
-ten nor a power of two, and a decimal that is a preset of the library (`3.14159` is refused, naming `Double.Pi()` and `Float.Pi()`).
-A decimal written digit for digit as a preset of the class it is built as has one fix, so the compiler writes the
-preset (`3.1415927` where a `Float` is built becomes `Float.Pi()`, which is that very number); a rounded one, or one
-that is a preset only of the other class, stays the error, since the preset would change the value.
-An attribute's default is where the number may stand, and so is the body of a preset, and so is a test's
-expectation: a number compared inside a `crash` in a `test` or `test_...` function (`crash boxes.count == 1001`,
-[testing.md](testing.md#a-number-a-test-expects)). The name costs nothing: an
-attribute nothing writes is read as its default where it is read, a constant as the number was
-([values_and_types.md](values_and_types.md#named-numbers)).
+This holds for whole numbers with three or more digits, except powers of ten and of two, and for the digits of a number the library already has, such as
+`Float.Pi()`. A number may stand alone where something else names it: as the default of an attribute, as the whole value given to one (`sword.width =
+146`), in markup (`width={146}`), and as what a [test expects](testing.md#a-number-a-test-expects).
+
+The name costs nothing when the program runs ([values_and_types.md](values_and_types.md#named-numbers)).
 
 ## The file content budget
 
-A file holds at most 1200 statements. That number is its file content budget, it holds for every Spite program, and
-no flag, setting or comment lifts it. A file that long is rarely one thing: past the budget it is probably missing some cleanups.
+A file may hold 1200 statements. No flag changes that. A file that long is usually more than one thing:
 
 ```text
 drawing.spite: error: this file holds 1201 statements, over its file content budget of 1200: clean it up until it is back within it, grouping state into an object and giving each concern a file of its own (in Drawing)
 ```
 
-The compiler counts as soon as the file is parsed, so formatting changes nothing. A file over the budget gets this
-error alone: it is not rewritten and its other mistakes wait until it is back within it. A file of any length gets the
-error, never a crash (an `else if` chain of thousands of links is read in a loop):
-
 | Counts as one | Counts as nothing |
 |---|---|
 | a local, an assignment, a call, `return`, `fallback`, `crash`, `load` | comments and blank lines |
-| `if`, each `else if`, `while`, and each statement inside them, at any depth | closing braces and a bare `else` |
-| a `switch` | the cases of that `switch` |
-| a class-level `var` | function headers |
-| a statement spread over many lines | the entries of an `enum`, `union` or `type` |
+| `if`, each `else if`, `while`, and each statement in them | closing braces and `else` |
+| a `switch` | its cases |
+| an attribute | the first line of a function |
+| a statement over many lines | the entries of an `enum`, `union` or `type` |
 
-Each of the exceptions is there for a reason:
-
-- **An enum's entries.** An enum is one entry per line and reopening it replaces it, so it has no way to get smaller. If
-  lines counted, an enum over the budget could not exist. Counting statements forbids nothing.
-- **A switch's cases.** Each case is one line, and a switch over an enum is exhaustive with one value per case, so a
-  switch over a large enum cannot be split either. A case cannot open an `if`, a `while` or a `switch`, so it hides
-  nothing: the work it calls is counted in the function that holds it.
-- **A statement over many lines.** A printed call with one argument per line, or a long list literal, is still one thing
-  said once, so it costs one.
-
-It is an error and not something the formatter rewrites, because where to split a file is a design choice the
-compiler cannot make. Get back within the budget by cleaning up, not by cutting the file in two at the number: group
-state into an object, name the concerns, and give each one a file of its own.
+Long enums and long switches are fine, since they can't be made shorter. Don't cut the file in two at the limit. Find out which things it is about, and
+give each a file.
 
 ## A function does not only answer a member
 
-A function that only hands on a member of the same name from one of its attributes says nothing a caller could not
-say more plainly, so it is a compile error, and the error names what to write:
+A function that only passes on something of one of its attributes hides where the value comes from. It is an error:
 
 ```text
 token.spite:3: error: 'get_name' only answers 'owner.name': remove it, and write 'token.owner.name' where it is called
 ```
 
-A `get_` function that reads another object's attribute is refused under any name too, so renaming it does not help.
-The attribute is one that is stored: declared with `var`, or answered by a getter that only returns a private
-attribute, as `List`'s `count` returns its length, so `get_mark_count` answering `lefts.count` is refused. A getter
-that works its answer out is a question of its own, so `get_shouted_name` answering `name.upper_case` stays.
-Four things are not an alias, and stay:
+These are fine:
 
-- **The attribute is private with no getter**, so there is no other way in: `Tcp.Client.read_line` over `_connection`.
-  Keep a thing to yourself by naming it `_connection`, and wrap what you choose to show.
-- **The name adds something**: `is_atomic` over `atomic_singletons.contains(key)` is a question with a name of its own.
-- **The call passes something else**: `rack.scale(size, 2)`, or the parameters in another order.
-- **The language calls it by name**: `drop()`, `equals`, `less_than` and `greater_than` are called by the language
-  ([functions_and_operators.md](functions_and_operators.md#functions-the-compiler-calls-by-name)), and no caller
-  writes them out, so an `equals` answering `other.id == id` stays. So is `is_empty`: a condition on a value is
-  `Boolean(from: value)`, which reads `is_empty` when the value has one
-  ([control_flow.md](control_flow.md#a-condition-is-the-cast-to-boolean)), so a `get_is_empty` answering `books.is_empty` stays.
-
-"The whole body" is one statement: `return` of the member, or the call alone, with or without `return`; a `get_name`
-answers `name`, so `get_name` returning `owner.name` or `owner.get_name()` is the same alias. An attribute a caller
-can reach is a public one, or a private one whose getter in the same file answers it as it is (`return _keys`),
-which the error names by its public name; a getter that answers something else, `return _keys.copy()`, is no way
-in, so `Dictionary.count` answering `_keys.count` stays. The rule reads each file on its own, so it runs on every file a program loads, used or not.
+- The attribute is private, so there is no other way to reach it.
+- The function's name says something new: `is_atomic` for `atomic_singletons.contains(key)`.
+- The attribute it passes on works something out itself: `get_shouted_name` for `name.upper_case`.
+- The call passes on something else than it got: `rack.scale(size, 2)`.
+- The language calls the function: `drop`, `equals`, `less_than`, `greater_than`, `get_is_empty`.
 
 ## A function body holds no empty lines
 
-A blank line inside a function is where a second function wants to be: the part below it is a step with a
-name. Name it and call it. The formatter deletes an empty line inside a function body, and turns a run of empty
-lines outside functions into one; every compile formats first, so a body written with an empty line
-compiles, and the file comes back without it (`formatted path`). What stays is the rule that no formatted file has
-one, and the push to name the part below is yours, since the formatter only joins the halves. Between
-declarations one blank line stays.
+Where you want to leave an empty line inside a function, a second function wants to be. Give the part below it a name. The formatter removes the empty
+line. The function is up to you.
 
 ## One call per line
 
-**No call is an argument.** A call is computed first into a named `var`, and the name is passed:
+**A call is never an argument.** Give the result a name and pass that:
 
 ```gdscript title=call_argument_error/call_argument_error.spite entry error
 var console = Console()
@@ -717,36 +449,18 @@ spite
 3 words, first token spite
 ```
 
-A method called on a call's result (`source.split(" ").count`) and the holes of a text
-(`"{names.count} names"`) are not arguments, and neither is a call in an `if` or `while` condition, a `return` or an
-assignment. Anything inside an argument counts: `counts.append(count_words(text) + 1)` and
-`print(names[index_of(name)])` each put a call in an argument. A call in a hole that is itself an argument of another
-call (`"{shout(count_words(text))} words"`) is an error. A method called on a call's result and then passed on is an
-error for the call it is passed to.
+These are no arguments, so a call is fine there: a condition, a `return`, an assignment, a hole in a text, and calling something on a result, such as
+`source.split(" ").count`.
 
-**A constructor call is not an argument either.** An object is made on a line of its own and passed by
-name, however short the line. This has one fix, so the compiler makes it for you, naming the object for its class:
+**Making an object isn't an argument either.** The compiler moves it to a line of its own and names it for its class. `labels.append(Label("new"))`
+becomes:
 
 ```gdscript
-func ConstructorArgument() {
-    var labels = List<Label>()
-    labels.append(Label("new"))
-    var count = labels.count
-    var first = labels.first
-    crash first
-    console.print(first.text, count)
-}
+var label = Label("new")
+labels.append(label)
 ```
 
-The compiler prints `fixed: 'Label("new")' was constructed inside an argument of 'labels.append', and a constructor
-call is never an argument; made it first on a line of its own, 'var label = Label("new")', and passed 'label'`, and
-the call becomes two lines, `var label = Label("new")` and `labels.append(label)`. A class whose name in snake case is
-a word no name may take (a keyword such as `if` or `return`, or a borrowed word such as `none`) names the object
-`made_` and that word: `branches.append(If("ready"))` becomes `var made_if = If("ready")`. It stays an error, naming the line to
-write, where the fix would need a choice: when the name is already taken in the function or the class (the line it
-names then takes the first free name, `label_2`), when an
-argument may be a conversion by name of a class that declares one, and in an `if`, `while` or `switch` condition. A
-singleton made inline is bound once beside the attributes instead ([above](#the-compiler-fixes-what-has-one-fix)):
+If the name is already taken, you choose one:
 
 ```gdscript title=constructor_argument_error/label.spite
 var text: String
@@ -771,22 +485,7 @@ func ConstructorArgumentError() {
 'Label("new")' is constructed inside an argument of 'labels.append': a constructor call is never an argument, so make it first on a line of its own, 'var label_2 = Label("new")', and pass 'label_2'
 ```
 
-A constructor is a call whose last name starts with an upper-case letter, so this covers a constructor inside
-another constructor's arguments (`Label(Font())`), a generic or dotted constructor (`List<String>()`,
-`Game.Player()`) and a collection made for a call (`buffers.set(List<String>())`), in every place an argument list
-appears: a `var`, an assignment, a call standing alone, a `return`, a `fallback` or `crash`, an `if`, `while` or
-`switch`, an attribute's default and a text's hole. An object made to be read at once is not an argument: `Order().total` is
-fine, and so is `var label = Label("new")` itself.
-
-**An `if` and its `else` do not repeat the same work.** When both branches compute the same call, it is
-computed once before the `if`. It stays narrow: only a call with at least one argument counts (a constructor does not),
-that prints identically in every branch of an `if`/`else` or of a whole `else if` chain ending in `else`, at the start
-of the branches. A call that stands alone as a statement, differing arguments, a call that mentions a name the branch
-declared, assigned or asserted before it, anything after the branch's first nested `if`, `while` or `switch`, and the
-right side of `and` or `or` are not reported. An operator is not a call here, and neither is a call by an operator's
-name (`at.sum(1)`, `names.get_at(0)`): it is judged as the operator it is rewritten to
-([Use the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function)), so `--desugar`'s
-folder builds again.
+**An `if` and its `else` don't start with the same call.** Make it once, before the `if`:
 
 ```gdscript title=repeated_branch_error/repeated_branch_error.spite entry error
 var console = Console()
@@ -807,9 +506,7 @@ func RepeatedBranchError() {
 'source.slice(0, 3)' is computed in both branches: compute it once before the 'if'
 ```
 
-**Only a name calls a function.** A function is called on a name, a literal, or the result of another call (a
-chain), never on a value computed in place: `(start + bytes * last).copy_to(target, bytes)` makes the reader
-work out the receiver before reading the call, so the value is named first:
+**A function is called on something with a name.** Name a calculation before you call something on its result:
 
 ```gdscript title=computed_receiver_error/computed_receiver_error.spite entry error
 var console = Console()
@@ -825,38 +522,33 @@ func ComputedReceiverError() {
 '(first + second).maximum(...)' calls a function on a value computed in place: name it first ('var named = first + second') and call 'named.maximum(...)', since only a name calls a function
 ```
 
-Write `var total = first + second`, then `total.maximum(5)`. The same holds for `(-offset).absolute`. A negative number written out (`(-2.5).floor`) is a literal, not a computation, and may be
-called on, and so may a text with holes, an index (`names[0].length`) and a member path. Reading an attribute of a
-computed value, `(first + second).x`, is not a call, and is allowed.
+Here that is `var total = first + second` and then `total.maximum(5)`.
 
 ## The short form is the only form
 
-When the language has a short way to say something, the long way is not kept: where the short form is the one fix,
-the compiler writes it with a `fixed:` line ([above](#the-compiler-fixes-what-has-one-fix)), and where it needs a
-choice the long way is an error that names it. Each has its own page:
-
-| Written | Becomes | Page |
+| Written | Becomes | See |
 |---|---|---|
-| `if not ready { return }`, `if names.is_empty { return null }` | `fallback ready`, `fallback not names.is_empty` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
-| a last `if value { ... }` with no `else` | `fallback value` | [failure.md](failure.md#the-last-if-of-a-function) |
-| `var watcher = tracker` then `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
-| `fallback tracker` on a value that cannot be null | nothing: it is removed | [failure.md](failure.md#narrowing-a-path) |
-| a switch that is one class case and `_:`, each a `return` | `if value.class == Class` or `return value.class == Class` | [control_flow.md](control_flow.md#valueclass--class) |
-| a switch whose cases all share one body but one | `if value.class == Class { ... } else { ... }` | [control_flow.md](control_flow.md#switch-over-a-union) |
-| three `if`s comparing one value with its enum values, each only returning | the `switch` it spells, when they cover every value; otherwise an error naming it | [control_flow.md](control_flow.md#switch-over-values) |
-| a `while` over `items` whose body only adds up `items[index].price` | `var total = items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
-| an `if`/`else` directly inside a branch of another `if`/`else` | an error naming a function named for what the inner one decides, or one `switch` | [control_flow.md](control_flow.md#if) |
+| `if not ready { return }` | `fallback ready` | [failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback) |
+| a last `if value { ... }` or `if value.class == T { ... }` | `fallback value`, `fallback value.class == T` | [failure.md](failure.md#the-last-if-of-a-function) |
+| `var watcher = tracker` and `fallback watcher` | `fallback tracker` | [failure.md](failure.md#narrowing-a-path) |
+| a switch with one class and `_:`, each with a `return` | `return value.class == Class` | [control_flow.md](control_flow.md#valueclass--class) |
+| a switch whose cases are all the same but one | an `if` and `else` | [control_flow.md](control_flow.md#switch-over-a-union) |
+| three `if`s that compare one enum value | a `switch` | [control_flow.md](control_flow.md#switch-over-values) |
+| `if a { if b { ... } }` | `if a and b { ... }` | [control_flow.md](control_flow.md#if) |
+| a `while` that adds up `items[index].price` | `items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
 | `"hello " + name` | `"hello {name}"` | [values_and_types.md](values_and_types.md#string) |
-| `count * total` with an `Integer` `count` and a `Long` `total` | an error naming `total * count` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
-| `(65536 - 120) * 65536` | an error naming `4287102976` | [values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first) |
-| `func Holder() { }` | nothing: a class without a constructor is made from its defaults | [classes_and_files.md](classes_and_files.md#constructors) |
-| `Report(text)` as a statement of its own | an error naming a function, `report(text)`, on the class that needs it | [classes_and_files.md](classes_and_files.md#constructors) |
-| `this.name` | `name` | [classes_and_files.md](classes_and_files.md#this) |
-| `Console().print(value)`, `Build().program`, `greet(Console())` | `var console = Console()` beside the attributes, then `console.print(value)` | [classes_and_files.md](classes_and_files.md#singletons) |
-| `enum Job = { 'knight', 'mage' }` | one entry per line, no `=`, no commas | [values_and_types.md](values_and_types.md#enums) |
+| `"{count}"` where text is wanted | `count` | [values_and_types.md](values_and_types.md#string) |
+| an empty constructor | nothing | [classes_and_files.md](classes_and_files.md#constructors) |
+| `var total = sum()` and `return total` | `return sum()` | |
 
-The reason is the same everywhere: Spite is written mostly by AI and read by people, and a long way round that the
-compiler accepts is a pattern that spreads.
+These are errors, since only you know the better name:
+
+| Written | Write |
+|---|---|
+| an `if` and `else` inside another `if` and `else` | a function for the inner one, or one `switch` |
+| `count * total` with an `Integer` and a `Long` | `total * count` ([values_and_types.md](values_and_types.md#wider-arithmetic-goes-wider-operand-first)) |
+| `(65536 - 120) * 65536` | the result, `4287102976` |
+| `Report(text)` alone on a line | a function on the class that needs it ([classes_and_files.md](classes_and_files.md#constructors)) |
 
 ---
 

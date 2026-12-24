@@ -1,0 +1,44 @@
+var console = Console()
+var build = Build()
+
+var _jar_count = 100
+
+# ../../../compiler/documentation/proofs.md#passes-that-write-only-what-they-alone-reach
+func ALightGuessIsReported() {
+    var jars = List<Jar>()
+    var index = 0
+    while index < _jar_count {
+        var jar = Jar(index)
+        jars.append(jar)
+        index = index + 1
+    }
+    fill_all(jars)
+    var levels = jars.sum_level()
+    console.print("levels:", levels)
+    print_report()
+}
+
+func fill_all(jars: List<Jar>) {
+    var index = 0
+    while index < jars.count {
+        var jar = jars[index]
+        jar.fill(index)
+        index = index + 1
+    }
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("ALightGuessIsReported.Jar") and line.contains("runs in order") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

@@ -1,0 +1,23 @@
+var console = Console()
+var program = Program()
+
+var greeter = Greeter()
+var caller = Caller()
+
+func TlsGreeting() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    crash greeter.listen(certificate)
+    caller.trusted = certificate
+    var one_millisecond = Duration(1, 'milliseconds')
+    var started = false
+    while caller.answer.is_empty {
+        if not started {
+            greeter.serve()
+            caller.call()
+            started = true
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print(caller.answer)
+}

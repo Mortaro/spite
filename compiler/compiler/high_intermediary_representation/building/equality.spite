@@ -13,11 +13,12 @@ func Equality(starting_context: Context, starting_values: Values) {
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func is_given_equals(compared: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     fallback compared.kind == 'object' and compared.name != "String"
     fallback context.has_a_class(compared)
     var model = context.class_of(compared)
     fallback not model.is_singleton
-    return not model.function_named("equals")
+    return not model.function_named(language_names.equals_name)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
@@ -47,7 +48,6 @@ func build_a_listed_body(made: Model.FunctionModel) {
 
 # ../../../documentation/optimizations.md#a-count-or-a-list-of-names-makes-no-function
 func will_list_a_given_equals(model: Model.ClassModel): Boolean {
-    fallback model.key != context.program.entry
     var own_type = model.type_of_an_instance()
     return is_given_equals(own_type)
 }
@@ -106,11 +106,12 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
     if is_guarded {
         enter_the_guard(guard, own_type)
     }
+    var own_parts = OwnParts(context)
     var answer = values.boolean_constant(true)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_a_key_slot {
+        if not attribute.is_a_key_slot and not own_parts.is_about_who_listens(model, attribute) {
             var equal = attribute_equal(own, other, attribute)
             answer = both(answer, equal)
         }
@@ -137,10 +138,11 @@ func finish_equals(made: Model.FunctionModel) {
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func held_items_function(model: Model.ClassModel): String {
-    if model.function_named("_has_equal_items") {
+    var library_members = Symbols.LibraryMembers()
+    if model.function_named(library_members.list_has_equal_items) {
         return "_has_equal_items"
     }
-    if model.function_named("_has_equal_entries") {
+    if model.function_named(library_members.dictionary_has_equal_entries) {
         return "_has_equal_entries"
     }
     return ""
@@ -239,11 +241,14 @@ func reaches_itself(model: Model.ClassModel): Boolean {
 }
 
 func add_the_attributes(model: Model.ClassModel, waiting: List<Model.Type>) {
+    var own_parts = OwnParts(context)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        var held = attribute.attribute_type.present()
-        waiting.append(held)
+        if not own_parts.is_about_who_listens(model, attribute) {
+            var held = attribute.attribute_type.present()
+            waiting.append(held)
+        }
         index = index + 1
     }
     var bound = model.bound_types.values()
@@ -441,6 +446,7 @@ func is_compared_through(compared: Model.Type): Boolean {
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func held_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var left_present = left.value_type.present()
     var fitting = Fitting(context, values)
     var operators = Operators(context, values)
@@ -454,7 +460,7 @@ func held_equal(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
         compared = fitting.fitted(right, wanted)
     }
     var shape = held_comparison_of(left_present)
-    var member = shape.member_named("equals")
+    var member = shape.member_named(language_names.equals_name)
     crash member
     var compared_type = Model.Type('shape', shape.key)
     var held_left = operators.held_once(left)
@@ -540,6 +546,7 @@ func held_comparison_of(open_type: Model.Type): Model.ShapeModel {
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
 func need_the_held_equals(given: Model.Type) {
+    var language_names = Model.LanguageNames()
     var compared = given
     if given.is_a_walked_name {
         compared = context.text()
@@ -548,7 +555,7 @@ func need_the_held_equals(given: Model.Type) {
     fallback context.has_a_class(compared)
     var model = context.class_of(compared)
     fallback not model.is_singleton
-    var written = model.function_named("equals")
+    var written = model.function_named(language_names.equals_name)
     if written {
         context.need(written)
         return

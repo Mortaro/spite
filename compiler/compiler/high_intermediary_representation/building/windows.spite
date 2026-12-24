@@ -15,9 +15,8 @@ func Windows(starting_context: Context, starting_values: Values) {
 }
 
 func note_a_guard(condition: Compiler.Expression?) {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        note_a_binary_guard(condition)
-    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    note_a_binary_guard(condition)
 }
 
 func note_a_binary_guard(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
@@ -31,9 +30,8 @@ func note_a_binary_guard(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExp
 }
 
 func note_a_leaving_guard(condition: Compiler.Expression?) {
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        note_a_binary_leaving_guard(condition)
-    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    note_a_binary_leaving_guard(condition)
 }
 
 func note_a_binary_leaving_guard(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
@@ -47,10 +45,9 @@ func note_a_binary_leaving_guard(binary: AbstractSyntaxTree.Shapes.Expressions.B
 }
 
 func note_a_window(sum: Compiler.Expression?, counted: Compiler.Expression?) {
-    if sum.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
-        note_a_window_of_a_sum(sum, counted)
-        note_an_area(sum, counted)
-    }
+    fallback sum.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    note_a_window_of_a_sum(sum, counted)
+    note_an_area(sum, counted)
 }
 
 # ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
@@ -162,6 +159,7 @@ func read_an_area_cell(index: Integer, column: String) {
 }
 
 func proven_element_of(listed: Compiler.Expression): Model.Type? {
+    var language_names = Model.LanguageNames()
     var collections = Collections(values.context, values)
     var list_value = values.value_of(listed, null)
     fallback context.has_a_class(list_value.value_type) and not list_value.value_type.is_nullable
@@ -169,7 +167,7 @@ func proven_element_of(listed: Compiler.Expression): Model.Type? {
     fallback collections.is_a_counted_collection(owner)
     var item_type = owner.bound_types["$element_type"]
     fallback not item_type or not item_type.is_nullable
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     var element: Model.Type = reader.answer
@@ -177,6 +175,7 @@ func proven_element_of(listed: Compiler.Expression): Model.Type? {
 }
 
 func read_a_window(index: Integer, counter: String) {
+    var language_names = Model.LanguageNames()
     var collections = Collections(values.context, values)
     var base = context.window_bases[index]
     var listed = context.window_lists[index]
@@ -188,7 +187,7 @@ func read_a_window(index: Integer, counter: String) {
     fallback collections.is_a_counted_collection(owner)
     var item_type = owner.bound_types["$element_type"]
     fallback not item_type or not item_type.is_nullable
-    var reader = owner.function_named("get_at")
+    var reader = owner.function_named(language_names.get_at_name)
     fallback reader
     fallback reader.answer
     var element: Model.Type = reader.answer

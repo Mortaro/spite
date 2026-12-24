@@ -1,0 +1,55 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _thinker_count = 8
+
+# ../../../compiler/documentation/optimizations.md#a-pass-that-may-skip-its-heavy-part-is-measured
+func APassThatMaySkipItsWorkIsMeasured() {
+    var thinkers = List<Thinker>()
+    var index = 0
+    while index < _thinker_count {
+        var thinker = Thinker(index % 2 == 1)
+        thinkers.append(thinker)
+        index = index + 1
+    }
+    thinkers.each_always()
+    var worked = thinkers.sum_thoughts()
+    console.print("all worked:", worked)
+    thinkers.each_think()
+    var thought = thinkers.sum_thoughts()
+    console.print("half thought again:", thought)
+    read_the_low_ir()
+    var is_always_measured = is_measured("_each_range_always")
+    console.print("the pass that always works is measured:", is_always_measured)
+    var is_skipping_measured = is_measured("_each_range_think")
+    console.print("the pass that may skip its work is measured:", is_skipping_measured)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func is_measured(part: String): Boolean {
+    var is_inside = false
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            is_inside = line.contains(part)
+        }
+        if is_inside and line.contains("= _bands_that_pay(") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

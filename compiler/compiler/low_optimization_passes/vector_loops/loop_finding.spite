@@ -42,12 +42,11 @@ func count_a_definition(register: Integer) {
 }
 
 func note_a_constant(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        var target = instruction.target
-        if state.definitions[target] == 1 and target >= state.function.parameter_count {
-            state.known[target] = true
-            state.values[target] = instruction.number
-        }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    var target = instruction.target
+    if state.definitions[target] == 1 and target >= state.function.parameter_count {
+        state.known[target] = true
+        state.values[target] = instruction.number
     }
 }
 
@@ -84,11 +83,10 @@ func note_the_edges(from_block: Integer, last: Compiler.Instruction) {
     if last.class == LowIntermediaryRepresentation.Instructions.Jump {
         note_an_edge(from_block, last.block)
     }
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        note_an_edge(from_block, last.when_true)
-        if last.when_false != last.when_true {
-            note_an_edge(from_block, last.when_false)
-        }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    note_an_edge(from_block, last.when_true)
+    if last.when_false != last.when_true {
+        note_an_edge(from_block, last.when_false)
     }
 }
 

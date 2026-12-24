@@ -8,13 +8,18 @@ var odd_name = "SPITE_ODD&echo injected>marker"
 
 var _most_waits = 400
 
-# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func ProcessArgumentsArriveWhole() {
     load "../spite"
     if environment.role == "child" {
         var lines = child_lines()
         var shown_lines = lines.join("\n")
         console.print(shown_lines)
+        return
+    }
+    if environment.role == "odd" {
+        var odd_value = variable(odd_name)
+        console.print("odd name [{odd_value}]")
         return
     }
     if environment.role == "started" {
@@ -86,7 +91,6 @@ func child(role: String): Process {
     var made = Process(path, given)
     made.working_directory = path_of(folder)
     made.environment_variables["SPITE_NASTY"] = "x\"&echo injected>marker&\" %PATH% !bang!"
-    made.environment_variables[odd_name] = "odd"
     return made
 }
 
@@ -209,6 +213,17 @@ func refused_variables() {
     var empty_code = empty.run()
     var empty_started = empty_code.class == Integer
     console.print("an empty name starts:", empty_started)
+    var odd = Process(path, ["--role=odd"])
+    odd.environment_variables[odd_name] = "odd"
+    var odd_code = odd.run()
+    var odd_started = odd_code.class == Integer
+    console.print("a name with shell characters starts:", odd_started)
+    if odd_code.class == Integer {
+        var odd_output = odd.read_output_as_string()
+        crash odd_output.class == String
+        var odd_line = odd_output.trimmed
+        console.print(odd_line)
+    }
 }
 
 func child_lines(): List<String> {
@@ -225,7 +240,6 @@ func child_lines(): List<String> {
     lines.append("t10 [{shown(environment.t10)}]")
     lines.append("t11 [{shown(environment.t11)}]")
     lines.append("SPITE_NASTY [{variable("SPITE_NASTY")}]")
-    lines.append("odd name [{variable(odd_name)}]")
     return lines
 }
 

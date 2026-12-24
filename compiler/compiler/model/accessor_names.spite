@@ -1,11 +1,17 @@
-# ../../../documentation/functions_and_operators.md#settergetter-interception
+var _beside = "_live_set_"
 
+# ../../../documentation/functions_and_operators.md#settergetter-interception
 func setter_of(name: String): String {
     if name.starts_with("_") {
         var public = public_part(name)
         return "_set_{public}"
     }
     return "set_{name}"
+}
+
+# ../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func setter_beside(name: String): String {
+    return "{_beside}{name}"
 }
 
 func getter_of(name: String): String {
@@ -30,11 +36,26 @@ func names_filling(member_name: String, shape_key: String): List<String> {
 }
 
 func written_by(function_name: String): String {
+    if function_name.starts_with(_beside) {
+        var written_start = _beside.length
+        var written_end = function_name.length
+        var written = function_name.slice(written_start, written_end)
+        crash written.class == String
+        return written
+    }
     return named_after(function_name, "set_")
 }
 
 func read_by(function_name: String): String {
     return named_after(function_name, "get_")
+}
+
+func name_as_read(member: String): String {
+    var read_name = read_by(member)
+    if read_name.is_empty {
+        return member
+    }
+    return read_name
 }
 
 func named_after(function_name: String, prefix: String): String {

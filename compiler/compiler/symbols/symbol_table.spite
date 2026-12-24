@@ -5,6 +5,10 @@ var gathering = Diagnostics.Gathering()
 var program = Program()
 
 var wraps_functions = false
+var namesakes = List<String>()
+var knows_the_mapped_namesakes = false
+var files_asked_for_namesakes = 0
+var wrapping_classes = List<String>()
 var load_reader = Mapping.LoadReader()
 var map = Mapping.FolderMap()
 var files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
@@ -42,7 +46,7 @@ var library_folder_names = ["common", "windows", "linux", "mac"]
 var program_asserts = false
 var unchosen_folders = List<String>()
 var followed_roots = List<String>()
-var copy_origins = Dictionary<String, String>()
+var pinned_copies = Mapping.PinnedCopies()
 var walks = List<AbstractSyntaxTree.Walk>()
 var readings = List<MentionReading>()
 var walked_classes = List<String>()
@@ -50,6 +54,9 @@ var generated_texts = Dictionary<String, String>()
 var typed_texts = Dictionary<String, String>()
 var markup_paths = List<String>()
 var live_prepared = List<String>()
+var live_typed = List<String>()
+var live_half_heard = Dictionary<String, String>()
+var live_followed = Dictionary<String, String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var singleton_files = SingletonFiles()
@@ -71,7 +78,8 @@ func SymbolTable(starting_map: Mapping.FolderMap) {
 func entry_class(folder: String): Mapping.ClassFile {
     var segment = names.last_segment(folder)
     var wanted = names.of_folder(segment)
-    var found = map.written_class_named(wanted)
+    var key = map.root_keys.key_of(wanted)
+    var found = map.written_class_named(key)
     var entry_file = Validators.Mapping.EntryFile.Validator()
     var entry_answer = entry_file.check(folder, segment, found)
     entry_answer.tell()
@@ -99,6 +107,9 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var is_generated = class_file.is_implicit or generated_texts.contains(class_file.path)
     fallback is_generated or typed_texts.contains(class_file.path) or on_disk.holds(class_file.path)
     var text = text_of_the_class(class_file.path)
+    if not is_standard_library_path(class_file.path) {
+        pinned_copies.read_a_source(text)
+    }
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     parsing.keeps_the_comments = keeps_the_comments(class_file.path, is_generated)
     if may_rewrite(class_file.path, is_generated) {
@@ -162,7 +173,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     }
     note_a_wrapping(class_file, text)
     var tokens_to_read = conversions.hold_back(this, class_file, tree, tokens)
-    var members = WrittenMembers()
+    var members = Written.Members()
     members.write_into(tree)
     files[class_file.path] = tree
     trees_asked_about.remove_at(class_file.path)
@@ -176,11 +187,13 @@ func read_one_class(class_file: Mapping.ClassFile) {
 
 # ../../../documentation/metaprogramming.md#function-wrappers
 func note_a_wrapping(class_file: Mapping.ClassFile, text: String) {
-    fallback not wraps_functions
     var library = Mapping.LibraryFile()
     fallback not library.holds_the_class(class_file)
     var appending = "wrappers.append("
-    wraps_functions = text.contains(".{appending}")
+    fallback text.contains(".{appending}")
+    wraps_functions = true
+    fallback not wrapping_classes.contains(class_file.namespace)
+    wrapping_classes.append(class_file.namespace)
 }
 
 # ../../documentation/architecture.md#mentioned-classes-are-read-from-a-stack
@@ -377,6 +390,14 @@ func opens_with_singleton(class_file: Mapping.ClassFile): Boolean {
     var tree = tree_to_ask_about(class_file)
     fallback tree
     return singleton_files.opens_with_the_word(tree)
+}
+
+func tree_read_or_asked(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes.SourceFile? {
+    var tree = file_for(class_file.path)
+    if tree {
+        return tree
+    }
+    return tree_to_ask_about(class_file)
 }
 
 func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes.SourceFile? {
@@ -610,6 +631,8 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
         folder = beside(loading_folder, written)
     }
     var libraries = Mapping.LibraryFile()
+    var pins = pins_of(loaded, written, class_file)
+    var stays_inside = pinned_copies.bring(pins, folder, class_file.path)
     var exists = false
     var folder_path: Path? = folder
     if folder_path {
@@ -617,8 +640,9 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
         exists = loaded_folder.exists()
     }
     var finding = CommandLine.Attempt(folder, exists)
-    var pins = Validators.Mapping.GitLoad.Validator()
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
+    pins_answer.tell()
+    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
     pins_answer.tell()
     var place = load_reader.place_of(written)
     switch place {
@@ -649,11 +673,13 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     relative_answer.tell()
     var loading_folder = folder_of(class_file.path)
     var written_place = "{loading_folder}/{written}"
+    var pins = pins_of(loaded, written, class_file)
+    var stays_inside = pinned_copies.bring(pins, written_place, class_file.path)
     var written_exists = is_on_the_disk(written_place)
     var finding = CommandLine.Attempt(written_place, written_exists)
-    var pins = Validators.Mapping.GitLoad.Validator()
-    pins.keyword = loaded.keyword
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
+    pins_answer.tell()
+    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
     pins_answer.tell()
     var disk_place = preloaded_place(written, pins, class_file)
     var exists = is_on_the_disk(disk_place)
@@ -681,6 +707,19 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     named_answer.tell()
     map.take_out_a_preload(disk_place)
     preloads.add(volume, file_name)
+}
+
+func pins_of(
+    loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement,
+    written: String,
+    class_file: Mapping.ClassFile,
+): Validators.Mapping.GitLoad.Validator {
+    var pins = Validators.Mapping.GitLoad.Validator()
+    pins.keyword = loaded.keyword
+    pins.written = written
+    pins.loaded_from = class_file.path
+    pins.line = loaded.line
+    return pins
 }
 
 func is_on_the_disk(place: String): Boolean {
@@ -713,12 +752,12 @@ func preloaded_copy(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copying = Mapping.PinnedCopy(pins, pinned, pinning_folder)
-    var copy = copying.fetched()
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    copy.bring(pinned.folder)
     if pinned.folder.is_empty {
-        return copy
+        return copy.copy_folder
     }
-    return "{copy}/{pinned.folder}"
+    return "{copy.copy_folder}/{pinned.folder}"
 }
 
 # ../../../documentation/programs.md#preloaded-files
@@ -814,17 +853,15 @@ func pinned_folder(
 ): String {
     var loading_folder = folder_of(class_file.path)
     var pinning_folder = origin_folder(class_file.path, loading_folder, pinned, pins)
-    var copying = Mapping.PinnedCopy(pins, pinned, pinning_folder)
-    var copy = copying.fetched()
-    var copied_package = package_of("{copy}/")
-    copy_origins[copied_package] = copying.top_folder
+    var copy = pinned_copies.copy_of(pins, pinned, pinning_folder)
+    copy.bring(pinned.folder)
     if pinned.folder.is_empty {
-        return copy
+        return copy.copy_folder
     }
     var named = Validators.Mapping.FolderName.Validator()
     var named_answer = named.check_the_path(pinned.folder, class_file.path, line)
     named_answer.tell()
-    return "{copy}/{pinned.folder}"
+    return "{copy.copy_folder}/{pinned.folder}"
 }
 
 # ../../../documentation/packages.md
@@ -838,7 +875,7 @@ func origin_folder(
     if package.is_empty or not pinned.is_local {
         return loading_folder
     }
-    var origin = copy_origins[package]
+    var origin = pinned_copies.origin_of(package)
     crash origin.class == String
     var pins_answer = pins.check_a_path_in_a_fetched_copy(origin)
     pins_answer.tell()
@@ -1022,7 +1059,7 @@ func folder_reached(written: String, from_namespace: String): Mapping.MappedFold
         keep_going = not searched.is_empty
         searched = enclosing(searched)
     }
-    return null
+    return map.folder_reached_last(written)
 }
 
 func note_a_folder_mention(folder: Mapping.MappedFolder, from_namespace: String) {
@@ -1091,7 +1128,7 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
         var merged = AbstractSyntaxTree.Shapes.SourceFile(winner.path, winner.namespace)
         merged.declarations = merged_declarations
         if class_files.count > 1 {
-            var members = WrittenMembers()
+            var members = Written.Members()
             members.write_into(merged)
         }
         index = 0
@@ -1257,7 +1294,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
     } else {
         merged_places[name] = merged_declarations.count
         merged_declarations.append(declaration)
-        var written = WrittenMembers()
+        var written = Written.Members()
         if not written.is_a_written_member(declaration) {
             note_an_added_function(declaration)
         }
@@ -1266,7 +1303,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
 
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration: Compiler.Declaration) {
-    var written = WrittenMembers()
+    var written = Written.Members()
     var replaces_a_written = written.is_a_written_member(replaced)
     var is_written = written.is_a_written_member(declaration)
     fallback not is_written or replaces_a_written
@@ -1327,69 +1364,14 @@ func note_an_added_function(added: Compiler.Declaration) {
 
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func check_the_reopened_library_declarations(resolver: NameResolution.Resolver) {
-    check_the_reopened_declarations(resolver, true)
+    var reopened = ReopenedChecks(this, resolver)
+    reopened.check(true)
 }
 
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func check_the_other_reopened_declarations(resolver: NameResolution.Resolver) {
-    check_the_reopened_declarations(resolver, false)
-}
-
-func check_the_reopened_declarations(resolver: NameResolution.Resolver, of_the_library: Boolean) {
-    check_the_reopened_attributes(resolver, of_the_library)
-    var library = Mapping.LibraryFile()
-    var parameters = Validators.Mapping.ReopenedParameters.Validator()
-    var answers = Validators.Mapping.ReopenedAnswer.Validator()
-    var index = 0
-    while index < replaced_functions.count {
-        var replaced = replaced_functions[index]
-        var replacing = replacing_functions[index]
-        var reopened_class = replacing_function_classes[index]
-        crash replaced and replacing and reopened_class.class == String
-        if library.holds(replaced.path) == of_the_library {
-            var parameters_answer = parameters.check(replaced, replacing, reopened_class, resolver)
-            parameters_answer.tell()
-            var answers_answer = answers.check(replaced, replacing, reopened_class, resolver)
-            answers_answer.tell()
-        }
-        index = index + 1
-    }
-    check_the_added_functions(of_the_library)
-}
-
-func check_the_added_functions(of_the_library: Boolean) {
-    var library = Mapping.LibraryFile()
-    var parameters = Validators.Mapping.ReopenedParameters.Validator()
-    var index = 0
-    while index < added_functions.count {
-        var added = added_functions[index]
-        var added_class = added_function_classes[index]
-        var first_path = added_function_first_paths[index]
-        crash added and added_class.class == String and first_path.class == String
-        if library.holds(first_path) == of_the_library {
-            var added_answer = parameters.check_an_added(added, added_class, first_path)
-            added_answer.tell()
-        }
-        index = index + 1
-    }
-}
-
-func check_the_reopened_attributes(resolver: NameResolution.Resolver, of_the_library: Boolean) {
-    var library = Mapping.LibraryFile()
-    var types = Validators.Mapping.ReopenedType.Validator()
-    var index = 0
-    while index < replaced_attributes.count {
-        var replaced = replaced_attributes[index]
-        var replacing = replacing_attributes[index]
-        var path = replacing_paths[index]
-        var reopened_class = replacing_classes[index]
-        crash replaced and replacing and path.class == String and reopened_class.class == String
-        if library.holds(replaced.path) == of_the_library {
-            var types_answer = types.check(replaced, replacing, path, reopened_class, resolver)
-            types_answer.tell()
-        }
-        index = index + 1
-    }
+    var reopened = ReopenedChecks(this, resolver)
+    reopened.check(false)
 }
 
 func is_a_singleton_marker(declaration: Compiler.Declaration): Boolean {
@@ -1481,7 +1463,12 @@ func entry_class_reached(written: String, from_namespace: String): Mapping.Class
         }
         index = index + 1
     }
-    return folder_class_at("", written)
+    var from_outside = folder_class_at("", written)
+    if from_outside {
+        return from_outside
+    }
+    var in_a_root = map.root_keys.key_written(written)
+    return folder_class_at("", in_a_root)
 }
 
 func folder_class_at(searched: String, written: String): Mapping.ClassFile? {
@@ -1493,7 +1480,9 @@ func folder_class_at(searched: String, written: String): Mapping.ClassFile? {
 
 # ../../../documentation/classes_and_files.md#a-folder-is-a-class
 func outer_class_of(key: String): String {
-    return enclosing(key)
+    var outer = enclosing(key)
+    fallback not map.root_keys.is_an_outer(outer)
+    return outer
 }
 
 func namespace_folder(written: String): Mapping.MappedFolder? {
@@ -1837,10 +1826,7 @@ func may_convert_into(written: String, from_namespace: String): Boolean {
 }
 
 func converts_a_value(class_file: Mapping.ClassFile): Boolean {
-    var tree = file_for(class_file.path)
-    if not tree {
-        tree = tree_to_ask_about(class_file)
-    }
+    var tree = tree_read_or_asked(class_file)
     if not tree {
         return true
     }

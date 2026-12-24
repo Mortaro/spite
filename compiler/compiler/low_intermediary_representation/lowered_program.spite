@@ -1,16 +1,17 @@
-var uses_threads = false
 var uses_the_pool = false
 var watches_waits = false
 var gates_crashes = false
 var pool_state = -1
 var deferred_keys = List<String>()
 var deferred_argument_counts = List<Integer>()
+var deferred_objects = List<List<Boolean>>()
 var deferred_slot = -1
 var logged_root_calls = List<Instructions.Call>()
 var foreign_sites = List<String>()
 var foreign_site_numbers = List<Long>()
 var reports_faults = false
 var foreign_slots = -1
+var starter_slot = -1
 var report_room = -1
 var takes_callback_places = false
 var place_table = -1
@@ -43,6 +44,7 @@ var rescue_line_label = -1
 var rescue_swap_label = -1
 var rescue_entry_label = -1
 var crash_gate_label = -1
+var swapped_functions_label = -1
 var stop_label = -1
 var hot_reload = false
 var imports_the_system = false
@@ -66,6 +68,7 @@ var runs_before_the_entry = List<String>()
 var locked_singletons = List<String>()
 var shared_classes = List<String>()
 var thread_counted_classes = List<String>()
+var classes_holding_work = Dictionary<String, Boolean>()
 var lone_atomic_attributes = List<String>()
 var steady_singleton_attributes = List<String>()
 var split_parameter_keys = List<String>()
@@ -95,6 +98,7 @@ var settings = LoweringSettings()
 var enters_the_cycles = false
 var cycle_answers: Dictionary<String, Boolean>? = null
 var cycle_capable = Dictionary<String, Integer>()
+var cycle_value_holders = Dictionary<String, Boolean>()
 var cycle_record = -1
 var cycle_table = -1
 var buffer_inside_flag = -1
@@ -112,6 +116,21 @@ var answers_alone = false
 var tags_classes = false
 var header: ObjectHeader = PlainHeader()
 var wordless_class_ids = Dictionary<Integer, Boolean>()
+
+var _threads_can_enter = false
+var _knows_whether_threads_enter = false
+
+# ../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
+func get_uses_threads(): Boolean {
+    crash _knows_whether_threads_enter
+    return _threads_can_enter
+}
+
+# ../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
+func answer_whether_threads_enter(can_enter: Boolean) {
+    _threads_can_enter = can_enter
+    _knows_whether_threads_enter = true
+}
 
 func is_selected(key: String): Boolean {
     return selects_every_function or selected_keys.contains(key)
@@ -133,6 +152,26 @@ func keys_the_runtime_names(): List<String> {
     return named
 }
 
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_width(): Instructions.Load.Width {
+    if tags_classes {
+        return 'bits_16'
+    }
+    return 'bits_64'
+}
+
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_read(target: Integer, object: Integer): Instructions.Load {
+    var width = class_word_width()
+    return Instructions.Load(target, object, 0, width, width == 'bits_64', "", false)
+}
+
+# ../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func class_word_write(object: Integer, class_number: Integer): Instructions.Store {
+    var width = class_word_width()
+    return Instructions.Store(object, 0, class_number, width, "", false)
+}
+
 # ../../documentation/optimizations.md#a-class-word-nothing-reads-is-left-out
 func has_a_class_word(class_id: Integer): Boolean {
     return wordless_class_ids[class_id] != true
@@ -151,7 +190,7 @@ func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, ta
     pointer_targets.append(target)
 }
 
-# ../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func has_made(key: String, kind: String): Boolean {
     if kind == "maker" {
         return singleton_makers.contains(key)

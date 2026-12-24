@@ -22,18 +22,24 @@ func may_reach(comparer: Model.FunctionModel, taken: Model.FunctionModel): Boole
         return true
     }
     var flowing = context.compared_flows[comparer_key]
-    if flowing.class != List<String> {
-        return not context.follows_the_comparisons
-    }
     var taken_key = taken.key()
-    return flowing.contains(taken_key)
+    if flowing.class != List<String> {
+        var unknown = not context.follows_the_comparisons
+        context.body_reads.note("compared flow", "{comparer_key} {taken_key}", unknown)
+        return unknown
+    }
+    var flows = flowing.contains(taken_key)
+    context.body_reads.note("compared flow", "{comparer_key} {taken_key}", flows)
+    return flows
 }
 
 # ../../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func follow() {
     fallback context.plan.follows_the_compared_flows and not context.function_comparers.is_empty
     var no_more = List<HighIntermediaryRepresentation.HighFunction>()
-    var reach = reach_over(no_more)
+    var nobody = Dictionary<String, Boolean>()
+    var reach = reach_over(no_more, nobody)
+    context.had_callers = reach.seen_keys
     var flows = Dictionary<String, List<String>>()
     var anything = List<String>()
     var shown = List<String>()
@@ -62,7 +68,7 @@ func follow() {
 # ../../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func check_the_late_flows(built: List<HighIntermediaryRepresentation.HighFunction>) {
     fallback context.plan.follows_the_compared_flows and not context.compared_flows.is_empty
-    var reach = reach_over(built)
+    var reach = reach_over(built, context.had_callers)
     var index = 0
     while index < context.function_comparers.count {
         var comparer = context.function_comparers[index]
@@ -81,8 +87,10 @@ func check_the_late_flows(built: List<HighIntermediaryRepresentation.HighFunctio
 
 func reach_over(
     more: List<HighIntermediaryRepresentation.HighFunction>,
+    had_callers: Dictionary<String, Boolean>,
 ): HighIntermediaryRepresentation.FunctionValueReach {
     walked = HighIntermediaryRepresentation.HighProgram(context.program)
+    walked.had_callers = had_callers
     walked_keys = Dictionary<String, Boolean>()
     context.built_so_far.each(walk)
     context.synthetic_functions.each(walk)

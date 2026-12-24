@@ -1,6 +1,9 @@
 var shown_paths = Mapping.ShownPaths()
+var root_keys = Mapping.RootKeys()
 var generated_lines = Diagnostics.GeneratedLines()
+var made_functions = Diagnostics.MadeFunctions()
 
+var library = Mapping.LibraryFile()
 var state = FunctionLoweringState()
 
 func FunctionLowering(starting_state: FunctionLoweringState) {
@@ -29,6 +32,7 @@ func lowered(
     state.lowering_owner = high.function.owner
     state.lowering_name = high.function.name
     state.lowering_key = high.function.key()
+    state.lowered_from = high.function
     state.counts_the_answer = true
     if high.function.answer {
         state.counts_the_answer = not is_a_singleton_type(high.function.answer)
@@ -158,14 +162,24 @@ func shown_line(line: Integer): Integer {
     return generated_lines.line_in(state.generated_declaration, state.generated_path, line, state.stand_in_line)
 }
 
+# ../../../../documentation/failure.md#a-report-names-what-is-written
 func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
+    var call_frames = LowIntermediaryRepresentation.CallFrames()
     var owner_model = state.layout.program.class_named(model.owner)
     var owner_shown = model.owner
+    var written_name = model.written_name()
+    var reported = written_name
     if owner_model {
         owner_shown = owner_model.shown
+        reported = made_functions.reported(model, owner_model.file)
     }
-    var written_name = model.written_name()
-    state.function.place = "{state.path}:{declared_line}\t{owner_shown}\t{written_name}"
+    if reported.is_empty or library.is_written_for_the_prompt(state.path) {
+        state.function.place = call_frames.no_place
+        return
+    }
+    state.function.place = "{state.path}:{declared_line}\t{owner_shown}\t{reported}"
+    fallback made_functions.stands_beside_what_is_written(model, reported)
+    state.function.place = call_frames.marked_as_made(state.function.place)
 }
 
 func dispatch_the_resumes(dispatch: Integer, body: Integer) {
@@ -234,7 +248,6 @@ func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boo
     fallback state.waits.reaches_a_wait(called_key)
     var owner = state.layout.program.class_named(call.function.owner)
     fallback owner
-    var library = Mapping.LibraryFile()
     return library.holds(owner.file.path)
 }
 
@@ -261,7 +274,7 @@ func is_resumable(key: String): Boolean {
 }
 
 func counts_an_answer(of_type: Model.Type): Boolean {
-    return is_a_pointer(of_type) and not is_a_singleton_type(of_type)
+    return may_point(of_type) and not is_a_singleton_type(of_type)
 }
 
 func is_a_singleton_type(of_type: Model.Type): Boolean {
@@ -282,6 +295,7 @@ func start(key: String) {
     state.plain_registers = List<Integer>()
     state.atomic_registers = List<Integer>()
     state.local_presences = Dictionary<String, Integer>()
+    state.class_words = Dictionary<Integer, Integer>()
     state.read_first = Dictionary<String, Integer>()
     var first = new_block()
     switch_to(first)
@@ -295,6 +309,9 @@ func take_parameter(parameter: Model.ParameterModel) {
     if travels_as_two_words(parameter.parameter_type) {
         var presence = new_register()
         state.local_presences[parameter.name] = presence
+        if carries_its_class(parameter.parameter_type) {
+            state.class_words[value] = presence
+        }
     }
 }
 
@@ -354,7 +371,7 @@ func note_the_fresh_attributes(model: Model.FunctionModel) {
 
 func hold_a_parameter(parameter: Model.ParameterModel) {
     var counting = Counting(state)
-    fallback is_a_pointer(parameter.parameter_type)
+    fallback may_point(parameter.parameter_type)
     fallback not state.borrows_parameters or state.reassigned_names.contains(parameter.name)
     var register = state.locals[parameter.name]
     crash register.class == Integer
@@ -372,9 +389,26 @@ func get_width_of_a_presence(): LowIntermediaryRepresentation.Instructions.Load.
     return 'bits_64'
 }
 
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
 func is_a_pointer(of_type: Model.Type): Boolean {
+    crash not carries_its_class(of_type)
     var meanings = Meanings()
-    return meanings.is_a_pointer(of_type)
+    return meanings.may_point(of_type)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func may_point(of_type: Model.Type): Boolean {
+    var meanings = Meanings()
+    return meanings.may_point(of_type)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func carries_its_class(of_type: Model.Type): Boolean {
+    var meanings = Meanings()
+    fallback of_type.kind == 'union'
+    var united = state.layout.program.union_keyed(of_type.name)
+    fallback united
+    return meanings.second_word_of(of_type, united) == 'class'
 }
 
 func new_register(): Integer {
@@ -405,9 +439,8 @@ func note_the_line(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
         note_a_call_at_line(instruction)
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Check {
-        instruction.line = shown_line(instruction.line)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Check
+    instruction.line = shown_line(instruction.line)
 }
 
 func note_a_call_line(call: LowIntermediaryRepresentation.Instructions.Call) {
@@ -479,7 +512,22 @@ func constant(number: Long): Integer {
     return target
 }
 
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func class_id_constant(class_key: String): Integer {
+    var target = new_register()
+    var number = state.class_number(class_key)
+    var made = LowIntermediaryRepresentation.Instructions.Constant(target, number)
+    made.class_key = class_key
+    emit(made)
+    return target
+}
+
 func text_label(text: String): Integer {
+    var shown = root_keys.shown(text)
+    return written_text_label(shown)
+}
+
+func written_text_label(text: String): Integer {
     var bytes: Buffer = text
     var label = state.data_label(bytes)
     state.mark_a_constant(label)
@@ -509,11 +557,19 @@ func is_unsigned_whole(name: String): Boolean {
     return name == "Byte" or name == "UnsignedShort" or name == "UnsignedInteger" or name == "UnsignedLong"
 }
 
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
 func lower_value(value: Compiler.Value?): Lowered {
+    crash value
+    var two_words = TwoWordValues(state)
+    crash not two_words.is_a_number_typed_as_a_union(value)
+    var made = lower_each_value(value)
+    return two_words.in_its_form(made, value.value_type)
+}
+
+func lower_each_value(value: Compiler.Value): Lowered {
     var values = Values(state)
     var calls = Calls(state)
     var conversions = Conversions(state)
-    crash value
     switch value {
         HighIntermediaryRepresentation.Values.WholeNumber: return values.lower_whole_number(value)
         HighIntermediaryRepresentation.Values.DecimalNumber: return values.lower_decimal_number(value)
@@ -532,8 +588,6 @@ func lower_value(value: Compiler.Value?): Lowered {
         HighIntermediaryRepresentation.Values.Conversion: return conversions.lower_conversion(value)
         HighIntermediaryRepresentation.Values.NumberRoom: return values.lower_number_room(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return conversions.lower_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: return conversions.lower_enum_text(value)
-        HighIntermediaryRepresentation.Values.EnumFromText: return conversions.lower_enum_from_text(value)
         HighIntermediaryRepresentation.Values.Class.Object: return values.lower_class_object(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: return values.lower_class_of_value(value)
         HighIntermediaryRepresentation.Values.Function.Value: return calls.lower_function_value(value)
@@ -601,9 +655,9 @@ func is_a_nullable_scalar(of_type: Model.Type): Boolean {
     return meanings.is_a_nullable_scalar(of_type)
 }
 
+# ../../../documentation/low_representation.md#a-value-of-two-words
 func travels_as_two_words(of_type: Model.Type): Boolean {
-    var meanings = Meanings()
-    return meanings.travels_as_two_words(of_type)
+    return is_a_nullable_scalar(of_type) or carries_its_class(of_type)
 }
 
 func is_held_in_place(of_type: Model.Type): Boolean {

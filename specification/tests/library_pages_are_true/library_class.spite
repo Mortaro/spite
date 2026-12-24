@@ -1,0 +1,130 @@
+var members = List<String>()
+var enum_values = List<String>()
+var operators = {
+    "sum": "+"
+    "subtract": "-"
+    "multiply": "*"
+    "divide": "/"
+    "remainder": "%"
+    "negated": "-"
+    "equals": "=="
+    "less_than": "<"
+    "greater_than": ">"
+    "at": "["
+    "set_at": "["
+}
+var name: String
+
+func LibraryClass(starting_name: String) {
+    name = starting_name
+}
+
+func read(text: String) {
+    var lines = text.lines()
+    var is_in_an_enum = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var words = line.split(" ")
+        var opening = words[0]
+        var declared = words[1]
+        if opening.class == String and declared.class == String {
+            read_a_declaration(line, opening, declared)
+        }
+        if opening == "enum" {
+            is_in_an_enum = true
+        } else if line.starts_with("}") {
+            is_in_an_enum = false
+        } else if is_in_an_enum {
+            var value = line.trimmed
+            enum_values.append(value)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_declaration(line: String, opening: String, declared: String) {
+    var member = first_word(declared)
+    fallback not member.is_empty and not member.starts_with("_")
+    if opening == "var" or opening == "enum" or opening == "union" {
+        keep_a_member(member)
+    }
+    var own_name = name.split(".").last
+    crash own_name.class == String
+    fallback opening == "func" and member != own_name
+    if member.starts_with("get_") or member.starts_with("set_") and is_a_setter(line) {
+        var length = member.length
+        var read_name = member.slice(4, length)
+        crash read_name.class == String
+        member = read_name
+    }
+    keep_a_member(member)
+}
+
+func is_a_setter(line: String): Boolean {
+    var takes_nothing = line.contains("()")
+    var takes_several = line.contains(", ") or line.ends_with("(")
+    return not takes_nothing and not takes_several
+}
+
+func keep_a_member(member: String) {
+    if not members.contains(member) {
+        members.append(member)
+    }
+}
+
+func first_word(text: String): String {
+    var end = 0
+    while is_a_word_letter(text, end) {
+        end = end + 1
+    }
+    var word = text.slice(0, end)
+    crash word.class == String
+    return word
+}
+
+func is_a_word_letter(text: String, place: Integer): Boolean {
+    var letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+    var letter = text.slice(place, place + 1)
+    fallback letter.class == String and not letter.is_empty
+    return letters.contains(letter)
+}
+
+# ../../../standard_library/documentation/README.md#how-these-pages-are-kept-true
+func has(member: String): Boolean {
+    return members.contains(member) or enum_values.contains("'{member}'")
+}
+
+func is_shown_in(member: String, spans: List<String>): Boolean {
+    var operator = operators[member]
+    var index = 0
+    while index < spans.count {
+        var span = spans[index]
+        if holds_the_word(span, member) {
+            return true
+        }
+        if operator.class == String and span.contains(operator) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_the_word(span: String, word: String): Boolean {
+    var parts = span.split(word)
+    var place = 0
+    var index = 1
+    while index < parts.count {
+        var before = parts[index - 1]
+        crash before.class == String
+        place = place + before.length
+        var end = place + word.length
+        if not is_a_word_letter(span, place - 1) and not is_a_word_letter(span, end) {
+            return true
+        }
+        place = end
+        index = index + 1
+    }
+    return false
+}

@@ -3,7 +3,7 @@
 singleton
 
 type FailureTelling {
-    tell_a_failure: Function<Gathering, Nothing>
+    tell_a_failure: Function<Nothing>
 }
 
 var console = Console()
@@ -201,7 +201,22 @@ func reading_check_of(path: String): String {
 }
 
 func get_has_found_something(): Boolean {
-    return not problems.is_empty
+    return problems.any(stops_the_build)
+}
+
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func stops_the_build(problem: Problem): Boolean {
+    return not problem.waits_for_a_reader
+}
+
+# ../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs
+func tell_the_waiting() {
+    var waiting = problems.filter(waits_for_a_reader)
+    waiting.each(print_once)
+}
+
+func waits_for_a_reader(problem: Problem): Boolean {
+    return problem.waits_for_a_reader
 }
 
 func tell_if_reading_broke() {

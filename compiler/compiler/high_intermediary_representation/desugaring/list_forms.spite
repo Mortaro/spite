@@ -1,0 +1,132 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var bound_name = "Answer"
+
+func ListForms(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+}
+
+# ../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func map_member(listing: Model.ClassModel, answer: Model.Type, with_index: Boolean): Model.FunctionModel {
+    var form = "map"
+    var given = "item"
+    var taken = ""
+    if with_index {
+        form = "map_with_index"
+        given = "item, index"
+        taken = ", Integer"
+    }
+    var name = form_name(form, answer)
+    var element = "$element_type"
+    var counting = ""
+    var stepping = ""
+    if with_index {
+        counting = "\n    var index = 0"
+        stepping = "\n        index = index + 1"
+    }
+    if listing.file.namespace == "Range" {
+        var range_text = "func {name}(function: Spite.Function<$number_type{taken}, Answer>): List<Answer> \{\n    var mapped = List<Answer>()\n    var item = from{counting}\n    while _reaches(item) \{\n        var answered = function({given})\n        mapped.append(answered)\n        item = item + step{stepping}\n    }\n    return mapped\n}"
+        return member_of(listing, form, name, answer, range_text)
+    }
+    var text = "func {name}(function: Spite.Function<{element}{taken}, Answer>): List<Answer> \{\n    var mapped = List<Answer>()\n    var index = 0\n    while index < _length \{\n        var item = _read_value(index)\n        var answered = function({given})\n        mapped.append(answered)\n        index = index + 1\n    }\n    return mapped\n}"
+    return member_of(listing, form, name, answer, text)
+}
+
+# ../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func sum_member(listing: Model.ClassModel, total: Model.Type): Model.FunctionModel {
+    var name = form_name("sum_by", total)
+    var zero = "0"
+    if total.name == "Float" or total.name == "Double" {
+        zero = "0.0"
+    }
+    var text = "func {name}(measure: Spite.Function<$element_type, Answer>): Answer \{\n    var total: Answer = {zero}\n    var index = 0\n    while index < _length \{\n        var item = _read_value(index)\n        var measured = measure(item)\n        total = total + measured\n        index = index + 1\n    }\n    return total\n}"
+    return member_of(listing, "sum_by", name, total, text)
+}
+
+# ../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func class_member(listing: Model.ClassModel, form: String, member: Model.Type): Model.FunctionModel {
+    var simple = member.name.replace(".", "_")
+    var name = "_{form}_class_{simple}"
+    var text = class_form_text(name, form)
+    return member_of(listing, form, name, member, text)
+}
+
+func class_form_text(name: String, form: String): String {
+    var walk = "    var index = 0\n    while index < _length \{\n        var item = _read_value(index)\n"
+    var step = "        index = index + 1\n    }\n"
+    if form == "filter" {
+        return "func {name}(): List<Answer> \{\n    var gathered = List<Answer>()\n{walk}        if item.class == Answer \{\n            gathered.append(item)\n        }\n{step}    return gathered\n}"
+    }
+    if form == "count" {
+        return "func {name}(): Integer \{\n    var counted = 0\n{walk}        if item.class == Answer \{\n            counted = counted + 1\n        }\n{step}    return counted\n}"
+    }
+    if form == "any" {
+        return "func {name}(): Boolean \{\n{walk}        if item.class == Answer \{\n            return true\n        }\n{step}    return false\n}"
+    }
+    if form == "all" {
+        return "func {name}(): Boolean \{\n{walk}        if item.class != Answer \{\n            return false\n        }\n{step}    return true\n}"
+    }
+    return "func {name}() \{\n    var kept = 0\n{walk}        if item.class != Answer \{\n            _write_value(kept, item)\n            kept = kept + 1\n        }\n{step}    _shrink_to(kept)\n}"
+}
+
+func form_name(form: String, answer: Model.Type): String {
+    var answer_word = answer.name.replace(".", "_")
+    if answer.is_nullable {
+        answer_word = "{answer_word}_or_null"
+    }
+    return "_{form}_to_{answer_word}"
+}
+
+func member_of(
+    listing: Model.ClassModel,
+    form: String,
+    name: String,
+    bound: Model.Type,
+    text: String,
+): Model.FunctionModel {
+    var known = listing.function_named(name)
+    if known.class == Model.FunctionModel {
+        context.need(known)
+        return known
+    }
+    var declaration = parsed(listing, form, text)
+    var reading = context.resolver.reading
+    var made = reading.read_as_a_typed_form(declaration, listing, bound_name, bound, name)
+    listing.declared_functions.append(made)
+    context.need(made)
+    return made
+}
+
+func parsed(
+    listing: Model.ClassModel,
+    form: String,
+    text: String,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    var line = line_of(listing, form)
+    var lexer = AbstractSyntaxTree.Lexer(text, line)
+    var made_tokens = lexer.tokens_of()
+    var parser = AbstractSyntaxTree.Parser(listing.file.path, listing.file.namespace, made_tokens)
+    var file = parser.parse_file()
+    var first = file.declarations.first
+    crash first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    first.path = listing.file.path
+    return first
+}
+
+func line_of(listing: Model.ClassModel, form: String): Integer {
+    var named = form
+    if form == "count" {
+        named = "count_where"
+    }
+    var declared = listing.function_named(named)
+    if declared.class != Model.FunctionModel {
+        return 1
+    }
+    if declared.declaration.class != AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        return 1
+    }
+    return declared.declaration.line
+}

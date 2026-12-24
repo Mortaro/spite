@@ -22,14 +22,13 @@ func check_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        function_name = found.function_name
-        check_declared(statement.name, statement.declared_type, statement.line)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    function_name = found.function_name
+    check_declared(statement.name, statement.declared_type, statement.line)
 }
 
 # ../../../../../documentation/values_and_types.md#nothing
-func check_declared(name: String, declared_type: Compiler.Type?, line: Integer) {
+func check_declared(name: String, declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?, line: Integer) {
     fallback names_nothing(declared_type)
     var text = "'{name}' is declared 'Nothing', the union no value is ever of, so it could never hold anything: remove it, or give it the type of what it holds"
     var problem = Diagnostics.Problem(path, line, text)
@@ -40,7 +39,7 @@ func check_declared(name: String, declared_type: Compiler.Type?, line: Integer) 
     gathered.mistakes.append(problem)
 }
 
-func names_nothing(declared_type: Compiler.Type?): Boolean {
+func names_nothing(declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     if declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
         fallback declared_type.path.count == 1 and declared_type.arguments.is_empty
         crash declared_type.path.first.class == String

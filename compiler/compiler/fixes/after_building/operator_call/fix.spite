@@ -13,6 +13,7 @@ func fixed(
     receiver: Compiler.Expression,
     refused: Validators.Answer,
 ) {
+    var language_names = Model.LanguageNames()
     var answer = rule.check_a_rewrite(context, call, name, refused)
     fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, call)
@@ -20,7 +21,7 @@ func fixed(
     sites.reach_the_value(context, call)
     var call_printer = Printers.Spite.ExpressionPrinter(call)
     var shown_call = call_printer.text()
-    if name == "set_at" {
+    if name == language_names.set_at_name {
         write_an_assignment(context, tree, call, receiver, shown_call)
         return
     }
@@ -45,13 +46,14 @@ func written_operator(
     name: String,
     receiver: Compiler.Expression,
 ): Compiler.Expression {
+    var language_names = Model.LanguageNames()
     if name == "get_negated" {
         var negated = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('minus', receiver)
         negated.line = call.line
         return negated
     }
     crash call.arguments.first
-    if name == "get_at" {
+    if name == language_names.get_at_name {
         var index = AbstractSyntaxTree.Shapes.Expressions.IndexExpression(receiver, call.arguments.first)
         index.line = call.line
         return index

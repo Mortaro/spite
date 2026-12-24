@@ -1,0 +1,76 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _shelf_count = 20000
+
+# ../../../compiler/documentation/optimizations.md#a-check-asks-what-its-own-loop-writes
+func ItemsWithAnEmptyListRunInBands() {
+    var shelves = List<Shelf>()
+    var index = 0
+    while index < _shelf_count {
+        var shelf = Shelf(index)
+        shelves.append(shelf)
+        index = index + 1
+    }
+    shelves.each(sort_out)
+    var weight = shelves.sum_weight()
+    console.print("weight:", weight)
+    var kept = 0
+    index = 0
+    while index < shelves.count {
+        var sorted = shelves[index]
+        kept = kept + sorted.kept.count
+        index = index + 1
+    }
+    console.print("kept:", kept)
+    read_the_low_ir()
+    var has_bands = any_line("$band1$band_split")
+    console.print("the loop has bands:", has_bands)
+    var knows_the_shared_room = walk_knows_the_shared_room()
+    console.print("a list without items counts as held once:", knows_the_shared_room)
+}
+
+func sort_out(shelf: Shelf) {
+    shelf.sort_out()
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func any_line(part: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.contains(part) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func walk_knows_the_shared_room(): Boolean {
+    var is_the_walk = false
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            is_the_walk = line.starts_with("function List_of_Integer.$held_alone")
+        }
+        if is_the_walk and line.contains("address of data") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

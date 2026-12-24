@@ -1,0 +1,176 @@
+# ../../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func check_a_place(
+    context: HighIntermediaryRepresentation.Building.Context,
+    united: Model.UnionModel,
+    name: String,
+    word: String,
+    types: List<Model.Type>,
+    clash: List<Integer>,
+    members: HighIntermediaryRepresentation.Building.UnitedMembers,
+): Validators.Answer {
+    fallback not clash.is_empty
+    var first = clash.first
+    crash first.class == Integer and clash.last.class == Integer
+    var first_type = types[first]
+    var second_type = types[clash.last]
+    crash first_type and second_type
+    var first_shown = place_shown(context, united, first, first_type)
+    var second_shown = place_shown(context, united, clash.last, second_type)
+    var both_enums = first_type.kind == 'enumeration' and second_type.kind == 'enumeration'
+    if not both_enums {
+        return mistake(
+            context,
+            "'{name}' cannot be used through '{united.key}': {word} {first_shown} and {second_shown}: use it in each case of a 'switch', where the class is known",
+        )
+    }
+    var only_first = members.value_missing_in(second_type, first_type)
+    var only_second = members.value_missing_in(first_type, second_type)
+    var first_enum = context.shown(first_type)
+    var second_enum = context.shown(second_type)
+    return mistake(
+        context,
+        "'{name}' cannot be used through '{united.key}': {word} {first_shown} and {second_shown}, only {first_enum} lists '{only_first}' and only {second_enum} lists '{only_second}': let one of the enums list every value, or use '{name}' in each case of a 'switch', where the class is known",
+    )
+}
+
+func check_the_parameters(
+    context: HighIntermediaryRepresentation.Building.Context,
+    united: Model.UnionModel,
+    name: String,
+    answered: List<Model.FunctionModel>,
+): Validators.Answer {
+    var first = answered.first
+    crash first
+    var index = 1
+    while index < answered.count {
+        var member = answered[index]
+        var other_class = shown_class(context, united, index)
+        var first_class = shown_class(context, united, 0)
+        if member.is_an_attribute != first.is_an_attribute {
+            var first_kind = kind_shown(first)
+            var other_kind = kind_shown(member)
+            return mistake(
+                context,
+                "'{name}' cannot be used through '{united.key}': it is {first_kind} of {first_class} and {other_kind} of {other_class}: use it in each case of a 'switch', where the class is known",
+            )
+        }
+        if member.parameters.count != first.parameters.count {
+            return mistake(
+                context,
+                "'{name}' cannot be called through '{united.key}': it takes {first.parameters.count} argument(s) in {first_class} and {member.parameters.count} in {other_class}: call it in each case of a 'switch', where the class is known",
+            )
+        }
+        index = index + 1
+    }
+    return Validators.Answer()
+}
+
+func check_a_write(
+    context: HighIntermediaryRepresentation.Building.Context,
+    union_name: String,
+    class_name: String,
+    attribute: Model.AttributeModel,
+    written: Model.Type,
+): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
+    var held_shown = rules.shown_with_an_article(context, attribute.attribute_type)
+    var written_shown = rules.shown_with_an_article(context, written)
+    return mistake(
+        context,
+        "'{attribute.name}' cannot be written through '{union_name}': it is {held_shown} in {class_name}, and this writes {written_shown}: write it in each case of a 'switch', where the class is known",
+    )
+}
+
+# ../../../../../documentation/functions_and_operators.md#settergetter-interception
+func check_a_taken_write(
+    context: HighIntermediaryRepresentation.Building.Context,
+    union_name: String,
+    model: Model.ClassModel,
+    name: String,
+    taken: Model.Type?,
+): Validators.Answer {
+    fallback not taken
+    var names = Model.AccessorNames()
+    var setter_name = names.setter_of(name)
+    return mistake(
+        context,
+        "'{name}' cannot be written through '{union_name}': {model.shown} has no attribute '{name}' and no '{setter_name}(value)': write it in each case of a 'switch', where the class is known",
+    )
+}
+
+# ../../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func check_a_one_type_place(
+    context: HighIntermediaryRepresentation.Building.Context,
+    given: Model.Type,
+    wanted: Model.Type,
+    fitting: HighIntermediaryRepresentation.Building.Fitting,
+): Validators.Answer {
+    fallback given.kind == 'union'
+    var present_type = given.present()
+    var united = fitting.union_model_of(present_type)
+    fallback not united.answered_by_class.is_empty
+    var rules = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
+    var wanted_shown = rules.shown_with_an_article(context, wanted)
+    return mistake(
+        context,
+        "'{united.member_read}' read through '{united.read_through}' cannot be used where {wanted_shown} is needed: {united.answered_by_class}: use it in each case of a 'switch', where the class is known",
+    )
+}
+
+# ../../../../../documentation/values_and_types.md#a-member-is-read-as-each-class-answers-it
+func each_class_answers(
+    context: HighIntermediaryRepresentation.Building.Context,
+    united: Model.UnionModel,
+    word: String,
+    types: List<Model.Type>,
+): String {
+    var shown = List<String>()
+    var index = 0
+    while index < types.count {
+        var held = types[index]
+        var place = place_shown(context, united, index, held)
+        shown.append(place)
+        index = index + 1
+    }
+    var last = shown.remove_last()
+    crash last.class == String
+    if shown.is_empty {
+        return "{word} {last}"
+    }
+    var listed = shown.join(", ")
+    return "{word} {listed} and {last}"
+}
+
+func kind_shown(member: Model.FunctionModel): String {
+    if member.is_an_attribute {
+        return "an attribute"
+    }
+    return "a function"
+}
+
+func place_shown(
+    context: HighIntermediaryRepresentation.Building.Context,
+    united: Model.UnionModel,
+    index: Integer,
+    held: Model.Type,
+): String {
+    var rules = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
+    var shown_type = rules.shown_with_an_article(context, held)
+    var class_name = shown_class(context, united, index)
+    return "{shown_type} in {class_name}"
+}
+
+func shown_class(
+    context: HighIntermediaryRepresentation.Building.Context,
+    united: Model.UnionModel,
+    index: Integer,
+): String {
+    var held = united.members[index]
+    crash held
+    return context.shown(held)
+}
+
+func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(context, text)
+}

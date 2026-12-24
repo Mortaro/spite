@@ -88,18 +88,20 @@ func rewrite_a_loop(kept: HighIntermediaryRepresentation.FixpointWorklist) {
 }
 
 func find_the_list(list_key: String): Boolean {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var list_class = high.model.class_named(list_key)
     fallback list_class
     var element = list_class.bound_types["$element_type"]
     fallback element
     item_type = element
     list_type = list_class.type_of_an_instance()
-    var found_count = list_class.function_named("get_count")
-    var found_reading = list_class.function_named("_read_value")
-    var found_holding = list_class.function_named("contains")
-    var found_adding = list_class.function_named("append")
-    var found_removing = list_class.function_named("remove")
-    var found_emptiness = list_class.function_named("get_is_empty")
+    var found_count = list_class.function_named(library_members.list_count)
+    var found_reading = list_class.function_named(library_members.list_read_value)
+    var found_holding = list_class.function_named(language_names.contains_name)
+    var found_adding = list_class.function_named(library_members.list_append)
+    var found_removing = list_class.function_named(library_members.list_remove)
+    var found_emptiness = list_class.function_named(library_members.list_is_empty)
     fallback found_count and found_reading and found_holding and found_adding and found_removing and found_emptiness
     counting = found_count
     reading = found_reading
@@ -196,13 +198,14 @@ func mark_the_readers(block: HighIntermediaryRepresentation.Statements.Block) {
 }
 
 func mark_a_reader(block: HighIntermediaryRepresentation.Statements.Block, relation: String, place: Integer) {
+    var language_names = Model.LanguageNames()
     var owner = high.model.class_named(own_type.name)
     crash owner
     var attribute = owner.attribute_named(relation)
     crash attribute
     var relation_class = high.model.class_named(attribute.attribute_type.name)
     crash relation_class
-    var looking_up = relation_class.function_named("get_at")
+    var looking_up = relation_class.function_named(language_names.get_at_name)
     crash looking_up
     crash looking_up.answer
     building.need(looking_up)
@@ -219,7 +222,7 @@ func mark_a_reader(block: HighIntermediaryRepresentation.Statements.Block, relat
     var is_there = HighIntermediaryRepresentation.Values.PresenceTest(tested)
     var entry_class = high.model.class_named(present_type.name)
     crash entry_class
-    var finding = entry_class.function_named("contains")
+    var finding = entry_class.function_named(language_names.contains_name)
     crash finding
     building.need(finding)
     var listing = HighIntermediaryRepresentation.Values.LocalRead(present_type, entry_name)
@@ -254,9 +257,10 @@ func mark_stale(block: HighIntermediaryRepresentation.Statements.Block, item_nam
 
 # ../../../documentation/proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop
 func note_the_skipped(block: HighIntermediaryRepresentation.Statements.Block, site: String) {
+    var library_members = Symbols.LibraryMembers()
     var ring = high.model.class_named("Spite.Asserts")
     fallback ring
-    var failing = ring.function_named("failed")
+    var failing = ring.function_named(library_members.asserts_failed)
     fallback failing
     building.need(failing)
     building.need_defaults(ring.key)

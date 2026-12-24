@@ -132,9 +132,10 @@ func only_reads_or_copies(function: HighFunction): Boolean {
         return true
     }
     fallback model.declaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     fallback written.is_a_written_member(model.declaration)
-    var names = ["equals", "copy", "deep_copy"]
+    var language_names = Model.LanguageNames()
+    var names = [language_names.equals_name, language_names.copy_name, language_names.deep_copy_name]
     return names.contains(model.name)
 }
 
@@ -314,8 +315,6 @@ func walk(value: Compiler.Value?): String {
         Values.NumberRoom: return walk_both_escaped(value.made, value.number)
         Values.Class.OfValue: return walk_kept(value.described)
         Values.Class.Membership: return walk_kept(value.tested)
-        Values.EnumFromText: return walk_escaped(value.text)
-        Values.EnumText: return walk_escaped(value.number)
         Values.NullConstant: return fresh
         Values.WholeNumber: return nothing
         Values.DecimalNumber: return nothing
@@ -541,16 +540,18 @@ func walk_an_argument(
 }
 
 func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback argument.class == Values.Function.Value
     var parts = key.split(".")
     crash parts.last.class == String
-    return parts.last == "subscribe" or parts.last == "unsubscribe"
+    return parts.last == library_members.subscribe or parts.last == library_members.unsubscribe
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func note_a_subscription(call: Values.Call, receiver: String) {
+    var library_members = Symbols.LibraryMembers()
     var name = call.function.name
-    fallback name == "subscribe" or name == "unsubscribe"
+    fallback name == library_members.subscribe or name == library_members.unsubscribe
     var argument = call.arguments[0]
     fallback argument and argument.class == Values.Function.Value
     walk_and_escape(argument.receiver)
@@ -694,8 +695,6 @@ func keeps_this_in(value: Compiler.Value?, owner: String, held: String): Boolean
         Values.NumberRoom: return keeps_this_in_both(value.made, value.number, owner, held)
         Values.Class.OfValue: return keeps_this_in(value.described, owner, held)
         Values.Class.Membership: return keeps_this_in(value.tested, owner, held)
-        Values.EnumFromText: return keeps_this_in(value.text, owner, held)
-        Values.EnumText: return keeps_this_in(value.number, owner, held)
         Values.LocalRead: return value.name != held
         Values.NullConstant: return true
         Values.WholeNumber: return true
@@ -931,13 +930,21 @@ func tells_in_an_if(branch: Statements.If, owner: String): Boolean {
 }
 
 func tells_in(value: Compiler.Value?, owner: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback value and value.class == Values.Call
     if value.function.owner == owner {
         var key = value.function.key()
         return may_tell(key)
     }
     fallback value.receiver
-    return value.receiver.class == Values.AttributeRead and value.function.name == "notify"
+    fallback value.receiver.class == Values.AttributeRead and value.function.name == library_members.observer_notify
+    return is_a_library_observer(value.function.owner)
+}
+
+func is_a_library_observer(key: String): Boolean {
+    var observer = model.class_named(key)
+    fallback observer and library.holds(observer.file.path)
+    return observer.shown.starts_with("Observer<")
 }
 
 func escape(place: String) {

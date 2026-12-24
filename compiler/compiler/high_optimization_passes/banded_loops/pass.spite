@@ -11,24 +11,32 @@ var values = HighIntermediaryRepresentation.Building.Values(context)
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var building = HighOptimizationPasses.FunctionBuilding(no_high)
 var library = Mapping.LibraryFile()
-var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var walks: MemberWalks? = null
+var rewriting: HighOptimizationPasses.Rewriting? = null
+var follows_element_passes: Boolean
+
+# ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
+func Pass(starting_follows_element_passes: Boolean) {
+    follows_element_passes = starting_follows_element_passes
+}
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized() and high.collections_are_the_librarys()
     crash high.context
-    program = high
     context = high.context
     values = HighIntermediaryRepresentation.Building.Values(context)
     building = HighOptimizationPasses.FunctionBuilding(high)
-    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var calls = HighOptimizationPasses.Rewriting(this)
+    rewriting = calls
     var positions = PositionLoops(high, values, building)
+    walks = MemberWalks(high, positions, building, follows_element_passes)
     var built = high.built_functions.copy()
     var index = 0
     while index < built.count {
         var function = built[index]
         if enters(function) {
             repeat_in_block(function.body)
-            rewriting.rewrite_block(function.body)
+            calls.rewrite_block(function.body)
             positions.collect_the_loops(function)
         }
         index = index + 1
@@ -61,54 +69,20 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func band(call: HighIntermediaryRepresentation.Values.Call) {
-    fallback call.arguments.is_empty
-    var least = least_count_of(call)
-    fallback least > 0
-    var bands = bands_of(call)
+    fallback walks and rewriting
+    var bands = walks.bands_of(call, rewriting.line)
     fallback bands
     var integer = context.scalar_type("Integer")
     var once = HighIntermediaryRepresentation.Values.WholeNumber(integer, 1, false)
-    banded(call, bands, least, once)
+    banded(call, bands, once)
 }
 
-func banded(
-    call: HighIntermediaryRepresentation.Values.Call,
-    bands: Model.FunctionModel,
-    least: Integer,
-    times: Compiler.Value,
-) {
+func banded(call: HighIntermediaryRepresentation.Values.Call, bands: Model.FunctionModel, times: Compiler.Value) {
     building.replaced(call.function)
-    var integer = context.scalar_type("Integer")
-    var least_number = HighIntermediaryRepresentation.Values.WholeNumber(integer, least, false)
     var arguments = List<Compiler.Value>()
-    arguments.append(least_number)
     arguments.append(times)
     call.function = bands
     call.arguments = arguments
-}
-
-func least_count_of(call: HighIntermediaryRepresentation.Values.Call): Integer {
-    var walk_key = call.function.key()
-    var least = program.banded_walks[walk_key]
-    if least.class == Integer {
-        return least
-    }
-    return -1
-}
-
-func bands_of(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionModel? {
-    var templates = HighIntermediaryRepresentation.Building.Templates(values.context, values)
-    var owner = context.program.class_named(call.function.owner)
-    fallback owner
-    var name = call.function.name
-    var name_length = name.length
-    var member_name = name.slice(5, name_length)
-    crash member_name.class == String
-    var range = templates.member_template_of(owner, "_each_range_{member_name}")
-    fallback range
-    building.need(range)
-    var functions = BandFunctions(program, values)
-    return functions.bands_of(owner, call.function, range)
 }
 
 func repeat_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -194,8 +168,8 @@ func repeated_to(
     fallback steps_by_one(stepping, counter)
     var call = called_alone(passing, counter)
     fallback call
-    fallback least_count_of(call) > 0
-    var bands = bands_of(call)
+    fallback walks
+    var bands = walks.bands_of(call, loop.line)
     fallback bands
     return repeated_through(loop, condition, counter, call, bands, bound)
 }
@@ -208,7 +182,6 @@ func repeated_through(
     bands: Model.FunctionModel,
     bound: HighIntermediaryRepresentation.Values.WholeNumber,
 ): Compiler.Statement {
-    var least = least_count_of(call)
     var integer = context.scalar_type("Integer")
     var bound_number = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound.number, false)
     crash condition.left
@@ -227,7 +200,7 @@ func repeated_through(
         counted,
         written,
     )
-    banded(call, bands, least, times)
+    banded(call, bands, times)
     var running = HighIntermediaryRepresentation.Statements.Evaluate(call, loop.line)
     var finishing = loop.body.statements[1]
     crash finishing.class == HighIntermediaryRepresentation.Statements.Assign

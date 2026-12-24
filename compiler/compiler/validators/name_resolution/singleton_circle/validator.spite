@@ -70,15 +70,7 @@ func add_a_circle(attribute: Model.AttributeModel, start: Integer) {
         circle.append(link)
         index = index + 1
     }
-    var told_from = -1
-    index = 0
-    while index < circle.count {
-        var link = circle[index]
-        if link.is_singleton {
-            told_from = index
-        }
-        index = index + 1
-    }
+    var told_from = last_singleton_on(circle)
     fallback told_from >= 0
     fallback is_read_while_made(circle)
     var opening = circle[told_from]
@@ -92,13 +84,25 @@ func add_a_circle(attribute: Model.AttributeModel, start: Integer) {
     add_a_mistake(opening, closing, circle, told_from)
 }
 
-func add_a_mistake(
-    model: Model.ClassModel,
-    attribute: Model.AttributeModel,
-    circle: List<Model.ClassModel>,
-    told_from: Integer,
-) {
-    var chain = "singleton '{model.shown}'"
+# ../../../../documentation/proofs.md#singletons-that-make-each-other-in-a-circle-are-an-error
+func last_singleton_on(circle: List<Model.ClassModel>): Integer {
+    var last = -1
+    var index = 0
+    while index < circle.count {
+        var link = circle[index]
+        if link.is_singleton {
+            last = index
+        }
+        index = index + 1
+    }
+    return last
+}
+
+# ../../../../documentation/proofs.md#singletons-that-make-each-other-in-a-circle-are-an-error
+func words_of(circle: List<Model.ClassModel>, told_from: Integer): String {
+    var opening = circle[told_from]
+    crash opening
+    var chain = "singleton '{opening.shown}'"
     var step = 1
     while step <= circle.count {
         var at = (told_from + step) % circle.count
@@ -115,7 +119,16 @@ func add_a_mistake(
         chain = "{chain}{joined} {verb} '{link.shown}'"
         step = step + 1
     }
-    var text = "{chain}: singletons initialise each other in a circle, so one of them has to reach the other some other way, such as by binding it in the class that uses both"
+    return "{chain}: singletons initialise each other in a circle, so one of them has to reach the other some other way, such as by binding it in the class that uses both"
+}
+
+func add_a_mistake(
+    model: Model.ClassModel,
+    attribute: Model.AttributeModel,
+    circle: List<Model.ClassModel>,
+    told_from: Integer,
+) {
+    var text = words_of(circle, told_from)
     var line = 0
     if attribute.declaration {
         line = attribute.declaration.line

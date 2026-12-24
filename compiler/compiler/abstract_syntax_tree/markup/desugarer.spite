@@ -1,3 +1,4 @@
+var made_code = AbstractSyntaxTree.MadeCode()
 var held = List<Compiler.WrittenStatement>()
 var types = VisibleTypes()
 var assembling = false
@@ -7,8 +8,6 @@ var live_settings = LiveSettings()
 var tags_named = Dictionary<String, Integer>()
 var live_region = -1
 var live_owner = ""
-var taking_class = "Spite.Taking"
-var taken_class = "Spite.Taken"
 var reassembling = false
 var tag_paths = List<String>()
 var in_a_constructor = false
@@ -24,6 +23,7 @@ var held_children = Validators.AbstractSyntaxTree.HeldChildren.Validator()
 var function_name = ""
 var tree_names = TreeNames()
 var file: AbstractSyntaxTree.Shapes.SourceFile
+var library: AbstractSyntaxTree.LibraryTypes
 var live: LivePieces
 var taken_sites: TakenSites
 
@@ -33,6 +33,7 @@ var _shape_modulus = 16777213
 func Desugarer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
     var generated = GeneratedMembers(starting_file)
+    library = generated.library
     live = LivePieces(starting_file, generated, types)
     taken_sites = TakenSites(starting_file)
     types.learn_the_file(file)
@@ -42,8 +43,6 @@ func Desugarer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 func run() {
     live.settings = live_settings
     live.brace_types = brace_types
-    taken_sites.taking_class = taking_class
-    taken_sites.taken_class = taken_class
     receive_the_children()
     file.declarations.each(lower_a_declaration)
     live.add_the_members()
@@ -65,9 +64,8 @@ func receive_the_children() {
 }
 
 func lower_a_declaration(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        lower_a_function(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    lower_a_function(declaration)
 }
 
 func lower_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -530,7 +528,7 @@ func attach_each(list_name: String, owner_name: String, is_shown: Boolean, line:
     var index_name = fresh_name("index", line)
     var entry_name = fresh_name("entry", line)
     var start = parsed_value("0", line)
-    var no_type: Compiler.Type? = null
+    var no_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     var counted = AbstractSyntaxTree.Shapes.Statements.VariableStatement(index_name, no_type, start)
     counted.line = line
     place(counted)
@@ -561,7 +559,7 @@ func attach_each(list_name: String, owner_name: String, is_shown: Boolean, line:
 # ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
 func shown_entry(entry_name: String, line: Integer): String {
     var shown_name = fresh_name("shown", line)
-    var statements = parsed_statements(["var {shown_name}: Spite.String = {entry_name}"], line)
+    var statements = parsed_statements(["var {shown_name}: {library.string} = {entry_name}"], line)
     statements.each(place)
     return shown_name
 }
@@ -582,7 +580,7 @@ func lower_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
         var site = take_back(element)
         var taken_value = named("{site}_made", element.line)
         statement.value = taken_value
-        place(statement)
+        held.append(statement)
         var before = taken_sites.before_the_fill(element, site)
         before.each(place)
         fill(element, statement.name)
@@ -592,7 +590,7 @@ func lower_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
     }
     var made = made_value(element, "")
     statement.value = made
-    place(statement)
+    held.append(statement)
     fill(element, statement.name)
 }
 
@@ -611,13 +609,13 @@ func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatem
         var site = take_back(element)
         var taken_value = named("{site}_made", element.line)
         statement.value = taken_value
-        place(statement)
+        held.append(statement)
         return
     }
     if stands_alone(element) {
         var alone = made_value(element, "")
         statement.value = alone
-        place(statement)
+        held.append(statement)
         return
     }
     var name = built(element, "")
@@ -695,7 +693,7 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element, owner: String): St
         var site = taking_site(name)
         take_back_as(element, site, above)
         var taken_value = named("{site}_made", element.line)
-        var no_declared_type: Compiler.Type? = null
+        var no_declared_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
         var taken = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, no_declared_type, taken_value)
         taken.line = element.line
         place(taken)
@@ -712,7 +710,7 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element, owner: String): St
     if is_taken_again {
         made = parsed_value("_live_again_{name}({above})", element.line)
     }
-    var no_type: Compiler.Type? = null
+    var no_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     var declared = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, no_type, made)
     declared.line = element.line
     place(declared)
@@ -906,8 +904,8 @@ func hand_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element, name: 
     list_holders.append(name)
     var list_name = "{name}_children"
     types.taken.append(list_name)
-    var no_type: Compiler.Type? = null
-    var made = parsed_value("Spite.List<{item}>()", element.line)
+    var no_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
+    var made = parsed_value("{library.list}<{item}>()", element.line)
     var listed = AbstractSyntaxTree.Shapes.Statements.VariableStatement(list_name, no_type, made)
     listed.line = element.line
     place(listed)
@@ -998,7 +996,7 @@ func attach_a_child(
 func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree.Shapes.Markup.Child) {
     var holder = owner_held_by(owner)
     var item = item_held_by(holder)
-    var is_shown = item == "Spite.String" and live.holds_numbers(child.expression)
+    var is_shown = library.is_named(item, "String") and live.holds_numbers(child.expression)
     if not live.may_be_missing(child.expression) {
         attach_each(list_name, owner, is_shown, child.line)
         return
@@ -1050,7 +1048,7 @@ func held_child(child: AbstractSyntaxTree.Shapes.Markup.Child): String {
     }
     var base = name_of(child.expression)
     var kept = fresh_name(base, child.line)
-    var no_type: Compiler.Type? = null
+    var no_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     var declared = AbstractSyntaxTree.Shapes.Statements.VariableStatement(kept, no_type, child.expression)
     declared.line = child.line
     place(declared)
@@ -1113,7 +1111,9 @@ func callee_name(callee: Compiler.Expression?): String {
 }
 
 # ../../../../documentation/markup.md#positions
+# ../../../documentation/architecture.md#code-the-compiler-writes-is-marked
 func place(statement: Compiler.WrittenStatement) {
+    made_code.mark_with_what_it_holds(statement)
     held.append(statement)
 }
 

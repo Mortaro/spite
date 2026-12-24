@@ -1,0 +1,116 @@
+# ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var edges = LowOptimizationPasses.BlockEdges()
+var tests = BranchTests()
+var stops = List<Boolean>()
+var rare_arms = List<Integer>()
+var usual = List<Boolean>()
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func transformed(): LowIntermediaryRepresentation.LowFunction {
+    if function.blocks.count < 2 {
+        return function
+    }
+    edges.read_the_function(function)
+    tests.read_the_function(function, edges)
+    find_the_stops()
+    if stops[0] == true {
+        return function
+    }
+    find_the_rare_arms()
+    follow_the_usual_paths()
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        block.is_rare = usual[index] != true
+        index = index + 1
+    }
+    return function
+}
+
+func find_the_stops() {
+    stops.clear()
+    var waiting = List<Integer>()
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        var ends_the_program = block.instructions.any(is_the_end)
+        stops.append(ends_the_program)
+        if ends_the_program {
+            waiting.append(index)
+        }
+        index = index + 1
+    }
+    while not waiting.is_empty {
+        var stopping = waiting.remove_last()
+        crash stopping.class == Integer
+        var arriving = edges.predecessors[stopping]
+        crash arriving.class == List<Integer>
+        var position = 0
+        while position < arriving.count {
+            var from = arriving[position]
+            if stops[from] != true and only_stops_follow(from) {
+                stops[from] = true
+                waiting.append(from)
+            }
+            position = position + 1
+        }
+    }
+}
+
+func is_the_end(instruction: Compiler.Instruction): Boolean {
+    var is_a_stop = instruction.class == LowIntermediaryRepresentation.Instructions.Stop
+    return is_a_stop or instruction.class == LowIntermediaryRepresentation.Instructions.Exit
+}
+
+func only_stops_follow(block_index: Integer): Boolean {
+    var leaving = edges.successors[block_index]
+    crash leaving.class == List<Integer>
+    var index = 0
+    while index < leaving.count {
+        var next = leaving[index]
+        fallback stops[next] == true
+        index = index + 1
+    }
+    return true
+}
+
+func find_the_rare_arms() {
+    rare_arms.clear()
+    var index = 0
+    while index < function.blocks.count {
+        var rare_arm = tests.rare_arm_of(index)
+        rare_arms.append(rare_arm)
+        index = index + 1
+    }
+}
+
+func follow_the_usual_paths() {
+    usual.clear()
+    while usual.count < function.blocks.count {
+        usual.append(false)
+    }
+    var waiting = List<Integer>()
+    waiting.append(0)
+    usual[0] = true
+    while not waiting.is_empty {
+        var from = waiting.remove_last()
+        crash from.class == Integer
+        var leaving = edges.successors[from]
+        crash leaving.class == List<Integer>
+        var rare_arm = rare_arms[from]
+        var position = 0
+        while position < leaving.count {
+            var next = leaving[position]
+            if next != rare_arm and usual[next] != true and stops[next] != true {
+                usual[next] = true
+                waiting.append(next)
+            }
+            position = position + 1
+        }
+    }
+}

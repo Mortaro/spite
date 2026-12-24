@@ -1,0 +1,200 @@
+var console = Console()
+
+var root = "../compiler/compiler"
+var broken = 0
+var seen = 0
+var table = ""
+var kept_names = Dictionary<String, String>()
+var named_by_a_variable = Dictionary<String, String>()
+var parsed_and_thrown_away = ["_live_parsed", "_taken_parsed"]
+var named_in_the_repls_own_class = ["_quick_", "_quick_call", "_run_the_quick_call", "_unset_read", "_is_set"]
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+var left_out_on_purpose = [
+    "_before"
+    "_call_"
+    "_calls_"
+    "_cannot_call_"
+    "_comes_before"
+    "_copy_bytes"
+    "_declared_"
+    "_deep_copy_in"
+    "_described_"
+    "_each_range_"
+    "_fill"
+    "_fill_"
+    "_function_list"
+    "_given_through_"
+    "_holds_piece"
+    "_index_built"
+    "_index_paid_for"
+    "_instance_"
+    "_item_held_once"
+    "_items_held_once"
+    "_let_go_of_reflected_"
+    "_make_room_for"
+    "_pieces_end_at_"
+    "_reach_"
+    "_ready_to_grow"
+    "_renew_lists"
+    "_replaced"
+    "_reserve"
+    "_resize_room"
+    "_settle_back_in"
+    "_swap"
+    "_take_key"
+    "_take_place"
+    "_value_at"
+    "_walked_by_"
+    "_whole_ends_at"
+    "_write_"
+]
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func CompilerMadeFunctionsStandForWhatIsWritten() {
+    var table_path: Path? = "{root}/diagnostics/made_functions.spite"
+    crash table_path
+    var text = File(table_path).read_as_string()
+    crash text.class == String
+    table = text
+    var top_path: Path? = root
+    crash top_path
+    var top = Directory(top_path)
+    read_a_folder(top)
+    var variables = named_by_a_variable.keys()
+    variables.each(judge_a_variable)
+    if seen < 50 {
+        console.print("only {seen} functions the compiler makes were found, so this test no longer sees them")
+    }
+    if broken == 0 {
+        console.print("every function the compiler makes stands for something written, or is left out on purpose")
+    }
+}
+
+func read_a_folder(folder: Directory) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    entries.each(read_an_entry)
+}
+
+func read_an_entry(entry: Directory.Entry) {
+    switch entry {
+        Directory: read_a_folder(entry)
+        File: read_a_file(entry)
+    }
+}
+
+func read_a_file(file: File) {
+    fallback file.file_name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    var makes_functions = text.contains("Model.FunctionModel(\n")
+    var function = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index].trimmed
+        if line.starts_with("func ") {
+            var declared = line.replace("func ", "")
+            function = before(declared, "(")
+        }
+        read_a_source_text(file.file_name, line)
+        note_a_kept_name(function, line)
+        if makes_functions {
+            read_a_model_name(file.file_name, line)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_source_text(file_name: String, line: String) {
+    var start = line.index_of("\"func ")
+    fallback start.class == Integer
+    var made = after(line, start + 6)
+    var name = before(made, "(")
+    if name.starts_with("\{") {
+        var opened = after(name, 1)
+        var variable = before(opened, "}")
+        named_by_a_variable[variable] = file_name
+        return
+    }
+    fallback name.starts_with("_")
+    var fixed_part = fixed_part_of_a_text(name, 0)
+    judge(file_name, fixed_part)
+}
+
+func note_a_kept_name(function: String, line: String) {
+    var mark = line.index_of("\"_")
+    fallback mark.class == Integer
+    var name = fixed_part_of_a_text(line, mark + 1)
+    if line.starts_with("return \"_") {
+        kept_names["{function} {name}"] = name
+        return
+    }
+    var assigned = line.replace("var ", "")
+    var variable = before(assigned, " = \"_")
+    fallback assigned.starts_with("{variable} = \"_")
+    kept_names["{variable} {name}"] = name
+}
+
+func judge_a_variable(variable: String) {
+    var keys = kept_names.keys()
+    var file_name = named_by_a_variable[variable]
+    crash file_name.class == String
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var name = kept_names[key]
+        if key.starts_with("{variable} ") and name.class == String {
+            judge(file_name, name)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_model_name(file_name: String, line: String) {
+    var starts = ["\"_", "var name = \"_", "var copy_name = \"_", "var called_name = \"_", "var made_name = \"_"]
+    var index = 0
+    while index < starts.count {
+        var start = starts[index]
+        if line.starts_with(start) and (index > 0 or line.ends_with("\",")) {
+            var name = fixed_part_of_a_text(line, start.length - 1)
+            judge(file_name, name)
+        }
+        index = index + 1
+    }
+}
+
+func fixed_part_of_a_text(line: String, start: Integer): String {
+    var opened = after(line, start)
+    var whole = before(opened, "\"")
+    var fixed = before(whole, "\{")
+    return before(fixed, "$")
+}
+
+func judge(file_name: String, name: String) {
+    fallback name != "_" and not parsed_and_thrown_away.contains(name) and not named_in_the_repls_own_class.contains(name)
+    seen = seen + 1
+    fallback not table.contains("\"{name}\"") and not left_out_on_purpose.contains(name)
+    broken = broken + 1
+    console.print(
+        "{file_name} makes '{name}', which stands for nothing: name what it stands for in diagnostics/made_functions.spite",
+    )
+}
+
+func before(text: String, mark: String): String {
+    var end = text.index_of(mark)
+    if end.class != Integer {
+        return text
+    }
+    var part = text.slice(0, end)
+    crash part.class == String
+    return part
+}
+
+func after(text: String, start: Integer): String {
+    var length = text.length
+    var part = text.slice(start, length)
+    crash part.class == String
+    return part
+}

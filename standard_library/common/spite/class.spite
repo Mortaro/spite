@@ -1,6 +1,7 @@
 var _name: String
 var _name_with_outer_classes: String
 var _fingerprint: Long
+var _attributes_fingerprint: Long
 var _outer_class: Spite.Class?
 var _is_singleton: Boolean
 var _is_enum: Boolean
@@ -15,7 +16,6 @@ var _functions: Dictionary<String, Spite.FunctionDeclaration>
 var _enums: Dictionary<String, Spite.Enum>
 var _unions: Dictionary<String, Spite.Union>
 var _types: Dictionary<String, Spite.Type>
-var _has_no_stand_in: Boolean
 var _source_files: List<File>
 var _source_directories: List<Directory>
 var _nested_classes: List<Spite.Class>
@@ -25,6 +25,7 @@ func Class(
     starting_name: String,
     starting_name_with_outer_classes: String,
     starting_fingerprint: Long,
+    starting_attributes_fingerprint: Long,
     starting_outer_class: Spite.Class?,
     starting_is_singleton: Boolean,
     starting_is_enum: Boolean,
@@ -33,7 +34,6 @@ func Class(
     starting_is_dictionary: Boolean,
     starting_is_stateful: Boolean,
     starting_is_fixed_size: Boolean,
-    starting_has_no_stand_in: Boolean,
     starting_generics: Dictionary<String, Spite.Class>,
     starting_attributes: Dictionary<String, Spite.AttributeDeclaration>,
     starting_functions: Dictionary<String, Spite.FunctionDeclaration>,
@@ -48,6 +48,7 @@ func Class(
     _name = starting_name
     _name_with_outer_classes = starting_name_with_outer_classes
     _fingerprint = starting_fingerprint
+    _attributes_fingerprint = starting_attributes_fingerprint
     _outer_class = starting_outer_class
     _is_singleton = starting_is_singleton
     _is_enum = starting_is_enum
@@ -56,7 +57,6 @@ func Class(
     _is_dictionary = starting_is_dictionary
     _is_stateful = starting_is_stateful
     _is_fixed_size = starting_is_fixed_size
-    _has_no_stand_in = starting_has_no_stand_in
     _generics = starting_generics
     _attributes = starting_attributes
     _functions = starting_functions
@@ -80,6 +80,11 @@ func get_name_with_outer_classes(): String {
 # https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-fingerprint-names-a-declaration-for-good
 func get_fingerprint(): Long {
     return _fingerprint
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/reflection.md#a-second-number-changes-with-the-attributes
+func get_attributes_fingerprint(): Long {
+    return _attributes_fingerprint
 }
 
 func get_outer_class(): Spite.Class? {
@@ -160,7 +165,6 @@ func fits_vector(): Boolean {
 }
 
 func has_function(name: String): Boolean {
-    crash not _has_no_stand_in
     var functions = _functions.values()
     var index = 0
     while index < functions.count {
@@ -188,7 +192,6 @@ func argument_count(name: String): Integer {
 }
 
 func function_waits(name: String): Boolean {
-    crash not _has_no_stand_in
     var functions = _functions.values()
     var index = 0
     while index < functions.count {

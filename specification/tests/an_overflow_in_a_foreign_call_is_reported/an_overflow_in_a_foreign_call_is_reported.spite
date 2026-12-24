@@ -1,0 +1,26 @@
+var console = Console()
+
+var kernel = DynamicLibrary()
+
+func AnOverflowInAForeignCallIsReported() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["GetFileAttributesA"] = DynamicLibrary.FunctionDeclaration(
+        "GetFileAttributesA",
+        [DynamicLibrary.Argument("path", String)],
+        Integer,
+    )
+    console.print("before the overflow")
+    var answer = again(1)
+    console.print(answer)
+}
+
+func again(depth: Integer): Integer {
+    if depth < 0 {
+        return depth
+    }
+    var asking = DynamicLibrary.Call(kernel.declarations["GetFileAttributesA"])
+    asking.arguments["path"] = "nowhere"
+    var found = asking.call()
+    return again(depth + 1) + found
+}

@@ -1,0 +1,80 @@
+# ../../documentation/architecture.md#code-the-compiler-writes-is-marked
+
+var no_file = Shapes.SourceFile("", "")
+var is_made = true
+
+# ../../documentation/architecture.md#code-the-compiler-writes-is-marked
+func mark_the_body(function: Shapes.Declarations.FunctionDeclaration) {
+    fallback function.body
+    is_made = true
+    mark_all(function.body)
+}
+
+# ../../documentation/architecture.md#code-the-compiler-writes-is-marked
+func mark_with_what_it_holds(statement: Compiler.WrittenStatement) {
+    var alone = List<Compiler.WrittenStatement>()
+    alone.append(statement)
+    is_made = true
+    var held = Shapes.Statements.Block(alone)
+    mark_all(held)
+}
+
+func mark_one(statement: Compiler.WrittenStatement) {
+    is_made = true
+    mark(statement)
+}
+
+# ../../documentation/architecture.md#code-the-compiler-writes-is-marked
+func unmark(statements: List<Compiler.WrittenStatement>) {
+    is_made = false
+    var held = Shapes.Statements.Block(statements)
+    mark_all(held)
+}
+
+# ../../documentation/architecture.md#code-the-compiler-writes-is-marked
+func unmark_what_holds(statements: List<Compiler.WrittenStatement>, value: Compiler.Expression) {
+    is_made = false
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if holds(statement, value) {
+            mark(statement)
+        }
+        index = index + 1
+    }
+}
+
+func holds(statement: Compiler.WrittenStatement, value: Compiler.Expression): Boolean {
+    if statement.class == Shapes.Statements.VariableStatement {
+        return statement.value === value
+    }
+    fallback statement.class == Shapes.Statements.AssignmentStatement
+    return statement.value === value
+}
+
+func mark_all(block: Shapes.Statements.Block) {
+    var walk = Walk(no_file)
+    walk.read_block(block)
+    walk.statements.each(mark_a_found)
+}
+
+func mark_a_found(found: Walk.Found.Statement) {
+    crash found.statement
+    mark(found.statement)
+}
+
+func mark(statement: Compiler.WrittenStatement) {
+    switch statement {
+        Shapes.Statements.ExpressionStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.VariableStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.AssignmentStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.ReturnStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.IfStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.WhileStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.SwitchStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.FallbackStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.CrashStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.LoadStatement: statement.is_written_by_the_compiler = is_made
+        Shapes.Statements.Block: statement.is_written_by_the_compiler = is_made
+    }
+}

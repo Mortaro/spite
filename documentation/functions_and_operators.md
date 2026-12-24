@@ -1,49 +1,35 @@
 # Functions and operators
 
+A function takes values, does something, and may return a value:
+
 ```gdscript
-func function_name(first: Reference, second: Value): Tiny {
-    return 1
+func damage_after_armor(damage: Integer, armor: Integer): Integer {
+    return damage - armor
+}
+
+func announce(name: String) {
+    console.print("{name} enters")
 }
 ```
 
-The return type follows a colon, `return` is always written out, and a function with no return type returns
-nothing. A function with a return type whose body can reach its end without a `return` is a compile error that names
-the path that falls off. A forgotten colon, `func add_one(value: Integer) Integer {`, is written for you with a
-`fixed:` line ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
+The type after the colon is what it returns. Without one it returns nothing. `return` is always written, and a function that returns something does so
+on [every way through it](failure.md#every-path-ends-in-a-return).
+
+There is one function per name, and an operator such as `+` is a function too. This page shows how to pass functions around, how to give your classes
+operators, and what happens when you read or write an attribute.
 
 ## What a parameter shares
 
-A number, a `Boolean` or an enum value is copied into the parameter: assigning to it inside the function changes
-the function's copy and nothing else. Everything else (a class instance, a `List`, a `Dictionary`, a union, an
-object literal, a `String`) is the very object the caller holds, so a function that changes it through the
-parameter changes it for the caller too. There is nothing to write at the call or in the type. There are no value
-classes: when you want a copy, ask for it with `copy()` or `deep_copy()` ([memory.md](memory.md)).
+- **A number, a `Boolean` and an enum value are copied.** Assigning to the parameter changes nothing for the caller.
+- **Everything else is shared:** objects, lists, dictionaries, texts. If the function changes the object, the caller sees it.
 
-Writing `&Monster` for "by reference" is rewritten to `Monster` with a `fixed:` line, since every class,
-list and text is passed by reference already. There are no bit operators either: bits are functions on the whole
-numbers (`flags.bits_and(mask)`, see [values_and_types.md](values_and_types.md#bitwise-functions)), so `flags & mask`
-making the whole value of a `var`, an assignment or a `return` is rewritten to `flags.bits_and(mask)`, and a lone `&`
-anywhere else is an error naming it ([style.md](style.md#the-compiler-fixes-what-has-one-fix)).
+You write nothing special for either, not in the type and not at the call. If you want a copy, make one with `copy()` or `deep_copy()`
+([memory.md](memory.md)).
 
 ## Functions are values
 
-Naming a function without calling it gives a value: the function bound to the instance it was named on, so it
-runs exactly as that instance would have run it. There are no free functions and no closures. The value holds
-its instance and nothing else. Its type is written like any generic, with the return last and everything before it
-an argument: `Function<String, String>` takes a `String` and returns a `String`,
-`Function<String, Integer, Boolean>` takes a `String` and an `Integer` and returns a `Boolean`,
-`Function<Boolean>` takes nothing and returns a `Boolean`, and `Function<Nothing>` takes nothing and
-returns nothing (`Nothing` is how "returns nothing" is written, so `<String>` can only mean "returns a `String`").
-Calling it is `change(text)` or `change.call_function(text)`, which are the same call, with the arguments checked
-like any call; and the value is also its own reflection, with `.name`, `.arguments` (all but the last type),
-`.returns` (the last), `.declaration` and `.instance`, the instance it runs on. A typed value goes where a plain `Function`
-is expected, never the other way round. `.returns` is exactly the declared answer, a `Class`, a `Union` or
-a `Type`, and the `Nothing` union for a function declared without a return type. A function value is what `each`, `map`, `filter` and the other forms of a list or a [range](collections.md#a-range-of-numbers) take: `names.map(shout)` collects what `shout` answers for each name, and `names.each_with_index(show)` calls `show(name, index)` ([Passing a function for each element](collections.md#passing-a-function-for-each-element)). A function that is a text's or a number's (`greeting.contains`) is bound to a copy of the value.
-A function value whose answer may be null answers it as null wherever it is held. Two function values are `==`
-when they name the same function bound to equal instances, however each was made (`shouter.shout == shouter.shout`
-is true, `shouter.shout == other.shout` only when `shouter == other`;
-[Comparing function values](#comparing-function-values)), which is how `Observer.unsubscribe` finds the one to drop
-([collections.md](collections.md#observer-tells-who-subscribed)).
+The name of a function without parentheses is the function itself. You can keep it, pass it on and call it later. It remembers the object it was taken
+from:
 
 ```gdscript title=function_values_doc/shouter.spite
 func shout(text: String): String {
@@ -76,10 +62,22 @@ HI! hi
 shout AGAIN!
 ```
 
-A function value read from a list is called where it is read: `steps[index](value)` calls the function in slot
-`index`. Like every `[ ]` read it answers a value that may be missing, so an index the compiler has not proven is
-the same error as for any `[ ]` read (`narrow it first with 'crash steps[index].class == ...'`); here the loop's own condition
-proves it:
+The type lists the parameters and then what it returns:
+
+| Type | The function |
+|---|---|
+| `Function<String, String>` | takes a `String`, returns a `String` |
+| `Function<String, Integer, Boolean>` | takes a `String` and an `Integer`, returns a `Boolean` |
+| `Function<Boolean>` | takes nothing, returns a `Boolean` |
+| `Function<Nothing>` | takes nothing, returns nothing |
+
+The most common use is a list: `names.map(shout)` collects what `shout` returns for each name
+([collections.md](collections.md#passing-a-function-for-each-element)). There are no functions outside classes and no closures, so what a function
+needs to know is in its object.
+
+A function value also describes itself: `.name`, `.arguments`, `.returns`, `.declaration`, and `.instance`, the object it runs on.
+
+You can keep functions in a list. Reading one with `[]` gives something that may be missing, as always, and here the loop shows that it is there:
 
 ```gdscript title=function_list/function_list.spite entry
 var console = Console()
@@ -110,23 +108,10 @@ func add_one(number: Integer): Integer {
 11
 ```
 
-An ordinary call, `shouter.shout("hi")`, is a direct call and builds no function value, and neither does a
-function passed by name to `each`, `filter` and the other list functions; only a function held as a value costs
-anything, and little: one small object and one indirect call. A program that holds none carries none. You
-cannot name a function of the class itself: `Monster.is_alive` is an error, since `Monster` as a value is its
-reflection; pass `monster.is_alive`, or use a member template such as `filter_is_alive()`.
+An attribute can hold a function, often one that may be missing: `var on_press: Function<Nothing>? = null`. Check it and call it:
+`fallback button.on_press`, then `button.on_press()`.
 
-An attribute may hold a function value (`var on_press: Function<Nothing>? = null`, set later). A nullable
-one is narrowed through its path like any other value before it is called: `fallback button.on_press`, then
-`button.on_press()`, and a local that only copied it is rewritten to that form. One whose
-default names its own class's function (`var act: Function<Nothing> = rest`) is bound to the object itself.
-When the program only calls it (`holder.act()`, `act.call_function()`), narrows it, clears it (`act = null`) or
-hands it to `subscribe` or `unsubscribe` of a `List`, `Dictionary` or `Observer` the class holds
-([memory.md](memory.md#cycles-are-freed)), it holds the object without a count, so the object is freed when its last other holder goes and the value goes with
-it. A call through it holds the object for the call, so a call that lets go of the object's last other holder still
-runs on a live object, freed when the call returns. `copy()` and `deep_copy()` bind the copy's value to the copy. Read
-for anything else (stored, passed, returned), it keeps its count, and the cycle is freed like any other by the count
-that knows it (see [memory.md](memory.md#every-other-cycle-is-freed-by-a-count-that-knows-it)).
+The default can be a function of the class itself. It then belongs to the new object, and a copy of the object gets its own:
 
 ```gdscript title=own_function_default_doc/holder.spite
 var console = Console()
@@ -159,9 +144,9 @@ jay is freed
 kim is freed
 ```
 
-**A variable never has the name of a function it can see.** Since a function's
-name is already a value, a local, parameter or attribute named like a function of its class would make that name
-mean two things. `var file_stem = file_stem(path)` is an error; name the result for what it holds:
+Such an attribute doesn't keep its own object alive ([memory.md](memory.md#cycles-are-freed)).
+
+**A variable never has the name of a function it can see**, since that name already means the function:
 
 ```gdscript title=shadowed_function_error/shadowed_function_error.spite entry error
 var console = Console()
@@ -181,17 +166,11 @@ func file_stem(path: String): String {
 the variable 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own
 ```
 
-Written `var stem = file_stem("notes/today.txt")`, it compiles. The check covers every class, generic ones included,
-and a function nothing calls.
+Name it for what it holds, such as `var stem = file_stem("notes/today.txt")`.
 
 ### A function that also takes null fits
 
-A function value fits where another is needed when each of its parameters is the needed one or that type's nullable
-form, and its answer is the same: a function taking a `Body?` can always be given a `Body`, so it goes where a
-`Function<Body, Nothing>` is needed. This holds for every function value, a function
-named in place, a setter (`_set_body` of a `Body?` attribute), one held in a local, an attribute or a list, a
-nullable one (`null` stays `null`), and a markup prop (`<Hook on_enter={_set_body} />`). The other way round is
-refused: a function taking a `Body` cannot be handed a `null`. The answer is never widened or narrowed.
+A function that takes a `Body?` can do everything that one taking a `Body` can, so it fits where `Function<Body, Nothing>` is wanted:
 
 ```gdscript title=wider_parameter_doc/hook.spite
 var on_enter: Function<Body, Nothing>? = null
@@ -236,11 +215,9 @@ func doubled_or_zero(number: Integer?): Integer {
 kept 4
 ```
 
-The value is still the function it names: `.name`, `.declaration` and `.instance` are its own (`keep.name` is
-`_set_body`), and two such values of the same function on equal instances are `==`.
+The other way round is an error, since it might be handed a `null`.
 
-**A call is not a function value.** `_keep(null)` runs `_keep` on the spot and gives what it answers, so where a
-function value is needed it is refused with that answer, and the fix is the name alone:
+A call is not a function. `_keep(null)` runs at once, so it doesn't fit where a function is wanted. Leave the parentheses away:
 
 ```gdscript title=call_as_value_error/call_as_value_error.spite entry error
 var _body: Body? = null
@@ -264,9 +241,7 @@ var mass = 1
 
 ### A function read without its call is not its answer
 
-The other way round, a function named without `()` is the function, not what it answers. Reaching into it, putting
-it in a text's hole, comparing it with a value, testing it as a condition or passing it where a value is wanted is
-refused, naming the function and the call to write; one that takes arguments lists them:
+It is the same the other way round. A function named without `()` is the function and not what it answers, so its answer can't be read from it:
 
 ```gdscript title=uncalled_function_error/uncalled_function_error.spite entry error
 var console = Console()
@@ -288,15 +263,53 @@ func key(): String {
 'key' is a function of Item: write 'key()'
 ```
 
-`item.keyed.length`, with `func keyed(prefix: String): String`, says `'keyed' is a function of Item taking (prefix):
-call it with them, 'keyed(...)'`. Where a function value is wanted, the name alone stays right
-([above](#functions-are-values)).
+If the function takes arguments, the error lists them.
+
+### Comparing function values
+
+Two function values are equal when they are the same function on equal objects. `===` asks for the very same object:
+
+```gdscript title=function_value_compare_doc/listener.spite
+var console = Console()
+
+var name: String
+
+func Listener(starting_name: String) {
+    name = starting_name
+}
+
+func heard(amount: Integer) {
+    console.print(name, "heard", amount)
+}
+```
+```gdscript title=function_value_compare_doc/function_value_compare_doc.spite entry
+var console = Console()
+
+var handlers = List<Function<Integer, Nothing>>()
+
+func FunctionValueCompareDoc() {
+    var ada = Listener("ada")
+    var bob = Listener("bob")
+    var also_ada = Listener("ada")
+    handlers.append(ada.heard)
+    handlers.append(bob.heard)
+    console.print(ada.heard == also_ada.heard, ada.heard == bob.heard)
+    handlers.remove(bob.heard)
+    var holds_bob = handlers.contains(bob.heard)
+    var holds_ada = handlers.contains(also_ada.heard)
+    console.print(holds_bob, holds_ada)
+}
+```
+```output
+true false
+false true
+```
+
+So `list.index_of(handler)`, `list.contains(handler)` and `list.remove(handler)` find a function in a list.
 
 ## Variadic arguments
 
-A last parameter written `...name: List<Type>` takes every remaining argument, written one by one at the call,
-and the function receives them as an ordinary `List<Type>`. `Type` may be a class or a `type`: with a `type`,
-each argument is any class that fits it, and a call on an element answers for the class it really is.
+A last parameter written `...name: List<Type>` takes as many values as you give it. Inside, it is an ordinary list:
 
 ```gdscript title=variadic_doc/variadic_doc.spite entry
 type Named {
@@ -341,14 +354,7 @@ hello Aria
 hello Bram
 ```
 
-Only the last parameter can take `...`, and it always receives a `List`. The values are passed one by one, so
-passing a whole list to it is an error, and so is a `...` that is not on the last parameter or is not typed `List<Type>`; a parameter written without `...` takes a list as it is. Each call
-builds the `List` its function receives, exactly as if the caller had built it, and nothing more.
-
-Each value casts toward the element type like any argument (`Integer` values into a `...values: List<Float>` arrive
-as `Float`s), and like any argument it is never a call or a construction: compute it on a line of its own and pass
-the name. A function value keeps the spread, so naming `log` and calling the value with `("x", "y")` gathers them
-the same way. `console.print`, `write` and `error` are ordinary variadic functions over `...values: List<Printable>`.
+`console.print` is such a function. Give the values one by one; a whole list is not one of them:
 
 ```gdscript title=variadic_not_a_list/variadic_not_a_list.spite entry error
 var console = Console()
@@ -367,76 +373,32 @@ func shout(...words: String) {
 
 ## Plain values where a `type` is wanted
 
-Every place names what it holds ([values_and_types.md](values_and_types.md#every-place-names-what-it-holds)): there is
-no type of every class, and a `type` or union with no members is refused. A function taking a `type` (or a union) is
-compiled once for each class that reaches it, so a number, a `Boolean` or an enum value passed to it arrives as
-itself; stored in a `List<Shown>` it keeps its class beside it, and `if shown.class == Health` narrows it back. A
-value of a union passed where a `type` is wanted brings the union's members into the shape, so a function the
-members share can be called on it. An enum value's text is its name (`String(from:)`), which makes it
-`Printable`, and `.class` read through the shape names the value's real class (`Integer`, the enum). Where a
-value is only shown, walked or kept, the `type` says so: every value has a `class`, so
-`type Shown { class: Class }` takes any object, numbers included, as a parameter's type or as a generic's
-constraint; `attributes` and `functions` are met the same way ([reflection.md](reflection.md#the-names-reflection-gives-every-object)).
+A parameter can be a `type`, which says what a value must have ([classes_and_files.md](classes_and_files.md)). Numbers, `Boolean`s and enum values fit
+one as well as objects do. `type Shown { class: Class }` takes everything, since every value has a class.
 
-A value reflection reads has a type the program names too: `Attribute<Value>.value` is a `Value`, which a
-function taking attributes names ([reflection.md](reflection.md#a-class-and-an-instance-of-it)). Making text of a
-value typed by a `type`, in a hole, `console.print` or a `String` place, goes through `Console.Printable`
-([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)): every class that reaches
-it needs its own `String(from:)`, and nothing stands in for a missing one.
-
-A `T?` fits a `type` unnarrowed only when null can answer everything the `type` asks, as it does a text:
-`String(from: Null)` is `null`. So `console.print(found.value)` and `console.debug(found.value)` with a
-`found: Attribute<Console.Printable?>` show `null` when the attribute holds none, and so does a hole
-`"[{found.value}]"`, or one on a `T?` of a `type` (`var held: Shown? = null`, `"[{thing.held}]"` shows `[null]`), since
-a hole asks only for the text. Where a `type` that asks for more is wanted, the value is narrowed first, or proven present
-([proofs.md](proofs.md#a-value-proven-present-is-a-t)): `var singer: Singer = maybe_rock` with a `Rock?` is "this value may be null (it is a
-Rock?), but a Singer is needed: narrow it first with 'if value { }', 'fallback value' or 'crash value'".
+A `T?` fits only if `null` can do what the `type` asks. For text it can, so `console.print(found)` and `"[{found}]"` show `null` for a missing value.
+Everywhere else, check it first.
 
 ### `null` only goes where a `T?` is wanted
 
-`null` given to a type without `?` (assigned, passed, appended, answered or declared) is a compile error, never a
-default made for it: not `0`, `false` or `""` for a number, a `Boolean` or a `String`, not the first value of an
-enum, and not an object of a class or a `type`, built through its constructor or without it. Write `T?` where none
-is a real answer, and narrow it before use, or give it a real value:
+`null` is never turned into `0`, `""` or an empty object for you. Returning it from a function that promises a `Crate` is an error:
 
 ```spite
 func packed(): Crate {
     return null
 }
 ```
-```diagnostic
-'null' is given where a Crate is needed, and a Crate never holds null: write 'Crate?' where none is a real answer, otherwise give it a real Crate
-```
 
-A local a walk fills is made first, `var row = $row_type()`.
-
-### `= null` on an attribute
-
-An attribute whose type has no `?` never holds null, so `= null` on it is refused; the words point to the forms
-that fit ([classes_and_files.md](classes_and_files.md#an-attribute-the-constructor-fills-has-no-default)):
-
-```spite
-var target: Pet = null
-
-func Hunt(new_target: Pet) {
-    target = new_target
-}
-```
-```diagnostic
-the attribute 'target' is declared 'Pet', not 'Pet?', so it never holds null: write 'var target: Pet' with no default when the constructor gives it its value, 'var target: Pet = Pet()' for a default, or 'var target: Pet? = null' for none yet, narrowed before use
-```
+Write `Crate?` if there may be none. The same goes for an attribute, so `var target: Pet = null` is an error. Give it no default and set it in the
+constructor ([classes_and_files.md](classes_and_files.md#an-attribute-the-constructor-fills-has-no-default)), or write `Pet?`.
 
 ## A function taking a union or a type is copied per argument type
 
-A function whose parameter is a `union` or a `type`, or a generic holding one (`List<Shown>`, `List<Named>`),
-is compiled once for each type a call hands it: `shown(cat)` with `func shown(named: Named)` calls a copy whose
-`named` is a `Cat`, so reading `named.name` reads the cat's own attribute with no test of its class while running.
-Each copy is checked as if it were written for that type, so a body that does not fit a copy is a compile error at
-the line in the body, naming the copy and the call that made it. Copies whose machine code comes out the same are
-one function in the executable ([optimizations.md](optimizations.md#functions-whose-machine-code-is-the-same-are-one)).
-A parameter that is a function answering a `union` or a `type` is copied the same way for a function whose answer fits
-it, taking the same parameters: `places.sort_by(distance_of)` with `func distance_of(place: Place): Float` calls a copy of
-`sort_by(measure: Function<Place, Number>)` whose `measure` answers a `Float`.
+For a parameter that is a `type` or a union, the compiler makes one version of the function for each class you call it with. `shown(cat)` runs a version
+written for a `Cat`, so nothing is looked up while the program runs. Versions that come out the same are kept once
+([optimizations.md](optimizations.md#functions-whose-machine-code-is-the-same-are-one)).
+
+You notice it in one place. Each version has to be right for its class, so an error can name a line inside the function and the call that led to it:
 
 ```spite
 type Stocked {
@@ -453,46 +415,16 @@ func stocked(items: List<Stocked>) {
     items.append(sword)
 }
 ```
-```diagnostic
-a Sword cannot be used where a Health is needed: a value is cast to the class a place wants through that class's conversion, and Health declares no 'Health(from: Sword)', in its copy for (List<Health>) that the call at line 7 in Armory.Armory makes
-```
 
-So a `List<Health>` goes where a `List<Stocked>` is wanted whenever the body only does what a `List<Health>` can:
-`items.count` and reading its items fit, appending a `Sword` does not. Writing through a `type` is checked the
-same way: with `type Node { next: Node }`, `link(first, second)` writing `first.next = second` compiles for two
-`A` objects and is refused for an `A` and a `B`, since `A.next` holds an `A`. A generic bound to a narrower `type`
-goes the same way: `String(from: Attribute<Console.Shown?>)` takes an `Attribute<Console.Printable>` through a copy,
-since every printable value is shown, and a copy writing a shown value into it would be refused. A class naming itself
-(`var parent: Person?` in `person.spite`) is a plain class and needs no copy.
+A `List<Health>` may be passed as a `List<Stocked>`, as long as the function only does what a `List<Health>` can. Reading fits. Appending a `Sword`
+doesn't, and that is the error here.
 
-Inside a copy the class is known, so `if pet.class == Dog` is decided and a `switch pet` runs only the case naming
-the copy's class; the function as written is still checked for its declared types, so its body uses only what the
-union or `type` offers, and every case of a `switch` is still checked there.
-
-A value whose class is known only while running (an item of a `List<Named>`, an attribute typed `Named`) is handed
-as the `type` itself and reaches the function as written. Writing a member through such a value needs every class
-that fits the `type` to hold the member's own type in that attribute: "'CatKeeper' does not fit type 'Keeper': this
-program assigns 'pet' through the type, which can store a Zoo.Named there, but attribute 'pet' is a Cat".
-
-The compiler copies the functions of the program's own classes, of the standard library and of a generic class (in
-each copy per `$T`, per argument type), and constructors too: `Tag(cat)` with `func Tag(named: Named)` makes the
-object through a copy whose `named` is a `Cat`. A variadic parameter is copied when every value given to it is of
-one class: `shout("a", "b")` with `func shout(...values: List<Shown>)` calls a copy taking a `List<String>`, and
-`console.print(count)` one taking a `List<Integer>`; values of several classes go into the list as the `type` itself
-and reach the function as written. A conversion and a preset have nothing to copy: a conversion is met only by the
-exact class it names, and a preset takes no argument. A parameter the
-body assigns, or copies into a local with no written type (`var current = node`), keeps its declared type in every
-copy, since the local may later hold any value of that type. A copy that calls a function already copied on the
-way to it with bigger types (a recursion that wraps its argument, `wrapped([value])`) calls that function as
-written, so the copies always end; with types no bigger it gets its copy as any call does.
+A value whose class is only known while the program runs, such as an item of a `List<Named>`, uses the function as you wrote it.
 
 ### A copy keeps what each line means
 
-A copy only knows its values better; it never reads a line another way. `attribute.class` is the class an
-`Attribute` declares, since `Attribute` has its own `class`. Handed in as a `type`, though, the attribute is just a value,
-and `value.class` in the copy is the class of that value, as the function was written. So `kind_of(attribute)`
-with `func kind_of(value: Console.Printable)` tests the `Attribute`, never its declared class, and `console.print(attribute)`
-shows its text:
+A version for one class never reads a line in another way than you wrote it. `attribute.class` on an `Attribute` is the class of what it holds. Handed
+to `kind_of`, which takes any printable value, the attribute is just a value, and there `value.class` is `Attribute`:
 
 ```gdscript title=spite/string.spite
 func String(from: Shelf.Crate): String {
@@ -529,7 +461,7 @@ crate an attribute true
 
 ## Every operator is a function
 
-Every operator is a shortcut for a function a class can define to support it, with the parameters the table shows. Any other count is an error where the operator is used: `this operator on a 'Thing' needs it to define 'sum(other)', and its 'sum' takes 0 arguments`. `equals`, `less_than` and `greater_than` are checked where they are declared instead ([Functions the compiler calls by name](#functions-the-compiler-calls-by-name)).
+Write the function, and your class has the operator:
 
 | Operator | Function |
 |---|---|
@@ -538,46 +470,12 @@ Every operator is a shortcut for a function a class can define to support it, wi
 | `a * b` | `multiply(b)` |
 | `a / b` | `divide(b)` |
 | `a % b` | `remainder(b)` |
-| `a == b` / `a != b` | `equals(b)` (negated for `!=`) |
-| `a === b` / `a !== b` | none: asks for the very same object ([The same instance](#the-same-instance)) |
-| `a < b` / `a > b` | `less_than(b)` / `greater_than(b)` |
-| `a <= b` / `a >= b` | derived from the two above, no own function |
-| unary `-a` | the computed attribute `negated` (`func get_negated()`) |
-| `a[x]` / `a[x] = v` | `get_at(x)` / `set_at(x, v)` |
-
-`a[x]` is `get_at(x)`, so any class that declares `get_at` can be indexed, and since every `[]` answers a value
-that may be absent, `get_at` answers a `T?`: `func get_at(index: Integer): Integer?`,
-`null` when nothing is at the index, and the reader narrows it (`crash shelf[0]`, then `shelf[0] + 1`). A `get_at`
-that answers a plain `Integer` is an error naming `Integer?`. A `get_at` answering its own class may answer it plainly,
-an empty one standing for nothing there, so lookups chain: `json["player"]["name"]` is a `Json`
-([json.md](json.md)). A value of a `type` that names `get_at`, or of a union whose classes all have it, is indexed the
-same way, and written through an index when the `type` names `set_at`; one that names neither is refused, saying so.
-
-`==` and `!=` also take a value that may be missing, with nothing to narrow first: a missing value equals only
-another missing one, and a chain read through one (`made.kind == "make"`) is missing when any link is, so the
-comparison is simply `false` when there is no `made`. Write the comparison you mean, in a `return` as in an `if`
-([Comparing needs no narrowing](failure.md#comparing-needs-no-narrowing)).
-
-`not`/`and`/`or` stay built-in keywords, never functions, and `and`/`or` short-circuit: in `false and check()` the
-call never runs. On numbers, `Boolean`, enums, `String`, `List<T>` and `Dictionary<Key, Value>` the operators are
-built in (on numbers, the machine's own arithmetic; on whole numbers a zero divisor halts for `/` and for `%`).
-The library declares the operators its classes answer as ordinary functions, so `Integer.functions["sum"]` and
-`String.functions["get_at"]` are there to read. A class without `equals` is given one that compares its
-attributes ([Every class has equals](#every-class-has-equals)); the `equals` it declares must take its own class
-(`func equals(other: Money): Boolean`; a generic class writes `other: Holder` or `other: Holder<$held>`), or the compiler says so. Either way the right side meets that class through the ordinary casts, like any argument: `price == "10"` calls
-`Price(from: String)` when `Price` declares it, and without one it is refused, never simply `false`: `a String cannot
-be used where a Price is needed: a value is cast to the class a place wants through that class's conversion, and
-Price declares no 'Price(from: String)'`. A text is no exception: `rune == "/"` casts `"/"` through
-`Rune(from: String)` ([Rune](standard_library.md#rune)). Where the right side cannot be cast to the left but the left
-casts to the right, the refusal names the fixes, swapping the sides or comparing the text written out: `tag == "cost"`
-with a `Tag` that has a `String(from: Tag)` and no `Tag(from: String)` is `this value is a String, which cannot be cast to a
-Tag, since Tag declares no 'Tag(from: String)': swap the sides ('"cost" == tag')`, or compare its text
-(`var text: String = tag`, then `text == "cost"`), and `"cost" == tag` casts `tag` to text through its `String(from:)`.
-Number arithmetic is done in the left side's type, so a wider right side is an error that says to write the wider
-operand first ([Wider arithmetic goes wider operand first](values_and_types.md#wider-arithmetic-goes-wider-operand-first));
-a comparison is a call on its left side like any other operator ([below](#a-comparison-is-a-call-on-its-left-side)).
-For a class of your own, the operator is a direct call of the matching function (nothing more at run time),
-and the right side casts toward the parameter's type like any other argument:
+| `-a` | `get_negated()` |
+| `a == b`, `a != b` | `equals(b)` |
+| `a < b`, `a >= b` | `less_than(b)` |
+| `a > b`, `a <= b` | `greater_than(b)` |
+| `a[x]` | `get_at(x)`, which returns a `T?` |
+| `a[x] = v` | `set_at(x, v)` |
 
 ```gdscript title=operators_as_functions/money.spite
 var cents: Integer
@@ -621,7 +519,7 @@ equal true
 greater true
 ```
 
-Missing the function is a diagnostic that names exactly what to define:
+Without the function, the error tells you what to write:
 
 ```gdscript title=operator_missing_error/money.spite
 var cents: Integer
@@ -643,27 +541,22 @@ func OperatorMissingError() {
 needs it to define 'sum(other)'
 ```
 
+The right side is converted to what the function takes, like any argument: `price == "10"` works when there is a `Price(from: String)`. If it can't be
+converted, that is an error and never simply `false`.
+
+A value held as a `type` or a union has the operator when the `type` names its function, or when every class of the union has it.
+
+`get_at` returns a `T?`, since there may be nothing at that index. Only one that returns its own class may leave the `?` away, so that lookups chain:
+`json["player"]["name"]`.
+
+`and`, `or` and `not` are no functions. The right side of `and` and `or` runs only when it is needed.
+
 ### A comparison is a call on its left side
 
-`a == b`, `a != b`, `a < b`, `a <= b`, `a > b` and `a >= b` are calls on `a` (`equals`, `less_than`,
-`greater_than`), made before anything is typed, so `b` goes into `a`'s parameter through the same casts as any
-argument or assignment: numbers, `T?` values, unions and `type`s alike, and nothing is widened, cut or
-judged for the comparison alone. On numbers, enums and the other built-in classes the call is the machine's own
-comparison. When `b` may not fit (`count < total` with an `Integer` `count` and a `Long` `total`, `progress > -0.5`
-with an `Integer` `progress`, `circle == held` with a `Circle` and a union value):
+`a < b` asks `a`, so `b` has to fit into the type of `a`. A `Long` may not fit into an `Integer`, so `count < total` is written as `total > count`. The
+compiler swaps the sides for you. Where it can't, because both sides call something, the error shows what to write.
 
-- when the swapped form fits (`total > count`, `-0.5 < progress`, `held == circle`), the compiler swaps the sides itself
-  with a `fixed:` line, `'count < total' called on an Integer, which a Long on the right may not fit; swapped the sides to 'total > count'`;
-- where it cannot rewrite the line (both sides call something, so swapping would change what runs first, or the line
-  is in a library or generic class), the error names both ways out, narrowing by hand on its own line or swapping:
-  `this value is a Long, which may not fit in an Integer: write 'var converted: Integer? = value' on its own line,
-  which is null when it does not fit, and narrow that, or swap the sides ('total > count')`;
-- when neither order fits (an `UnsignedLong` or an `UnsignedInteger` beside a signed number), it is the assignment's
-  error alone, since swapping would only meet it again: narrow one side by hand.
-
-A `T?` on either side needs no narrowing for `==` and `!=`: two missing values are equal, a missing one equals no
-value, and a present right side goes into the left side's type as above (`color_type == encoded[0]` with an
-`Integer` `color_type` compares `Integer`s).
+When neither side fits into the other, such as an unsigned number beside one that may be negative, it is an error. Convert one of them first:
 
 ```gdscript title=comparison_call/comparison_call.spite entry error
 var console = Console()
@@ -685,70 +578,23 @@ this value is an Integer, which may not fit in an UnsignedLong: write 'var conve
 
 ### Every class has equals
 
-A class that declares no `equals` is given one: `a == b` answers whether every attribute of `a` equals the same
-attribute of `b`, each compared with its own `==`, in the order the class declares them, private attributes
-included. Two `Point(1, 2)` are equal, and so are two lists of equal points. An object always equals itself. The
-compiler writes it into the class while it desugars it, as if the class held
+A class without an `equals` gets one that compares all attributes with their own `==`, private ones included. Two `Point(1, 2)` are equal, and so are
+two lists of equal points.
 
-```spite
-func equals(other: Point): Boolean {
-    return this === other or attributes["x"].value == other.attributes["x"].value and attributes["y"].value == other.attributes["y"].value
-}
-```
+- Lists are equal when they hold equal items in the same order, dictionaries when they hold equal values under the same keys.
+- Values of different classes are never equal, and `null` is equal only to `null`.
+- Objects that point back at each other are fine. A tree and its `deep_copy()` are equal. A branch copied alone has no parent, so it
+  differs from the branch it was copied from.
+- A singleton is one object, and an enum is compared by its value.
+- Who listens to an object is not compared. Write your own `equals` if it should be.
 
-and from then on it is an ordinary function of the class, like the accessors
-([below](#every-attribute-has-a-setter-and-a-getter)): a wrapper on it runs, reflection lists it and
-`--final-classes` prints it. The given `equals` is called like a written one: the right side casts like any argument (`price == "10"` needs
-`Price(from: String)`), and `a.equals(b)` is refused the same way, saying to write `a == b`. Reflection lists it like
-a written one: `Point.functions["equals"]` and `List<Integer>.functions["equals"]` answer it, and an object's
-`.functions` holds it.
-
-- A back reference (an attribute pointing at an object that holds this one, such as a child's `parent`) is compared
-  by value like any attribute, so a `deep_copy()` of a tree equals the tree.
-- A cycle (a ring of nodes, a tree whose children point back at their parent) never loops: a comparison already
-  under way between the same two objects on the same thread answers `true`, so two rings are equal when every node
-  of one equals the node at the same place in the other. This guard is the one part plain Spite cannot write, so the
-  compiler keeps it around the `equals` of any class that can reach itself, the one it writes and one you write. A
-  text holds only its bytes, so `String`'s `equals` is never guarded.
-- A singleton and an enum compare as they always did: a singleton is one object per value of its arguments, an enum
-  by its value.
-- A value typed by a `type` or a union compares through the class it holds: two values of the same class
-  call that class's `equals` (its own or the given one, a number or a text by its value), two of different classes
-  are not equal, two `null`s are equal and `null` is never equal to a value. This holds for an attribute the given
-  `equals` compares and for `a == b` written on such values alike. Such a value goes on the left: a class on the
-  left takes only its own class, so `circle == held` is swapped to `held == circle` with a `fixed:` line.
-- A `List` equals another holding equal items in the same order, and a `Dictionary` another holding equal values
-  under the same keys, so a class holding them compares what they hold.
-- A function value held in an attribute compares like any function value ([Comparing function values](#comparing-function-values)).
-- A `Dictionary` keyed by an object still finds each key by identity (one object, one key), whatever `equals`
-  answers; a class that declares its own `equals` still cannot be a key.
-
-The compiler answers `true` without calling anything when both sides are the same name, or when the class holds no
-attributes.
+If you write your own, it takes the class itself: `func equals(other: Money): Boolean`, and in a generic class `other: Holder`. A class with its own `equals` can't be the key of a
+`Dictionary`, which looks objects up by identity.
 
 ### The same instance
 
-`==` always asks `equals`, never which object a value is. `a === b` asks whether `a` and `b` hold the very same
-object, not two equal ones, and `a !== b` is its opposite, the way `!=` is the opposite of `==`. They bind like
-`==`, call no function and need no narrowing:
-
-- on two objects of one class (`first === kept`); a class on one side and another class on the other is an error,
-  since they are never the same object: `'===' asks whether two names hold the very same object, and a 'Crate' is
-  never the same object as a 'Box'`;
-- on a value typed by a `type` beside a class that has the `type`'s members (a class without them is never the
-  same object: `lamp.tree_node.parent === holder.tree_node`, an object of the tree beside a `TreeNode`, is the error above), on a
-  function value (the same function on the very same instance), and on a value of a union whose every member is a
-  class, beside any value it may hold: `part === wanted` with a `Part` from a `List<Part>`, `held === apple` with a `Fruit`, with no
-  `if part.class == Label` first;
-- between values of two `type`s it compares the objects they hold: `value === target`, with `value` a `Component` and
-  `target` a `Region`, answers whether both hold the very same object, whichever class fits the two (below);
-- on a `T?` side: two missing values are the same, a missing one is never the same as an object, so a list read
-  (`child === root.children()[0]`) needs no narrowing.
-
-A number, a `Boolean`, a `String` or an enum is a value, not an object (a union holds only classes, so `===` always
-takes one): `===` on them is an error naming the comparison to write, `'===' asks whether two names hold the very same object, and a
-'Integer' is a value, not an object: compare it with '=='` (`'!='` for `!==`). Comparing against `null` is the same
-error as `== null`: write `if value`, `fallback value` or `crash value`.
+`==` asks whether two objects are equal. `===` asks whether they are one and the same object, and `!==` is the opposite. Neither calls a function, and
+neither needs a `null` check first:
 
 ```gdscript title=same_instance_doc/label.spite
 var text: String
@@ -794,7 +640,7 @@ func place_of(parts: List<Part>, wanted: Part): Integer {
 1 true false true
 ```
 
-Two `type`s compare the same way, by the object each value holds:
+It also works between two `type`s, and compares the objects that they hold:
 
 ```gdscript title=same_instance_between_types_doc/panel.spite
 var name = "panel"
@@ -827,72 +673,15 @@ func is_the_region(value: Component, target: Region): Boolean {
 true false
 ```
 
-`a.is_same_instance(b)` written by name is rewritten like every operator's function: `fixed:
-'first.is_same_instance(second)' is what '===' calls; wrote 'first === second'`. In a generic class or a walk, which are never rewritten, it stays the error `'is_same_instance'
-is what '===' calls: write 'first === second', or 'first !== second' for 'not first.is_same_instance(second)'`.
+`===` on numbers, texts, `Boolean`s and enums is an error, since those are values and not objects. So is comparing two classes that can never be the
+same.
 
-Use `===` as little as possible: only where the program really means one object, such as checking that a
-`deep_copy()` made a new object, that a back reference points at this very node, or which child of a tree an event
-reached. Asking which object a value is pins it: the compiler can no longer choose to share a copy with its original or to copy where it would share
-([A deep copy nothing changes is the original](https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#a-deep-copy-nothing-changes-is-the-original)),
-so a class asked about anywhere is copied as written. `==` asks only the value, which a shared copy answers alike.
-
-### Comparing function values
-
-`a == b` on two function values answers whether they are the same function bound to equal instances: the same function
-of the same class, and instances equal by the instance's `==` (its own `equals` or the given one, a number or a text by its
-value). Two `reader.changed` taken from one `reader` are equal, `first.changed` and `second.changed` are equal when
-`first == second`, and two different functions are never equal, whatever their instances. `!=` is the opposite.
-`a === b` on two function values asks for the same function bound to the very same instance (`first.changed ===
-second.changed` is false for two equal but separate instances); two missing ones are the same. It works
-wherever the function is known only at run time, so `list.index_of(handler)`, `list.contains(handler)` and
-`list.remove(handler)` find an equal function value in a `List<Function<...>>`, a generic class's list
-included, and a class's given `equals` compares a function value attribute the same way. Comparing keeps nothing alive: it reads both values and their
-instances and lets go.
-
-```gdscript title=function_value_compare_doc/listener.spite
-var console = Console()
-
-var name: String
-
-func Listener(starting_name: String) {
-    name = starting_name
-}
-
-func heard(amount: Integer) {
-    console.print(name, "heard", amount)
-}
-```
-```gdscript title=function_value_compare_doc/function_value_compare_doc.spite entry
-var console = Console()
-
-var handlers = List<Function<Integer, Nothing>>()
-
-func FunctionValueCompareDoc() {
-    var ada = Listener("ada")
-    var bob = Listener("bob")
-    var also_ada = Listener("ada")
-    handlers.append(ada.heard)
-    handlers.append(bob.heard)
-    console.print(ada.heard == also_ada.heard, ada.heard == bob.heard)
-    handlers.remove(bob.heard)
-    var holds_bob = handlers.contains(bob.heard)
-    var holds_ada = handlers.contains(also_ada.heard)
-    console.print(holds_bob, holds_ada)
-}
-```
-```output
-true false
-false true
-```
+You rarely need it. It is right for questions such as "is this the child that was clicked". If a class is asked about anywhere, the compiler can no
+longer save copies of it, since you could tell the difference.
 
 ## Setter/getter interception
 
-Attribute access goes through operator-style functions, from outside a class and inside it, the constructor
-included. `person.age = 1` calls `set_age(1)` (an exact function the class writes, or a template; see
-[metaprogramming.md](metaprogramming.md)); `person.age` (a read) calls `get_age()` the same way. An exact
-function always wins over a template. Compound assignment goes through both: `person.age = person.age + 1`
-reads through `get_age()` and writes through `set_age(...)`.
+Reading or writing an attribute calls a function when there is one. `person.age = 1` calls `set_age(1)`, and reading `person.age` calls `get_age()`:
 
 ```gdscript title=interception/account.spite
 var balance: Integer
@@ -919,13 +708,6 @@ func get_owner(): String {
     return attributes["owner"].value
 }
 ```
-`balance` has no exact `set_balance`/`get_balance`, so a template answers reads and writes to it from
-outside the class. Every read calls the getter again, so a check of a getter that may write something
-(`if account.next_owner { }`) proves nothing about a second read: hold it in a `var` and narrow the `var`
-([failure.md](failure.md#narrowing-a-path)). `owner` has exact functions instead, which always win over a template, so every name
-written through `set_owner` is capitalized.
-
-The templates answer `account.balance = 5` and `account.balance`. Calling one with the attribute written out, `account.set_attribute('balance', 5)`, is an error that tells you to write `account.balance = 5`, since a write has one spelling; a template is called with an attribute only when the attribute is a value, such as the one a walk over the attributes hands you.
 
 ```gdscript title=interception/interception.spite entry
 var console = Console()
@@ -943,38 +725,54 @@ balance 120
 owner BOB
 ```
 
-### Every attribute has a setter and a getter
+`owner` has its own setter here. `balance` hasn't, so the templates `set_attribute` and `get_attribute` get it. A template answers for all attributes
+that have no function of their own ([metaprogramming.md](metaprogramming.md)).
 
-Every write of an attribute runs its setter and every read runs its getter, wherever it is written: outside the
-class, inside it, and in the constructor. A bare `age = 1` calls `set_age(1)` and a bare `age` calls `get_age()`, and
-so does `other.age` on another object of the class. An attribute the class writes no `set_age` for has one anyway,
-which the compiler writes while it desugars the class, as if the class held
+If the object is held as a `type` or a union, the setter that runs is the one of its real class:
 
-```spite
-func set_age(value: Integer) {
-    attributes["age"].value = value
-}
+```gdscript title=setters_through_a_type/cat.spite
+var lives = 9
 
-func get_age(): Integer {
-    return attributes["age"].value
+func set_lives(value: Integer) {
+    attributes["lives"].value = value.clamp(0, 9)
 }
 ```
+```gdscript title=setters_through_a_type/dog.spite
+var lives = 1
+```
+```gdscript title=setters_through_a_type/setters_through_a_type.spite entry
+type Lived {
+    lives: Integer
+}
 
-A template the class declares (`set_attribute`, `get_attribute`) stands in for them where it has no exact function.
-A setter that only stores its parameter and a getter that only answers the storage, the ones the compiler writes and
-any the class writes that way, are compiled as the plain write and read: they cost nothing, keep what a check proved,
-and leave no function behind. A default (`var age = 3`) is the storage's starting value, set before the constructor
-runs, and runs no setter. `Spite.Class` and `Spite.Type`, whose own `attributes` answers the declarations of the
-class they describe, get none of these written members, since `attributes["age"]` inside them would read those
-declarations instead of their own storage.
+var console = Console()
 
-The ones the compiler writes are functions like written ones, as if the class were reopened with them (D4185).
-Reflection sees them: `has_function("set_age")` and `argument_count("set_age")` answer for them (`_set_` and `_get_`
-of a private attribute too), and a class's `functions` lists `get_age` and `set_age` after the functions it writes
-(a private attribute's stay unlisted, as a written private function does). A call by name is a call like any other:
-`length.set_seconds(5)` and a bare `get_turns()` are fixed to the write and the read they stand for, as a written
-accessor's are ([above](#settergetter-interception)), and inside a setter or getter the class writes, where the
-other accessor is reached by its call, `get_turns()` runs the one the compiler writes.
+func SettersThroughAType() {
+    var tom = Cat()
+    var rex = Dog()
+    var lived = List<Lived>()
+    lived.append(tom)
+    lived.append(rex)
+    lived.each(revive)
+    console.print(tom.lives, rex.lives)
+}
+
+func revive(one: Lived) {
+    one.lives = one.lives + 10
+}
+```
+```output
+9 11
+```
+
+If one class of a union has no such attribute, or no value fits all of them, the write is an error. Use a `switch` and write it in each case.
+
+Every read calls the getter again. If the getter may return something else the next time, keep the value in a `var` before you check it.
+
+### Every attribute has a setter and a getter
+
+The rule is the same everywhere: outside the class, inside it and in the constructor. A setter that keeps a value in bounds therefore also does so for
+the first value:
 
 ```gdscript title=interception_inside/thermostat.spite
 var changes = 0
@@ -1008,24 +806,25 @@ func InterceptionInside() {
 30 2
 ```
 
-The constructor's `target = starting_target` ran `set_target` too, so a setter that checks or clamps a value
-checks the starting one as well. A setter that reads the value it replaces reads the storage, which before the
-constructor's first write holds the attribute's default; for an attribute with no default that read is refused like
-any read before the constructor gives the value (`the attribute 'target' has no default, so the constructor gives it
-its value, but line 5 runs 'set_target', which uses it, before it has one`), and a default the setter may read is
-never removed as one the constructor replaces.
+The default of an attribute is where it starts and doesn't run the setter. A value read from JSON or bytes does
+([json.md](json.md#a-value-from-outside-goes-through-the-setters)).
 
-Every write outside its own setter runs the setter, so a setter that writes another attribute whose setter writes this
-one back is [a function that always calls itself](#a-function-that-always-calls-itself), a compile error. A getter may compute and hand back
-a fresh `String` or `List` as safely as it returns a field. An intercepted access is a direct call, which the compiler
-inlines like any small function.
+You don't have to write any of them. An attribute without a setter or getter has one that only stores and reads, which costs nothing while the program
+runs. [Reflection](reflection.md) lists them like the ones you write.
+
+### A setter takes what its attribute holds
+
+In a class with an attribute `age`, a function `set_age` with one parameter is its setter. It takes what the attribute holds and returns nothing. The
+parameter may have another type if one goes into the other, such as a `Float` for an `Integer`. Any other form is an error that shows both ways out:
+
+    machine.spite:10: error: '_set_tier' is the name of the setter of '_tier', and this function takes 'Gear?' and answers 'Integer': give it another name, or make it 'func _set_tier(leaving: Integer)'
+
+With no parameter or several, it is an ordinary function that happens to have the name, and writing the attribute doesn't call it. The same is true of
+a `get_age` that takes something.
 
 ### A setter as a function value
 
-A setter is a function like any other, the one the compiler writes included, so its name is a value where a
-`Function` is wanted: `loader.on_load = _set_body` hands over `_body`'s setter, and calling the value writes the
-attribute through it. Named bare inside the class, it is the class's own; as a value it is never
-called on the spot, so the rule against a bare `set_age(v)` call does not touch it.
+A setter is a function, so you can pass it on. Here, whatever the loader loads ends up in `_body`:
 
 ```gdscript
 var _body: Body? = null
@@ -1037,16 +836,7 @@ func wire(loader: Loader) {
 
 ### The storage behind the accessors
 
-`attributes["age"].value` is the attribute's storage. Writing it is the one write that runs no setter, and reading it
-runs no getter; on another object it is `other.attributes["age"].value`, and in a walk
-`kept.attributes[attribute].value` (see [reflection.md](reflection.md#an-instance-indexed-by-a-declaration)). It
-compiles to the plain write or read of the field.
-
-Inside an attribute's own setter and getter a bare name is refused, written or read, since it would run that same
-accessor again: the setter and the getter reach their attribute only as `attributes["age"].value`, and the compiler
-rewrites a bare `age` there to that (`fixed: 'age' inside 'set_age' would run 'set_age' again: wrote
-'attributes["age"].value', which reaches the storage`). The other attributes are read and written as anywhere else,
-through their own accessors. A setter that compares the new value with the one it replaces reads the storage:
+Inside its own setter, writing `age = value` would run the setter again. There you write to the storage, `attributes["age"].value`:
 
 ```gdscript title=storage_behind_the_accessors/lamp.spite
 var console = Console()
@@ -1074,19 +864,13 @@ level 0 to 3
 level 5 to 4
 ```
 
-A private attribute's functions are private too: `_open = true` calls `_set_open(true)` and a bare `_open` calls
-`_get_open()`, never `set__open`.
+Other attributes are written by their name, as everywhere. If you forget, the compiler puts the storage there for you.
 
-A setter may stand without any attribute behind it: `ticket.id = 4` calls the class's own `set_id(value)` beside a
-private `_id`, and a getter without an attribute answers the read. Only a function the class itself declares does
-this; a template never answers a write to a name the class has no attribute for (`account.ghost = 5` is an error
-saying an `Account` has no attribute or function `ghost`).
+A private attribute has private functions: `_open = true` calls `_set_open(true)`.
 
 A function kept in the storage is called with `attributes["act"].value.call_function()`.
 
-**A getter with no setter makes a read-only attribute**. That is how
-reflection keeps `Class.name` from being overwritten
-([reflection.md](reflection.md#reflection-is-read-only)):
+A setter or a getter can also stand alone, with no attribute of that name. **A getter without a setter makes something that can only be read:**
 
 ```gdscript title=read_only_doc/temperature.spite
 var _celsius: Float
@@ -1130,19 +914,42 @@ func ReadOnlyError() {
 
 ### A value worked out from the object is a getter
 
-A getter gives a plain value, or an object that is already there. Anything that makes a new object or does something
-is a function. `hero.full_name` and `hero.weapon` are getters; `body.normalized()`, `hero.copy()` and
-`hero.make_it_blue()` are functions. So `hero.weapon.damage = 5` always changes the hero's weapon, and the `()` in
-`body.normalized().x = 5` says that the vector it changes is a new one.
+A getter gives a plain value or an object that is already there. Anything that makes a new object or does something is a function. So `hero.weapon.damage = 5`
+always changes the hero's weapon, and the `()` in `body.normalized().x = 5` shows that the vector it changes is a new one.
 
-- A plain value is a number, a text, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
-- An object is already there when it comes out of an attribute, a list or a dictionary of the object, a singleton, or
-  another getter. An answer that is new on one path only is new, and so is one the compiler cannot follow.
-- Doing something is writing an attribute, changing what the object holds, calling the system or waiting.
+- **A plain value** is a number, a text, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
+- **An object is already there** when it comes out of an attribute, a list or a dictionary of the object, a singleton, or another getter. If it is new on
+  one way through the code, it is new.
+- **Doing something** is writing an attribute, changing what the object holds, calling the system or waiting.
 
-The compiler keeps the rule both ways, and rewrites what breaks it: a function without parameters that only gives what
-is there becomes `func get_full_name(): String`, read `hero.full_name`, and a getter that makes something becomes the
-function, its reads calls:
+Name a getter for what it is and not for what it does: `get_full_name`, `get_trimmed`, `get_largest`:
+
+```gdscript title=computed_attribute_doc/hero.spite
+var first_name = "Ada"
+var last_name = "Lovelace"
+
+func get_full_name(): String {
+    return "{first_name} {last_name}"
+}
+```
+```gdscript title=computed_attribute_doc/computed_attribute_doc.spite entry
+var console = Console()
+
+func ComputedAttributeDoc() {
+    var hero = Hero()
+    var name = hero.full_name()
+    console.print(name)
+}
+```
+```output
+Ada Lovelace
+```
+```diagnostic
+fixed: 'hero.full_name()' calls what ComputedAttributeDoc.Hero answers as an attribute; wrote 'hero.full_name'
+```
+
+It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. If you write parentheses, the compiler takes
+them away. The compiler also renames what breaks the rule, both ways, with all its reads and calls:
 
 ```gdscript title=getter_rule/body.spite
 var x = 3.0
@@ -1177,63 +984,28 @@ fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': re
 fixed: 'body.length()' calls what GetterRule.Body answers as an attribute; wrote 'body.length'
 ```
 
-A function stays one when it is passed as a value, wrapped, called by a tag, asked for by a type as a function, or
-answers a function or a class, whose read is itself called; the functions operators call (`get_negated`) keep their
-names. Where the new name is taken, a type reads the getter as
-an attribute, or the read stands inside an argument, where no call may stand, the compiler rewrites nothing and the
-error names both places. Name a getter for its value, never for a
-verb: `get_trimmed`, `get_rounded`, `get_plural`, read `trimmed`, `rounded` and `plural`.
+A function keeps its name if it is passed as a value, wrapped, called by a tag, or asked for by a `type`. Where the new name is taken, you get an error that
+names both places instead.
 
-A value read with parentheses is a call of nothing, so `hero.full_name()` where the class answers `full_name` as a
-getter or an attribute is rewritten to the read, and a verb is read by its value's name (`text.trim()` becomes
-`text.trimmed`, and `speed.negated` the operator, `-speed`):
-
-```gdscript title=computed_attribute_doc/hero.spite
-var first_name = "Ada"
-var last_name = "Lovelace"
-
-func get_full_name(): String {
-    return "{first_name} {last_name}"
-}
-```
-```gdscript title=computed_attribute_doc/computed_attribute_doc.spite entry
-var console = Console()
-
-func ComputedAttributeDoc() {
-    var hero = Hero()
-    var name = hero.full_name()
-    console.print(name)
-}
-```
-```output
-Ada Lovelace
-```
-```diagnostic
-fixed: 'hero.full_name()' calls what ComputedAttributeDoc.Hero answers as an attribute; wrote 'hero.full_name'
-```
-
-Where no fix can be written it is the error `a Hero answers 'full_name' as an attribute, not a function: write
-'hero.full_name', with no parentheses`. A name holding a function or a class is called: `shelf.kind()` with
-`var kind: Class = Rock` makes a `Rock`, and so does a getter answering a `Class`
-([reflection.md](reflection.md#a-call-built-before-it-runs)).
+A name that holds a function or a class keeps its parentheses, since there they are the call: with `var kind: Class = Rock`, `shelf.kind()` makes a
+`Rock`.
 
 ## Use the operator, not its function
 
-When a class offers an operator for a function, **the operator is the only way to call it**. Writing the
-function's name instead is rewritten to the operator with a `fixed:` line (an error naming it where no operator
-form can be written), so every program says the same thing the same way and a reader never wonders whether
-`get_x()` and `.x` differ:
+What an operator or an attribute can say is only written that way. The compiler changes the other form for you:
 
 | Written | Becomes |
 |---|---|
 | `point.get_x()` | `point.x` |
 | `point.set_x(4)` | `point.x = 4` |
-| `shelf.get_at(0)` / `names.get_at("ann")` on a `List` or a `Dictionary`, and the `set_at` of both | `shelf[0]` / `names["ann"]`, and `shelf[0] = book` / `names["ann"] = 3` |
-| `a.sum(b)`, `a.subtract(b)`, `a.multiply(b)`, `a.divide(b)`, `a.remainder(b)` | `a + b`, `a - b`, `a * b`, `a / b`, `a % b` |
-| `a.equals(b)` / `not a.equals(b)` | `a == b` / `a != b` |
-| `a.is_same_instance(b)` / `not a.is_same_instance(b)` | `a === b` / `a !== b` |
-| `a.less_than(b)` / `a.greater_than(b)` | `a < b` / `a > b` |
-| `a.get_negated()` / `a.negated()` | `-a` |
+| `names.get_at("ann")` | `names["ann"]` |
+| `shelf.set_at(0, book)` | `shelf[0] = book` |
+| `a.sum(b)`, and the same for the others in the table above | `a + b` |
+| `not a.equals(b)` | `a != b` |
+| `a.is_same_instance(b)` | `a === b` |
+| `a.get_negated()` | `-a` |
+
+Each call gets one fix: `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.
 
 ```gdscript title=operator_by_name/money.spite
 var cents: Integer
@@ -1259,35 +1031,14 @@ func OperatorByName() {
     console.print(total.cents)
 }
 ```
-The compiler writes the operator: `fixed: 'sum' is what an operator calls, so 'wallet.sum(found)' is written 'wallet +
-found'; rewrote it`. Where no operator form can be written for it (`set_at` by name, a call inside a template copy),
-it stays the error `'sum' is what '+' calls: write 'wallet + found'`.
 
-**The one exception is the function used as a value**, where no operator can stand in: `run_callback(point.get_x)`
-hands over the function itself, so it is written by name. Declaring the function stays as it is: `func
-get_x()`, `func sum(other)`, `func get_at(index)` are how a class offers the operator. **After a `.`, a word is
-always a member name**, never a keyword, so a getter named after a keyword is read like any other: `get_return()`
-is read as `thing.return`. `type` and `singleton` are the exceptions: they are reserved and never a name, after a
-`.` or anywhere else.
-
-The rule holds on every class (built in, library or your own), through a `type` or a union value (when every
-member offers the operator), and inside the class itself: `get_negated()` inside `Duration` is refused, write `-this`.
-Inside a class, a bare `set_turns(3)` is refused the same way (`'set_turns' is what writing 'turns' calls: write
-'turns = 3'`), and so is a bare `get_largest()`, whether or not the class has an attribute of that name, since a bare
-`turns = 3` runs the setter everywhere, the constructor included. A private one names its own form: `'_set_open' is
-what writing '_open' calls: write '_open = true'`. The exception is inside the attribute's own setter and getter, where
-the bare name is refused and the call is the only way to the other accessor (`get_turns()` in `set_turns`), and where a
-local hides the attribute.
-`get_attribute`/`set_attribute` called with an attribute that is a value, such as one a walk hands you, are not
-refused either.
+So every program says the same thing the same way. The names are still needed in two places: where you declare the function, and where you pass it on,
+as in `run_callback(point.get_x)`.
 
 ## One name, one function
 
-There is no overloading: one name is one function. A file that declares the same name twice is an error,
-`'Game.Shop' declares 'price' twice: a later file may reopen a class and replace a declaration, but one file declares
-each name once`; replacing is what a reopening file does ([packages.md](packages.md#monkey-patching-mods)). An argument is cast to its parameter's type by the ordinary
-right-to-left rule ([values_and_types.md](values_and_types.md#numeric-types-and-the-casting-rule)), so a
-function that takes a `Float` takes an `Integer` too:
+There is no overloading. Two functions with one name in a file are an error. An argument is converted to the type of its parameter, so a function that
+takes a `Float` takes an `Integer` as well:
 
 ```gdscript title=argument_casting/argument_casting.spite entry
 var console = Console()
@@ -1306,16 +1057,14 @@ func half_of(value: Float): Float {
 3.5
 ```
 
-A class that wants to accept several kinds of value takes a `type` or a union and says so in one signature.
-A parameter that is never read is an error, as every unused name is: remove it, or name it `_name` when the
-signature needs it. An operator function's, a template's or a setter's parameter needs neither, since its
-signature is dictated from outside, and one of a function that replaces another by reopening its class is renamed
-`_name` for you, since that function keeps its parameters ([style.md](style.md#nothing-unused)).
+To accept several kinds of values, take a [`type` or a union](classes_and_files.md).
+
+A parameter that is never read is an error, like every unused name. If it has to be there, start its name with `_`.
 
 ## A function that always calls itself
 
-A function that calls itself needs a path that returns first. One whose every path calls itself again can only end
-in a stack overflow, so it is a compile error at the call, and so are functions that always call each other:
+A function may call itself, as long as some way through it returns first. If every way calls it again, it can only run out of stack, so that is an
+error. Functions that always call each other are one too:
 
 ```gdscript title=endless_grow_error/endless_grow_error.spite entry error
 var console = Console()
@@ -1334,32 +1083,21 @@ func grow(amount: Integer): Integer {
 endless_grow_error/endless_grow_error.spite:10: error: 'grow' calls itself on every path, so it never returns: return before this call on some path, or repeat with a 'while' (in EndlessGrowError.grow)
 ```
 
-An `if`, a `fallback`, a `crash`, the right side of an `and` or an `or`, or a call that may end the program
-(`program.exit(0)`) before the call is a way out, and the compiler does not judge whether it is ever taken.
+An `if`, a `fallback`, a `crash`, the right side of an `and` or `or`, or `program.exit()` before the call is a way out. Whether it is ever taken is up
+to you.
 
 ## Functions the compiler calls by name
 
-Some functions are never called by the program's own code: the compiler calls them itself. `drop()` runs when the
-last reference to an object goes ([memory.md](memory.md)), and `equals`, `less_than` and `greater_than` for `==`, `<`
-and `>`. Each has a signature the compiler enforces, and declaring one with another is an error that writes the one
-it must have, since a `drop` with a parameter could never run and an `equals` with two would leave `==` comparing
-identity; the parameter of `equals`, `less_than` and `greater_than` must be the class itself, because a comparison
-with another type is never the one the operator calls:
+A few functions are called for you, so they have to look the way the compiler calls them:
 
-| Function | Signature |
+| Function | Called |
 |---|---|
-| `drop` | `func drop()` |
-| `equals` | `func equals(other: Class): Boolean` |
-| `less_than` | `func less_than(other: Class): Boolean` (`<` and `>=`) |
-| `greater_than` | `func greater_than(other: Class): Boolean` (`>` and `<=`) |
+| `func drop()` | when the last reference to the object goes ([memory.md](memory.md)) |
+| `func equals(other: Class): Boolean` | for `==` and `!=` |
+| `func less_than(other: Class): Boolean` | for `<` and `>=` |
+| `func greater_than(other: Class): Boolean` | for `>` and `<=` |
 
-A value's text is no function of its class but a conversion, `String(from: X)`
-([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)), and its JSON is `Json(from: X)`
-([json.md](json.md#a-class-converts-to-json)); `console.debug` shows any value by reflection
-([standard_library.md](standard_library.md#console)). The library's are written as readable Spite in
-[the standard library](../standard_library/README.md), and a part only the compiler can
-do is an intrinsic the written function calls, as `String(from: Integer)` calls `_append_whole` for the digits. The
-compiler writes only what has no class to hold it: an enum value's name.
+`Class` stands for the class itself. Anything else is an error that shows the right form:
 
 ```gdscript title=drop_with_parameter/handle.spite
 var open = true
@@ -1379,6 +1117,9 @@ func DropWithParameter() {
 ```diagnostic
 'drop' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'
 ```
+
+The text of a value is a conversion, `String(from: X)` ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)), and so is its
+JSON, `Json(from: X)` ([json.md](json.md#a-class-converts-to-json)).
 
 ---
 

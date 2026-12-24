@@ -1,0 +1,44 @@
+var kernel = DynamicLibrary()
+
+var _standard_output = -11
+var _letter: Byte = 110
+var _no_text: Byte = 198
+
+func ProgramName() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["standard_handle"] = DynamicLibrary.FunctionDeclaration(
+        "GetStdHandle",
+        [DynamicLibrary.Argument("kind", Integer)],
+        Long,
+    )
+    kernel.declarations["write_file"] = DynamicLibrary.FunctionDeclaration(
+        "WriteFile",
+        [
+            DynamicLibrary.Argument("handle", Long)
+            DynamicLibrary.Argument("bytes", Buffer)
+            DynamicLibrary.Argument("count", Integer)
+            DynamicLibrary.Argument("written", Buffer)
+            DynamicLibrary.Argument("overlapped", Long)
+        ],
+        Integer,
+    )
+    var asking = DynamicLibrary.Call(kernel.declarations["standard_handle"])
+    asking.arguments["kind"] = _standard_output
+    var handle: Long = asking.call()
+    var bytes = Buffer()
+    bytes.append(_letter)
+    bytes.append(_no_text)
+    bytes.append(_letter)
+    var written = Buffer()
+    written.append_integer_little_endian(0)
+    var nothing: Long = 0
+    var writing = DynamicLibrary.Call(kernel.declarations["write_file"])
+    writing.arguments["handle"] = handle
+    writing.arguments["bytes"] = bytes
+    writing.arguments["count"] = bytes.filled_bytes
+    writing.arguments["written"] = written
+    writing.arguments["overlapped"] = nothing
+    var answered: Integer = writing.call()
+    crash answered != 0
+}

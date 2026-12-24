@@ -1,0 +1,40 @@
+var singletons = Validators.AbstractSyntaxTree.Singletons.Validator()
+
+# ../../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+func check(group: Symbols.PassedSingletons.Group): Validators.Answer {
+    var answer = Validators.Answer()
+    if group.is_fixable {
+        answer.fix = "remove the parameter of '{group.name}' and read the singleton where it is used"
+        return answer
+    }
+    var index = 0
+    while index < group.takers.count {
+        var taker = group.takers[index]
+        refuse(answer, taker)
+        index = index + 1
+    }
+    return answer
+}
+
+func refuse(answer: Validators.Answer, taker: Symbols.PassedSingletons.Taker) {
+    var index = 0
+    while index < taker.places.count {
+        var place = taker.places[index]
+        var written = taker.written_types[index]
+        crash place.class == Integer and written
+        var parameter = taker.function.parameters[place]
+        crash parameter
+        var printer = Printers.Spite.TypePrinter(written)
+        var shown = printer.text()
+        var where = "beside the attributes of '{taker.class_name}'"
+        if not singletons.may_bind(taker.class_name, taker.tree.namespace) {
+            where = "as a local in '{taker.function.name}'"
+        }
+        var text = "'{taker.function.name}' takes the singleton '{shown}' as '{parameter.name}', but every class reaches a singleton itself: remove the parameter and its argument at each call, bind the '{shown}' it needs {where} and read that"
+        var problem = Diagnostics.Problem(taker.tree.path, taker.function.line, text)
+        problem.class_name = taker.tree.namespace
+        problem.function_name = taker.function.declared_key()
+        answer.mistakes.append(problem)
+        index = index + 1
+    }
+}

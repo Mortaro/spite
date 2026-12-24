@@ -14,7 +14,6 @@ var _crashed = 272
 var _jump_if_equal = 132
 var _jump_if_not_equal = 133
 var _jump_if_above_or_equal = 131
-var _jump_relative = 233
 var _breakpoint = 204
 var _stack_register = 4
 var _r10 = 10
@@ -137,7 +136,7 @@ func emit_the_crash_rescue() {
     emit(_r11_tested)
     var rescuing = encoder.jump_if(_jump_if_not_equal)
     encoder.move_small_immediate(encoder.rcx, 1)
-    fixups.call_import("ExitProcess")
+    state.system.call_a_primitive("program_ended")
     encoder.byte(_breakpoint)
     fixups.patch_here(rescuing)
     open_the_crash_gate()
@@ -227,10 +226,7 @@ func emit_the_rescued_check_point() {
     encoder.load_quad_from(point, encoder.rax, _point)
     address_into(encoder.rax, state.program.rescue_entry_label)
     write_at_rax(point, _point)
-    encoder.byte(_jump_relative)
-    var back = encoder.position()
-    encoder.dword(0)
-    encoder.patch_dword(back, calling - (back + 4))
+    encoder.jump_to(calling)
     described_from(start)
 }
 

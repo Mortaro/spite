@@ -1,4 +1,5 @@
 var generated_lines = Diagnostics.GeneratedLines()
+var made_functions = Diagnostics.MadeFunctions()
 
 var state = StatementsState()
 
@@ -115,7 +116,7 @@ func note_a_crash_site(
     }
     var owner = state.context.current_function.owner
     var shown_owner = last_part_of(owner)
-    var function_name = state.context.current_function.written_name()
+    var function_name = state.context.shown_function_name()
     var written_path = state.context.shown_path()
     var path = written_path.replace("\\", "/")
     var site = "{identity}\t{path}\t{line}\t{column}\t{shown_owner}\t{function_name}\t{kind}\t{source}\t{operands}"
@@ -139,7 +140,7 @@ func ring_object(ring: Model.ClassModel): Compiler.Value {
 }
 
 func site_line(condition: Compiler.Expression?, line: Integer, kind: String): String {
-    var function_name = state.context.current_function.written_name()
+    var function_name = state.context.shown_function_name()
     var identity = identity_of_a_site(condition, "")
     state.last_site_identity = identity
     var owner = state.context.current_function.owner
@@ -150,10 +151,24 @@ func site_line(condition: Compiler.Expression?, line: Integer, kind: String): St
     return "{kind}\t{identity}\t{state.context.shown_path()}:{line}\t{shown_owner}\t{function_name}"
 }
 
+# ../../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
+func reported_name(): String {
+    var function = state.context.current_function
+    var written_name = function.written_name()
+    if not made_functions.goes_on_in(function) {
+        return written_name
+    }
+    return generated_lines.named_at(state.context.current_class.file.path, written_name)
+}
+
 func identity_of_a_site(condition: Compiler.Expression?, counted_as: String): String {
     var owner = state.context.current_function.owner
-    var function_name = state.context.current_function.written_name()
+    var written_name = state.context.current_function.written_name()
+    var function_name = reported_name()
     var counted_name = state.context.current_function.name
+    if function_name != written_name {
+        counted_name = function_name
+    }
     var source = ""
     if condition {
         var printer = Printers.Spite.ExpressionPrinter(condition)
@@ -231,11 +246,13 @@ func shown_line_of(line: Integer): Integer {
 
 func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement) {
     var operators = Operators(state.values.context, state.values)
+    var condition_links = ConditionLinks(state.values.context, state.values)
     var statements = Statements(state)
     var reports = Reports(state)
-    statement.condition = operators.written_form(statement.condition)
+    statement.condition = condition_links.written_form(statement.condition)
     var line = shown_line_of(statement.line)
-    var place = "spite: the program stopped at {state.context.shown_path()}:{line} in {state.context.current_function.shown_owner}.{state.context.current_function.written_name()}"
+    var function_name = state.context.shown_function_name()
+    var place = "spite: the program stopped at {state.context.shown_path()}:{line} in {state.context.current_function.shown_owner}.{function_name}"
     state.shown_parts = List<ShownPart>()
     state.shown_texts = List<String>()
     state.reads_before = false
@@ -259,6 +276,10 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     statements.note_a_check_of_a_plain_value(statement.condition, "crash")
     statements.note_a_repeated_check(statement.condition, statement.line)
     statements.note_a_proven_divisor(statement.condition, statement.line)
+    if constants.names_a_listed_function(statement.condition) {
+        prove_a_listed_function(statement)
+        return
+    }
     var build_fields = Validators.HighIntermediaryRepresentation.FoldedCrash.Validator()
     var field_is_false = build_fields.is_a_false_build_field(state.context, statement.condition)
     var identity = identity_of_a_site(statement.condition, "|crash")
@@ -272,12 +293,12 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     var rewritten = reports.held_for_the_report(written, 2, 0, true)
     var mentioned = List<String>()
     reports.gather_every_name(written, mentioned)
-    statement.condition = operators.with_its_links(statement.condition)
+    statement.condition = condition_links.with_its_links(statement.condition)
     var linked = statement.condition
     var unheld: Compiler.Value? = null
     if state.reported_count > held_before {
         unheld = statements.folded_unheld_crash(statement)
-        linked = operators.with_its_links(rewritten)
+        linked = condition_links.with_its_links(rewritten)
     }
     var condition = operators.condition_of(linked)
     state.context.removes_a_plain_check = false
@@ -319,6 +340,16 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     windows.note_a_guard(statement.condition)
 }
 
+# ../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func prove_a_listed_function(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement) {
+    var statements = Statements(state)
+    state.condition_start = state.context.logged_calls.count
+    statements.read_facts(statement.condition)
+    statements.narrow_all(state.facts_paths, state.facts_types)
+    statements.stamp_the_facts_before_a_call()
+    statements.note_the_checks("crash", statement.condition, statement.line)
+}
+
 # ../../../documentation/proofs.md#a-crash-that-folds-false-is-a-compile-error
 func always_halts(condition: Compiler.Value, unheld: Compiler.Value?): Boolean {
     if unheld.class == HighIntermediaryRepresentation.Values.Negation {
@@ -350,7 +381,7 @@ func guard_while_undecided(written: Compiler.Expression?, line: Integer, is_unde
     undecided.open_a_guard(test)
 }
 
-# ../desugaring/contract.md#a-fallback-is-an-if-that-notes-and-returns
+# ../../../documentation/high_representation.md#a-fallback-is-an-if-that-notes-and-returns
 func build_a_failure_branch(
     plain: List<Compiler.WrittenStatement>,
     failed: HighIntermediaryRepresentation.Statements.Block,

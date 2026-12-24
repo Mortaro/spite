@@ -58,12 +58,11 @@ func note_a_declaration(declaration: Compiler.Declaration) {
         var union_content = content_of_a_union(declaration)
         note_a_copy("union", declaration.name, union_content, declaration)
     }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
-        being_read = declaration.name
-        read_names = List<String>()
-        var type_content = content_of_a_type(declaration)
-        note_a_copy("type", declaration.name, type_content, declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+    being_read = declaration.name
+    read_names = List<String>()
+    var type_content = content_of_a_type(declaration)
+    note_a_copy("type", declaration.name, type_content, declaration)
 }
 
 func note_a_copy(kind: String, name: String, content: String, declaration: Compiler.Declaration) {
@@ -112,11 +111,9 @@ func content_of_a_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember): St
     return "{member.name}:{answer}"
 }
 
-func content_of(written: Compiler.Type?): String {
+func content_of(written: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
     fallback written
-    switch written {
-        AbstractSyntaxTree.Shapes.Types.NamedType: return content_of_a_named(written)
-    }
+    return content_of_a_named(written)
 }
 
 func content_of_a_named(named: AbstractSyntaxTree.Shapes.Types.NamedType): String {
@@ -242,7 +239,7 @@ func place_the_entry(repeat: Repetition) {
     repeat.folder_namespace = namespace_of(repeat, depth)
     repeat.entry_namespace = repeat.folder_namespace
     if depth == 0 {
-        repeat.entry_namespace = repeat.entry_name
+        repeat.entry_namespace = table.map.root_keys.key_of(repeat.entry_name)
     }
 }
 
@@ -288,7 +285,8 @@ func namespace_of(repeat: Repetition, depth: Integer): String {
     var counted = depth
     var root = table.map.root_at(repeat.root_path)
     if root and table.map.makes_a_class(root) {
-        counted = depth + 1
+        var above = root.key_prefix.split(".")
+        counted = depth + above.count
     }
     fallback counted > 0
     var first = repeat.trees[0]
@@ -373,7 +371,7 @@ func decide_without_an_entry(repeat: Repetition) {
         if is_another and (map.has(outer) or map.folder_named(outer)) {
             repeat.stays = 'captured_name'
         }
-        keep_going = not searched.is_empty
+        keep_going = not searched.is_empty and not map.root_keys.is_an_outer(searched)
     }
 }
 

@@ -1,0 +1,91 @@
+var console = Console()
+var program = Program()
+
+var choir = Choir()
+var horse = Horse()
+var kernel = DynamicLibrary()
+
+var _wait_for_ever = -1
+
+# ../../../compiler/documentation/proofs.md#a-type-nothing-fills-holds-nothing
+func AHeldBuildLocksBesideATypeNothingFills() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack", Long)
+            DynamicLibrary.Argument("start", Long)
+            DynamicLibrary.Argument("context", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identity", Long)
+        ],
+        Long,
+    )
+    kernel.declarations["WaitForSingleObject"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("handle", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    var cat = Cat()
+    choir.speakers.append(cat)
+    var singing = ForeignCallback(choir.sing, 'no_context')
+    var thread = start(singing.address)
+    var stable = Stable()
+    stable.keep(horse)
+    var legs = stable.legs()
+    crash wait_for(thread, _wait_for_ever) == 0
+    console.print("sang {choir.sum}, legs {legs}")
+    show("kept_horse")
+}
+
+func start(address: Long): Long {
+    var nothing: Long = 0
+    var call = DynamicLibrary.Call(kernel.declarations["CreateThread"])
+    call.arguments["attributes"] = nothing
+    call.arguments["stack"] = nothing
+    call.arguments["start"] = address
+    call.arguments["context"] = nothing
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = nothing
+    return call.call()
+}
+
+func wait_for(handle: Long, milliseconds: Integer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+    call.arguments["handle"] = handle
+    call.arguments["milliseconds"] = milliseconds
+    return call.call()
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var counts = 0
+    var locked = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("retain r") and line.contains("`{name}`") {
+            counts = counts + 1
+            if line.contains("is_atomic=true") {
+                locked = locked + 1
+            }
+        }
+        index = index + 1
+    }
+    var said = "none"
+    if locked > 0 {
+        said = "locked"
+    } else if counts > 0 {
+        said = "plain"
+    }
+    console.print("{name}: {said}")
+}

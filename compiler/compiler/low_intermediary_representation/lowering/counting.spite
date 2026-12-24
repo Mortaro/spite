@@ -24,14 +24,23 @@ func owned(register: Integer): Lowered {
 # ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
 func retain(register: Integer) {
     var lowering = FunctionLowering(state)
+    var after = skip_unless_it_points(register)
     var is_atomic = not state.counts_alone
     var retained = LowIntermediaryRepresentation.Instructions.Retain(register, is_atomic)
     retained.dropping = drop_site(register, null, _kept)
     lowering.emit(retained)
+    close_the_skip(after)
 }
 
 # ../../../documentation/optimizations.md#plain-counts-where-no-other-thread-counts-a-class
 func retain_counted(register: Integer, of_type: Model.Type) {
+    var after = skip_unless_it_points(register)
+    retain_a_pointer(register, of_type)
+    close_the_skip(after)
+}
+
+# ../../../documentation/optimizations.md#plain-counts-where-no-other-thread-counts-a-class
+func retain_a_pointer(register: Integer, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
     var is_atomic = not counts_plainly(of_type)
     var retained = LowIntermediaryRepresentation.Instructions.Retain(register, is_atomic)
@@ -54,6 +63,7 @@ func release_overwritten(register: Integer, of_type: Model.Type, name: String) {
 
 func release_counted_at(register: Integer, of_type: Model.Type, site: LowIntermediaryRepresentation.DropSite) {
     var lowering = FunctionLowering(state)
+    var after = skip_unless_it_points(register)
     var arguments = List<Integer>()
     arguments.append(register)
     var plainly = counts_plainly(of_type)
@@ -63,6 +73,33 @@ func release_counted_at(register: Integer, of_type: Model.Type, site: LowInterme
     site.reason = "{site.reason}{counted}"
     released.dropping = site
     lowering.emit(released)
+    close_the_skip(after)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func skip_unless_it_points(register: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var class_word = state.class_words[register]
+    if class_word.class != Integer {
+        return -1
+    }
+    var zero = lowering.constant(0)
+    var points = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(points, 'equal', class_word, zero, true)
+    lowering.emit(compared)
+    var counted = lowering.new_block()
+    var after = lowering.new_block()
+    var branched = LowIntermediaryRepresentation.Instructions.Branch(points, counted, after)
+    lowering.emit(branched)
+    lowering.switch_to(counted)
+    return after
+}
+
+func close_the_skip(after: Integer) {
+    var lowering = FunctionLowering(state)
+    fallback after >= 0
+    lowering.jump_to(after)
+    lowering.switch_to(after)
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
@@ -214,7 +251,8 @@ func settle_before_letting_go(register: Integer, of_type: Model.Type) {
 }
 
 func settle_before_clearing(call: HighIntermediaryRepresentation.Values.Call, receiver: Integer) {
-    fallback state.resumable_mode and call.function.name == "clear"
+    var language_names = Model.LanguageNames()
+    fallback state.resumable_mode and call.function.name == language_names.clear_name
     crash call.receiver
     settle_before_letting_go(receiver, call.receiver.value_type)
 }
@@ -229,6 +267,7 @@ func release_read_through(register: Integer) {
 
 func release_because(register: Integer, reason: String) {
     var lowering = FunctionLowering(state)
+    var after = skip_unless_it_points(register)
     var arguments = List<Integer>()
     arguments.append(register)
     var plainly = state.plain_registers.contains(register) and not state.atomic_registers.contains(register)
@@ -240,11 +279,12 @@ func release_because(register: Integer, reason: String) {
     var counted = count_clause(released.frees_no_suspect)
     released.dropping = drop_site(register, null, "{reason}{counted}")
     lowering.emit(released)
+    close_the_skip(after)
 }
 
 func kept(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
-    if lowering.is_a_pointer(of_type) and not value.owned {
+    if lowering.may_point(of_type) and not value.owned {
         retain_counted(value.value, of_type)
     }
 }
@@ -341,7 +381,7 @@ func is_a_borrowed_source(name: String): Boolean {
 
 func release_later(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
-    if lowering.is_a_pointer(of_type) and value.owned {
+    if lowering.may_point(of_type) and value.owned {
         note_the_count(value.value, of_type)
         state.pending_releases.append(value.value)
     }
@@ -354,7 +394,7 @@ func release_the_pending() {
 
 func discard(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
-    if lowering.is_a_pointer(of_type) and value.owned {
+    if lowering.may_point(of_type) and value.owned {
         release_counted(value.value, of_type)
     }
 }

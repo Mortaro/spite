@@ -1,40 +1,50 @@
 # The Spite standard library
 
-The classes every Spite program has, with no `load` line: the compiler reads the folder of the system a program is
-compiled for, which loads `common/` itself (`load "../../common"` in its `spite/program.spite`). The compiler preloads this folder when it is itself built and carries
-it inside its executable (`spite_standard_library://`), or reads the one `--standard-library-path=<folder>` names,
-so a branch of the library is compiled with by giving its folder
-([compiler.md](https://github.com/mortaro/spite/blob/master/documentation/compiler.md#where-the-standard-library-comes-from)).
-Every class of the library is in a `spite/` folder, `common/spite/` for the classes every system has and
-`windows/spite/`, `linux/spite/` and `mac/spite/` for the parts of each system, which reopen the classes of
-`common/spite/`; nothing else sits in those four folders (spite_spec's `tests/library_files_sit_in_spite_folders`). So every class here is `Spite.<Name>` (`Spite.String`, `Spite.Class`), and a program writes it
-without the `Spite.` part unless a nearer class of the same name hides it. The compiler names no class of the
-library, except the ones it supplies to the programs that need them: `Spite.Fault`, `Spite.Settings`,
-`Spite.Asserts` and `Spite.CopyTable`, which no program may name, and the reloader `Spite.HotReload` of a
-`--hot-reload` build. It also knows `Volume`, the files a
-program preloads ([programs.md](https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files)): `File`, `Directory`, `Path`,
-`Process` and `FileSystemWatcher` ask `_has_volumes()`, which the compiler answers while compiling, so a program with
-no `preload` builds without the volume checks, and `Path` reads the preloaded table through `_preloaded_count`,
-`_preloaded_path_at` and `_preloaded_bytes_at`, whose bodies the compiler supplies.
+The classes every Spite program has without asking: `String`, `List`, `File`, `Console` and the rest, all written in Spite.
+[Their documentation](documentation/README.md) says what each can do. This page is for reading or changing their code.
 
-What is left is in the [issues labelled `library`](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Alibrary).
-Work here follows [`AGENTS.md`](https://github.com/mortaro/spite/blob/master/AGENTS.md): a change a program can see
-updates the specification and the docs in the same push.
+## The folders
+
+| Folder | What it holds |
+|---|---|
+| `common/spite/` | the classes every system has |
+| `windows/spite/`, `linux/spite/`, `mac/spite/` | what differs on one system: each reopens classes of `common/spite/` |
+| `documentation/` | [what each class can do](documentation/README.md), for those who use it |
+
+The compiler reads the folder of the system it builds for, and that folder loads `common` itself. Nothing else lies in the
+four folders with code. So every class here is `Spite.<Name>`, and a program writes it without `Spite.` unless a nearer class has
+the same name.
+
+The library is packed into the compiler when the compiler is built. To try a change, name your folder:
+
+    spite --standard-library-path=../standard_library
+
+([where the library comes from](../documentation/compiler.md#where-the-standard-library-comes-from))
+
+## What the compiler knows of it
+
+Almost nothing, and that is on purpose. A few classes it supplies itself to programs that need them, and no program may name
+these: `Spite.Fault`, `Spite.Settings`, `Spite.Asserts`, `Spite.CopyTable`, and the reloader `Spite.HotReload`.
+
+It also knows `Volume`, the files [a program preloads](../documentation/programs.md#preloaded-files). `File`, `Directory`,
+`Path`, `Process` and `FileSystemWatcher` ask `_has_volumes()`, which is answered while compiling, so a program that preloads
+nothing has no code for it.
 
 ## The rules the library keeps
 
-**Nothing is implicit.** A method the compiler used to supply (a function with no body, or a call the compiler
-knows by name) is written in the library, in Spite, where a reader can see it. The compiler keeps only what it
-cannot do in Spite: the machine code, and the memory a value is kept in.
+**Nothing is implicit.** What a class can do is written here, in Spite, where you can read it. The compiler keeps only what
+Spite can't say: the machine code, and where a value is kept.
 
-**The library does not touch memory.** A class that needs memory holds a `Buffer`, and says how much room it
-needs. The compiler places the buffer and optimizes it from what it proves, so a program never thinks about
-memory: `Integer` is a whole number that happens to be four bytes wide, and the compiler keeps it in a
-register. A value is read from its room and never through `this`: `this` is the place the room is kept, and
-the read is what says what the value is
-([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md#how-the-standard-library-holds-its-values)).
+**The library does not touch memory.** A class that needs room holds a `Buffer` and says how much. Where the room is, and
+whether a value is only ever in a register, is the compiler's choice
+([memory.md](../documentation/memory.md#how-the-standard-library-holds-its-values)).
 
-**Every name says what it holds.** No abbreviations, and no em dashes.
+**Every name says what it holds.** No abbreviations.
 
-**There is no `List<Byte>`.** A run of bytes is a `Buffer`, written or made, and the compiler refuses a list of
-bytes anywhere (D626 of the language). No class here answers or takes one.
+**There is no `List<Byte>`.** A run of bytes is a `Buffer`, and the compiler refuses a list of bytes anywhere.
+
+**Everything public has its place in the [documentation](documentation/README.md)**, and [a test](documentation/README.md#how-these-pages-are-kept-true)
+fails when something is missing there or no longer exists.
+
+**Something new needs Mortaro's yes**, a class, a file or a public function alike ([AGENTS.md](../AGENTS.md)). What is left to
+do is in the [issues labelled `library`](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Alibrary).

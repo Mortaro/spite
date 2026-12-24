@@ -6,11 +6,15 @@ var waits: HighIntermediaryRepresentation.Waits? = null
 var assignments: HighIntermediaryRepresentation.Assignments? = null
 var trimmed_keys = List<String>()
 var counts_like_the_running = false
+var kept_foreign_sites = List<String>()
+var kept_foreign_site_numbers = List<Long>()
+var threads_like_the_running = false
 var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
 var calls_of = Dictionary<String, Integer>()
 var additions: LowIntermediaryRepresentation.LoweringAdditions = LowIntermediaryRepresentation.NoAdditions()
+var primitives = LowIntermediaryRepresentation.SystemPrimitives()
 var layout: HighIntermediaryRepresentation.Layout
 
 var _access_violation_code: Long = 3221225477
@@ -22,7 +26,6 @@ var _continue_searching = 0
 var _frame_continues_the_search = 1
 var _unwinding_flags = 6
 var _foreign_slots_size = 16
-var _thread_storage_out_of_indexes: Long = 4294967295
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -37,6 +40,8 @@ func study_the_cycles() {
     var cycle_lowering = FunctionLowering(cycle_state)
     var cycles = ClosingStores(layout, cycle_lowering)
     program.cycle_capable = cycles.study(high)
+    layout.kept_children.each(program.cycle_capable.remove_at)
+    layout.kept_owners.each(program.cycle_capable.remove_at)
     fallback not program.cycle_capable.is_empty
     var holders = UnreachedHolders(cycles, program.cycle_capable)
     holders.mark(high, program.settings.follows_parameters)
@@ -66,10 +71,14 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     assignments = high.assignments
     crash waits
     crash assignments
+    answer_whether_threads_enter(waits)
     trimmed_keys = high.trimmed_keys
     taken = high.taken_parameters
     fresh_by_constructor = high.fresh_by_constructor
     program.thread_counted_classes = high.thread_counted_classes
+    var held_work = HighIntermediaryRepresentation.HeldWork(layout.program)
+    program.classes_holding_work = held_work.classes_holding_work()
+    forget_a_counted_class()
     program.lone_atomic_attributes = high.lone_atomic_attributes
     program.steady_singleton_attributes = high.steady_singleton_attributes
     program.split_parameter_keys = high.split_parameter_keys
@@ -95,6 +104,10 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.place_table, "table.places")
         program.foreign_slots = zeroed_room(_foreign_slots_size)
         program.name_state(program.foreign_slots, "foreign.slots")
+        if not high.band_count_names.is_empty {
+            program.starter_slot = zeroed_count()
+            program.name_state(program.starter_slot, "starter.slot")
+        }
         program.report_room = zeroed_count()
         program.name_state(program.report_room, "report.room")
         var call_placeholder = Buffer()
@@ -109,7 +122,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     }
     if counts_each_allocation() {
         program.counts_memory = true
-        program.header = LowIntermediaryRepresentation.CountedHeader()
+        program.header = LowIntermediaryRepresentation.CountedHeader(program.settings.watches_the_counts)
         program.allocation_count_label = zeroed_count()
         program.name_state(program.allocation_count_label, "memory.allocations")
         program.free_count_label = zeroed_count()
@@ -160,7 +173,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         deferring.write_the_logs()
         copy_for_the_bands(deferring)
     }
-    if program.uses_threads or high.makes_work {
+    if program.uses_threads {
         var gate_writer_state = FunctionLoweringState()
         gate_writer_state.start_from(layout, program, singleton_slots)
         var gate_writer = FunctionLowering(gate_writer_state)
@@ -176,8 +189,9 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     var freeing = Freeing(high, layout, program, singleton_slots)
     freeing.lower_the_release()
     if program.reports_faults {
+        keep_the_running_sites()
         lower_the_fault_handler()
-        lower_the_site_texts()
+        lower_the_sites()
     }
     additions.write_the_reload_parts(this)
     note_the_steady_singletons()
@@ -193,9 +207,22 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     }
     var alone_counts = AloneCounts(program)
     alone_counts.settle()
+    if program.settings.watches_the_counts {
+        var watcher_state = FunctionLoweringState()
+        watcher_state.start_from(layout, program, singleton_slots)
+        var watcher = FunctionLowering(watcher_state)
+        var watching = CountWatching(watcher)
+        watching.watch_every_count()
+    }
     var brackets = WaitBrackets(program)
     brackets.bracket_every_wait()
     return program
+}
+
+# ../../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
+func answer_whether_threads_enter(asked: HighIntermediaryRepresentation.Waits) {
+    var can_enter = asked.lets_threads_enter(high.makes_work) or threads_like_the_running
+    program.answer_whether_threads_enter(can_enter)
 }
 
 func check_the_handed_calls() {
@@ -330,11 +357,12 @@ func write_the_work() {
 
 # ../../../../documentation/repl.md#the-wire-protocol
 func reads_the_live_memory(): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key()
-        if key == "Program.live_allocations" or key == "Program.live_bytes" {
+        if key == "Program.{library_members.program_live_allocations}" or key == "Program.{library_members.program_live_bytes}" {
             return true
         }
         index = index + 1
@@ -342,9 +370,25 @@ func reads_the_live_memory(): Boolean {
     return false
 }
 
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func forget_a_counted_class() {
+    var forgotten = program.settings.forgotten_class
+    fallback not forgotten.is_empty
+    var kept = List<String>()
+    var index = 0
+    while index < high.thread_counted_classes.count {
+        var key = high.thread_counted_classes[index]
+        if key != forgotten {
+            kept.append(key)
+        }
+        index = index + 1
+    }
+    program.thread_counted_classes = kept
+}
+
 # ../../../documentation/optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks
 func counts_each_allocation(): Boolean {
-    if program.settings.checks_the_memory or counts_like_the_running {
+    if program.settings.checks_the_memory or counts_like_the_running or program.settings.watches_the_counts {
         return true
     }
     return additions.counts_each_allocation(this)
@@ -380,11 +424,11 @@ func write_the_whole_class_objects() {
     class_objects.write_the_whole(high)
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func lower_the_built_functions() {
     var wanted_functions = high.functions_to_lower()
     var units = wanted_functions.map(lowered_alone)
-    var joining = UnitJoin(program, singleton_slots)
+    var joining = UnitJoin(program, singleton_slots, layout)
     units.each(joining.join)
     var index = 0
     while index < joining.wanted_makers.count {
@@ -395,7 +439,7 @@ func lower_the_built_functions() {
     }
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermediaryRepresentation.LoweredUnit {
     var unit = LowIntermediaryRepresentation.LoweredUnit()
     var maker_state = FunctionLoweringState()
@@ -412,7 +456,7 @@ func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermed
     return unit
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIntermediaryRepresentation.LoweredUnit {
     var unit = LowIntermediaryRepresentation.LoweredUnit()
     var function_key = function.function.key()
@@ -545,12 +589,18 @@ func note_the_deferred() {
             program.deferred_keys.append(key)
             var arguments = function.parameters.count
             program.deferred_argument_counts.append(arguments)
+            var objects = function.parameters.map(is_an_object)
+            program.deferred_objects.append(objects)
         }
         index = index + 1
     }
     fallback not program.deferred_keys.is_empty
     program.deferred_slot = zeroed_count()
     program.name_state(program.deferred_slot, "deferred.slot")
+}
+
+func is_an_object(parameter: Model.ParameterModel): Boolean {
+    return parameter.parameter_type.kind == 'object'
 }
 
 func is_built(key: String): Boolean {
@@ -693,7 +743,7 @@ func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {
 func take_the_deferred_slot(lowering: FunctionLowering) {
     var machine = MachineWriting(lowering)
     var no_arguments = machine.none_listed()
-    var slot = machine.imported("TlsAlloc", no_arguments)
+    var slot = machine.answered_by_the_system("thread_slot", no_arguments)
     var label = machine.data_at(program.deferred_slot)
     machine.stored(label, 0, slot)
 }
@@ -710,9 +760,9 @@ func take_the_foreign_slots(lowering: FunctionLowering) {
 func take_a_foreign_slot(lowering: FunctionLowering, slots: Integer, offset: Integer) {
     var no_arguments = List<Integer>()
     var slot = lowering.new_register()
-    var allocated = LowIntermediaryRepresentation.Instructions.ImportCall(slot, "TlsAlloc", no_arguments, "", 0)
+    var allocated = LowIntermediaryRepresentation.Instructions.SystemPrimitive(slot, "thread_slot", no_arguments)
     lowering.emit(allocated)
-    var none_left = lowering.constant(_thread_storage_out_of_indexes)
+    var none_left = lowering.constant(primitives.no_thread_slot_left)
     var failed = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(failed, 'equal', slot, none_left, true)
     lowering.emit(compared)
@@ -722,7 +772,7 @@ func take_a_foreign_slot(lowering: FunctionLowering, slots: Integer, offset: Int
     lowering.emit(tested)
     lowering.switch_to(stopping)
     var label = lowering.text_label(
-        "spite: the program stopped: the system had no thread slot left for the foreign-call site (TlsAlloc failed)\n",
+        "spite: the program stopped: the system had no thread slot left for the foreign-call site\n",
     )
     var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
     lowering.emit(stopped)
@@ -747,6 +797,10 @@ func lower_the_start() {
         reporting.set_the_report_room_aside()
         listen_for_faults(lowering)
         take_the_foreign_slots(lowering)
+    }
+    if program.starter_slot >= 0 {
+        var noting = StarterNotes(lowering)
+        noting.take_the_slot()
     }
     if high.makes_work {
         var beginning = Working(lowering)
@@ -947,37 +1001,10 @@ func listen_for_faults(lowering: FunctionLowering) {
     lowering.emit(found_filter)
     var filtering = List<Integer>()
     filtering.append(filter)
-    var filtered = LowIntermediaryRepresentation.Instructions.ImportCall(
-        -1,
-        "SetUnhandledExceptionFilter",
-        filtering,
-        "",
-        0,
-    )
+    var filtered = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "last_fault_handler", filtering)
     lowering.emit(filtered)
-    var room = Buffer()
-    room.append(0)
-    room.append(0)
-    room.append(1)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    room.append(0)
-    var label = lowering.state.data_label(room)
-    var guarantee = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(guarantee, label)
-    lowering.emit(addressed)
-    var guaranteeing = List<Integer>()
-    guaranteeing.append(guarantee)
-    var guaranteed = LowIntermediaryRepresentation.Instructions.ImportCall(
-        -1,
-        "SetThreadStackGuarantee",
-        guaranteeing,
-        "",
-        0,
-    )
-    lowering.emit(guaranteed)
+    var guarding = MachineWriting(lowering)
+    guarding.keep_room_for_a_report()
 }
 
 # ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
@@ -1082,7 +1109,7 @@ func lower_the_vectored_handler() {
     handling.switch_to(passing)
     answer(handling, _continue_searching)
     handling.switch_to(watching)
-    if not program.settings.passes_foreign_faults or program.foreign_sites.is_empty {
+    if program.foreign_sites.is_empty and not program.settings.runs_swapped_code {
         handling.jump_to(reporting)
     } else {
         pass_what_a_foreign_call_raised(handling, record, code, reporting, passing)
@@ -1123,11 +1150,15 @@ func pass_what_a_foreign_call_raised(
     var own_start = handling.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.ImportCall(own_start, "GetModuleHandleA", asking, "", 0)
     handling.emit(asked)
+    var elsewhere = passing
+    if program.settings.runs_swapped_code {
+        elsewhere = handling.new_block()
+    }
     var below = handling.new_register()
     var compared_start = LowIntermediaryRepresentation.Instructions.Compare(below, 'less', address, own_start, false)
     handling.emit(compared_start)
     var checking_the_end = handling.new_block()
-    var tested_start = LowIntermediaryRepresentation.Instructions.Branch(below, passing, checking_the_end)
+    var tested_start = LowIntermediaryRepresentation.Instructions.Branch(below, elsewhere, checking_the_end)
     handling.emit(tested_start)
     handling.switch_to(checking_the_end)
     var own_end = handling.new_register()
@@ -1136,8 +1167,14 @@ func pass_what_a_foreign_call_raised(
     var inside = handling.new_register()
     var compared_end = LowIntermediaryRepresentation.Instructions.Compare(inside, 'less', address, own_end, false)
     handling.emit(compared_end)
-    var tested_end = LowIntermediaryRepresentation.Instructions.Branch(inside, reporting, passing)
+    var tested_end = LowIntermediaryRepresentation.Instructions.Branch(inside, reporting, elsewhere)
     handling.emit(tested_end)
+    fallback program.settings.runs_swapped_code
+    handling.switch_to(elsewhere)
+    var walking = FaultReportWriting(handling)
+    var swapped = walking.is_swapped_in(address)
+    var tested_swap = LowIntermediaryRepresentation.Instructions.Branch(swapped, reporting, passing)
+    handling.emit(tested_swap)
 }
 
 # ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
@@ -1208,42 +1245,51 @@ func lower_the_unhandled_fault() {
     program.lowered_functions.append(handling.state.function)
 }
 
-func lower_the_site_texts() {
-    var texts_state = FunctionLoweringState()
-    texts_state.start_from(layout, program, singleton_slots)
-    var texts = FunctionLowering(texts_state)
-    var texts_values = Values(texts.state)
-    texts.start("_foreign_site_text")
-    var site = texts.new_register()
-    texts.state.function.parameter_count = 1
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func keep_the_running_sites() {
+    var index = 0
+    while index < kept_foreign_sites.count {
+        var kept = kept_foreign_sites[index]
+        var number = kept_foreign_site_numbers[index]
+        crash number.class == Long
+        if not program.foreign_site_numbers.contains(number) {
+            program.foreign_sites.append(kept)
+            program.foreign_site_numbers.append(number)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/failure.md#a-report-needs-no-memory
+func lower_the_sites() {
+    var sites_state = FunctionLoweringState()
+    sites_state.start_from(layout, program, singleton_slots)
+    var sites = FunctionLowering(sites_state)
+    sites.start("_foreign_sites")
+    var table = Buffer()
     var index = 0
     while index < program.foreign_sites.count {
         var written = program.foreign_sites[index]
-        var site_number = program.foreign_site_numbers[index]
-        crash site_number.class == Long
-        var number = texts.constant(site_number)
-        var matches = texts.new_register()
-        var compared = LowIntermediaryRepresentation.Instructions.Compare(matches, 'equal', site, number, true)
-        texts.emit(compared)
-        var answering = texts.new_block()
-        var next = texts.new_block()
-        var test = LowIntermediaryRepresentation.Instructions.Branch(matches, answering, next)
-        texts.emit(test)
-        texts.switch_to(answering)
-        var value_type = Model.Type('object', "String")
-        var constant_text = HighIntermediaryRepresentation.Values.TextConstant(written, value_type, false)
-        var text = texts_values.lower_text(constant_text)
-        var answered = LowIntermediaryRepresentation.Instructions.Return(text.value, -1, false)
-        texts.emit(answered)
-        texts.switch_to(next)
+        var number = program.foreign_site_numbers[index]
+        crash number.class == Long
+        add_a_site(table, number, written)
         index = index + 1
     }
-    var empty_value_type = Model.Type('object', "String")
-    var empty = HighIntermediaryRepresentation.Values.TextConstant("foreign=?\tfrom=?", empty_value_type, false)
-    var nothing_known = texts_values.lower_text(empty)
-    var answered_nothing = LowIntermediaryRepresentation.Instructions.Return(nothing_known.value, -1, false)
-    texts.emit(answered_nothing)
-    program.lowered_functions.append(texts.state.function)
+    add_a_site(table, 0, "foreign=?\tfrom=?")
+    var label = sites.state.data_label(table)
+    sites.state.mark_a_constant(label)
+    var address = sites.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(address, label)
+    sites.emit(addressed)
+    var answered = LowIntermediaryRepresentation.Instructions.Return(address, -1, false)
+    sites.emit(answered)
+    program.lowered_functions.append(sites.state.function)
+}
+
+func add_a_site(table: Buffer, number: Long, written: String) {
+    table.append_long_little_endian(number)
+    table.append_long_little_endian(written.length)
+    table.append_string(written)
 }
 
 # ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -1352,6 +1398,7 @@ func note_the_program_thread(lowering: FunctionLowering) {
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func frees_cycles_at_the_end(): Boolean {
+    var language_names = Model.LanguageNames()
     if program.header.frees_every_cycle_at_the_end() or program.settings.frees_every_cycle_at_the_end {
         return true
     }
@@ -1361,7 +1408,7 @@ func frees_cycles_at_the_end(): Boolean {
         var key = keys[index]
         var class_model = layout.program.class_named(key)
         if class_model {
-            var dropping = class_model.function_named("drop")
+            var dropping = class_model.function_named(language_names.drop_name)
             if dropping {
                 return true
             }

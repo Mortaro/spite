@@ -8,16 +8,16 @@ func WrittenDispatch(starting_names_read: List<List<String>>) {
 # ../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
 func add_to_the_class(generated: GeneratedMembers) {
     var lines = List<String>()
-    add_to(lines)
+    add_to(generated.library, lines)
     var text = lines.join("\n")
     var made = generated.parsed_compiler_declarations(text, generated.next_line)
     made.each(generated.add_a_declaration)
 }
 
 # ../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
-func add_to(lines: List<String>) {
+func add_to(library: AbstractSyntaxTree.LibraryTypes, lines: List<String>) {
     var count = names_read.count
-    lines.append("func _live_written(name: Spite.String) \{")
+    lines.append("func _live_written(name: {library.string}) \{")
     lines.append("    var index = 0")
     lines.append("    while index < {count} \{")
     lines.append("        if _live_reads(index, name) \{")
@@ -26,7 +26,7 @@ func add_to(lines: List<String>) {
     lines.append("        index = index + 1")
     lines.append("    }")
     lines.append("}")
-    lines.append("func _live_run(index: Spite.Integer) \{")
+    lines.append("func _live_run(index: {library.integer}) \{")
     var piece = 0
     while piece < count {
         lines.append("    if index == {piece} \{")
@@ -35,7 +35,7 @@ func add_to(lines: List<String>) {
         piece = piece + 1
     }
     lines.append("}")
-    lines.append("func _live_reads(index: Spite.Integer, name: Spite.String): Spite.Boolean \{")
+    lines.append("func _live_reads(index: {library.integer}, name: {library.string}): {library.boolean} \{")
     piece = 0
     while piece < count {
         var tests = names_read[piece]

@@ -1,0 +1,37 @@
+var console = Console()
+
+var _tower_count = 600
+
+# ../../../documentation/memory.md#a-copied-branch-stands-alone
+func ABranchCopiedOnEveryThread() {
+    var world = Part(0)
+    var index = 0
+    while index < _tower_count {
+        var tower = Part(index)
+        tower.grow(3)
+        world.tree_node.append_child(tower)
+        index = index + 1
+    }
+    var towers = world.tree_node.children()
+    var copies = towers.map(copied)
+    var alone = copies.count_where(stands_alone)
+    var below = 0
+    index = 0
+    while index < copies.count {
+        var parts = copies[index].tree_node.find_all_children(Part)
+        below = below + parts.count
+        index = index + 1
+    }
+    console.print(copies.count, "copies", alone, "alone", below, "below")
+    console.print("the original holds", world.tree_node.children().count)
+}
+
+func copied(tower: Part): Part {
+    return tower.deep_copy()
+}
+
+func stands_alone(copy: Part): Boolean {
+    var has_a_parent = copy.tree_node.parent.class == Part
+    var is_its_own_root = copy.tree_node.root === copy
+    return is_its_own_root and not has_a_parent
+}

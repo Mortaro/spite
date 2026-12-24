@@ -282,18 +282,25 @@ func reason_a_file_stays(folder: Mapping.MappedFolder, word: String, file: Mappi
 }
 
 func reason_a_use_stays(word: String, sharing: List<Mapping.ClassFile>): String {
-    var paths = Symbols.WrittenClassPaths(word, sharing)
+    var paths = Symbols.Written.ClassPaths(table, word, sharing)
     var index = 0
     while index < table.walks.count {
         var walk = table.walks[index]
         var path = walk.file.path
         if not table.may_fix_later(path) and paths.names_one(walk) {
             var shown = standard_library.shown(path)
-            return "{shown} names one of them, and the compiler does not write it"
+            return reason_it_is_named(shown, paths.hidden_name)
         }
         index = index + 1
     }
     return ""
+}
+
+func reason_it_is_named(shown: String, hidden_name: String): String {
+    if hidden_name.is_empty {
+        return "{shown} names one of them, and the compiler does not write it"
+    }
+    return "{shown} names the library's '{hidden_name}', which the move would hide, and the compiler does not write it"
 }
 
 func holds_a_load(file: Mapping.ClassFile): Boolean {
@@ -436,7 +443,8 @@ func check_the_spite_namespace(class_file: Mapping.ClassFile) {
 }
 
 func check_hidden(class_file: Mapping.ClassFile) {
-    var segments = class_file.namespace.split(".")
+    var written = map.root_keys.shown(class_file.namespace)
+    var segments = written.split(".")
     var start = 1
     while start < segments.count {
         var shorter = List<String>()
@@ -498,7 +506,9 @@ func add_a_hidden(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, segm
 
 # ../../../../../documentation/packages.md#a-repositorys-folder-named-like-it
 func reopening_path(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile): String {
-    var segments = class_file.namespace.split(".")
+    var written = map.root_keys.shown(class_file.namespace)
+    var hidden_name = map.root_keys.shown(hidden.namespace)
+    var segments = written.split(".")
     fallback segments.count >= 3
     var root = segments[0]
     var doubled = segments[1]
@@ -511,7 +521,7 @@ func reopening_path(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile): S
         index = index + 1
     }
     var rest_name = rest.join(".")
-    fallback hidden.namespace == "{root}.{rest_name}"
+    fallback hidden_name == "{root}.{rest_name}"
     var root_folder = names.snake_case_of(root)
     var folders = List<String>()
     var rest_index = 0
@@ -534,7 +544,8 @@ func reopening_path(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile): S
 
 # ../../../../../documentation/packages.md#replacing-a-loaded-class
 func add_a_reopening_one_folder_off(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, reopening: String) {
-    var segments = class_file.namespace.split(".")
+    var written = map.root_keys.shown(class_file.namespace)
+    var segments = written.split(".")
     var root = segments.first
     crash root.class == String
     var root_folder = names.snake_case_of(root)
@@ -556,7 +567,8 @@ func note_a_reopening(class_file: Mapping.ClassFile, hidden: Mapping.ClassFile, 
     fallback not reopened_from.contains(hidden.path)
     fallback not reopening_paths.contains(reopening)
     fallback not map.has_a_file_at(reopening)
-    var segments = class_file.namespace.split(".")
+    var written = map.root_keys.shown(class_file.namespace)
+    var segments = written.split(".")
     var root = segments.first
     crash root.class == String
     var root_folder = names.snake_case_of(root)

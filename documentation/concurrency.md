@@ -1,41 +1,6 @@
 # Concurrency: waiting without colouring
 
-There is no `async` and no `await` in Spite, and there never will be. In JavaScript or C# a function that waits
-declares itself `async`, which changes its return type and forces every caller to `await` it, and every caller's
-caller, all the way up: the waiting leaks into every signature above it. In Spite a function never says whether it
-waits, and a program never says what runs at once: the compiler decides.
-
-## Why one model, and no runtime to bring
-
-Three things went wrong in other languages, and Spite avoids all three by where it puts the decision.
-
-The first is the colour of a function. When the callee declares itself `async`, every caller has to change with it,
-transitively, and every return type changes too. In Spite a call is a call: it waits where it is written, or the
-compiler lets other work run while it waits, and no signature changes either way.
-
-The second is the runtime you bring. When the language only describes a future and leaves the thing that drives it
-to the community, several runtimes appear, and every library has to say which one it was written for. Spite has one
-model, in the compiler, and no protocol for an outside driver to implement. A library cannot ask for something
-else to run its work, because nothing else exists to ask.
-
-The third is the person choosing. Which calls are independent is a fact about what each one reads and writes, and
-the compiler reads every function a call reaches; a person guesses, and a guess that is wrong is a race. So there
-is no form to ask for threads or for waiting work: a program calls the function itself.
-
-Whatever the compiler runs at once, the program prints what running it in order prints. Where it cannot yet prove
-work independent, the work simply runs in order.
-
-## What runs at once
-
-### Reads in a row wait in turn
-
-Two reads in a row (`read_as_string()` of two `File`s, `read_line()` of two `Tcp.Connection`s) run one after the
-other, as written.
-
-### Calls in a row run at once
-
-When two or more declarations in a row each keep the number a call answers, and the calls share nothing one of
-them writes, the compiler runs them on threads at once:
+You write one step after another, and Spite finds out what can happen at the same time:
 
 ```gdscript
 func tick() {
@@ -46,48 +11,53 @@ func tick() {
 }
 ```
 
-If each `simulate` only computes a number from its arguments, the first two run on threads of the program's pool
-and the third on the calling thread, and each is waited for right before the first statement that reads its
-name (or that holds a `return` or a `crash`), here the `console.print`. A call whose argument reads the name an
-earlier one of the row declared stays in order. The receiver is `this` or an attribute of it, and the shape is
-exactly this one: a `var` per call, with no written type. The program reads as one step after another and runs as
-fast as the machine allows. The compiler decides it all while compiling, from what each call
-reads and writes through every function it reaches, so a program with nothing to overlap carries none of it.
+If the three have nothing to do with each other and are long enough to be worth it, they run on three threads. The program prints the same as if they ran
+in order. There is no `async`, no `await`, no thread to start and no lock to take.
 
-Calls whose order can be seen stay in order: anything that prints, touches a file or a socket, or reads and writes
-the same state as another call. A call that does little (a few additions, no loop) is never handed to another
-thread, since starting it there would cost more than running it. Two objects of one class count as one: two
-`Counter`s passed around and counted through any name share the attribute `total` as far as this rule sees, so
-they stay in order. A call only takes
-part when it takes and answers numbers, is quiet (it holds no object, text or list, makes no foreign call, is not
-recursive and prints nothing) and weighs at least a million simple steps.
-[optimizations.md](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once) shows one.
+## Why one model, and no runtime to bring
 
-### A loop over different classes runs in order
+- **Waiting changes no signature.** In a language with `async`, a function that waits forces its caller to wait in a special way, and the caller's
+  caller, all the way up. In Spite a call is a call.
+- **There is one way.** Where a language leaves it to libraries how waiting work is run, each library is written for one of them. In Spite this is part
+  of the compiler, so any two libraries work together.
+- **The compiler doesn't guess.** Whether two calls are independent depends on everything they read and write. The compiler looks at all of it. A person
+  who gets it wrong has a bug that shows once a week.
 
-`systems.each_update()` over a list of a `type` holding several classes calls each element's `update` in the
-list's order.
+Where the compiler can't prove that work is independent, the work runs in order.
+
+## What runs at once
+
+| Written | Runs at once |
+|---|---|
+| calls in a row, each kept in a `var` | if each only computes a number, and long enough |
+| `particles.each_step()` | if each step only changes its own item, and the list is long enough |
+| `particles.each(settle)`, `particles.map(measured)` | the same |
+| a `while` over the positions of a list | the same |
+| a call that waits, in the loop of a game | the frames go on meanwhile |
+
+Everything else runs in order. That goes for whatever prints or uses files, and for two calls of which one changes what the other reads. To see why a loop
+runs in order, build with `--optimization-report` ([compiler.md](compiler.md#read-what-was-not-optimised)).
+
+### Reads in a row wait in turn
+
+Reading two files, one after the other, does just that.
+
+### Calls in a row run at once
+
+Such a call takes numbers and returns one, and nothing else can be noticed of it: it prints nothing, makes no foreign call and keeps nothing. It also has
+to be worth a thread, about a million simple steps ([optimizations.md](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once)).
 
 ### `each_` on a long list runs in bands
 
-Write `particles.each_step()` and nothing more. The compiler runs the walk in bands across the processors when it
-proves each pass touches only its own element and the list is long enough for the bands to pay, and in order
-otherwise, with the same output
-([optimizations.md](optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)). A pass may
-make objects and lists of its own, keep them in its element, and read anything no pass writes (a shared
-table): what one pass makes no other pass can see. Uneven elements balance on their own: the list is cut into small
-chunks and a thread that finishes one takes the next
-([optimizations.md](optimizations.md#a-band-that-finishes-early-takes-the-next-chunk)).
+Write `particles.each_step()` and nothing more. The list is cut into pieces, and each processor takes the next piece when it is done with one, so it
+doesn't matter if some items take longer ([optimizations.md](optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)).
 
-A pass may take `fallback`s, and call a singleton's function that only changes it (one that answers nothing, given
-at most two numbers, `Boolean`s, enums or texts written in the source, like `journal.note("skipped")`): a band
-writes those calls down and the program's own thread makes them after the loop, in the list's order, so the
-singleton ends exactly as running in order leaves it, with no lock
-([optimizations.md](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join)). Write the singleton
-plainly: the compiler picks how threads share it. A `--trace-fallbacks` build prints a banded loop's fallback lines
-when the loop ends, in order.
+A step may change its own item, make new objects and keep them in its item, and read whatever no step changes. It may also call a function of a singleton
+that only changes the singleton, such as `journal.note("skipped")`. Those calls are made after the loop, in the order of the list.
 
 ### A loop over a list's positions runs in bands
+
+A `while` like this one is treated the same way:
 
 ```gdscript
 func reshape(shapes: List<Shape>) {
@@ -101,45 +71,26 @@ func reshape(shapes: List<Shape>) {
 }
 ```
 
-A `while` that steps a counter by one to a list's `count`, takes the item at that position first and steps the
-counter last runs in bands too, when every pass writes only its item, what the item alone reaches (its lists, the
-objects in them) and what the pass made (the `Worker` and its scratch lists), and writes back only its own slot.
-Whether two items share something a pass writes is known only when the loop runs, so the loop first checks that
-each item, and everything a pass writes through it, is held once; anything shared runs the whole loop in order.
-A pass that adds to or takes from the very list the loop walks is run as written: the loop sees the new items and ends
-where its list ends.
-A pass may take `fallback`s, as in `each_` walks. This is how the compiler's own passes over its functions spread across the
-processors ([optimizations.md](optimizations.md#a-loop-over-a-lists-positions-runs-in-bands)).
-`--optimization-report` lists every such loop heavy enough for bands that still runs in order, under "Loops run in
-order", with the first thing its passes do that keeps them in order and the function that does it
-([compiler.md](compiler.md#read-what-was-not-optimised)).
+Before it starts, the loop checks that no two items share something that a step changes. If they do, it runs in order.
+A loop whose steps add to or take from the very list it walks is run as written: it sees the new items and ends where
+its list ends.
+
+A step that adds to the list the loop walks, or takes from it, runs as you wrote it: the loop sees the new items and ends where the list ends.
 
 ### `each` and `map` given a function run in bands
 
-`particles.each(settle)`, `var energies = particles.map(measured)` and their `_with_index` forms, on a `List` of
-your classes or of numbers and on a `Range`, run in bands by the same rule as the loop over positions above: the
-compiler treats each call of the function as one pass, and when every pass writes only its element, what the element
-alone reaches and what it made, and the walk is long and heavy enough, the calls run across the processors. A
-`map` still answers its list in the elements' order. The function is named where the walk is written (`measured`,
-`simulator.measure`); a function value kept in a `var` and passed later runs in order. When the proof fails the walk
-runs in order, as written, and `--optimization-report` lists it under "Loops run in order" with the reason
-([optimizations.md](optimizations.md#a-walk-given-a-named-function-runs-in-bands)).
+`particles.each(settle)` and `particles.map(measured)` as well, and also on a range of numbers. `map` returns its results in the order of the list. Name
+the function right there. One that you kept in a `var` before runs in order.
 
 ### The first crash stops the program
 
-Work that runs at once may crash, and the first crash that happens stops the program at once: its report is
-printed and nothing else runs. When two pieces of work would both crash, either report may be the one printed,
-and exactly one is. The report ends with one frame line marked `started`, naming the line where the program wrote
-the call that ran apart.
+A crash in one thread stops the whole program at once, and one report is printed. A line marked `started` in it names the place where the program wrote the
+call.
 
 ### Threads that wait for each other forever stop the program
 
-A program whose threads wait for each other in a circle, such as a thread that holds a singleton while it waits for
-work whose thread waits for that singleton, ends with a crash report instead of hanging: the waiting thread prints
-`spite: the program stopped: this thread waits forever for the lock of `Keeper`: the thread holding it waits,
-itself or through other threads, for this one` and its frames, and the program exits with status 1. A wait that
-ends, however long, is never taken for one: the program stops only when the same circle stood still for four
-checks in a row ([proofs.md](../compiler/documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program)).
+Should two threads ever wait for each other, for example because one holds a singleton while it waits for the other, the program doesn't hang. It stops with a
+report that says which lock it was about, and exit code 1. A wait that only takes long is never mistaken for this.
 
 Singletons whose locks cross never get there: when a locked function of one can take the lock of another while it
 holds its own, and the other can take the first's, the compiler gives all of them one lock, so a thread that holds
@@ -150,58 +101,26 @@ runs to its end.
 
 ### No lock to write
 
-Work the compiler runs at once never shares anything one of them writes, so it needs no lock, and there is no
-lock, thread-local, atomic or scheduler class in the library; naming anything in `Spite.Internal` is a compile error.
-A program that starts a thread counts references with atomic operations where another thread may count them at
-the same time, and every other program keeps the plain, cheaper counts: the code around a loop that runs in bands
-counts plainly, since no band runs while it does
-([optimizations.md](optimizations.md#plain-counts-where-no-other-thread-counts-a-class)).
+What runs at once never shares anything that one of them changes, so nothing needs a lock. That is why there is no class for a lock, an atomic number or
+a thread.
 
 ## What the compiler does at a wait
 
-A wait the compiler lets other work run past (a frame's call, below) is a **state machine** the
-compiler writes while compiling. Every function that can reach a wait is compiled a second time as a resumable
-version: its locals and parameters live in a small frame on the heap instead of on the stack, and every wait
-inside it is a numbered point the function can return from and later jump back to. Starting the work makes that
-frame and runs it to its first wait; when the wait is over, the program's event loop runs it again from where it
-stopped. There is no stack per piece of work, no stack switching and nothing to ship that a WebAssembly build
-could not carry:
+These calls wait: `program.sleep`, reading a line from the console, reading and writing a file, everything on a network, and hashing a password.
 
-| The program writes | While it waits |
-|---|---|
-| `program.sleep(duration)` | the state machine returns, and is run again once its time has come |
-| `Console.read_line()`, reading or writing a `File`, a `Tcp.Server`'s `accept`, a `Tcp.Client`'s `connect`, a `Tcp.Connection`'s `read_line`, `read_as_string` or `read_as_buffer`, a UDP `receive` | the one blocking system call runs on a helper thread of the program's thread pool, and the state machine is run again, on the program's thread, once it has returned |
-| `Cryptography.Argon2`'s `hash`, `verify` or `derive` | the hash runs on a helper thread of the pool, as a system call does, and the state machine is run again once it has its answer; `Sha256` and `SecureRandom` do little and stay where they are ([standard_library.md](standard_library.md#bytes-base64-compression-hashes-and-passwords)) |
+In most programs a wait simply stops the program until it is over. When there is something else to do meanwhile, as in the loop of a game, the
+compiler splits the function at the wait. It keeps the function's variables, goes on with other work, and comes back when the answer is there. The waiting
+itself is done by a helper thread, which touches nothing of your program.
 
-Code that is not inside a state machine waits where it is: its wait runs the event loop itself, so the state
-machines keep going around it until it is done. Only one piece of Spite code runs on the program's thread at a
-time, and a state machine only stops at one of these points, so no two pieces of Spite code touch the program's
-state at the same time. The helper thread runs the system call and nothing else.
+Only one piece of your code runs on the program's thread at a time, and it only changes over at a wait. So nothing changes under your hands between two
+lines.
 
-**A network read always waits.** A TCP or UDP read has one form, and it waits for what it answers
-([standard_library.md](standard_library.md#tcp)): there is no "nothing yet" for a game loop to poll every frame.
-
-**When blocking is faster, the compiler blocks.** A program with no state machine has no event loop and no helper
-threads: every wait is the plain blocking call. Inside a program that has them, a wait is the plain call whenever
-nothing else could run, and a program whose only work runs in bands or calls in a row (no frame's call) has no state machine to run meanwhile, so every wait in it is the plain call. It is the same rule as everywhere else in Spite: you write what you mean, and the compiler
-picks the fast way to do it.
+A read from the network always waits for its answer ([network.md](../standard_library/documentation/network.md#tcpclient-tcpconnection)). There is no form that returns "nothing yet".
 
 ### A wait in a frame does not hold the frame
 
-A **frame loop** is a `while` whose passes sleep until the next frame: it calls `program.sleep`, itself or through
-a function of its own object. Everything its passes do is frame work: the functions it calls, on any object,
-through a `type` or a function value, however deep. That work often waits for a file, a socket, a server's answer
-or a database, and no wait of it holds the frame. Nothing in the program says so: write the call that waits, and
-use its answer on the next line.
-
-The compiler finds the **piece** of frame work around each wait. That is the nearest call around the wait written
-as a statement of its own, on any object, a singleton included: `report.fetch()`, `systems[index].update()`,
-`socket.listen()`, `client.connect_to(port)`, `log.save()`, or a function of the same object. The piece starts as
-a state machine of its own. It runs until its first wait, and then its caller goes on: the rest of the frame runs,
-and so do the next frames. When the wait ends, the piece goes on from where it waited, with the answer. When the
-wait has no such call around it (its answer is read where it is asked for, or the call answers something nobody
-reads, or it is a call into the standard library), the compiler makes one: the rest of that block, up to the
-frame's sleep, becomes the piece.
+A game has a loop that draws a picture and then sleeps until the next. Work in that loop may wait for a file or a server without stopping the pictures.
+You write the call and use its answer on the next line:
 
 ```gdscript title=frame_waits/report_file.spite
 var program = Program()
@@ -242,10 +161,9 @@ func FrameWaits() {
 loaded 'sales are up' while frames kept running: true
 ```
 
-Written plainly, `report.fetch()` would have held the first frame for a tenth of a second, and the loop would have
-seen the text on its first test. Here it returns at its sleep, and the loop draws frames until the text is there.
+`report.fetch()` sleeps, and the loop goes on drawing until the text is there.
 
-The answer can be used right where it is asked for:
+The answer can also be used right where you ask for it:
 
 ```gdscript title=frame_answers/archive.spite
 var program = Program()
@@ -288,60 +206,26 @@ func FrameAnswers() {
 read 'forty-two' while frames kept running: true
 ```
 
-- **What stays the same.** A piece does everything it did, in the order it is written. It waits where the wait is
-  written and goes on with the answer. Only when its waits end has moved, to later frames. A crash inside it halts
-  the program with its own report, at its own line, as a crash anywhere does. A call whose function never waits is
-  the plain call.
-- **What it waits for.** Anything a call waits for: a sleep, a file, a socket, a server's answer. It moves on
-  wherever the program waits, which in a frame loop is the frame's sleep.
-- **How many at once.** As many as the frames start: a line reached again before its last piece finished starts one
-  more, and none waits for another. A frame that starts a one-second fetch every frame, at 60 frames a second, keeps
-  about 60 in flight, and the room for them is let go as they finish. A piece that a started piece reaches is
-  started the same way, so a server's `door.open()` that accepts in a loop starts one `socket.listen()` per
-  connection and goes back to accepting.
-- **None is lost.** A started piece nobody waits for still runs to its end: the next time its line is reached, the
-  ones that finished are let go, and the program does not end until every one has finished.
-- **The frame's own pace stays.** The loop's sleep, and a function of the loop's own object that sleeps, is the
-  frame's pace and waits where it is written.
-- **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so the same call
-  waits where it is written: a file loaded in the setup code is there on the next line.
-- **What follows keeps its order.** Inside a function, `save()` followed by `load()` means the load sees the save.
-  So a piece waits where it is written when what follows it might see the difference. That covers the rest of its
-  function, and the rest of each function of the same object that called it, up to the end of the frame's pass.
-  The piece waits in place if any of that reads or writes an attribute the piece writes, writes one it reads, uses
-  the console as the piece does, or uses files when one of the two writes, removes or moves a file or makes a folder.
-  Two that only read files never wait for each other. The frame loop's own functions are the exception for memory and
-  the console: what they do after a call on another object sees its changes once its waits end, the next frames
-  included. Files are not: when such a piece changes files and the rest of the frame's pass uses files, or the other
-  way round, the piece waits in place, whichever `File` each of them goes through.
-- **A loop keeps waiting.** A piece in a loop that is neither the frame loop nor a counted loop (one that steps a
-  counter to a bound) waits where it is written when starting it would leave the loop's pass with nothing to wait
-  for. Otherwise the loop would run again at once without end: a server's `while open { take_one() }` keeps waiting
-  in `accept`.
-- **No write is lost.** The piece and the frame take turns at their waits, so a value one of them read before a
-  wait may be out of date after it. When either side would write such a value back (`var seen = count`, a wait,
-  then `count = seen + 1`), the piece is not started: it waits where it is written. The value can be a number, a
-  `Boolean`, an enum value or text. A parameter read before the wait and stored after it counts where the caller
-  hands it a value read from that attribute. So does one statement that reads an attribute, waits and writes it
-  (`total = total + waited()`), and so does handing such a value to a change of a list or dictionary. Writing into an
-  object the piece made itself is no hazard, since the frame cannot see it. Read the value again after the wait and
-  the piece is started.
-- **Which objects.** Any: an object of the program, a singleton (the compiler gives what it shares with the frame the
-  form that is safe, as for any work running beside it), or one of the standard library, and the call can take any
-  arguments: they are worked out before it starts. A wait with no block the compiler can make a piece of (the rest
-  of the block returns, changes a name declared before it, or declares a name read after it) waits where it is
-  written.
+What to know about it:
 
-`--optimization-report` lists every piece that waits where it is written, with its reason, under "Waits that hold
-the frame" ([compiler.md](compiler.md#read-what-was-not-optimised)).
+- **The work itself is done in the order you wrote.** It only ends in a later frame.
+- **It may be started more than once.** If a frame gets to the line again before the last one has finished, a second one starts. The program doesn't end
+  before all have finished.
+- **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so a call waits where it stands: a file loaded before the
+  loop is there on the next line.
+- **What follows still sees what it needs.** `save()` and then `load()` in one function means that the load sees the save. If the rest of the frame could
+  notice that something hasn't happened yet, the wait stops the frame after all. Two that only read files never wait for each other. As soon as one of them writes,
+  moves or removes a file, or makes a folder, they do.
+- **No change is lost.** If you read a value before the wait and write it back after, as in `var seen = count`, a wait, `count = seen + 1`, a frame could
+  change it in between. So this waits in place too. Read it again after the wait, and it doesn't have to.
+- **A crash in it** stops the program, as anywhere.
+
+The compiler decides this for each wait. `--optimization-report` lists those that hold the frame, and why.
 
 ## The REPL answers at the waits
 
-A REPL build (`--repl` or `--repl-port`, see [repl.md](repl.md)) runs each line **on the program's own thread,
-at the same waits**. The line is read without stopping the program, and run the next time the program waits.
-Every line therefore sees the program between two steps, never in the middle of one: a frame loop that ends in
-`program.sleep` is answered between frames, and once the entry constructor returns, the program waits for nothing
-but lines. None of this is written by the program.
+With `--repl-port`, you can send a line of Spite to a program while it runs ([repl.md](repl.md)). The line runs when the program waits, so it never sees
+something half done. This program loops until someone tells it to stop:
 
 ```gdscript title=frame_loop/frame_loop.spite entry
 var console = Console()
@@ -365,22 +249,15 @@ func FrameLoop() {
 stopped
 ```
 
-This session runs against the program above while its loop runs:
-
 ```text
 $ spite --connect=4000 --command="running"
 {"ok":true,"value":"true","type":"Boolean"}
 
-# Run between two frames: the loop sees the change at its next test.
 $ spite --connect=4000 --command="running = false"
 {"ok":true,"value":"","type":""}
 ```
 
-A program that never waits is answered too. In a REPL or `--hot-reload` build, and only there, the
-compiler ends every pass of every `while` in the program's own code with a **check point**: one load of a flag
-that a helper thread raises every 25 ms; only then does the program look for a waiting line (or a changed file) and
-run it there, on the program's thread, between two passes of the loop. A busy loop is served between two passes the way a frame loop is served between
-two frames:
+A program that never waits is reached as well. In such a build it looks for a line at the end of each pass of a loop:
 
 ```gdscript title=busy_loop/busy_loop.spite entry
 var console = Console()
@@ -402,29 +279,22 @@ stopped after at least one pass: true
 ```
 
 ```text
-# The loop never waits: the line is run at the end of a pass.
 $ spite --connect=4000 --command="running = false"
 {"ok":true,"value":"","type":""}
 ```
 
-A build without those flags has no check points at all, and its machine code is byte for byte what it would be if check
-points did not exist. The standard library's own loops have none either, so a command waits
-for a library call to return.
-
 ## What it costs
 
-Everything on this page is chosen per program, from what the compiler finds in it, and a program in which it finds
-nothing carries none of it; the compiler's side of each is on
-[optimizations.md](optimizations.md#concurrency-machinery-only-where-it-is-used).
+A program carries only what it uses:
 
-| The program | Carries at run time |
+| The program | Has |
 |---|---|
-| has nothing the compiler overlaps | nothing: no scheduler, no state machine, no helper thread, no thread pool, plain reference counts; every wait is the plain blocking call |
-| has a wait the compiler lets other work run past (a frame's call) | the scheduler and its event loop; a second, resumable copy of each function that work reaches that waits (the plain copy is dropped when nothing calls it); one heap frame per waiting call made inside it; the thread pool, whose threads run each blocking call made while something else could run (a new thread is started only when none is waiting, and stays in the pool); atomic reference counts for the classes another thread can count |
-| has calls in a row or a loop in bands that the compiler runs at once | the thread pool, one start per call or band handed to it and a small, fixed number of allocations |
-| is built with `--repl`, `--repl-port` or `--hot-reload` | the scheduler, and one check-point call at the end of every pass of every loop of its own code; nothing of either in any other build |
+| does everything in order | nothing of all this. A wait is a plain call to the system |
+| waits while something else can go on | the functions that wait a second time, in a form that can be left and entered again, and a few helper threads |
+| runs calls or loops on several threads | a pool of threads |
+| was built for the REPL or for hot reload | a short check at the end of each pass of a loop |
 
-What is never there: a stack per piece of work, a stack switch, a runtime that a WebAssembly build could not carry.
+Counting references needs a slower form where several threads count at once. It is used only for the objects that this concerns.
 
 ---
 

@@ -1,78 +1,7 @@
 # Getting started
 
-## Install the compiler
-
-Spite has no public release yet: the first one will be 0.0.1. Until then, these steps are for whoever already has a
-`spite.exe` with its `spite.functions`.
-
-The compiler is a program written in Spite that builds itself, runs on Windows x64 and writes machine code directly,
-for Windows x64 and Linux x64. It needs no C compiler, linker or other toolchain. Clone the repository, put
-`spite.exe` and `spite.functions` in `spite/compiler/.spite/`, and build the compiler:
-
-```bash
-gh repo clone mortaro/spite
-bash spite/compiler/scripts/bootstrap.sh
-```
-
-The script builds the source with the installed compiler, `spite/compiler/.spite/spite.exe`, until two builds write
-the same bytes, and installs that compiler in its place (the one before it is kept as `spite.exe.replaced<N>`); put
-that folder on your `PATH`. The latest compiler is what builds the next one, so an old compiler may no longer build
-today's source: a compiler built from a recent commit is the reliable start.
-[architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md) says how it is built.
-The compiler runs on Windows x64; a program it builds runs on Windows x64, or on Linux x64 with
-`--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
-
-Every program has the standard library with no `load` line: the compiler carries the library it was built with
-inside its own executable, and `--standard-library-path=<folder>` names another
-([compiler.md](compiler.md#where-the-standard-library-comes-from)).
-
-Then `cd hello_world` and `spite` compile the program of the [next section](#hello-world): the compiler builds the
-folder it is run from.
-
-## Build the compiler from source
-
-The compiler builds itself: given a `spite.exe`, it compiles its own folder into the next one.
-
-```bash
-cd spite/compiler/compiler
-../.spite/spite.exe --release --build --executable-path=../.spite/spite_next.exe
-```
-
-It runs in the compiler's program folder, `compiler/compiler/`, and reads the repository's `standard_library/`. The next compiler is kept when it rebuilds itself to the same bytes. Building
-from nothing, through a chain of older compilers, is not kept working: the latest compiler builds the next
-([architecture.md](https://github.com/mortaro/spite/blob/master/compiler/documentation/architecture.md#how-the-compiler-is-built)).
-
-## Run a program
-
-```bash
-cd hello_world
-spite                  # build it and run it: the development build, which reloads every save and shows its errors
-spite --release        # the optimised build, run: what you ship and measure
-spite --build          # build it without running it (with --release, the optimised executable)
-spite --high-ir        # also write the high representation into .spite/build/
-spite --low-ir         # the same for the low representation
-VOLUME=3 spite         # build it and run it with its setting volume
-spite --validate-unreached   # also check the code nothing reaches yet, every file and function; build nothing
-```
-
-The executable is `hello_world/.spite/build/hello_world.exe` (`hello_world/.spite/build/hello_world` on Linux, already runnable), and its exit code is `0` once the entry constructor returns, or the code a `Program().exit(code)` gives. `spite` runs it attached to your terminal: what it prints appears as it prints it, what you
-type is its standard input, and the compiler exits with the program's exit code. The program is given no flags:
-it reads the settings its `Environment` declares ([programs.md](programs.md)) from the environment, and its
-executable takes them as flags, `.spite/build/hello_world.exe --volume=3`. Nothing is given by position. [compiler.md](compiler.md) lists every option. The programs that every compiler of Spite must pass, one
-for each rule, are in [the specification](../specification/README.md).
-
-### While you work on it: keep it running
-
-A plain `spite` is the development build ([compiler.md](compiler.md#development-and-release-builds)): it starts in
-seconds and listens for lines of Spite on a free port, which it prints (`spite: repl listening on
-127.0.0.1:41000 ...`). Start it once and leave it running. Each save compiles what changed, writes the compiler's
-fixes into your file and swaps the new code into the running program. `spite --connect --command="..."`, in the
-program's folder, sends a line of Spite to it: the answer says whether your save compiled (the error and the fix to
-write) and what the code now does. A program whose constructor returns ends as written; to keep one open for lines,
-start it with `spite --repl-port=4000`. `--release` is for the final build and for measuring speed. That is how a change is checked: not `spite --validate-unreached`,
-which compiles everything the program loads each time, and not a fresh build. Several people or agents on one
-program share the one running program. Before calling the work done, run it once from a fresh start and run the
-tests. [repl.md](repl.md) has the details.
+This page takes you from an installed compiler to a program of two classes that changes while it runs. If you have no compiler
+yet, [install it first](#install-the-compiler).
 
 ## Hello world
 
@@ -89,26 +18,23 @@ func HelloWorld() {
 Hello, Spite!
 ```
 
-and run it:
+and run it from its folder:
 
 ```bash
 cd hello_world
 spite
 ```
 
-A file is a class, named by its file name: `hello_world.spite` is the class `HelloWorld`. There is no `main`: the
-program runs by constructing the entry class, so its constructor, the function named like the class, is the
-whole program. Building and running are the same command; there is no separate compile step to remember. The
-executable is built into the program's own `.spite/` folder, `hello_world/.spite/build/hello_world.exe`, never beside the source,
-so it can be run again without the compiler ([compiler.md](compiler.md#choose-the-outputs) has the other outputs). It carries
-only what the program uses: the standard library classes hello world never reaches are not in it, and there is
-no runtime beneath it ([optimizations.md](optimizations.md#tree-shaking)).
+A file is a class, named by its file name: `hello_world.spite` is the class `HelloWorld`. There is no `main`. The program
+runs by making one `HelloWorld`, so its constructor, the function named like the class, is the whole program.
+
+`spite` builds and runs in one step. The executable is `hello_world/.spite/build/hello_world.exe`, so you can also run it
+without the compiler. It holds only what the program uses, and nothing else has to be installed beside it.
 
 ## A second class
 
-Every other `.spite` file in the folder is another class. Classes hold `var` fields (their state, each with a
-default) and `func`s (their behaviour); an `enum` declared in a file belongs to its class (`Person.Job` from any other class, though
-`'knight'` alone is usually enough). A `List<T>` holds them:
+Every other `.spite` file in the folder is another class. A class holds `var` attributes (its state) and `func`s (what it can
+do). An `enum` in a file belongs to that class. Put these two files in a folder `tour_classes`:
 
 ```gdscript title=tour_classes/person.spite
 enum Job {
@@ -148,27 +74,67 @@ member 19 mage
 total age 41
 ```
 
-Neither walk over the party is a loop anyone wrote. `each(introduce)` calls a function of yours on every member
-([collections.md](collections.md#passing-a-function-for-each-element)), and `sum_age()` exists because `Person`
-has an `age` ([collections.md](collections.md#member-templates-loops-you-do-not-write)). This is the whole idea
-of Spite: reach for a function with the member's name in it before reaching for a loop. Both are written out by
-the compiler as plain loops where they are used, so they cost exactly what the loop would.
+Nobody wrote a loop here. `each(introduce)` calls a function of yours for every member
+([collections.md](collections.md#passing-a-function-for-each-element)), and `sum_age()` exists because `Person` has an `age`
+([collections.md](collections.md#member-templates-loops-you-do-not-write)). This is the main idea of Spite: before you write
+a loop, look for a function with the attribute's name in it. The compiler writes both out as plain loops, so they cost what
+the loop would.
+
+## Leave it running
+
+A plain `spite` starts quickly and listens. For a program that stays open, such as a game or a server, start it once and leave
+it running:
+
+- **Save a file**, and the changed functions are swapped into the running program. Its objects stay as they are.
+- **Ask it something** from another terminal in the same folder. The line of Spite runs inside the program, and the answer
+  also says whether your last save compiled:
+
+```bash
+spite --connect --command="1 + 2"
+```
+
+`spite --repl-port=4000` keeps a short program open for such lines as well. [repl.md](repl.md) has the details.
+
+## The commands you need first
+
+```bash
+spite                  # build it and run it, ready to change
+spite --release        # the optimised build, run: what you ship and measure
+spite --release --build   # build that executable without running it
+spite --validate-unreached   # look for mistakes in everything, build nothing
+VOLUME=3 spite         # run it with its setting `volume`
+```
+
+Settings come from the environment or as flags of the executable (`hello_world.exe --volume=3`), and the program declares them
+in its `Environment` ([programs.md](programs.md)). [compiler.md](compiler.md) lists every option.
 
 ## What the compiler will do to your file
 
-Every compile formats the program's own files first, and may rewrite them: the compiler is the formatter, there
-is one style, and nothing turns it off ([style.md](style.md)). `spite --validate-unreached` formats and checks every file
-of the program, reached or not, without building it ([compiler.md](compiler.md#formatting)). The compiler will also rewrite or refuse things other languages accept: it
-renames an abbreviated local and removes a blank line inside a function, and it refuses an abbreviated attribute, a
-variable a call writes that nobody reads, a call passed straight into another call, an object constructed and thrown
-away. A refusal comes with an error that says exactly what to write instead. There
-are no warnings: read the error and do what it says; there is no flag to silence it.
+The compiler is also the formatter. Every compile first writes your files in the one style, and nothing turns that off
+([style.md](style.md)). It corrects more than spacing: it renames an abbreviated local, for example, and tells you with a
+line that starts with `fixed:`.
 
-## Where to go next
+What it can't correct, it refuses. It also refuses things other languages let pass: an attribute with an abbreviated name, a
+result nobody reads, a call written inside another call. The error says what to write instead. There are no warnings, and no
+flag that silences an error.
 
-Read [classes_and_files.md](classes_and_files.md), [programs.md](programs.md) and
-[values_and_types.md](values_and_types.md) next, then [failure.md](failure.md): together they are most of the
-language. Keep [compiler.md](compiler.md) at hand for every command-line option.
+## Install the compiler
+
+There is no public release yet. If you have a `spite.exe` and the `spite.functions` that belongs to it, for Windows on x64,
+you can build the current compiler from its source. You need no C compiler, linker or other tool.
+
+```bash
+gh repo clone mortaro/spite
+# put spite.exe and spite.functions in spite/compiler/.spite/
+bash spite/compiler/scripts/bootstrap.sh
+```
+
+The script builds the compiler with the one you have, and again with the result, until two builds are the same bytes. Then it
+installs the new one in `spite/compiler/.spite/`. Put that folder on your `PATH`. An old compiler may be too old for today's
+source, so start from a recent one. [The compiler's own pages](../compiler/documentation/README.md#build-it) say more.
+
+The compiler runs on Windows. The programs it builds run on Windows, or on Linux with
+`--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
 
 ---
 

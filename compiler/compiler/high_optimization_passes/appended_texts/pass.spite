@@ -64,6 +64,7 @@ func append_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func appended_in_place(statement: Compiler.Statement): List<Compiler.Statement> {
+    var library_members = Symbols.LibraryMembers()
     var made = List<Compiler.Statement>()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
     fallback statement.value
@@ -88,7 +89,7 @@ func appended_in_place(statement: Compiler.Statement): List<Compiler.Statement> 
     var no_arguments = List<Compiler.Value>()
     var ready = HighIntermediaryRepresentation.Values.Call(ready_to_grow, held, no_arguments, "", "")
     var readied = HighIntermediaryRepresentation.Statements.Assign(statement.name, ready, statement.line)
-    var appending = forms.needed(text_model, "_append_text")
+    var appending = forms.needed(text_model, library_members.string_append_text)
     var receiver = HighIntermediaryRepresentation.Values.LocalRead(text_type, statement.name)
     var arguments = List<Compiler.Value>()
     var joined = joined_in_one(pieces)
@@ -112,10 +113,18 @@ func pieces_after(name: String, value: Compiler.Value): List<Compiler.Value> {
         next = sum.receiver
         sum = sum_in(next)
     }
+    if is_an_empty_text(next) {
+        next = pieces.remove_last()
+    }
     fallback next and next.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback next.name == name and is_plain_text(next.value_type)
     pieces.reverse()
     return pieces
+}
+
+func is_an_empty_text(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return value.text.is_empty
 }
 
 func sum_in(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
@@ -125,7 +134,8 @@ func sum_in(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call?
 }
 
 func is_a_sum(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.key() == "String.sum" and call.arguments.count == 1
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.key() == "String.{library_members.string_sum}" and call.arguments.count == 1
     fallback call.function.declaration
     return library.holds(call.function.declaration.path)
 }
@@ -159,7 +169,7 @@ func joined_in_one(pieces: List<Compiler.Value>): Compiler.Value {
         added.append(piece)
         var sum = HighIntermediaryRepresentation.Values.Call(joining, joined, added, "", "")
         sum.value_type = joined.value_type
-        sum.is_a_join = true
+        sum.grows_in_place = true
         joined = sum
         index = index + 1
     }

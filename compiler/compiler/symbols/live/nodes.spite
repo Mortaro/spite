@@ -1,0 +1,168 @@
+var first_lookups = ["find_first_parent", "find_first_child"]
+var listing_lookups = ["find_all_parents", "find_direct_children", "find_all_children"]
+var placed_beside = ["parent", "next", "previous"]
+var placed_around = ["children", "siblings"]
+var other_reads = ["root", "index", "inside_tree", "find_child_by_key", "has_child"]
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var watches: Watches
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func Nodes(starting_watches: Watches) {
+    watches = starting_watches
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func only_reads(name: String): Boolean {
+    return first_lookups.contains(name) or listing_lookups.contains(name) or placed_beside.contains(name) or placed_around.contains(name) or other_reads.contains(name)
+}
+
+func looks_up_a_class(name: String): Boolean {
+    return first_lookups.contains(name) or listing_lookups.contains(name)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func object_type_of(written: String): String {
+    var start = written.index_of("<")
+    if start.class != Integer {
+        return tree_names.placed
+    }
+    var length = written.length
+    var given = written.slice(start + 1, length - 1)
+    crash given.class == String
+    return given
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
+    var object = object_type_of(written)
+    watches.found_type = ""
+    watches.found_in = where
+    if name == "root" {
+        watches.found_type = object
+    } else if placed_beside.contains(name) {
+        watches.found_type = "{object}?"
+    } else if name == "index" {
+        watches.found_type = "Integer?"
+    } else if name == "inside_tree" {
+        watches.found_type = "Boolean"
+    }
+}
+
+# ../../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
+func reads_joined(
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    root: String,
+    roots: List<String>,
+    members: List<String>,
+): String {
+    var tree = watches.node_tree(written, where)
+    if not tree {
+        return "true, false, true, true"
+    }
+    var walk = watches.node_walk(tree)
+    var reach = Reach(watches, tree, walk)
+    var lookups = lookups_read(root, roots, members)
+    reach.read_each(lookups)
+    return reach.shown()
+}
+
+func lookups_read(root: String, roots: List<String>, members: List<String>): List<String> {
+    var holds = Holds(watches)
+    var lookups = watches.members_of(root, roots, members)
+    var below = holds.members_below(root, roots)
+    var index = 0
+    while index < below.count {
+        var step = below[index]
+        watches.add_once(lookups, step)
+        index = index + 1
+    }
+    return lookups
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func type_a_lookup(
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    name: String,
+    asker: AbstractSyntaxTree.Shapes.SourceFile,
+) {
+    var object = object_type_of(written)
+    watches.found_type = ""
+    watches.found_in = where
+    if name == "has_child" {
+        watches.found_type = "Boolean"
+        return
+    }
+    if name == "find_child_by_key" {
+        watches.found_type = "{object}?"
+        return
+    }
+    if placed_around.contains(name) {
+        watches.found_type = "List<{object}>"
+        return
+    }
+    fallback looks_up_a_class(name)
+    var wanted = class_asked_for(call, asker)
+    if wanted.is_empty {
+        wanted = object
+    } else {
+        watches.found_in = asker
+    }
+    type_the_found(name, wanted)
+}
+
+func type_the_found(name: String, wanted: String) {
+    if first_lookups.contains(name) {
+        watches.found_type = "{wanted}?"
+    } else {
+        watches.found_type = "List<{wanted}>"
+    }
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func class_asked_for(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    asker: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    fallback call.arguments.first
+    var reads = AbstractSyntaxTree.Markup.HeldReads()
+    fallback reads.names_a_class_path(call.arguments.first)
+    var printer = Printers.Spite.ExpressionPrinter(call.arguments.first)
+    var printed = printer.text()
+    return watches.whole.known_type_of(printed, asker)
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func step_of(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    name: String,
+    asker: AbstractSyntaxTree.Shapes.SourceFile,
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    if placed_around.contains(name) {
+        var object = object_type_of(written)
+        var held = watches.whole.qualified_type_of(object, where)
+        return "{name}({held})"
+    }
+    fallback looks_up_a_class(name)
+    var wanted = class_asked_for(call, asker)
+    fallback not wanted.is_empty
+    var qualified = watches.whole.qualified_type_of(wanted, asker)
+    return "{name}({qualified})"
+}
+
+# ../../../../documentation/markup.md#another-objects-attribute
+func type_a_step(where: AbstractSyntaxTree.Shapes.SourceFile, step: String) {
+    var opened = step.index_of("(")
+    crash opened.class == Integer
+    var length = step.length
+    var name = step.slice(0, opened)
+    var wanted = step.slice(opened + 1, length - 1)
+    crash name.class == String
+    crash wanted.class == String
+    watches.found_in = where
+    type_the_found(name, wanted)
+}

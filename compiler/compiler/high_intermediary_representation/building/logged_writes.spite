@@ -8,6 +8,8 @@ func LoggedWrites(starting_state: StatementsState) {
 func log_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
     var handed = HandedLists()
     handed.note_a_list_given_to(state.context, assigned.name, assigned.value)
+    var at = state.context.logged_calls.count
+    state.context.logged_writes[at] = assigned
     var statements = Statements(state)
     statements.log_a_value(assigned.value, assigned.line)
     var declared = state.context.scope.types[assigned.name]
@@ -38,6 +40,32 @@ func log_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign
     statements.log_a_value(written.object, written.line)
     statements.log_a_value(written.value, written.line)
     note_the_point()
+}
+
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func log_a_blocks_end(block_start: Integer, line: Integer) {
+    fallback holds_a_local_with_an_object()
+    var boolean = state.context.boolean()
+    var nothing_called = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
+    var statements = Statements(state)
+    statements.log_a_value(nothing_called, line)
+    var at = state.context.logged_calls.count - 1
+    state.context.block_end_let_gos[at] = block_start
+}
+
+func holds_a_local_with_an_object(): Boolean {
+    crash state.context.scope.names.last.class == Dictionary<String, String>
+    var internal_names = state.context.scope.names.last.values()
+    var index = 0
+    while index < internal_names.count {
+        var internal_name = internal_names[index]
+        var held = state.context.scope.types[internal_name]
+        if held and may_hold_an_object(held) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func note_a_let_go(held: Model.Type) {

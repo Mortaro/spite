@@ -1,4 +1,4 @@
-# ../../documentation/development_builds.md#where-it-lives
+# ../../documentation/cache.md#where-it-lives
 
 singleton
 
@@ -16,7 +16,7 @@ var _session = ""
 var _written_count = 0
 var _session_bytes = 8
 
-# ../../documentation/development_builds.md#where-it-lives
+# ../../documentation/cache.md#where-it-lives
 func open(starting_root: String, starting_compiler_path: String, starting_program_folder: String) {
     root = starting_root
     compiler_path = starting_compiler_path
@@ -24,13 +24,13 @@ func open(starting_root: String, starting_compiler_path: String, starting_progra
     file_digests.read_from(program_folder)
 }
 
-# ../../documentation/development_builds.md#where-it-lives
+# ../../documentation/cache.md#where-it-lives
 func is_on(): Boolean {
     var tree = tree_folder()
     return not tree.is_empty
 }
 
-# ../../documentation/development_builds.md#many-sessions-at-once
+# ../../documentation/cache.md#many-sessions-at-once
 func entry(key: String): Buffer? {
     var tree = tree_folder()
     fallback not tree.is_empty
@@ -48,7 +48,7 @@ func entry(key: String): Buffer? {
     return opened
 }
 
-# ../../documentation/development_builds.md#many-sessions-at-once
+# ../../documentation/cache.md#many-sessions-at-once
 func keep(key: String, bytes: Buffer) {
     var tree = tree_folder()
     fallback not tree.is_empty
@@ -58,7 +58,7 @@ func keep(key: String, bytes: Buffer) {
     write_once(path, sealed)
 }
 
-# ../../documentation/development_builds.md#keys
+# ../../documentation/cache.md#keys
 func record_of(early_key: String): Record? {
     var tree = tree_folder()
     fallback not tree.is_empty
@@ -74,10 +74,14 @@ func record_of(early_key: String): Record? {
         aside = file
     }
     fallback opened.class == Buffer
-    return opened
+    var read: Record? = opened
+    if not read {
+        aside = file
+    }
+    return read
 }
 
-# ../../documentation/development_builds.md#keys
+# ../../documentation/cache.md#keys
 func keep_record(early_key: String, record: Record) {
     var tree = tree_folder()
     fallback not tree.is_empty
@@ -88,7 +92,7 @@ func keep_record(early_key: String, record: Record) {
     write_once(path, sealed)
 }
 
-# ../../documentation/development_builds.md#where-it-lives
+# ../../documentation/cache.md#where-it-lives
 func keep_the_file_digests() {
     file_digests.write_into(program_folder)
 }
@@ -100,7 +104,7 @@ func place_of(kind: String, key: String): String {
     return "{tree}/{kind}/{first}/{key}"
 }
 
-# ../../documentation/development_builds.md#many-sessions-at-once
+# ../../documentation/cache.md#many-sessions-at-once
 func write_once(path: String, bytes: Buffer) {
     var file_path: Path? = path
     crash file_path
@@ -118,7 +122,15 @@ func write_once(path: String, bytes: Buffer) {
     }
 }
 
-# contract.md
+# ../../documentation/cache.md#a-damaged-entry-counts-as-missing
+func put_aside(key: String) {
+    var path = place_of("objects", key)
+    var file_path: Path? = path
+    fallback file_path
+    aside = File(file_path)
+}
+
+# ../../documentation/cache.md
 func set_aside(file: File) {
     var away_path: Path? = temporary_path()
     crash away_path
@@ -145,7 +157,7 @@ func session_name(): String {
     return hexadecimal.of(bytes)
 }
 
-# ../../documentation/development_builds.md#where-it-lives
+# ../../documentation/cache.md#where-it-lives
 func tree_folder(): String {
     if not _is_looked_for {
         _is_looked_for = true

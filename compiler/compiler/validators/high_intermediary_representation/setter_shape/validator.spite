@@ -1,0 +1,66 @@
+# ../../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    owner: Model.ClassModel,
+    function: Model.FunctionModel,
+): Validators.Answer {
+    var attribute = attribute_set_by(owner, function)
+    fallback attribute
+    var parameter = parameter_of(function)
+    var wanted = attribute.attribute_type
+    var takes_it = goes_into_the_other(context, parameter.parameter_type, wanted)
+    fallback function.answer or not takes_it
+    crash function.declaration
+    var differences = List<String>()
+    var shown_parameter = context.shown(parameter.parameter_type)
+    var shown_taken = context.shown(wanted)
+    if takes_it {
+        shown_taken = shown_parameter
+    } else {
+        differences.append("takes '{shown_parameter}'")
+    }
+    if function.answer {
+        var shown_answer = context.shown(function.answer)
+        differences.append("answers '{shown_answer}'")
+    }
+    var differs = differences.join(" and ")
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake_at(
+        context,
+        function.declaration.line,
+        "'{function.name}' is the name of the setter of '{attribute.name}', and this function {differs}: give it another name, or make it 'func {function.name}({parameter.name}: {shown_taken})'",
+    )
+}
+
+func attribute_set_by(owner: Model.ClassModel, function: Model.FunctionModel): Model.AttributeModel? {
+    fallback function.declaration and function.parameters.count == 1
+    var names = Model.AccessorNames()
+    var name = names.written_by(function.name)
+    fallback not name.is_empty and function.declaration.name == function.name
+    return owner.attribute_named(name)
+}
+
+func parameter_of(function: Model.FunctionModel): Model.ParameterModel {
+    var parameter = function.parameters[0]
+    if function.typed_copy {
+        parameter = function.typed_copy.declared_parameters[0]
+    }
+    crash parameter
+    return parameter
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func goes_into_the_other(
+    context: HighIntermediaryRepresentation.Building.Context,
+    taken: Model.Type,
+    held: Model.Type,
+): Boolean {
+    var taken_present = taken.present()
+    var held_present = held.present()
+    if taken_present.is_the_same_as(held_present) {
+        return true
+    }
+    var values = HighIntermediaryRepresentation.Building.Values(context)
+    var fit = HighIntermediaryRepresentation.Building.MemberFit(context, values)
+    return fit.holds(held_present, taken_present) or fit.holds(taken_present, held_present)
+}

@@ -3,6 +3,7 @@ var no_allocation = No.Allocation()
 var state: AllocationState = no_allocation.state
 var answers = Answers(state)
 var checks = LowIntermediaryRepresentation.Checks()
+var sets_the_rare_apart = false
 
 func BlockFlow(starting_state: AllocationState) {
     state = starting_state
@@ -10,6 +11,30 @@ func BlockFlow(starting_state: AllocationState) {
 }
 
 func lay_out_the_blocks() {
+    order_the_blocks()
+    state.written = state.layout
+    state.written_positions = state.layout_positions
+}
+
+# ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
+func write_the_rare_blocks_last() {
+    fallback state.function.blocks.any(is_set_apart)
+    var layout = state.layout
+    var layout_positions = state.layout_positions
+    sets_the_rare_apart = true
+    order_the_blocks()
+    sets_the_rare_apart = false
+    state.written = state.layout
+    state.written_positions = state.layout_positions
+    state.layout = layout
+    state.layout_positions = layout_positions
+}
+
+func is_set_apart(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return block.is_rare
+}
+
+func order_the_blocks() {
     var count = state.function.blocks.count
     state.layout = List<Integer>()
     state.layout_positions = List<Integer>()
@@ -23,7 +48,7 @@ func lay_out_the_blocks() {
     state.deferred_blocks.clear()
     var start = 0
     while start < count {
-        if start == 0 or not only_stops(start) {
+        if start == 0 or not lies_apart(start) {
             lay_out_a_path(start, placed)
         }
         start = start + 1
@@ -37,8 +62,9 @@ func lay_out_the_blocks() {
 
 func lay_out_a_path(start: Integer, placed: List<Boolean>) {
     var block = start
+    var starts_apart = lies_apart(start)
     while block >= 0 {
-        while block >= 0 and placed[block] != true {
+        while block >= 0 and placed[block] != true and not is_left_for_later(block, starts_apart) {
             placed[block] = true
             state.layout_positions[block] = state.layout.count
             state.layout.append(block)
@@ -54,6 +80,21 @@ func only_stops(block_index: Integer): Boolean {
     crash block
     fallback block.instructions.last
     return block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop
+}
+
+func lies_apart(block_index: Integer): Boolean {
+    if only_stops(block_index) {
+        return true
+    }
+    fallback sets_the_rare_apart
+    var block = state.function.blocks[block_index]
+    crash block
+    return block.is_rare
+}
+
+func is_left_for_later(block_index: Integer, starts_apart: Boolean): Boolean {
+    fallback sets_the_rare_apart and not starts_apart
+    return lies_apart(block_index)
 }
 
 func next_deferred(placed: List<Boolean>): Integer {
@@ -81,12 +122,12 @@ func preferred_next(block: Integer, placed: List<Boolean>): Integer {
         return found.instructions.last.block
     }
     if found.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var true_stops = only_stops(found.instructions.last.when_true)
-        var false_stops = only_stops(found.instructions.last.when_false)
-        if true_stops and not false_stops {
+        var true_is_apart = lies_apart(found.instructions.last.when_true)
+        var false_is_apart = lies_apart(found.instructions.last.when_false)
+        if true_is_apart and not false_is_apart {
             return found.instructions.last.when_false
         }
-        if false_stops and not true_stops {
+        if false_is_apart and not true_is_apart {
             return found.instructions.last.when_true
         }
         if placed[found.instructions.last.when_true] != true {
@@ -247,10 +288,9 @@ func add_the_targets(instruction: Compiler.Instruction, leaving: List<Integer>) 
     if instruction.class == LowIntermediaryRepresentation.Instructions.Jump {
         leaving.append(instruction.block)
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Branch {
-        leaving.append(instruction.when_true)
-        leaving.append(instruction.when_false)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Branch
+    leaving.append(instruction.when_true)
+    leaving.append(instruction.when_false)
 }
 
 func find_the_depths() {

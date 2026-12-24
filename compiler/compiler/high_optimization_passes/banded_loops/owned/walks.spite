@@ -167,6 +167,18 @@ func is_walked(attribute: Model.AttributeModel): Boolean {
     return walked
 }
 
+# ../../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func reaches_past(element: Model.Type, followed: List<Model.Type>): Boolean {
+    fallback not walked_classes.is_empty or not walked_edges.is_empty
+    if element.kind != 'object' or not walked_edges.is_empty {
+        return true
+    }
+    if walked_classes.count != 1 or not walked_classes.contains(element.name) {
+        return true
+    }
+    return followed.any(reaches)
+}
+
 func element_of(model: Model.ClassModel): Model.Type? {
     var lists = HighIntermediaryRepresentation.Building.HeldOnceForms(context)
     fallback lists.is_a_list(model)
@@ -288,6 +300,7 @@ func walk_the_items(
     element: Model.Type,
     own_type: Model.Type,
 ) {
+    var library_members = Symbols.LibraryMembers()
     var first = number(0)
     declare(body, "walk$index", first)
     var passing = HighIntermediaryRepresentation.Statements.Block(0)
@@ -298,7 +311,7 @@ func walk_the_items(
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var held = HighIntermediaryRepresentation.Values.Call(asking, own, asked, "", "")
     false_unless(passing, held)
-    var reading = model.function_named("_read_value")
+    var reading = model.function_named(library_members.list_read_value)
     crash reading
     var read_at = List<Compiler.Value>()
     var read_position = read("walk$index", integer)
@@ -312,7 +325,7 @@ func walk_the_items(
     var next = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'add', counted, one, null)
     var stepped = HighIntermediaryRepresentation.Statements.Assign("walk$index", next, 0)
     passing.statements.append(stepped)
-    var length = model.attribute_named("_length")
+    var length = model.attribute_named(library_members.length)
     crash length
     var length_owner = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var counted_length = HighIntermediaryRepresentation.Values.AttributeRead(length_owner, length)

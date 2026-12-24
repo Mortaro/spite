@@ -1,4 +1,4 @@
-# ../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 
 var data = List<Buffer>()
 var data_owners = List<Integer>()
@@ -9,6 +9,9 @@ var pointer_labels = List<Integer>()
 var pointer_places = List<Integer>()
 var pointer_target_labels = List<Integer>()
 var pointer_targets = List<Integer>()
+var class_word_labels = List<Integer>()
+var class_word_places = List<Integer>()
+var class_word_keys = List<String>()
 var text_buffers = Dictionary<Integer, Integer>()
 var state_names = Dictionary<Integer, String>()
 var interned = Dictionary<String, Integer>()
@@ -29,13 +32,12 @@ var logged_root_calls = List<Instructions.Call>()
 var logged_owners = List<Integer>()
 var cycle_answers = Dictionary<String, Boolean>()
 var wanted_makers = List<WantedMaker>()
-var uses_threads = false
 var uses_the_pool = false
 var watches_waits = false
 var enters_the_cycles = false
 var marks_suspects = false
 
-# ../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func label_at(index: Integer): Integer {
     return -2 - index
 }
@@ -82,6 +84,13 @@ func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, ta
     pointer_targets.append(target)
 }
 
+# ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func note_a_class_word(label: Integer, place: Integer, class_key: String) {
+    class_word_labels.append(label)
+    class_word_places.append(place)
+    class_word_keys.append(class_key)
+}
+
 func known(kind: String, name: String): Integer? {
     return interned["{kind}\t{name}"]
 }
@@ -92,7 +101,7 @@ func intern(kind: String, name: String, label: Integer) {
     interned_names[label] = name
 }
 
-# ../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func begin_once(key: String, kind: String) {
     once_keys.append(key)
     once_kinds.append(kind)
@@ -111,7 +120,7 @@ func has_made(key: String): Boolean {
     return made_once.contains(key)
 }
 
-# ../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func want_a_maker(wanted: WantedMaker) {
     fallback not wants_the_maker(wanted.key)
     wanted.owner = owner()

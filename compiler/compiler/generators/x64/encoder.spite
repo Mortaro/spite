@@ -26,6 +26,8 @@ var _shift_left_rax_operands = 224
 var _shift_right_rax_operands = 232
 var _shift_right_keeping_the_sign_rax_operands = 248
 var _sse_mandatory_prefix = 102
+var _shuffle_whole_opcode = 112
+var _unpack_low_opcode = 20
 var _move_from_xmm_opcode = 126
 var _single_precision_prefix = 243
 var _double_precision_prefix = 242
@@ -43,6 +45,11 @@ var _divide_signed_rcx_operands = 249
 var _divide_unsigned_rcx_operands = 241
 var _zero_extend_byte_opcode = 182
 var _jump_relative_opcode = 233
+var _short_jump_opcode = 235
+var _short_condition_below_near = 16
+var _byte_room = 256
+var _nearest_back = -128
+var _farthest_ahead = 127
 var _call_relative_opcode = 232
 var _increment_or_call_group_opcode = 255
 var _call_r11_operands = 211
@@ -465,6 +472,20 @@ func scalar_operation(operation_code: Integer, target: Integer, source: Integer,
     sse_operands(prefix, false, operation_code, target, source)
 }
 
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func packed_operation(operation_code: Integer, target: Integer, source: Integer) {
+    sse_operands(0, false, operation_code, target, source)
+}
+
+func repeat_the_low_float(target: Integer, source: Integer) {
+    sse_operands(_sse_mandatory_prefix, false, _shuffle_whole_opcode, target, source)
+    byte(0)
+}
+
+func join_the_low_floats(target: Integer, second: Integer) {
+    sse_operands(0, false, _unpack_low_opcode, target, second)
+}
+
 func compare_xmm(first: Integer, second: Integer, is_double: Boolean) {
     var prefix = 0
     if is_double {
@@ -603,6 +624,43 @@ func jump_if(condition_code: Integer): Integer {
     var at = position()
     dword(0)
     return at
+}
+
+# ../../../documentation/optimizations.md#a-jump-to-a-place-already-written-takes-two-bytes-when-it-is-near
+func jump_to(target: Integer) {
+    var short_distance = target - (position() + 2)
+    if fits_a_byte(short_distance) {
+        byte(_short_jump_opcode)
+        var distance_byte = byte_of(short_distance)
+        byte(distance_byte)
+        return
+    }
+    var at = jump()
+    patch_dword(at, target - (at + 4))
+}
+
+# ../../../documentation/optimizations.md#a-jump-to-a-place-already-written-takes-two-bytes-when-it-is-near
+func jump_if_to(condition_code: Integer, target: Integer) {
+    var short_distance = target - (position() + 2)
+    if fits_a_byte(short_distance) {
+        byte(condition_code - _short_condition_below_near)
+        var distance_byte = byte_of(short_distance)
+        byte(distance_byte)
+        return
+    }
+    var at = jump_if(condition_code)
+    patch_dword(at, target - (at + 4))
+}
+
+func fits_a_byte(distance: Integer): Boolean {
+    return distance >= _nearest_back and distance <= _farthest_ahead
+}
+
+func byte_of(distance: Integer): Integer {
+    if distance < 0 {
+        return distance + _byte_room
+    }
+    return distance
 }
 
 func call_relative(): Integer {

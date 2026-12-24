@@ -4,6 +4,7 @@ var next_register = 0
 var frees_no_suspect = false
 var no_site = LowIntermediaryRepresentation.DropSite("", "")
 var releasing_site: LowIntermediaryRepresentation.DropSite = no_site
+var releasing_call: LowIntermediaryRepresentation.Instructions.Call? = null
 var uses_threads: Boolean
 var collects_cycles: Boolean
 
@@ -48,6 +49,7 @@ func split_at_a_release(block_index: Integer) {
     }
     frees_no_suspect = call.class == LowIntermediaryRepresentation.Instructions.Call and call.frees_no_suspect
     releasing_site = site_of(call)
+    releasing_call = releasing_call_of(call)
     var head = List<Compiler.Instruction>()
     var tail = List<Compiler.Instruction>()
     var index = 0
@@ -78,6 +80,7 @@ func split_at_a_release(block_index: Integer) {
     passed.append(object)
     var freed = LowIntermediaryRepresentation.Instructions.Call(-1, "_free_by_class", passed, -1, false)
     freed.dropping = releasing_site.and_then("freed here when its count reaches zero")
+    stand_at_the_release(freed)
     var freeing_block = function.blocks[freeing]
     crash freeing_block
     freeing_block.instructions.append(freed)
@@ -147,12 +150,26 @@ func check_a_suspect(held: Integer, object: Integer, left: Integer, zero: Intege
     arguments.append(left)
     var let_go = LowIntermediaryRepresentation.Instructions.Call(answer, "_cycle_let_go", arguments, -1, false)
     let_go.dropping = releasing_site.and_then("still counted: handed to the cycle collector as a suspect")
+    stand_at_the_release(let_go)
     letting_block.instructions.append(let_go)
     var gone = new_register()
     var compared_answer = LowIntermediaryRepresentation.Instructions.Compare(gone, 'not_equal', answer, zero, true)
     letting_block.instructions.append(compared_answer)
     var gone_test = LowIntermediaryRepresentation.Instructions.Branch(gone, freeing, after)
     letting_block.instructions.append(gone_test)
+}
+
+func releasing_call_of(call: Compiler.Instruction): LowIntermediaryRepresentation.Instructions.Call? {
+    if call.class == LowIntermediaryRepresentation.Instructions.Call {
+        return call
+    }
+    return null
+}
+
+# ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
+func stand_at_the_release(called: LowIntermediaryRepresentation.Instructions.Call) {
+    fallback releasing_call
+    called.stand_where(releasing_call)
 }
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place

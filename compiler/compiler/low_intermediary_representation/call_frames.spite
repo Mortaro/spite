@@ -1,4 +1,6 @@
 var library = Mapping.LibraryFile()
+var no_place = "\t"
+var made_mark = "\t"
 
 func frame_line(place: String, line: Integer): String {
     var tab = first_tab(place)
@@ -17,6 +19,41 @@ func frame_line(place: String, line: Integer): String {
         return place
     }
     return "{path}:{line}{rest}"
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func marked_as_made(place: String): String {
+    return "{place}{made_mark}"
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func without_its_mark(place: String): String {
+    if not place.ends_with(made_mark) {
+        return place
+    }
+    var length = place.length
+    var end = length - made_mark.length
+    var alone = place.slice(0, end)
+    crash alone.class == String
+    return alone
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func is_made(place: String): Boolean {
+    return place.ends_with(made_mark)
+}
+
+# ../../../documentation/failure.md#a-report-names-what-is-written
+func reported_name(place: String): String {
+    if place == no_place {
+        return "-"
+    }
+    var written = without_its_mark(place)
+    var parts = written.split("\t")
+    var owner = parts[1]
+    var name = parts[2]
+    fallback owner.class == String and name.class == String
+    return "{owner}.{name}"
 }
 
 func first_tab(text: String): Integer {

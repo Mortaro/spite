@@ -1,9 +1,11 @@
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
 
 var shown_paths = Mapping.ShownPaths()
+var root_keys = Mapping.RootKeys()
 var environment = Environment()
 var scalars = Model.Scalars()
 var gathering = Diagnostics.Gathering()
+var generated_lines = Diagnostics.GeneratedLines()
 
 var program = Model.ProgramModel()
 var no_symbols = Mapping.FolderMap()
@@ -19,6 +21,8 @@ var waiting = List<Model.FunctionModel>()
 var queued = List<String>()
 var queued_keys = Dictionary<String, Boolean>()
 var line = 0
+var is_in_made_code = false
+var names_the_keys = false
 var made_classes = List<String>()
 var defaults_models = Dictionary<String, Model.FunctionModel>()
 var tree_reads = List<String>()
@@ -28,6 +32,8 @@ var tree_read_functions = List<Model.FunctionModel>()
 var placed_by_a_fit = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var synthetics_in_the_program = 0
+var late_copies = List<LateCopy>()
+var late_copies_written = 0
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
 var unbuilt_texts = Dictionary<String, Model.FunctionModel>()
 var members_when_bridged = 0
@@ -37,10 +43,13 @@ var object_count = 0
 var object_ordinals = Dictionary<String, Integer>()
 var shape_links = List<String>()
 var fillers_added = 0
+var has_called_writes = false
 var copied_fits = List<String>()
+var numbered_attributes = Dictionary<String, Boolean>()
 var type_walks = Dictionary<String, List<Model.FunctionModel>>()
 var type_walkers = Dictionary<String, Model.FunctionModel>()
 var type_walk_holders = Dictionary<String, Model.ClassModel>()
+var hearing_readers = Dictionary<String, String>()
 var declaration_walk_places = Dictionary<String, Integer>()
 var declaration_walk_parameters = Dictionary<String, List<Model.ParameterModel>>()
 var shape_link_classes = Dictionary<String, Model.ClassModel>()
@@ -72,21 +81,25 @@ var undone_paths = List<String>()
 var undone_lines = List<Integer>()
 var undone_texts = List<String>()
 var undone_depths = List<Integer>()
+var undone_types = List<Model.Type>()
 var logged_calls = List<Compiler.Value>()
 var logged_lines = List<Integer>()
 var let_go_points = List<Integer>()
+var block_end_let_gos = Dictionary<Integer, Integer>()
 var logged_writes = Dictionary<Integer, Compiler.Statement>()
 var left_starts = List<Integer>()
 var left_ends = List<Integer>()
 var other_branch_starts = List<Integer>()
 var other_branch_ends = List<Integer>()
 var shared_lists = List<String>()
+var noted_shared_lists = Dictionary<String, Boolean>()
 var shared_types = List<Model.Type>()
 var rechecked_path = ""
 var rechecked_site: CheckSite? = null
 var loop_condition_since = -1
 var rechecked_paths = List<String>()
 var negated_reading = NegatedReading()
+var chain_without_links: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
 var narrowed_reads = List<HighIntermediaryRepresentation.NarrowedRead>()
 var block_statements = List<Compiler.WrittenStatement>()
 var block_index = 0
@@ -116,6 +129,7 @@ var reach_asked = List<Model.FunctionModel>()
 var reach_candidates = Dictionary<String, List<String>>()
 var reach_fillers = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var reach_filler_slots = Dictionary<String, String>()
+var comparers_made_again = 0
 var reach_settled_built = 0
 var reach_settled_asked = 0
 var calls_asked = List<Model.FunctionModel>()
@@ -150,6 +164,7 @@ var follows_the_comparisons = false
 var compared_flows = Dictionary<String, List<String>>()
 var comparers_handed_anything = List<String>()
 var compared_flows_shown = ""
+var had_callers = Dictionary<String, Boolean>()
 var value_finders = List<HighIntermediaryRepresentation.HighFunction>()
 var value_finder_types = List<Model.Type>()
 var value_finder_counts = List<Integer>()
@@ -194,6 +209,10 @@ var wrappers_of = Dictionary<String, List<String>>()
 var unwrapped_bodies = Dictionary<String, Model.FunctionModel>()
 var wrapping_count = 0
 var wrappings_described = 0
+var wrappers_are_found = false
+var builds_whole = false
+var late_wrappers_start_again = false
+var wrapped_late = List<String>()
 var checks_the_unreached = false
 var known_foreign_files = Dictionary<String, String>()
 var known_foreign_declarations = Dictionary<String, String>()
@@ -207,6 +226,8 @@ var settled_late_askers = List<String>()
 var late_asked = Dictionary<String, List<String>>()
 var late_asked_functions = List<Model.FunctionModel>()
 var late_facts: Facts? = null
+var body_reads = BodyReads()
+var kept_reads = Dictionary<String, String>()
 var finds_late_questions = false
 var builds_an_if_condition = false
 var known_function_lists = Dictionary<String, String>()
@@ -220,10 +241,23 @@ var built_comparisons = Dictionary<String, Boolean>()
 var undecided_guards = List<String>()
 var undecided_fallback = ""
 var undecided_guard_starts = List<Integer>()
+var getter_templates: Templates? = null
 
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
     program = starting_program
     resolver = starting_resolver
+}
+
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func templates_for_getters(): Templates {
+    var held = getter_templates
+    if held {
+        return held
+    }
+    var values = Values(this)
+    var made = Templates(this, values)
+    getter_templates = made
+    return made
 }
 
 # ../../../documentation/proofs.md#unused-is-an-error
@@ -232,13 +266,13 @@ func note_a_dropped_read(dropped: Compiler.Value) {
     dropped_reads.append(dropped)
 }
 
-# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
 func note_a_plain_form(written: Compiler.Expression, plain: Compiler.Expression) {
     desugared_written.append(written)
     desugared_plain.append(plain)
 }
 
-# ../desugaring/contract.md#an-argument-cast-is-its-plain-call
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
 func plain_form_of(written: Compiler.Expression): Compiler.Expression {
     var index = desugared_written.count - 1
     while index >= 0 {
@@ -261,7 +295,7 @@ func note_a_folded_branch() {
     }
 }
 
-# ../../../documentation/development_builds.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
+# ../../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
 func note_a_crash_site(site: String) {
     var key = current_function.key()
     var listed = List<String>()
@@ -273,7 +307,7 @@ func note_a_crash_site(site: String) {
     crash_sites[key] = listed
 }
 
-# ../../../documentation/development_builds.md#where-a-stage-is-not-a-pure-function-of-its-inputs-today
+# ../../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
 func every_crash_site(): List<String> {
     var every = List<String>()
     var keys = crash_sites.keys()
@@ -392,12 +426,13 @@ func is_a_call(value: Compiler.Value): Boolean {
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_a_shared_list(internal_name: String, held_type: Model.Type) {
+    fallback not noted_shared_lists.contains(internal_name)
     fallback held_type.kind == 'object' and has_a_class(held_type)
     var held = class_of(held_type)
     fallback not held.bound_types.is_empty
     var shrunk = ShrunkLists()
     fallback shrunk.holds_items(held.key)
-    fallback not shared_lists.contains(internal_name)
+    noted_shared_lists[internal_name] = true
     shared_lists.append(internal_name)
     shared_types.append(held_type)
 }
@@ -530,6 +565,27 @@ func truncate_queued(count: Integer) {
     queued.truncate(count)
 }
 
+# ../../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func keep_queued_only(built: List<HighIntermediaryRepresentation.HighFunction>) {
+    var still_built = Dictionary<String, Boolean>()
+    var index = 0
+    while index < built.count {
+        var function = built[index]
+        still_built[function.function.key()] = true
+        index = index + 1
+    }
+    var kept = List<String>()
+    index = 0
+    while index < queued.count {
+        var key = queued[index]
+        if still_built.contains(key) {
+            kept.append(key)
+        }
+        index = index + 1
+    }
+    replace_queued(kept)
+}
+
 func replace_queued(kept: List<String>) {
     queued = kept
     queued_keys = Dictionary<String, Boolean>()
@@ -611,9 +667,15 @@ func shown(of_type: Model.Type): String {
     if not of_type.written_name.is_empty {
         name = of_type.written_name
     }
+    if not names_the_keys {
+        name = root_keys.shown(name)
+    }
     if has_a_class(of_type) {
         var model = class_of(of_type)
         name = model.shown
+        if names_the_keys {
+            name = root_keys.named_in_the_library(model.key, model.shown)
+        }
     }
     if of_type.kind == 'nothing' {
         name = "nothing"
@@ -625,6 +687,14 @@ func shown(of_type: Model.Type): String {
         return "{name}?"
     }
     return name
+}
+
+# ../../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func written_in_the_library(of_type: Model.Type): String {
+    names_the_keys = true
+    var written = shown(of_type)
+    names_the_keys = false
+    return written
 }
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
@@ -691,6 +761,15 @@ func get_builds_one_of_many_copies(): Boolean {
     return current_function.is_walked or current_function.is_made_for_what_it_is_handed or is_generic
 }
 
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func is_in_the_programs_own_file(): Boolean {
+    var library = Mapping.LibraryFile()
+    var file_path = path()
+    fallback not library.holds(file_path)
+    var generated_text = resolver.state.symbols.generated_texts[file_path]
+    return generated_text.class != String
+}
+
 func path(): String {
     if current_function.declaration {
         return path_of(current_function.declaration)
@@ -702,6 +781,12 @@ func path(): String {
 func shown_path(): String {
     var written = path()
     return shown_paths.shown(written)
+}
+
+# ../../../../documentation/failure.md#a-report-names-what-is-written
+func shown_function_name(): String {
+    var written_name = current_function.written_name()
+    return generated_lines.named_at(current_class.file.path, written_name)
 }
 
 func path_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
@@ -781,13 +866,14 @@ func note_a_tree_read(class_key: String) {
 }
 
 func need_defaults(class_key: String) {
+    var language_names = Model.LanguageNames()
     fallback not made_classes.contains(class_key)
     made_classes.append(class_key)
     var model = program.class_named(class_key)
     fallback model
     var bridges = TextBridges(this)
     bridges.bridge(model)
-    var dropping = model.function_named("drop")
+    var dropping = model.function_named(language_names.drop_name)
     fallback dropping
     need(dropping)
 }

@@ -217,10 +217,11 @@ func attributes_reason(model: Model.ClassModel, is_binary: Boolean, seen: List<S
 }
 
 func fits_a_vector(element: Model.Type): Boolean {
+    var language_names = Model.LanguageNames()
     var is_an_object = element.kind == 'object' and not element.is_nullable and element.name != "String"
     fallback is_an_object and context.has_a_class(element)
     var held = context.class_of(element)
-    fallback not held.function_named("drop")
+    fallback not held.function_named(language_names.drop_name)
     var index = 0
     while index < held.declared_attributes.count {
         var attribute = held.declared_attributes[index]
@@ -286,15 +287,13 @@ func note_a_statement_alias(statement: Compiler.WrittenStatement?, function_name
     if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
         note_a_named_this(statement.name, statement.value, function_name)
     }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        note_an_assigned_this(statement.target, statement.value, function_name)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    note_an_assigned_this(statement.target, statement.value, function_name)
 }
 
 func note_an_assigned_this(target: Compiler.Expression?, value: Compiler.Expression?, function_name: String) {
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        note_a_named_this(target.name, value, function_name)
-    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    note_a_named_this(target.name, value, function_name)
 }
 
 func note_a_named_this(name: String, value: Compiler.Expression?, function_name: String) {
@@ -366,9 +365,8 @@ func is_this(expression: Compiler.Expression?): Boolean {
 }
 
 func check_declaration(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
-        check_a_constraint(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
+    check_a_constraint(declaration)
 }
 
 func check_a_constraint(declared: AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration) {
@@ -377,6 +375,10 @@ func check_a_constraint(declared: AbstractSyntaxTree.Shapes.Declarations.Generic
     fallback given
     fallback not given.is_a_walked_name
     var wanted = context.resolver.types.type_in(declared.bound, made, declared.line)
+    var owner = owner_name()
+    var rule = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
+    var rule_answer = rule.check_a_constraint(made.file.path, owner, declared, wanted)
+    context.tell(rule_answer)
     fallback wanted.kind == 'shape'
     var shape = context.program.shape_keyed(wanted.name)
     crash shape

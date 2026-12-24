@@ -1,0 +1,245 @@
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+
+var family: FamilyWriting
+var machine: MachineWriting
+var layout: HighIntermediaryRepresentation.Layout
+
+var _count = 8
+var _marked: Long = 72057598332895232
+var _simple: Long = 72057594037927936
+var _place_unit: Long = 4294967296
+var _place_bits: Long = 72057589742960640
+var _remembered: Long = 144115183780888576
+var _most_places = 16777215
+var _flag: Long = 4503599627370496
+var _flag_and_one: Long = 4503599627370497
+var _changed: Long = 9007199254740992
+var _no_longer_changed: Long = -9007199254740992
+
+func NearbyLooks(starting_family: FamilyWriting) {
+    family = starting_family
+    machine = starting_family.machine
+    layout = starting_family.layout
+}
+
+func single_list_of(owner: String): Model.AttributeModel? {
+    var model = layout.program.class_named(owner)
+    fallback model
+    var study = layout.program.kept_parents
+    var found: Model.AttributeModel? = null
+    var places = 0
+    var child_index = 0
+    while child_index < layout.kept_children.count {
+        var child = layout.kept_children[child_index]
+        var link = layout.link_to_the_kept_parent(child)
+        var index = 0
+        while index < model.declared_attributes.count and link.attribute_type.name == owner {
+            var attribute = model.declared_attributes[index]
+            var is_a_place = study.is_a_place_of(layout.program, attribute.attribute_type, child)
+            if is_a_place and layout.has_a_slot(attribute) {
+                places = places + 1
+                found = attribute
+            }
+            index = index + 1
+        }
+        child_index = child_index + 1
+    }
+    fallback found and places == 1 and not layout.kept_children.contains(found.attribute_type.name)
+    return found
+}
+
+func child_of(owner: String): String {
+    var index = 0
+    while index < layout.kept_children.count {
+        var child = layout.kept_children[index]
+        var link = layout.link_to_the_kept_parent(child)
+        if link.attribute_type.name == owner {
+            return child
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func write_the_functions(owner: String) {
+    var place = single_list_of(owner)
+    fallback place
+    write_the_forgetting(owner)
+    var child = child_of(owner)
+    write_the_try(child)
+    write_the_nearby_look(owner, place, child)
+}
+
+func answer_when_found_nearby(owner: String) {
+    fallback single_list_of(owner)
+    var passed = machine.one_listed(0)
+    var is_found = machine.called("_nearby_looks_{owner}", passed)
+    family.answer_when(is_found, 1)
+    note(0)
+}
+
+func remember_when_simple(owner: String) {
+    fallback single_list_of(owner)
+    var place = machine.data_at(family.mixed_label)
+    var mixed = machine.loaded(place, 0)
+    var is_simple = machine.is_zero(mixed)
+    var remembering = machine.opened_when(is_simple)
+    var back = layout.back_offset_of(owner)
+    family.add_number(0, back, _simple)
+    machine.closed(remembering)
+}
+
+func note(is_mixed: Long) {
+    var place = machine.data_at(family.mixed_label)
+    machine.stored_number(place, 0, is_mixed)
+}
+
+func forget(owner: String, object: Integer) {
+    fallback single_list_of(owner)
+    var passed = machine.one_listed(object)
+    machine.called_for_nothing("_family_forget_{owner}", passed)
+}
+
+func write_the_forgetting(owner: String) {
+    machine.begin("_family_forget_{owner}", 1)
+    var back = layout.back_offset_of(owner)
+    var word = machine.loaded(0, back)
+    var mask = machine.constant_of(_remembered)
+    var known = machine.both(word, mask)
+    var is_unknown = machine.is_zero(known)
+    var forgetting = machine.opened_unless(is_unknown)
+    var amount = family.negated(known)
+    family.add_register(0, back, amount)
+    machine.closed(forgetting)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_the_try(child: String) {
+    machine.begin("_family_try_{child}", 1)
+    var back = layout.back_offset_of(child)
+    var missing = machine.is_zero(0)
+    family.answer_when(missing, 0)
+    var count = machine.loaded(0, _count)
+    var is_alone = machine.compared_to('less_or_equal', count, 1)
+    family.answer_when(is_alone, 0)
+    var is_lasting = machine.compared_to('greater_or_equal', count, layout.immortal_count)
+    family.answer_when(is_lasting, 0)
+    var left = family.added_number(0, _count, -1)
+    var is_let_go = machine.is_zero(left)
+    var returning = machine.opened_when(is_let_go)
+    family.add_number(0, _count, 1)
+    family.answer_number(0)
+    machine.closed(returning)
+    family.add_number(0, back, _marked)
+    family.answer_number(1)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func write_the_nearby_look(owner: String, place: Model.AttributeModel, child: String) {
+    machine.begin("_nearby_looks_{owner}", 1)
+    var back = layout.back_offset_of(owner)
+    var is_simple = family.has_the_bit(0, back, _simple)
+    var is_full = machine.is_zero(is_simple)
+    family.answer_when(is_full, 0)
+    var place_offset = layout.offset_of(place)
+    var list = machine.loaded(0, place_offset)
+    var is_missing = machine.is_zero(list)
+    family.answer_when(is_missing, 0)
+    var model = layout.program.class_named(place.attribute_type.name)
+    crash model
+    var values = model.attribute_named("_values")
+    if values {
+        var holder_count = machine.loaded(list, _count)
+        var is_shared = machine.compared_to('not_equal', holder_count, 1)
+        family.answer_when(is_shared, 0)
+        var values_offset = layout.offset_of(values)
+        list = machine.loaded(list, values_offset)
+        var values_model = layout.program.class_named(values.attribute_type.name)
+        crash values_model
+        model = values_model
+        var is_empty = machine.is_zero(list)
+        family.answer_when(is_empty, 0)
+    }
+    var count = machine.loaded(list, _count)
+    var is_other = machine.compared_to('not_equal', count, _flag_and_one)
+    family.answer_when(is_other, 0)
+    var length = family.length_of(list, model)
+    var storage = family.storage_of(list, model)
+    var word = machine.loaded(0, back)
+    var mask = machine.constant_of(_place_bits)
+    var masked = machine.both(word, mask)
+    var unit = machine.constant_of(_place_unit)
+    var position = machine.quotient_of(masked, unit)
+    var above = machine.kept(position)
+    var is_past = machine.compared('greater', position, length)
+    var clamping = machine.opened_when(is_past)
+    machine.copied(above, length)
+    machine.closed(clamping)
+    var below = machine.kept(above)
+    machine.step_by(below, -1)
+    var top = machine.loop_top()
+    var has_above = machine.compared('less', above, length)
+    var has_below = machine.compared_to('greater_or_equal', below, 0)
+    var has_more = machine.either(has_above, has_below)
+    var done = machine.loop_while(has_more)
+    try_the_item(storage, above, has_above, child, back)
+    try_the_item(storage, below, has_below, child, back)
+    machine.step_by(above, 1)
+    machine.step_by(below, -1)
+    machine.loop_back(top, done)
+    family.answer_number(0)
+    machine.finish()
+}
+
+func try_the_item(storage: Integer, position: Integer, is_within: Integer, child: String, back: Integer) {
+    var trying = machine.opened_when(is_within)
+    var eight = machine.constant_of(8)
+    var scaled = machine.product_of(position, eight)
+    var address = machine.sum_of(storage, scaled)
+    var item = machine.loaded(address, 0)
+    var passed = machine.one_listed(item)
+    var is_marked = machine.called("_family_try_{child}", passed)
+    var marking = machine.opened_when(is_marked)
+    remember_the_place(position, back)
+    family.answer_number(1)
+    machine.closed(marking)
+    machine.closed(trying)
+}
+
+func remember_the_place(position: Integer, back: Integer) {
+    var is_near = machine.compared_to('less_or_equal', position, _most_places)
+    var remembering = machine.opened_when(is_near)
+    var word = machine.loaded(0, back)
+    var mask = machine.constant_of(_place_bits)
+    var known = machine.both(word, mask)
+    var unit = machine.constant_of(_place_unit)
+    var wanted = machine.product_of(position, unit)
+    var amount = machine.difference_of(wanted, known)
+    family.add_register(0, back, amount)
+    machine.closed(remembering)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func note_an_addition(list: Integer) {
+    var count = machine.loaded(list, _count)
+    var is_passing = machine.compared_to('less', count, layout.immortal_count)
+    var looking = machine.opened_when(is_passing)
+    var is_kept = family.has_the_bit(list, _count, _flag)
+    var telling = machine.opened_when(is_kept)
+    var is_told = family.has_the_bit(list, _count, _changed)
+    var adding = machine.opened_unless(is_told)
+    family.add_number(list, _count, _changed)
+    machine.closed(adding)
+    machine.closed(telling)
+    machine.closed(looking)
+}
+
+func take_the_addition_off(list: Integer) {
+    var is_told = family.has_the_bit(list, _count, _changed)
+    var taking = machine.opened_when(is_told)
+    family.add_number(list, _count, _no_longer_changed)
+    machine.closed(taking)
+}

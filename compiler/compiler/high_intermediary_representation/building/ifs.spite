@@ -41,13 +41,16 @@ func opened_else_if(
     then_start: Integer,
 ): ElseIfLink {
     var statements = Statements(state)
-    crash statement.else_branch
-    open_the_other_branch(then_start)
-    var block = statements.open_a_block(statement.else_branch.line)
-    var opened = statements.open_the_statements(statement.else_branch.statements)
+    var else_branch = statement.else_branch
+    crash else_branch
+    open_the_other_branch(statement, then_start)
+    var block = statements.open_a_block(else_branch.line)
+    block.end_line = else_branch.end_line
+    narrow_by_the_denied_condition(statement)
+    var opened = statements.open_the_statements(else_branch.statements)
     state.context.block_index = 0
     if statements.is_the_programs_code() {
-        statements.note_a_statement(statement.else_branch.statements, 0)
+        statements.note_a_statement(else_branch.statements, 0)
     }
     return ElseIfLink(statement, condition, written_condition, then_branch, block, opened)
 }
@@ -56,7 +59,7 @@ func close_an_else_if(link: ElseIfLink) {
     var statements = Statements(state)
     state.context.block_statements = link.statements.written
     statements.close_the_statements(link.statements)
-    var else_branch = statements.closed_block(link.block)
+    var else_branch = statements.closed_branch(link.block)
     close_the_other_branch(link.then_branch, else_branch)
     var made = HighIntermediaryRepresentation.Statements.If(
         link.condition,
@@ -66,24 +69,74 @@ func close_an_else_if(link: ElseIfLink) {
         link.written_condition,
     )
     statements.add(made)
+    fold_what_no_way_reaches(made)
+}
+
+# ../../../documentation/proofs.md#what-no-way-reaches-in-a-copy
+func fold_what_no_way_reaches(made: HighIntermediaryRepresentation.Statements.If) {
+    var function = state.context.current_function
+    fallback function.typed_copy or function.walk_copy
+    state.rest_is_folded_away = state.endings.both_branches_leave(made)
 }
 
 # ../../../documentation/proofs.md#assigning-undoes-a-proof
 func other_branch_of(
-    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
     then_start: Integer,
     then_branch: HighIntermediaryRepresentation.Statements.Block,
 ): HighIntermediaryRepresentation.Statements.Block {
     var statements = Statements(state)
-    open_the_other_branch(then_start)
-    var made = statements.block_of(written)
+    var else_branch = statement.else_branch
+    crash else_branch
+    open_the_other_branch(statement, then_start)
+    var block = statements.open_a_block(else_branch.line)
+    block.end_line = else_branch.end_line
+    narrow_by_the_denied_condition(statement)
+    statements.build_all(else_branch.statements)
+    var made = statements.closed_branch(block)
     close_the_other_branch(then_branch, made)
     return made
 }
 
-func open_the_other_branch(then_start: Integer) {
+# ../../../documentation/proofs.md#assigning-undoes-a-proof
+func join_the_skipped_way(
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    then_start: Integer,
+    then_branch: HighIntermediaryRepresentation.Statements.Block,
+    written_condition: String,
+) {
+    var statements = Statements(state)
+    if state.endings.always_leaves(then_branch) {
+        state.context.scope.let_go_of_the_narrowings(false)
+        return
+    }
+    open_the_other_branch(statement, then_start)
+    state.context.scope.enter()
+    statements.narrow_all(state.facts_paths, state.facts_types)
+    statements.stamp_the_facts_before_a_call()
+    statements.note_one_check(
+        state.facts_paths,
+        "the 'if {written_condition}' on line {statement.line} when it is false",
+    )
+    state.context.scope.lift_the_branch()
+    state.context.scope.leave()
+    var skipped = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    close_the_other_branch(then_branch, skipped)
+}
+
+func open_the_other_branch(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, then_start: Integer) {
+    var statements = Statements(state)
     state.context.scope.start_the_other_branch()
     state.context.enter_the_other_branch(then_start)
+    statements.read_what_is_denied(statement.condition)
+}
+
+# ../../../documentation/proofs.md#an-else-starts-with-the-opposite-of-its-condition
+func narrow_by_the_denied_condition(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    var statements = Statements(state)
+    statements.narrow_all(state.facts_paths, state.facts_types)
+    statements.stamp_the_facts_before_a_call()
+    statements.note_one_check(state.facts_paths, "the 'else' of the 'if' on line {statement.line}")
 }
 
 func close_the_other_branch(

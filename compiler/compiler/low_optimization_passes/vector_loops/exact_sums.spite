@@ -60,6 +60,12 @@ func ExactSums(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     unknown_fact.forget()
 }
 
+# ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
+func learn_the_facts() {
+    fallback not is_settled
+    study()
+}
+
 func study() {
     var index = 0
     while index < program.lowered_functions.count {
@@ -251,7 +257,7 @@ func note_a_narrow_definition(instruction: Compiler.Instruction, narrow_flags: L
         LowIntermediaryRepresentation.Instructions.JoinThread: stays = false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: stays = false
         LowIntermediaryRepresentation.Instructions.ImportCall: stays = false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: stays = false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: stays = false
         LowIntermediaryRepresentation.Instructions.CompareExchange: stays = false
         LowIntermediaryRepresentation.Instructions.Stop: stays = false
         LowIntermediaryRepresentation.Instructions.Exit: stays = false
@@ -287,15 +293,19 @@ func note_a_caller(instruction: Compiler.Instruction) {
         var count = callers[called]
         crash count.class == Integer
         callers[called] = count + 1
+        var callee = program.lowered_functions[called]
+        crash callee
+        if callee.parameter_count != instruction.arguments.count {
+            open_the_function(instruction.function)
+        }
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
         open_the_function(instruction.function)
         take_the_function(instruction.function)
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
-        open_the_function(instruction.entry)
-        take_the_function(instruction.entry)
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.StartThread
+    open_the_function(instruction.entry)
+    take_the_function(instruction.entry)
 }
 
 func take_the_function(key: String) {
@@ -401,20 +411,15 @@ func settle_fact(lists: List<List<Exact?>>, function_index: Integer, register: I
 }
 
 func float_of(function_index: Integer, register: Integer): Exact {
-    if not is_settled {
-        return unknown_fact
-    }
     return fact_in(floats, function_index, register)
 }
 
 func double_of(function_index: Integer, register: Integer): Exact {
-    if not is_settled {
-        return unknown_fact
-    }
     return fact_in(doubles, function_index, register)
 }
 
 func decimal_of(function_index: Integer, register: Integer, size: Integer): Exact {
+    learn_the_facts()
     if size == 8 {
         return double_of(function_index, register)
     }
@@ -422,7 +427,7 @@ func decimal_of(function_index: Integer, register: Integer, size: Integer): Exac
 }
 
 func is_an_integer(function_index: Integer, register: Integer): Boolean {
-    fallback is_settled
+    learn_the_facts()
     var fact = fact_in(wholes, function_index, register)
     return fact.is_known and not fact.is_empty and fits_an_integer(fact.low, fact.high)
 }
@@ -445,9 +450,7 @@ func joined_or_taken(known: Exact, adding: Exact): Exact {
 }
 
 func definition_fact(function_index: Integer, instruction: Compiler.Instruction, size: Integer): Exact {
-    if not is_settled {
-        return unknown_fact
-    }
+    learn_the_facts()
     current = function_index
     return defined_decimal(instruction, size)
 }
@@ -979,10 +982,7 @@ func spread_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
         crash called.class == Integer
         var callee = program.lowered_functions[called]
         crash callee
-        if callee.parameter_count != call.arguments.count {
-            open_the_function(call.function)
-            return
-        }
+        fallback callee.parameter_count == call.arguments.count
         var index = 0
         while index < call.arguments.count {
             var argument = call.arguments[index]
@@ -1034,7 +1034,7 @@ func defined_whole(instruction: Compiler.Instruction, target: Integer): Exact {
         LowIntermediaryRepresentation.Instructions.JoinThread: return unknown_fact
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return unknown_fact
         LowIntermediaryRepresentation.Instructions.ImportCall: return unknown_fact
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return unknown_fact
         LowIntermediaryRepresentation.Instructions.CompareExchange: return unknown_fact
         LowIntermediaryRepresentation.Instructions.Stop: return unknown_fact
         LowIntermediaryRepresentation.Instructions.Exit: return unknown_fact
@@ -1157,7 +1157,7 @@ func defined_decimal(instruction: Compiler.Instruction, size: Integer): Exact {
         LowIntermediaryRepresentation.Instructions.JoinThread: return unknown_fact
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return unknown_fact
         LowIntermediaryRepresentation.Instructions.ImportCall: return unknown_fact
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return unknown_fact
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return unknown_fact
         LowIntermediaryRepresentation.Instructions.CompareExchange: return unknown_fact
         LowIntermediaryRepresentation.Instructions.Stop: return unknown_fact
         LowIntermediaryRepresentation.Instructions.Exit: return unknown_fact
@@ -1295,7 +1295,7 @@ func kill_through(function: LowIntermediaryRepresentation.LowFunction, instructi
         }
         return
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.ThreadPrimitive {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall or instruction.class == LowIntermediaryRepresentation.Instructions.SystemPrimitive {
         var index = 0
         while index < instruction.arguments.count {
             var argument = instruction.arguments[index]
@@ -1449,7 +1449,7 @@ func provenance(function: LowIntermediaryRepresentation.LowFunction, register: I
         LowIntermediaryRepresentation.Instructions.JoinThread: return "unknown"
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return "unknown"
         LowIntermediaryRepresentation.Instructions.ImportCall: return "unknown"
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return "unknown"
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return "unknown"
         LowIntermediaryRepresentation.Instructions.CompareExchange: return "unknown"
         LowIntermediaryRepresentation.Instructions.Stop: return "unknown"
         LowIntermediaryRepresentation.Instructions.Exit: return "unknown"
@@ -1554,7 +1554,7 @@ func buffer_owner_of(
         LowIntermediaryRepresentation.Instructions.JoinThread: return "unknown buffer"
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return "unknown buffer"
         LowIntermediaryRepresentation.Instructions.ImportCall: return "unknown buffer"
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return "unknown buffer"
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return "unknown buffer"
         LowIntermediaryRepresentation.Instructions.CompareExchange: return "unknown buffer"
         LowIntermediaryRepresentation.Instructions.Stop: return "unknown buffer"
         LowIntermediaryRepresentation.Instructions.Exit: return "unknown buffer"

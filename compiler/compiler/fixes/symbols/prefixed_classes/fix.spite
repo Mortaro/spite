@@ -27,12 +27,14 @@ func fix_a_word(index: Integer) {
     var shared = rule.moved_words[index]
     crash relative.class == String and sharing.class == List<Compiler.Mapping.ClassFile> and shared.class == String
     word = shared
-    var paths = Symbols.WrittenClassPaths(word, sharing)
+    var paths = Symbols.Written.ClassPaths(table, word, sharing)
     var walk_index = 0
     while walk_index < table.walks.count {
         var walk = table.walks[walk_index]
         if paths.rewrite(walk) {
             writer.later_trees[walk.file.path] = walk.file
+            var rewriting = paths.rewriting(walk.file.path)
+            writer.later_rewritings.append(rewriting)
         }
         walk_index = walk_index + 1
     }
@@ -76,28 +78,22 @@ func rename_the_moved(file: Mapping.ClassFile) {
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and not rest.is_empty {
-            rename_a_constructor(declaration, file.simple_name, rest)
+            rename_a_constructor(tree.path, declaration, file.simple_name, rest)
         }
         index = index + 1
     }
-    tree.comments.each(link_one_folder_deeper)
     writer.later_trees[tree.path] = tree
 }
 
 func rename_a_constructor(
+    path: String,
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     old: String,
     rest: String,
 ) {
     if function.name == old {
         function.name = rest
+        var rewriting = Diagnostics.Rewriting(path, old, rest)
+        writer.later_rewritings.append(rewriting)
     }
-}
-
-# ../../../../../documentation/style.md#comments-are-links
-func link_one_folder_deeper(comment: AbstractSyntaxTree.Shapes.Comment) {
-    var is_a_link = not comment.text.contains(" ") and not comment.text.is_empty
-    fallback is_a_link
-    fallback not comment.text.starts_with("https://") and not comment.text.starts_with("http://")
-    comment.text = "../{comment.text}"
 }

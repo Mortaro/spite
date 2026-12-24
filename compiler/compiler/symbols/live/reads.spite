@@ -1,0 +1,569 @@
+var follows = true
+var roots = List<String>()
+var members = List<String>()
+var walked = List<String>()
+var handed_items = Dictionary<String, String>()
+var typed = ""
+var typed_in: AbstractSyntaxTree.Shapes.SourceFile? = null
+var held = AbstractSyntaxTree.Markup.HeldReads()
+var given = AbstractSyntaxTree.Markup.GivenAgain()
+var watches: Watches
+var tree: AbstractSyntaxTree.Shapes.SourceFile
+var current: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func Reads(
+    starting_watches: Watches,
+    starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
+    read_function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+) {
+    watches = starting_watches
+    tree = starting_tree
+    current = read_function
+    read_a_function(read_function)
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func read_a_function(called: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback not walked.contains(called.name)
+    walked.append(called.name)
+    if not called.body {
+        give_up()
+        return
+    }
+    var outer = current
+    current = called
+    read_a_block(called.body)
+    current = outer
+}
+
+func give_up() {
+    follows = false
+}
+
+# ../../../documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full
+func reads_as_text(): String {
+    var parts = ["{follows}"]
+    var index = 0
+    while index < roots.count {
+        var root = roots[index]
+        var member = members[index]
+        crash member.class == String
+        parts.append("{root}.{member}")
+        index = index + 1
+    }
+    return parts.join(" ")
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func leave_out_the_private() {
+    var index = roots.count - 1
+    while index >= 0 {
+        var member = members[index]
+        crash member.class == String
+        if roots[index] == "" and member.starts_with("_") {
+            roots.remove_at(index)
+            members.remove_at(index)
+        }
+        index = index - 1
+    }
+}
+
+func add(root: String, member: String) {
+    var index = 0
+    while index < roots.count {
+        fallback roots[index] != root or members[index] != member
+        index = index + 1
+    }
+    roots.append(root)
+    members.append(member)
+}
+
+func read_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.WrittenStatement) {
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_a_line(statement)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_a_declared(statement)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: read_an_assigned(statement)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_an_answer(statement)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: read_branches(statement)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: read_a_loop(statement)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: read_cases(statement)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: read_expression(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: read_expression(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: give_up()
+        AbstractSyntaxTree.Shapes.Statements.Block: read_a_block(statement)
+    }
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func read_a_line(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement) {
+    fallback not is_a_line_of_the_compiler(statement.value)
+    read_a_value_and_tag(statement.value, statement.markup)
+}
+
+func is_a_line_of_the_compiler(value: Compiler.Expression?): Boolean {
+    fallback value and value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback value.callee and value.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.callee.name.starts_with("_live_hold_")
+}
+
+func read_a_value_and_tag(value: Compiler.Expression?, element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    if element {
+        give_up()
+    }
+    read_expression(value)
+}
+
+func read_an_assigned(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
+    read_expression(statement.value)
+    fallback statement.target
+    if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        if not names_a_local(statement.target.name) {
+            give_up()
+        }
+        return
+    }
+    if statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression and is_made_here(statement.target.target) {
+        read_expression(statement.target.index)
+        return
+    }
+    give_up()
+}
+
+func read_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    read_expression(statement.condition)
+    read_a_block(statement.then_branch)
+    read_a_block(statement.else_branch)
+}
+
+func read_a_loop(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {
+    read_expression(statement.condition)
+    read_a_block(statement.body)
+}
+
+func read_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
+    read_expression(statement.value)
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        read_a_block(switch_case.body)
+        index = index + 1
+    }
+}
+
+func read_expression(value: Compiler.Expression?) {
+    fallback value
+    switch value {
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: read_a_written_name(value)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: read_a_member(value)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: read_a_call(value)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: read_both(value.left, value.right)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: read_expression(value.operand)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: read_an_index(value)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: value.entries.each(read_a_value)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: value.pairs.each(read_a_value)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: read_both(value.key, value.value)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: read_a_text(value)
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
+    }
+}
+
+func read_a_value(value: Compiler.Expression) {
+    read_expression(value)
+}
+
+func read_both(first: Compiler.Expression?, second: Compiler.Expression?) {
+    read_expression(first)
+    read_expression(second)
+}
+
+func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
+    var index = 0
+    while index < text.pieces.count {
+        var piece = text.pieces[index]
+        read_expression(piece.hole)
+        read_a_shown(piece.hole)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#an-object-shown-as-text
+func read_a_shown(value: Compiler.Expression?) {
+    fallback value
+    type_of(value)
+    fallback Texts(watches).shows_an_object(typed, typed_in)
+    var path = path_of(value)
+    if not path.is_empty {
+        add(path, watches.conversion)
+    } else if not is_made_here(value) {
+        give_up()
+    }
+}
+
+# ../../../../documentation/markup.md#an-object-shown-as-text
+func read_where_text_is_wanted(value: Compiler.Expression?, wanted: AbstractSyntaxTree.Shapes.Types.NamedType?) {
+    fallback wanted
+    var written_name = wanted.path.join(".")
+    var known = watches.whole.known_type_of(written_name, tree)
+    fallback known == "String"
+    read_a_shown(value)
+}
+
+func read_an_answer(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
+    read_a_value_and_tag(statement.value, statement.markup)
+    read_where_text_is_wanted(statement.value, current.result)
+}
+
+func read_a_declared(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
+    read_a_value_and_tag(statement.value, statement.markup)
+    read_where_text_is_wanted(statement.value, statement.declared_type)
+}
+
+func read_a_written_name(written: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
+    fallback not held.names_a_class_path(written)
+    read_a_name(written.name)
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func read_a_name(name: String) {
+    fallback not names_a_local(name)
+    if reads_from_outside() {
+        give_up()
+        return
+    }
+    read_an_own_member(name)
+}
+
+# ../../../../documentation/markup.md#an-object-shown-as-text
+func reads_from_outside(): Boolean {
+    return Texts(watches).takes_an_object(current)
+}
+
+func read_an_own_member(name: String) {
+    if watches.has_the_attribute(tree, name) {
+        add("", name)
+        read_the_items(name, name)
+        return
+    }
+    var called = watches.function_answering(tree, name)
+    if called {
+        read_a_function(called)
+    } else {
+        give_up()
+    }
+}
+
+# ../../../../documentation/markup.md#a-list-a-brace-reads
+func read_the_items(name: String, path: String) {
+    var written = watches.attribute_type(tree, name)
+    if watches.is_a_container(written) {
+        add(path, "[]")
+    }
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    fallback not held.names_a_class_path(member)
+    if names_a_singleton(member.target) {
+        give_up()
+        return
+    }
+    if names_this(member.target) {
+        read_an_own_member(member.name)
+        return
+    }
+    read_expression(member.target)
+    fallback member.name != "class" and not held.names_a_class_path(member.target)
+    read_through(member.target, member.name)
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func read_through(target: Compiler.Expression?, name: String) {
+    type_of(target)
+    fallback not watches.values.contains(typed)
+    fallback not typed.is_empty or not is_plain(target)
+    if typed.is_empty or not typed_in {
+        give_up()
+        return
+    }
+    if watches.is_a_container(typed) {
+        var listed = path_of(target)
+        if listed.is_empty and not is_made_here(target) {
+            give_up()
+        }
+        return
+    }
+    var types = Types(watches)
+    fallback not types.is_an_enum(typed, typed_in)
+    var outer = typed
+    var where = typed_in
+    var path = path_of(target)
+    if not path.is_empty {
+        add(path, name)
+        read_the_items_through(outer, where, "{path}.{name}", name)
+    } else if not is_made_here(target) {
+        give_up()
+    }
+}
+
+func read_the_items_through(outer: String, where: AbstractSyntaxTree.Shapes.SourceFile, path: String, name: String) {
+    fallback not watches.is_a_node(outer, where)
+    watches.type_a_member(outer, where, name)
+    if watches.is_a_container(watches.found_type) {
+        add(path, "[]")
+    }
+}
+
+func read_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
+    read_both(index.target, index.index)
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    read_the_arguments(call)
+    if names_a_singleton(call.callee) {
+        give_up()
+        return
+    }
+    fallback not held.makes_an_object(call)
+    fallback call.callee
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        read_a_called_name(call.callee.name)
+        return
+    }
+    if call.callee.class != AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        give_up()
+        return
+    }
+    if names_this(call.callee.target) {
+        read_an_own_function(call.callee.name)
+        return
+    }
+    if held.names_a_class_path(call.callee.target) {
+        give_up()
+        return
+    }
+    read_expression(call.callee.target)
+    read_a_method(call.callee.target, call.callee.name)
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func read_the_arguments(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var handed = function_handed(argument)
+        if handed and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+            hand_the_items(handed, call.callee.target)
+        } else {
+            read_expression(argument)
+        }
+        index = index + 1
+    }
+}
+
+func function_handed(argument: Compiler.Expression): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
+    fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not names_a_local(argument.name) and not watches.has_the_attribute(tree, argument.name)
+    var holds = Holds(watches)
+    return holds.function_named(tree, argument.name)
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func hand_the_items(handed: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, target: Compiler.Expression?) {
+    if walked.contains(handed.name) {
+        give_up()
+        return
+    }
+    type_of(target)
+    var taken = handed.parameters.first
+    var path = path_of(target)
+    if taken and watches.is_a_container(typed) and not path.is_empty {
+        handed_items["{handed.name}:{taken.name}"] = "{path}.[]"
+    }
+    read_a_function(handed)
+}
+
+func read_a_called_name(name: String) {
+    if names_a_local(name) or reads_from_outside() {
+        give_up()
+    } else {
+        read_an_own_function(name)
+    }
+}
+
+func read_an_own_function(name: String) {
+    var called = watches.function_answering(tree, name)
+    if called {
+        read_a_function(called)
+    } else {
+        give_up()
+    }
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func read_a_method(target: Compiler.Expression?, name: String) {
+    type_of(target)
+    if typed_in and watches.is_a_container(typed) {
+        ask_a_list(target, typed, typed_in, name)
+        return
+    }
+    var nodes = Nodes(watches)
+    if typed_in and watches.is_a_node(typed, typed_in) and not nodes.only_reads(name) {
+        give_up()
+        return
+    }
+    read_through(target, name)
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func ask_a_list(
+    target: Compiler.Expression?,
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+) {
+    if Operations(watches).changes_it(written, where, name) {
+        if not is_made_here(target) {
+            give_up()
+        }
+        return
+    }
+    fallback not Operations(watches).is_declared(written, where, name)
+    var path = path_of(target)
+    if path.is_empty {
+        give_up()
+    } else {
+        add(path, name)
+    }
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func type_of(value: Compiler.Expression?) {
+    var holds = Holds(watches)
+    holds.type_a_value(tree, current, value)
+    typed = watches.bare(holds.found_type)
+    typed_in = holds.found_in
+}
+
+func is_plain(value: Compiler.Expression?): Boolean {
+    fallback value
+    switch value {
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return true
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return true
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return true
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return true
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return holds_a_plain_value(value)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return holds_a_plain_value(value)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return holds_a_plain_value(value) or is_plain(value.target)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return answers_a_plain_value(value)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return false
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return false
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return false
+    }
+}
+
+func holds_a_plain_value(value: Compiler.Expression): Boolean {
+    var holds = Holds(watches)
+    holds.type_a_value(tree, current, value)
+    var written = watches.bare(holds.found_type)
+    return watches.values.contains(written)
+}
+
+func answers_a_plain_value(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    if holds_a_plain_value(call) {
+        return true
+    }
+    fallback call.callee and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return is_plain(call.callee.target)
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func names_a_singleton(value: Compiler.Expression?): Boolean {
+    fallback value and held.names_a_class_path(value)
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var shown = printer.text()
+    return watches.symbols.is_a_singleton(shown, tree.namespace)
+}
+
+func names_this(value: Compiler.Expression?): Boolean {
+    fallback value and value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.name == "this" or Texts(watches).is_the_shown(current, value.name)
+}
+
+func names_a_local(name: String): Boolean {
+    var holds = Holds(watches)
+    if holds.is_a_parameter(current, name) {
+        return true
+    }
+    fallback holds.declaration_in(current.body, name)
+    return true
+}
+
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+func is_made_here(value: Compiler.Expression?): Boolean {
+    fallback value
+    if value.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return held.is_made_here(value)
+    }
+    var holds = Holds(watches)
+    var declared = holds.declaration_in(current.body, value.name)
+    fallback declared and not given.is_given_again(current.body, declared)
+    return held.is_made_here(declared.value)
+}
+
+# ../../../../documentation/markup.md#what-another-objects-function-reads
+func path_of(value: Compiler.Expression?): String {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return path_of_a_name(value.name)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        if names_this(value.target) {
+            return value.name
+        }
+        var target = path_of(value.target)
+        fallback not target.is_empty
+        return "{target}.{value.name}"
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        var target = path_of(value.target)
+        fallback not target.is_empty
+        return "{target}.[]"
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return path_of_a_call(value)
+}
+
+func path_of_a_name(name: String): String {
+    var holds = Holds(watches)
+    if holds.is_a_parameter(current, name) {
+        var handed = handed_items["{current.name}:{name}"]
+        fallback handed.class == String
+        return handed
+    }
+    var declared = holds.declaration_in(current.body, name)
+    if not declared {
+        return name
+    }
+    fallback not given.is_given_again(current.body, declared)
+    return path_of(declared.value)
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func path_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    fallback call.callee and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = path_of(call.callee.target)
+    fallback not target.is_empty
+    type_of(call.callee.target)
+    fallback typed_in and watches.is_a_node(typed, typed_in)
+    var nodes = Nodes(watches)
+    var step = nodes.step_of(call, call.callee.name, tree, typed, typed_in)
+    fallback not step.is_empty
+    return "{target}.{step}"
+}

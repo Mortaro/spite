@@ -1,0 +1,40 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var readers = ["JsonReader", "BinaryReader"]
+
+func OutsideWrites(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/json.md#a-value-from-outside-goes-through-the-setters
+func setter_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Model.FunctionModel? {
+    fallback writes_what_came_from_outside()
+    crash read.object
+    var owner = values.present_class_of(read.object)
+    var templates = Templates(context, values)
+    var answering = templates.setter_answering(owner, read.attribute.name)
+    var accessors = Accessors()
+    var setter = accessors.setter_to_run(context, owner, answering, read.attribute)
+    fallback setter
+    fallback not accessors.writes_its_storage(setter, read.attribute)
+    fallback not accessors.stores_then_tells(setter, read.attribute)
+    return setter
+}
+
+# ../../../../documentation/programs.md#a-setting-goes-through-its-setter
+func writes_what_came_from_outside(): Boolean {
+    var writer = context.current_class.file.namespace
+    if readers.contains(writer) {
+        return true
+    }
+    fallback writer == "Environment"
+    var library = Mapping.LibraryFile()
+    var function = context.current_function
+    fallback function.declaration
+    return library.holds(function.declaration.path)
+}

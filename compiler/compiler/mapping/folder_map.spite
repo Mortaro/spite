@@ -1,5 +1,6 @@
 var standard_library = StandardLibrary()
 var shown_paths = ShownPaths()
+var root_keys = RootKeys()
 
 var roots = List<MappedFolder>()
 var folders_by_namespace = Dictionary<String, MappedFolder>()
@@ -55,6 +56,8 @@ func add_a_commit_root(path: String, loaded_from: String, line: Integer) {
     overlapping_answer.tell()
     var folder = MappedFolder(namespace, namespace, directory.path)
     if is_a_root_class(directory.path) {
+        namespace = root_keys.key_of(namespace)
+        folder.namespace = namespace
         folder.key_prefix = namespace
         folder.file_name = folder_name
     }
@@ -150,14 +153,14 @@ func take_in_the_earlier_namesakes(root: MappedFolder) {
 
 func take_in_a_namesake(earlier: MappedFolder, root: MappedFolder) {
     var prefix = "{earlier.key_prefix}."
-    var namesake = "{prefix}{root.namespace}"
+    var namesake = "{prefix}{root.simple_name}"
     var kept = List<MappedFolder>()
     var index = 0
     while index < earlier.folders.count {
         var inner = earlier.folders[index]
         if inner.namespace == namesake {
             note_a_root_namesake(inner, root)
-            rekey_folder(inner, prefix)
+            rekey_into_a_root(inner, prefix, root)
             merge_mapped(root, inner)
             note_a_reopened_root(root.namespace)
         } else {
@@ -170,8 +173,15 @@ func take_in_a_namesake(earlier: MappedFolder, root: MappedFolder) {
 
 # ../../../documentation/classes_and_files.md#a-class-name-means-one-class
 func note_a_root_namesake(inner: MappedFolder, root: MappedFolder) {
-    var namesake = RootNamesake(inner.namespace, inner.path, root.namespace, root.path)
+    var written = root_keys.shown(inner.namespace)
+    var namesake = RootNamesake(written, inner.path, root.simple_name, root.path)
     root_namesakes.append(namesake)
+}
+
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func rekey_into_a_root(inner: MappedFolder, prefix: String, root: MappedFolder) {
+    var onto = without_suffix(root.namespace, root.simple_name)
+    rekey_folder(inner, prefix, onto)
 }
 
 func note_a_reopened_root(namespace: String) {
@@ -196,12 +206,12 @@ func join_an_earlier_roots_reopenings(root: MappedFolder) {
         var inner = root.folders[index]
         var outside = without_prefix(inner.namespace, prefix)
         var reopened: MappedFolder? = null
-        if outside != root.namespace {
+        if outside != root.simple_name {
             reopened = earlier_root_class(outside, root)
         }
         if reopened {
             note_a_root_namesake(inner, reopened)
-            rekey_folder(inner, prefix)
+            rekey_into_a_root(inner, prefix, reopened)
             merge_mapped(reopened, inner)
             note_a_reopened_root(reopened.namespace)
         } else {
@@ -228,12 +238,12 @@ func shares_its_name(root: MappedFolder): Boolean {
     return false
 }
 
-func earlier_root_class(namespace: String, joining: MappedFolder): MappedFolder? {
+func earlier_root_class(name: String, joining: MappedFolder): MappedFolder? {
     var index = 0
     while index < roots.count {
         var root = roots[index]
         fallback not same_folder(root.path, joining.path)
-        if makes_a_class(root) and root.namespace == namespace {
+        if makes_a_class(root) and root.simple_name == name {
             return root
         }
         index = index + 1
@@ -348,7 +358,7 @@ func join_the_library(reopening: MappedFolder, library_folder: MappedFolder) {
         if key != simple {
             dropped = outer_prefix
         }
-        rekey_folder(inner, dropped)
+        rekey_folder(inner, dropped, "")
         mark_the_reopenings(inner)
         index = index + 1
     }
@@ -399,7 +409,12 @@ func reached_last(written: String): List<ClassFile> {
     if not found.is_empty {
         return found
     }
-    return library_class_files_of(written)
+    var in_the_library = library_class_files_of(written)
+    if not in_the_library.is_empty {
+        return in_the_library
+    }
+    var in_a_root = root_keys.key_written(written)
+    return class_files_of(in_a_root)
 }
 
 # ../../../documentation/packages.md#the-spite-class-holds-the-library
@@ -469,8 +484,9 @@ func rekey_file(class_file: ClassFile, namespace: String) {
     add_to_the_class(namespace, class_file)
 }
 
-func rekey_folder(folder: MappedFolder, prefix: String) {
-    var namespace = without_prefix(folder.namespace, prefix)
+func rekey_folder(folder: MappedFolder, prefix: String, onto: String) {
+    var rest = without_prefix(folder.namespace, prefix)
+    var namespace = "{onto}{rest}"
     var mapped = folders_by_namespace[folder.namespace]
     if mapped and mapped.path == folder.path {
         folders_by_namespace.remove_at(folder.namespace)
@@ -485,13 +501,13 @@ func rekey_folder(folder: MappedFolder, prefix: String) {
     while index < folder.files.count {
         var class_file = folder.files[index]
         var outside = without_prefix(class_file.namespace, prefix)
-        rekey_file(class_file, outside)
+        rekey_file(class_file, "{onto}{outside}")
         index = index + 1
     }
     index = 0
     while index < folder.folders.count {
         var inner = folder.folders[index]
-        rekey_folder(inner, prefix)
+        rekey_folder(inner, prefix, onto)
         index = index + 1
     }
 }
@@ -1289,6 +1305,12 @@ func folder_named(namespace: String): MappedFolder? {
     return folders_by_namespace[namespace]
 }
 
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func folder_reached_last(written: String): MappedFolder? {
+    var in_a_root = root_keys.key_written(written)
+    return folder_named(in_a_root)
+}
+
 func root_namespaces(): List<String> {
     return roots.map_namespaces()
 }
@@ -1299,14 +1321,14 @@ func written_name_of(namespace: String): String {
     while index < roots.count {
         var root = roots[index]
         var prefix = "{root.key_prefix}."
-        var doubled = "{prefix}{root.key_prefix}"
+        var doubled = "{prefix}{root.simple_name}"
         var is_inside = namespace == doubled or namespace.starts_with("{doubled}.")
         if makes_a_class(root) and is_inside {
             return without_prefix(namespace, prefix)
         }
         index = index + 1
     }
-    return namespace
+    return root_keys.shown(namespace)
 }
 
 func every_class(): List<ClassFile> {

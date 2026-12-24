@@ -62,16 +62,28 @@ func attribute_of(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     object: Compiler.Value,
 ): Model.AttributeModel? {
+    var language_names = Model.LanguageNames()
     var index = index_of(member)
     fallback index
     fallback context.has_a_class(object.value_type)
     var name = values.known_key_name_of(index.index)
     fallback name.class == String
     var model = context.class_of(object.value_type)
-    fallback not model.attribute_named("attributes") and not model.function_named("get_attributes")
+    fallback not model.attribute_named(language_names.attributes_member) and not model.function_named(language_names.attributes_getter)
     var is_outside = model.key != context.current_class.key
     fallback not is_outside or not name.starts_with("_")
-    return model.attribute_named(name)
+    var attribute = model.attribute_named(name)
+    fallback attribute
+    fallback not attribute.only_binds_a_singleton or is_in_a_member_the_compiler_wrote()
+    return attribute
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func is_in_a_member_the_compiler_wrote(): Boolean {
+    var written = Symbols.Written.Members()
+    var function = context.current_function
+    fallback function.declaration
+    return written.is_a_written_member(function.declaration)
 }
 
 func path_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, attribute: Model.AttributeModel): String {

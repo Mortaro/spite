@@ -1,5 +1,10 @@
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
 
+enum SecondWord {
+    'presence'
+    'class'
+}
+
 enum Operand {
     'argument'
     'every_bit'
@@ -51,7 +56,7 @@ func is_a_decimal(of_type: Model.Type): Boolean {
     return scalar.is_decimal
 }
 
-func is_a_pointer(of_type: Model.Type): Boolean {
+func may_point(of_type: Model.Type): Boolean {
     var kind = of_type.kind
     if kind == 'handle' {
         return true
@@ -67,8 +72,23 @@ func is_a_nullable_scalar(of_type: Model.Type): Boolean {
     return is_held_in_place(of_type) and of_type.is_nullable
 }
 
-func travels_as_two_words(of_type: Model.Type): Boolean {
-    return is_a_nullable_scalar(of_type)
+# ../../../documentation/low_representation.md#a-value-of-two-words
+func second_word_of(of_type: Model.Type, united: Model.UnionModel): SecondWord {
+    if of_type.kind == 'union' and united.carries_its_class() {
+        return 'class'
+    }
+    return 'presence'
+}
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func item_size_in(element: Model.Type, program: Model.ProgramModel): Integer {
+    if element.kind == 'union' {
+        var united = program.union_keyed(element.name)
+        if united and united.carries_its_class() {
+            return 16
+        }
+    }
+    return item_size_of(element)
 }
 
 func item_size_of(element: Model.Type): Integer {
@@ -87,21 +107,22 @@ func item_size_of(element: Model.Type): Integer {
 }
 
 func operator_of(name: String): LowIntermediaryRepresentation.Instructions.Arithmetic.Operator? {
-    if name == "_bits_and" {
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.number_intrinsic_bits_and {
         return 'bits_and'
-    } else if name == "_bits_or" {
+    } else if name == library_members.number_intrinsic_bits_or {
         return 'bits_or'
-    } else if name == "_bits_xor" or name == "_bits_not" {
+    } else if name == library_members.number_intrinsic_bits_xor or name == library_members.number_intrinsic_bits_not {
         return 'bits_xor'
-    } else if name == "_shifted_left" {
+    } else if name == library_members.number_intrinsic_shifted_left {
         return 'shift_left'
-    } else if name == "_shifted_right" {
+    } else if name == library_members.number_shifted_right_unchecked {
         return 'shift_right'
-    } else if name == "_wrapping_sum" {
+    } else if name == library_members.number_intrinsic_wrapping_sum {
         return 'add'
-    } else if name == "_wrapping_subtract" {
+    } else if name == library_members.number_intrinsic_wrapping_subtract {
         return 'subtract'
-    } else if name == "_wrapping_multiply" {
+    } else if name == library_members.number_intrinsic_wrapping_multiply {
         return 'multiply'
     } else if is_read_as_the_other_sign(name) {
         return 'bits_or'
@@ -110,11 +131,13 @@ func operator_of(name: String): LowIntermediaryRepresentation.Instructions.Arith
 }
 
 func is_read_as_the_other_sign(name: String): Boolean {
-    return name == "_bits_as_unsigned" or name == "_bits_as_signed"
+    var library_members = Symbols.LibraryMembers()
+    return name == library_members.number_intrinsic_bits_as_unsigned or name == library_members.number_intrinsic_bits_as_signed
 }
 
 func right_operand(name: String): Operand {
-    if name == "_bits_not" {
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.number_intrinsic_bits_not {
         return 'every_bit'
     }
     if is_read_as_the_other_sign(name) {
@@ -153,11 +176,13 @@ func right_number(name: String, argument: Long?): Long? {
 }
 
 func hands_on_the_receiver(name: String): Boolean {
-    return name == "_bits" or name == "_bits_as_float" or name == "_bits_as_double"
+    var library_members = Symbols.LibraryMembers()
+    return name == library_members.number_intrinsic_bits or name == library_members.number_intrinsic_bits_as_float or name == library_members.number_intrinsic_bits_as_double
 }
 
 func hands_on_the_argument(name: String): Boolean {
-    return name == "_key_bits"
+    var library_members = Symbols.LibraryMembers()
+    return name == library_members.dictionary_key_bits
 }
 
 func is_a_buffer_access(function: Model.FunctionModel, verb: String): Boolean {

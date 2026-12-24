@@ -1,0 +1,27 @@
+var console = Console()
+
+var server = Tcp.Server()
+
+var _echo_port = 47401
+
+func TcpEcho() {
+    crash server.listen_locally(_echo_port)
+    var client = Tcp.Client()
+    crash client.connect_locally(_echo_port)
+    var peer = server.accept()
+    crash peer
+    crash client.write_line("ping")
+    var heard = peer.read_line()
+    crash heard.class == String
+    crash peer.write_line("{heard} pong")
+    var answer = client.read_line()
+    crash answer.class == String
+    console.print(answer)
+    client.close()
+    var after = peer.read_line()
+    if after.class != String {
+        console.print("the client left:", peer.closed)
+    }
+    peer.close()
+    server.close()
+}

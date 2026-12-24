@@ -43,15 +43,17 @@ func converted_of(json: Json): $value_type? {
 
 func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type) {
     var name = attribute.name
-    fallback not name.starts_with("_")
+    fallback not name.starts_with("_") and not _unread
     fallback not attribute.class.is_singleton
     var member = _member_named(name)
     fallback member.class == Json
     var attribute_json = JsonReader<attribute.class>()
     var kept = created.attributes[attribute].value
-    created.attributes[attribute].value = attribute_json.read_or(member, kept)
+    var found = attribute_json.read_or(member, kept)
     if attribute_json._missed {
         _unread = true
+    } else {
+        created.attributes[attribute].value = found
     }
 }
 

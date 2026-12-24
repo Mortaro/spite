@@ -1,3 +1,5 @@
+var replacements = Replacements()
+
 var lines = List<String>()
 var lays_out_a_file = false
 var splits_nested_choices = false
@@ -83,14 +85,19 @@ func print_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribu
         var shown = type_text(declaration.declared_type)
         head = "var {declaration.name}: {shown}"
     }
-    if not declaration.value {
+    var leaves_the_value_out = declaration.value_is_given and replacements.writes_what_was_written
+    if not declaration.value or leaves_the_value_out {
         lines.append(head)
         return
     }
     var prefix = "{head} = "
     var breaking = LineBreaking()
     breaking.breaks_long_lines = lays_out_a_file
-    breaking.add_value(prefix, declaration.value, "")
+    var value = declaration.value
+    if replacements.writes_what_was_written and declaration.written {
+        value = declaration.written
+    }
+    breaking.add_value(prefix, value, "")
     breaking.lines.each(add_a_line)
 }
 
@@ -184,7 +191,7 @@ func parameters_text(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Par
     return written.join(", ")
 }
 
-func type_text(written: Compiler.Type?): String {
+func type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
     crash written
     var printer = TypePrinter(written)
     return printer.text()

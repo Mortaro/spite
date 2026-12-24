@@ -1,0 +1,82 @@
+var library_members = Symbols.LibraryMembers()
+var opens_source_files = false
+var opened = Dictionary<String, PinnedCopy>()
+var origins = Dictionary<String, String>()
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func copy_of(pins: Validators.Mapping.GitLoad.Validator, pinned: GitPath, loading_folder: String): PinnedCopy {
+    var asked = question_of(pinned, loading_folder)
+    var known = opened[asked]
+    if known {
+        known.ask_with(pins)
+        return known
+    }
+    var copy = PinnedCopy(pins, pinned, loading_folder)
+    copy.fetch()
+    if opens_source_files {
+        bring_everything(copy)
+    }
+    opened[asked] = copy
+    var packages = Packages()
+    var package = packages.package_of("{copy.copy_folder}/")
+    origins[package] = copy.top_folder
+    return copy
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func origin_of(package: String): String? {
+    return origins[package]
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func bring(pins: Validators.Mapping.GitLoad.Validator, place: String, loaded_from: String): Boolean {
+    var written: Path? = place
+    fallback written
+    var copies = opened.values()
+    var index = 0
+    while index < copies.count {
+        var copy = copies[index]
+        if copy.inner_of(loaded_from).class == String {
+            var inner = copy.inner_of("{written}/")
+            fallback inner.class == String
+            copy.ask_with(pins)
+            copy.bring(inner)
+            return true
+        }
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/packages.md#files-beside-a-packages-source
+func read_a_source(text: String) {
+    fallback not opens_source_files and asks_for_its_place(text)
+    opens_source_files = true
+    opened.each(bring_everything)
+}
+
+func asks_for_its_place(text: String): Boolean {
+    var asks_for_a_file = reads(text, library_members.declaration_source_file)
+    return asks_for_a_file or reads(text, library_members.class_source_directories)
+}
+
+func reads(text: String, getter: String): Boolean {
+    var length = getter.length
+    var read_name = getter.slice(4, length)
+    crash read_name.class == String
+    return text.contains(".{read_name}")
+}
+
+func bring_everything(copy: PinnedCopy) {
+    copy.bring("")
+}
+
+func question_of(pinned: GitPath, loading_folder: String): String {
+    if not pinned.is_local {
+        return "{pinned.repository}@{pinned.commit}"
+    }
+    var written: Path? = "{loading_folder}/{pinned.repository}"
+    crash written
+    var place: String = written
+    return "{place}@{pinned.commit}"
+}

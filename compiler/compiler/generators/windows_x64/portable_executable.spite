@@ -3,11 +3,12 @@ var no_shape = Generators.X64.Direct()
 var no_allocation = Generators.X64.Allocation.Registers()
 var no_keeping = Generators.X64.PlainBlocks()
 var no_convention = Generators.X64.CallingConvention()
-var system = WindowsEmitting()
 var emitter = Generators.X64.Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var system_names = SystemNames()
 var code = Buffer()
 var layout = Generators.X64.DataLayout(emitter, code, 0)
+var no_state = Generators.X64.EmitterState()
+var system = WindowsEmitting(no_state)
 var imports = [
     "ExitProcess"
     "GetStdHandle"
@@ -336,7 +337,7 @@ func write_the_optional_header() {
     layout.dword(0)
     layout.word(3)
     layout.word(_dynamic_library_characteristics)
-    layout.qword(67108864)
+    layout.qword(emitter.state.value_allocation.reserved_stack)
     layout.qword(4096)
     layout.qword(1048576)
     layout.qword(4096)

@@ -107,12 +107,13 @@ func searched(
 }
 
 func split_of(receiver: Compiler.Value): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
     if receiver.class == HighIntermediaryRepresentation.Values.Call {
         return receiver.function
     }
     var text_model = context.program.class_named("String")
     crash text_model
-    var split = text_model.function_named("split")
+    var split = text_model.function_named(library_members.string_split)
     crash split
     return split
 }
@@ -137,9 +138,8 @@ func rewrite_the_inner_splits(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.While {
         rewrite_the_kept_splits(statement.body)
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        rewrite_the_kept_splits(statement)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    rewrite_the_kept_splits(statement)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop

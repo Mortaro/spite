@@ -1,0 +1,97 @@
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var links = Symbols.LinkedFiles(empty_file)
+var found = Dictionary<String, String>()
+var copy: String
+var committed: Dictionary<String, String>
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func CopyLinks(starting_copy: String, starting_committed: Dictionary<String, String>) {
+    copy = starting_copy
+    committed = starting_committed
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func linked_from(names: List<String>): List<String> {
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if name.ends_with(".spite") {
+            read_the_links_of(name)
+        }
+        index = index + 1
+    }
+    return found.keys()
+}
+
+func read_the_links_of(name: String) {
+    var file_path: Path? = "{copy}/{name}"
+    fallback file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text.class == String
+    var segments = name.split("/")
+    crash segments.remove_last().class == String
+    var folder = segments.join("/")
+    var written = text.lines()
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.contains("#") {
+            read_a_line(folder, line)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_line(folder: String, line: String) {
+    var pieces = line.split("#")
+    var index = 1
+    while index < pieces.count {
+        var piece = pieces[index]
+        read_a_link(folder, piece.trimmed)
+        index = index + 1
+    }
+}
+
+func read_a_link(folder: String, linked: String) {
+    fallback not linked.contains(" ")
+    fallback linked.ends_with(".md") or linked.ends_with(".spite")
+    if linked.starts_with(links.pages) {
+        var length = linked.length
+        var start = links.pages.length
+        var path = linked.slice(start, length)
+        crash path.class == String
+        read_a_page_above(folder, path)
+        return
+    }
+    note("{folder}/{linked}")
+}
+
+func read_a_page_above(folder: String, path: String) {
+    var segments = folder.split("/")
+    while not segments.is_empty {
+        var holder = segments.join("/")
+        var above = "{holder}/{path}"
+        if committed.contains(above) {
+            found[above] = above
+            return
+        }
+        crash segments.remove_last().class == String
+    }
+    note(path)
+}
+
+func note(place: String) {
+    var relative = place
+    if place.starts_with("/") {
+        var length = place.length
+        var rest = place.slice(1, length)
+        crash rest.class == String
+        relative = rest
+    }
+    var written: Path? = relative
+    fallback written
+    var name: String = written
+    fallback committed.contains(name)
+    found[name] = name
+}

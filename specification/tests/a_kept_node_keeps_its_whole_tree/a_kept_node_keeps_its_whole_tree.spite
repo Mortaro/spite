@@ -1,0 +1,49 @@
+var console = Console()
+
+func AKeptNodeKeepsItsWholeTree() {
+    var piece = a_piece()
+    var piece_path = piece.path()
+    print_a_path("in a TreeNode", piece_path)
+    var root = mount("root", null, ["branch", "leaf"])
+    var mounted = the_first_leaf(root)
+    root = Mounted("other")
+    var mounted_path = mounted.path()
+    print_a_path("mounted", mounted_path)
+}
+
+func print_a_path(way: String, path: String) {
+    console.print("{way}: {path}")
+}
+
+func a_piece(): Piece {
+    var root = Piece("root")
+    var branch = Piece("branch")
+    var leaf = Piece("leaf")
+    root.tree_node.append_child(branch)
+    branch.tree_node.append_child(leaf)
+    return leaf
+}
+
+func mount(name: String, parent: Mounted?, below: List<String>): Mounted {
+    var node = Mounted(name)
+    node.parent = parent
+    var kept = List<Mounted>()
+    var next = below[0]
+    if next {
+        var rest = below.copy()
+        rest.remove_at(0)
+        var made = mount(next, node, rest)
+        kept.append(made)
+    }
+    node.children = kept
+    return node
+}
+
+func the_first_leaf(node: Mounted): Mounted {
+    var current = node
+    while not current.children.is_empty {
+        var next = current.children[0]
+        current = next
+    }
+    return current
+}

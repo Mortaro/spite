@@ -25,7 +25,6 @@ var _pair = 16
 var _high_half = 32
 var _spreading: Long = -7046029254386353131
 var _first_room = 64
-var _zeroed_memory = 8
 var _gray_mode = 1
 var _black_mode = 2
 var _scan_mode = 3
@@ -131,11 +130,6 @@ func suspect_bit(): Integer {
 
 func record(): Integer {
     return machine.data_at(lowering.state.program.cycle_record)
-}
-
-func process_heap(): Integer {
-    var no_arguments = machine.none_listed()
-    return machine.imported("GetProcessHeap", no_arguments)
 }
 
 func stop_without(block: Integer) {
@@ -406,10 +400,7 @@ func write_the_rebuild() {
     machine.closed(even)
     var pair = machine.constant_of(_pair)
     var bytes = machine.product_of(new_room, pair)
-    var heap = process_heap()
-    var zeroed = machine.constant_of(_zeroed_memory)
-    var asked = machine.three_listed(heap, zeroed, bytes)
-    var fresh = machine.imported("HeapAlloc", asked)
+    var fresh = machine.zeroed_heap_block(bytes)
     stop_without(fresh)
     var old = machine.loaded(base, _set_slots)
     var position = machine.variable(0)
@@ -427,10 +418,7 @@ func write_the_rebuild() {
     machine.loop_back(top, done)
     var had_any = machine.compared_to('not_equal', old, 0)
     var freeing = machine.opened_when(had_any)
-    var other_heap = process_heap()
-    var nothing = machine.constant_of(0)
-    var given_back = machine.three_listed(other_heap, nothing, old)
-    machine.call_imported("HeapFree", given_back)
+    machine.heap_block_given_back(old)
     machine.closed(freeing)
     machine.stored(base, _set_slots, fresh)
     machine.stored(base, _set_room, new_room)
@@ -508,19 +496,12 @@ func grow(list: Integer, room: Integer) {
     var moved = machine.kept(block)
     var none_yet = machine.is_zero(block)
     var making = machine.opened_when(none_yet)
-    var heap = process_heap()
-    var nothing = machine.constant_of(0)
-    var asked = machine.three_listed(heap, nothing, bytes)
-    var fresh = machine.imported("HeapAlloc", asked)
+    var fresh = machine.heap_block(bytes)
     machine.copied(moved, fresh)
     machine.closed(making)
     var had_one = machine.compared_to('not_equal', block, 0)
     var moving = machine.opened_when(had_one)
-    var other_heap = process_heap()
-    var no_flags = machine.constant_of(0)
-    var asked_again = machine.three_listed(other_heap, no_flags, block)
-    asked_again.append(bytes)
-    var grown = machine.imported("HeapReAlloc", asked_again)
+    var grown = machine.heap_block_grown(block, bytes)
     machine.copied(moved, grown)
     machine.closed(moving)
     stop_without(moved)

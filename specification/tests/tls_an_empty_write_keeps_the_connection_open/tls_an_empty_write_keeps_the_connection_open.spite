@@ -1,0 +1,27 @@
+var console = Console()
+var program = Program()
+
+var host = Host()
+var visitor = Visitor()
+var frames = 0
+
+func TlsAnEmptyWriteKeepsTheConnectionOpen() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    crash host.listen(certificate)
+    visitor.trusted = certificate
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+    visitor.heard.each(show)
+}
+
+func show(line: String) {
+    console.print(line)
+}

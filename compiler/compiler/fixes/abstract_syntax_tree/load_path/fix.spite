@@ -1,5 +1,6 @@
 var program = Program()
 
+var code = Printers.Spite.WrittenCode()
 var reader = Mapping.LoadReader()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
@@ -35,9 +36,8 @@ func fix_a_block(block_found: AbstractSyntaxTree.Walk.Found.Block) {
 }
 
 func make_relative(statement: Compiler.WrittenStatement) {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement {
-        make_a_load_relative(statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement
+    make_a_load_relative(statement)
 }
 
 func make_a_load_relative(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement) {
@@ -61,6 +61,7 @@ func make_a_load_relative(loaded: AbstractSyntaxTree.Shapes.Statements.LoadState
     )
     problem.class_name = class_name
     problem.is_fix = true
+    problem.rewrites("\"{written}\"", "\"{relative}\"")
     found.append(problem)
 }
 
@@ -99,6 +100,7 @@ func remove_the_load(
         }
         if counted == inner and statement {
             var line = statement.line
+            var removed = code.of_a_statement(statement)
             statements.remove_at(index)
             var problem = Diagnostics.Problem(
                 walked.file.path,
@@ -108,6 +110,7 @@ func remove_the_load(
             problem.class_name = class_name
             problem.function_name = block_found.function_name
             problem.is_fix = true
+            problem.removes(removed)
             found.append(problem)
             return
         }

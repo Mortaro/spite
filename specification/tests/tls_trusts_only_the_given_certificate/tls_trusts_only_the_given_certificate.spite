@@ -1,0 +1,35 @@
+var console = Console()
+var program = Program()
+
+var certificates = Certificates()
+var host = Host()
+var visitor = Visitor()
+var frames = 0
+
+func TlsTrustsOnlyTheGivenCertificate() {
+    var served: Tls.Certificate? = certificates.server
+    crash served
+    var authority: Tls.Certificate? = certificates.authority
+    crash authority
+    crash host.listen(served)
+    var text: String = served
+    var own: Tls.Certificate? = text
+    crash own
+    visitor.authority = authority
+    visitor.own = own
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not visitor.done or not host.done {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            visitor.visit()
+        }
+        program.sleep(one_millisecond)
+    }
+    visitor.heard.each(show)
+    console.print(host.heard)
+}
+
+func show(line: String) {
+    console.print(line)
+}

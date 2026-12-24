@@ -1,0 +1,109 @@
+var pieces: LivePieces
+
+var _conversion = "String(from)"
+
+# ../../../../documentation/markup.md#an-object-shown-as-text
+func ShownValues(starting_pieces: LivePieces) {
+    pieces = starting_pieces
+}
+
+func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral) {
+    var index = 0
+    while index < text.pieces.count {
+        var piece = text.pieces[index]
+        read_and_show(piece.hole, _conversion)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#an-object-shown-as-text
+func read_a_given(value: Compiler.Expression?, tag: String, attribute: String) {
+    read_and_show(value, "{_conversion}:{tag}:{attribute}")
+}
+
+func read_and_show(value: Compiler.Expression?, asked: String) {
+    show_what_is_answered(value, asked)
+    pieces.read_expression(value)
+    read_a_shown(value, asked)
+}
+
+func read_an_answer(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
+    if pieces.in_a_function {
+        read_what_a_function_answers(statement.value)
+    } else {
+        pieces.read_expression(statement.value)
+    }
+    pieces.read_a_tag(statement.markup)
+}
+
+func read_what_a_function_answers(value: Compiler.Expression?) {
+    var asked = pieces.shown_functions[pieces.held.function_name]
+    if asked.class == String {
+        read_and_show(value, asked)
+        return
+    }
+    pieces.read_expression(value)
+    read_where_text_is_wanted(value, pieces.held.answer)
+}
+
+func read_where_text_is_wanted(value: Compiler.Expression?, wanted: AbstractSyntaxTree.Shapes.Types.NamedType?) {
+    fallback wanted
+    var wanted_name = wanted.path.join(".")
+    fallback pieces.library.is_named(wanted_name, "String")
+    read_a_shown(value, _conversion)
+}
+
+# ../../../../documentation/markup.md#an-object-shown-as-text
+func show_what_is_answered(value: Compiler.Expression?, asked: String) {
+    var name = function_answering(value)
+    fallback not name.is_empty and pieces.shown_functions[name].class != String
+    pieces.shown_functions[name] = asked
+    pieces.read_functions.remove(name)
+}
+
+func function_answering(value: Compiler.Expression?): String {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback not pieces.names_a_local(value.name) and not pieces.attribute_names.contains(value.name)
+        return pieces.getter_of(value.name)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback value.callee and value.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.callee.name
+}
+
+# ../../../../documentation/markup.md#an-object-shown-as-text
+func read_a_shown(value: Compiler.Expression?, asked: String) {
+    fallback value
+    var root = pieces.chain_of(value)
+    if root.is_empty {
+        root = pieces.held_root_of(value)
+    }
+    if root.is_empty {
+        root = call_on_a_chain(value)
+    }
+    if not root.is_empty {
+        pieces.watch(root, asked)
+        return
+    }
+    root = ItemReads(pieces).local_below(value)
+    fallback not root.is_empty
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var steps = ItemReads(pieces).steps_below(value)
+        pieces.watch(root, "{steps}.{asked}")
+    } else {
+        pieces.watch(root, asked)
+    }
+}
+
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func call_on_a_chain(value: Compiler.Expression): String {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback value.callee and value.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var asked = pieces.chain_of(value.callee.target)
+    fallback not asked.is_empty
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var printed = printer.text()
+    fallback not printed.contains("|") and not printed.contains("\n")
+    return printed
+}

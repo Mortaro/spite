@@ -1,5 +1,6 @@
 var followed = List<String>()
 var reads_this = false
+var reflecting = ["attributes", "functions"]
 var leaves = false
 var names: List<String>
 var links: List<String>
@@ -189,8 +190,8 @@ func read(expression: Compiler.Expression?, is_used: Boolean) {
 }
 
 func read_a_name(name: String, is_used: Boolean) {
-    fallback reads_this and is_used
-    if is_a_function_of_the_pair(name) {
+    fallback reads_this
+    if reflecting.contains(name) or is_used and is_a_function_of_the_pair(name) {
         leaves = true
     }
 }
@@ -210,7 +211,7 @@ func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpressio
         read(member.target, false)
         return
     }
-    if is_used and not is_an_attribute_of_the_pair(member.name) {
+    if reflecting.contains(member.name) or is_used and not is_an_attribute_of_the_pair(member.name) {
         leaves = true
     }
 }
@@ -229,9 +230,8 @@ func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, is_
         return
     }
     fallback reads_this
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        read_a_call_on_the_pair(callee.name, is_used)
-    }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    read_a_call_on_the_pair(callee.name, is_used)
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects

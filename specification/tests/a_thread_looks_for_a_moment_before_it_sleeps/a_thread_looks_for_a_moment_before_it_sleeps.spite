@@ -1,0 +1,79 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _rounds = 100
+var _summer_count = 64
+
+# ../../../compiler/documentation/optimizations.md#a-thread-looks-for-a-moment-before-it-sleeps
+func AThreadLooksForAMomentBeforeItSleeps() {
+    var summers = List<Summer>()
+    var index = 0
+    while index < _summer_count {
+        var summer = Summer(index)
+        summers.append(summer)
+        index = index + 1
+    }
+    var round = 0
+    while round < _rounds {
+        summers.each(add_up)
+        round = round + 1
+    }
+    var right = 0
+    index = 0
+    while index < summers.count {
+        var summer = summers[index]
+        if summer.is_right(_rounds) {
+            right = right + 1
+        }
+        index = index + 1
+    }
+    console.print("right sums:", right)
+    read_the_low_ir()
+    tell("_pool_worker", "wait on the condition r")
+    tell("_pool_join", "wait on the condition r")
+}
+
+func add_up(summer: Summer) {
+    summer.add_up()
+}
+
+func tell(name: String, waiting: String) {
+    var looks_first = comes_before(name, "look at the word at r", waiting)
+    console.print(name, "looks before it sleeps:", looks_first)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func comes_before(name: String, first: String, second: String): Boolean {
+    var first_at = -1
+    var second_at = -1
+    var is_inside = false
+    var was_found = false
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        var trimmed = line.trimmed
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function {name}")
+            was_found = was_found or is_inside
+        } else if is_inside and first_at < 0 and trimmed.starts_with(first) {
+            first_at = index
+        } else if is_inside and second_at < 0 and trimmed.starts_with(second) {
+            second_at = index
+        }
+        index = index + 1
+    }
+    crash was_found
+    return first_at >= 0 and second_at > first_at
+}

@@ -1,0 +1,55 @@
+var console = Console()
+
+var tree_node: TreeNode<OneChangeOfATreeRunsABraceOnce.Piece>
+var world = Crate()
+var first = Crate()
+var second = Crate()
+
+func Board() {
+    var pods = first.tree_node.find_all_children(Pod)
+    var sum = pods.count + pods_in(first)
+    <Label shown={sum} />
+    <Label shown={pods_in_both(first, second)} />
+    <Label shown={pods_in_both(world, first)} />
+    <Label shown={crates_above_both(first, second)} />
+}
+
+func pods_in(crate: Crate): Integer {
+    var pods = crate.tree_node.find_all_children(Pod)
+    return pods.count
+}
+
+func pods_in_both(one: Crate, other: Crate): Integer {
+    var in_one = pods_in(one)
+    var in_other = pods_in(other)
+    return in_one + in_other
+}
+
+func crates_above_both(one: Crate, other: Crate): Integer {
+    var above_one = one.tree_node.find_all_parents(Crate)
+    var above_other = other.tree_node.find_all_parents(Crate)
+    return above_one.count + above_other.count
+}
+
+func forget() {
+    var labels = tree_node.find_direct_children(Label)
+    var index = 0
+    while index < labels.count {
+        labels[index].runs = 0
+        index = index + 1
+    }
+}
+
+func report(step: String) {
+    var labels = tree_node.find_direct_children(Label)
+    var parts = List<String>()
+    var index = 0
+    while index < labels.count {
+        var label = labels[index]
+        parts.append("{label.shown}:{label.runs}")
+        label.runs = 0
+        index = index + 1
+    }
+    var joined = parts.join(" ")
+    console.print("{step}: {joined}")
+}

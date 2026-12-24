@@ -1,9 +1,27 @@
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 
 var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
-var item_answers = ["get_at", "get_first", "get_last", "remove_first", "remove_last", "find"]
-var plain_list_calls = ["get_count", "get_is_empty", "clear", "remove_at", "remove", "swap", "reverse", "truncate"]
-var searches = ["contains", "index_of"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var item_answers: List<String> = [
+    language_names.get_at_name
+    library_members.first
+    library_members.last
+    library_members.list_remove_first
+    library_members.list_remove_last
+    library_members.find
+]
+var plain_list_calls: List<String> = [
+    library_members.list_count
+    library_members.list_is_empty
+    language_names.clear_name
+    library_members.remove_at
+    library_members.list_remove
+    library_members.list_swap
+    library_members.list_reverse
+    library_members.list_truncate
+]
+var searches: List<String> = [language_names.contains_name, library_members.list_index_of]
 var walks = ["each", "any", "all", "count_where", "find", "remove_where"]
 var built = Dictionary<String, Model.FunctionModel>()
 var constructor_places = Dictionary<String, Integer>()
@@ -147,7 +165,7 @@ func parameter_place(found: Model.FunctionModel, name: String): Integer {
 func read_a_function(found: HighIntermediaryRepresentation.HighFunction) {
     function = found.function
     var is_of_the_pair = function.owner == owner_key or function.owner == child_key
-    is_a_drop = is_of_the_pair and function.name == "drop"
+    is_a_drop = is_of_the_pair and function.name == language_names.drop_name
     note_the_names(found)
     read_block(found.body)
 }
@@ -390,8 +408,6 @@ func read(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: read_a_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: read_both_left_alone(value.made, value.number)
         HighIntermediaryRepresentation.Values.ShapeCall: read_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: read_a_leaving(value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: read_a_leaving(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: read(value.described)
         HighIntermediaryRepresentation.Values.ThisRead: read_this()
         HighIntermediaryRepresentation.Values.LocalRead: return
@@ -579,7 +595,7 @@ func read_a_handed(value: Compiler.Value, callee: Model.FunctionModel) {
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func read_a_list_call(call: HighIntermediaryRepresentation.Values.Call) {
     var name = call.function.name
-    if name == "append" {
+    if name == library_members.list_append {
         read_an_append(call)
         return
     }

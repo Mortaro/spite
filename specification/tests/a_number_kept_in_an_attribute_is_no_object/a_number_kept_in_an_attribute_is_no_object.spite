@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+
+func ANumberKeptInAnAttributeIsNoObject() {
+    var holder = Holder()
+    var digit = 7
+    var before = program.live_allocations()
+    holder.amount = digit
+    var after = program.live_allocations()
+    console.print("a number kept in an attribute:", after - before)
+    var kept = holder.amount
+    crash kept.class == Holder.Amount
+    var kept_class = described(kept)
+    console.print("it holds:", kept_class)
+    holder.amount = 2.5
+    var half = holder.amount
+    crash half.class == Holder.Amount
+    var half_class = described(half)
+    console.print("then:", half_class)
+    holder.amount = Crate(3)
+    var crate = holder.amount
+    if crate.class == Crate {
+        console.print("then a crate of size", crate.size)
+    }
+    holder.amount = 9
+    var nine = holder.amount
+    if nine.class == Integer {
+        console.print("then again:", nine + 1)
+    }
+    var ten = "[1,2,3,4,5,6,7,8,9,10]"
+    var twenty = "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]"
+    var before_ten = program.live_allocations()
+    var small: Json? = ten
+    var after_ten = program.live_allocations()
+    var large: Json? = twenty
+    var after_twenty = program.live_allocations()
+    var for_ten_more = after_twenty - after_ten - (after_ten - before_ten)
+    console.print("allocations for ten more numbers in a Json:", for_ten_more)
+    crash small and large
+    var first = Holder()
+    var second = Holder()
+    first.link = second
+    second.link = first
+    first.link = 4
+    var link = first.link
+    if link.class == Integer {
+        console.print("a holder let go of its holder for a number:", link)
+    }
+}
+
+func described(amount: Holder.Amount): String {
+    if amount.class == Integer {
+        return "an Integer"
+    }
+    if amount.class == Float {
+        return "a Float"
+    }
+    return "a Crate"
+}

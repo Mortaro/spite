@@ -1,6 +1,7 @@
 var writer = Fixes()
 var replacements = Printers.Spite.Replacements()
 
+var code = Printers.Spite.WrittenCode()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var rule = Validators.NameResolution.WrittenLiteralType.Validator()
@@ -24,15 +25,18 @@ func fixed_an_attribute(
     var as_written = Symbols.FixesAsWritten(state.symbols)
     fallback answer.is_fixable and as_written.may_fix_in(path, declaration)
     crash tree
+    var before = code.of_a_declaration(declaration)
     var said = constructor_rewritten(declaration.name, declaration.declared_type, declaration.value)
     if not is_a_constructor {
         said = rewritten(declaration.name, declared, declaration.value)
     }
     declaration.declared_type = null
+    var after = code.of_a_declaration(declaration)
     var problem = Diagnostics.Problem(path, place.line, said)
     problem.class_name = place.class_name()
     problem.function_name = place.function_name()
     problem.is_fix = true
+    problem.rewrites(before, after)
     writer.found_later(tree, problem)
 }
 
@@ -59,13 +63,16 @@ func fixed_a_local(
     }
     fallback answer.is_fixable
     crash tree
+    var before = code.of_a_statement(statement)
     var said = constructor_rewritten(statement.name, statement.declared_type, statement.value)
     if not is_a_constructor {
         said = rewritten(statement.name, declared, statement.value)
     }
     statement.declared_type = null
+    var after = code.of_a_statement(statement)
     var path = context.path()
     var problem = Diagnostics.Problem(path, statement.line, said)
+    problem.rewrites(before, after)
     problem.class_name = naming.plain_class_name(context.current_class.shown)
     problem.function_name = naming.shown_function_name(context.current_function)
     problem.is_fix = true
@@ -112,6 +119,7 @@ func fixed_the_generic_arguments(
         context.line,
         "'{shown}<{shown_given}>(...)' makes a '{shown_made}' from its arguments alone, so the '<>' says nothing; wrote '{shown}(...)'",
     )
+    problem.removes(shown_given)
     problem.class_name = naming.plain_class_name(context.current_class.shown)
     problem.function_name = naming.shown_function_name(context.current_function)
     problem.is_fix = true
@@ -153,7 +161,11 @@ func inferred_key_of(
     return monomorphiser.inferred_key(class_path, model, line, argument_types)
 }
 
-func constructor_rewritten(name: String, written: Compiler.Type?, value: Compiler.Expression?): String {
+func constructor_rewritten(
+    name: String,
+    written: AbstractSyntaxTree.Shapes.Types.NamedType?,
+    value: Compiler.Expression?,
+): String {
     fallback written and value
     var type_printer = Printers.Spite.TypePrinter(written)
     var shown_type = type_printer.text()

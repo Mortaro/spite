@@ -1,0 +1,179 @@
+# The high representation
+
+The syntax tree says what was written. The high representation says what it means: every value has a type and every call
+names the one function it reaches. The [proofs](proofs.md) and most [optimisations](optimizations.md) read it, because "may
+this be null?" has no answer in the tree.
+
+`spite --release --high-ir` writes it to `.spite/build/<name>.high_ir.txt`. This is `sum_price()`, which the compiler wrote
+for a `List` of items with a `price` (each line goes on with every field of the statement, left out here):
+
+    function List_of_Shop_Item.sum_price(): Integer
+        var total: Integer = 0
+        var index: Integer = 0
+        while (index less this._length)
+            var item: Shop.Item = List_of_Shop_Item._read_value(this; index)
+            total = (total add item.price)
+            index = (index add 1, proven to fit)
+        return total
+
+The arguments after the `;` are the written ones, and what comes before it is the object the function is called on. The
+notes come from the proofs: `proven to fit` says this addition needs no check.
+
+## Building it
+
+The builder starts at the entry's constructor and builds one function at a time. Each call it meets asks for the function
+it reaches, and the builder is done when nobody asks for more. So a function that nothing reaches is never built, and never
+in the executable. A [check](architecture.md#checking-the-functions-nobody-calls) builds the others too, for their mistakes
+only.
+
+**The builder only builds.** It hands what it found to a rule in `validators/high_intermediary_representation/`, and the rule
+decides whether it is a mistake. What the program may say is then decided by the proofs, and what runs faster by the passes.
+Nothing in the builder makes code faster.
+
+Some things are simpler in the high representation than in the language:
+
+- `a[b]` is a call of `get_at(b)`, and `a[b] = c` one of `set_at(b, c)`.
+- `crash` and a failed check are one statement, `Stop`, with the text it prints.
+- An argument is fitted to its parameter by the two types alone (widened, made nullable, put into a union). Where the value
+  came from decides only how it is counted, never what is passed.
+
+### A function is built the same whatever was built before it
+
+The names the builder makes up (a temporary, the class of a literal) are numbered per function, and each function keeps the
+list of its own crash sites. So building a function gives the same result whichever functions were built before it. Building
+it twice does as well: where the builder changes a condition before it builds it (`crash found.statement` tests `found`
+first), it marks the changed tree, and a second build starts from the written one.
+
+### A body records what it read
+
+A body may read answers that other functions add while the program builds (spite_compiler#868). When the
+[`body_reads` check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) is asked for, each body keeps a record
+of those readings (`building/body_reads.spite`), one line each with its family, what was asked and the answer:
+
+| Family | Noted in |
+|---|---|
+| a known copy | `folded/known_copies.spite` |
+| a compared flow | `compared_flows.spite` |
+| a late answer, decided or left open | `late_answers.spite` |
+| retyped parameters | `typed_copies.spite` |
+| a value or instance finder | `wrappers.spite` |
+| what an attribute's reach reads and writes | `wrappers.spite` |
+
+Each family is noted at the `Context` table its helpers read, not at the helpers. The record is what a kept typed body
+would be checked against before it is used again. With the check off nothing is noted.
+
+### Checking the records
+
+Once the build settles, the `body_reads` check builds every body from the source again from a `Checkpoint`. It compares
+the printed high representation and the record of each body with its first build, then puts the build back. Three
+outcomes:
+
+- **same**: the body did not change.
+- **changed with its record**: the body changed and so did its record, so a kept body would have been built again.
+- **missed**: the body changed while its record stayed the same. The check writes `a record missed what it read:
+  Owner.name`, since a kept body would have stayed stale (D4530).
+
+It ends with `body reads: N same, N changed with their record, N missed`. The spec
+`a_body_record_names_what_it_missed` runs it with `drop_a_read` and expects one missed body. A run over the compiler's
+own source is the measurement of D4891 made again with every record.
+
+## The typed desugar
+
+Most short forms become plain Spite while a file is read ([tags](reading.md#what-desugaring-a-tag-keeps-in-mind)). Some
+of them can't, because their plain form depends on types that are only known here. The builder asks `desugaring/` for the
+plain form when it meets one, and builds that instead.
+
+The plain form is made of the shapes of the syntax tree, but it is never put into the file's tree. So a fix or a formatter
+can't write it into your file, and two copies of a generic function each get their own. Each node carries `is_desugared`, so
+a rule about what the program wrote does not judge it, and errors speak about the written form.
+
+### A fallback is an if that notes and returns
+
+```gdscript
+fallback count > 0
+```
+
+in a function that answers a `T?` is built as
+
+```gdscript
+if not count > 0 {
+    Spite.Asserts().failed("...", false)
+    return null
+}
+```
+
+`failed` notes where the program gave up, which a later crash report shows. The library's own fallbacks note nothing. What
+is returned is `null` for a `T?`, the zero of a number, `false`, an empty text, and an object made with no arguments for a
+class that can be made so. Any other answer type has no plain default, and a rule refuses the `fallback`.
+
+### A variadic call hands a list
+
+`shout("a", "b")`, where `shout` takes `...words: List<String>`, is `shout(["a", "b"])`. From there on `words` is an ordinary
+`List`. The number of arguments is judged on the written call before that.
+
+### An argument cast is its plain call
+
+`show(index)`, where `show` takes a `String` and `index` is an `Integer`, is `show(String(index))`, and `paint(text)`, where
+`Color` has a constructor that converts a `String`, is `paint(Color(text))`. The builder keeps the written argument beside its
+plain form. A rule that asks what a loop does with its items reads the plain form and sees that a call is made. A fix that
+prints the code prints the written one.
+
+### A form a list answers is a plain member
+
+`names.map(shout)` answers a list of whatever `shout` returns, and no function of the library can name that type. So for each list and each such type, `list_forms.spite`
+writes an ordinary function, as Spite text, in which the type is called `Answer`:
+
+- `map` and `map_with_index`, on a list or a range of numbers, and `sum_by`;
+- the forms that name a class of a union, such as `filter_files()`.
+
+The text is parsed and built like a function that the program wrote, though it is never put into a file. Each use asks for the function again, because an attempt that was taken back also took it off the list of what is still to be built. No later stage knows these functions by name. A pass that makes one
+faster knows it by the shape of its loop, so the same loop written by hand is just as fast.
+
+### A conversion to JSON or bytes calls the library
+
+When a class meets a `Json` or a `Buffer` and declares no conversion for it, the builder writes one. It is short: it calls a class of the library that walks
+over the attributes. These four are internal, so a program that names one is refused:
+
+| Class | Does |
+|---|---|
+| `JsonWriter<T>`, `JsonReader<T>` | make a `Json` from a `T`, and fill a `T` from a `Json` |
+| `BinaryWriter<T>`, `BinaryReader<T>` | the same with bytes |
+
+They are ordinary Spite. Each asks `$value_type` what it is, so only the branch for that type is compiled. For a class, `write_attributes(shown)` is unrolled into one call
+for each attribute:
+
+```gdscript
+func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
+    var name = attribute.name
+    fallback not name.starts_with("_")
+    fallback not attribute.class.is_singleton
+    var attribute_json = JsonWriter<attribute.class>()
+    var member = attribute_json.write(shown.attributes[attribute].value)
+    ...
+}
+```
+
+A class with a conversion of its own, and a union, go through that conversion, wherever in a value the class is met. A reader makes the object first and then fills it,
+so an attribute without a default holds nothing until its value arrives. The text of JSON is read by `Json.Parsing` and written by `Json`.
+
+## What the later stages record on it
+
+The representation is data. What a proof or pass finds out is kept beside it, in the same folder, for the
+[lowering](low_representation.md) to read: the layout of each class (`layout/`), what each call may assign
+(`assignments.spite`), which functions wait (`waits.spite`), which parameters a function keeps (`ownership/`).
+
+## Where to look
+
+| What | In `compiler/compiler/high_intermediary_representation/` |
+|---|---|
+| the queue of functions to build | `builder.spite` |
+| a statement: the one big `switch` over all kinds | `building/statements.spite` |
+| a value: the other one | `building/values.spite` |
+| one concern each: calls, operators, conversions, templates, reflection | `building/` |
+| the copy of a function for the types it is called with | `building/typed_copies.spite` |
+| the typed desugar | `desugaring/` |
+| the representation | `statements/`, `values/`, `high_function.spite`, `high_program.spite` |
+
+---
+
+Next: [proofs](proofs.md), what the compiler knows about a program before it is allowed to run.

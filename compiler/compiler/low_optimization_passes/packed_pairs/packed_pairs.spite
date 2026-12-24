@@ -1,0 +1,25 @@
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var paired_regions = Dictionary<String, Boolean>()
+    pair_every_function(low, paired_regions, false)
+    fallback not paired_regions.is_empty
+    pair_every_function(low, paired_regions, true)
+}
+
+func pair_every_function(
+    low: LowIntermediaryRepresentation.LoweredProgram,
+    paired_regions: Dictionary<String, Boolean>,
+    stores_together: Boolean,
+) {
+    var index = 0
+    while index < low.lowered_functions.count {
+        var function = low.lowered_functions[index]
+        if low.is_selected(function.key) {
+            var pass = Pass(function, paired_regions, stores_together)
+            pass.uses_threads = low.uses_threads
+            pass.shared_owners = low.shared_classes
+            pass.transform()
+        }
+        index = index + 1
+    }
+}

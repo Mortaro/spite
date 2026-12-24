@@ -16,6 +16,24 @@ func check_the_late(
         repeated_answer.tell()
         index = index + 1
     }
+    check_the_passed_singletons(symbols, paths)
+}
+
+# ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
+func check_the_passed_singletons(symbols: Symbols.SymbolTable, paths: List<String>) {
+    var finding = Symbols.PassedSingletons(symbols)
+    var groups = finding.run(paths)
+    var rule = PassedSingleton.Validator()
+    var gathered = Validators.Answer()
+    gathered.tells_every_mistake = true
+    var index = 0
+    while index < groups.count {
+        var group = groups[index]
+        var answer = rule.check(group)
+        gathered.take(answer)
+        index = index + 1
+    }
+    gathered.tell()
 }
 
 # ../../../documentation/architecture.md#validators
@@ -58,4 +76,5 @@ func check(map: Mapping.FolderMap, symbols: Symbols.SymbolTable) {
         repeated_answer.tell()
         index = index + 1
     }
+    check_the_passed_singletons(symbols, symbols.paths_read)
 }

@@ -171,6 +171,17 @@ func check_a_removal(found: AbstractSyntaxTree.Walk.Found.Statement): Validators
     return answer
 }
 
+# ../../../../../documentation/style.md#nothing-unused
+func check_a_worked_out_removal(found: AbstractSyntaxTree.Walk.Found.Statement): Validators.Answer {
+    fallback found.function_name == function_name
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.was_worked_out
+    fallback not reading.is_read_while_declared(statement) and not is_written(statement.name)
+    var answer = Validators.Answer()
+    answer.fix = "remove the local"
+    return answer
+}
+
 func may_go(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
     fallback found.function_name == function_name
     var statement = found.statement
@@ -216,7 +227,7 @@ func write_may_go(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
 }
 
 # ../../../../../documentation/style.md#nothing-unused
-func declared_type_of(target: Compiler.Expression?): Compiler.Type? {
+func declared_type_of(target: Compiler.Expression?): AbstractSyntaxTree.Shapes.Types.NamedType? {
     fallback target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var index = 0

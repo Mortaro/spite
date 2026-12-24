@@ -4,12 +4,14 @@
 var passes = HighOptimizationPasses()
 var whole: Boolean
 var alone: Boolean
+var keeps_every_header: Boolean
 
-# ../../documentation/development_builds.md#the-rule
+# ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
 # ../../documentation/hot_reload.md#a-build-that-swaps-code-translates-each-function-on-its-own
 func HighPassList(plan: BuildPlan) {
     whole = not plan.holds
     alone = plan.translates_alone
+    keeps_every_header = plan.watches_the_counts
     var fixpoint_loops = Proofs.FixpointLoops.Proof(whole)
     var proving_fixpoint_loops = HighOptimizationPasses.Proving(fixpoint_loops)
     passes.register(proving_fixpoint_loops)
@@ -45,17 +47,10 @@ func HighPassList(plan: BuildPlan) {
     }
     var setup_list_calls = HighOptimizationPasses.SetupListCalls.Pass()
     passes.register(setup_list_calls)
+    var fused_chains = HighOptimizationPasses.FusedChains.Pass(alone)
+    passes.register(fused_chains)
     if not alone {
-        var fused_chains = HighOptimizationPasses.FusedChains.Pass()
-        passes.register(fused_chains)
-    }
-    if whole {
-        var banded_walks = Proofs.BandedWalks.Proof()
-        var proving_banded_walks = HighOptimizationPasses.Proving(banded_walks)
-        passes.register(proving_banded_walks)
-    }
-    if not alone {
-        var banded_loops = HighOptimizationPasses.BandedLoops.Pass()
+        var banded_loops = HighOptimizationPasses.BandedLoops.Pass(whole)
         passes.register(banded_loops)
     }
     if whole {
@@ -95,6 +90,10 @@ func HighPassList(plan: BuildPlan) {
         var static_singletons = HighOptimizationPasses.StaticSingletons.Pass()
         passes.register(static_singletons)
     }
+    if not whole {
+        var made_at_first_use = HighOptimizationPasses.UnsubscribedObservers.MadeAtFirstUse()
+        passes.register(made_at_first_use)
+    }
     var call_assignments = HighOptimizationPasses.CallAssignments.Pass()
     passes.register(call_assignments)
     var singleton_locks = HighOptimizationPasses.SingletonLocks.Pass()
@@ -104,7 +103,7 @@ func HighPassList(plan: BuildPlan) {
         var proving_lone_atomics = HighOptimizationPasses.Proving(lone_atomic_attributes)
         passes.register(proving_lone_atomics)
     }
-    var no_thread_counts = Proofs.NoThreadCounts.Proof()
+    var no_thread_counts = Proofs.NoThreadCounts.Proof(plan.swaps)
     var proving_no_thread_counts = HighOptimizationPasses.Proving(no_thread_counts)
     passes.register(proving_no_thread_counts)
     if whole {
@@ -118,6 +117,8 @@ func HighPassList(plan: BuildPlan) {
     passes.register(replaced_defaults)
     var trimmed_buffers = HighOptimizationPasses.TrimmedBuffers.Pass()
     passes.register(trimmed_buffers)
+    var buffer_rooms = HighOptimizationPasses.BufferRooms.Pass()
+    passes.register(buffer_rooms)
     register_what_a_function_alone_cannot_know()
     if plan.has_a_running_program {
         var reload_reaches_moved_objects = Proofs.ReloadReachesMovedObjects.Proof()
@@ -199,10 +200,12 @@ func register_what_a_function_alone_cannot_know() {
     }
     var taken_parameters = HighOptimizationPasses.TakenParameters.Pass()
     passes.register(taken_parameters)
-    var embedded_attributes = HighOptimizationPasses.EmbeddedAttributes.Pass()
-    passes.register(embedded_attributes)
-    var inline_items = HighOptimizationPasses.InlineItems.Pass()
-    passes.register(inline_items)
+    if not keeps_every_header {
+        var embedded_attributes = HighOptimizationPasses.EmbeddedAttributes.Pass()
+        passes.register(embedded_attributes)
+        var inline_items = HighOptimizationPasses.InlineItems.Pass()
+        passes.register(inline_items)
+    }
     var lent_attributes = HighOptimizationPasses.LentAttributes.Pass()
     passes.register(lent_attributes)
 }

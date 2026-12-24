@@ -77,9 +77,10 @@ func add_taken(key: String, index: Integer) {
 }
 
 func may_take(function: Model.FunctionModel): Boolean {
+    var language_names = Model.LanguageNames()
     fallback not function.is_written_by_the_compiler and not function.is_synthetic and function.declaration
     fallback function.has_a_body()
-    fallback function.name != "drop" and function.name != "_attribute_defaults" and not function.fused
+    fallback function.name != language_names.drop_name and function.name != "_attribute_defaults" and not function.fused
     var key = function.key()
     fallback not excluded.contains(key) and not shape_members.contains(function.name) and not key.starts_with("Spite.")
     var owner = model.class_named(function.owner)
@@ -154,8 +155,6 @@ func is_a_keeping_value(value: Compiler.Value?, name: String): Boolean {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.EnumText: return false
-        HighIntermediaryRepresentation.Values.EnumFromText: return false
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
@@ -164,9 +163,10 @@ func is_a_keeping_value(value: Compiler.Value?, name: String): Boolean {
 }
 
 func a_call_keeps(call: HighIntermediaryRepresentation.Values.Call, name: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var position = position_of(call.arguments, name)
     fallback position >= 0
-    if call.function.name == "_write_value" and is_an_intrinsic(call.function) {
+    if call.function.name == library_members.list_write_value and is_an_intrinsic(call.function) {
         return position == 1 and is_the_length(call.arguments[0])
     }
     fallback not call.is_a_join
@@ -180,9 +180,10 @@ func is_an_intrinsic(function: Model.FunctionModel): Boolean {
 }
 
 func is_the_length(value: Compiler.Value?): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         var on_this = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
-        return on_this and value.attribute.name == "_length"
+        return on_this and value.attribute.name == library_members.length
     }
     return false
 }
@@ -212,6 +213,7 @@ func is_a_quiet_object(of_type: Model.Type): Boolean {
 }
 
 func frees_quietly(class_key: String): Boolean {
+    var language_names = Model.LanguageNames()
     if quiet.contains(class_key) {
         return quiet[class_key] == true
     }
@@ -219,7 +221,7 @@ func frees_quietly(class_key: String): Boolean {
         return true
     }
     var found = model.class_named(class_key)
-    if not found or found.is_singleton or found.function_named("drop") {
+    if not found or found.is_singleton or found.function_named(language_names.drop_name) {
         quiet[class_key] = false
         return false
     }
@@ -366,8 +368,6 @@ func visit_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: visit_a_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: visit_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.ShapeCall: visit_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: visit_value(value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: visit_value(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: visit_value(value.described)
         HighIntermediaryRepresentation.Values.WholeNumber: return
         HighIntermediaryRepresentation.Values.DecimalNumber: return

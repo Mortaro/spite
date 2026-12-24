@@ -1,0 +1,52 @@
+var rule = Validators.AbstractSyntaxTree.Constructions.Validator()
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func fixed(walk: AbstractSyntaxTree.Walk, class_name: String): List<Diagnostics.Problem> {
+    var found = List<Diagnostics.Problem>()
+    var index = 0
+    while index < walk.function_declarations.count {
+        var function = walk.function_declarations[index]
+        var answer = rule.check_a_conversion_answer(walk.file, function, class_name)
+        if answer.is_fixable {
+            var problem = answered(walk, function, class_name)
+            found.append(problem)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func answered(
+    walk: AbstractSyntaxTree.Walk,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    class_name: String,
+): Diagnostics.Problem {
+    var added = ""
+    var written = function.result
+    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        written.is_nullable = true
+    } else {
+        var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+        var own = AbstractSyntaxTree.Shapes.Types.NamedType([function.name], no_arguments)
+        own.is_nullable = true
+        function.result = own
+        added = function.name
+    }
+    crash function.result
+    var answer_printer = Printers.Spite.TypePrinter(function.result)
+    var answer_text = answer_printer.text()
+    var only = function.parameters[0]
+    crash only and only.declared_type
+    var given_printer = Printers.Spite.TypePrinter(only.declared_type)
+    var given = given_printer.text()
+    var problem = Diagnostics.Problem(
+        walk.file.path,
+        function.line,
+        "the conversion '{function.name}(from: {given})' answers its class's '?', whether or not it can fail; wrote ': {answer_text}'",
+    )
+    problem.class_name = class_name
+    problem.function_name = function.declared_key()
+    problem.is_fix = true
+    problem.adds(added)
+    return problem
+}

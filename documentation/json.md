@@ -1,83 +1,26 @@
 # JSON and binary
 
-`Json` and `Buffer` are values, and a value of any class converts to them and back
-([classes_and_files.md](classes_and_files.md#constructors-conversions-and-presets)): `var json: Json = order` and
-`var read: Order? = json`, `var bytes: Buffer = order` and `var read: Order? = bytes`. There are no serializer
-classes to make. The compiler writes the conversions a class does not write itself, from its public attributes, and
-only for the classes a program converts, so a program that never converts carries none of it. A class with special
-needs writes its own, in a reopen of `Json` or `Buffer`.
+Any value can become JSON or bytes and come back, with nothing to write for it:
 
-Which one to use: **binary between Spite programs, JSON for everything else.** JSON is a web convention that pays in
-size and speed so that a person can read it, and nobody reads the messages two programs send each other. Its cost is
-that every message describes itself, and that is only needed when the reader is unknown. Here it is not. Two Spite programs compile from
-the same source, so both ends already know every type and nothing has to describe itself; the bytes are about a
-quarter the size of the JSON and much faster to write and read ([measured below](#how-fast-and-how-small)). JSON is
-for talking to systems that are not Spite ([The wire format](targets.md#the-wire-format)).
-
-## A Json value
-
-`Json` is one class with one attribute, `value`, typed by a union of what JSON holds: `Double` (a JSON number, as
-RFC 8259 says numbers interoperate), `String`, `Boolean`, `List<Json>` and `Dictionary<String, Json>`. A JSON `null`
-is a `Json` whose `value` is `null`. There are no kinds of `Json` to tell apart: a `switch` over `json.value`, or
-`json.value.class == String`, says what it holds ([values_and_types.md](values_and_types.md#unions)). `Json()` takes
-nothing and holds `null`; writing `value` makes it hold something, `json.value = "Ada"`. A whole number, a `Boolean`,
-a list or a dictionary converts to one, `var json: Json = 3`, empty literals included (`var items: Json = []`
-holds an empty `List<Json>`, `var object: Json = {}` an empty `Dictionary<String, Json>`), and a decimal to a `Json?`
-([below](#infinity-and-not-a-number)), but a `String` does not: a text cast to `Json` is read as JSON text
-([below](#json-text)), so a text alone is held by writing `value` (D5280), and in a literal as it is
-([below](#a-literal-in-a-json-place-is-that-json)).
-
-```gdscript title=json_kinds/json_kinds.spite entry
-var console = Console()
-
-func JsonKinds() {
-    var held = List<Json>()
-    var number = Json()
-    number.value = 2.5
-    held.append(number)
-    var name = Json()
-    name.value = "Ada"
-    held.append(name)
-    var flag: Json = true
-    held.append(flag)
-    var nothing = Json()
-    held.append(nothing)
-    var index = 0
-    while index < held.count {
-        var json = held[index]
-        describe(json)
-        index = index + 1
-    }
-}
-
-func describe(json: Json) {
-    var value = json.value
-    switch value {
-        Double: console.print("a number", value)
-        String: console.print("a text", value)
-        Boolean: console.print("a flag", value)
-        List<Json>: console.print("a list of", value.count)
-        Dictionary<String, Json>: console.print("an object with", value.count)
-        Null: console.print("null")
-    }
-}
-```
-```output
-a number 2.5
-a text Ada
-a flag true
-null
+```gdscript
+var json: Json = order
+var bytes: Buffer = order
+var from_json: Order? = json
+var from_bytes: Order? = bytes
 ```
 
-### A literal in a Json place is that JSON
+The compiler writes these conversions for the classes that you convert, from their public attributes. A class with other needs
+[writes its own](#a-class-that-writes-its-own).
 
-Braces and brackets written where a `Json` is wanted are the JSON they show: `{...}` is an object and `[...]` a list,
-and each value in them is a `Json` of its own, so a number stays a number, a list a list, `null` a JSON `null`, and a
-text, written or held in a `String`, stays that text. A text in a literal is never read as JSON: `{"name": user_name}`
-holds the name as typed even when it reads `null`, `12` or `{`, so text from outside cannot change the structure.
-A `Float` or `Double` in it is held as `json.value = number` holds it, so infinity or not-a-number is a JSON `null`
-in its place and the literal stays a `Json`, never a `Json?`.
-Only one whole text meeting a `Json` place is read as JSON text ([below](#json-text)).
+**Use bytes between Spite programs and JSON for everything else.** Both programs know the types already, so bytes don't have to repeat the name of every
+attribute. They are about a quarter of the size and much quicker ([below](#how-fast-and-how-small)). JSON is for people and for programs in other languages.
+
+This page is about what becomes of your classes. The classes themselves are in the library's pages: [`Json`](../standard_library/documentation/json.md), how to
+read a text, take something out and write it again, and [`Buffer`](../standard_library/documentation/bytes.md).
+
+## A literal in a Json place is that JSON
+
+Where a `Json` is wanted, `{...}` is an object and `[...]` a list:
 
 ```gdscript title=json_literal/json_literal.spite entry
 var console = Console()
@@ -92,104 +35,14 @@ func JsonLiteral() {
 {"name":"Tom","age":3,"tags":["a","b"],"note":null,"user":"null","inner":{}}
 ```
 
-## JSON text
-
-`json.text` is the JSON text of a value, and `json.pretty_text` the same spread over lines, four spaces deeper for
-each level. `Json(from: String)` reads JSON text, `var json: Json? = text`, and answers `null` when the text is
-not one whole JSON value: a missing brace, anything after the value (`{} x`), a number too large for a `Double`
-(`1e999`), or arrays and objects nested more than 1,000 deep, is `null`, never a guess. It reads what a web
-browser's `JSON.parse` reads, spaces around the value and a lone text, number or `null` included, and refuses what it
-refuses: a leading zero (`01`), a raw control character inside a text, a trailing comma, a comment, `NaN`, single
-quotes and a byte order mark. Of two equal keys the last one is kept, at the place where it was last written. Two things answer `null` where `JSON.parse`
-answers something: `1e999`, which it reads as infinity, and a lone surrogate escape (`"\ud800"`), which UTF-8 text
-cannot hold. The depth limit keeps text from
-outside from running the reader out of stack. Narrow it
-like any `T?`: `crash` when bad text is a bug, `fallback` when the program should carry on.
-
-- Text is escaped as JSON needs: `"`, `\`, line feed, carriage return and tab become `\"`, `\\`, `\n`, `\r` and
-  `\t`, and every other control character `\u00XX`. Reading turns any `\uXXXX` back into UTF-8, surrogate pairs
-  included.
-- A number is a `Double`, so it is written in its shortest form: `2.50` reads back as `2.5`, `-3e2` as `-300` and
-  `12.0` as `12`. A whole number beyond 2^53 loses its last digits, as it does in every JSON reader that follows the
-  RFC; such an id travels as text.
-- A dictionary's entries are written in the order they were set.
-
-```gdscript title=json_text/json_text.spite entry
-var console = Console()
-
-func JsonText() {
-    var json: Json? = "\{\"name\": \"Ada\", \"tags\": [1, 2.50, true, null]}"
-    crash json.class == Json
-    console.print(json.text)
-    console.print(json.pretty_text)
-    var broken: Json? = "\{\"name\": \"Ada\""
-    if not (broken.class == Json) {
-        console.print("unclosed object")
-    }
-}
-```
-```output
-{"name":"Ada","tags":[1,2.5,true,null]}
-{
-    "name": "Ada",
-    "tags": [
-        1,
-        2.5,
-        true,
-        null
-    ]
-}
-unclosed object
-```
-
-### Infinity and not-a-number
-
-JSON (RFC 8259) holds neither, and a decimal becomes one through a division by zero or an overflow the program did not
-guard. So a `Float` or `Double` converts to a `Json?`, `null` for infinity, minus infinity and not-a-number (D5281),
-and so does whatever holds one: a list, a dictionary or a class with a decimal attribute converts to a `Json?` that is
-`null` as a whole when one of its decimals is not a JSON number. Whole numbers, texts and flags always convert, so a
-value that holds no decimal converts to a plain `Json`. A program decides what a refused value means: `crash` when it
-is a bug, `fallback` when, as with a value received from outside, the program should carry on. Nothing about it
-crashes on its own, so a value from outside cannot stop a server.
-
-Writing `json.value` directly cannot hold such a number either: `Json`'s setter stores `null` in its place (D5283), so
-`json.text` never meets one. Bytes hold both, so a `Float` or `Double` that was infinity or not-a-number is read back
-from a `Buffer` as it was.
-
-## Looking up a field
-
-`json["player"]` and `json[0]` look up a field or an item, and each answers a `Json`, never a `Json?`, so lookups
-chain as they do in JavaScript: `json["player"]["name"]`. A missing key, an index out of range, or a lookup on a value
-that is not an object or a list answers a `Json` whose `value` is `null`, so a chain never stops part-way and is
-narrowed once, at the end. The place is a `Json.Place`, a union of `String` and `Integer`.
-
-```gdscript title=json_lookup/json_lookup.spite entry
-var console = Console()
-
-func JsonLookup() {
-    var json: Json? = "\{\"player\": \{\"name\": \"Ada\", \"scores\": [3, 5]}}"
-    crash json.class == Json
-    var name = json["player"]["name"].value
-    if name.class == String {
-        console.print("name", name)
-    }
-    var second = json["player"]["scores"][1].value
-    console.print("second", second.class == Double)
-    var missing = json["player"]["age"]["years"].value
-    console.print("missing", missing.class == Null)
-}
-```
-```output
-name Ada
-second true
-missing true
-```
+- **A text in it stays that text**, whatever is in it. `user_name` above is the text `"null"` and not a `null`. So nobody can change your JSON by typing something
+  clever. Only a whole text that meets a `Json` place, `var json: Json? = text`, is read as JSON.
+- What may be null, such as a `String?` or an `Order?`, is `null` there when it is.
+- JSON has no infinity. Such a `Float` or `Double` is `null` in its place.
 
 ## A class converts from a JSON value
 
-`Json` only holds what JSON holds and converts nothing: a value is used by casting it where it goes, and each class's
-own conversion from `Json` decides what it takes, answering its `?`. A text that holds a number is a number where one
-is wanted, and a number is a text where a text is wanted:
+A `Json` only holds what was written. What it becomes is decided by the type that you put it into, and the answer is a `T?`, since it may not fit:
 
 ```gdscript title=json_each_class_casts/json_each_class_casts.spite entry
 var console = Console()
@@ -207,26 +60,19 @@ func JsonEachClassCasts() {
 3 12 null
 ```
 
-- `String` takes a text, and a number written as the number's own text: `3` is `"3"`, `1.5` is `"1.5"`.
-- Every number class takes a number, and a text through its own conversion from `String`: `"12"` is `12`,
-  `"abc"` and `"1e999"` are `null`. `Integer` and the other whole numbers take only a whole value that fits them, so
-  `3.7` into an `Integer` is `null`; a `Float` takes any `Double` it can hold.
-- `Boolean` takes only `true` and `false`, never a text, since the text `"false"` is not false.
-- A JSON `null`, a missing key, a list or an object is `null` into a `String`, a number or a `Boolean`.
-- A `List<T>` or `Dictionary<String, T>` converts each element through `T(from: Json)`, and one element that does
-  not convert makes the whole of it `null`. A lookup casts with no `.value`: `var alive: Boolean? =
-  json["player"]["alive"]`.
+| Into | It takes |
+|---|---|
+| `String` | a text, or a number as it is written |
+| a whole number | a number without a fraction that fits, or a text with one |
+| `Float`, `Double` | any number, or a text with one |
+| `Boolean` | only `true` and `false`. The text `"false"` isn't one |
+| an enum | the name of a value |
+| `List<T>`, `Dictionary<String, T>` | a list or an object in which every item fits `T`. If one doesn't, all of it is `null` |
+| a class of yours | an object |
 
-A class of the program that writes its own `Level(from: Json)` decides for itself, and that conversion is the one
-used everywhere a `Level` is wanted.
+Whatever else is there, a missing key too, gives `null`.
 
-**A class of the program converts from a `Json` holding an object**, through the conversion the compiler writes for
-it: the class is made without arguments and each public attribute is filled from the key with its name, as written
-(`buy_price`) or in camelCase or PascalCase (`buyPrice`, `BuyPrice`), through the attribute's own conversion from
-`Json`. A key the class does not have is skipped and an attribute the object does not mention keeps its default, but
-a member that does not convert makes the whole object `null`, as one element does a list; when the object writes an
-attribute under more than one of its spellings, the last one written is read. An enum value converts from its name.
-A `Json` that holds no object answers `null`.
+**A class of yours** is made without arguments, and then each public attribute takes the value under its name:
 
 ```gdscript title=json_basics/item.spite
 var name = ""
@@ -255,11 +101,14 @@ potion 30 1
 30 true
 ```
 
+- `buy_price` is also found as `buyPrice` and `BuyPrice`.
+- A key that the class doesn't have is skipped. An attribute that the JSON doesn't have keeps its default.
+- If a value doesn't fit its attribute, the whole object is `null`.
+- If the attribute's name is there more than once, in whichever form, the last one counts.
+
 ### What a reader makes
 
-A class that needs more than its attributes filled writes its own `func Temperature(from: Json): Temperature?`, in
-its own file, as any conversion lives in the class it builds; it then reads any `Json` it likes, and the compiler
-writes none for it.
+When there is more to do, give the class a conversion of its own, in its own file. It is then used wherever that class is read:
 
 ```gdscript title=json_value/temperature.spite
 var celsius = 0.0
@@ -302,17 +151,43 @@ Lisbon 21.5
 kettle 100
 ```
 
+### A value from outside goes through the setters
+
+JSON and bytes come from outside, so nobody has checked them. If the class has a [setter](functions_and_operators.md#settergetter-interception) for an attribute,
+reading an object calls it, just as an assignment in your program does. So a setter that keeps a value within limits does so here too:
+
+```gdscript title=json_setters/member.spite
+var limit = 100
+var age = 0
+
+func set_age(value: Integer) {
+    attributes["age"].value = value.clamp(0, limit)
+}
+```
+```gdscript title=json_setters/json_setters.spite entry
+var console = Console()
+
+func JsonSetters() {
+    var json: Json? = "\{\"age\": 500, \"limit\": 120}"
+    crash json
+    var member: Member? = json
+    crash member
+    console.print(member.age)
+}
+```
+```output
+120
+```
+
+- **The order is that of the class**, not that of the text. `limit` is declared above `age`, so `set_age` already sees the 120 that was read.
+- **An attribute that isn't in the JSON** keeps its default, and its setter isn't called.
+- **The first value that doesn't fit** ends the reading with `null`. Setters of the attributes before it have run by then.
+- **Correct a wrong value, don't `crash`.** A `crash` in a setter would let anybody who sends you JSON stop your program.
+
 ### A class made with arguments converts through its first conversion
 
-A class whose constructor takes arguments cannot be made empty and filled, so the conversion the compiler writes
-reads it through the first conversion the class declares: it reads from the `Json` the value that conversion takes,
-then converts it, and a `Json` holding another kind, or a conversion that answers `null`, makes it `null`. The value
-can be any the compiler reads from a `Json`: a class with `func Level(from: Integer): Level?` converts from a JSON
-number, one with `func Version(from: String): Version?` from a JSON text. A class made without arguments converts
-this way too when its first conversion takes a number, a `Boolean`, a text, a list or a dictionary. A class with
-several conversions converts through the first one it declares, so a JSON text where that one takes a number is
-`null` even when a later conversion takes text. Only a conversion written in the class counts: the ones the compiler
-writes, such as reading the class from bytes, never decide how it reads from a `Json`.
+A class whose constructor takes arguments can't be made first and filled later. It is read through the first conversion that it declares. This `Version` can be made
+from a text, so that is what the JSON has to hold:
 
 ```gdscript title=json_converted/version.spite
 var major: Integer
@@ -355,16 +230,28 @@ func JsonConverted() {
 spite 2 7
 ```
 
+- The first conversion may take anything that JSON can be read into: `func Level(from: Integer): Level?` takes a number.
+- Only the first one counts. Conversions that the compiler writes don't.
+- A class made without arguments is read this way too if its first conversion takes a number, a `Boolean`, a text, a list or a dictionary.
+
 ## A class converts to JSON
 
-`Json(from:)` is written by the compiler for any value a program converts: a class becomes an object of its public
-attributes that hold no singleton, in the order the class declares them; a list an array; a dictionary an object,
-its keys as text; an enum value its name; every number a `Double`; an empty `T?` a `null`; and a union value what the
-member it holds becomes. A text inside the value, an attribute, an item, a dictionary's value or a union's member,
-is held as text, never read as JSON text: a name `"123"`, `"true"` or `"{}"` comes back as the same text. A class with special needs writes `func Json(from: Circle): Json?` in a reopen of `Json`,
-the `spite/json/json.spite` beside the program (`Json` is the library's folder `json/`, and a folder's own class is
-the file inside it named like it), loaded with `load "../spite"`, and it is used wherever a `Circle` is written:
-alone, as an attribute, in a list or in a union.
+An object becomes a JSON object with its public attributes, in the order in which you declared them. The rest is what you expect:
+[a table further down](#what-each-type-becomes) has it all.
+
+- A text stays a text, also one that looks like JSON.
+- If there is a `Float` or `Double` somewhere in it, the result is a `Json?`: it is `null` as a whole when one of them is infinity or not a number. Without any, it is a
+  plain `Json`.
+- **Private attributes are left out**, in JSON and in bytes, and keep their defaults when an object is read. So you choose what travels with a `_`.
+- **So is a singleton**, since that belongs to the whole program: a line that only binds one (`var console = Console()`)
+  [is no attribute](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute), and an attribute that may hold one
+  (`var console: Console? = null`) is passed over.
+- What is written is the stored value, not what a `get_` of the class makes of it. Reading does go
+  [through the setters](#a-value-from-outside-goes-through-the-setters).
+
+### A class that writes its own
+
+Write a `func Json(from: Circle): Json?` in `spite/json/json.spite` beside your program. It is used wherever a `Circle` is written, also inside a list or a union:
 
 ```gdscript title=json_own/json_own/circle.spite
 var radius = 1.5
@@ -407,25 +294,32 @@ func JsonOwn() {
 [{"circle":1.5},{"side":2}]
 ```
 
-What has no JSON form is refused at the line that converts, naming the attribute that holds it: a function value, a
-`type`, and, for reading, a union, since JSON does not say which member a value is (`a conversion from Json cannot
-read 'Owner': 'Owner.pet' is the union Pet, and JSON does not say which member a value is`). The compiler looks
-everywhere the conversion goes (through a `T?`, a list's elements, a dictionary's values and every attribute of every
-class it reaches) and names the attribute that holds the trouble, `Owner.pet`.
+### What has no form is told at the attribute
 
-**Private attributes are left out** by both formats: an attribute whose name starts with `_` is the class's own
-business ([style.md](style.md)), so it is neither written nor read and keeps its default. It is how a class chooses
-which of its fields travel. **So are attributes holding a singleton** (`var console = Console()`): a singleton is
-state the whole program shares, so writing it out would publish it and reading it would let whoever wrote the input
-replace it.
+The compiler refuses it and names the attribute, however deep it is, together with your line that converts:
+
+```
+owner.spite:7: error: 'Owner.pet' is the union Pet, and JSON does not say which member a value is, and a conversion from Json at shop/shop.spite:7 reads it: make it private, '_pet', so it stays out, or convert a class without it
+```
+
+These have no form:
+
+- a function, in JSON and in bytes;
+- in JSON a `type`, and for reading a union, since the JSON doesn't say which class it is;
+- an attribute of the type `Json.Value`. Use `Json`;
+- in bytes a `Json`. Keep its `text`, a `String`.
+
+If the attribute belongs to the library or to a package, you can't change it. The error then stands at your line that converts and names the attribute. A class
+that nothing converts can hold anything.
 
 ## Write and read bytes
 
 `Buffer(from:)` turns a whole value into bytes and `Order(from: Buffer)` turns them back, both written by the compiler
-from the public attributes; the bytes are a `Buffer`, the bytes themselves in one block
-([standard_library.md](standard_library.md#bytes-are-a-buffer)). Reading or writing a single number at a position is
+from the public attributes; the bytes are a [`Buffer`](../standard_library/documentation/bytes.md). Reading or writing a single number at a position is
 the buffer's own (`buffer.read_integer_little_endian_at(position)`, `buffer.append_long_little_endian(value)`, and
-the `_big_endian` twins); the conversions are for values of your classes:
+the `_big_endian` twins); the conversions are for whole values. A lone number, text, `Boolean` or enum value crosses
+the same way, `var bytes: Buffer = 7` and `var back: Integer? = bytes`, wherever a value of that type is wanted; the
+example writes a value of a class:
 
 ```gdscript title=binary_basics/order.spite
 enum Status {
@@ -661,9 +555,9 @@ public attribute of its own, one line each, in the order of the parameters (`x =
 enum values as the parameters and no setter of the class's own on those attributes. The compiler proves that from the
 constructor, and the object is then made through its constructor with the values the bytes hold, so it is exactly the
 object `Vector3(1.0, 2.0, 3.0)` makes. A constructor that does more (works something out, checks, calls) cannot be
-filled from bytes, and the conversion is refused where it is used: `... 'Order.items' is Item, whose constructor takes
-arguments, so the reader cannot make one to fill: give Item a constructor without parameters, or one that only stores
-each parameter in a public attribute`.
+filled from bytes, and the attribute that holds it is refused: `'Order.items' is Item, whose constructor takes arguments, so
+the reader cannot make one to fill, and a conversion from Buffer at shop/shop.spite:6 reads it: give Item a constructor
+without parameters, or one that only stores each parameter in a public attribute`.
 
 ```gdscript title=vectors_in_a_list/vectors_in_a_list.spite entry
 var console = Console()
@@ -715,6 +609,7 @@ object a number of its own and writes the number.
 | `T?` | `null`, or what `T` becomes | 1 byte, `0` for empty or `1` followed by what `T` becomes |
 | a union | what the member it holds becomes; refused for reading | refused |
 | a `type` of attributes | refused | the attributes the `type` asks for, in its order ([above](#a-type-crosses-as-its-attributes)) |
+| `Json` | what it holds | refused: hold its `text` |
 | `Buffer` | | its byte count as a count, then its bytes |
 
 A **count** is an unsigned LEB128 varint: seven bits per byte, low bits first, the top bit set on every byte but
@@ -735,50 +630,78 @@ from the new source, since nothing in the bytes says which class they are or wha
 - **Reading never trusts a count.** A text length or an element count larger than the bytes left fails the read
   before anything is allocated, so a corrupt or hostile buffer cannot make a reader allocate gigabytes.
 
-### The schema hash
+### The bytes say nothing of their version
 
 Splitting a byte stream into messages, and checking that both ends were built from the same classes, belong to the
 protocol that carries the bytes, not to the bytes: a value's bytes stay bare so that thousands of them can share one
-buffer. A protocol that wants a handshake sends its own version or hash of its messages first.
+buffer. A protocol that wants a handshake sends the [`attributes_fingerprint`](reflection.md#a-second-number-changes-with-the-attributes) of its
+messages first: one number that is the same on both ends as long as the classes hold the same.
 
 ## How fast and how small
 
 A small object (an `Integer` id, a short name, two `Float`s, a `Short`, a `Boolean` and an enum) is about 94 bytes
-of JSON and 24 bytes of binary. What testing a binary schema costs against C is in
-its benchmark.
+of JSON and 24 bytes of binary.
 
 JSON's cost is making and parsing text: every number is formatted and parsed, every key written and matched, and
 every member is a `Json` of its own. Bytes store each number with one instruction and read it with one; what they
 allocate is the buffer and each value read back.
 
-## How it is written
+## Write a format of your own
 
-The conversions the compiler writes call two walks of the standard library, ordinary Spite, which a program does not
-name: `JsonWriter<T>` makes a `Json` from a value and `JsonReader<T>` fills a value from a `Json`, and `BinaryWriter<T>`
-and `BinaryReader<T>` do the same with bytes. Each asks `$value_type` at compile time, so only the branch that fits
-is compiled, and a class is walked over its attributes ([metaprogramming.md](metaprogramming.md)):
-`write_attributes(shown)` calls `write_attribute` once for each attribute of the value's class
-([reflection.md](reflection.md#a-class-and-an-instance-of-it)). The walk is unrolled while compiling into one call
-per attribute, and each call is compiled for its attribute, so `shown.attributes[attribute].value` has the
-attribute's own type and the questions on the attribute fold away:
+JSON and bytes know your class because they walk over its attributes. You can write such a walk yourself, for a settings file, a table or a debug panel. `Outline` prints one line for each value, however deep it is:
 
-```gdscript
-func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
+```gdscript title=own_format/point.spite
+var x = 3
+var y = 4
+```
+```gdscript title=own_format/chest.spite
+var label = "treasure"
+var is_open = false
+var position = Point()
+```
+```gdscript title=own_format/outline.spite
+generic $value_type
+
+var console = Console()
+var prefix = ""
+
+func show(shown: $value_type) {
+    show_attributes(shown)
+}
+
+func show_attribute(attribute: AttributeDeclaration, shown: $value_type) {
     var name = attribute.name
-    fallback not name.starts_with("_")
-    fallback not attribute.class.is_singleton
-    var attribute_json = JsonWriter<attribute.class>()
-    var member = attribute_json.write(shown.attributes[attribute].value)
-    _members[name] = member
+    var value = shown.attributes[attribute].value
+    if attribute.class.satisfies_type(Console.Printable) {
+        console.print("{prefix}{name} = {value}")
+    } else {
+        var inner = Outline<attribute.class>()
+        inner.prefix = "{prefix}{name}."
+        inner.show(value)
+    }
 }
 ```
+```gdscript title=own_format/own_format.spite entry
+func OwnFormat() {
+    var chest = Chest()
+    var outline = Outline<Chest>()
+    outline.show(chest)
+}
+```
+```output
+label = treasure
+is_open = false
+position.x = 3
+position.y = 4
+```
 
-A value the walk does not take apart itself (a class with its own `Json(from:)`, or a union) goes through its
-conversion, so a class's own conversion is used wherever the class is met. `JsonReader` fills the object it made the
-same way, `read_attributes(created)`, each attribute from the member with its name or its camelCase or PascalCase
-spelling. JSON text is read by `Json.Parsing` and written by `Json` itself. `--final-classes` prints each generic
-class once, as the template, and each copy as a `type` listing the signatures it made under `instantiated/`.
+- `show_attributes(shown)` calls `show_attribute` once for each attribute, in the order in which you wrote them.
+- `attribute.class` is the class of that attribute. It is known while compiling, so only the branch that fits is compiled, and `Outline<attribute.class>` is an `Outline` for exactly that class.
+- `shown.attributes[attribute].value` is the attribute's value, with its own type.
+- Private attributes are walked as well. To leave them out, begin with `fallback not name.starts_with("_")`.
+
+[metaprogramming.md](metaprogramming.md#walking-a-programs-structure) has all of it.
 
 ---
 
-Next: [Time](time.md), dates, durations, clocks and time zones.
+Next: [Foreign libraries and operating systems](foreign_libraries.md), calling C libraries and reaching the operating system.

@@ -1,5 +1,6 @@
 var writer = Fixes()
 
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.HighIntermediaryRepresentation.ReadAttribute.Validator()
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -16,6 +17,9 @@ func fixed(
     var tree = tree_to_write(table, built)
     var place = rule.place_of(tree, declaration)
     crash place.class == Integer
+    var removed = tree.declarations[place]
+    crash removed
+    var removed_text = code.of_a_declaration(removed)
     tree.remove_declaration_at(place)
     var text = "the attribute '{declaration.name}' was never read, and making it does nothing; removed it"
     if not rule.write_lines.is_empty {
@@ -25,6 +29,7 @@ func fixed(
     problem.class_name = owner
     problem.is_among_the_attributes = true
     problem.is_fix = true
+    problem.removes(removed_text)
     writer.found_later(tree, problem)
     var index = 0
     while index < rule.write_lines.count {

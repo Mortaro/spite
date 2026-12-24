@@ -1,6 +1,6 @@
 var value_type = Model.Type('nothing', "")
 var function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
-var is_a_join = false
+var grows_in_place = false
 var closes_no_cycle = false
 var missing_key = ""
 var known_positions = List<Integer>()
@@ -46,4 +46,18 @@ func Call(
     } else {
         value_type = Model.Type('nothing', "")
     }
+}
+
+# ../../../documentation/architecture.md#a-join-is-read-from-its-shape
+func get_is_a_join(): Boolean {
+    fallback arguments.count == 1 and function.key() == "String.sum"
+    return grows_in_place or is_a_fresh_text(receiver)
+}
+
+func is_a_fresh_text(value: Compiler.Value?): Boolean {
+    if value.class == TextConstant {
+        return true
+    }
+    fallback value.class == Call
+    return value.is_a_join
 }

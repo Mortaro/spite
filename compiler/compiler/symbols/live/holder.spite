@@ -1,0 +1,122 @@
+var is_a_class = false
+var test_of_a_fresh = ""
+var test_of_a_held = ""
+var joining: String
+var leaving: String
+var piece: String
+var number: Integer
+var element: String
+var library_types: AbstractSyntaxTree.LibraryTypes
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func Holder(
+    starting_piece: String,
+    starting_number: Integer,
+    starting_element: String,
+    starting_joining: String,
+    starting_leaving: String,
+    starting_types: AbstractSyntaxTree.LibraryTypes,
+) {
+    piece = starting_piece
+    number = starting_number
+    element = starting_element
+    joining = starting_joining
+    leaving = starting_leaving
+    library_types = starting_types
+}
+
+func get_key(): String {
+    return "{piece}_{number}"
+}
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func declare(lines: List<String>) {
+    var remembered = element
+    if is_a_class {
+        remembered = "{element}?"
+    }
+    lines.append("")
+    lines.append("var _live_holding_{key} = {library_types.list}<{remembered}>()")
+    lines.append("")
+    lines.append("var _live_fresh_{key} = {library_types.list}<{remembered}>()")
+    lines.append("")
+    lines.append("var _live_place_{key} = 0")
+}
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func keep(held: String, lines: List<String>) {
+    lines.append("    var place = _live_place_{key}")
+    lines.append("    var earlier = _live_holding_{key}[place]")
+    lines.append("    if _live_fresh_{key}.is_empty and earlier === {held} \{")
+    lines.append("        _live_place_{key} = place + 1")
+    lines.append("    } else \{")
+    lines.append("        _live_fresh_{key}.append({held})")
+    lines.append("    }")
+}
+
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func leave_all(lines: List<String>) {
+    each_held(leaving, "", lines)
+    drop_the_rest(lines)
+}
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func leave_the_rest(lines: List<String>) {
+    lines.append("    if _live_place_{key} < _live_holding_{key}.count \{")
+    lines.append("        _live_left_{piece} = true")
+    each_held(leaving, "index >= _live_place_{key}", lines)
+    drop_the_rest(lines)
+    lines.append("    }")
+}
+
+func drop_the_rest(lines: List<String>) {
+    lines.append("    while _live_holding_{key}.count > _live_place_{key} \{")
+    lines.append("        var _dropped = _live_holding_{key}.remove_last()")
+    lines.append("    }")
+}
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func take_the_fresh(joins: Boolean, lines: List<String>) {
+    lines.append("    index = 0")
+    lines.append("    while index < _live_fresh_{key}.count \{")
+    lines.append("        var fresh = _live_fresh_{key}[index]")
+    lines.append("        _live_holding_{key}.append(fresh)")
+    if joins and is_a_class {
+        lines.append("        if {test_of_a_fresh} \{")
+        lines.append("            fresh.{joining}")
+        lines.append("        }")
+    } else if joins {
+        lines.append("        fresh.{joining}")
+    }
+    lines.append("        index = index + 1")
+    lines.append("    }")
+    lines.append("    _live_fresh_{key}.clear()")
+    lines.append("    _live_place_{key} = 0")
+}
+
+func join_all(lines: List<String>) {
+    each_held(joining, "", lines)
+}
+
+func each_held(call: String, condition: String, lines: List<String>) {
+    lines.append("    index = 0")
+    lines.append("    while index < _live_holding_{key}.count \{")
+    lines.append("        var holding = _live_holding_{key}[index]")
+    var asked = List<String>()
+    if not condition.is_empty {
+        asked.append(condition)
+    }
+    if is_a_class {
+        asked.append(test_of_a_held)
+    }
+    if asked.is_empty {
+        lines.append("        holding.{call}")
+    } else {
+        var all_asked = asked.join(" and ")
+        lines.append("        if {all_asked} \{")
+        lines.append("            holding.{call}")
+        lines.append("        }")
+    }
+    lines.append("        index = index + 1")
+    lines.append("    }")
+}

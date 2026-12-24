@@ -1,0 +1,49 @@
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
+func of(value: Compiler.Value): List<Compiler.Value> {
+    switch value {
+        Values.AttributeRead: return held(value.object)
+        Values.Call: return held_with(value.receiver, value.arguments)
+        Values.ShapeCall: return held_with(value.receiver, value.arguments)
+        Values.Function.ValueCall: return held_with(value.called, value.arguments)
+        Values.Function.Value: return held(value.receiver)
+        Values.ForeignCall: return held_with(value.library, value.arguments)
+        Values.MakeObject: return held_with(null, value.arguments)
+        Values.Conversion: return held(value.converted)
+        Values.MachineOperation: return both(value.left, value.right)
+        Values.NumberRoom: return both(value.made, value.number)
+        Values.Negation: return held(value.negated)
+        Values.PresenceTest: return held(value.tested)
+        Values.Class.Membership: return held(value.tested)
+        Values.Class.OfValue: return held(value.described)
+        Values.LocalRead: return held(null)
+        Values.ThisRead: return held(null)
+        Values.WholeNumber: return held(null)
+        Values.DecimalNumber: return held(null)
+        Values.TextConstant: return held(null)
+        Values.NullConstant: return held(null)
+        Values.Class.Object: return held(null)
+        Values.Function.Fact: return held(null)
+    }
+}
+
+func held(part: Compiler.Value?): List<Compiler.Value> {
+    var parts = List<Compiler.Value>()
+    if part {
+        parts.append(part)
+    }
+    return parts
+}
+
+func both(first: Compiler.Value?, second: Compiler.Value?): List<Compiler.Value> {
+    var parts = held(first)
+    if second {
+        parts.append(second)
+    }
+    return parts
+}
+
+func held_with(receiver: Compiler.Value?, arguments: List<Compiler.Value>): List<Compiler.Value> {
+    var parts = held(receiver)
+    arguments.each(parts.append)
+    return parts
+}

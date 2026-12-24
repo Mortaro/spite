@@ -12,13 +12,32 @@ var marked_owner = ""
 var dictionary_owners = List<String>()
 var dictionary_families = List<String>()
 var refused_dictionaries = Dictionary<String, Boolean>()
-var keyed_names = ["get_at", "set_at", "contains", "remove_at"]
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var keyed_names: List<String> = [
+    language_names.get_at_name
+    language_names.set_at_name
+    language_names.contains_name
+    library_members.remove_at
+]
 var compared = List<HighIntermediaryRepresentation.Values.Call>()
 var compared_receivers = List<String>()
 var compared_arguments = List<String>()
-var item_reading_names = ["get_at", "get_first", "get_last", "remove_last", "remove_first", "find"]
-var item_writing_names = ["append", "prepend", "set_at", "insert"]
-var copying_names = ["copy", "filter", "sort_by", "values"]
+var item_reading_names: List<String> = [
+    language_names.get_at_name
+    library_members.first
+    library_members.last
+    library_members.list_remove_last
+    library_members.list_remove_first
+    library_members.find
+]
+var item_writing_names: List<String> = [
+    library_members.list_append
+    library_members.list_prepend
+    language_names.set_at_name
+    library_members.list_insert
+]
+var copying_names = ["copy", "filter", "sort_by", "get_values"]
 var reading_names = [
     "get_count"
     "get_is_empty"
@@ -121,7 +140,7 @@ func mark_the_dictionaries() {
         marked_owner = function.function.owner
         var is_proven = proven.contains(marked_owner) and not refused_dictionaries.contains(marked_owner)
         var name = function.function.name
-        var hashes = name == "_tag_of" or name == "_same_key"
+        var hashes = name == library_members.dictionary_tag_of or name == library_members.dictionary_same_key
         if is_proven and hashes and has_text_keys(marked_owner) {
             rewriting.rewrite_block(function.body)
         }
@@ -146,9 +165,9 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func mark_a_key_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.function.owner == marked_owner
-    if call.function.name == "_text_hash" {
+    if call.function.name == library_members.dictionary_text_hash {
         call.hashes_constant_texts = true
-    } else if call.function.name == "_same_text" {
+    } else if call.function.name == library_members.dictionary_same_text {
         call.compares_constant_keys = true
     }
 }
@@ -323,8 +342,6 @@ func place_by_its_form(value: Compiler.Value): String {
         HighIntermediaryRepresentation.Values.TextConstant: return place_of_a_text(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: return walked(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: return walked(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: return walked(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: return walked(value.number)
         HighIntermediaryRepresentation.Values.MachineOperation: return walked_in_a_chain(value)
         HighIntermediaryRepresentation.Values.Negation: return walked(value.negated)
         HighIntermediaryRepresentation.Values.NumberRoom: return walked_both(value.made, value.number)
@@ -504,7 +521,7 @@ func place_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
 # ../../../documentation/proofs.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
 func note_a_comparison(call: HighIntermediaryRepresentation.Values.Call, receiver: String, given: List<String>) {
     var function = call.function
-    fallback function.name == "equals" and function.owner == "String" and given.count == 1
+    fallback function.name == language_names.equals_name and function.owner == "String" and given.count == 1
     fallback is_the_librarys(function)
     var argument = given[0]
     compared.append(call)
@@ -564,14 +581,14 @@ func place_of_a_collection_call(
     if is_a_dictionary {
         note_a_dictionary_use(call, collection, given)
     }
-    if is_a_dictionary and name == "keys" {
+    if is_a_dictionary and name == library_members.dictionary_listed_keys {
         var listed = places.fresh()
         var listed_items = places.element_of(listed)
         var held_keys = places.key_of(collection)
         places.join(listed_items, held_keys)
         return listed
     }
-    if is_a_dictionary and name == "deep_copy" {
+    if is_a_dictionary and name == language_names.deep_copy_name {
         var deep = places.fresh()
         var deep_keys = places.key_of(deep)
         var deep_values = places.element_of(deep)

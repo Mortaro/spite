@@ -1,0 +1,80 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _writer_count = 64
+var _long_rest = 1500
+
+# ../../../compiler/documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
+func AThreadThatStaysAsleepGivesItsLargeBlocksBack() {
+    var writers = List<Writer>()
+    var index = 0
+    while index < _writer_count {
+        var writer = Writer(index)
+        writers.append(writer)
+        index = index + 1
+    }
+    var long_rest = Duration(_long_rest, 'milliseconds')
+    work(writers)
+    program.sleep(long_rest)
+    work(writers)
+    program.sleep(long_rest)
+    work(writers)
+    read_the_low_ir()
+    var starts = [
+        "function _pool_worker"
+        "wait on the condition r"
+        "give the large blocks this thread keeps back to the system"
+        "wait on the condition r"
+    ]
+    var goes_on_in_order = comes_in_order(starts)
+    console.print("a thread naps, then gives its blocks back, then sleeps:", goes_on_in_order)
+}
+
+func work(writers: List<Writer>) {
+    writers.each(write_a_list)
+    var right = 0
+    var index = 0
+    while index < writers.count {
+        var writer = writers[index]
+        if writer.is_right {
+            right = right + 1
+        }
+        writer.is_right = false
+        index = index + 1
+    }
+    console.print("right lists:", right)
+}
+
+func write_a_list(writer: Writer) {
+    writer.write_a_list()
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func comes_in_order(starts: List<String>): Boolean {
+    var next = 0
+    var index = 0
+    while index < written.count and next < starts.count {
+        var line = written[index]
+        var trimmed = line.trimmed
+        var start = starts[next]
+        if trimmed.starts_with(start) {
+            next = next + 1
+        } else {
+            fallback next == 0 or not line.starts_with("function ")
+        }
+        index = index + 1
+    }
+    return next == starts.count
+}

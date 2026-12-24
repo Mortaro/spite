@@ -1,0 +1,234 @@
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var reads_by_class = ReadsByClass(context, values)
+
+func WritesByClass(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+    reads_by_class = ReadsByClass(context, values)
+}
+
+# ../../../../documentation/functions_and_operators.md#settergetter-interception
+func own_setter_of(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var templates = Templates(context, values)
+    var accessors = Accessors()
+    var attribute = model.attribute_named(name)
+    var declared = templates.setter_answering(model, name)
+    var setter = accessors.setter_to_run(context, model, declared, attribute)
+    fallback setter
+    if not attribute {
+        return setter
+    }
+    fallback not accessors.writes_its_storage(setter, attribute)
+    return setter
+}
+
+func type_taken_by(model: Model.ClassModel, name: String): Model.Type? {
+    var attribute = model.attribute_named(name)
+    if attribute {
+        return attribute.attribute_type
+    }
+    var setter = own_setter_of(model, name)
+    fallback setter
+    var parameter = setter.parameters[0]
+    crash parameter
+    return parameter.parameter_type
+}
+
+# ../../../documentation/architecture.md#a-write-through-a-union-or-a-type-asks-each-class
+func writing_of(shape: Model.ShapeModel, name: String, written: Model.Type): Model.FunctionModel {
+    var known = shape.writings[name]
+    if known {
+        return known
+    }
+    var is_an_attribute = true
+    var writing_name = reads_by_class.answer_name(shape, "set_{name}")
+    var writing = Model.FunctionModel(
+        writing_name,
+        shape.key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        is_an_attribute,
+        false,
+    )
+    var parameter = Model.ParameterModel("value", written, false)
+    writing.parameters.append(parameter)
+    shape.writings[name] = writing
+    var fillers = context.program.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        meet_a_writing(shape, name, filler)
+        index = index + 1
+    }
+    return writing
+}
+
+# ../../../documentation/architecture.md#a-write-through-a-union-or-a-type-asks-each-class
+func meet(shape: Model.ShapeModel, filler: Model.Type) {
+    fallback not shape.writings.is_empty
+    var names = shape.writings.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        meet_a_writing(shape, name, filler)
+        index = index + 1
+    }
+}
+
+func meet_a_writing(shape: Model.ShapeModel, name: String, filler: Model.Type) {
+    fallback context.has_a_class(filler)
+    var writing = shape.writings[name]
+    crash writing
+    if not writing.is_an_attribute {
+        make_the_write(name, writing, filler)
+        return
+    }
+    fallback not is_stored_directly(filler, name, writing)
+    writing.is_an_attribute = false
+    context.has_called_writes = true
+    var fillers = context.program.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count {
+        var held = fillers[index]
+        make_the_write(name, writing, held)
+        index = index + 1
+    }
+    make_the_write(name, writing, filler)
+}
+
+func is_stored_directly(filler: Model.Type, name: String, writing: Model.FunctionModel): Boolean {
+    var model = context.class_of(filler)
+    fallback not own_setter_of(model, name)
+    var attribute = model.attribute_named(name)
+    if not attribute {
+        return true
+    }
+    var parameter = writing.parameters[0]
+    crash parameter
+    return is_stored_alike(parameter.parameter_type, attribute.attribute_type)
+}
+
+func is_stored_alike(written: Model.Type, held: Model.Type): Boolean {
+    if written.kind == 'shape' or held.kind == 'shape' {
+        return written.name == held.name
+    }
+    fallback written.kind != 'scalar' or held.kind != 'scalar' or written.name == held.name
+    if is_kept_beside_its_presence(written) or is_kept_beside_its_presence(held) {
+        return reads_by_class.is_held_alike(written, held)
+    }
+    return true
+}
+
+func is_kept_beside_its_presence(held: Model.Type): Boolean {
+    return held.kind == 'scalar' or held.kind == 'enumeration' or held.kind == 'union'
+}
+
+# ../../../documentation/architecture.md#a-write-through-a-union-or-a-type-asks-each-class
+func make_the_write(name: String, writing: Model.FunctionModel, filler: Model.Type) {
+    fallback context.has_a_class(filler)
+    var model = context.class_of(filler)
+    fallback not model.function_named(writing.name)
+    var taken = type_taken_by(model, name)
+    fallback taken
+    var made = reads_by_class.started_answer(model, writing)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(filler)
+    var parameter = writing.parameters[0]
+    crash parameter
+    var given = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
+    var value = reads_by_class.held_as(given, taken, "taken", body)
+    var written = write_of(model, name, own, value)
+    body.statements.append(written)
+    reads_by_class.finish_the_answer(made, body)
+}
+
+func write_of(
+    model: Model.ClassModel,
+    name: String,
+    own: HighIntermediaryRepresentation.Values.ThisRead,
+    value: Compiler.Value,
+): Compiler.Statement {
+    var setter = own_setter_of(model, name)
+    if setter {
+        context.need(setter)
+        var arguments = [value]
+        var called = HighIntermediaryRepresentation.Values.Call(setter, own, arguments, "", "")
+        return HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    }
+    var attribute = model.attribute_named(name)
+    crash attribute
+    return HighIntermediaryRepresentation.Statements.Assign.Attribute(own, attribute, value, 0)
+}
+
+# ../../../documentation/architecture.md#a-write-through-a-union-or-a-type-asks-each-class
+func call_the_writes(functions: List<HighIntermediaryRepresentation.HighFunction>) {
+    fallback context.has_called_writes
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        call_the_writes_in(function.body)
+        index = index + 1
+    }
+}
+
+func call_the_writes_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var called = call_made_of(statement)
+        if called {
+            block.statements[index] = called
+        } else {
+            call_the_writes_inside(statement)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func call_the_writes_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        call_the_writes_in(statement)
+        return
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        call_the_writes_in(statement.body)
+        return
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    var link: HighIntermediaryRepresentation.Statements.If? = statement
+    while link {
+        var current = link
+        call_the_writes_in(current.then_branch)
+        link = current.else_if()
+        if not link {
+            call_the_writes_in(current.else_branch)
+        }
+    }
+}
+
+func call_made_of(statement: Compiler.Statement): HighIntermediaryRepresentation.Statements.Evaluate? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape
+    fallback statement.asks_each_class
+    var writing = statement.shape.writings[statement.member]
+    fallback writing and not writing.is_an_attribute
+    crash statement.object
+    crash statement.value
+    var arguments = [statement.value]
+    var call = HighIntermediaryRepresentation.Values.ShapeCall(statement.shape, writing, statement.object, arguments)
+    return HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
+}

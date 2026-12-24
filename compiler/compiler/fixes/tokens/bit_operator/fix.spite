@@ -45,24 +45,26 @@ func fix_a_mark(
     crash operand
     if piece.written == "~" {
         write_a_call(tokens, place, function, null)
-        tell(
+        var told = tell(
             path,
             class_name,
             piece.line,
             "Spite has no '~': bits are functions on the whole numbers; wrote '{operand.lexeme}.{function}'",
         )
+        told.adds(function)
         return
     }
     var left = tokens[place - 1]
     crash left
     tokens.remove_at(place)
     write_a_call(tokens, place - 1, function, operand)
-    tell(
+    var told_call = tell(
         path,
         class_name,
         piece.line,
         "Spite has no '{piece.written}': bits are functions on the whole numbers; wrote '{left.lexeme}.{function}({operand.lexeme})'",
     )
+    told_call.adds(function)
 }
 
 func fix_a_doubled_token(
@@ -81,12 +83,13 @@ func fix_a_doubled_token(
     tokens.remove_at(index + 1)
     tokens.remove_at(index)
     write_a_call(tokens, index - 1, function, right)
-    tell(
+    var told = tell(
         path,
         class_name,
         first.line,
         "Spite has no '{first.lexeme}{second.lexeme}': write a function of the number; wrote '{left.lexeme}.{function}({right.lexeme})'",
     )
+    told.adds(function)
 }
 
 func write_a_call(
@@ -113,9 +116,10 @@ func write_a_call(
     tokens.insert(at, dot)
 }
 
-func tell(path: String, class_name: String, line: Integer, text: String) {
+func tell(path: String, class_name: String, line: Integer, text: String): Diagnostics.Problem {
     var problem = Diagnostics.Problem(path, line, text)
     problem.class_name = class_name
     problem.is_fix = true
     found_problems.append(problem)
+    return problem
 }

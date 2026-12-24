@@ -90,9 +90,8 @@ func order_in(statement: Compiler.Statement) {
         order_in_block(statement.body)
         return
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.If {
-        order_in_an_if(statement)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    order_in_an_if(statement)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -131,7 +130,14 @@ func note_in_order(stem: String, starters: List<String>, call: String, class_key
     crash held.class == String
     high.ordered_loop_paths.append(owner.file.path)
     high.ordered_loop_lines.append(line)
-    if call == stem or call.starts_with("{stem}$") {
+    var is_a_piece = call == stem or call.starts_with("{stem}$")
+    if is_a_piece and owner_of(call) != class_key {
+        high.ordered_loop_texts.append(
+            "a loop in `{starter}` runs in order: its passes use an attribute of `{held}`, whose lock is held while the loop runs",
+        )
+        return
+    }
+    if is_a_piece {
         high.ordered_loop_texts.append(
             "a loop in `{starter}` runs in order: its passes reach `{held}`, whose lock `{starter}` holds, and are not proven to only read it",
         )
@@ -152,6 +158,12 @@ func loop_line(body: HighIntermediaryRepresentation.Statements.Block): Integer {
         index = index + 1
     }
     return 0
+}
+
+func owner_of(key: String): String {
+    var parts = key.split(".")
+    crash parts.remove_last().class == String
+    return parts.join(".")
 }
 
 func shown(key: String): String {

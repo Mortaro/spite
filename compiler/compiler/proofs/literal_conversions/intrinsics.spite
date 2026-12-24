@@ -8,6 +8,7 @@ var _byte_mask: Long = 255
 var _largest_position: Long = 2147483647
 
 func answer_of(function: Model.FunctionModel, owner: Model.ClassModel?, receiver: Held, arguments: List<Held>): Held? {
+    var library_members = Symbols.LibraryMembers()
     var name = function.name
     var loaded = meanings.load_of(function)
     if loaded {
@@ -26,7 +27,7 @@ func answer_of(function: Model.FunctionModel, owner: Model.ClassModel?, receiver
     if name == "_resize_the_shared_room" {
         return numbers.whole_held(0)
     }
-    if name == "_read_value" or name == "_write_value" or name == "_forget_value" {
+    if name == library_members.list_read_value or name == library_members.list_write_value or name == library_members.list_forget_value {
         return list_answer(name, receiver, arguments)
     }
     return number_answer(function, receiver, arguments)
@@ -138,13 +139,14 @@ func resized_room(receiver: Held, arguments: List<Held>): Held? {
 }
 
 func list_answer(name: String, receiver: Held, arguments: List<Held>): Held? {
+    var library_members = Symbols.LibraryMembers()
     var object = numbers.object_in(receiver)
     var at = position_of(arguments)
     fallback object and at.class == Integer
-    if name == "_forget_value" {
+    if name == library_members.list_forget_value {
         return Held('nothing')
     }
-    if name == "_read_value" {
+    if name == library_members.list_read_value {
         fallback at < object.items.count
         return object.items[at]
     }
@@ -179,16 +181,17 @@ func text_of(object: HeldObject): String {
 }
 
 func number_answer(function: Model.FunctionModel, receiver: Held, arguments: List<Held>): Held? {
+    var library_members = Symbols.LibraryMembers()
     var name = function.name
     if receiver.kind == 'decimal' {
         return decimal_answer(name, function.owner, receiver.decimal)
     }
     fallback receiver.kind == 'whole'
-    if name == "_bits_as_double" {
+    if name == library_members.number_intrinsic_bits_as_double {
         var as_double = receiver.whole.bits_as_double
         return numbers.decimal_held(as_double)
     }
-    if name == "_bits_as_float" {
+    if name == library_members.number_intrinsic_bits_as_float {
         var as_float = numbers.decimal_of_bits(receiver.whole, "Float")
         return numbers.decimal_held(as_float)
     }
@@ -210,7 +213,8 @@ func number_answer(function: Model.FunctionModel, receiver: Held, arguments: Lis
 }
 
 func decimal_answer(name: String, owner: String, number: Double): Held? {
-    if name == "_bits" {
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.number_intrinsic_bits {
         var bits = numbers.bits_of_a_decimal(number, owner)
         return numbers.whole_held(bits)
     }

@@ -1,6 +1,8 @@
 var written_names = Dictionary<String, String>()
 var collected = List<String>()
 var collects = false
+var was = List<String>()
+var now = List<String>()
 
 # ../../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func rewrite(tree: AbstractSyntaxTree.Shapes.SourceFile, names: Dictionary<String, String>) {
@@ -22,6 +24,18 @@ func names_written_in(declaration: Compiler.Declaration): List<String> {
     rewrite_declaration(declaration)
     collects = false
     return collected
+}
+
+# ../../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func rewriting(path: String): Diagnostics.Rewriting {
+    var written = was.join("\n")
+    var rewritten = now.join("\n")
+    return Diagnostics.Rewriting(path, written, rewritten)
+}
+
+func note(written: String, rewritten: String) {
+    was.append(written)
+    now.append(rewritten)
 }
 
 func rewrite_declaration(declaration: Compiler.Declaration) {
@@ -47,6 +61,7 @@ func rewrite_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDecl
         var named = declaration.member_types[index]
         if written.class == String and named {
             declaration.member_names[index] = written
+            note(member, written)
             named.path = written.split(".")
         }
         index = index + 1
@@ -66,11 +81,9 @@ func rewrite_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Paramet
     rewrite_type(parameter.declared_type)
 }
 
-func rewrite_type(written: Compiler.Type?) {
+func rewrite_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?) {
     fallback written
-    switch written {
-        AbstractSyntaxTree.Shapes.Types.NamedType: rewrite_named(written)
-    }
+    rewrite_named(written)
 }
 
 func rewrite_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
@@ -81,6 +94,7 @@ func rewrite_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
     }
     var written = written_names[dotted]
     fallback written.class == String
+    note(dotted, written)
     named.path = written.split(".")
 }
 
@@ -104,9 +118,8 @@ func rewrite_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
         found.expression.generic_arguments.each(rewrite_argument)
         rewrite_a_written_class(found, found.expression)
     }
-    if found.expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        found.expression.generic_arguments.each(rewrite_argument)
-    }
+    fallback found.expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    found.expression.generic_arguments.each(rewrite_argument)
 }
 
 func rewrite_a_written_class(
@@ -116,5 +129,6 @@ func rewrite_a_written_class(
     fallback identifier.is_a_class_name and not found.is_called
     var written = written_names[identifier.name]
     fallback written.class == String
+    note(identifier.name, written)
     identifier.name = written
 }

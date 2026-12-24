@@ -1,0 +1,39 @@
+var console = Console()
+
+var _seeds = 240
+var _rounds = 12
+
+# ../../../compiler/documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
+func LargeBlocksUsedAgainOnEveryThreadStartEmpty() {
+    var workers = List<Worker>()
+    var index = 0
+    while index < _seeds {
+        var worker = Worker(index)
+        workers.append(worker)
+        index = index + 1
+    }
+    var wrong = 0
+    var round = 0
+    while round < _rounds {
+        workers.each(work)
+        workers.each(work_on_what_another_made)
+        index = 0
+        while index < workers.count {
+            var worker = workers[index]
+            wrong = wrong + worker.wrong
+            index = index + 1
+        }
+        round = round + 1
+    }
+    console.print("answers that were wrong:", wrong)
+}
+
+func work(worker: Worker) {
+    worker.leave_large_blocks_full()
+    worker.count_in_new_large_blocks()
+}
+
+func work_on_what_another_made(worker: Worker) {
+    worker.let_go_of_what_it_kept()
+    worker.count_in_new_large_blocks()
+}

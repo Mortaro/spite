@@ -7,6 +7,20 @@ func tree_of(context: Context): AbstractSyntaxTree.Shapes.SourceFile? {
     return tree_of_known_code(context)
 }
 
+# ../../../../documentation/style.md#nothing-unused
+func note_a_value_worked_out(context: Context, statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
+    fallback is_written_once(context)
+    statement.was_worked_out = true
+    var path = context.path()
+    var table = context.resolver.state.symbols
+    fallback table.holds_markup(path)
+    var built = table.files[path]
+    fallback built
+    var written = writer.written_statement_at(built, statement.line)
+    fallback written.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and written.name == statement.name
+    written.was_worked_out = true
+}
+
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func is_written_once(context: Context): Boolean {
     var is_generic = not context.current_class.bound_types.is_empty
@@ -49,7 +63,7 @@ func function_as_written(
 
 func is_written_for_the_class(function: Model.FunctionModel): Boolean {
     fallback function.declaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     return written.is_a_written_member(function.declaration)
 }
 

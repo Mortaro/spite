@@ -1,0 +1,64 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+
+func JsonOrNull(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+func held_or_null(value: Compiler.Value, json: Model.Type): Compiler.Value? {
+    var given = value.value_type
+    fallback given.is_nullable
+    var model = context.class_of(json)
+    var source_name = given.name.replace(".", "_")
+    var made = model.function_named("Json_or_null_from_{source_name}")
+    if not made {
+        made = made_for(model, json, given)
+    }
+    fallback made
+    context.need(made)
+    var arguments = List<Compiler.Value>()
+    arguments.append(value)
+    var receiver = values.unused_receiver_of(json)
+    return HighIntermediaryRepresentation.Values.Call(made, receiver, arguments, "", "")
+}
+
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+func made_for(model: Model.ClassModel, json: Model.Type, given: Model.Type): Model.FunctionModel? {
+    var present = given.present()
+    var decimals = HeldDecimals(context)
+    var is_a_json = present.kind == 'object' and present.name == json.name
+    fallback is_a_json or not decimals.may_hold_one(present)
+    var from = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var narrowed = HighIntermediaryRepresentation.Values.Conversion(present, 'present', from, "")
+    var outer = context.pending
+    context.pending = List<Compiler.Statement>()
+    var fitting = Fitting(context, values)
+    var converted = fitting.fitted(narrowed, json)
+    var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
+    context.pending.each(then_branch.statements.append)
+    var defaults = DefaultConversions(context, values)
+    var made = defaults.named_conversion_model(model, "Json_or_null", json, given)
+    var returned = HighIntermediaryRepresentation.Statements.Return(converted, 0)
+    then_branch.statements.append(returned)
+    var read = HighIntermediaryRepresentation.Values.LocalRead(given, "from")
+    var tested = HighIntermediaryRepresentation.Values.PresenceTest(read)
+    var test = HighIntermediaryRepresentation.Statements.If(tested, then_branch, null, 0, "")
+    context.pending = List<Compiler.Statement>()
+    var collections = Collections(context, values)
+    var empty = collections.new_list(json)
+    var answered_null = HighIntermediaryRepresentation.Statements.Return(empty, 0)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements.append(test)
+    context.pending.each(body.statements.append)
+    context.pending = outer
+    body.statements.append(answered_null)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}

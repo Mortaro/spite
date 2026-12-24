@@ -1,11 +1,63 @@
-var standard_library = Mapping.StandardLibrary()
-
 var library = Mapping.LibraryFile()
+var learned = Dictionary<String, Boolean>()
+var library_types: AbstractSyntaxTree.LibraryTypes
 var symbols: SymbolTable
+var written_names: Live.Names
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
 func WholeTypes(starting_symbols: SymbolTable) {
     symbols = starting_symbols
+    written_names = Live.Names(starting_symbols)
+    var namesakes = Namesakes(starting_symbols)
+    var taken = namesakes.names_taken_anywhere()
+    library_types = AbstractSyntaxTree.LibraryTypes(taken)
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func known_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    if library_types.namesakes.is_empty and not written.contains("Spite.") {
+        return written
+    }
+    return each_name_made(written, where, false)
+}
+
+func known_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var prefix = "Spite."
+    if name.starts_with(prefix) {
+        var start = prefix.length
+        var end = name.length
+        var rest = name.slice(start, end)
+        crash rest.class == String
+        if stands_plainly(rest) {
+            return rest
+        }
+        return name
+    }
+    if not library_types.namesakes.contains(name) {
+        return name
+    }
+    var declared = written_names.declared(name, where)
+    if declared and not library.holds(declared.owner.path) {
+        return declared.qualified
+    }
+    var class_file = symbols.find(name, where.namespace)
+    if class_file and not class_file.reopens_the_library and not library.holds_the_class(class_file) {
+        return class_file.namespace
+    }
+    return name
+}
+
+func stands_plainly(name: String): Boolean {
+    var is_a_collection = name == "List" or name == "Dictionary"
+    return is_a_collection or library_types.values.contains(name) or library_types.namesakes.contains(name)
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func learn_the_namesakes(where: AbstractSyntaxTree.Shapes.SourceFile) {
+    fallback not library_types.namesakes.is_empty and not learned.contains(where.path)
+    learned[where.path] = true
+    var namesakes = Namesakes(symbols)
+    where.namesakes = namesakes.names_taken_in(where)
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
@@ -15,14 +67,26 @@ func type_of_an_attribute(
 ): String {
     if declaration.declared_type {
         var printer = Printers.Spite.TypePrinter(declaration.declared_type)
-        return printer.text()
+        var printed = printer.text()
+        return known_type_of(printed, where)
     }
-    return type_of_a_value(declaration.value, where)
+    var written = type_of_a_value(declaration.value, where)
+    return known_type_of(written, where)
+}
+
+# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
+func known_type_of_a_call(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    var written = type_of_a_call(call, where)
+    return known_type_of(written, where)
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
 func type_of_a_value(value: Compiler.Expression?, where: AbstractSyntaxTree.Shapes.SourceFile): String {
     fallback value
+    learn_the_namesakes(where)
     if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         return type_of_a_call(value, where)
     }
@@ -30,18 +94,7 @@ func type_of_a_value(value: Compiler.Expression?, where: AbstractSyntaxTree.Shap
         return type_of_a_list(value, where)
     }
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(where)
-    var written = generated.type_of_a_value(value)
-    return librarys_name(written, where)
-}
-
-# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
-func librarys_name(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
-    fallback not name.is_empty
-    var nearest = symbols.find(name, where.namespace)
-    if nearest and not library.holds(nearest.path) {
-        return "{standard_library.implied_namespace}.{name}"
-    }
-    return name
+    return generated.type_of_a_value(value)
 }
 
 func type_of_a_list(
@@ -59,8 +112,8 @@ func type_of_a_list(
         index = index + 1
     }
     fallback not entry_type.is_empty
-    var list = librarys_name("List", where)
-    return "{list}<{entry_type}>"
+    var types = AbstractSyntaxTree.LibraryTypes(where.namesakes)
+    return "{types.list}<{entry_type}>"
 }
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
@@ -150,9 +203,9 @@ func type_given_to(
     return bound
 }
 
-func takes_the_codegen_value(written: Compiler.Type?, name: String): Boolean {
+func takes_the_codegen_value(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Boolean {
     fallback written
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.path.count == 1
+    fallback written.path.count == 1
     crash written.path.first.class == String
     return written.path.first == name
 }
@@ -169,11 +222,10 @@ func type_of_an_argument(value: Compiler.Expression?, where: AbstractSyntaxTree.
 
 # ../../../documentation/collections.md#a-range-of-numbers
 func decimal_rank(written: String): Integer {
-    var name = written.split(".").last
-    if name == "Double" {
+    if written == "Double" or written == "Spite.Double" {
         return 2
     }
-    if name == "Float" {
+    if written == "Float" or written == "Spite.Float" {
         return 1
     }
     return 0
@@ -181,6 +233,10 @@ func decimal_rank(written: String): Integer {
 
 # ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
 func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    return each_name_made(written, where, true)
+}
+
+func each_name_made(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, qualifies: Boolean): String {
     var made = List<String>()
     var start = 0
     var index = 0
@@ -190,8 +246,8 @@ func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceF
         if character == "<" or character == ">" or character == "," or character == " " or character == "?" {
             var name = written.slice(start, index)
             crash name.class == String
-            var qualified = qualified_name_of(name, where)
-            made.append(qualified)
+            var made_name = name_made(name, where, qualifies)
+            made.append(made_name)
             made.append(character)
             start = index + 1
         }
@@ -200,40 +256,32 @@ func qualified_type_of(written: String, where: AbstractSyntaxTree.Shapes.SourceF
     var length = written.length
     var rest = written.slice(start, length)
     crash rest.class == String
-    var qualified_rest = qualified_name_of(rest, where)
-    made.append(qualified_rest)
+    var last_name = name_made(rest, where, qualifies)
+    made.append(last_name)
     return made.join("")
+}
+
+func name_made(name: String, where: AbstractSyntaxTree.Shapes.SourceFile, qualifies: Boolean): String {
+    if qualifies {
+        return qualified_name_of(name, where)
+    }
+    return known_name_of(name, where)
 }
 
 func qualified_name_of(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
     if name.is_empty {
         return name
     }
-    if declares_the_type(name, where) {
-        return "{where.namespace}.{name}"
+    if library_types.namesakes.contains(name) {
+        return library_types.written(name)
+    }
+    var declared = written_names.declared(name, where)
+    if declared {
+        return declared.qualified
     }
     var class_file = symbols.find(name, where.namespace)
-    if not class_file {
-        return name
-    }
-    if not library.holds(class_file.path) {
+    if class_file and not library.holds(class_file.path) {
         return class_file.namespace
     }
-    var prefix = "{standard_library.implied_namespace}."
-    if name.starts_with(prefix) {
-        return name
-    }
-    return "{prefix}{name}"
-}
-
-# ../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
-func declares_the_type(name: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
-    var placing = AbstractSyntaxTree.Markup.TreePlacing(where)
-    var named_type = placing.type_named(name)
-    if named_type {
-        return true
-    }
-    var united = placing.union_named(name)
-    fallback united
-    return true
+    return name
 }

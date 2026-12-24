@@ -1,0 +1,117 @@
+var listing_lookups = ["find_all_parents", "find_direct_children", "find_all_children"]
+var pieces: LivePieces
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func ItemReads(starting_pieces: LivePieces) {
+    pieces = starting_pieces
+}
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func root_of(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): String {
+    var printer = Printers.Spite.ExpressionPrinter(index)
+    var printed = printer.text()
+    if pieces.in_a_function {
+        return "%{pieces.held.function_name}:({printed})"
+    }
+    fallback pieces.in_the_region
+    return "%:({printed})"
+}
+
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func note_a_lost_item(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    fallback member.target and member.target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var printer = Printers.Spite.ExpressionPrinter(member)
+    var printed = printer.text()
+    pieces.unfollow(printed)
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func read_what_is_handed(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    fallback call.callee and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback not pieces.held.makes_an_object(call)
+    var index = 0
+    while index < call.arguments.count {
+        var handed = call.arguments[index]
+        if handed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+            read_a_handed_function(handed)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func read_a_handed_function(handed: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
+    var function = pieces.function_declarations[handed.name]
+    fallback function and not pieces.names_a_local(handed.name) and not pieces.attribute_names.contains(handed.name)
+    var writes = pieces.written_texts.copy()
+    pieces.read_a_called_name(handed)
+    fallback pieces.written_texts.count > writes.count
+    pieces.written_texts = writes
+    pieces.unfollow(handed.name)
+}
+
+# ../../../../documentation/markup.md#a-list-read-item-by-item
+func place_of_a_sum(sum: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    fallback sum.right and sum.right.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    var left = pieces.place_of(sum.left)
+    var right = pieces.place_of(sum.right)
+    fallback not left.is_empty and not right.is_empty
+    if sum.operator == 'plus' {
+        return "{left} + {right}"
+    }
+    fallback sum.operator == 'minus'
+    return "{left} - {right}"
+}
+
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+func read_a_call_on_a_local(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    fallback callee.target and callee.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var name = callee.target.name
+    var region_value = pieces.region_locals[name]
+    fallback region_value.class == String
+    pieces.watch("@{name}={region_value}", callee.name)
+}
+
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+func watch_below_a_local(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Boolean {
+    var root = local_below(member)
+    fallback not root.is_empty
+    var steps = steps_below(member)
+    pieces.watch(root, steps)
+    return true
+}
+
+func local_below(value: Compiler.Expression?): String {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return local_below(value.target)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and pieces.in_the_region
+    var region_value = pieces.region_locals[value.name]
+    fallback region_value.class == String
+    return "@{value.name}={region_value}"
+}
+
+func steps_below(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String {
+    if member.target and member.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var above = steps_below(member.target)
+        return "{above}.{member.name}"
+    }
+    return member.name
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func counts_what_is_found(
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Boolean {
+    fallback member.name == "count" or member.name == "is_empty"
+    fallback call.callee and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and call.callee.target
+    fallback listing_lookups.contains(call.callee.name)
+    var asked = call.callee.target
+    if asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return asked.name == "node"
+    }
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return asked.name == "node"
+}

@@ -23,7 +23,16 @@ var watched = ""
 var followed = ""
 var written_here = false
 var in_the_defaults = false
-var reading_intrinsics = ["_read_value", "_item_size", "_item_held_once$made", "_processor_count$made"]
+var library_members = Symbols.LibraryMembers()
+var reading_intrinsics: List<String> = [
+    library_members.list_read_value
+    "_item_size"
+    "_item_held_once$made"
+    "_processor_count$made"
+    "_ticks_now$made"
+    "_bands_that_pay$made"
+    "_resize_the_shared_room"
+]
 
 # ../../../documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -41,9 +50,6 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func found(): List<String> {
     var none_found = List<String>()
-    if high.makes_work {
-        return none_found
-    }
     model.order.each(note_the_candidates_of)
     if candidates.is_empty {
         return none_found
@@ -66,6 +72,7 @@ func note_the_candidates_of(holder: Model.ClassModel) {
     fallback holder.is_singleton and holder.bound_types.is_empty
     fallback not holder.key.starts_with("Spite.") and not library.holds(holder.file.path)
     fallback not high.entry or high.entry.owner != holder.key
+    fallback not high.another_thread_counts(holder.key)
     crash taken
     var index = 0
     while index < holder.declared_attributes.count {
@@ -250,8 +257,6 @@ func look_in(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: look_in_a_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: look_in_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.ShapeCall: look_in_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: look_in(value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: look_in(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: rule_out_the_classes(value)
         HighIntermediaryRepresentation.Values.Class.Object: rule_out_the_class(value.described)
         HighIntermediaryRepresentation.Values.WholeNumber: return
@@ -293,14 +298,17 @@ func look_in_left_link_of(
 }
 
 func look_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var language_names = Model.LanguageNames()
     var name = call.function.name
     var owner = call.function.owner
-    if name == "_write_value" or name == "_forget_value" {
+    var on_a_list = gets.is_the_library_list(call.function, "list.spite")
+    if on_a_list and (name == library_members.list_write_value or name == library_members.list_forget_value) {
         judge_an_item_write(owner)
     } else if is_an_unread_intrinsic(call.function) {
         unsafe_list_classes.append(owner)
     }
-    if name == "set_at" {
+    var holds_slots = on_a_list or gets.is_the_library_list(call.function, "dictionary.spite")
+    if holds_slots and name == language_names.set_at_name {
         judge_a_slot_write(call)
     }
     look_in(call.receiver)
@@ -393,7 +401,7 @@ func is_lent_safely(key: String): Boolean {
 }
 
 func writes_only_its_own_slots(key: String, list: String, list_class: String): Boolean {
-    fallback not unsafe_list_classes.contains(list_class)
+    fallback not unsafe_list_classes.contains(list_class) and not high.another_thread_counts(list_class)
     var allowed = "{list_class} {list} {key}"
     var index = 0
     while index < slot_writes.count {
@@ -598,8 +606,6 @@ func follow(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: follow_a_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: follow_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.ShapeCall: follow_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: follow(value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: follow(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: follow(value.described)
         HighIntermediaryRepresentation.Values.WholeNumber: return
         HighIntermediaryRepresentation.Values.DecimalNumber: return

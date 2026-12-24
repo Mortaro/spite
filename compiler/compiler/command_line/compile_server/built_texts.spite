@@ -1,0 +1,124 @@
+# ../../../documentation/hot_reload.md#a-function-built-the-same-is-not-lowered-again
+
+var library = Mapping.LibraryFile()
+var raw_texts = Dictionary<String, String>()
+var plain_texts = Dictionary<String, String>()
+var kept_fill_texts = Dictionary<String, String>()
+var rebuilt_raw_texts = Dictionary<String, String>()
+var rebuilt_plain_texts = Dictionary<String, String>()
+var written_lines = List<String>()
+
+func keep_a_raw_text(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback is_the_programs(built)
+    var key = built.function.key()
+    raw_texts[key] = masked_text(built)
+    plain_texts[key] = plain_text(built)
+}
+
+# ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
+func keep_a_fill_text(fill: HighIntermediaryRepresentation.HighFunction) {
+    var key = fill.function.key()
+    kept_fill_texts[key] = plain_text(fill)
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func note_the_rebuilt(rebuilt: List<HighIntermediaryRepresentation.HighFunction>) {
+    rebuilt_raw_texts = Dictionary<String, String>()
+    rebuilt_plain_texts = Dictionary<String, String>()
+    var index = 0
+    while index < rebuilt.count {
+        var built = rebuilt[index]
+        var key = built.function.key()
+        rebuilt_raw_texts[key] = masked_text(built)
+        rebuilt_plain_texts[key] = plain_text(built)
+        index = index + 1
+    }
+}
+
+func keep_a_rebuilt_text(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key()
+    var raw_text = rebuilt_raw_texts[key]
+    var whole_text = rebuilt_plain_texts[key]
+    fallback raw_text.class == String and whole_text.class == String and is_the_programs(built)
+    raw_texts[key] = raw_text
+    plain_texts[key] = whole_text
+}
+
+func text_as_built(built: HighIntermediaryRepresentation.HighFunction): String {
+    var noted = rebuilt_plain_texts[built.function.key()]
+    if noted.class == String {
+        return noted
+    }
+    return plain_text(built)
+}
+
+# ../../../documentation/hot_reload.md#a-function-built-the-same-is-not-lowered-again
+func plain_text(built: HighIntermediaryRepresentation.HighFunction): String {
+    var printer = Printers.HighIntermediaryRepresentation.Printer(built)
+    printer.renames_locals = true
+    var text = printer.text()
+    written_lines = List<String>()
+    note_the_lines_of(built.body)
+    var lines = written_lines.join(",")
+    return "{text}\nlines {lines}"
+}
+
+func note_the_lines_of(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    written_lines.append("\{{block.line}")
+    block.statements.each(note_the_lines_of_a_statement)
+    written_lines.append("}")
+}
+
+func note_the_lines_of_a_statement(statement: Compiler.Statement) {
+    var line: String = statement.line
+    written_lines.append(line)
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: note_the_lines_of_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: note_the_lines_of(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: note_the_lines_of(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+func note_the_lines_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    note_the_lines_of(branch.then_branch)
+    note_the_lines_of(branch.else_branch)
+}
+
+func first_changed_line(key: String, before: String, now: String): String {
+    var before_lines = before.split("\n")
+    var now_lines = now.split("\n")
+    var index = 0
+    while index < before_lines.count and index < now_lines.count {
+        var was = before_lines[index]
+        var became = now_lines[index]
+        if was != became {
+            return "{key}: {was} -> {became}"
+        }
+        index = index + 1
+    }
+    return "{key}: the length changed"
+}
+
+func masked_text(built: HighIntermediaryRepresentation.HighFunction): String {
+    var printer = Printers.HighIntermediaryRepresentation.Printer(built)
+    printer.masks_constants = true
+    return printer.text()
+}
+
+func is_the_programs(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback built.function.declaration
+    var path = built.function.declaration.path.replace("\\", "/")
+    return is_program_code(path) or library.is_typed_lines(path)
+}
+
+func is_program_code(path: String): Boolean {
+    return not path.is_empty and not library.holds(path) and not library.is_typed_code(path)
+}

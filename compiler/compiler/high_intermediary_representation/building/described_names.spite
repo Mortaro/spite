@@ -1,4 +1,5 @@
 var standard_library = Mapping.StandardLibrary()
+var root_keys = Mapping.RootKeys()
 
 var library = Mapping.LibraryFile()
 
@@ -99,7 +100,19 @@ func namespace_of(described: String): String {
     var parts = described.split(".")
     var last = parts.count - 1
     parts.remove_at(last)
-    return parts.join(".")
+    var namespace = parts.join(".")
+    fallback not root_keys.is_an_outer(namespace)
+    return namespace
+}
+
+func without_its_question_mark(described: String): String {
+    if not described.ends_with("?") {
+        return described
+    }
+    var described_length = described.length
+    var base = described.slice(0, described_length - 1)
+    crash base.class == String
+    return base
 }
 
 func last_name_of(described: String): String {

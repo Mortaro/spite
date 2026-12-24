@@ -26,5 +26,10 @@ func fixed(
     writer.removed_later(tree, found.holder.statements, site.line, problem)
     var function = sites.function_as_written(context, tree)
     var renaming = Fixes.Renaming(function, statement.name, site.source)
+    var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    holder.declarations.append(function)
+    var walk = AbstractSyntaxTree.Walk(holder)
+    var next = rule.line_of_the_next_one(walk, site.line, statement.name)
+    renaming.reaches_only(site.line, next)
     writer.renamed_with_the_last_fix(renaming)
 }

@@ -1,0 +1,84 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+var seen = List<String>()
+
+var _most_waits = 2400
+var _most_rounds = 9000
+var _most_full_answers = 2
+
+func Saving() {
+    var first = greeter.greeting()
+    seen.append(first)
+    wait_for_the_server()
+    console.print("the compile server listens")
+    write_greeter("second")
+    write_greeter("third")
+    write_greeter("fourth")
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var rounds_while_answering = 0
+    var rounds = 0
+    var now = greeter.greeting()
+    while now != "fourth" and rounds < _most_rounds {
+        if exists("compile_server_answering") {
+            rounds_while_answering = rounds_while_answering + 1
+        }
+        if greeter.count > 0 and not seen.contains(now) {
+            seen.append(now)
+        }
+        program.sleep(ten_milliseconds)
+        now = greeter.greeting()
+        rounds = rounds + 1
+    }
+    seen.append(now)
+    var shown = seen.join(", ")
+    console.print("the program ran: {shown}")
+    console.print("the loop went on while the server answered: {rounds_while_answering > 0}")
+    var full_answers = full_answers_in_the_log()
+    console.print("at most {_most_full_answers} full answers: {full_answers <= _most_full_answers}")
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/saving.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func full_answers_in_the_log(): Integer {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    var parts = text.split("answered full in")
+    return parts.count - 1
+}
+
+func write_greeter(word: String) {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "var count: Long = 2\n\nfunc greeting(): String \{\n    return \"{word}\"\n}\n"
+    var written = file.write_string(text)
+    if not written {
+        console.print("greeter.spite could not be written")
+    }
+    var hundred_milliseconds = Duration(100, 'milliseconds')
+    program.sleep(hundred_milliseconds)
+}

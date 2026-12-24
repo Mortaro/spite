@@ -1,0 +1,48 @@
+# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
+func is_given_again(
+    block: AbstractSyntaxTree.Shapes.Statements.Block?,
+    declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+): Boolean {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if gives_again(statement, declared) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func gives_again(
+    statement: Compiler.WrittenStatement,
+    declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        return statement.name == declared.name and statement !== declared
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+        fallback statement.target and statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+        return statement.target.name == declared.name
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        return is_given_again(statement.then_branch, declared) or is_given_again(statement.else_branch, declared)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+        return is_given_again(statement.body, declared)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+        return is_given_again(statement, declared)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        if is_given_again(switch_case.body, declared) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

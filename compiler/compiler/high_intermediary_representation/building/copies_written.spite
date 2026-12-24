@@ -124,7 +124,6 @@ func is_a_known_argument(
 ): Boolean {
     var reference = argument.type_reference
     fallback argument.is_type and reference
-    fallback reference.class == AbstractSyntaxTree.Shapes.Types.NamedType
     fallback reference.asked.is_empty
     var first = reference.path[0]
     crash first.class == String
@@ -190,11 +189,9 @@ func take_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Paramete
     take_a_type(parameter.declared_type)
 }
 
-func take_a_type(written: Compiler.Type?) {
+func take_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?) {
     fallback written
-    switch written {
-        AbstractSyntaxTree.Shapes.Types.NamedType: take_a_named_type(written)
-    }
+    take_a_named_type(written)
 }
 
 func take_a_named_type(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
@@ -227,10 +224,9 @@ func take_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
         var identifier_path = inference.class_path_of(found.expression)
         take_a_written_class(identifier_path, found.expression.generic_arguments)
     }
-    if found.expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        var member_path = inference.class_path_of(found.expression)
-        take_a_written_class(member_path, found.expression.generic_arguments)
-    }
+    fallback found.expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var member_path = inference.class_path_of(found.expression)
+    take_a_written_class(member_path, found.expression.generic_arguments)
 }
 
 func take_a_written_class(path: List<String>, arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {

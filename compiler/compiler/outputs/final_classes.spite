@@ -70,21 +70,20 @@ func type_a_setter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shap
     type_a_getter(model, declaration)
     var parameter = declaration.parameters.first
     fallback parameter and declaration.parameters.count == 1
-    var written = parameter.declared_type
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.names_an_attributes_type
+    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType and parameter.declared_type.names_an_attributes_type
     var function = model.function_named(declaration.name)
     fallback function
     fallback function.parameters.first
     var printer = Printers.InstantiatedClass.Printer(model, program_model, model.shown)
     var shown = printer.type_text(function.parameters.first.parameter_type)
-    written.path = [shown]
-    written.names_an_attributes_type = false
+    parameter.declared_type.path = [shown]
+    parameter.declared_type.names_an_attributes_type = false
 }
 
 # ../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func type_a_getter(model: Model.ClassModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback declaration.result
-    fallback declaration.result.class == AbstractSyntaxTree.Shapes.Types.NamedType and declaration.result.names_an_attributes_type
+    fallback declaration.result.names_an_attributes_type
     var function = model.function_named(declaration.name)
     fallback function
     fallback function.answer
@@ -221,7 +220,7 @@ func keep_a_generated_setter(
     var index = 0
     while index < written_file.declarations.count {
         var attribute = written_file.declarations[index]
-        if attribute.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and names.setter_of(attribute.name) == declaration.name {
+        if attribute.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and names.written_by(declaration.name) == attribute.name {
             made.declarations.append(declaration)
             return
         }
@@ -341,11 +340,12 @@ func path_of(key: String): String {
     var root = symbols.map.roots.first
     if root and symbols.map.makes_a_class(root) {
         if key == root.key_prefix {
-            var entry_name = names.snake_case_of(key)
+            var entry_name = names.snake_case_of(root.simple_name)
             return "{folder}/{entry_name}.spite"
         }
         inside = symbols.map.without_prefix(key, "{root.key_prefix}.")
     }
+    inside = symbols.map.root_keys.shown(inside)
     var segments = inside.split(".")
     var written = List<String>()
     var index = 0

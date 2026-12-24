@@ -27,7 +27,19 @@ var loop_depth = 0
 var in_defaults = false
 var defaults = Dictionary<String, HighFunction>()
 var numbers = Dictionary<String, Compiler.Value>()
-var protected_names = ["_buffer", "_length", "filled_bytes", "handle", "address", "context", "_function", "_cell"]
+var uncounted_attributes = List<Model.AttributeModel>()
+var uncounted_values = List<Compiler.Value>()
+var library_members = Symbols.LibraryMembers()
+var protected_names: List<String> = [
+    library_members.buffer
+    library_members.length
+    library_members.buffer_filled_bytes
+    library_members.dynamic_library_handle
+    library_members.foreign_callback_address
+    library_members.foreign_callback_context
+    library_members.foreign_callback_function
+    library_members.foreign_callback_cell
+]
 
 func read_the_program(high: HighProgram) {
     crash high.context
@@ -45,8 +57,35 @@ func is_never_written(attribute: Model.AttributeModel): Boolean {
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func numbers_nothing_writes(): Dictionary<String, Compiler.Value> {
     numbers = Dictionary<String, Compiler.Value>()
+    uncounted_attributes = List<Model.AttributeModel>()
+    uncounted_values = List<Compiler.Value>()
     context.program.order.each(note_the_numbers_of)
+    count_the_uncounted()
     return numbers
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func count_the_uncounted() {
+    var counting = DefaultNumbers(context.program, numbers)
+    var goes_on = true
+    while goes_on {
+        goes_on = false
+        var index = 0
+        while index < uncounted_attributes.count {
+            var attribute = uncounted_attributes[index]
+            var value = uncounted_values[index]
+            crash value
+            var number = counting.number_of(attribute, value)
+            if number {
+                keep_a_number(attribute, number)
+                uncounted_attributes.remove_at(index)
+                uncounted_values.remove_at(index)
+                goes_on = true
+            } else {
+                index = index + 1
+            }
+        }
+    }
 }
 
 # ../../documentation/proofs.md#a-reload-keeps-only-what-the-running-program-proved
@@ -92,15 +131,29 @@ func note_the_numbers_of(model: Model.ClassModel) {
 
 func note_a_number(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
     crash span.first
-    if span.first.class == Statements.Assign.Attribute {
-        var is_a_number = span.first.value.class == Values.WholeNumber or is_a_written_decimal(span.first.value)
-        if span.first.value and is_a_number {
-            var key = key_of(attribute)
-            if was_proven_running(key, span.first.value) {
-                numbers[key] = span.first.value
-            }
-        }
+    fallback span.first.class == Statements.Assign.Attribute
+    fallback span.first.value
+    if span.first.value.class == Values.WholeNumber or is_a_written_decimal(span.first.value) {
+        keep_a_number(attribute, span.first.value)
+    } else if may_come_to_a_number(span.first.value) {
+        uncounted_attributes.append(attribute)
+        uncounted_values.append(span.first.value)
     }
+}
+
+func keep_a_number(attribute: Model.AttributeModel, number: Compiler.Value) {
+    var key = key_of(attribute)
+    if was_proven_running(key, number) {
+        numbers[key] = number
+    }
+}
+
+func may_come_to_a_number(value: Compiler.Value): Boolean {
+    fallback value.value_type.kind == 'scalar' and not value.value_type.is_nullable
+    if value.class == Values.Conversion {
+        return value.kind == 'widen' or value.kind == 'to_decimal'
+    }
+    return value.class == Values.MachineOperation or value.class == Values.AttributeRead
 }
 
 # ../../documentation/proofs.md#a-range-proves-a-decimal-fits
@@ -317,8 +370,6 @@ func look(value: Compiler.Value?) {
         Values.Conversion: look(value.converted)
         Values.Class.OfValue: look(value.described)
         Values.Class.Membership: look(value.tested)
-        Values.EnumFromText: look(value.text)
-        Values.EnumText: look(value.number)
         Values.ForeignCall: look_a_foreign_call(value)
         Values.Function.Value: look(value.receiver)
         Values.Function.ValueCall: look_a_value_call(value)

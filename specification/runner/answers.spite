@@ -1,0 +1,210 @@
+var _listening_mark = "spite: repl listening on 127.0.0.1:"
+var _voided_mark = "void: "
+var _freed_alike = "allocations: A frees: A"
+var _waiting_mark = "spite: the compile server is still reading the program"
+
+# ../README.md#what-a-test-may-answer-differently
+func compared_lines(answer: List<String>, expected: List<String>, declared: List<String>): String {
+    var exit = answer[0]
+    crash exit.class == String
+    var compared = [exit]
+    var index = 1
+    while index < answer.count {
+        var line = answer[index]
+        var wanted = expected[index - 1]
+        if counts_allocations(line) {
+            compared.append("allocations: as many frees {frees_what_it_allocates(line)}")
+        } else if wanted and wanted.contains("...") and line_matches(line, wanted) {
+            compared.append(wanted)
+        } else if not is_declared(line, declared) {
+            compared.append(line)
+        }
+        index = index + 1
+    }
+    return compared.join("\n")
+}
+
+# ../README.md#what-a-test-may-answer-differently
+func is_declared(line: String, declared: List<String>): Boolean {
+    var index = 1
+    while index < declared.count {
+        var pattern = declared[index]
+        if line_matches(line, pattern) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../README.md#a-refusal-lists-the-same-errors-in-any-order
+func matches(got: String, wanted: String): Boolean {
+    var got_lines = got.split("\n")
+    var wanted_lines = wanted.split("\n")
+    fallback got_lines.count == wanted_lines.count
+    var used = List<Integer>()
+    var index = 0
+    while index < wanted_lines.count {
+        var wanted_line = wanted_lines[index]
+        var found = matching_line(got_lines, used, wanted_line)
+        fallback found >= 0
+        used.append(found)
+        index = index + 1
+    }
+    return true
+}
+
+# ../README.md#a-program-prints-its-lines-in-order
+func prints_in_order(got: String, wanted: String): Boolean {
+    var got_lines = got.split("\n")
+    var wanted_lines = wanted.split("\n")
+    fallback got_lines.count == wanted_lines.count
+    var index = 0
+    while index < wanted_lines.count {
+        var got_line = got_lines[index]
+        crash got_line.class == String
+        var wanted_line = wanted_lines[index]
+        fallback line_matches(got_line, wanted_line)
+        index = index + 1
+    }
+    return true
+}
+
+func matching_line(got_lines: List<String>, used: List<Integer>, wanted_line: String): Integer {
+    var index = 0
+    while index < got_lines.count {
+        var got_line = got_lines[index]
+        if not used.contains(index) and line_matches(got_line, wanted_line) {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+# ../README.md#a-refusal-lists-the-same-errors-in-any-order
+func left_errors(printed: String, wanted: String): String {
+    var keeps_the_count = false
+    var wanted_lines = wanted.split("\n")
+    if wanted_lines.last.class == String {
+        keeps_the_count = is_the_count(wanted_lines.last)
+    }
+    var lines = printed.split("\n")
+    var voided = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(_voided_mark) {
+            var places = line.slice(_voided_mark.length, line.length)
+            crash places.class == String
+            var each = places.split(", ")
+            each.each(voided.append)
+        }
+        index = index + 1
+    }
+    var kept = List<String>()
+    index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var is_voided = line.starts_with(_voided_mark) or is_at_one_of(line, voided)
+        if not is_voided and (keeps_the_count or not is_the_count(line)) {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+func is_at_one_of(line: String, places: List<String>): Boolean {
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        if line.starts_with("{place}: error: ") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_the_count(line: String): Boolean {
+    if line == "1 error" {
+        return true
+    }
+    fallback line.ends_with(" errors")
+    var words = line.split(" ")
+    fallback words.count == 2
+    crash words.first.class == String
+    var counted: Integer? = words.first
+    if counted.class == Integer {
+        return true
+    }
+    return false
+}
+
+func line_matches(got: String, wanted: String): Boolean {
+    if wanted == _freed_alike {
+        return frees_what_it_allocates(got)
+    }
+    if not wanted.contains("...") {
+        return got == wanted
+    }
+    var pieces = wanted.split("...")
+    var first = pieces[0]
+    crash first.class == String
+    fallback got.starts_with(first)
+    var at = first.length
+    var index = 1
+    while index < pieces.count {
+        var piece = pieces[index]
+        var got_length = got.length
+        var rest = got.slice(at, got_length)
+        crash rest.class == String
+        var found = rest.index_of(piece)
+        if index == pieces.count - 1 {
+            return rest.ends_with(piece)
+        }
+        fallback found.class == Integer
+        at = at + found + piece.length
+        index = index + 1
+    }
+    return true
+}
+
+# ../README.md#an-output-that-changes-from-run-to-run
+func frees_what_it_allocates(got: String): Boolean {
+    var words = got.split(" ")
+    return counts_allocations(got) and words[1] == words[3]
+}
+
+func counts_allocations(got: String): Boolean {
+    var words = got.split(" ")
+    fallback words.count == 4 and words[0] == "allocations:" and words[2] == "frees:"
+    var allocated: Long? = words[1]
+    fallback allocated.class == Long
+    return true
+}
+
+func cleaned(text: String): String {
+    var without_returns = text.replace("\r", "")
+    var without_the_port = without_the_listening_line(without_returns)
+    return without_the_port.trimmed
+}
+
+# ../README.md#which-build-a-test-is
+func without_the_listening_line(text: String): String {
+    if not text.contains(_listening_mark) and not text.contains(_waiting_mark) {
+        return text
+    }
+    var lines = text.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.starts_with(_listening_mark) and not line.starts_with(_waiting_mark) {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}

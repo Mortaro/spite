@@ -1,0 +1,61 @@
+var console = Console()
+var ledger = Ledger()
+
+func AValueFromOutsideGoesThroughTheSetters() {
+    from_json()
+    from_bytes()
+    a_refused_text_stops_at_the_mistake()
+    a_cut_buffer_runs_no_setter_for_what_is_missing()
+}
+
+func from_json() {
+    var text = "\{\"age\": 500, \"limit\": 40, \"level\": 70, \"name\": \"ann\", \"nick\": null, \"pet\": \{\"lives\": 30}, \"pets\": [\{\"lives\": 2}, \{\"lives\": 90}], \"by_name\": \{\"tom\": \{\"lives\": 12}}}"
+    var json: Json? = text
+    crash json
+    var player: Player? = json
+    crash player
+    show("json", player)
+    var short_text: Json? = "\{\"name\": \"bob\"}"
+    crash short_text
+    var short: Player? = short_text
+    crash short
+    console.print("left out", short.age, short.name)
+}
+
+func from_bytes() {
+    var sent = Sent()
+    var small = SentPet()
+    small.lives = 2
+    sent.pets.append(small)
+    var large = SentPet()
+    sent.pets.append(large)
+    sent.by_name["tom"] = large
+    var bytes: Buffer = sent
+    var player: Player? = bytes
+    crash player
+    show("bytes", player)
+}
+
+func show(from: String, player: Player) {
+    console.print(from, player.age, player.limit, player.level, player.name, player.nick.class == Null)
+    var tom = player.by_name["tom"]
+    crash tom
+    crash player.pets.first and player.pets.last
+    console.print(from, player.pet.lives, player.pets.first.lives, player.pets.last.lives, tom.lives)
+}
+
+func a_refused_text_stops_at_the_mistake() {
+    ledger.entries = 0
+    var json: Json? = "\{\"first\": 1, \"second\": \"no number\", \"third\": 3}"
+    crash json
+    var noted: Noted? = json
+    console.print("refused", noted.class == Null, ledger.entries)
+}
+
+func a_cut_buffer_runs_no_setter_for_what_is_missing() {
+    ledger.entries = 0
+    var start = NotedStart()
+    var bytes: Buffer = start
+    var noted: Noted? = bytes
+    console.print("cut", noted.class == Null, ledger.entries)
+}

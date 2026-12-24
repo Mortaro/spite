@@ -39,6 +39,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func compared_in_place(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
+    var language_names = Model.LanguageNames()
     var operation = compared_by(call)
     if operation.is_empty or not call.receiver {
         return call
@@ -51,7 +52,7 @@ func compared_in_place(call: HighIntermediaryRepresentation.Values.Call): Compil
     if is_a_whole_join(compared) {
         return in_place(operation, call.receiver, compared, null)
     }
-    var is_the_receiver_joined = operation == "equals" and is_a_whole_join(call.receiver)
+    var is_the_receiver_joined = operation == language_names.equals_name and is_a_whole_join(call.receiver)
     if is_the_receiver_joined and reads_in_place(compared) {
         return in_place(operation, compared, call.receiver, null)
     }
@@ -103,9 +104,10 @@ func is_a_whole_join(value: Compiler.Value): Boolean {
 }
 
 func is_a_join(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback call.is_a_join and call.arguments.count == 1 and call.receiver
     var key = call.function.key()
-    fallback key == "String.sum"
+    fallback key == "String.{library_members.string_sum}"
     return is_the_librarys(call.function)
 }
 
@@ -122,8 +124,9 @@ func gathered_piece(piece: Compiler.Value): Boolean {
         return gathered(piece)
     }
     if piece.class == HighIntermediaryRepresentation.Values.Call and is_a_whole_text(piece) {
-        crash piece.receiver
-        var whole = widened(piece.receiver)
+        var shown = whole_number_of(piece)
+        crash shown
+        var whole = widened(shown)
         pieces.append(whole)
         shape = "{shape}w"
         return true
@@ -137,14 +140,31 @@ func gathered_piece(piece: Compiler.Value): Boolean {
 
 # ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
 func is_a_whole_text(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.arguments.is_empty and call.receiver and call.function.declaration
-    var key = call.function.key()
-    var names = Model.LanguageNames()
-    fallback key == "Integer.{names.value_text}" or key == "Long.{names.value_text}"
+    if whole_number_of(call) {
+        return true
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
+func whole_number_of(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    fallback call.function.declaration
     fallback library.holds(call.function.declaration.path)
-    var number_type = call.receiver.value_type
+    var key = call.function.key()
+    var shown = call.receiver
+    if key == "String.String" {
+        fallback call.arguments.count == 1
+        shown = call.arguments[0]
+    } else {
+        var names = Model.LanguageNames()
+        fallback key == "Integer.{names.value_text}" or key == "Long.{names.value_text}"
+        fallback call.arguments.is_empty
+    }
+    fallback shown
+    var number_type = shown.value_type
     fallback number_type.kind == 'scalar' and not number_type.is_nullable
-    return number_type.name == "Integer" or number_type.name == "Long"
+    fallback number_type.name == "Integer" or number_type.name == "Long"
+    return shown
 }
 
 func widened(number: Compiler.Value): Compiler.Value {

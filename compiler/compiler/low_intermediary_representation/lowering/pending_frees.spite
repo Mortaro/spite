@@ -32,10 +32,7 @@ func write_the_free_later() {
     var made = machine.opened_when(none_yet)
     var size = _links_offset + _first_room * _word
     var size_register = machine.constant_of(size)
-    var heap = process_heap()
-    var nothing = machine.constant_of(0)
-    var asked = machine.three_listed(heap, nothing, size_register)
-    var fresh = machine.imported("HeapAlloc", asked)
+    var fresh = machine.heap_block(size_register)
     stop_without(fresh)
     machine.stored_number(fresh, 0, 0)
     machine.stored_number(fresh, _room_offset, _first_room)
@@ -62,11 +59,7 @@ func grow(pending: Integer, room: Integer) {
     var word = machine.constant_of(_word)
     var bytes = machine.product_of(doubled, word)
     var size = machine.plus_number(bytes, _links_offset)
-    var heap = process_heap()
-    var nothing = machine.constant_of(0)
-    var asked = machine.three_listed(heap, nothing, pending)
-    asked.append(size)
-    var moved = machine.imported("HeapReAlloc", asked)
+    var moved = machine.heap_block_grown(pending, size)
     stop_without(moved)
     machine.stored(moved, _room_offset, doubled)
     machine.copied(pending, moved)
@@ -93,10 +86,7 @@ func write_the_free_the_pending() {
     var after = machine.called("_free_a_pending", passed)
     machine.copied(pending, after)
     machine.loop_back(top, done)
-    var heap = process_heap()
-    var nothing = machine.constant_of(0)
-    var given_back = machine.three_listed(heap, nothing, pending)
-    machine.call_imported("HeapFree", given_back)
+    machine.heap_block_given_back(pending)
     machine.answered_nothing()
     machine.finish()
 }
@@ -129,11 +119,6 @@ func counted_down(object: Integer): Integer {
     var lowered = machine.plus_number(count, -1)
     machine.stored(object, 8, lowered)
     return lowered
-}
-
-func process_heap(): Integer {
-    var no_arguments = machine.none_listed()
-    return machine.imported("GetProcessHeap", no_arguments)
 }
 
 func stop_without(block: Integer) {

@@ -1,0 +1,108 @@
+var console = Console()
+var environment = Environment()
+var program = Program()
+
+var _job_count = 128
+var _light = 1
+var _heavy = 2000
+var _tries = 4
+
+# ../../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func AStopReadsTheSameInOrderAndInBands() {
+    load "../spite"
+    if not environment.size.is_empty {
+        run_until_the_stop(environment.size)
+        return
+    }
+    compare_the_stops(true)
+    compare_the_stops(false)
+    tell_and_sum(_light)
+    tell_and_sum(_heavy)
+}
+
+func compare_the_stops(walks: Boolean) {
+    var in_order = stop_of("light", walks)
+    console.print(in_order)
+    var same = 0
+    var index = 0
+    while index < _tries {
+        var in_bands = stop_of("heavy", walks)
+        if in_bands == in_order {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    console.print("stops in bands that read the same:", same, "of", _tries)
+}
+
+func run_or_stop(job: Job) {
+    job.run_or_stop()
+}
+
+func stop_of(size: String, walks: Boolean): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var process = Process(path, ["--size={size}", "--walks={walks}"])
+    process.keeps_errors_apart = true
+    var code = process.run()
+    crash code.class == Integer
+    var errors = process.read_errors_as_string()
+    crash errors.class == String
+    var shown = List<String>()
+    var lines = errors.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("spite.frame") {
+            shown.append(line)
+        }
+        index = index + 1
+    }
+    return shown.join("\n")
+}
+
+func run_until_the_stop(size: String) {
+    var lists = _light
+    if size == "heavy" {
+        lists = _heavy
+    }
+    var stops = true
+    var jobs = jobs_of(lists, stops)
+    if environment.walks {
+        jobs.each_run_or_stop()
+    } else {
+        jobs.each(run_or_stop)
+    }
+    console.print("nothing stopped")
+}
+
+func tell_and_sum(lists: Integer) {
+    var stops = false
+    var jobs = jobs_of(lists, stops)
+    jobs.each(tell)
+    var sum: Long = 0
+    var share: Double = 0.0
+    var index = 0
+    while index < jobs.count {
+        var job = jobs[index]
+        sum = sum + job.sum
+        share = share + job.share
+        index = index + 1
+    }
+    console.print("sum:", sum, "share:", share / lists)
+}
+
+func tell(job: Job) {
+    job.tell()
+}
+
+func jobs_of(lists: Integer, stops: Boolean): List<Job> {
+    var jobs = List<Job>()
+    var index = 0
+    while index < _job_count {
+        var job = Job(index, lists, stops)
+        jobs.append(job)
+        index = index + 1
+    }
+    return jobs
+}

@@ -1,4 +1,4 @@
-# https://github.com/mortaro/spite/blob/master/documentation/collections.md#observer-tells-who-subscribed
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/observer.md
 
 generic $value
 
@@ -40,8 +40,18 @@ func unsubscribe(function: Spite.Function<$value, Nothing>) {
 }
 
 func notify(value: $value) {
+    var present = _start_telling()
+    _tell_the_first(value, present)
+    _finish_telling()
+}
+
+func _start_telling(): Integer {
     _notifying = _notifying + 1
-    var remaining = _count
+    return _count
+}
+
+func _tell_the_first(value: $value, present: Integer) {
+    var remaining = present
     var link = _next
     while link and remaining > 0 {
         var held = link._function
@@ -53,10 +63,17 @@ func notify(value: $value) {
         remaining = remaining - 1
         link = link._next
     }
+}
+
+func _finish_telling() {
     _notifying = _notifying - 1
     if _notifying == 0 and _holes > 0 {
         _close_the_holes()
     }
+}
+
+func _tells_nobody(): Boolean {
+    return _notifying == 0 and _count == 0
 }
 
 func copy(): Observer<$value> {

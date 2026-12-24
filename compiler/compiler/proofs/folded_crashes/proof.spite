@@ -18,15 +18,21 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     high.built_functions.each(check_a_function)
     fallback not found_functions.is_empty
     var reach = Reach(high, this)
+    var sure_runs = SureRuns(high, this)
     var index = 0
     while index < found_functions.count {
         var function = found_functions[index]
-        check_a_found_crash(function, reach, index)
+        check_a_found_crash(function, reach, sure_runs, index)
         index = index + 1
     }
 }
 
-func check_a_found_crash(function: HighIntermediaryRepresentation.HighFunction, reach: Reach, index: Integer) {
+func check_a_found_crash(
+    function: HighIntermediaryRepresentation.HighFunction,
+    reach: Reach,
+    sure_runs: SureRuns,
+    index: Integer,
+) {
     var line = found_lines[index]
     var text = found_texts[index]
     crash line.class == Integer
@@ -36,7 +42,7 @@ func check_a_found_crash(function: HighIntermediaryRepresentation.HighFunction, 
     context.current_class = owner
     context.current_function = function.function
     var rule = Validators.HighIntermediaryRepresentation.FoldedCrash.Validator()
-    var rule_answer = rule.check_a_found_crash(context, reach, function, line, text)
+    var rule_answer = rule.check_a_found_crash(context, reach, sure_runs, function, line, text)
     context.tell(rule_answer)
 }
 
@@ -189,8 +195,6 @@ func decided_value(value: Compiler.Value): Integer {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return -1
         HighIntermediaryRepresentation.Values.NumberRoom: return -1
         HighIntermediaryRepresentation.Values.ShapeCall: return -1
-        HighIntermediaryRepresentation.Values.EnumText: return -1
-        HighIntermediaryRepresentation.Values.EnumFromText: return -1
         HighIntermediaryRepresentation.Values.Class.Object: return -1
         HighIntermediaryRepresentation.Values.Class.OfValue: return -1
     }

@@ -183,10 +183,9 @@ func makes_a_list_of_the_compared(value: Compiler.Expression?): Boolean {
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and callee.name == "List"
     fallback value.generic_arguments.count == 1
     var argument = value.generic_arguments[0]
-    var written = argument.type_reference
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.arguments.is_empty
-    fallback written.path.count == 1
-    return written.path[0] == compared
+    fallback argument.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType and argument.type_reference.arguments.is_empty
+    fallback argument.type_reference.path.count == 1
+    return argument.type_reference.path[0] == compared
 }
 
 # ../../../../../documentation/reflection.md#a-list-of-the-class-compared
@@ -198,10 +197,11 @@ func is_a_list(answer: Model.Type): Boolean {
 
 # ../../../../../documentation/reflection.md#a-list-of-the-class-compared
 func holds_what_fits(declared: Model.Type, fitting: Fitting): Boolean {
+    var language_names = Model.LanguageNames()
     fallback context.has_a_class(declared)
     var model = context.class_of(declared)
     fallback model.key.starts_with("List_of_")
-    var reader = model.function_named("get_at")
+    var reader = model.function_named(language_names.get_at_name)
     fallback reader and reader.answer
     var item = reader.answer.present()
     return fitting.fits_the_needed_type(compared_type, item)
@@ -234,12 +234,13 @@ func indexed_type_of(
     indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
     proven: Dictionary<String, Model.Type>,
 ): Model.Type? {
+    var language_names = Model.LanguageNames()
     var target = indexed.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var held = proven[target.name]
     fallback held and context.has_a_class(held)
     var model = context.class_of(held)
-    var reader = model.function_named("get_at")
+    var reader = model.function_named(language_names.get_at_name)
     fallback reader
     return reader.answer
 }
@@ -342,6 +343,7 @@ func note_compared_names(condition: Compiler.Expression?, proven: Dictionary<Str
 
 # ../../../../../documentation/reflection.md#a-type-asked-is-proven
 func note_an_asked_type(condition: Compiler.Expression?, proven: Dictionary<String, Model.Type>) {
+    var library_members = Symbols.LibraryMembers()
     fallback condition
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and' {
         note_an_asked_type(condition.left, proven)
@@ -353,7 +355,7 @@ func note_an_asked_type(condition: Compiler.Expression?, proven: Dictionary<Stri
     var argument = condition.arguments[0]
     fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and argument.name == compared
     var callee = condition.callee
-    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == "satisfies_type"
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.name == library_members.class_satisfies_type
     var asked = callee.target
     fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
     var tested = asked.target

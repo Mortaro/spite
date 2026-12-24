@@ -1,0 +1,125 @@
+var console = Console()
+var program = Program()
+var office = Office()
+var desk = Desk()
+var library = Library()
+var box = PostBox()
+var board = Board()
+var listener = Listener()
+var drawer = Drawer()
+
+var ticket = Ticket(17)
+var clapper = Clapper(23)
+var parcel = Parcel(1)
+var stone = Stone(13)
+var kernel = DynamicLibrary()
+
+var _rounds = 200
+var _wait_for_ever = -1
+
+func ACallbackLocksOnlyTheCountsItReaches() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack", Long)
+            DynamicLibrary.Argument("start", Long)
+            DynamicLibrary.Argument("context", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identity", Long)
+        ],
+        Long,
+    )
+    kernel.declarations["WaitForSingleObject"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("handle", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    var note = Note(2)
+    board.notes.append(note)
+    listener.later = box.post
+    drawer.tickets["first"] = ticket
+    drawer.bell.on_ring = clapper.ring
+    drawer.money = drawer.coin
+    var hearing = ForeignCallback(listener.hear, 'no_context')
+    var thread = start(hearing.address)
+    var kept = 0
+    var round = 0
+    while round < _rounds {
+        kept = kept + keep_everything()
+        round = round + 1
+    }
+    crash wait_for(thread, _wait_for_ever) == 0
+    console.print("heard {listener.heard}, kept {kept}, filed {office.filed}, stamped {desk.stamped}")
+    show("kept_note")
+    show("kept_paper")
+    show("kept_letter")
+    show("kept_parcel")
+    show("kept_stamp")
+    show("kept_shelf")
+    show("kept_ticket")
+    show("kept_coin")
+    show("kept_clapper")
+    show("kept_stone")
+}
+
+func keep_everything(): Integer {
+    var keeper = Keeper()
+    crash board.notes[0]
+    keeper.keep(board.notes[0], office.paper, box.letter, parcel)
+    keeper.keep_the_rest(desk.stamp, library.shelf, stone)
+    keeper.keep_the_drawer(ticket, drawer.coin, clapper)
+    return keeper.total() + keeper.drawer_total()
+}
+
+func start(address: Long): Long {
+    var nothing: Long = 0
+    var call = DynamicLibrary.Call(kernel.declarations["CreateThread"])
+    call.arguments["attributes"] = nothing
+    call.arguments["stack"] = nothing
+    call.arguments["start"] = address
+    call.arguments["context"] = nothing
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = nothing
+    return call.call()
+}
+
+func wait_for(handle: Long, milliseconds: Integer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+    call.arguments["handle"] = handle
+    call.arguments["milliseconds"] = milliseconds
+    return call.call()
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var counts = 0
+    var locked = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("retain r") and line.contains("`{name}`") {
+            counts = counts + 1
+            if line.contains("is_atomic=true") {
+                locked = locked + 1
+            }
+        }
+        index = index + 1
+    }
+    var said = "none"
+    if locked > 0 {
+        said = "locked"
+    } else if counts > 0 {
+        said = "plain"
+    }
+    console.print("{name}: {said}")
+}

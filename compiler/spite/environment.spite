@@ -29,6 +29,7 @@ var _option_name = ""
 var _option_text = ""
 var _handed = List<String>()
 var _hands_every = false
+var _hands_a_start = false
 var _connect = "connect"
 var _connection: List<String> = [_connect, Environment.attributes["command"].name]
 var _outputs: List<String> = [
@@ -62,8 +63,15 @@ var _without_a_library: List<String> = [
 var _reload_address: String = Environment.attributes["reload_at"].name
 var _compile_server: String = Environment.attributes["compile_server"].name
 var _writes_the_start: String = Environment.attributes["writes_the_start"].name
+var _left_out_of_a_start: List<String> = [
+    Environment.attributes["build"].name
+    Environment.attributes["executable_path"].name
+    Environment.attributes["reload_at"].name
+    Environment.attributes["compile_server"].name
+    Environment.attributes["writes_the_start"].name
+]
 
-# ../compiler/command_line/contract.md#what-it-answers
+# ../documentation/settings_and_plan.md#what-it-answers
 func is_given(name: String): Boolean {
     var flag = name.replace("_", "-")
     var written = _written(flag)
@@ -85,11 +93,22 @@ func take_an_option(name: String, written: String) {
     attributes.each(_take_the_option)
 }
 
-# ../compiler/command_line/compile_server/contract.md
+# ../documentation/development_builds.md
 func handed_settings(): List<String> {
     _handed = List<String>()
     _hands_every = false
+    _hands_a_start = false
     attributes.each(_hand_a_setting)
+    return _handed
+}
+
+# ../documentation/development_builds.md#how-a-start-runs
+func start_settings(): List<String> {
+    _handed = List<String>()
+    _hands_every = false
+    _hands_a_start = true
+    attributes.each(_hand_a_setting)
+    _hands_a_start = false
     return _handed
 }
 
@@ -97,6 +116,7 @@ func handed_settings(): List<String> {
 func setting_texts(): List<String> {
     _handed = List<String>()
     _hands_every = true
+    _hands_a_start = false
     attributes.each(_hand_a_setting)
     return _handed
 }
@@ -148,6 +168,18 @@ func is_left_out_of_a_reload(name: String): Boolean {
     return is_output(name) or name == _reload_address or name == _compile_server or name == _writes_the_start
 }
 
+# ../documentation/development_builds.md#how-a-start-runs
+func is_left_out_of_a_start(name: String): Boolean {
+    return _left_out_of_a_start.contains(name)
+}
+
+func _is_left_out(name: String): Boolean {
+    if _hands_a_start {
+        return is_left_out_of_a_start(name)
+    }
+    return is_left_out_of_a_reload(name)
+}
+
 func _take_the_option(attribute: AttributeDeclaration) {
     fallback not attribute.name.starts_with("_")
     fallback attribute.name == _option_name
@@ -167,7 +199,7 @@ func _take_the_option(attribute: AttributeDeclaration) {
 
 func _hand_a_setting(attribute: AttributeDeclaration) {
     fallback not attribute.name.starts_with("_")
-    fallback _hands_every or not is_left_out_of_a_reload(attribute.name)
+    fallback _hands_every or not _is_left_out(attribute.name)
     var current = attributes[attribute].value
     if current.class == Boolean {
         if current {
@@ -183,7 +215,7 @@ func _hand_a_setting(attribute: AttributeDeclaration) {
     _handed.append("{attribute.name}={text}")
 }
 
-# ../compiler/command_line/contract.md#what-it-answers
+# ../documentation/settings_and_plan.md#what-it-answers
 func _refuse_the_undeclared() {
     _defers_the_undeclared = true
     _given.each(_refuse_if_undeclared)

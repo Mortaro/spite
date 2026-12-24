@@ -27,6 +27,7 @@ func finish() {
 
 func check_a_site(site: HighIntermediaryRepresentation.Building.GuardSite) {
     entered.enter(site.owner, site.function, site.line)
+    context.is_in_made_code = site.is_in_made_code
     if site.kind == "default" {
         check_a_default(site)
     } else {
@@ -51,7 +52,7 @@ func check_a_default(site: HighIntermediaryRepresentation.Building.GuardSite) {
 
 func check_a_terminal_if(site: HighIntermediaryRepresentation.Building.GuardSite) {
     fallback not site.has_an_else and site.proves_something
-    fallback not site.function.answer and statements.is_a_bare_path(site.condition)
+    fallback not site.function.answer and asks_of_a_bare_path(site.condition)
     var line_of_the_last = statements.last_line_of(site.function.declaration)
     fallback line_of_the_last == site.statement_line
     crash site.condition
@@ -65,6 +66,18 @@ func check_a_terminal_if(site: HighIntermediaryRepresentation.Building.GuardSite
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     rules.tell(context, answer)
+}
+
+# ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
+func asks_of_a_bare_path(condition: Compiler.Expression?): Boolean {
+    if statements.is_a_bare_path(condition) {
+        return true
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback condition.operator == 'equal_equal'
+    var asked = condition.left
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
+    return statements.is_a_bare_path(asked.target)
 }
 
 func plain_type_name(full_name: String): String {

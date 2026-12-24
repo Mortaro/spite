@@ -6,17 +6,60 @@ var twins = List<Compiler.Expression>()
 var built = List<Compiler.Expression>()
 var expanding = List<Compiler.Expression>()
 var depth = 0
+var writes_what_was_written = false
+var numbers = List<Integer>()
+var written_texts = List<String>()
+var replacing_texts = List<String>()
+var met_inside = List<List<Integer>>()
+var met = List<Integer>()
+var met_earlier = List<Integer>()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func add(old: Compiler.Expression, new: Compiler.Expression) {
+    var outer = met
+    met = List<Integer>()
+    var old_printer = ExpressionPrinter(old)
+    var old_text = old_printer.text_as_written()
+    var inside = met
+    met = outer
+    var new_printer = ExpressionPrinter(new)
+    var new_text = new_printer.text_as_written()
+    var number = written_texts.count
+    written_texts.append(old_text)
+    replacing_texts.append(new_text)
+    met_inside.append(inside)
+    keep(old, new, number)
+    var by_its_author = author_form_of(old)
+    fallback by_its_author
+    keep(by_its_author, new, number)
+}
+
+func keep(old: Compiler.Expression, new: Compiler.Expression, number: Integer) {
     written.append(old)
     replacing.append(new)
+    numbers.append(number)
+}
+
+# ../../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
+func author_form_of(expression: Compiler.Expression): Compiler.Expression? {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return expression.written
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression
+    return expression.written
+}
+
+# ../../../../documentation/style.md#a-saved-file-holds-what-its-author-wrote
+func saved_form_of(expression: Compiler.Expression): Compiler.Expression? {
+    fallback writes_what_was_written
+    return author_form_of(expression)
 }
 
 # ../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
 func remove_at(index: Integer) {
     written.remove_at(index)
     replacing.remove_at(index)
+    numbers.remove_at(index)
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -33,11 +76,91 @@ func replacement_of(expression: Compiler.Expression): Compiler.Expression? {
     while index < written.count {
         var old = written[index]
         if old === asked {
+            var number = numbers[index]
+            crash number.class == Integer
+            met.append(number)
             return replacing[index]
         }
         index = index + 1
     }
     return null
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func start_a_file() {
+    var index = 0
+    while index < met.count {
+        var place = met[index]
+        if not met_earlier.contains(place) {
+            met_earlier.append(place)
+        }
+        index = index + 1
+    }
+    met = List<Integer>()
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func end_a_file() {
+    met = List<Integer>()
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func end_the_files() {
+    met = List<Integer>()
+    met_earlier = List<Integer>()
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func met_in_the_file(path: String, before: AbstractSyntaxTree.Words): List<Diagnostics.Rewriting> {
+    var rewritings = List<Diagnostics.Rewriting>()
+    var waiting = met.copy()
+    var index = 0
+    while index < met_earlier.count {
+        var earlier = met_earlier[index]
+        if not met.contains(earlier) and stands_in(earlier, before) {
+            waiting.append(earlier)
+        }
+        index = index + 1
+    }
+    met = List<Integer>()
+    var counted = List<Integer>()
+    while not waiting.is_empty {
+        var place = waiting.remove_last()
+        crash place.class == Integer
+        if not counted.contains(place) {
+            counted.append(place)
+            var written_text = written_texts[place]
+            var replacing_text = replacing_texts[place]
+            var inside = met_inside[place]
+            crash written_text.class == String and replacing_text.class == String and inside.class == List<Integer>
+            var rewriting = Diagnostics.Rewriting(path, written_text, replacing_text)
+            rewritings.append(rewriting)
+            inside.each(waiting.append)
+        }
+    }
+    return rewritings
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func stands_in(place: Integer, before: AbstractSyntaxTree.Words): Boolean {
+    var written_text = written_texts[place]
+    var inside = met_inside[place]
+    crash written_text.class == String and inside.class == List<Integer>
+    var words = AbstractSyntaxTree.Words()
+    words.read_a_piece_of_code(written_text)
+    var missing = words.beyond(before)
+    if missing.known.is_empty {
+        return true
+    }
+    var index = 0
+    while index < inside.count {
+        var inner = inside[index]
+        if stands_in(inner, before) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/markup.md#how-it-is-written

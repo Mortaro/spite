@@ -9,6 +9,7 @@ var declarations = Declarations(state)
 var member_lists = MemberLists(state)
 var wrappers = Wrappers(state)
 var fingerprints = Fingerprints(state)
+var attributes_fingerprints = AttributesFingerprints(state)
 
 func Fills(starting_state: ReflectionState) {
     state = starting_state
@@ -20,6 +21,7 @@ func Fills(starting_state: ReflectionState) {
     member_lists = MemberLists(starting_state)
     wrappers = Wrappers(starting_state)
     fingerprints = Fingerprints(starting_state)
+    attributes_fingerprints = AttributesFingerprints(starting_state)
 }
 
 func fill(known: String): HighIntermediaryRepresentation.HighFunction {
@@ -92,6 +94,11 @@ func fill_of_a_class(described: String): HighIntermediaryRepresentation.HighFunc
     writing.give_text("name", simple)
     var fingerprint = fingerprints.of_text(full_name)
     state.given["fingerprint"] = writing.long_number(fingerprint)
+    var attributes_fingerprint: Long = 0
+    if feature_flags.has_feature("t") {
+        attributes_fingerprint = attributes_fingerprints.of_a_class(described)
+    }
+    state.given["attributes_fingerprint"] = writing.long_number(attributes_fingerprint)
     if model {
         fill_from_the_model(class_model, model)
         add_the_outer_class(base)
@@ -141,12 +148,13 @@ func filled_function(
 }
 
 func fill_from_the_model(class_model: Model.ClassModel, model: Model.ClassModel) {
+    var library_members = Symbols.LibraryMembers()
     writing.give_flag("is_singleton", model.is_singleton)
     fill_the_state(model)
     var fixed_size = is_fixed_size(model)
     writing.give_flag("is_fixed_size", fixed_size)
     var element = model.bound_types["$element_type"]
-    var is_a_list = model.function_named("_read_value")
+    var is_a_list = model.function_named(library_members.list_read_value)
     if element and is_a_list {
         writing.give_flag("is_list", true)
     }
@@ -155,8 +163,6 @@ func fill_from_the_model(class_model: Model.ClassModel, model: Model.ClassModel)
         writing.give_flag("is_dictionary", true)
     }
     add_the_generics(class_model, model)
-    var is_the_entry = model.key == state.context.program.entry
-    writing.give_flag("has_no_stand_in", is_the_entry)
     var is_stored_by_the_compiler = model.key == "String"
     if scalars.of(model.key) {
         is_stored_by_the_compiler = true
@@ -168,10 +174,8 @@ func fill_from_the_model(class_model: Model.ClassModel, model: Model.ClassModel)
         add_the_declarations(class_model, model)
     }
     fallback feature_flags.has_feature("f")
-    if not is_the_entry {
-        var listed = writing.given_collection(class_model, "functions")
-        member_lists.add_the_functions(listed, model, null, true)
-    }
+    var listed = writing.given_collection(class_model, "functions")
+    member_lists.add_the_functions(listed, model, null, true)
 }
 
 # ../../../../documentation/reflection.md#the-spite-classes
@@ -573,47 +577,34 @@ func add_the_source_directories(class_model: Model.ClassModel, described: String
 }
 
 func is_stateful(model: Model.ClassModel): Boolean {
-    return not model.declared_attributes.is_empty
+    return model.declared_attributes.any(holds_state)
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func holds_state(attribute: Model.AttributeModel): Boolean {
+    return not attribute.only_binds_a_singleton
 }
 
 # ../../../documentation/proofs.md#whether-a-class-keeps-state
 func fill_the_state(model: Model.ClassModel) {
-    var binds_state = binds_a_singleton_with_state(model)
-    var asked_of_the_program = not binds_state and feature_flags.has_feature("s") and declarations.belongs_to_the_program(model)
+    var asked_of_the_program = feature_flags.has_feature("s") and declarations.belongs_to_the_program(model)
     if asked_of_the_program and every_writer_can_be_built(model) {
         var asked_fact = writes_its_object(model)
         state.given["is_stateful"] = asked_fact
         return
     }
-    var stateful = binds_state or asked_of_the_program or is_stateful(model)
+    var stateful = asked_of_the_program or is_stateful(model)
     writing.give_flag("is_stateful", stateful)
 }
 
 # ../../../documentation/proofs.md#whether-a-class-keeps-state
 func stateful_flag(model: Model.ClassModel): Compiler.Value {
-    var binds_state = binds_a_singleton_with_state(model)
-    var asked_of_the_program = not binds_state and declarations.belongs_to_the_program(model)
+    var asked_of_the_program = declarations.belongs_to_the_program(model)
     if asked_of_the_program and every_writer_can_be_built(model) {
         return writes_its_object(model)
     }
-    var stateful = binds_state or asked_of_the_program or is_stateful(model)
+    var stateful = asked_of_the_program or is_stateful(model)
     return writing.flag(stateful)
-}
-
-func binds_a_singleton_with_state(model: Model.ClassModel): Boolean {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        var held = attribute.attribute_type
-        if held.kind == 'object' and state.context.has_a_class(held) {
-            var bound = state.context.class_of(held)
-            if bound.is_singleton and not bound.declared_attributes.is_empty {
-                return true
-            }
-        }
-        index = index + 1
-    }
-    return false
 }
 
 # ../../../documentation/proofs.md#whether-a-class-keeps-state
@@ -630,11 +621,12 @@ func every_writer_can_be_built(model: Model.ClassModel): Boolean {
 
 # ../../../documentation/proofs.md#whether-a-class-keeps-state
 func is_a_writer(declared: Model.FunctionModel): Boolean {
-    fallback not declared.is_a_constructor() and declared.name != "drop" and not declared.is_synthetic
+    var language_names = Model.LanguageNames()
+    fallback not declared.is_a_constructor() and declared.name != language_names.drop_name and not declared.is_synthetic
     if not declared.declaration {
         return true
     }
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     return not written.is_a_written_member(declared.declaration)
 }
 

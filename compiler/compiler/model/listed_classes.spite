@@ -1,0 +1,242 @@
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
+
+var listed = 0
+var indexed = 0
+var reads_any_class = false
+var read_classes = List<String>()
+var program: ProgramModel? = null
+var model: ClassModel? = null
+var walk: AbstractSyntaxTree.Walk? = null
+var first_statement = 0
+
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
+func may_read(class_key: String, is_spread: Boolean): Boolean {
+    fallback is_spread or listed != indexed
+    return reads_any_class or read_classes.contains(class_key)
+}
+
+func note_the_listings(
+    starting_program: ProgramModel,
+    starting_model: ClassModel,
+    starting_walk: AbstractSyntaxTree.Walk,
+    first_expression: Integer,
+    starting_statement: Integer,
+) {
+    program = starting_program
+    model = starting_model
+    walk = starting_walk
+    first_statement = starting_statement
+    var index = first_expression
+    while index < starting_walk.expressions.count {
+        var found = starting_walk.expressions[index]
+        crash found.expression
+        if is_a_listing(found.expression, found.function_name) {
+            listed = listed + 1
+            note_a_listing(found.expression, found.function_name)
+        }
+        if is_indexed_by_a_declaration(found.expression, found.function_name) {
+            indexed = indexed + 1
+        }
+        index = index + 1
+    }
+    program = null
+    model = null
+    walk = null
+}
+
+func is_a_listing(expression: Compiler.Expression, function_name: String): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return expression.name == "attributes"
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback expression.name == "attributes"
+    return not is_a_name_of_the_function("attributes", function_name)
+}
+
+func is_indexed_by_a_declaration(expression: Compiler.Expression, function_name: String): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    fallback expression.target and expression.index
+    fallback is_a_listing(expression.target, function_name)
+    return expression.index.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+}
+
+func is_a_name_of_the_function(name: String, function_name: String): Boolean {
+    crash model
+    var function = model.function_named(function_name)
+    if function and function.parameters.find_by_name(name) {
+        return true
+    }
+    var locals = locals_named(name, function_name)
+    return not locals.is_empty
+}
+
+func locals_named(name: String, function_name: String): List<AbstractSyntaxTree.Shapes.Statements.VariableStatement> {
+    crash walk
+    var locals = List<AbstractSyntaxTree.Shapes.Statements.VariableStatement>()
+    var index = first_statement
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and (found.function_name == function_name and statement.name == name) {
+            locals.append(statement)
+        }
+        index = index + 1
+    }
+    return locals
+}
+
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
+func note_a_listing(expression: Compiler.Expression, function_name: String) {
+    crash model
+    var target: Compiler.Expression? = null
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback not names_a_class(expression.target)
+        target = expression.target
+    }
+    if not model.bound_types.is_empty {
+        reads_any_class = true
+        return
+    }
+    var is_on_itself = expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression or is_this(target)
+    if is_on_itself {
+        read_classes.append(model.key)
+        return
+    }
+    var classes = classes_of(target, function_name)
+    if classes.is_empty {
+        reads_any_class = true
+        return
+    }
+    classes.each(read_classes.append)
+}
+
+func names_a_class(target: Compiler.Expression?): Boolean {
+    crash model
+    fallback target
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return is_a_class_name(target.name) or model.bound_types.contains(target.name)
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return target.name == "class" or is_a_class_name(target.name)
+}
+
+func is_a_class_name(name: String): Boolean {
+    fallback not name.is_empty
+    var code = name.byte_at(0)
+    return code >= 65 and code <= 90
+}
+
+func is_this(target: Compiler.Expression?): Boolean {
+    fallback target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return target.kind == 'keyword_this'
+}
+
+func classes_of(target: Compiler.Expression?, function_name: String): List<String> {
+    var unknown = List<String>()
+    crash model
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        if is_this(target.target) {
+            return class_of_an_attribute(target.name)
+        }
+        return unknown
+    }
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return classes_of_a_name(target.name, function_name)
+    }
+    return unknown
+}
+
+func classes_of_a_name(name: String, function_name: String): List<String> {
+    crash model
+    var unknown = List<String>()
+    var locals = locals_named(name, function_name)
+    if locals.count > 1 {
+        return unknown
+    }
+    if locals.first {
+        return classes_of_a_value(locals.first.value, function_name)
+    }
+    if not function_name.is_empty {
+        var function = model.function_named(function_name)
+        if not function {
+            return unknown
+        }
+        var parameter = function.parameters.find_by_name(name)
+        if parameter {
+            return class_of_a_type(parameter.parameter_type)
+        }
+    }
+    return class_of_an_attribute(name)
+}
+
+func class_of_an_attribute(name: String): List<String> {
+    crash model
+    var attribute = model.attribute_named(name)
+    fallback attribute
+    return class_of_a_type(attribute.attribute_type)
+}
+
+func class_of_a_type(held: Type): List<String> {
+    crash program
+    var classes = List<String>()
+    if held.kind == 'object' and program.class_named(held.name) {
+        classes.append(held.name)
+    }
+    return classes
+}
+
+func classes_of_a_value(value: Compiler.Expression?, function_name: String): List<String> {
+    var unknown = List<String>()
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return classes_made_by(value)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return classes_of_an_item(value.target, function_name)
+    }
+    return unknown
+}
+
+# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
+func classes_made_by(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): List<String> {
+    crash program
+    var classes = List<String>()
+    var name = ""
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        name = call.callee.name
+    } else if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        name = call.callee.name
+    }
+    if not is_a_class_name(name) or not call.generic_arguments.is_empty {
+        return classes
+    }
+    var index = 0
+    while index < program.order.count {
+        var key = program.order[index].key
+        if key == name or key.ends_with(".{name}") {
+            classes.append(key)
+        }
+        index = index + 1
+    }
+    return classes
+}
+
+func classes_of_an_item(listed_value: Compiler.Expression?, function_name: String): List<String> {
+    crash program
+    var unknown = List<String>()
+    var holders = classes_of(listed_value, function_name)
+    var key = holders.first
+    fallback holders.count == 1 and key.class == String
+    var holder = program.class_named(key)
+    if not holder {
+        return unknown
+    }
+    var item = holder.bound_types["$element_type"]
+    if not item {
+        item = holder.bound_types["$value_type"]
+    }
+    if not item {
+        return unknown
+    }
+    return class_of_a_type(item)
+}

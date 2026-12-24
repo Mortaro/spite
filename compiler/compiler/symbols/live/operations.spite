@@ -1,0 +1,185 @@
+var library = Mapping.LibraryFile()
+var watches: Watches
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func Operations(starting_watches: Watches) {
+    watches = starting_watches
+}
+
+func tree_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile? {
+    var name = written.split("<").first
+    crash name.class == String
+    var written_name = watches.whole.library_types.written(name)
+    var files = watches.symbols.class_files_of(written_name, where.namespace)
+    var index = 0
+    while index < files.count {
+        var class_file = files[index]
+        if library.holds(class_file.path) {
+            return watches.symbols.tree_to_ask_about(class_file)
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func is_declared(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
+    var tree = tree_of(written, where)
+    fallback tree
+    if watches.has_the_attribute(tree, name) {
+        return true
+    }
+    fallback watches.function_answering(tree, name)
+    return true
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func members_asked(
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+    item_members: List<String>,
+): List<String> {
+    var found = List<String>()
+    var templates = templates_of(written, where)
+    fallback templates and not is_declared(written, where, name)
+    var names = Dictionary<String, List<Integer>>()
+    names[name] = List<Integer>()
+    var index = 0
+    while index < item_members.count {
+        var member = item_members[index]
+        if templates.may_stand_for(member, names, false) {
+            if name.ends_with(member.plural) or name.ends_with(member) {
+                return [member]
+            }
+            found.append(member)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func templates_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Model.AttributeTemplates? {
+    var tree = tree_of(written, where)
+    fallback tree
+    var held = watches.operation_templates[tree.path]
+    if held {
+        return held
+    }
+    var templates = Model.AttributeTemplates()
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            templates.note_a_template(declaration, false)
+        }
+        index = index + 1
+    }
+    watches.operation_templates[tree.path] = templates
+    return templates
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func changes_it(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
+    var tree = tree_of(written, where)
+    if not tree {
+        return true
+    }
+    fallback not watches.has_the_attribute(tree, name)
+    var called = watches.function_answering(tree, name)
+    if called {
+        return tells(tree, called)
+    }
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and stands_for(declaration, name) {
+            return tells(tree, declaration)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func stands_for(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
+    var templates = Model.AttributeTemplates()
+    templates.note_a_template(declaration, false)
+    fallback not templates.patterns.is_empty
+    var pattern = templates.patterns[0]
+    var pieces = pattern.replace("+", "*").split("*")
+    var opening = pieces.first
+    crash opening.class == String
+    crash pieces.last.class == String
+    return name.starts_with(opening) and name.ends_with(pieces.last) and name.length > opening.length + pieces.last.length
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func tells(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    called: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    var key = "{tree.path}|{called.name}"
+    var answered = watches.changing_operations[key]
+    if answered.class == Boolean {
+        return answered
+    }
+    fallback called.body
+    watches.changing_operations[key] = false
+    var printer = Printers.Spite.StatementPrinter(called.body)
+    var text = printer.text()
+    var does = text.contains("_observer.")
+    var index = 0
+    while index < tree.declarations.count and not does {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name != called.name and text.contains("{declaration.name}(") {
+            does = tells(tree, declaration)
+        }
+        index = index + 1
+    }
+    watches.changing_operations[key] = does
+    return does
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func answer_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
+    var tree = tree_of(written, where)
+    fallback tree
+    var answered = watches.attribute_type(tree, name)
+    var called = watches.function_answering(tree, name)
+    if called and called.result {
+        var printer = Printers.Spite.TypePrinter(called.result)
+        answered = printer.text()
+    }
+    var given = given_types(written)
+    var place = 0
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
+            var type_given = given[place]
+            if type_given.class == String {
+                answered = answered.replace("${declaration.name}", type_given)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    fallback not answered.contains("$") and not answered.contains(".class")
+    return answered
+}
+
+func given_types(written: String): List<String> {
+    var pair = watches.item_of(written, "Dictionary<")
+    if pair.is_empty {
+        var item = watches.item_of(written, "List<")
+        return [item]
+    }
+    var comma = pair.index_of(", ")
+    fallback comma.class == Integer
+    var pair_length = pair.length
+    var key = pair.slice(0, comma)
+    var value = pair.slice(comma + 2, pair_length)
+    crash key.class == String
+    crash value.class == String
+    return [key, value]
+}

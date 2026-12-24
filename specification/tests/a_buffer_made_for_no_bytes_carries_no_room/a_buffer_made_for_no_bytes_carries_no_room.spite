@@ -1,0 +1,127 @@
+var console = Console()
+var program = Program()
+
+var kept = List<Holder>()
+var kept_filled = List<Filled>()
+var kept_numbers = List<Integer>()
+
+var _holder_count = 100
+var _room_left_out = 24
+var _first_number = 1234
+var _place_of_the_last = 101
+
+func ABufferMadeForNoBytesCarriesNoRoom() {
+    var warming = holders_bytes(true)
+    console.print("the lists are grown before the counting:", warming > 0)
+    var empty_bytes = holders_bytes(false)
+    var filled_bytes = holders_bytes(true)
+    var saved = (filled_bytes - empty_bytes) / _holder_count
+    console.print("an empty Buffer leaves out the room a filled one carries:", saved >= _room_left_out)
+    written_later()
+    a_local_filled_in_a_loop()
+    numbers_in_a_list()
+    keys_in_a_dictionary()
+}
+
+func holders_bytes(are_filled: Boolean): Long {
+    kept.clear()
+    kept_filled.clear()
+    var before = program.live_bytes()
+    var index = 0
+    while index < _holder_count {
+        if are_filled {
+            var filled = Filled()
+            kept_filled.append(filled)
+        } else {
+            var holder = Holder()
+            kept.append(holder)
+        }
+        index = index + 1
+    }
+    var after = program.live_bytes()
+    return after - before
+}
+
+func written_later() {
+    var holder = Holder()
+    holder.bytes.append_integer_little_endian(_first_number)
+    holder.bytes.append(7)
+    var read = holder.bytes.read_integer_little_endian_at(0)
+    var last = holder.bytes[4]
+    console.print("written later:", read, last, holder.bytes.filled_bytes)
+    var index = 0
+    while index < 25 {
+        holder.bytes.append_integer_little_endian(index)
+        index = index + 1
+    }
+    var far = holder.bytes.read_integer_little_endian_at(_place_of_the_last)
+    console.print("grown:", holder.bytes.filled_bytes, far)
+}
+
+func a_local_filled_in_a_loop() {
+    var bytes = Buffer()
+    var index = 0
+    while index < 30 {
+        bytes.append_integer_little_endian(index)
+        index = index + 1
+    }
+    var sum = 0
+    index = 0
+    while index < 30 {
+        var number = bytes.read_integer_little_endian_at(index * 4)
+        if number.class == Integer {
+            sum = sum + number
+        }
+        index = index + 1
+    }
+    console.print("a local filled in a loop:", bytes.filled_bytes, sum)
+}
+
+func numbers_in_a_list() {
+    var index = 0
+    while index < 100 {
+        kept_numbers.append(index * 3)
+        index = index + 1
+    }
+    var small = List<Integer>()
+    small.append(5)
+    small.append(6)
+    var sum = 0
+    index = 0
+    while index < kept_numbers.count {
+        var number = kept_numbers[index]
+        if number.class == Integer {
+            sum = sum + number
+        }
+        index = index + 1
+    }
+    var first = small[0]
+    var second = small[1]
+    console.print("lists:", kept_numbers.count, sum, first, second)
+}
+
+func keys_in_a_dictionary() {
+    var squares = Dictionary<Integer, Integer>()
+    var index = 0
+    while index < 100 {
+        squares[index] = index * index
+        index = index + 1
+    }
+    var few = Dictionary<String, Integer>()
+    few["one"] = 1
+    var sum = 0
+    index = 0
+    while index < 100 {
+        var square = squares[index]
+        if square.class == Integer {
+            sum = sum + square
+        }
+        index = index + 1
+    }
+    var one = few["one"]
+    var copied = Buffer()
+    copied.append_integer_little_endian(sum)
+    var slice_from = copied.slice(0)
+    var again = slice_from.read_integer_little_endian_at(0)
+    console.print("dictionaries:", squares.count, sum, one, again)
+}

@@ -1,0 +1,62 @@
+var console = Console()
+var program = Program()
+
+func AMoveInATreeNobodyHearsWalksNothing() {
+    var left = Crate("left")
+    var right = Crate("right")
+    var branch = Crate("branch")
+    var leaf = Crate("leaf")
+    branch.tree_node.append_child(leaf)
+    left.tree_node.append_child(branch)
+    right.tree_node.append_child(branch)
+    _show(left)
+    _show(right)
+    branch.tree_node.remove_from_parent()
+    _show(right)
+    left.tree_node.insert_child(branch, 0)
+    _show(left)
+    var functions = _high_ir().split("\nfunction ")
+    var is_moved = functions.any(_places_a_child)
+    var walks = functions.any(_looks_for_who_hears)
+    var tells = functions.any(_tells_a_move)
+    console.print("the program moves children:", is_moved)
+    console.print("a move looks for who hears it:", walks)
+    console.print("a move tells anyone:", tells)
+}
+
+func _show(crate: Crate) {
+    var below = crate.tree_node.find_all_children(Crate)
+    console.print(crate.name, "holds", below.count)
+}
+
+func _places_a_child(written: String): Boolean {
+    return _is_named(written, ".insert_child")
+}
+
+func _looks_for_who_hears(written: String): Boolean {
+    return _is_named(written, "._is_watched_above") or _is_named(written, "._count_the_watched")
+}
+
+func _tells_a_move(written: String): Boolean {
+    return _is_named(written, "._tell_the_move")
+}
+
+func _is_named(written: String, part: String): Boolean {
+    var name = written.split("(").first
+    crash name.class == String
+    return name.starts_with("TreeNode") and name.contains(part)
+}
+
+func _high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

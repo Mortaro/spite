@@ -60,11 +60,12 @@ func keep_the_needed() {
 func walk_of_an_evaluation(
     evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
 ): HighIntermediaryRepresentation.Statements.While? {
+    var library_members = Symbols.LibraryMembers()
     fallback not evaluated.waited
     fallback evaluated.value and evaluated.value.class == HighIntermediaryRepresentation.Values.Call
     var name = evaluated.value.function.name
-    var with_index = name == "each_with_index"
-    fallback name == "each" or with_index
+    var with_index = name == library_members.list_each_with_index
+    fallback name == library_members.list_each or with_index
     var walked = walked_class_of(evaluated.value.function.owner)
     fallback walked
     var element = element_of(walked)
@@ -97,11 +98,12 @@ func walk_of_an_evaluation(
 func walk_of_a_declaration(
     declared: HighIntermediaryRepresentation.Statements.Declare,
 ): HighIntermediaryRepresentation.Statements.While? {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.Call
-    var name = declared.value.function.name
-    var with_index = name.starts_with("_map_with_index_to_")
-    fallback declared.value.function.is_synthetic
-    fallback name.starts_with("_map_to_") or with_index
+    var loops = MapLoops()
+    fallback loops.is_a_map_loop(declared.value.function)
+    var with_index = loops.takes_the_index
     var walked = walked_class_of(declared.value.function.owner)
     fallback walked
     var element = element_of(walked)
@@ -115,9 +117,9 @@ func walk_of_a_declaration(
     var named = named_function_of(declared.value, element, with_index)
     fallback named
     fallback named.function.answer and named.function.answer.is_the_same_as(answer_type)
-    var appending = answer_list.function_named("append")
+    var appending = answer_list.function_named(library_members.list_append)
     fallback appending
-    var setting = answer_list.function_named("set_at")
+    var setting = answer_list.function_named(language_names.set_at_name)
     fallback setting
     var line = declared.line
     walked_count = walked_count + 1
@@ -180,8 +182,9 @@ func filled_with_the_first(
     index_name: String,
     line: Integer,
 ): Compiler.Statement? {
+    var library_members = Symbols.LibraryMembers()
     crash answer_slot
-    var counting = walked.function_named("get_count")
+    var counting = walked.function_named(library_members.list_count)
     fallback counting
     var element = first.element
     var no_values = List<Compiler.Value>()
@@ -243,7 +246,8 @@ func walk_loop(
     body: HighIntermediaryRepresentation.Statements.Block,
     line: Integer,
 ): HighIntermediaryRepresentation.Statements.While? {
-    var counting = walked.function_named("get_count")
+    var library_members = Symbols.LibraryMembers()
+    var counting = walked.function_named(library_members.list_count)
     fallback counting
     needed.append(counting)
     var reached = read(index_name, integer)
@@ -364,7 +368,8 @@ func item_at(
     position: Compiler.Value,
     element: Model.Type,
 ): Compiler.Value? {
-    var reader = walked.function_named("_read_value")
+    var library_members = Symbols.LibraryMembers()
+    var reader = walked.function_named(library_members.list_read_value)
     if not reader {
         reader = value_reader_of(walked)
     }
@@ -379,15 +384,16 @@ func item_at(
 
 # ../../../documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
 func value_reader_of(range: Model.ClassModel): Model.FunctionModel? {
+    var library_members = Symbols.LibraryMembers()
     var name = "_value_at$made"
     var known = range.function_named(name)
     if known {
         note_a_reader(range, known)
         return known
     }
-    var from = range.attribute_named("from")
+    var from = range.attribute_named(library_members.range_from)
     fallback from
-    var step = range.attribute_named("step")
+    var step = range.attribute_named(library_members.range_step)
     fallback step
     var is_synthetic = true
     var made = Model.FunctionModel(
@@ -411,11 +417,12 @@ func value_reader_of(range: Model.ClassModel): Model.FunctionModel? {
 }
 
 func note_a_reader(range: Model.ClassModel, reader: Model.FunctionModel) {
+    var library_members = Symbols.LibraryMembers()
     var key = reader.key()
     fallback not kept_readers.contains(key)
-    var from = range.attribute_named("from")
+    var from = range.attribute_named(library_members.range_from)
     crash from
-    var step = range.attribute_named("step")
+    var step = range.attribute_named(library_members.range_step)
     crash step
     var own_type = range.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)

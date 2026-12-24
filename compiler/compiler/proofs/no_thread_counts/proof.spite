@@ -3,6 +3,11 @@
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var taken = List<String>()
+var swaps: Boolean
+
+func Proof(starting_swaps: Boolean) {
+    swaps = starting_swaps
+}
 
 func check(checked: HighIntermediaryRepresentation.HighProgram) {
     fallback checked.is_optimized()
@@ -11,17 +16,40 @@ func check(checked: HighIntermediaryRepresentation.HighProgram) {
     var waits = checked.waits
     taken = waits.taken_as_values
     checked.counts_every_class_atomically = true
-    fallback not waits.has_callbacks
+    fallback not swaps
     crash waits.reach
     var reach = ThreadReach(checked, taken, waits.reach)
+    if waits.has_callbacks {
+        fallback not waits.has_unknown_callbacks
+        var beside = beside_the_program(waits, waits.reach)
+        fallback not beside.reaches_every_class
+        waits.classes_callbacks_count = beside.every_counted_class()
+        waits.callbacks_are_followed = true
+        reach.add_the_counted(beside)
+    }
     add_the_roots(reach, waits.started_in_parallel)
     add_the_roots(reach, waits.started)
+    add_what_started_work_runs(reach, waits)
     reach.follow_every_root()
     add_the_bands(reach, waits.started_in_parallel)
     add_the_bands(reach, waits.started)
     fallback not reach.reaches_every_class
-    checked.thread_counted_classes = reach.counted_classes
+    checked.thread_counted_classes = reach.every_counted_class()
     checked.counts_every_class_atomically = false
+}
+
+# ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
+func beside_the_program(
+    waits: HighIntermediaryRepresentation.Waits,
+    values: HighIntermediaryRepresentation.FunctionValueReach,
+): ThreadReach {
+    var beside = ThreadReach(high, taken, values)
+    beside.runs_beside_the_program = true
+    waits.callback_roots.each(beside.add_a_root)
+    beside.add_the_fault_report()
+    beside.count_a_class("ForeignCallback")
+    beside.follow_every_root()
+    return beside
 }
 
 func add_the_roots(reach: ThreadReach, keys: List<String>) {
@@ -33,6 +61,17 @@ func add_the_roots(reach: ThreadReach, keys: List<String>) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-helper-thread-counts-beside-started-work-only
+func add_what_started_work_runs(reach: ThreadReach, waits: HighIntermediaryRepresentation.Waits) {
+    fallback not waits.started.is_empty
+    var beside = ThreadReach(high, taken, reach.reach)
+    beside.runs_beside_the_program = true
+    add_the_roots(beside, waits.started)
+    beside.add_the_fault_report()
+    beside.follow_every_root()
+    reach.add_the_counted(beside)
 }
 
 func add_the_bands(reach: ThreadReach, keys: List<String>) {
@@ -58,7 +97,7 @@ func add_a_band(reach: ThreadReach, key: String) {
     if not held.reaches_every_class {
         band.plain_classes = plain_of(fresh, held)
     }
-    band.add_a_root(key)
+    band.add_a_band_root(key)
     band.follow_every_root()
     reach.add_the_counted(band)
 }

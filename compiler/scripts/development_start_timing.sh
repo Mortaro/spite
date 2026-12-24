@@ -1,7 +1,7 @@
 #!/bin/bash
 # scripts/development_start_timing.sh <program folder> [touch <file> | edit <file> <old> <new>] [line <text>]...
 #     [-- <flags>...]
-# The start timing of a development build (documentation/development_builds.md, section 6; mortaro/spite#861).
+# The start timing of a development build (documentation/development_builds.md).
 #
 # Runs `spite --hot-reload` (or the flags after --) in the program's folder twice, the second run giving the warm
 # number, and prints for each run the time from the command to the program's first output line (when it prints

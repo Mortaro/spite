@@ -1,0 +1,71 @@
+var console = Console()
+
+# ../../../documentation/reflection.md#a-class-held-is-no-object-of-it
+func AClassHeldIsComparedAndStaysAClass() {
+    var shelf = Shelf()
+    show(shelf.kind)
+    if shelf.kind == Rock {
+        console.print("the attribute is", shelf.kind.name)
+    }
+    guard(shelf.kind)
+    may_be(shelf.kind)
+    shelf.kind = Lamp
+    show(shelf.kind)
+    guard(shelf.kind)
+    may_be(null)
+    list_attributes()
+}
+
+func show(held: Class) {
+    if held.class == Rock {
+        console.print("its class is", held.name)
+    }
+    if held == Rock {
+        var made = held()
+        if made.class == Rock {
+            console.print(held.name, "makes one weighing", made.weight)
+        }
+    }
+    if held == Rock or held == Lamp {
+        console.print("one of two:", held.name)
+    }
+    if held != Rock {
+        console.print("no rock but", held.name)
+    }
+}
+
+func guard(held: Class) {
+    fallback held == Lamp
+    var made = held()
+    if made.class == Lamp {
+        console.print(held.name, "makes one of light", made.light)
+    }
+}
+
+func may_be(held: Class?) {
+    if held == Rock {
+        console.print("there, and it is", held.name)
+    } else {
+        console.print("no rock there")
+    }
+}
+
+func list_attributes() {
+    var rock = Rock()
+    var worth = rock.heavy()
+    var described = rock.class
+    var listed = described.attributes.values()
+    var index = 0
+    while index < listed.count {
+        var attribute = listed[index]
+        if attribute.class == Integer {
+            console.print(attribute.name, "is held as", attribute.class.name)
+        }
+        index = index + 1
+    }
+    var heavy = described.functions["heavy"]
+    crash heavy
+    if heavy.returns == Integer {
+        console.print(heavy.name, "answers", heavy.returns.name, worth)
+    }
+}

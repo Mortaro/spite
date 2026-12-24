@@ -1,0 +1,161 @@
+# ../../../documentation/optimizations.md#a-class-lists-its-functions-in-one-order
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var reflection = Reflection(context, values)
+
+func ListedFunctions(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+    reflection = Reflection(starting_context, starting_values)
+}
+
+func of(model: Model.ClassModel): List<Model.FunctionModel> {
+    var equality = Equality(context, values)
+    equality.list_the_given_equals(model)
+    var placed = List<Model.FunctionModel>()
+    var placed_names = Dictionary<String, Boolean>()
+    add_what_the_class_writes(model, placed, placed_names)
+    add_the_accessors(model, placed, placed_names)
+    add_what_the_class_is_given(model, placed, placed_names)
+    return placed
+}
+
+func named(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var known = model.function_named(name)
+    if known {
+        fallback not reads_or_writes_a_binding(model, known)
+        return known
+    }
+    fallback names_an_accessor(model, name)
+    return accessor_of(model, name)
+}
+
+func add_what_the_class_writes(
+    model: Model.ClassModel,
+    placed: List<Model.FunctionModel>,
+    placed_names: Dictionary<String, Boolean>,
+) {
+    var index = 0
+    while index < model.declared_functions.count {
+        var declared = model.declared_functions[index]
+        if is_the_class_own(model, declared) {
+            place(declared, placed, placed_names)
+        }
+        index = index + 1
+    }
+}
+
+func is_the_class_own(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
+    fallback not declared.is_synthetic and not declared.is_written_by_the_compiler
+    fallback not is_a_written_member(declared) and declared.bound_type_name.is_empty
+    fallback not reads_or_writes_a_binding(model, declared)
+    return not is_a_templates_accessor(model, declared)
+}
+
+func is_a_written_member(declared: Model.FunctionModel): Boolean {
+    fallback declared.declaration
+    var written = Symbols.Written.Members()
+    return written.is_a_written_member(declared.declaration)
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func reads_or_writes_a_binding(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
+    fallback is_a_written_member(declared)
+    var stored = stored_name_of(declared.name)
+    var attribute = model.attribute_named(stored)
+    fallback attribute
+    return attribute.only_binds_a_singleton
+}
+
+func add_what_the_class_is_given(
+    model: Model.ClassModel,
+    placed: List<Model.FunctionModel>,
+    placed_names: Dictionary<String, Boolean>,
+) {
+    var index = 0
+    while index < model.declared_functions.count {
+        var declared = model.declared_functions[index]
+        if not names_an_accessor(model, declared.name) {
+            place(declared, placed, placed_names)
+        }
+        index = index + 1
+    }
+}
+
+func add_the_accessors(
+    model: Model.ClassModel,
+    placed: List<Model.FunctionModel>,
+    placed_names: Dictionary<String, Boolean>,
+) {
+    var names = Model.AccessorNames()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if may_list_accessors_of(attribute) {
+            var getter_name = names.getter_of(attribute.name)
+            var setter_name = names.setter_of(attribute.name)
+            add_an_accessor(model, getter_name, placed, placed_names)
+            add_an_accessor(model, setter_name, placed, placed_names)
+        }
+        index = index + 1
+    }
+}
+
+func may_list_accessors_of(attribute: Model.AttributeModel): Boolean {
+    return not attribute.name.starts_with("_") and attribute.is_listed()
+}
+
+func add_an_accessor(
+    model: Model.ClassModel,
+    name: String,
+    placed: List<Model.FunctionModel>,
+    placed_names: Dictionary<String, Boolean>,
+) {
+    var accessor = model.function_named(name)
+    if not accessor {
+        accessor = accessor_of(model, name)
+    }
+    fallback accessor
+    place(accessor, placed, placed_names)
+}
+
+func place(
+    declared: Model.FunctionModel,
+    placed: List<Model.FunctionModel>,
+    placed_names: Dictionary<String, Boolean>,
+) {
+    fallback reflection.declarations.is_listed(declared) and not placed_names.contains(declared.name)
+    placed_names[declared.name] = true
+    placed.append(declared)
+}
+
+func is_a_templates_accessor(model: Model.ClassModel, declared: Model.FunctionModel): Boolean {
+    fallback declared.binding
+    return names_an_accessor(model, declared.name)
+}
+
+func names_an_accessor(model: Model.ClassModel, name: String): Boolean {
+    var stored = stored_name_of(name)
+    fallback model.attribute_named(stored)
+    return true
+}
+
+func accessor_of(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    fallback model.key != "String"
+    var templates = Templates(context, values)
+    return templates.member_template_of(model, name)
+}
+
+func stored_name_of(accessor: String): String {
+    var names = Model.AccessorNames()
+    var stored = names.written_by(accessor)
+    if stored.is_empty {
+        return names.read_by(accessor)
+    }
+    return stored
+}

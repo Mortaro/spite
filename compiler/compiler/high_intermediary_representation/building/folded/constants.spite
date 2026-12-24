@@ -382,6 +382,7 @@ func truth(holds: Boolean, is_reflected: Boolean): Model.KnownValue {
 }
 
 func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var library_members = Symbols.LibraryMembers()
     var name = member.name
     if name == "instances" {
         return known_instances(member)
@@ -398,17 +399,24 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if listed_name {
         return listed_name
     }
+    var asked_of_a_member = known_asked_of_a_named_member(member)
+    if asked_of_a_member {
+        return asked_of_a_member
+    }
+    if name == "arguments" {
+        return known_arguments_of(member)
+    }
     var no_arguments = List<Compiler.Expression>()
-    var reads_a_count = name == "count" or name == "is_empty" or name == "length"
+    var reads_a_count = name == library_members.written(library_members.list_count) or name == library_members.written(library_members.list_is_empty) or name == library_members.written(library_members.string_length)
     if reads_a_count {
         return known_answer_of(member, no_arguments)
     }
     if name == "owner_class" {
         return known_listed_owner(member)
     }
-    var is_asked = name == "name" or name == "name_with_outer_classes" or name == "nested_classes"
+    var is_asked = name == library_members.written(library_members.declaration_get_name) or name == library_members.written(library_members.class_name_with_outer_classes) or name == library_members.written(library_members.class_nested_classes)
     var lists_members = name == "functions" or name == "attributes"
-    fallback is_asked or name == "outer_class" or name == "fingerprint" or lists_members
+    fallback is_asked or name == "outer_class" or name == "fingerprint" or name == "attributes_fingerprint" or lists_members
     var described = known_described(member.target)
     fallback described
     fallback described.kind == 'class'
@@ -417,8 +425,9 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
 
 # ../../../../../documentation/reflection.md#a-name-looked-up-in-each-copy-of-a-walk
 func known_filtered_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var library_members = Symbols.LibraryMembers()
     var target = member.target
-    fallback member.name == "name" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback member.name == library_members.written(library_members.declaration_get_name) and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var filtered = filtered_items[target.name]
     fallback filtered and filtered.kind == 'function'
     return reflected('text', filtered.text)
@@ -426,11 +435,12 @@ func known_filtered_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExp
 
 # ../../../../../documentation/reflection.md#known-while-compiling
 func known_walked_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var library_members = Symbols.LibraryMembers()
     var function = context.current_function
     var binding = function.binding_or_empty
     var bound_pattern = binding.pattern_or_empty
     var walk_copy = function.walk_copy_or_empty()
-    fallback member.name == "name" and not function.bound_parameter().is_empty and not walk_copy.binds_a_class
+    fallback member.name == library_members.written(library_members.declaration_get_name) and not function.bound_parameter().is_empty and not walk_copy.binds_a_class
     var target = member.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback target.name == function.bound_parameter()
@@ -442,8 +452,9 @@ func known_walked_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
 
 # ../../../../../documentation/reflection.md#known-while-compiling
 func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var library_members = Symbols.LibraryMembers()
     var target = member.target
-    fallback member.name == "name" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback member.name == library_members.written(library_members.declaration_get_name) and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var walk_copy = context.current_function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[target.name]
     fallback described.class == String
@@ -451,6 +462,109 @@ func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     fallback parts.count == 2
     var function_name = parts[1]
     return reflected('text', function_name)
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func known_asked_of_a_named_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var library_members = Symbols.LibraryMembers()
+    fallback member.name == library_members.written(library_members.declaration_get_name) or member.name == library_members.written(library_members.declaration_get_index)
+    var named = named_member_of(member.target)
+    fallback named
+    if member.name == library_members.written(library_members.declaration_get_name) {
+        return reflected('text', named.text)
+    }
+    fallback named.kind == 'attribute' and not context.plan.reloads and not context.plan.calls_quickly
+    fallback named.items[0]
+    var model = context.program.class_named(named.items[0].text)
+    fallback model
+    fallback model.listed_attribute_named(named.text)
+    var at = reflected('number', "")
+    at.number = model.listed_index_of(named.text)
+    return at
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func named_member_of(written: Compiler.Expression?): Model.KnownValue? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return named_member_looked_up(written)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback is_proven_present(written)
+    var declared = context.known_declarations[written.name]
+    if declared {
+        return named_member(declared.name, 'function', declared.owner)
+    }
+    var attribute_name = context.known_attribute_names[written.name]
+    fallback attribute_name.class == String
+    var owner = context.known_attribute_owners[written.name]
+    fallback owner.class == String
+    var model = context.program.class_named(owner)
+    fallback model and model.listed_attribute_named(attribute_name)
+    return named_member(attribute_name, 'attribute', owner)
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func names_a_listed_function(written: Compiler.Expression?): Boolean {
+    fallback not context.plan.reloads and not context.plan.calls_quickly
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    var listed = listed_member_looked_up(written)
+    fallback listed
+    return listed.kind == 'function'
+}
+
+func named_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
+    var listed = listed_member_looked_up(looked_up)
+    fallback listed
+    fallback listed.kind == 'attribute' or is_proven_present(looked_up)
+    return listed
+}
+
+func listed_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
+    var listing = looked_up.target
+    fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var lists_attributes = listing.name == "attributes"
+    fallback lists_attributes or listing.name == "functions"
+    var name = values.key_name_of(looked_up.index)
+    fallback name.class == String
+    var questions = Questions(values.context, values)
+    var class_key = questions.constant_class_of(listing.target)
+    fallback class_key.class == String
+    var listed = member_of_a_class(class_key, listing.name)
+    fallback listed and lists_the_member(listed, name)
+    if lists_attributes {
+        return named_member(name, 'attribute', class_key)
+    }
+    return named_member(name, 'function', class_key)
+}
+
+func named_member(name: String, kind: Model.KnownValue.Kind, owner: String): Model.KnownValue {
+    var named = reflected(kind, name)
+    var owning = reflected('class', owner)
+    named.items.append(owning)
+    return named
+}
+
+func lists_the_member(listed: Model.KnownValue, name: String): Boolean {
+    var index = 0
+    while index < listed.items.count {
+        var item = listed.items[index]
+        if name_of_an_item(item) == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func is_proven_present(looked_up: Compiler.Expression): Boolean {
+    var printer = Printers.Spite.ExpressionPrinter(looked_up)
+    var path = printer.text()
+    var narrowed_type = context.scope.narrowed_type_of(path)
+    if narrowed_type {
+        return true
+    }
+    return false
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling
@@ -536,6 +650,7 @@ func add_the_written_copies(path: String, listed: Model.KnownValue) {
 }
 
 func member_of_a_class(described: String, name: String): Model.KnownValue? {
+    var library_members = Symbols.LibraryMembers()
     var model = context.program.class_named(described)
     fallback model
     if name == "name_with_outer_classes" {
@@ -551,10 +666,13 @@ func member_of_a_class(described: String, name: String): Model.KnownValue? {
     if name == "fingerprint" {
         return fingerprint_of(model.key)
     }
+    if name == "attributes_fingerprint" {
+        return attributes_fingerprint_of(model.key)
+    }
     if name == "outer_class" {
         return outer_class_of(model.key)
     }
-    if name == "name" {
+    if name == library_members.written(library_members.declaration_get_name) {
         var simple = described_names.simple_name_of(model.shown)
         return reflected('text', simple)
     }
@@ -573,6 +691,13 @@ func fingerprint_of(described: String): Model.KnownValue {
     var fingerprint = reflection.fingerprints.of_a_class(described)
     context.fingerprints_asked = true
     return Model.KnownValue('number', "Long", fingerprint, true)
+}
+
+# ../../../../../documentation/reflection.md#a-second-number-changes-with-the-attributes
+func attributes_fingerprint_of(described: String): Model.KnownValue {
+    var reflection = Reflection(context, values)
+    var number = reflection.attributes_fingerprints.of_a_class(described)
+    return Model.KnownValue('number', "Long", number, true)
 }
 
 func outer_class_of(described: String): Model.KnownValue? {
@@ -597,7 +722,7 @@ func attributes_of(model: Model.ClassModel): Model.KnownValue? {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        if not attribute.is_made_by_the_compiler() {
+        if attribute.is_listed() {
             var item = reflected('attribute', attribute.name)
             listed.items.append(item)
         }
@@ -607,22 +732,16 @@ func attributes_of(model: Model.ClassModel): Model.KnownValue? {
 }
 
 func add_the_functions_of(model: Model.ClassModel, listed: Model.KnownValue) {
-    fallback model.key != context.program.entry
-    var equality = Equality(context, values)
-    var is_given_later = equality.will_list_a_given_equals(model)
     var reflection = Reflection(context, values)
+    var functions = ListedFunctions(context, values).of(model)
     var index = 0
-    while index < model.declared_functions.count {
-        var declared = model.declared_functions[index]
+    while index < functions.count {
+        var declared = functions[index]
         if reflection.declarations.is_written_or_given(declared) {
             var item = reflected('function', declared.name)
             listed.items.append(item)
         }
         index = index + 1
-    }
-    if is_given_later {
-        var given = reflected('function', "equals")
-        listed.items.append(given)
     }
 }
 
@@ -639,9 +758,11 @@ func known_answer_of(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     written: List<Compiler.Expression>,
 ): Model.KnownValue? {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     var name = callee.name
     if written.is_empty {
-        fallback name == "count" or name == "is_empty" or name == "map_names" or name == "length"
+        fallback name == library_members.written(library_members.list_count) or name == library_members.written(library_members.list_is_empty) or name == "map_names" or name == library_members.written(library_members.string_length)
         if name == "is_empty" and names_a_class_list(callee.target) {
             var narrowed = NarrowedReads(context, values, this)
             var emptiness = narrowed.emptiness(callee.target)
@@ -654,13 +775,13 @@ func known_answer_of(
         return known_answer_without_arguments(asked, name)
     }
     fallback written.count == 1
-    if name == "satisfies_type" {
+    if name == library_members.class_satisfies_type {
         return known_satisfaction(callee, written)
     }
-    if name == "filter" {
+    if name == library_members.list_filter {
         return known_filter(callee.target, written[0])
     }
-    var takes_a_text = name == "contains" or name == "starts_with" or name == "ends_with" or name == "split"
+    var takes_a_text = name == language_names.contains_name or name == library_members.string_starts_with or name == library_members.string_ends_with or name == library_members.string_split
     var counts_names = name == "count_name_starts_with" or name == "count_name_ends_with"
     var asks_names = name == "any_name_starts_with" or name == "any_name_ends_with"
     var asks_in_a_copy = asks_names and context.builds_one_of_many_copies
@@ -707,7 +828,8 @@ func known_answer_without_arguments(asked: Model.KnownValue, name: String): Mode
 }
 
 func list_answer(listed: Model.KnownValue, name: String): Model.KnownValue? {
-    if name == "count" {
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.written(library_members.list_count) {
         var count: Long = listed.items.count
         return Model.KnownValue('number', "", count, false)
     }
@@ -744,11 +866,12 @@ func name_of_an_item(item: Model.KnownValue): String {
 }
 
 func known_answer_with_a_text(target: Model.KnownValue, name: String, text: String): Model.KnownValue? {
+    var language_names = Model.LanguageNames()
     if target.kind == 'text' {
         return text_answer(target.text, name, text)
     }
     fallback target.kind == 'list'
-    if name == "contains" {
+    if name == language_names.contains_name {
         return list_holds_a_text(target, text)
     }
     if name == "count_name_starts_with" {
@@ -801,19 +924,21 @@ func known_filter(listed: Compiler.Expression?, written: Compiler.Expression?): 
 }
 
 func text_answer(held: String, name: String, text: String): Model.KnownValue? {
-    if name == "starts_with" {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.string_starts_with {
         var starts = held.starts_with(text)
         return truth(starts, false)
     }
-    if name == "ends_with" {
+    if name == library_members.string_ends_with {
         var ends = held.ends_with(text)
         return truth(ends, false)
     }
-    if name == "contains" {
+    if name == language_names.contains_name {
         var holds = held.contains(text)
         return truth(holds, false)
     }
-    fallback name == "split"
+    fallback name == library_members.string_split
     var pieces = held.split(text)
     var listed = reflected('list', "String")
     var index = 0
@@ -959,6 +1084,24 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         same = not same
     }
     return truth(same, true)
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func known_arguments_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var target = member.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback context.scope.internal_name_of(target.name).class != String
+    var compared = compared_function(target.name)
+    fallback compared
+    var listed = reflected('list', "Spite.Argument")
+    var index = 0
+    while index < compared.parameters.count {
+        var parameter = compared.parameters[index]
+        var named = reflected('text', parameter.name)
+        listed.items.append(named)
+        index = index + 1
+    }
+    return listed
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling
@@ -1108,7 +1251,8 @@ func walked(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "each" and call.arguments.count == 1
+    var library_members = Symbols.LibraryMembers()
+    fallback callee.name == library_members.list_each and call.arguments.count == 1
     var argument = call.arguments[0]
     if argument.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return walked_by(callee, argument.name)

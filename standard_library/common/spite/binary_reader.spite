@@ -17,17 +17,18 @@ func read(bytes: Buffer): $value_type? {
     return read_value
 }
 
-func schema(): Long
-
 func read_attribute(attribute: Spite.AttributeDeclaration, created: $value_type) {
     var name = attribute.name
     fallback not name.starts_with("_")
     fallback not attribute.class.is_singleton
     var reader = BinaryReader<attribute.class>()
     var held = _buffer()
-    created.attributes[attribute].value = reader._continue(held, _at, _failed, _depth + 1)
+    var found = reader._continue(held, _at, _failed, _depth + 1)
     _at = reader._at
     _failed = reader._failed
+    if not _failed {
+        created.attributes[attribute].value = found
+    }
 }
 
 func _read_from(bytes: Buffer, start: Integer): $value_type? {

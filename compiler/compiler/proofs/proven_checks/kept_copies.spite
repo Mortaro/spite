@@ -56,18 +56,18 @@ func notes_the_copy(
     return false
 }
 
+# ../../../documentation/proofs.md#everything-a-path-is-read-through-may-undo-its-proof
 func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
     crash high
     if not has_read_the_program {
         assignments.read_for_narrowings(high)
         has_read_the_program = true
     }
-    assignments.logged_function_key = read.function_key
-    if not read.getter.is_empty {
-        return getter_may_change_under(read)
+    var changes = HighIntermediaryRepresentation.Path.Changes(read, assignments, high.model)
+    if changes.effect or may_answer_through_a_type(read, changes.getters) {
+        return true
     }
-    var attributes = writes.attributes_of(read, high.model)
-    if is_read_through_a_change(read, attributes) {
+    if assignments.makes_its_answer(read.getter) or is_read_through_a_made_answer(changes.getters) {
         return true
     }
     var is_shared = is_in_a_shared_file(read)
@@ -75,16 +75,43 @@ func may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolea
     while index < read.loop_end {
         var value = read.calls[index]
         crash value
-        var reaches = not read.is_left_behind(index)
-        var may_change = is_handed_what_holds_it(read, value) or writes.undoes(read, index)
-        var is_a_call_there = is_shared and is_a_written_call(value)
-        var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
-        if is_a_call_there or reaches and (may_change or lets_go or may_assign_one_of(value, attributes)) {
+        if is_shared and is_a_written_call(value) {
+            return true
+        }
+        if not read.is_left_behind(index) and (is_handed_what_holds_it(read, value) or changes.change_at(index)) {
             return true
         }
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func is_read_through_a_made_answer(getters: HighIntermediaryRepresentation.Path.Getters): Boolean {
+    var every = getters.every_getter()
+    var index = 0
+    while index < every.count {
+        var getter = every[index]
+        var key = getter.key()
+        if assignments.makes_its_answer(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-member-read-through-a-type-narrows-where-every-class-stores-it
+func may_answer_through_a_type(
+    read: HighIntermediaryRepresentation.NarrowedRead,
+    getters: HighIntermediaryRepresentation.Path.Getters,
+): Boolean {
+    crash high
+    fallback read.copy_line != 0
+    if high.context {
+        getters.gather_the_copied_fits(high.context.copied_fits)
+    }
+    return not getters.getters_behind_a_type.is_empty
 }
 
 # ../../../../documentation/packages.md#a-package-is-fixed-by-its-own-compile
@@ -106,79 +133,6 @@ func is_a_written_call(value: Compiler.Value): Boolean {
     fallback not makes or value.value_type.name != "Spite.Asserts"
     var calls_a_value = value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
     return calls_a_function or makes or calls_a_value or value.class == HighIntermediaryRepresentation.Values.ShapeCall
-}
-
-# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
-func getter_may_change_under(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
-    if assignments.may_have_an_effect(read.getter) or assignments.makes_its_answer(read.getter) {
-        return true
-    }
-    var attributes = assignments.attributes_read_by(read.getter)
-    if is_read_through_a_change(read, attributes) {
-        return true
-    }
-    var is_shared = is_in_a_shared_file(read)
-    var index = read.start
-    while index < read.loop_end {
-        var value = read.calls[index]
-        crash value
-        var written = writes.attribute_a_getter_reads(read, index, attributes)
-        var reaches = not read.is_left_behind(index)
-        var lets_go = read.lets_go_at(index) and let_go_may_assign_one_of(attributes)
-        var may_change = is_handed_what_holds_it(read, value) or lets_go or may_assign_one_of(value, attributes)
-        var is_a_call_there = is_shared and is_a_written_call(value)
-        if is_a_call_there or reaches and (written or may_change) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
-func is_read_through_a_change(
-    read: HighIntermediaryRepresentation.NarrowedRead,
-    attributes: List<Model.AttributeModel>,
-): Boolean {
-    var holders = List<Compiler.Value>()
-    note_the_holders(read.path_value, holders)
-    var index = 0
-    while index < holders.count {
-        var holder = holders[index]
-        if holder.class == HighIntermediaryRepresentation.Values.Call {
-            var key = holder.function.key()
-            if assignments.makes_its_answer(key) or may_assign_one_of(holder, attributes) {
-                return true
-            }
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func let_go_may_assign_one_of(attributes: List<Model.AttributeModel>): Boolean {
-    var index = 0
-    while index < attributes.count {
-        var attribute = attributes[index]
-        if assignments.let_go_may_assign(attribute) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func may_assign_one_of(value: Compiler.Value, attributes: List<Model.AttributeModel>): Boolean {
-    var index = 0
-    while index < attributes.count {
-        var attribute = attributes[index]
-        if assignments.value_may_assign(value, attribute) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 # ../../../documentation/proofs.md#a-call-handed-what-holds-a-path-may-change-it
@@ -218,6 +172,9 @@ func holder_of(value: Compiler.Value): Compiler.Value? {
     if value.class == HighIntermediaryRepresentation.Values.Call {
         return value.receiver
     }
+    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return value.receiver
+    }
     return null
 }
 
@@ -242,9 +199,8 @@ func note_what_is_handed(called: Compiler.Value?, handed: List<Compiler.Value>) 
     if called.class == HighIntermediaryRepresentation.Values.MakeObject {
         called.arguments.each(handed.append)
     }
-    if called.class == HighIntermediaryRepresentation.Values.ForeignCall {
-        called.arguments.each(handed.append)
-    }
+    fallback called.class == HighIntermediaryRepresentation.Values.ForeignCall
+    called.arguments.each(handed.append)
 }
 
 func note_a_receiver(receiver: Compiler.Value?, handed: List<Compiler.Value>) {

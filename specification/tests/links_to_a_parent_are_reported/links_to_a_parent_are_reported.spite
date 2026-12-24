@@ -1,0 +1,53 @@
+var console = Console()
+var build = Build()
+
+func LinksToAParentAreReported() {
+    var league = League("north")
+    var team = Team("reds")
+    var player = Player("ada")
+    league.enter(team)
+    team.sign(player)
+    var rivals = Team("blues")
+    rivals.remember(player)
+    crash player.team
+    crash player.team.league
+    console.print(player.name, "plays for", player.team.name, "in the", player.team.league.name)
+    var root = planted("root", null, 2)
+    crash root.children.first
+    crash root.children.first.parent
+    console.print(root.children.first.name, "grows on", root.children.first.parent.name)
+    print_the_links()
+}
+
+func planted(name: String, parent: Branch?, depth: Integer): Branch {
+    var branch = Branch(name)
+    branch.parent = parent
+    var kept = List<Branch>()
+    if depth > 0 {
+        var grown = planted("{name}.a", branch, depth - 1)
+        kept.append(grown)
+    }
+    branch.children = kept
+    return branch
+}
+
+func print_the_links() {
+    var report_path: Path? = "{build.program}/.spite/reports/parent_links.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var is_inside = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            is_inside = line.starts_with("## Links to a parent")
+        }
+        if is_inside and line.starts_with("- ") {
+            var parts = line.split("): ")
+            console.print(parts[1])
+        }
+        index = index + 1
+    }
+}

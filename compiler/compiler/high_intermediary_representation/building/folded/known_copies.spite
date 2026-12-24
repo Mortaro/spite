@@ -270,9 +270,9 @@ func writes_a_class_parameter(function: Model.FunctionModel): Boolean {
 }
 
 # ../../../../../documentation/reflection.md#a-class-or-a-type-in-one-parameter
-func names_the_class_class(written: Compiler.Type?, taken: Model.Type): Boolean {
+func names_the_class_class(written: AbstractSyntaxTree.Shapes.Types.NamedType?, taken: Model.Type): Boolean {
     fallback written
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and not written.is_nullable
+    fallback not written.is_nullable
     var joined = written.path.join(".")
     if joined == "Spite.Class" {
         return true
@@ -357,6 +357,8 @@ func copy_knowing(
     var key = identity_of(function, knowns)
     var known = context.known_copies[key]
     if known {
+        var known_key = known.key()
+        context.body_reads.note("known copy", key, known_key)
         return known
     }
     var digest = Model.Digest()
@@ -381,6 +383,8 @@ func copy_knowing(
     made.parameters = kept_parameters
     holder.declared_functions.append(made)
     context.known_copies[key] = made
+    var made_key = made.key()
+    context.body_reads.note("known copy", key, made_key)
     return made
 }
 

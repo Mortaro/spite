@@ -1,0 +1,69 @@
+var console = Console()
+
+var _many = 100000
+var _few = 5
+
+# ../../../compiler/documentation/proofs.md#a-held-child-keeps-its-parent
+func AWalkOverHeldChildrenFindsTheNextOneNearby() {
+    walk_forwards()
+    walk_backwards()
+    walk_while_the_team_changes()
+}
+
+func walk_forwards() {
+    var walker = Walker()
+    put_the_first(walker, "forwards", _many)
+    var steps = walker.walk(1)
+    console.print("walked", steps, "players forwards")
+}
+
+func walk_backwards() {
+    var walker = Walker()
+    put_the_last(walker)
+    var steps = walker.walk(-1)
+    console.print("walked", steps, "players backwards")
+}
+
+func walk_while_the_team_changes() {
+    var walker = Walker()
+    put_the_first(walker, "changing", _few)
+    walker.move(1)
+    add_one_twice(walker)
+    walker.move(1)
+    add_a_stranger(walker)
+    walker.move(1)
+    cut_the_first(walker)
+    walker.move(1)
+    crash walker.current and walker.current.team
+    console.print("stands on", walker.current.number, "of", walker.current.team.players.count)
+}
+
+func put_the_first(walker: Walker, name: String, size: Integer) {
+    var team = Team(name)
+    team.sign(size)
+    crash team.players.first
+    walker.start(team.players.first)
+}
+
+func put_the_last(walker: Walker) {
+    var team = Team("backwards")
+    team.sign(_many)
+    crash team.players.last
+    walker.start(team.players.last)
+}
+
+func add_one_twice(walker: Walker) {
+    crash walker.current and walker.current.team
+    walker.current.team.take(walker.current)
+}
+
+func add_a_stranger(walker: Walker) {
+    crash walker.current and walker.current.team
+    var stranger = Player(_few)
+    walker.current.team.take(stranger)
+}
+
+func cut_the_first(walker: Walker) {
+    crash walker.current and walker.current.team and walker.current.team.players.first
+    walker.current.team.players.first.team = null
+}

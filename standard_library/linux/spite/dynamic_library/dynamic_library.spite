@@ -52,10 +52,13 @@ func exports(): List<DynamicLibrary.Export> {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func _open_the_kernel() {
+    file_name = "kernel"
+    handle = _kernel_handle
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
 func _open_library(path: String): Long {
-    if path == "kernel" {
-        return _kernel_handle
-    }
     var located = _located(path)
     fallback located.class == String
     var bytes = _whole_file(located)
@@ -132,8 +135,7 @@ func _exists(path: String): Boolean {
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
 func _whole_file(path: String): Buffer? {
     var system = DynamicLibrary()
-    var opened = system.load_file("kernel")
-    crash opened
+    system._open_the_kernel()
     system.declarations["open"] = DynamicLibrary.FunctionDeclaration(
         "open",
         [
@@ -565,8 +567,7 @@ func _text_at(address: Long, image_end: Long): String {
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 func _mapped(size: Long, protection: Integer): Long {
     var system = DynamicLibrary()
-    var opened = system.load_file("kernel")
-    crash opened
+    system._open_the_kernel()
     system.declarations["map"] = DynamicLibrary.FunctionDeclaration(
         "mmap",
         [
@@ -592,8 +593,7 @@ func _mapped(size: Long, protection: Integer): Long {
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 func _unmapped(address: Long, size: Long) {
     var system = DynamicLibrary()
-    var opened = system.load_file("kernel")
-    crash opened
+    system._open_the_kernel()
     system.declarations["unmap"] = DynamicLibrary.FunctionDeclaration(
         "munmap",
         [DynamicLibrary.Argument("address", DynamicLibrary.CPointer), DynamicLibrary.Argument("size", DynamicLibrary.CSize)],

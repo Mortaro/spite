@@ -6,6 +6,7 @@ var is_asked = false
 var first_replaced = ""
 var keys_built = List<String>()
 var defaults_from = -1
+var last_built = List<HighIntermediaryRepresentation.HighFunction>()
 
 func FunctionBuilding(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
@@ -34,6 +35,7 @@ func replaced(function: Model.FunctionModel) {
 }
 
 func build_the_needed() {
+    last_built = List<HighIntermediaryRepresentation.HighFunction>()
     fallback program.context
     var has_made = program.context.synthetics_in_the_program < program.context.synthetic_functions.count
     fallback is_asked or has_made
@@ -43,13 +45,22 @@ func build_the_needed() {
     if defaults_from >= 0 {
         builder.defaults_built = defaults_from
     }
+    var sites_before = program.context.recorded_sites.count
+    var reads_before = program.context.narrowed_reads.count
     var built = builder.build_the_needed()
+    program.context.recorded_sites.truncate(sites_before)
+    program.context.narrowed_reads.truncate(reads_before)
     crash program.context.unfilled.is_empty
-    if not program.context.plan.holds {
+    if program.context.plan.leaves_out_unheard_observers {
         var observers = UnsubscribedObservers.Pass()
         observers.leave_out_of(built, program)
         built = observers.kept_functions(built)
     }
+    if program.makes_observers_at_first_use {
+        var first_use = UnsubscribedObservers.MadeAtFirstUse()
+        first_use.make_at_first_use_in(program, built)
+    }
+    last_built = built
     place_beside_the_replaced(built)
     var ranges = Proofs.Ranges.Proof()
     var index = 0

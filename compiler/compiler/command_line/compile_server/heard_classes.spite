@@ -1,0 +1,55 @@
+# ../../../documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full
+func reads_more(kept: Symbols.SymbolTable, fresh: Symbols.SymbolTable): Boolean {
+    var index = 0
+    while index < fresh.live_prepared.count {
+        var told = fresh.live_prepared[index]
+        if not kept.live_prepared.contains(told) {
+            return true
+        }
+        index = index + 1
+    }
+    return follows_otherwise(kept, fresh)
+}
+
+# ../../../documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full
+func follows_otherwise(kept: Symbols.SymbolTable, fresh: Symbols.SymbolTable): Boolean {
+    var keys = kept.live_followed.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var before = kept.live_followed[key]
+        var now = fresh.live_followed[key]
+        if now.class == String and now != before {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/hot_reload.md#a-brace-that-reads-more-is-compiled-in-full
+func reads_alike(
+    kept: Symbols.SymbolTable,
+    before: AbstractSyntaxTree.Shapes.SourceFile,
+    now: AbstractSyntaxTree.Shapes.SourceFile,
+): Boolean {
+    var watches = Symbols.Live.Watches(kept)
+    var opening = "{before.path}|"
+    var keys = kept.live_followed.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var parts = key.split("|")
+        crash parts.last.class == String
+        fallback now.namespace != "String" or not watches.is_a_text(parts.last)
+        if key.starts_with(opening) {
+            var called = watches.function_answering(now, parts.last)
+            fallback called
+            var read = Symbols.Live.Reads(watches, now, called)
+            var written = read.reads_as_text()
+            fallback kept.live_followed[key] == written
+        }
+        index = index + 1
+    }
+    return true
+}

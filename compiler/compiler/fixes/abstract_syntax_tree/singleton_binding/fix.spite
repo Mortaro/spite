@@ -1,5 +1,6 @@
 var replacements = Printers.Spite.Replacements()
 
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.Singletons.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
@@ -27,9 +28,8 @@ func fixed(
 func fix_a_local(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
     fallback statement_found.holder
     var statement = statement_found.statement
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        fix_a_binding(statement_found, statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fix_a_binding(statement_found, statement)
 }
 
 func fix_a_binding(
@@ -46,8 +46,9 @@ func fix_a_binding(
     var made = local.value
     var printer = Printers.Spite.ExpressionPrinter(made)
     var written = printer.text()
+    var removed = code.of_a_statement(local)
     remove_the_local(statement_found.holder.statements, local)
-    bind_at_the_top(local.name, made, local.line)
+    var is_bound_here = bound_at_the_top(local.name, made, local.line)
     var problem = Diagnostics.Problem(
         walked.file.path,
         local.line,
@@ -56,6 +57,10 @@ func fix_a_binding(
     problem.class_name = class_name
     problem.function_name = statement_found.function_name
     problem.is_fix = true
+    problem.removes(removed)
+    if is_bound_here {
+        problem.adds("{local.name} {written}")
+    }
     found.append(problem)
 }
 
@@ -77,9 +82,8 @@ func remove_the_local(
 
 func fix_an_inline_call(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = expression_found.expression
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        fix_a_call(expression_found, expression)
-    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fix_a_call(expression_found, expression)
 }
 
 func fix_a_call(
@@ -97,7 +101,7 @@ func fix_a_call(
     named.line = made.line
     named.column = made.column
     replacements.add(made, named)
-    bind_at_the_top(bound, made, expression_found.line)
+    var is_bound_here = bound_at_the_top(bound, made, expression_found.line)
     var problem = Diagnostics.Problem(
         walked.file.path,
         expression_found.line,
@@ -106,40 +110,19 @@ func fix_a_call(
     problem.class_name = class_name
     problem.function_name = expression_found.function_name
     problem.is_fix = true
+    if is_bound_here {
+        problem.adds("{bound} {written}")
+    }
     found.append(problem)
 }
 
-func bind_at_the_top(name: String, made: Compiler.Expression, line: Integer) {
-    var index = 0
-    while index < walked.attribute_declarations.count {
-        var attribute = walked.attribute_declarations[index]
-        fallback attribute.name != name
-        index = index + 1
-    }
+func bound_at_the_top(name: String, made: Compiler.Expression, line: Integer): Boolean {
     var copy = copied_call(made)
-    var binding = AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration(name, null, copy)
-    binding.line = line
-    binding.path = walked.file.path
-    binding.holds_a_singleton = true
+    var top = Fixes.SingletonLine(walked.file)
+    var binding = top.bound(name, copy, line)
+    fallback binding
     walked.attribute_declarations.append(binding)
-    var place = walked.file.declarations.count
-    var position = walked.file.declarations.count - 1
-    while position >= 0 {
-        var declaration = walked.file.declarations[position]
-        var is_a_member = declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration or declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-        if is_a_member {
-            place = position
-        }
-        position = position - 1
-    }
-    var neighbour = walked.file.declarations[place]
-    if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        binding.line = neighbour.line
-    }
-    if neighbour.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        binding.line = neighbour.line
-    }
-    walked.file.declarations.insert(place, binding)
+    return true
 }
 
 func copied_call(made: Compiler.Expression): Compiler.Expression {

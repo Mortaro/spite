@@ -1,4 +1,5 @@
 var is_learned = false
+var links_learned = 0
 var linked = List<String>()
 var linked_by_the_made = List<String>()
 var linked_side_by_side = List<String>()
@@ -41,7 +42,9 @@ var called_implicitly = [
     "argument_not_taken"
     "_append_code"
 ]
-var closing_slots = Dictionary<String, String>()
+var closing_slots = Dictionary<String, Dictionary<String, String>>()
+var closing_declarations = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var slots_of_the_reading = Dictionary<String, String>()
 var reading_body: AbstractSyntaxTree.Shapes.Statements.Block? = null
 var forwarded = Dictionary<String, List<String>>()
 var back_keys = List<String>()
@@ -54,7 +57,15 @@ var summaries = Dictionary<String, List<BackReferenceStore>>()
 var named_counts = Dictionary<String, Integer>()
 var is_summarizing = false
 var expands_while_summarizing = false
-var appending = ["append", "insert", "prepend", "add", "set_at"]
+var language_names = LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var appending: List<String> = [
+    library_members.list_append
+    library_members.list_insert
+    library_members.list_prepend
+    "add"
+    language_names.set_at_name
+]
 var folded_stores = List<BackReferenceStore>()
 var folded_by_ends = Dictionary<String, List<BackReferenceStore>>()
 var stores_by_ends = Dictionary<String, List<BackReferenceStore>>()
@@ -97,6 +108,7 @@ func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
 func learn(program: ProgramModel) {
     fallback not is_learned
     is_learned = true
+    links_learned = program.links_written()
     known_classes = program.classes
     program_order = program.order
     program.order.each(note_the_constructors)
@@ -161,7 +173,6 @@ func note_a_caller(name: String) {
         callers[name] = made
         calling = made
     }
-    crash calling.class == List<String>
     fallback not calling.contains(summarizing_name)
     calling.append(summarizing_name)
     callers_grew = true
@@ -559,7 +570,7 @@ func read_the_class(model: ClassModel) {
 func read_a_function(function: FunctionModel) {
     fallback function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     fallback not written.is_a_written_member(declaration)
     start_reading(function, declaration)
     reading_body = declaration.body
@@ -570,8 +581,38 @@ func read_a_function(function: FunctionModel) {
     stores.each(note_the_ends_of)
     stores.each(link_back)
     stores.each(note_a_store_apart)
-    var function_key = function.key()
-    note_the_closing_slots(function_key)
+    fallback function.declared
+    keep_the_closing_slots(declaration)
+}
+
+# ../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
+func read_again(function: FunctionModel) {
+    fallback is_learned and function.declaration
+    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
+    start_reading(function, declaration)
+    reading_body = declaration.body
+    reading_function = function
+    reading_function_key = function.key()
+    keep_the_closing_slots(declaration)
+}
+
+# ../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
+func keep_the_closing_slots(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    var place = place_of_the_slots(declaration)
+    var read = closing_declarations[place]
+    var is_read = false
+    if read {
+        is_read = read === declaration
+    }
+    fallback not is_read
+    slots_of_the_reading = Dictionary<String, String>()
+    note_the_closing_slots()
+    closing_declarations[place] = declaration
+    closing_slots[place] = slots_of_the_reading
+}
+
+func place_of_the_slots(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
+    return "{declaration.path}:{declaration.line}:{declaration.name}"
 }
 
 func start_reading(function: FunctionModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -965,7 +1006,10 @@ func is_held_back_by_every_class(program: ProgramModel, attribute: AttributeMode
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func classes_held_by(program: ProgramModel, attribute: AttributeModel): List<String> {
-    var held = attribute.attribute_type
+    return classes_held_by_type(program, attribute.attribute_type)
+}
+
+func classes_held_by_type(program: ProgramModel, held: Type): List<String> {
     var keys = List<String>()
     if held.kind == 'union' {
         add_the_members(program, held, keys)
@@ -1319,7 +1363,6 @@ func note_a_store_apart(store: BackReferenceStore) {
         stored_apart[store.slot] = made
         functions = made
     }
-    crash functions.class == List<String>
     add_once(functions, reading_function_key)
 }
 
@@ -1449,7 +1492,6 @@ func mentions_of(name: String): Integer {
         mention_counts = counted
         counts = counted
     }
-    crash counts.class == Dictionary<String, Integer>
     var count = counts[name]
     fallback count.class == Integer
     return count
@@ -1594,7 +1636,6 @@ func add_the_sites(excused: String, sites: List<String>) {
         excused_sites[excused] = made
         known = made
     }
-    crash known.class == List<String>
     var index = 0
     while index < sites.count {
         var site = sites[index]
@@ -1604,14 +1645,21 @@ func add_the_sites(excused: String, sites: List<String>) {
 }
 
 # ../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
-func closing_slot_of(program: ProgramModel, function_key: String, local: String): AttributeModel? {
+func closing_slot_of(program: ProgramModel, function: FunctionModel, local: String, local_type: Type): AttributeModel? {
     learn(program)
-    var slot = closing_slots["{function_key}|{local}"]
+    fallback function.declaration
+    var place = place_of_the_slots(function.declaration)
+    var read = closing_declarations[place]
+    fallback read and read === function.declaration
+    var slots = closing_slots[place]
+    fallback slots.class == Dictionary<String, String>
+    var slot = slots[local]
     fallback slot.class == String
     var parts = slot.split("|")
     var class_key = parts.first
     crash class_key.class == String
     crash parts.last.class == String
+    fallback local_type.kind == 'object' and local_type.name == class_key
     var model = program.classes[class_key]
     fallback model
     return model.attribute_named(parts.last)
@@ -1619,14 +1667,14 @@ func closing_slot_of(program: ProgramModel, function_key: String, local: String)
 
 # ../../documentation/proofs.md#a-pair-linked-through-one-attribute-is-cleared-when-it-goes
 # ../../documentation/proofs.md#the-back-reference-study-finds-a-store-by-its-ends
-func note_the_closing_slots(function_key: String) {
+func note_the_closing_slots() {
     var earlier_by_ends = Dictionary<String, List<BackReferenceStore>>()
     var later = 0
     while later < stores.count {
         var closing = stores[later]
         var turned_ends = earlier_by_ends["{closing.value}|{closing.attribute}|{closing.holder}"]
         if turned_ends.class == List<BackReferenceStore> {
-            note_the_slots_closed_by(function_key, closing, turned_ends)
+            note_the_slots_closed_by(closing, turned_ends)
         }
         var same_ends = stores_with_the_ends(earlier_by_ends, "{closing.holder}|{closing.attribute}|{closing.value}")
         same_ends.append(closing)
@@ -1634,19 +1682,19 @@ func note_the_closing_slots(function_key: String) {
     }
 }
 
-func note_the_slots_closed_by(function_key: String, closing: BackReferenceStore, earlier: List<BackReferenceStore>) {
+func note_the_slots_closed_by(closing: BackReferenceStore, earlier: List<BackReferenceStore>) {
     var index = 0
     while index < earlier.count {
         var other = earlier[index]
         var closes = other.holder == closing.value and other.value == closing.holder
         if closes and closing.attribute == other.attribute and closing.holder != closing.value {
-            note_a_closing_slot(function_key, closing, other)
+            note_a_closing_slot(closing, other)
         }
         index = index + 1
     }
 }
 
-func note_a_closing_slot(function_key: String, closing: BackReferenceStore, other: BackReferenceStore) {
+func note_a_closing_slot(closing: BackReferenceStore, other: BackReferenceStore) {
     fallback is_made_plainly_here(closing.holder) and is_made_plainly_here(closing.value)
     var holder_names = List<String>()
     add_the_names_holding(holder_names, closing.holder)
@@ -1664,5 +1712,5 @@ func note_a_closing_slot(function_key: String, closing: BackReferenceStore, othe
     fallback pair_stays_in_its_function(closing, other)
     var holder_class = classes_of_the_made[closing.holder]
     crash holder_class.class == String
-    closing_slots["{function_key}|{holder_name}"] = "{holder_class}|{closing.attribute}"
+    slots_of_the_reading[holder_name] = "{holder_class}|{closing.attribute}"
 }

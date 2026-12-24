@@ -18,11 +18,16 @@ func added_by(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): Compiler.Value? {
-    fallback callee.name == "append" and call.arguments.count == 1
+    var library_members = Symbols.LibraryMembers()
+    fallback callee.name == library_members.list_append and call.arguments.count == 1
+    var written_wrapper = call.arguments[0]
     var listed = callee.target
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listed.name == "wrappers"
     crash listed.target
     var wrapped = wrapped_named_by(listed.target)
+    if not wrapped {
+        fallback is_a_function_declaration(listed.target)
+    }
     var rule_answer = rule.check_the_wrapped(context, wrapped, listed.target)
     context.tell(rule_answer)
     if not wrapped {
@@ -36,7 +41,6 @@ func added_by(
     var holder = context.current_class
     rule_answer = rule.check_the_holder(context, holder)
     context.tell(rule_answer)
-    var written_wrapper = call.arguments[0]
     var wrapper = wrapper_named_by(written_wrapper)
     rule_answer = rule.check_the_wrapper(context, wrapper, holder, written_wrapper)
     context.tell(rule_answer)
@@ -58,6 +62,16 @@ func added_by(
     }
     var nothing = Model.Type('nothing', "")
     return HighIntermediaryRepresentation.Values.NullConstant(nothing)
+}
+
+# ../../../../documentation/metaprogramming.md#adding-a-wrapper
+func is_a_function_declaration(target: Compiler.Expression): Boolean {
+    var collections = Collections(context, values)
+    var told = collections.type_told_by(target)
+    var path = ["Spite", "FunctionDeclaration"]
+    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var declaration = context.resolver.types.class_type_in(path, no_arguments, context.current_class, context.line)
+    return told.kind == declaration.kind and told.name == declaration.name
 }
 
 func wrapped_named_by(written: Compiler.Expression?): Model.FunctionModel? {
@@ -110,10 +124,28 @@ func add(wrapped: Model.FunctionModel, holder: Model.ClassModel, wrapper: Model.
         listed = known
     }
     fallback not listed.contains(entry)
+    note_a_late_wrapper(wrapped)
+    wrapped.has_a_wrapper = true
     listed.append(entry)
     context.wrappers_of[key] = listed
     context.wrapping_count = context.wrapping_count + 1
     wrap_again_if_built(wrapped)
+}
+
+# ../../../../compiler/documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func note_a_late_wrapper(wrapped: Model.FunctionModel) {
+    fallback not wrapped.has_a_wrapper and not context.checks_the_unreached
+    fallback context.program.is_an_accessor_its_attribute_calls(wrapped)
+    if context.builds_whole {
+        fallback context.wrappers_are_found and wrapped.may_be_wrapped
+    }
+    if context.late_wrappers_start_again {
+        var key = wrapped.key()
+        context.wrapped_late.append(key)
+        return
+    }
+    var rule_answer = rule.check_a_late_wrapper(context, wrapped)
+    context.tell(rule_answer)
 }
 
 # ../../../../documentation/metaprogramming.md#what-a-wrapped-call-does

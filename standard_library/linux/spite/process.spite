@@ -26,7 +26,7 @@ func run_attached(): Integer? {
     return _exit_code_of(status)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func start(): Boolean {
     fallback _runs_on_the_disk()
     var child = _started(" > /dev/null 2>&1 < /dev/null", -1, -1, true)
@@ -114,6 +114,8 @@ func _command_block(line: String): Buffer? {
     texts.append("-c")
     texts.append(line)
     var argument_count = texts.count
+    var names = environment_variables.keys()
+    fallback names.all(_is_a_shell_name)
     var environment = _environment_texts()
     fallback environment
     environment.each(texts.append)
@@ -166,11 +168,27 @@ func _unmap(block: Buffer) {
     _system.give_back_memory(mapped_start, size)
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _is_a_shell_name(name: String): Boolean {
+    fallback not name.is_empty
+    var letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+    var digits = "0123456789"
+    var index = 0
+    while index < name.length {
+        var character_rune = name[index]
+        crash character_rune.class == Rune
+        var character: String = character_rune
+        fallback letters.contains(character) or index > 0 and digits.contains(character)
+        index = index + character.length
+    }
+    return true
+}
+
 func _spelled_name(name: String): String {
     return name
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#run-a-process
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func _command_line(): String? {
     var program_name = command
     if _command_names_a_file() {

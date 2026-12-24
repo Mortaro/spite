@@ -1,17 +1,6 @@
 # Metaprogramming
 
-There are no macros. **Every class is an instance of `Class`**, a folder's class included, and every
-function a `FunctionDeclaration`, so "do this for every attribute" is ordinary
-code over ordinary objects: `Monster.attributes.each(show)`. The compiler knows those objects while compiling, so
-it runs that code there: a walk is unrolled into one call per attribute, each call compiled for its own attribute
-and typed by it, and nothing is looked up when the program runs.
-
-Two more tools complete it. A **template** is a function whose name says what it is given, like `show_health(troll)`
-or `filter_alive()`: a parameter named by a word of the function's own name, typed `AttributeDeclaration`,
-`FunctionDeclaration` or `Argument`, says what the function ranges over, and the compiler writes one copy
-for each name a program calls. A **generic** is a class that takes codegen values, `List<Integer>`. All three are
-ordinary functions and classes, so what they make is typed, visible in `--final-classes`, and removed when nothing
-calls it ([Tree shaking](#tree-shaking)).
+Sometimes you want to do one thing for every attribute of a class: save it, show it, check it. In Spite you write that as ordinary code over the class:
 
 ```gdscript title=walks_and_templates/monster.spite
 var name: String
@@ -58,37 +47,36 @@ troll health 10
 alive 1 with 10 health
 ```
 
-`describe` is compiled twice, once per attribute, and the `each` is two calls to those copies. `show_health` is the
-template `show_attribute` written for `health`: `monster.attributes[attribute].value` is the attribute of that name read on the monster
-it is given, so the body is what tells the compiler the template ranges over `Monster`. `filter_alive` and `sum_health`
-are the standard library's member templates written for `alive` and `health`. The objects and every member they answer
-are [reflection.md](reflection.md)'s; this page is what a program builds with them.
+Three tools are at work here, or could be:
+
+- **A walk** does something for each part of a class. `Monster.attributes.each(describe)` calls `describe` once for each attribute.
+- **A template** is a function whose name says which part it is for. `show_health(troll)` is `show_attribute`, written for `health`. `filter_alive()` and
+  `sum_health()` are templates of the standard library.
+- **A generic** is a class that is filled with types, such as `List<Integer>`.
+
+There are no macros. All of this happens while compiling: `describe` is compiled twice here, once for each attribute, and nothing is looked up when the
+program runs. What a class, a function or an attribute can tell you about itself is in [reflection.md](reflection.md).
 
 ## Walking a program's structure
 
-A walk is a call on a list of reflection objects. `.attributes` and `.functions` are dictionaries keyed by name, in
-declaration order, and every other list a reflection object has is an ordinary `List`, so a walk is `each`, a selection is a filter or a member template, and a member by name is `[]`, which answers it or
-`null`:
+A class has `.attributes` and `.functions`, dictionaries by name in the order in which you wrote them. A walk is `each` on such a list:
 
 | To reach | Write |
 |---|---|
 | every attribute of a class | `Monster.attributes.each(show)` |
-| every class of a folder | `Shop.Tools.nested_classes.each(make)`, with `make(part: Class)` |
+| every class in a folder | `Shop.Tools.nested_classes.each(make)`, with `make(part: Class)` |
+| every class of the program | `Class.instances.each(bind)` |
 | every value of an enum | `Phase.values.each(run)`, with `run(phase: Phase)` |
-| one function, if the class has it | `Runner.functions["run_each"]`, a `FunctionDeclaration?` narrowed by `if` or `fallback` |
-| the same function bound to an instance | `runner.functions["run_each"]`, a `Function?` |
-| a call filled argument by argument | `Call(Runner.functions["run_each"], runner)`, then `call.arguments["name"] = value` (`null` for a nullable parameter) and `call.call()` |
-| the functions whose names end in `_each` | `Runner.functions.filter(walks_each)`, or `Runner.functions.filter_name_ends_with("_each")` to count or to ask |
-| a function's arguments | `function.arguments.each(describe_taken)` |
-| an enum's values, in order | `Phase.values` |
-| every folder named `part`, anywhere | `Class.instances.filter(holds_parts)`, then `folder.nested_classes` |
-| every class of the program | `Class.instances`, folders' classes included |
-| every construction of a class the source writes | `Framework.Psd.call_declarations.each(cook)`, with `cook(call: Spite.CallDeclaration)`: each argument's `.value` as written, unless it `.is_computed` ([reflection.md](reflection.md#the-calls-written-in-the-source)) |
+| the arguments of a function | `function.arguments.each(describe_taken)` |
+| one function, if there is one | `Runner.functions["run_each"]`, a `FunctionDeclaration?` |
+| the same function of an object | `runner.functions["run_each"]`, a `Function?` |
+| the functions whose names end with `_each` | `Runner.functions.filter(walks_each)` |
+| each place where the source makes an object | `Framework.Psd.call_declarations.each(cook)` ([reflection.md](reflection.md#the-calls-written-in-the-source)) |
 
-A name is selected, never built from text known only while running: `[]` takes a name written in the code, and anything else is a filter
-over the names that exist. Each of these is a constant while compiling, so a walk is unrolled and the function it
-calls is compiled once for each element ([reflection.md](reflection.md#known-while-compiling)). A function whose
-result is typed by its reflection parameter answers a different class in each copy:
+A call can also be put together argument by argument: `Call(Runner.functions["run_each"], runner)`
+([reflection.md](reflection.md#a-call-built-before-it-runs)).
+
+A name in `[]` is written out in the code. If you only know it while the program runs, use a filter over the names there are.
 
 ```gdscript title=walked_arguments/runner.spite
 var total = 0
@@ -144,26 +132,13 @@ render_each
 2 functions start with re
 ```
 
-`filter(walks_each)` keeps the functions whose test answers true, and a walk over what it kept is unrolled like a walk over
-`Runner.functions` itself: the test still runs when the program does, but the compiler writes one `describe` for each
-function the test can keep; a function the test is known to refuse while compiling (`walks_each` folds for each
-function, since its name is known) gets none, so `describe` never has to fit its arguments
-([reflection.md](reflection.md#known-while-compiling)). `count_name_starts_with("re")` counts `render_each` and `reset`. A walk over nothing walks nothing: a class with no
-attributes, or a filter that keeps none, calls the function zero times. The walker could as well be called
-`describe_argument`: a parameter named by a word of its function's name makes the function a template
-([below](#templates-when-the-name-says-what-it-is-given)), and a template whose only parameter is that one, handed to
-`each` over a class's functions or a function's arguments, is that walk's walker all the same, whether the compiler knows
-the list or it is only known when the program runs. The list must be the class's own functions: a function of another class put
-into a kept list (`walked.append(...)`) is an item the compiler wrote no copy for, and the walk stops the program with
-`spite: 'walked.each' holds an item the compiler did not list for it`, naming the line.
+A function that a filter leaves out gets no copy of `describe`, so `describe` never has to fit it. A walk over nothing does nothing.
+
+The function you give to `each` takes one parameter. If it needs more, keep that in an attribute.
 
 ### Walking a type's members
 
-A `type` is a value of `Type` ([reflection.md](reflection.md#a-type-is-a-value-of-spitetype)), so its
-`.attributes` walks like a class's: one `AttributeDeclaration` per member the type requires, functions and
-attributes alike, in the order the type lists them. `Shown.attributes.each(show)` and `$row_type.attributes.each(show)`
-with `$row_type` bound to a `type` are unrolled while compiling, one copy of the walker per member, as a walk over a
-class is; a `Type` held in a variable walks its `.attributes` when the program runs.
+A `type` has `.attributes` too, one for each member it asks for:
 
 ```gdscript title=walk_a_type/walk_a_type.spite entry
 type Shown {
@@ -190,15 +165,9 @@ count Integer
 Shown 2
 ```
 
-A member that is a function is described by what it answers (`label` by `String`), as a template over a type's
-members sees it.
-
 ### A walker of another object
 
-The walker can be another object's function, written `object.function`: `hero.attributes.each(printer.show_text)`
-is compiled per attribute exactly like `each(show_text)` in `Printer` itself, and each copy runs on `printer`. So one
-helper class can hold a walker every class that needs it calls, instead of a copy of it in each. The object is a
-local, a parameter or an attribute, named directly.
+The function may belong to another object. One helper class can then serve many:
 
 ```gdscript title=walker_of_another_object/printer.spite
 var console = Console()
@@ -227,10 +196,7 @@ title captain
 
 ### A walk over a union value
 
-A value of a union walks the attributes of the member it holds: `shape.attributes.each(show_number)`, with `shape`
-a `Shape` that is a `Circle` or a `Square`, is compiled once per member, each copy over that member's attributes,
-and the one for the class the value holds when the program runs is the one that runs. A member none of whose
-attributes the walker takes adds nothing.
+For a value that is one of several classes, you walk the attributes of the class it has:
 
 ```gdscript title=walk_over_a_union_value/circle.spite
 var radius = 2
@@ -264,19 +230,7 @@ corners 4
 
 ### A walk over a value held as a type
 
-A value held as a `type` walks the attributes of the class it holds the same way: `value.attributes.each(visit)`,
-with `value` typed by a `type`, a parameter or a value narrowed by `value.class.satisfies_type(Styling)`, is
-compiled once per class that reaches the type, each copy over that class's attributes, and the copy for the class
-the value holds runs. A class that reaches the type later in the program gets its copy too. An enum value held as
-the type has no attributes, so its walk visits none.
-
-A template does the same when its body reads the declaration on a value held as a type and on a value of a class:
-`apply_attributes(computed, value)`, with `func apply_attribute(attribute: AttributeDeclaration, computed: Computed,
-layer: Styling)` copying `layer.attributes[attribute].value` into `computed.attributes[attribute].value`, copies from a
-`Box` its `gap` and its `width` when `Computed` has both, even when `Styling` names only a function. Each class that fills
-`Styling` gets a copy over its attributes that `Computed` has too, and the copy for the class `value` holds runs.
-When a class fills `Styling` and none of its attributes is one `Computed` has, the walk would walk nothing, and the
-compiler refuses it the way it refuses a walk over two classes with no attribute in common.
+The same goes for a value held as a `type`:
 
 ```gdscript title=walk_over_a_type_value/button.spite
 var name = "button"
@@ -315,23 +269,20 @@ padding 2
 gap 7
 ```
 
+A function made this way exists once for each class that can be there.
+
 ### A refused walk
 
-A walk that cannot run is refused with what is wrong with that walk, never with the listing error that suggests the
-walk already written. The value walked may be `null` (`value: Styling?`), the walker may take more than one
-parameter, take something other than a `Spite.Attribute<...>` (or a `Spite.AttributeDeclaration`), or take one that may
-be `null`:
+The error says what is wrong with the walk. The value may be `null`, the function may take more than one parameter, or a parameter that isn't an
+attribute:
 
 ```text
 shapes.spite:15: error: 'value.attributes.each(show_number)' walks a 'Shapes.Styling?', which may be null, and a walk needs the value whose attributes it lists: prove it present first, with 'fallback' or an 'if' (in Shapes.show_styled)
-shapes.spite:15: error: 'show_number' takes 2 parameters, and 'value.attributes.each(show_number)' calls it with one attribute at a time: take only the 'Spite.Attribute<...>' it reads (in Shapes.show_styled)
-shapes.spite:5: error: 'show_number' takes a 'Integer', and 'button.attributes.each(show_number)' hands it each attribute as a 'Spite.Attribute<...>': take the attribute it reads, as 'Spite.Attribute<Integer>' (in Shapes.Shapes)
 ```
 
 ### Asking a question while compiling
 
-Every question a reflection object answers is a get-only attribute, so asking one is reading it, and on a constant
-the answer is a `true` or `false` in the generated code. An `if` on it keeps only the branch taken:
+What a class says about itself is known while compiling, so an `if` on it keeps only the branch that is taken:
 
 ```gdscript title=asking_functions/loader.spite
 var loaded = List<String>()
@@ -375,30 +326,16 @@ tick_each can wait: false
 a Loader has state: true
 ```
 
-`is_resumable` is true when a function can reach a wait (here the file read), so it is also compiled as a state
-machine that pauses there; the compiler asks it to start such a call in a frame loop as a state machine of its own,
-so the frame goes on while it waits ([concurrency.md](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame)). `is_mutated` follows every call, however deep:
-`into.append(path)` changes the list passed as `into`, and nothing changes `path`.
+Some questions that are useful in a walk:
 
-The attributes a function reads and writes are two lists of declarations, following every call it makes, into its
-own class and into others ([reflection.md](reflection.md#what-a-function-reads-and-writes)):
-
-```gdscript
-var update = Movement.functions["update_each"]
-fallback update
-var written = update.writes.map_names()
-var read_count = update.reads.count
-```
-
-Who calls whom is two lists of declarations too, direct calls only: `update.calls` the functions its code calls,
-`remember.called_by` those whose code calls it ([reflection.md](reflection.md#who-calls-whom)), answered while
-compiling and kept in the executable only when read while running.
-
-Whether a class can stand in for a type is a question that takes an argument, the type's name:
-`attribute.class.satisfies_type(Number)` in a walk is `true` in the copies for numbers and `false` in the others, so
-a walker branches on numbers with no test left at run time. It takes a `type`, a union, a class or
-`Number`, the root class's type of the operators a number answers, which every number class and a program's own
-number class satisfy ([reflection.md](reflection.md#whether-a-class-satisfies-a-type)):
+| Question | Answers |
+|---|---|
+| `attribute.class.satisfies_type(Number)` | whether the attribute is a number |
+| `part.has_function("update")` | whether the class has that function |
+| `function.is_resumable` | whether the function may wait, for a file or for the network |
+| `argument.is_mutated` | whether the function changes what it is given, itself, in what it calls or through a function value (`from.each(into.append)` changes `into`) |
+| `function.reads`, `function.writes` | the attributes it reads and writes |
+| `function.calls`, `function.called_by` | who calls whom |
 
 ```gdscript
 func write_number(attribute: AttributeDeclaration) {
@@ -408,10 +345,8 @@ func write_number(attribute: AttributeDeclaration) {
 }
 ```
 
-**A question that means a program is wrong is a `crash`**, and a `crash` whose condition is decided while compiling
-and is false is a compile error where the program reaches it every time the function runs. One under a condition only the run decides is
-left to the run. A library writes the
-rule it keeps, and a class that breaks it fails the build at the line that breaks it, not the run:
+**A `crash` on such a question is a compile error when it fails.** A library uses this to say what it needs, and your build fails at the line that
+breaks it:
 
 ```gdscript
 func run_between_frames(system: $system_type) {
@@ -421,18 +356,8 @@ func run_between_frames(system: $system_type) {
 }
 ```
 
-The two sides of an `and` are checked one at a time, as two `crash` lines would be: in `crash update and ready`,
-the `update` side is decided on its own and fails the build when it is false, whatever `ready` holds at run time.
-
-A `fallback` on a condition decided while compiling folds the same way, in every build, `--development`,
-`--hot-reload` and the REPL builds included. When it holds, nothing is written for it. When it does not, the
-`fallback` answers what the function's answer type builds with no arguments, as any `fallback` does
-([failure.md](failure.md#a-fallback-returns-what-its-answer-type-builds-with-no-arguments)), and the statements after
-it in that block are not compiled for that class. So `fallback $slot_type == Entity` followed by `return value.id`
-works in a function answering `Integer?` or `Integer` alike.
-
-A program checks its own shape the same way: names, classes and counts over known classes fold, so a walk over the
-program's folders that finds a broken one fails the build, and one that finds none costs nothing at run time:
+Your program can check itself the same way. With `Class.instances.each(check_a_folder)` where the program starts, this fails the build when a folder of
+rules has no `Validator`:
 
 ```gdscript
 func check_a_folder(folder: Class) {
@@ -443,10 +368,9 @@ func check_a_folder(folder: Class) {
 }
 ```
 
-with `Class.instances.each(check_a_folder)` where the program starts.
+A `fallback` on such a question leaves out the rest of the function for the classes it doesn't fit, so the rest may use what only the others have.
 
-In a generic class, `$T` is a constant too, so a question on it folds for each class the generic is given, and the
-branch it rules out may call what that class does not have:
+In a generic class you ask about the type it was given:
 
 ```gdscript title=generic_questions/caller.spite
 generic $target_type
@@ -489,62 +413,18 @@ Walker runs 3
 Rock has no run_each 3
 ```
 
-`Caller<Rock>` keeps only its last `return`, so `target.run_each(3)` is never compiled for a `Rock`. The question is
-kept in a `var` and tested by name (`if run {`), which narrows it like any `T?`.
+`Caller<Rock>` keeps only its last `return`, so it doesn't matter that a `Rock` has no `run_each`.
 
 ## Templates: when the name says what it is given
 
-A walk is for "every member". A **template** is for one member named at the call, where the name reads as well as
-an argument would: `show_health(troll)` reads like `show(troll.health)`, and `filter_alive()` like "those that are
-alive". A parameter whose name is a word of its own function's name makes the function a template, and the parameter's
-type says what it ranges over:
+A walk is for every member. A template is for one, named in the call. You make one by giving a function a parameter whose name is a word of the
+function's own name:
 
-| Parameter type | The function ranges over | Inside, the parameter is |
-|---|---|---|
-| `AttributeDeclaration` | the attributes of a class (and its functions that take no arguments) | the constant declaration of that member |
-| `FunctionDeclaration` | the functions of a class whose names fit a pattern | the constant declaration of that function |
-| `Argument` | the arguments of a function | the constant argument |
+```gdscript
+func show_attribute(attribute: AttributeDeclaration, label: Label)
+```
 
-The name of the parameter is the signal, and the context says the rest.
-`show_attribute(attribute: AttributeDeclaration, monster: Monster)` answers `show_name` and `show_health`, one
-copy for each name a program calls. Inside, `attribute` is the constant declaration of that member (the instance
-comes as its own argument), so `attribute.class` is its type, and `monster.attributes[attribute].value` is that member
-of the `Monster` passed in, read or written, while `monster.attributes[attribute]` alone is the `Attribute`, as
-anywhere else ([reflection.md](reflection.md#an-instance-indexed-by-a-declaration)). There is no shorter form:
-`monster[attribute]` is `monster.get_at(attribute)`, as every `[ ]` is, and a class without `get_at` refuses it. The member may also be a function that takes no arguments: the read is then a call to it.
-
-The **class a template walks is not written on the parameter: the body says it**. It is the class of the value the
-body reads the declaration on, so `monster.attributes[attribute].value` makes this a template over `Monster`, and a body that reads it
-on a `Label` and a `Monster` walks the attributes they both have. The value must be known from its declaration: a
-parameter, an attribute, a getter, or a local declared with its type or made by a constructor. A value whose class is not
-known that way, or a body that reads the declaration on nothing, is an error that says what to write.
-
-The rest of the rules for which class a body means are few:
-
-- A value counts as known when it is a parameter, an attribute or getter (the class's own, or one of a value so
-  known, as in `guild.heroes`), a local declared with its type or made by a constructor, an own function's answer, or
-  an element of a list so known.
-- Reads on parameters count before the others, so when a body reads a parameter `monster` and a local `rock`, the
-  declaration (and `attribute.class`) is `Monster`'s. When it reads several classes, the template walks the
-  attributes they all have, in the first class's order; two classes with nothing in common is an error. When one
-  of them is a value held as a `type`, the walk is made for each class that fills the type, over that class's own
-  attributes the other classes have too, and the copy for the class the value holds runs
-  ([a walk over a value held as a type](#a-walk-over-a-value-held-as-a-type)); the type needs no attribute of its own.
-- A body that only hands the declaration to another function takes the class that function reads it on, and with no
-  such function it is an error, even if the template has a parameter of a class: nothing is guessed from it.
-- A nullable parameter (`Monster?`) is walked as nothing: the template answers no name.
-- A class reads its own members as `attributes[attribute].value`; `this.attributes[attribute]` is refused, as `this.name` is
-  anywhere in a class.
-- Writing the class on the parameter, `attribute: AttributeDeclaration<Monster>`, is an error saying to read the
-  declaration on a value of `Monster` instead; `Attribute<Integer>` names the value an attribute holds, not its
-  class.
-- A walk or a template sees private attributes (`_count`), and reads and writes them through the walked attribute;
-  naming `_count` outside its class is still the private-name error.
-- Reading `label.attributes[attribute].value` counts as using that attribute. `attribute.name` and `attribute.class` only describe
-  it, so an attribute that nothing but those look at is still the unread-attribute error.
-- A template that would make a function its class already has is an error naming both (`the template
-  'store_attribute' makes 'store_row' ..., which is already a function of 'Row'`): rename the function or the
-  template.
+`attribute` is in the name, so this is `show_text(label)`, `show_copies(label)` and so on. One copy is compiled for each name that you call:
 
 ```gdscript title=name_templates/label.spite
 var text = "fragile"
@@ -579,9 +459,27 @@ urgent is true
 copies is 4
 ```
 
-A template over a class's own members is how a class answers `set_age`, `get_age` and the rest without writing
-each one. Inside the class, `attributes[attribute].value` is a member of the template's own class. An exact function always wins over a
-template, for that one name and direction:
+The parameter's type says what the word can stand for:
+
+| Type | The word stands for |
+|---|---|
+| `AttributeDeclaration` | an attribute, or a function that takes nothing |
+| `FunctionDeclaration` | a function whose name fits a pattern |
+| `Argument` | an argument of a function |
+
+Inside, `attribute` describes the member: `attribute.name`, `attribute.class`. `label.attributes[attribute].value` is that attribute of `label`, to read
+and to write.
+
+**Which class it is for follows from the body.** It is the class of the value you use the attribute on, `label` here. If you use it on two values, the
+template covers the attributes that both have. If you use it on none, the compiler can't know and says so.
+
+Private attributes are included. If a template would make a function that the class already has, that is an error.
+
+### A template for the class itself
+
+`set_attribute` and `get_attribute` answer every write and read of an attribute ([functions_and_operators.md](functions_and_operators.md#settergetter-interception)).
+A function written for one name wins over the template. A name that the class doesn't have at all, such as `total_strength`, is answered by a template too if it
+fits, here `get_total_attribute`:
 
 ```gdscript title=own_accessors/person.spite
 var age = 0
@@ -613,31 +511,11 @@ func OwnAccessors() {
 ANN 30
 ```
 
-Writing `person.name` goes through `set_name`, while reading it goes through the `get_attribute` template, since no
-exact `get_name` exists. Inside the class, `attributes[attribute].value` is that member of the object the function runs
-on, read or written directly, so the template never calls itself. The templates answer inside the class too, in
-the constructor included, for every attribute without an exact function
-([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)); a template
-that only stores or only answers `attributes[attribute].value`, like these, costs nothing there.
-
-A parameter of the bound types, `Attribute<Value>` (an attribute bound to one object holding a `Value`: its
-`declaration` and its `value`) or `Function`, makes no template. It is an ordinary parameter, and the function is an
-ordinary function that a walk over an instance's members calls, or a caller hands a value to. A template is written
-over the declaration, with the object as a parameter of its own.
-
-Inside a copy compiled for one attribute of a walk, the parameter is that attribute's reflection object: what is
-read from it, such as `attribute.name`, is known while compiling, and used whole, `kept.append(attribute)` in a
-walker, it is the object `Monster.attributes["health"]` (or the instance's `Attribute`), made where it is
-used. A template's parameter is its member's declaration the same way: `Monster.attributes["health"]`, or
-`Monster.functions["alive"]` for a member that is a function, or, for a member of a `type` or a union, a
-`AttributeDeclaration` made for it.
+`attributes[attribute].value` without an object before it is the attribute of the object itself.
 
 ### Templates over functions
 
-The same idea ranges over the functions of a class. A parameter typed `FunctionDeclaration` and named by a
-word of its function's name makes the function a template over the functions of a class whose names have that word as
-a hole. The pattern is the template's own name from that word on, so `run_phase_each` walks the `<phase>_each`
-functions, and the class is the one the body calls a function on with the word in its name:
+With a `FunctionDeclaration`, the word is a gap in the names of functions. `run_phase_each` is for all functions named `<phase>_each`:
 
 ```gdscript title=function_templates/mover.spite
 var steps = 0
@@ -694,31 +572,28 @@ running render_each for render at place 1
 20
 ```
 
-`run_phase_each` says the pattern and `system.phase_each(amount)` the class: the functions of the system's class
-named `<something>_each`, with `phase` standing for the part that varies. `run_phases_each` runs the template for every
-function that fits, in the order they were made, and `run_render_each` for the one named. The hole is any part of the
-name between the pattern's fixed words, with no enum behind it, so `phase_each` would also walk a `sum_each` the class
-happened to have; a name that fits nothing (`run_rendr_each`) is an error that lists the functions that fit. Inside the
-copy, `phase.name` is the function's name (`update_each`), `phase.hole` the text that took the place of `phase`
-(`update`), and `phase.index` its place; `phase.argument_count()` stays. `phase.returns == Boolean` (or any class, or `Nothing`) is decided in each
-copy, so an `if` on it keeps one branch. Used whole, `phase` is the function's
-declaration, `Mover.functions["update_each"]`: a copy or a list keeps it, a hole shows its name, and
-`phase.upper_case` is the error `a Spite.FunctionDeclaration has no attribute or function 'upper_case'`. The class can also come from a pattern
-written as text on a class value: `$system_type.argument_count("<phase>_each")`. No call decides the pattern, whichever
-comes first in the body, so a template always walks the functions its name describes. Another name with `phase` in it,
-in the template or in a function it is passed to, is filled with the hole: in the copy made for `update_all`,
-`system.phase_each(...)` calls `update_each`. A class without that function is the error `a System.Move has no
-function 'phase_each': 'phase' came from the '<phase>_all' range, standing for 'update_all' here, so 'phase_each'
-cannot be filled from it: walk the '<phase>_each' functions from a template of their own`.
-A class that also has a function written `phase_each` of its own would make that call name two functions, so in
-every copy where the filled name differs it is the error `'phase_each' names two functions of 'Move' here: the template
-fills 'phase' and calls 'update_each', and 'phase_each' is a function of its own: rename that function or the
-template's parameter 'phase'`.
+`run_phases_each` runs it for all that fit, in their order, and `run_render_each` for one. Inside, `system.phase_each(amount)` calls the function in
+question, `phase.name` is its name, `phase.hole` what stands in the gap and `phase.index` its place. A name that fits nothing is an error with the names
+that would.
+
+`phase.returns` is the class of what it returns, or `Nothing`. An `if` on it is decided for each copy, so functions that return something and functions that don't can
+share one template:
+
+```gdscript
+if phase.returns == Boolean {
+    fallback system.phase()
+} else {
+    system.phase()
+}
+```
+
+A walk over a class's functions meets every function that it has, with the getters, setters, `equals`, `copy` and `deep_copy` the compiler writes. `phase.arguments.count`
+and `phase.arguments.is_empty` are decided in each copy as well, so `fallback phase.arguments.is_empty` at the top keeps only the functions called without
+arguments.
 
 ### Templates over arguments
 
-A parameter typed `Argument` ranges over the arguments of a function. A template over arguments is called as the
-**plural** of its name, and it is spread into the call of the function it fills:
+With an `Argument`, you compute the arguments of a call. Call it in the plural, as the arguments:
 
 ```gdscript title=argument_templates/mover.spite
 var console = Console()
@@ -759,49 +634,24 @@ making 2 scale as Float
 update 7 '' 0
 ```
 
-`made_arguments(start)` is `made_argument` once for each argument of `update_each`, in order, and its answers are the
-call's arguments; each answer is typed by its own argument (`argument.class`), so the call is the plain call
-`system.update_each(start, "", 0.0)`. The function is the one the plural is spread into or, inside a template over
-`FunctionDeclaration`, the function that template stands for. Written anywhere else the plural is an error that
-says to spread it into a call. A walker over arguments, called by `each`, may take a name without the word
-(`describe_taken(argument: Argument)`) or with it (`show_argument`). Without the word it is no template, so
-its plural is refused with the name to write: calling `streamed_rows(found, entity)` when only
-`streamed_row(argument: Argument, rows: List<Integer>, entity: Integer)` exists is `this class has no function
-'streamed_rows': 'streamed_row' exists but is not a template, because its parameter 'argument' is not a word of its
-name: name it 'streamed_argument' and call 'streamed_arguments'`.
-
 ### Walking a folder or an enum
 
-Walks over the classes of a folder and the values of an enum are ordinary code on the reflection objects, unrolled
-while compiling. `Shop.Tools.nested_classes.each(make)` makes one copy of `make` for each class of the folder, in which
-`part` is the class itself: a type (`Column<part>()`), a constant for `part.name` (the short name; `part.name_with_outer_classes` is the dotted one), and the class object where a value
-is wanted. `Phase.values.each(run)` calls `run` once for each value. A walker takes one parameter, and state it needs
-goes in attributes. It may be a function of another object, `Shop.Tools.nested_classes.each(registry.add)`: the copies are
-then made in that object's class and called on it. A folder's class is a `Class` like any other, so
-`class.outer_class.nested_classes` and `Class.instances` are the lists to walk
-([reflection.md](reflection.md#known-while-compiling)). `Class.instances.each(bind)` walks every class of the
-program the same way, one copy per class, folders' classes included, and inside a copy `folder.nested_classes.each(bind)`
-is again a copy per nested class. A class written as an argument is a constant too: `window.register_classes(Theme)`
-with `func register_classes(folder: Class) { folder.nested_classes.each(register) }` makes a copy of
-`register_classes` for `Theme`, and its walk is a copy of `register` per class nested in `Theme`. Inside a copy
-`value.class == part` narrows `value` to the walked class.
+A walk over a folder calls the function once for each class in it, and inside, `part` is that class. You can use it as a type too, as in
+`Column<part>()`:
 
-In a copy, `part.has_function("name")`, `part.function_waits("name")`, `part.function_writes_parameter(...)` and
-`$kind.is_stateful` are decided for that class, so the branch that does not apply is never compiled and may call what
-the class lacks. The last three depend on every function the program builds, so a copy whose `if` asks one is built
-after the rest of the program, and the answer is checked again once everything is built. A folder's class the program has no folder for is
-an unknown name, like any other. Inside a copy, a call of a function with a constant argument (a walked attribute or function declaration
-included) is compiled once for that argument, however deep the calls go, so a check split into helper functions decides as one written in a single
-function does. The copies end because each is made once per function and constant, and a constant is only ever read
-from the program (a name, a number, a list of its classes), never built from another. A walk over an
-empty list calls nothing.
+```gdscript
+Shop.Tools.nested_classes.each(make)
+Phase.values.each(run)
+```
+
+This is how a program finds its own parts, such as all tools of a shop, with no list to keep up to date.
+
+You can hand a folder to a function: `window.register_classes(Theme)`, with `func register_classes(folder: Class) { folder.nested_classes.each(register) }`.
 
 ### Member templates
 
-The standard library's list functions `filter_<member>()`, `sum_<member>()`, `count_<member>()` and the rest are
-templates over the element's members ([collections.md](collections.md)), written in Spite in `common/spite/list.spite`
-with a parameter `member: AttributeDeclaration`, so `item.attributes[member].value` reads a member of an element (the body
-reads it on a `$element_type`, which is how it says the template ranges over that class's attributes). A generic class writes its own the same way:
+`filter_<member>()`, `sum_<member>()`, `count_<member>()` and the others on a list are templates over the attributes of its items
+([collections.md](collections.md)). They are written in Spite, in `common/spite/list.spite`, and you can write your own in the same way:
 
 ```gdscript
 func average_member(member: AttributeDeclaration): Float? {
@@ -813,43 +663,22 @@ func average_member(member: AttributeDeclaration): Float? {
 }
 ```
 
-A member template chains through a function of the member: `filter_<member>_<function>(arguments)` keeps the
-items whose `member` answers `function(arguments)`, so `players.filter_name_starts_with("a")` keeps the players
-whose `name` starts with `a`, and `functions.filter_name_ends_with("_each")` does the same for functions. Nothing in
-it is special to reflection.
-
-**A template that collects the members' values names the member in the plural**, because that is what it gives
-back. Every other template keeps the member singular, because its name asks a question of each element:
+The name says what you get back:
 
 | Template | Member | Reads as |
 |---|---|---|
-| `map_<members>` | plural | "the names": `classes.map_names()` answers a `List` of names |
-| `filter_<member>`, `remove_where_<member>` | singular | "those that are alive": `filter_alive()` |
-| `count_<member>`, `any_<member>`, `all_<member>` | singular | "how many / any / all are alive" |
-| `sum_<member>` | singular | "the sum of health": `sum_health()` |
-| `find_by_<member>`, `sort_by_<member>` | singular | "find by name", "sort by health" |
+| `map_<members>` | plural | the names: `map_names()` |
+| `filter_<member>`, `remove_where_<member>` | singular | those that are alive: `filter_alive()` |
+| `count_<member>`, `any_<member>`, `all_<member>` | singular | how many, any, all are alive |
+| `sum_<member>` | singular | the sum of health: `sum_health()` |
+| `find_by_<member>`, `sort_by_<member>` | singular | find by name, sort by health |
 
-The plural comes from `String.plural`, the rules every English plural follows plus a table of irregular and
-uncountable words a program can add to by reopening `String`: `map_names` is
-`name`, `map_people` is `person`, and `map_health` is `health`, its own plural. A question is never collected:
-`monsters.map_is_alive()` is an error pointing at `filter_is_alive()`, `count_is_alive()`, `any_is_alive()` and
-`all_is_alive()`, which are what a question is asked for. A value worth collecting that is not already a member
-becomes one: a get-only attribute of the element's class, collected with its plural.
+- You can leave out the `is_`: `filter_alive()` finds `is_alive`.
+- A question can go on after the member: `players.filter_name_starts_with("a")`.
+- The plural is the English one: `map_people` for `person`. If Spite gets a word wrong, you can teach it
+  ([text.md](../standard_library/documentation/text.md#names-in-another-form)).
 
-A question member may be asked without its `is_`. The templates that ask something of each element (`filter_`,
-`count_`, `any_`, `all_` and `remove_where_`) read `filter_alive()` as `filter_is_alive()` when the element has an
-`is_alive` and no member named `alive` of its own; both spellings are the same template.
-
-The plural is never guessed. A collecting template written in the singular is an error naming the plural (`'map_name'
-answers every 'name', so it is written in the plural: 'map_names'`), and so is a plural `pluralize()` would not
-spell (`map_persons` for `person` names `map_people`) and a template of your own that answers
-`List<member.class>` declared in the singular (`collect_member` names `collect_members`), and two members whose names share one plural,
-`person` and `people`, are an error asking you to rename one. When `plural` gets a word wrong, add the word to
-the program's own `irregulars` or `uncountables` ([standard_library.md](standard_library.md#plural-and-singular)),
-or rename the member.
-
-A list of a union keeps one member class with that class in the plural, and narrows to it, while an attribute every
-member has is templated as on any list:
+In a list of a union, a class can stand where the member would:
 
 ```gdscript
 var entries = Directory("levels").entries()
@@ -859,30 +688,16 @@ var sources = entries.filter_path_ends_with(".spite")
 var paths = entries.map_paths()
 ```
 
-`entries()` is a `List<Directory.Entry>?`, a union of `Directory` and `File` (`null` when the folder cannot be
-opened); `filter_files()` answers a `List<File>`, and `path` is the member both classes have.
-The other templates take a member class the same way: `entries.count_files()`, `any_directories()`,
-`all_files()` and `remove_where_directories()`. A name that could be a member class or an attribute every member has
-(`things.count_wheels()` over a `Wheel` member and a `wheels` attribute) is an error, never a guess: `'count_wheels'
-could keep the 'Wheel' members of 'Part' or ask each member its 'wheels': ...`, so rename one of them.
+`entries` holds `File`s and `Directory`s. `filter_files()` keeps the files, as a `List<File>`.
 
 ### Templates and walks, side by side
 
-A template is not a loop in disguise. "Every attribute" is a walk, `Label.attributes.each(describe)`, and "this
-attribute" is a template, `show_copies(label)`; there is no third form. The two meet in the same function: a
-function taking a `AttributeDeclaration` is a template when its parameter is a word of its name and is called by
-the member's name, and an ordinary function when a walk calls it. Either way it is compiled once per member it is used
-for, a member of each class, type or union apart, and inside, the parameter is that member's declaration object. The
-same holds for a function declaration or an argument a template hands on (`report(phase)` inside `run_phase_each`):
-the callee gets a copy for that one member, so `Mover.update_each` and `Jumper.update_each` each get their own, and
-an argument template gets one copy per function it fills.
+"Every attribute" is a walk, `Label.attributes.each(describe)`. "This attribute" is a template, `show_copies(label)`. One function can serve both, and it
+is compiled once for each member it is used for.
 
 ## Generics and codegen values (`$`)
 
-`$name` means "replaced at code generation", and it is for generics only. A class declares each one on a
-`generic` line of its own at the top of the file, and a caller gives the values positionally, in the order of
-those lines: `Pair<String, Long>(...)`. A `$name` with no `generic` line is an error, as a type and as a
-value (`if $verbose { }`): a program's settings live in [`Environment`](programs.md#run-time-settings-environment).
+A generic class has gaps that are filled with types. Each has a `generic` line at the top of the file, and its name starts with `$`:
 
 ```gdscript title=generics_basics/pair.spite
 generic $left_type
@@ -917,45 +732,44 @@ Aria and 42
 Hero and 7
 ```
 
-One line declares one value, and the lines sit at the top of the file, so skimming it shows what a class
-accepts. Every hole is filled at every call: there are no defaults, and the wrong number of values is an error
-that lists the class's values in order (the second program below). A generic class needs no constructor
-(`common/spite/list.spite` is `generic $element_type` and its functions), and when the constructor's arguments say
-every value, the `<...>` may be left out: `Pair("Hero", 7)` is a `Pair<String, Integer>`, in a local and in an attribute's default alike (`var still = Vector3(0.0, 0.0, 0.0)` is a `Vector3<Float>`).
-When those arguments are all literals the `<...>` says nothing they do not, so the compiler removes it with a
-`fixed:` line (`Pair<String, Integer>("Hero", 7)` becomes `Pair("Hero", 7)`,
-[values_and_types.md](values_and_types.md#a-literal-says-its-own-type)); it stays where it says more, as
-`Pair<String, Long>("Aria", 42)` makes the `42` a `Long`, and where an argument is not a literal. `Pair` declares `var left: $left_type` with no default, since its constructor gives it its value
-([classes_and_files.md](classes_and_files.md#an-attribute-the-constructor-fills-has-no-default)), whatever type is
-given for `$left_type`; `var left: $left_type = $left_type()` is a default only when every type given is made with
-no arguments.
+- You give the types in the order of the lines: `Pair<String, Long>("Aria", 42)`.
+- You can leave them away when the arguments say them: `Pair("Hero", 7)` is a `Pair<String, Integer>`.
+- There are no defaults. Each gap is filled each time.
+- Only a class can be generic, and not the entry class of a program. A function that should take several classes takes a
+  [`type`](classes_and_files.md), or belongs to a generic class.
 
-The `generic` lines come first in the file, after a `singleton` line if there is one and before everything else, one
-value per line: `generic $left_type, $right_type` is written as two lines by the compiler, with a `fixed:` line. The values may be left out when every one of
-them can be read from the constructor's arguments: a parameter typed `$name`, `$name?` (a `T` or a `T?` argument both
-give `T`), `List<$name>`, `Dictionary<$key_type, $value_type>`, or a `Function<...>` that mentions it. When several
-arguments give a value, the first one gives it, unless a later one is a decimal and the first is not: then the decimal
-wins (a `Double` over a `Float`), so `Vector3(1, 2.5, 0)` is a `Vector3<Float>`, and the whole numbers in it are
-rewritten with their point, `Vector3(1.0, 2.5, 0.0)` ([values_and_types.md](values_and_types.md#a-decimal-is-written-with-its-point)).
-A `null`
-argument says nothing, and when a value is still unknown the error asks for all of them between `<` and `>`.
+```gdscript title=codegen_count_error/codegen_count_error.spite entry error
+var console = Console()
 
-Calls are positional, so reordering the `generic` lines changes what every call means. When the types given have
-different shapes the compiler notices at once, but two that fit alike (a `Pair<Integer, String>` whose lines were
-swapped) compile and mean something else, which only tests catch.
+func CodegenCountError() {
+    var pairs = List<String, Integer>()
+    var pairs_count = pairs.count
+    console.print(pairs_count)
+}
+```
+```diagnostic
+takes 1 codegen value(s), in this order: $element_type
+```
 
-The program's entry class cannot declare a `generic` line: a generic class has no one object, and the entry class is the
-one that runs.
+After the colon of a `generic` line stands a `type` and nothing else, no class and no enum.
 
-Only a class has codegen values. A function never lists its own (`func pick<$value_type>(...)` is an error), and
-there are no generic functions to write instead: a function that takes any class takes a
-`type` of what it uses ([values_and_types.md](values_and_types.md#every-place-names-what-it-holds)), or it belongs to a
-generic class.
+A gap is filled with a type and never with a value:
 
-A codegen value is always a type, never a value like `true` or `10`. A value that picks a branch is an ordinary
-constructor argument kept in an attribute: when every object made at a call site is given the same value and nothing
-changes it, the compiler splits the class by that value and decides the branch in each copy, so the test costs
-nothing and you write nothing special for it:
+```gdscript title=codegen_literal_error/codegen_literal_error.spite entry error
+var console = Console()
+
+func CodegenLiteralError() {
+    var flags = List<true>()
+    var flags_count = flags.count
+    console.print(flags_count)
+}
+```
+```diagnostic
+a codegen value is a type, and 'true' is a value
+```
+
+For a value, use an ordinary argument of the constructor. If the value never changes, the compiler makes a version of the class for each value on its
+own, so the test on it costs nothing:
 
 ```gdscript title=codegen_values_doc/weapon.spite
 generic $damage_type
@@ -990,38 +804,10 @@ func CodegenValuesDoc() {
 20 2.5
 ```
 
-```gdscript title=codegen_count_error/codegen_count_error.spite entry error
-var console = Console()
-
-func CodegenCountError() {
-    var pairs = List<String, Integer>()
-    var pairs_count = pairs.count
-    console.print(pairs_count)
-}
-```
-```diagnostic
-takes 1 codegen value(s), in this order: $element_type
-```
-
-```gdscript title=codegen_literal_error/codegen_literal_error.spite entry error
-var console = Console()
-
-func CodegenLiteralError() {
-    var flags = List<true>()
-    var flags_count = flags.count
-    console.print(flags_count)
-}
-```
-```diagnostic
-a codegen value is a type, and 'true' is a value
-```
-
 ### Constraining what a generic accepts
 
-A `generic` line may name a `type` after a colon. The class accepts only types that fit it, and a class that does
-not is an error where it is named, saying which function or attribute is missing, rather than an error deep inside the
-generic's body, the first time some function happens to call what the class lacks. Here the shelf takes any class
-with a text, `Console.Printable`, which a class fits once `String(from:)` exists for it:
+After a colon you can name a `type` that has to fit. A class that doesn't is then an error where you name it, and not somewhere inside the generic
+class:
 
 ```gdscript title=spite/string.spite
 func String(from: GenericConstraint.Book): String {
@@ -1094,54 +880,14 @@ var weight = 3
 'GenericConstraintError.Rock' does not fit type 'Singer', which 'Chorus' requires of $singer_type: it has no function 'sing'
 ```
 
-The constraint is optional and names a `type`: one the class declares itself, or another class's named through that
-class (`generic $item_type: Console.Printable`), as anywhere else. What fits is what the `type` would accept anywhere: a class with
-the functions and attributes listed, `String`, a number, an enum, a `List` or `Dictionary` that has what the `type`
-needs (a `count: Integer` is enough for either), the `type` itself, and another `type` that has each of its
-members typed the same way (`Shelf<Stocked>` with a `Stocked` that lists `price` too; one without it is refused
-like a class, `it has no function 'price'`). Each member is compared by its type as well
-as its name, so a `weight` that answers a `String` does not fit a `type` that needs an `Integer`. A `T?` fits when its `T`
-does and the `type` asks only for what null answers too, a text, as `Console.Printable` does (`String(from: Null)` is `null`):
-`Shelf<String?>` compiles, and a null item prints as `null`, as printing a null anywhere does. A `T?` is refused
-for a `type` that needs anything else (`it may be null, and null has no function 'label'`), and so is a function
-value. A constraint names a `type`
-and nothing else: `generic $count_type: Integer` is an error on the `generic` line.
-
-The check runs once for each class given, wherever the class is made: written between `<` and `>`, or read from the
-constructor's arguments (`Label(pet)` is checked as `Label<Pet>` would be). It costs nothing at run time, because the
-check is the compiler's, and the class made is the one an unconstrained line would make.
+This is optional, and it costs nothing while the program runs.
 
 ### Asking what a generic was given
 
-When a codegen value is a type, `if $value_type == String { }` asks which class it is. The answer is known when
-the class is made, so only the branch taken is compiled, and each branch may use what only that type has. Besides
-naming a class exactly, four names ask for a kind: `List`, `Dictionary`, `Null` (any `T?`) and `Enum` (any enum).
-A class is never compared with a `type` or a union: whether the class given fits one is asked with
-`$value_type.satisfies_type(Named)`, by the rule every fit uses ([values_and_types.md](values_and_types.md#what-fits-a-type)),
-and for a union name it is true for any of its members. `$value_type == Named` is rewritten to that question with a
-`fixed:` line where it is a condition, a `return`'s or a local's value (`'$value_type == Named' compares a class with
-a type, which no class equals: wrote '$value_type.satisfies_type(Named)' in its place, which asks whether the class
-fits it`), `!=` to its `not`, and refused anywhere else (`'Named' is a type, not a class, so '$value_type' is never
-equal to it: ask whether the class fits it with '$value_type.satisfies_type(Named)'`); the same holds for
-`$list_type.element_type == Named` and a walk's `attribute.class == Named`. A class compared with a codegen value
-stays a comparison (`value.class == $item_type`, `$value_type == $other_type`) while every copy binds it to a class;
-where a copy binds it to a `type` or a union it is rewritten the same way
-([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)), which the class copies answer as `==` did.
-A walk's `attribute.class` of an attribute that may be `null` is that `T?`, so it satisfies a `type` only as a `T?`
-would fit it: `attribute.class.satisfies_type(Number)` is `false` for an `Integer?`. Bound to a union, the codegen value
-asks the union's question: `$value_type.satisfies_type(Named)` is true when every class the union may hold fits
-([reflection.md](reflection.md#whether-a-union-satisfies-a-type)).
-`$value_type.satisfies_type(Number)` asks whether it answers a number's operators, every number class `Tiny` to
-`Double` and a program's own; how a class is stored is never asked, so `$value_type.is_number` is an error that names
-`satisfies_type(Number)`. Such a test always folds, in a `--development` build too,
-because the branch it rules out would not compile.
+`if $value_type == String` asks for a class. `List`, `Dictionary`, `Null` (anything that may be null) and `Enum` ask for a kind. Whether it fits a `type`
+is `$value_type.satisfies_type(Named)`.
 
-What the branch ruled out is not compiled at all, and neither is what only it reaches. Below, `Field<Integer>`
-compiles `write` without the `List` branch, never compiles `write_list`, and so never checks its `.count`
-against an `Integer`; the statements after a taken branch that returns are left out the same way. (A class
-that is not generic has every function compiled and checked by `--validate-unreached`, so a mistake in one nobody calls is
-reported there: [compiler.md](compiler.md#every-function-is-checked).) One
-generic class can therefore keep a helper per kind:
+The answer is known when the class is made, so only the branch that is taken gets compiled. The others may use what this type doesn't have:
 
 ```gdscript
 func write(value: $value_type): String {
@@ -1152,14 +898,7 @@ func write(value: $value_type): String {
 }
 ```
 
-Inside such a branch the types it was built from are named after the container's own codegen values:
-`$value_type.element_type` for a `List<$element_type>`, `$value_type.key_type` and `$value_type.value_type` for a `Dictionary<$key_type, $value_type>`
-or a `$value_type?`, and a generic class's own names for one of its instances. They are tested like `$value_type`
-itself, `else if $list_type.element_type == Float`, and fold in every branch of the chain. A name the type does
-not have is an error listing the names there are (`a List<Integer> has no codegen value named '$value_type'`). An
-`and` whose left side folds to `false`, or an `or` whose left side folds to `true`, is decided without its right
-side, so the right may ask what only the left makes sure of:
-`$list_type.element_type == List and $list_type.element_type.element_type == Float`.
+What a list or a dictionary holds has a name too: `$value_type.element_type`, `$value_type.key_type`, `$value_type.value_type`:
 
 ```gdscript title=describe_kind/kind.spite
 generic $kind_type
@@ -1203,10 +942,7 @@ text, or nothing
 something else
 ```
 
-A class test on a value folds the same way inside a generic. In `Detector<Label>`, `item.class == Health` can never be
-true, so it is `false` and its branch is removed from that copy, while `Detector<Health>` keeps it. Outside a
-generic the same never-true test is an error, since there it is always a mistake; inside one, code a particular
-copy cannot use is what tree shaking is for ([control_flow.md](control_flow.md#valueclass--class)).
+A test for the class of a value works the same way. In a `Detector<Label>`, `item.class == Health` is never true, so its branch goes:
 
 ```gdscript title=generic_never_true/detector.spite
 generic $item_type
@@ -1249,9 +985,7 @@ func GenericNeverTrue() {
 false true
 ```
 
-A codegen value that is a type reads as its class wherever a class name would: `$component_type.name` is the
-bound class's name the way `Health.name` is, and `$component_type.attributes` its attributes, with no value of
-the type made to ask.
+`$component_type.name` is the name of the class, and `$component_type.attributes` its attributes:
 
 ```gdscript title=codegen_class_name/column.spite
 generic $component_type
@@ -1276,9 +1010,7 @@ a column of String
 
 ### Asking whether a class is fixed size
 
-`$component_type.is_fixed_size` asks, while compiling, whether a class's size is known: only numbers, `Boolean`s,
-enums and `String`s, nothing a list or another object makes grow. A generic can branch on it, and the branch not
-taken is never compiled:
+`$component_type.is_fixed_size` is true for a class that holds only numbers, `Boolean`s, enums and texts:
 
 ```gdscript title=fits_vector_doc/store.spite
 generic $component_type
@@ -1311,23 +1043,12 @@ true fixed size, 0 so far
 false grows, 0 so far
 ```
 
-How a `List` of them is stored is not this question's to answer: the compiler chooses that
-([collections.md](collections.md#one-list)).
-
-Inside a walk of attributes, `attribute.class.is_fixed_size` asks the same of each attribute, and
-`attribute.index` is the attribute's place in the walk, 0 for the first: together they let a runner keep a
-sparse set per component and fill a row of borrowed items from it
-([memory.md](memory.md#a-row-of-items-for-one-call)).
+An engine uses this to decide where a component goes ([memory.md](memory.md#a-row-of-items-for-one-call)).
 
 ## Function wrappers
 
-A function declaration carries a list of **wrappers**: functions that run around every call of it. A package adds
-to the list while compiling, with the same walks this page teaches, so it can hear a call without the class it
-wraps knowing about it. A networking package, for example, adds an intention wrapper to every public function of
-a class that has `controlled_by()`. The list is decided entirely while compiling, a wrapper is an ordinary
-function, and a function nobody wraps is compiled exactly as it would be without this section. Only a declaration
-has wrappers: a function value has none, and nothing is ever written on a declaration to wrap it. Spite has no
-decorators or annotations; a package adds its wrappers in its own code.
+A wrapper runs around every call of a function, and the function knows nothing about it. A package can use this to count calls, to log them or to send
+them over a network:
 
 ```gdscript title=function_wrappers_doc/door.spite
 var opened = 0
@@ -1403,30 +1124,22 @@ after open answered 2
 open is wrapped by logged
 ```
 
-`opened = opened + amount` runs `set_opened`, the setter the compiler writes for the attribute, so the logbook
-sees that call too, inside `open`.
+The call of `set_opened` is there because `opened = opened + amount` runs the [setter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)
+of the attribute.
+
+There are no decorators or annotations. A package adds its wrappers with a walk, and a function nobody wraps is compiled as if wrappers didn't exist.
 
 ### Adding a wrapper
 
-`function.wrappers.append(wrapper)` adds one, and the compiler does it while compiling, where the function holding
-it is reached; it writes nothing into the program, so the walks above cost nothing when it runs. Three things hold
-for every append:
+`function.wrappers.append(wrapper)` adds one. This happens while compiling, so:
 
-- It is written in a function of a `singleton` class (a package's own class), since a wrapper runs on the one
-  object of its class.
-- `function` is a function declaration known while compiling: a walk's parameter over a class's `.functions`, as
-  above, or `Door.functions["open"]`. A function value (`door.open`, or an instance's `.functions`) has no
-  wrappers, so it has no list to append to.
-- `wrapper` is a function of that singleton, named bare.
-- It is written at the top of its function, never inside an `if`, `while` or `switch`: a walk picks the functions
-  it wraps with a `fallback` before it, as `wrap_controller` does.
-- Every `fallback` before it, in its function and in the walks that reach it, is decided while compiling, in each
-  copy ([reflection.md](reflection.md#a-name-looked-up-in-each-copy-of-a-walk)): `function.name == "open"`,
-  `controller.has_function("controlled_by")` or `function.owner_class.functions["authorize_{function.name}"]`. A test
-  that is not decided would be taken as true for every function the walk reaches, so it is refused.
+- It is written in a `singleton`, and the wrapper is a function of that singleton.
+- `function` comes from a walk over a class's `.functions`, or from `Door.functions["open"]`.
+- It isn't inside an `if`, a `while` or a `switch`. Choose the functions with a `fallback` before it, as `wrap_public` does.
+- The compiler must be able to answer that `fallback`, since it chooses while compiling. `function.name == "open"` and `part.has_function("close")` work, and so
+  does a function looked up by a name made from this one, `function.owner_class.functions["allow_{function.name}"]`. For anything else, the error shows these forms.
 
-An append in code nothing reaches adds nothing, and appending a wrapper a function already has adds nothing either.
-Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflection-is-read-only)).
+Only the `wrappers` of a function work like this. A list of yours with that name is an ordinary list.
 
 ### The wrapper's signature
 
@@ -1434,28 +1147,15 @@ Reflection stays read-only everywhere else ([reflection.md](reflection.md#reflec
 func logged(wrapped: Function, call: Call<Controlled>): wrapped.returns
 ```
 
-A wrapper is compiled once for each function it wraps, as a walker is for each member it walks:
-
-- `wrapped` is the wrapped function itself, a [function value](functions_and_operators.md#functions-are-values)
-  bound to the object the call runs on. `wrapped.instance` is that object, `wrapped.name` is text in the copy,
-  `if wrapped.returns == Nothing` keeps one branch, and `wrapped.declaration` is its declaration, for any other
-  question. Calling it, `wrapped(amount * 2)`, runs the next wrapper, or the function's own body after the last one,
-  with the arguments given; passed on as a value, it is the wrapped function like any other.
-- `call` is the call itself ([reflection.md](reflection.md#a-call-built-before-it-runs)), a `Call` of the type
-  the wrapper serves: any class or `type` the wrapped function's class fits. `call.arguments["amount"]` reads an
-  argument, and assigning it replaces the argument the call runs with. `call.call()` runs the next wrapper, or the
-  body, with the call's arguments, and answers what it answers.
-- The wrapper answers what the wrapped function answers. It may answer without calling on, which skips the call,
-  or answer something other than what the next one gave, which changes the call's answer. `wrapped.returns` in the
-  answer reads `wrapped`, so a wrapper that never names it in its body still reads it and keeps the name `wrapped`.
+- **`wrapped`** is the function. `wrapped.name` is its name, `wrapped.instance` the object it is called on. `wrapped(amount * 2)` goes on with other
+  arguments.
+- **`call`** is the call. `call.arguments["amount"]` can be read and changed. `call.call()` goes on, and returns what the function returns.
+- **`Controlled`** is the class or `type` that this wrapper is for.
+- It returns what the function returns. If it returns without going on, the function doesn't run.
 
 ### Handing the call on
 
-A wrapper hands the call's arguments on, one by one, with a [template over arguments](#templates-over-arguments)
-spread into `wrapped(...)`. The arguments are those of the function the copy of the wrapper wraps, so the template is
-compiled once for each of them, and not at all for a function that takes none. A function handed `call` is compiled
-for it, as a function handed a constant is: inside it `call.arguments[argument.name]` reads the argument, and
-`call.call()` runs the call.
+A wrapper that wants to look at each argument, or change it, hands them on with a [template over arguments](#templates-over-arguments):
 
 ```gdscript title=wrapper_spread/seat.spite
 var console = Console()
@@ -1510,106 +1210,31 @@ spark 3
 crossings 1
 ```
 
-`passed_arguments(call)` is `passed_count(call)` in the copy of `cross` that wraps `spark`, so the call is the plain
-`wrapped(count)`. Each argument may be checked or changed on the way, since each is its own copy of `passed_argument`.
+`passed_arguments(call)` stands for one call of `passed_argument` for each argument of the wrapped function. For `spark` that is `passed_count(call)`. A function that
+takes nothing gets none.
 
 ### What a wrapped call does
 
-Every call of a wrapped function runs through its wrappers, wherever it comes from: a direct call, a function value,
-a `Call`, or a walk. The first wrapper of the list runs first and the body runs after the last; the list is in the
-order the compiler reached the appends. A declaration's `.wrappers` is a `List<Function>`: each wrapper function,
-so `.name` and `.declaration` answer about it; reading the list never makes the wrapper's singleton, so the singleton
-that adds a wrapper may walk the declarations it wraps while it is being made; like
-`.calls` it is kept in the executable only when the program reads it while running
-([reflection.md](reflection.md#spitefunctiondeclaration)).
+Every call goes through the wrappers, from wherever it comes. The first one added runs first, and the function itself last.
 
-A wrapper nothing wraps is never compiled, and a function with no wrappers is compiled exactly as before. A
-constructor is not one of a class's `.functions`, so it is never wrapped. A setter the compiler writes
-([functions_and_operators.md](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)) is wrapped like
-a written one: `Seat.functions["set_gold"].wrappers.append(guess)` runs `guess` on every write of `gold`, `seat.gold = 7`
-and a bare `gold = 7` alike, while a default still sets the storage without it. A getter that only answers its
-storage is still read in place, so a wrapper on it never runs. The reflection classes the wrapping
-itself reads (`Spite.Class`, `Spite.FunctionDeclaration`, `Spite.AttributeDeclaration`, `Spite.Attribute`,
-`Spite.Argument`, `Spite.Function`, `Spite.Call`, `Spite.CallDeclaration`) keep their attributes read and written in
-place, so a wrapper on one of their accessors never runs.
-
-The mistakes are compile errors at the append:
-
-- an append inside a branch: `'wrappers.append' is done while compiling, so it is written at the top of its function,
-  never inside an 'if', 'while' or 'switch' the run would decide: pick the functions with 'fallback' before it`;
-- an append outside a singleton: `a wrapper runs on the one object of its class, so 'wrappers.append' is written in
-  a singleton class: 'Probe' is not one`;
-- an append on something that is not a function declaration known while compiling, a function value
-  included: `'knocking.wrappers.append' adds a wrapper while compiling, so 'knocking' must be a function declaration
-  known while compiling, a walk's parameter over 'Class.functions' or 'Class.functions["name"]': a function value
-  has no wrappers`;
-- a wrapper without the signature above: `'traced' is not a wrapper: a wrapper is written 'func traced(wrapped:
-  Function, call: Call<Target>): wrapped.returns'`;
-- a target the wrapped class does not fit: `'traced' wraps a function of 'Door', which does not fit its call's
-  target 'call: Call<Rock>'`;
-- a wrapper appended to itself: `'traced' would wrap itself, so every call of it would run it again: leave it out
-  of the functions it wraps`;
-- an append after a `fallback` the compiler does not decide: `'is_public(function)' at line 14 of 'wrap' is not decided while compiling, so the 'wrappers.append' after it would wrap every function the walk
-  reaches: pick the functions with a test the compiler decides, as 'function.name == "open"' or
-  'function.owner_class.functions["allow_{function.name}"]'`.
+Setters and getters can be wrapped as well, so a wrapper can hear every write or read of an attribute: `Seat.functions["set_gold"].wrappers.append(guess)`,
+`Seat.functions["get_gold"].wrappers.append(counted)`. A constructor can't. A getter or setter that only reads or writes its attribute is used in place unless something wraps it.
 
 ## Markup is metaprogramming too
 
-A language can give markup, a tree of tags with children, a grammar of its own, and then give that grammar settings
-for what it turns into. Spite does neither. The compiler turns tags (JSX) into ordinary statements before it
-resolves a name, a construction, an assignment per attribute and one assignment of `children` as a list; in a
-component's constructor they attach to the component, and the code whose result reaches a tag becomes ordinary
-functions that run again when what they read is written, so nothing after that knows they were tags
-([markup.md](markup.md)). Without tags, the same tree is ordinary calls
-that a library answers with the function and template features this page teaches: a tag becomes a function of the
-library, its children are variadic arguments, a component is picked by the shape of what it is given, and an event
-handler is a function bound to its instance. Either way there is nothing to configure below the source, so the markup
-in one project means what it means in every other.
+[Markup](markup.md) needs no settings and no language of its own. The compiler turns tags into ordinary statements before anything else, so all of this
+page holds for them.
 
 ## Tree shaking
 
-Spite removes what a program does not use, and it can do so exactly, because everything it generates is decided
-at compile time:
+Only what a program uses ends up in it, and since all of this is decided while compiling, the compiler knows exactly what that is:
 
-- A **condition on a codegen value** or on a [`Build`](programs.md#compile-time-settings-build) field is decided
-  while compiling, and the branch not taken is never generated: `Shelf<Integer>` and `Shelf<String>` are two classes,
-  and each keeps only the branch of `if $item_type == Integer { }` that it takes. A value given to the constructor
-  and never changed decides its branches the same way: the compiler splits the class by the values its objects are
-  made with.
-- A **template** is compiled only for the names a program calls: a program that never calls `sum_price()` has no
-  `sum_price`.
-- **Reflection on a constant** folds: a question is `true` or `false`, a walk is unrolled into one call per member,
-  and each function a walk calls is compiled once per member. No list of attributes, functions, classes or enum
-  values exists at run time, and a program that walks nothing carries nothing.
-- **Reflection at run time** is built only where it is read, for the classes such a read can reach
-  ([reflection.md](reflection.md#known-only-at-run-time)): a class's `.call_declarations`, the constructions its
-  source writes, are in a program only when something reads them
-  ([reflection.md](reflection.md#the-calls-written-in-the-source)), and a generic class such as
-  the walks behind [JSON and bytes](json.md) exists only for the types a program converts.
-- A **wrapper** is compiled only for the functions the program reaches that it wraps, and the appends that add
-  it write nothing ([Function wrappers](#function-wrappers)); a function's `.wrappers` list exists only where it is read.
-- A **generic class** exists only for the values a program gives it, and each of its functions is compiled for one
-  set of values only when surviving code calls it; a [constraint](#constraining-what-a-generic-accepts) is checked
-  by the compiler and emits nothing.
-- A **function that takes a `type`** or a union is compiled once for each class that reaches it, and a
-  value whose class is known only at run time picks its copy by a `switch` over the classes the program admits to
-  that `type` ([values_and_types.md](values_and_types.md#inline-types-and-duck-typing)). A class that
-  never reaches the function has no copy of it.
-- In a production build, a **function or class** nothing reachable uses is not emitted
-  ([optimizations.md](optimizations.md#tree-shaking)).
-- The **concurrency machinery** (the state machines of waiting work and the loop that runs them, the thread pool,
-  atomic reference counts) exists only in a program in which the compiler finds work to run at once, or that is
-  built with `--repl-port` or `--hot-reload`
-  ([optimizations.md](optimizations.md#concurrency-machinery-only-where-it-is-used)).
-
-This is tree shaking over the program's own model.
-
-Every inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) builds the functions reachable from
-the entry constructor, as a release build does, and keeps the run-time tables of every class; a build that swaps code
-builds a function the first time a reload or a REPL line reaches it
-([compiler.md](compiler.md#development-builds-and-tree-shaking)). What is decided while compiling is decided there
-too: templates are still generated only for the names called, and conditions on codegen values still fold. Every optimisation the compiler makes on its own, and the builds it applies in, is listed in
-[optimizations.md](optimizations.md).
+- A template exists for the names that you call, a generic class for the types that you give it, a wrapper for the functions that it wraps.
+- Of an `if` on a type or on a setting of the [`Build`](programs.md#compile-time-settings-build), only the branch that is taken is there.
+- A walk that is known while compiling leaves no list behind. Lists for reflection while the program runs exist only where it reads them
+  ([reflection.md](reflection.md#known-only-at-run-time)).
+- A production build has no function that nothing reaches ([optimizations.md](optimizations.md#tree-shaking)).
+- What work on several threads needs is only there when the program does such work.
 
 ---
 

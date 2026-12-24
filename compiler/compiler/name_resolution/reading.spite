@@ -135,6 +135,10 @@ func read_union_members(declaration: AbstractSyntaxTree.Shapes.Declarations.Unio
         made.members.append(member_type)
         index = index + 1
     }
+    var rule = Validators.NameResolution.UnionOfOne.Validator()
+    var place = Place(state.context.file.path, declaration.line, state.context.shown, "", state.symbols.walks)
+    var answer = rule.check(declaration, made.members, place)
+    answer.tell()
 }
 
 # ../../../documentation/values_and_types.md#unions
@@ -176,9 +180,44 @@ func check_the_unions_of_a_template(path: String) {
 }
 
 func check_a_union(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
-        read_union_members(declaration)
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration
+    read_the_template_union(declaration)
+}
+
+# ../../../documentation/values_and_types.md#a-union-in-a-generic-class
+func read_the_template_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
+    var made = state.context.union_named(declaration.name)
+    crash made
+    var generics = monomorphiser.generic_names_of(state.context.file)
+    var index = 0
+    while index < declaration.member_names.count {
+        var named = declaration.member_types[index]
+        crash named
+        if not names_a_generic_of(named, generics) {
+            var member_type = member_type_at(declaration, index)
+            made.members.append(member_type)
+        }
+        index = index + 1
     }
+}
+
+func names_a_generic_of(written: AbstractSyntaxTree.Shapes.Types.NamedType, generics: List<String>): Boolean {
+    var first = written.path[0]
+    if first.class == String and generics.contains(first) {
+        return true
+    }
+    var index = 0
+    while index < written.arguments.count {
+        var argument = written.arguments[index]
+        if generics.contains(argument.text) {
+            return true
+        }
+        if argument.type_reference and names_a_generic_of(argument.type_reference, generics) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/classes_and_files.md#a-conversion-taking-a-type
@@ -282,8 +321,17 @@ func read_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribut
     state.line = declaration.line
     var attribute_type = attribute_type_of(declaration)
     var made = Model.AttributeModel(declaration.name, state.context.key, attribute_type, declaration, false)
+    made.only_binds_a_singleton = is_a_singleton(attribute_type)
     state.context.declared_attributes.append(made)
     note_the_room(declaration, attribute_type)
+}
+
+# ../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func is_a_singleton(held: Model.Type): Boolean {
+    fallback held.kind == 'object' and not held.is_nullable
+    var model = state.program.class_named(held.name)
+    fallback model
+    return model.is_singleton
 }
 
 # ../../../documentation/values_and_types.md#a-literal-says-its-own-type
@@ -442,8 +490,8 @@ func is_filled_per_call(declaration: AbstractSyntaxTree.Shapes.Declarations.Func
     return names_an_unbound_generic(declaration.result)
 }
 
-func names_an_unbound_generic(written: Compiler.Type?): Boolean {
-    fallback written and written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+func names_an_unbound_generic(written: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
+    fallback written
     var first = written.path[0]
     crash first.class == String
     var is_unbound = first.starts_with("$") and not state.context.bound_types[first]
@@ -462,9 +510,8 @@ func names_an_unbound_generic(written: Compiler.Type?): Boolean {
 }
 
 func reflected_answer_index_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Integer {
-    var result = declaration.result
-    if result.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        return reflection_parameter_named(declaration, result.path)
+    if declaration.result.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        return reflection_parameter_named(declaration, declaration.result.path)
     }
     return -1
 }
@@ -498,10 +545,8 @@ func reflection_parameter_named(
 }
 
 func check_a_range(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
-    var written = parameter.declared_type
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        check_a_written_range(parameter.name, written)
-    }
+    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    check_a_written_range(parameter.name, parameter.declared_type)
 }
 
 func check_a_written_range(name: String, written: AbstractSyntaxTree.Shapes.Types.NamedType) {
@@ -525,9 +570,8 @@ func check_a_written_range(name: String, written: AbstractSyntaxTree.Shapes.Type
 }
 
 func generic_argument_text(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument): String {
-    var written = argument.type_reference
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        return written.path.join(".")
+    if argument.type_reference.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        return argument.type_reference.path.join(".")
     }
     return argument.text
 }
@@ -602,6 +646,53 @@ func specialized(
     return made
 }
 
+# ../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func read_as_a_typed_form(
+    template: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    model: Model.ClassModel,
+    bound_name: String,
+    bound: Model.Type,
+    called_name: String,
+): Model.FunctionModel {
+    var outer_name = state.bound_member_name
+    var outer_type = state.bound_member_type
+    var outer_is_a_class = state.bound_member_is_a_class
+    var outer = state.context
+    state.context = model
+    state.line = template.line
+    bind_a_type(bound_name, bound)
+    state.read_parameters = List<Model.ParameterModel>()
+    template.parameters.each(read_parameter)
+    var parameters = state.read_parameters
+    var answer: Model.Type? = null
+    if template.result {
+        answer = types.type_of(template.result)
+    }
+    var made = Model.FunctionModel(
+        called_name,
+        model.key,
+        answer,
+        template,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        false,
+        false,
+    )
+    made.parameters = parameters
+    made.bound_type_name = bound_name
+    made.bound_type = bound
+    state.bound_member_name = outer_name
+    state.bound_member_type = outer_type
+    state.bound_member_is_a_class = outer_is_a_class
+    state.context = outer
+    monomorphiser.fill_the_waiting()
+    return made
+}
+
 # ../../../documentation/reflection.md#spitefunctiondeclaration
 func read_as_a_walker(
     template: Model.FunctionModel,
@@ -659,7 +750,7 @@ func bind_member(
 }
 
 # ../../../documentation/reflection.md#a-class-or-a-type-in-one-parameter
-func holds_a_class(declared: Compiler.Type?): Boolean {
+func holds_a_class(declared: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     if types.range_of(declared) == "Spite.Class" {
         return true
     }
@@ -702,7 +793,7 @@ func read_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter)
 }
 
 # ../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
-func parameter_type_of(written: Compiler.Type): Model.Type {
+func parameter_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Type {
     var attribute_name = attribute_named_by(written)
     if attribute_name.is_empty {
         return types.type_of(written)
@@ -714,13 +805,7 @@ func parameter_type_of(written: Compiler.Type): Model.Type {
     return types.type_of(written)
 }
 
-func attribute_named_by(written: Compiler.Type): String {
-    switch written {
-        AbstractSyntaxTree.Shapes.Types.NamedType: return name_of_a_taken_type(written)
-    }
-}
-
-func name_of_a_taken_type(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
+func attribute_named_by(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
     fallback written.names_an_attributes_type
     crash written.path.first.class == String
     return written.path.first

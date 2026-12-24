@@ -1,3 +1,5 @@
+var root_keys = Mapping.RootKeys()
+
 var state = EmitterState()
 var encoder = Encoder()
 var system: SystemEmitting = No.System()
@@ -72,6 +74,8 @@ func Emitter(
 # ../../../documentation/architecture.md#the-targets
 func take_the_system(given: SystemEmitting) {
     system = given
+    state.system = given
+    state.small_blocks.system = given
     call_at_instruction = Instructions.CallAt(state, system)
     foreign_address_instruction = Instructions.ForeignAddress(state, system)
     import_call_instruction = Instructions.ImportCall(state, system)
@@ -128,6 +132,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     encoder.align_to(state.call_shape.function_alignment)
     state.function_offsets[key] = encoder.position()
     state.span_keys.append(key)
+    state.span_places[key] = function.place
     var span_start = encoder.position()
     state.span_starts.append(span_start)
     state.current_place = function.place
@@ -148,6 +153,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     var prologue_start = encoder.position() - start
     state.block_fixups = List<Fixup>()
     state.allocation = state.value_allocation.allocated(function, state.convention)
+    state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
         state.kernels.plan_the_saved(function, state.allocation)
     }
@@ -184,9 +190,9 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     block_analysis.find_the_loop_heads(function)
     var position = 0
-    while position < state.allocation.state.layout.count {
+    while position < state.allocation.state.written.count {
         state.current_block = position
-        var block_index = state.allocation.state.layout[position]
+        var block_index = state.allocation.state.written[position]
         if state.loop_heads[block_index] == true {
             encoder.align_to(32)
         } else if block_analysis.follows_a_rotating_head(function, position, block_index) {
@@ -197,9 +203,10 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
     var cold = encoder.position()
     places.note_the_place(cold, state.current_place)
-    state.current_block = state.allocation.state.layout.count + 1
+    state.current_block = state.allocation.state.written.count + 1
     cold_stops.emit_the_cold_stops()
     edge_moves.emit_the_edge_stubs()
+    emit_the_slow_halves()
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
     state.function_ends[key] = encoder.position()
@@ -216,6 +223,19 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     }
 }
 
+# ../../../documentation/optimizations.md#the-slow-half-of-an-allocation-is-written-after-the-function
+func emit_the_slow_halves() {
+    var index = 0
+    while index < state.small_blocks.slow_halves.count {
+        var half = state.small_blocks.slow_halves[index]
+        var here = encoder.position()
+        places.note_the_place(here, half.place)
+        state.small_blocks.write_a_slow_half(half)
+        index = index + 1
+    }
+    state.small_blocks.slow_halves.clear()
+}
+
 # ../../../documentation/hot_reload.md#the-parts
 func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer) {
     var block = function.blocks[block_index]
@@ -228,6 +248,7 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     }
     places.note_the_place(here, wanted)
     state.current_block_place = wanted
+    state.small_blocks.place = wanted
     state.flags_register = -1
     state.current_block_index = block_index
     state.allocation.state.current_block = block_index
@@ -308,7 +329,7 @@ func emit_an_instruction(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.JoinThread: join_thread_instruction.emit(instruction)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: atomic_add_instruction.emit(instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: import_call_instruction.emit(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: emit_a_thread_primitive(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: emit_a_system_primitive(instruction)
         LowIntermediaryRepresentation.Instructions.CompareExchange: compare_exchange_instruction.emit(instruction)
         LowIntermediaryRepresentation.Instructions.Stop: stop_instruction.emit(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: exit_instruction.emit(instruction)
@@ -364,7 +385,15 @@ func function_map(): String {
         }
         var start_text = hexadecimal_of(start)
         var end_text = hexadecimal_of(end)
-        lines.append("{start_text}\t{end_text}\t{key}")
+        var reported = ""
+        var place = state.span_places[key]
+        if place.class == String {
+            reported = reported_field(key, place)
+        }
+        if not reported.is_empty {
+            reported = "\t{reported}"
+        }
+        lines.append("{start_text}\t{end_text}\t{key}{reported}")
         index = index + 1
     }
     add_the_folded(lines)
@@ -375,27 +404,47 @@ func function_map(): String {
 # ../../../documentation/architecture.md#what-the-compiler-writes-itself
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 func add_the_folded(lines: List<String>) {
-    var folded = state.program.folded_into.keys()
+    var folded = state.program.left_out_functions
     var index = 0
     while index < folded.count {
-        var key = folded[index]
-        var kept = state.program.folded_into[key]
-        crash kept.class == String
-        var at = state.span_keys.index_of(kept)
-        if at.class == Integer {
-            var start = state.span_starts[at]
-            crash start.class == Integer
-            var end = state.code_end
-            var following = state.span_starts[at + 1]
-            if following.class == Integer {
-                end = following
-            }
-            var start_text = hexadecimal_of(start)
-            var end_text = hexadecimal_of(end)
-            lines.append("{start_text}\t{end_text}\t{key}\tfolded into {kept}")
+        var function = folded[index]
+        var line = folded_line(function)
+        if not line.is_empty {
+            lines.append(line)
         }
         index = index + 1
     }
+}
+
+func folded_line(function: LowIntermediaryRepresentation.LowFunction): String {
+    var kept = state.program.folded_into[function.key]
+    fallback kept.class == String
+    var at = state.span_keys.index_of(kept)
+    fallback at.class == Integer
+    var start = state.span_starts[at]
+    crash start.class == Integer
+    var end = state.code_end
+    var following = state.span_starts[at + 1]
+    if following.class == Integer {
+        end = following
+    }
+    var start_text = hexadecimal_of(start)
+    var end_text = hexadecimal_of(end)
+    var reported = reported_field(function.key, function.place)
+    return "{start_text}\t{end_text}\t{function.key}\tfolded into {kept}{reported}"
+}
+
+# ../../../../documentation/failure.md#a-report-names-what-is-written
+func reported_field(key: String, place: String): String {
+    var name = state.call_frames.reported_name(place)
+    fallback not name.is_empty
+    var made = ""
+    if state.call_frames.is_made(place) {
+        made = "\tmade"
+    }
+    var shown_key = root_keys.shown(key)
+    fallback name != shown_key or not made.is_empty
+    return "\t{name}{made}"
 }
 
 func hexadecimal_of(value: Integer): String {
@@ -414,15 +463,7 @@ func hexadecimal_of(value: Integer): String {
     return shown
 }
 
-# ../../../documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own
-func emit_a_thread_primitive(primitive: LowIntermediaryRepresentation.Instructions.ThreadPrimitive) {
-    var system_name = system.primitive_name(primitive.primitive)
-    var calling = LowIntermediaryRepresentation.Instructions.ImportCall(
-        primitive.target,
-        system_name,
-        primitive.arguments,
-        "",
-        0,
-    )
-    import_call_instruction.emit(calling)
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func emit_a_system_primitive(primitive: LowIntermediaryRepresentation.Instructions.SystemPrimitive) {
+    import_call_instruction.emit_a_primitive(primitive)
 }

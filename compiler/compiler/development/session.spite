@@ -1,5 +1,6 @@
 # ../../../documentation/repl.md#typing-spite-into-a-running-program
 
+var root_keys = Mapping.RootKeys()
 var settings = Environment()
 var typed_lines = Diagnostics.TypedLines()
 
@@ -20,7 +21,8 @@ func Session(plan: BuildPlan) {
 
 # ../../../documentation/repl.md#how-it-works
 func serve(builder: HighIntermediaryRepresentation.Builder, model: Model.ClassModel) {
-    var serving = model.function_named("serve")
+    var library_members = Symbols.LibraryMembers()
+    var serving = model.function_named(library_members.read_evaluate_print_loop_serve)
     crash serving
     builder.context.need(serving)
     builder.program.prompt = serving
@@ -32,7 +34,8 @@ func write_its_holders(lines: List<String>) {
 }
 
 func write_the_start(lines: List<String>, entry: Model.ClassModel) {
-    lines.append("func start(program: {entry.shown}) \{")
+    var written = root_keys.named_in_the_library(entry.key, entry.shown)
+    lines.append("func start(program: {written}) \{")
     lines.append("    session.hold(program)")
 }
 

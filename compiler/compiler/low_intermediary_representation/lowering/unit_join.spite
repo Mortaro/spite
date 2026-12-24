@@ -1,4 +1,4 @@
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var unit = LowIntermediaryRepresentation.LoweredUnit()
@@ -8,20 +8,28 @@ var appended = List<Boolean>()
 var wanted_makers = List<LowIntermediaryRepresentation.WantedMaker>()
 var wanted_keys = Dictionary<String, Boolean>()
 var singleton_slots: Dictionary<String, Integer>
+var layout: HighIntermediaryRepresentation.Layout
 
 func UnitJoin(
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
     starting_slots: Dictionary<String, Integer>,
+    starting_layout: HighIntermediaryRepresentation.Layout,
 ) {
     program = starting_program
     singleton_slots = starting_slots
+    layout = starting_layout
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func join(joined: LowIntermediaryRepresentation.LoweredUnit) {
     unit = joined
     decide_what_was_made_before()
-    unit.data.each_with_index(join_a_datum)
+    var index = 0
+    while index < unit.data.count {
+        var bytes = unit.data[index]
+        join_a_datum(bytes, index)
+        index = index + 1
+    }
     join_the_pointers()
     join_the_marks()
     join_the_functions()
@@ -29,7 +37,7 @@ func join(joined: LowIntermediaryRepresentation.LoweredUnit) {
     unit.wanted_makers.each(keep_a_wanted_maker)
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func keep_a_wanted_maker(wanted: LowIntermediaryRepresentation.WantedMaker) {
     fallback not is_dropped(wanted.owner)
     fallback not program.has_made(wanted.key, "maker") and not wanted_keys.contains(wanted.key)
@@ -61,6 +69,7 @@ func is_dropped(owner: Integer): Boolean {
 
 func join_a_datum(bytes: Buffer, index: Integer) {
     var label = unit.label_at(index)
+    write_the_class_words(bytes, label)
     var kind = unit.interned_kinds[label]
     var name = unit.interned_names[label]
     if kind.class == String and name.class == String {
@@ -75,6 +84,22 @@ func join_a_datum(bytes: Buffer, index: Integer) {
         return
     }
     append_a_datum(bytes)
+}
+
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func write_the_class_words(bytes: Buffer, label: Integer) {
+    var index = 0
+    while index < unit.class_word_labels.count {
+        if unit.class_word_labels[index] == label {
+            var place = unit.class_word_places[index]
+            var key = unit.class_word_keys[index]
+            crash place.class == Integer and key.class == String
+            var number: UnsignedShort? = layout.class_id_of(key)
+            crash number.class == UnsignedShort
+            bytes.write_unsigned_short_little_endian_at(place, number)
+        }
+        index = index + 1
+    }
 }
 
 func join_an_interned_datum(bytes: Buffer, kind: String, name: String) {
@@ -132,7 +157,7 @@ func keep_interned(kind: String, name: String, label: Integer) {
     }
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func global_label(label: Integer): Integer {
     if not unit.is_its_own(label) {
         return label
@@ -205,7 +230,7 @@ func join_a_state_name(label: Integer) {
     program.name_state(global, name)
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func join_the_functions() {
     var index = 0
     while index < unit.unit_functions.count {
@@ -240,14 +265,20 @@ func relabel(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func relabel_an_instruction(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and not instruction.class_key.is_empty {
+        var number = layout.class_id_of(instruction.class_key)
+        instruction.number = number
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and not instruction.class_key.is_empty {
+        instruction.class_id = layout.class_id_of(instruction.class_key)
+    }
     if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
         instruction.label = global_label(instruction.label)
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Stop {
-        instruction.label = global_label(instruction.label)
-        var labels = instruction.labels.map(global_label)
-        instruction.labels = labels
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Stop
+    instruction.label = global_label(instruction.label)
+    var labels = instruction.labels.map(global_label)
+    instruction.labels = labels
 }
 
 func join_the_notes() {
@@ -304,9 +335,6 @@ func add_a_handed_call(callee: String) {
 }
 
 func join_the_flags() {
-    if unit.uses_threads {
-        program.uses_threads = true
-    }
     if unit.uses_the_pool {
         program.uses_the_pool = true
     }

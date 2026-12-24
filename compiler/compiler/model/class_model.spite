@@ -47,8 +47,54 @@ func get_held_by_c(): AttributeModel? {
     return declared_attributes.first
 }
 
+# ../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func listed_attribute_named(wanted: String): AttributeModel? {
+    var found = attribute_named(wanted)
+    fallback found
+    fallback found.is_listed()
+    return found
+}
+
+# ../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func listed_index_of(wanted: String): Integer {
+    var place = 0
+    var index = 0
+    while index < declared_attributes.count {
+        var attribute = declared_attributes[index]
+        if attribute.name == wanted {
+            return place
+        }
+        if attribute.is_listed() {
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return -1
+}
+
 func function_named(wanted: String): FunctionModel? {
     return declared_functions.find_by_name(wanted)
+}
+
+# ../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func setter_of(name: String): FunctionModel? {
+    var names = AccessorNames()
+    var setter_name = names.setter_of(name)
+    var setter = function_named(setter_name)
+    if setter and setter.parameters.count == 1 {
+        return setter
+    }
+    var beside = names.setter_beside(name)
+    return function_named(beside)
+}
+
+# ../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func getter_of(name: String): FunctionModel? {
+    var names = AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = function_named(getter_name)
+    fallback getter and getter.parameters.is_empty
+    return getter
 }
 
 # ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
@@ -156,7 +202,7 @@ func is_a_plain_public_attribute(name: String): Boolean {
         return true
     }
     fallback setter.declaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     return written.is_a_written_member(setter.declaration)
 }
 
@@ -183,7 +229,7 @@ func get_read_conversion(): FunctionModel? {
     var index = 0
     while index < declared_functions.count {
         var function = declared_functions[index]
-        if function.declared and function.declared.is_a_conversion and not function.is_synthetic {
+        if function.declared and function.declared.is_a_conversion and not function.is_synthetic and makes(function, key) {
             return function
         }
         index = index + 1

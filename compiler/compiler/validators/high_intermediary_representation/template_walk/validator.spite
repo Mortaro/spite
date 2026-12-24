@@ -121,13 +121,14 @@ func check_a_mapping_pair(
 }
 
 func appended_by_the_pair(named: Compiler.WrittenStatement, appending: Compiler.WrittenStatement): String {
+    var library_members = Symbols.LibraryMembers()
     fallback named.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not named.declared_type
     fallback named.value and named.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback not named.value.is_written_by_the_compiler
     fallback appending.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
     fallback appending.value and appending.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback appending.value.callee and appending.value.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback appending.value.callee.name == "append" and appending.value.arguments.count == 1
+    fallback appending.value.callee.name == library_members.list_append and appending.value.arguments.count == 1
     fallback appending.value.callee.target and appending.value.callee.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var appended_text = printed(appending.value.arguments[0])
     fallback appended_text == named.name and appending.value.callee.target.name != named.name
@@ -197,6 +198,7 @@ func check_a_range_call(
     context: HighIntermediaryRepresentation.Building.Context,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
+    var library_members = Symbols.LibraryMembers()
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var is_with_each = gives_each_element(call) and not callee.is_a_class_name
@@ -211,7 +213,7 @@ func check_a_range_call(
     var target = callee.target
     var is_held = target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback is_held
-    var is_an_append = callee.name == "append" and call.arguments.count == 1
+    var is_an_append = callee.name == library_members.list_append and call.arguments.count == 1
     if is_an_append {
         fallback is_a_kept_list(context, receiver)
         var appended_text = printed(call.arguments[0])
@@ -374,22 +376,21 @@ func check_the_core(context: HighIntermediaryRepresentation.Building.Context, co
     if core.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         check_a_test(context, core)
     }
-    if core.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
-        var tested = printed(core.condition)
-        check_a_negated_test(context, "not {tested}", "return false")
-    }
+    fallback core.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement
+    var tested = printed(core.condition)
+    check_a_negated_test(context, "not {tested}", "return false")
 }
 
 func check_the_call(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Expression?) {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        check_a_call(context, value)
-    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    check_a_call(context, value)
 }
 
 func check_a_call(
     context: HighIntermediaryRepresentation.Building.Context,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
+    var library_members = Symbols.LibraryMembers()
     fallback not call.is_written_by_the_compiler
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -398,7 +399,7 @@ func check_a_call(
         if is_on_each {
             check_a_member_call(context, callee.name)
         }
-        var is_an_append = callee.name == "append" and call.arguments.count == 1
+        var is_an_append = callee.name == library_members.list_append and call.arguments.count == 1
         if is_an_append {
             check_an_append(context, receiver, call.arguments[0])
         }
@@ -411,15 +412,14 @@ func check_a_call(
             check_a_held_member_call_with_its_index(context, receiver, callee.name)
         }
     }
-    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var is_with_each = gives_each_element(call) and not callee.is_a_class_name
-        if is_with_each {
-            check_a_function_call(context, callee.name)
-        }
-        var is_with_its_index = gives_each_element_and_its_index(call) and not callee.is_a_class_name
-        if is_with_its_index {
-            check_a_function_call_with_its_index(context, callee.name)
-        }
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var is_with_each = gives_each_element(call) and not callee.is_a_class_name
+    if is_with_each {
+        check_a_function_call(context, callee.name)
+    }
+    var is_with_its_index = gives_each_element_and_its_index(call) and not callee.is_a_class_name
+    if is_with_its_index {
+        check_a_function_call_with_its_index(context, callee.name)
     }
 }
 
@@ -469,7 +469,7 @@ func gives_each_element(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressi
     return argument_text == element
 }
 
-# ../../../high_intermediary_representation/desugaring/contract.md#an-argument-cast-is-its-plain-call
+# ../../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
 func printed_plainly(argument: Compiler.Expression?): String {
     crash argument
     var plain = reading.plain_form_of(argument)
@@ -1026,8 +1026,8 @@ func check_a_rewrite(
 
 func add_a_mistake(context: HighIntermediaryRepresentation.Building.Context, text: String) {
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    var problem = rules.problem_at(context, walked_line, text)
-    answer.mistakes.append(problem)
+    var told = rules.mistake_in_the_writing(context, walked_line, text)
+    answer.take(told)
 }
 
 func mentions(text: String, word: String): Boolean {

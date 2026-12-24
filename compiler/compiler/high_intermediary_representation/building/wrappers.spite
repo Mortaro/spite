@@ -103,6 +103,7 @@ func declaration_finder(
         var finds_the_instance = state.context.value_finder_instances[index]
         crash known_type
         if finds_the_instance != true and same_signature(known_type, value_type) {
+            state.context.body_reads.note("value finder", "value", known.function.name)
             return known.function
         }
         index = index + 1
@@ -224,6 +225,7 @@ func instance_finder(
         var finds_the_instance = state.context.value_finder_instances[index]
         crash known_type
         if finds_the_instance == true and same_signature(known_type, value_type) {
+            state.context.body_reads.note("value finder", "instance", known.function.name)
             return known.function
         }
         index = index + 1
@@ -617,7 +619,8 @@ func called_on_value_of(
     model: Model.ClassModel,
     declaration_model: Model.ClassModel,
 ): Compiler.Value {
-    var called_on_attribute = declaration_model.attribute_named("_called_on")
+    var library_members = Symbols.LibraryMembers()
+    var called_on_attribute = declaration_model.attribute_named(library_members.declaration_called_on)
     crash called_on_attribute
     var wanted = called_on_attribute.attribute_type.present()
     var signature = wanted.signature_or_empty()
@@ -703,9 +706,10 @@ func call_value_of(
     model: Model.ClassModel,
     function_model: Model.ClassModel,
 ): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     crash state.stand_in
     var receiver: Compiler.Value = state.stand_in
-    var called_attribute = function_model.attribute_named("_called")
+    var called_attribute = function_model.attribute_named(library_members.function_called)
     crash called_attribute
     var wanted = called_attribute.attribute_type.present()
     var wrapper = declared
@@ -803,8 +807,8 @@ func add_the_reach(
         state.context.reach_candidates["u|{key}"] = List<String>()
         state.context.need(declared)
     }
-    var read_slots = settled_slots_of("r|{key}")
-    var written_slots = settled_slots_of("w|{key}")
+    var read_slots = listed_slots_of("r|{key}")
+    var written_slots = listed_slots_of("w|{key}")
     fill_a_reach(reads, declared, "reads", read_slots, declaration_type)
     fill_a_reach(writes, declared, "written", written_slots, declaration_type)
 }
@@ -896,7 +900,7 @@ func settle_the_calls(built: List<HighIntermediaryRepresentation.HighFunction>):
     fallback not state.context.calls_asked.is_empty
     var studied = built.copy()
     state.context.synthetic_functions.each(studied.append)
-    var built_count = studied.count
+    var built_count = studied.count + state.context.fills.count + state.context.comparers_made_again
     var asked_count = state.context.calls_asked.count
     var nothing_new = built_count == state.context.calls_settled_built and asked_count == state.context.calls_settled_asked
     fallback not nothing_new
@@ -905,6 +909,7 @@ func settle_the_calls(built: List<HighIntermediaryRepresentation.HighFunction>):
     var no_exclusions = List<String>()
     var facts = Facts(state.context.program, studied, no_exclusions)
     facts.follows_attributes = true
+    facts.stored_functions.follow_also(state.context.fills)
     var changed = false
     var index = 0
     while index < state.context.calls_asked.count {
@@ -954,7 +959,6 @@ func sorted_function_slots(found: List<String>, own: String): List<String> {
             var place = place_of_an_owner(owners, owner, own)
             owners.insert(place, owner)
         }
-        crash listed.class == List<String>
         listed.append(slot)
         index = index + 1
     }
@@ -1083,9 +1087,26 @@ func reach_body(
 func settled_slots_of(name: String): List<String> {
     var known = state.context.reach_candidates[name]
     if known.class == List<String> {
+        var known_slots = known.join(",")
+        state.context.body_reads.note("reach", name, known_slots)
         return known
     }
+    state.context.body_reads.note("reach", name, "")
     return List<String>()
+}
+
+# ../../../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute
+func listed_slots_of(name: String): List<String> {
+    var settled = settled_slots_of(name)
+    return settled.filter(names_a_listed_attribute)
+}
+
+func names_a_listed_attribute(slot: String): Boolean {
+    var owner_key = attribute_slots.owner_of(slot)
+    var owner = state.context.program.class_named(owner_key)
+    crash owner
+    var name = attribute_slots.name_of(slot)
+    return owner.listed_attribute_named(name).class == Model.AttributeModel
 }
 
 func reached_declaration(slot: String, declaration_type: Model.Type): Compiler.Value {
@@ -1093,23 +1114,11 @@ func reached_declaration(slot: String, declaration_type: Model.Type): Compiler.V
     var name = attribute_slots.name_of(slot)
     var owner = state.context.program.class_named(owner_key)
     crash owner
-    var index = attribute_index_of(owner, name)
-    var attribute = owner.declared_attributes[index]
+    var attribute = owner.attribute_named(name)
     crash attribute
-    var made = declarations.attribute_declaration_of(attribute, index, owner)
+    var place = owner.listed_index_of(name)
+    var made = declarations.attribute_declaration_of(attribute, place, owner)
     return writing.kept(made, declaration_type)
-}
-
-func attribute_index_of(model: Model.ClassModel, name: String): Integer {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if attribute.name == name {
-            return index
-        }
-        index = index + 1
-    }
-    return -1
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
@@ -1117,7 +1126,7 @@ func settle_the_reaches(built: List<HighIntermediaryRepresentation.HighFunction>
     fallback not state.context.reach_asked.is_empty
     var studied = built.copy()
     state.context.synthetic_functions.each(studied.append)
-    var built_count = studied.count
+    var built_count = studied.count + state.context.fills.count + state.context.comparers_made_again
     var asked_count = state.context.reach_asked.count
     var nothing_new = built_count == state.context.reach_settled_built and asked_count == state.context.reach_settled_asked
     fallback not nothing_new
@@ -1126,6 +1135,7 @@ func settle_the_reaches(built: List<HighIntermediaryRepresentation.HighFunction>
     var no_exclusions = List<String>()
     var facts = Facts(state.context.program, studied, no_exclusions)
     facts.follows_attributes = true
+    facts.stored_functions.follow_also(state.context.fills)
     var asked_keys = List<String>()
     var asked_index = 0
     while asked_index < state.context.reach_asked.count {
@@ -1184,7 +1194,6 @@ func sorted_slots(found: List<String>, own: String): List<String> {
             var place = place_of_an_owner(owners, owner, own)
             owners.insert(place, owner)
         }
-        crash listed.class == List<String>
         listed.append(slot)
         index = index + 1
     }
@@ -1223,7 +1232,7 @@ func index_of_a_slot(slot: String): Integer {
     var model = state.context.program.class_named(owner_key)
     crash model
     var name = attribute_slots.name_of(slot)
-    var found = attribute_index_of(model, name)
+    var found = model.listed_index_of(name)
     slot_indexes[slot] = found
     return found
 }
@@ -1243,6 +1252,7 @@ func arguments_of_a_declaration(
         if has_facts and feature_flags.has_feature("m") {
             made_given["is_mutated"] = writing.fact("writes", declared, "p:{parameter.name}")
         }
+        writing.need_the_making(argument_type)
         var made = writing.made_by_name(argument_type, made_given)
         var local = writing.kept(made, argument_type)
         writing.appended(listed, local)

@@ -1,0 +1,55 @@
+var console = Console()
+var program = Program()
+var book = Book()
+var binder = Binder()
+
+var parcels = List<Parcel>()
+
+var _parcel_count = 4000
+var _sheets = 3
+
+func ALentAttributeABandReachesIsCounted() {
+    book.fill(_sheets)
+    binder.fill(_sheets)
+    while parcels.count < _parcel_count {
+        var parcel = Parcel(1)
+        parcels.append(parcel)
+    }
+    var weigher = Weigher()
+    var weights = parcels.map(weigher.weigh)
+    var weighed = weights.sum()
+    console.print("weighed {weighed}")
+    book.take(1)
+    binder.take(1)
+    console.print("open {book.opened()} {binder.opened()}")
+    show_what_counts("Book.take")
+    show_what_counts("Binder.take")
+}
+
+func written(kind: String): List<String> {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.{kind}.txt"
+    crash written_path
+    var text = File(written_path).read_as_string()
+    crash text
+    return text.split("\n")
+}
+
+func show_what_counts(function: String) {
+    var lines = written("low_ir")
+    var is_inside = false
+    var counts = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.contains("{function}:")
+        } else if is_inside and line.contains("retain r") {
+            counts = counts + 1
+        }
+        index = index + 1
+    }
+    console.print("counts in {function}: {counts}")
+}

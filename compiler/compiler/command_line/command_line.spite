@@ -51,10 +51,22 @@ func run() {
     }
 }
 
-# ../../documentation/development_builds.md#a-test-asks-for-every-function-to-be-checked
+# ../../documentation/architecture.md#checking-the-functions-nobody-calls
 func decide_the_plan() {
     var constants = build_constants()
     plan.decide(constants)
+    plan.ask_for_the_checks()
+    take_the_watching()
+}
+
+# ../../documentation/architecture.md#a-test-build-watches-every-count
+func take_the_watching() {
+    var watched = program.environment("SPITE_WATCHES_THE_COUNTS")
+    fallback watched and not watched.is_empty
+    plan.watches_the_counts = true
+    if watched != "true" {
+        plan.forgotten_class = watched
+    }
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
@@ -141,10 +153,10 @@ func remove_a_left_port_file() {
 
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func may_start_the_kept_build(): Boolean {
-    return plan.swaps and runs_the_program()
+    return plan.swaps and runs_the_program() and not plan.checks.is_any
 }
 
-# ../../documentation/development_builds.md#where-it-lives
+# ../../documentation/cache.md#where-it-lives
 func open_the_cache() {
     var compiler = program.executable_path()
     fallback compiler.class == String
@@ -292,7 +304,7 @@ func read_the_reload_host() {
     note_the_changed_files(reload_host)
 }
 
-# ../../documentation/development_builds.md#one-first-call-at-a-time
+# ../../documentation/development_builds.md#a-function-waits-for-its-first-call
 func read_the_running_host() {
     read_the_host()
     crash reload_host
@@ -318,6 +330,9 @@ func read_the_host() {
     crash text.class == String
     var reader = ReloadHostReader()
     var host = reader.read(text)
+    var host_answer = reload_rules.check_a_manifest_of_this_compiler(path, host)
+    host_answer.tell()
+    crash host.class == Model.ReloadHost
     reload_host = host
 }
 

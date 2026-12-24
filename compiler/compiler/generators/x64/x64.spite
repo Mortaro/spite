@@ -15,6 +15,7 @@ type CallShape {
 
 type ValueAllocation {
     allocated: Function<LowIntermediaryRepresentation.LowFunction, CallingConvention, Allocation>
+    reserved_stack: Integer
 }
 
 type BlockKeeping {
@@ -22,6 +23,8 @@ type BlockKeeping {
     large_header: String
     tags_each_block: Boolean
     counts_each_allocation: Boolean
+    keeps_large_blocks: Boolean
+    state_size: Integer
     state_label: Integer
     table_label: Integer
     count_label: Integer
@@ -59,12 +62,15 @@ type Target {
 type SystemEmitting {
     fault_unblocking: List<Integer>
     imports_share_one_table: Boolean
+    unwinds_by_tables: Boolean
     reload_library_of: Function<Boolean, String>
     emit_the_start: Function<EmitterState, Nothing>
     emit_the_system_routines: Function<EmitterState, Nothing>
     start_a_function: Function<EmitterState, String, Nothing>
     entry_offset: Function<EmitterState, Integer>
-    primitive_name: Function<String, String>
+    call_a_primitive: Function<String, Nothing>
+    words_of_a_primitive: Function<String, Integer, Integer>
+    unwind_tables_of: Function<UnwindTables, Integer, Integer, Integer, Buffer>
     routine_name: Function<String, String, Integer, String>
     imports_from_the_system: Function<EmitterState, LowIntermediaryRepresentation.Instructions.ForeignAddress, Boolean>
     prepare_a_foreign_call: Function<EmitterState, LowIntermediaryRepresentation.Instructions.CallAt, Nothing>

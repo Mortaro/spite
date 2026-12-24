@@ -1,0 +1,62 @@
+var console = Console()
+var program = Program()
+
+var waiter = Waiter()
+var keeper = Keeper()
+
+var _rounds = 40
+
+# ../../../compiler/documentation/proofs.md#no-other-thread-counts-a-class
+func AHelperThreadCountsWithALock() {
+    var frames = 0
+    var pause = Duration(1, 'milliseconds')
+    while not waiter.done {
+        frames = frames + 1
+        if frames == 1 {
+            waiter.write_a_file()
+        }
+        program.sleep(pause)
+    }
+    var round = 0
+    while round < _rounds {
+        var note = Note(round)
+        var room = Buffer()
+        keeper.keep(note, room)
+        round = round + 1
+    }
+    var kept = keeper.total()
+    console.print("written {waiter.written}, kept {kept}")
+    show("kept_room")
+    show("kept_note")
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    var counts = 0
+    var locked = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("retain r") and line.contains("`{name}`") {
+            counts = counts + 1
+            if line.contains("is_atomic=true") {
+                locked = locked + 1
+            }
+        }
+        index = index + 1
+    }
+    var said = "none"
+    if locked > 0 {
+        said = "locked"
+    } else if counts > 0 {
+        said = "plain"
+    }
+    console.print("{name}: {said}")
+}

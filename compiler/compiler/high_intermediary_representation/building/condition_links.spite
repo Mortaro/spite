@@ -1,0 +1,240 @@
+# ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
+
+var context: Context
+var values: Values
+
+func ConditionLinks(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
+func written_form(condition: Compiler.Expression?): Compiler.Expression? {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.written {
+        return condition.written
+    }
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.written {
+        return condition.written
+    }
+    return condition
+}
+
+# ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
+func with_its_links(condition: Compiler.Expression?): Compiler.Expression? {
+    fallback condition
+    if not asks_behind_a_link(condition) {
+        return condition
+    }
+    return with_links_where_missing(condition)
+}
+
+func with_links_where_missing(condition: Compiler.Expression): Compiler.Expression {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return binary_with_its_links(condition)
+    }
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return denied_with_its_links(condition)
+    }
+    var links = target_of_a_path(condition)
+    return linked_member(links, condition)
+}
+
+func binary_with_its_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    if binary.written {
+        return binary
+    }
+    if binary.operator == 'and' or binary.operator == 'or' {
+        return sides_with_their_links(binary)
+    }
+    if proves_its_links(binary) {
+        var links = links_of_a_class_test(binary)
+        return linked_member(links, binary)
+    }
+    return binary
+}
+
+# ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
+func sides_with_their_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    var given_left = binary.left
+    var right = binary.right
+    crash given_left
+    crash right
+    var left = with_links_where_missing(given_left)
+    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, binary.operator, right)
+    made.line = binary.line
+    made.column = binary.column
+    if asks_behind_a_link(right) {
+        made.right = right_with_its_links(made)
+    }
+    if made.left === given_left and made.right === right {
+        return binary
+    }
+    made.written = binary
+    return made
+}
+
+# ../../../documentation/proofs.md#every-side-of-an-and-narrows
+func right_with_its_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    var state = StatementsState()
+    state.start_from(context)
+    var facts = Statements(state)
+    var outer_pending = context.pending
+    context.pending = List<Compiler.Statement>()
+    facts.narrow_by_a_linked_left(binary)
+    crash binary.right
+    var right = with_links_where_missing(binary.right)
+    context.scope.leave()
+    context.pending = outer_pending
+    return right
+}
+
+func denied_with_its_links(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): Compiler.Expression {
+    if unary.written {
+        return unary
+    }
+    crash unary.operand
+    var operand = with_links_where_missing(unary.operand)
+    if operand === unary.operand {
+        return unary
+    }
+    var made = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression(unary.operator, operand)
+    made.line = unary.line
+    made.column = unary.column
+    made.written = unary
+    return made
+}
+
+func target_of_a_path(asked: Compiler.Expression?): Compiler.Expression? {
+    if asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return asked.target
+    }
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    return asked.target
+}
+
+# ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
+func asks_behind_a_link(condition: Compiler.Expression?): Boolean {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return condition.operator == 'not' and asks_behind_a_link(condition.operand)
+    }
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        if condition.operator == 'and' or condition.operator == 'or' {
+            return a_side_asks_behind_a_link(condition)
+        }
+        var tested = links_of_a_class_test(condition)
+        return may_be_a_link(tested)
+    }
+    var links = target_of_a_path(condition)
+    return may_be_a_link(links)
+}
+
+# ../../../documentation/proofs.md#a-chain-of-or-reads-each-left-side-once
+func a_side_asks_behind_a_link(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback context.chain_without_links !== binary
+    if asks_behind_a_link(binary.right) or asks_behind_a_link(binary.left) {
+        return true
+    }
+    context.chain_without_links = binary
+    return false
+}
+
+func may_be_a_link(target: Compiler.Expression?): Boolean {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return not target.is_a_class_name
+    }
+    return target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+}
+
+# ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
+func proves_its_links(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.is_a_type_test
+    var names = Model.LanguageNames()
+    if names.names_the_null_class(binary.right) {
+        return binary.operator == 'not_equal'
+    }
+    return binary.operator == 'equal_equal'
+}
+
+func links_of_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var asked = binary.left
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
+    return target_of_a_path(asked.target)
+}
+
+# ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
+func enter_the_links_of(asked: Compiler.Expression?) {
+    context.scope.enter()
+    var links = target_of_a_path(asked)
+    if asked.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        links = links_of_a_class_test(asked)
+    }
+    var prefixes = List<Compiler.Expression>()
+    fallback collect_prefixes(links, prefixes)
+    var narrowed = List<Compiler.Expression>()
+    narrow_the_links(prefixes, narrowed)
+}
+
+# ../../../../documentation/failure.md#what-a-crash-reports
+func unproven_links_before(target: Compiler.Expression?): List<Compiler.Expression> {
+    var prefixes = List<Compiler.Expression>()
+    fallback collect_prefixes(target, prefixes)
+    var outer_pending = context.pending
+    context.pending = List<Compiler.Statement>()
+    context.scope.enter()
+    var chosen = List<Compiler.Expression>()
+    narrow_the_links(prefixes, chosen)
+    context.scope.leave()
+    context.pending = outer_pending
+    return chosen
+}
+
+func narrow_the_links(prefixes: List<Compiler.Expression>, narrowed: List<Compiler.Expression>) {
+    var state = StatementsState()
+    state.start_from(context)
+    var statements = Statements(state)
+    var index = 0
+    while index < prefixes.count {
+        var prefix = prefixes[index]
+        var probed = values.value_of(prefix, null)
+        if probed.value_type.is_nullable {
+            narrowed.append(prefix)
+            var printer = Printers.Spite.ExpressionPrinter(prefix)
+            var printed = printer.text()
+            var path = statements.path_of(prefix, printed)
+            var present = probed.value_type.present()
+            context.scope.narrow(path, present)
+        }
+        index = index + 1
+    }
+}
+
+func linked_member(target: Compiler.Expression?, member: Compiler.Expression): Compiler.Expression {
+    var chosen = unproven_links_before(target)
+    if chosen.is_empty {
+        return member
+    }
+    var joined = chosen[0]
+    var joined_index = 1
+    while joined_index < chosen.count {
+        var next = chosen[joined_index]
+        joined = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, 'and', next)
+        joined_index = joined_index + 1
+    }
+    var linked = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(joined, 'and', member)
+    linked.written = member
+    return linked
+}
+
+func collect_prefixes(expression: Compiler.Expression?, into: List<Compiler.Expression>): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var rooted = collect_prefixes(expression.target, into)
+        into.append(expression)
+        return rooted
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback not expression.is_a_class_name and not expression.name.starts_with("$")
+        into.append(expression)
+        return true
+    }
+    return false
+}

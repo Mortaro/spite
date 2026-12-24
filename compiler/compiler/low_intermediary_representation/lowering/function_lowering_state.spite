@@ -14,6 +14,7 @@ var cycle_registers: Dictionary<Integer, Integer>? = null
 var plain_registers = List<Integer>()
 var atomic_registers = List<Integer>()
 var local_presences = Dictionary<String, Integer>()
+var class_words = Dictionary<Integer, Integer>()
 var path = ""
 var line = 0
 var generated_declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? = null
@@ -65,6 +66,7 @@ var fresh_by_constructor = Dictionary<String, List<String>>()
 var fresh_attributes = List<String>()
 var lowering_name = ""
 var lowering_key = ""
+var lowered_from: Model.FunctionModel? = null
 var closing_slots = Dictionary<Integer, Model.AttributeModel>()
 var closing_names = Dictionary<Integer, String>()
 var nested_back_statements = List<Compiler.Statement>()
@@ -84,7 +86,7 @@ func start_from(
     singleton_slots = starting_slots
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func start_within(parent: FunctionLoweringState) {
     layout = parent.layout
     program = parent.program
@@ -92,13 +94,25 @@ func start_within(parent: FunctionLoweringState) {
     unit = parent.unit
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func data_label(bytes: Buffer): Integer {
     if unit {
         return unit.data_label(bytes)
     }
     program.data.append(bytes)
     return program.data.count - 1
+}
+
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func class_number(class_key: String): Integer {
+    fallback not unit
+    return layout.class_id_of(class_key)
+}
+
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func note_a_class_word(label: Integer, place: Integer, class_key: String) {
+    fallback unit
+    unit.note_a_class_word(label, place, class_key)
 }
 
 func bytes_at(label: Integer): Buffer? {
@@ -228,7 +242,7 @@ func keep_the_empty_room(label: Integer) {
     program.empty_room = label
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func has_made(key: String, kind: String): Boolean {
     if unit and unit.has_made(key) {
         return true
@@ -249,13 +263,9 @@ func end_once() {
     unit.end_once()
 }
 
-# ../../../documentation/development_builds.md#a-functions-lowering-writes-only-its-own-unit
+# ../../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
 func note_it_uses_threads() {
-    if unit {
-        unit.uses_threads = true
-        return
-    }
-    program.uses_threads = true
+    crash program.uses_threads
 }
 
 # ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program

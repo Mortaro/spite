@@ -93,11 +93,6 @@ func note(generated_line: Integer, written_line: Integer) {
 }
 
 # ../../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line
-func hold_the_name(path: String, generated_name: String, written_name: String) {
-    shown.hold_a_name(path, generated_name, written_name)
-}
-
-# ../../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line
 func hold(path: String) {
     var generated_lines = written_lines.keys()
     var index = 0
@@ -111,9 +106,26 @@ func hold(path: String) {
 }
 
 # ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
-func hold_a_site(path: String, generated_line: Integer, written_line: Integer) {
-    fallback generated_line > 0 and written_line > 0
-    shown.hold_a_site(path, generated_line, written_line)
+func hold_a_site(
+    path: String,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    site_lines: Dictionary<String, Integer>,
+) {
+    var written_line = line_of_a_site(declaration.name, site_lines)
+    fallback declaration.line > 0 and written_line > 0
+    shown.hold_a_site(path, declaration.line, written_line)
+}
+
+# ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
+func line_of_a_site(attribute: String, site_lines: Dictionary<String, Integer>): Integer {
+    if attribute.starts_with("_live_site") {
+        var name = attribute.replace("_live_sites_", "").replace("_live_site_", "")
+        var line = site_lines[name]
+        if line.class == Integer {
+            return line
+        }
+    }
+    return 1
 }
 
 # ../../../../documentation/markup.md#positions

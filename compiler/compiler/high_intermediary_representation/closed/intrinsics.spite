@@ -4,6 +4,7 @@
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var numbers = LowIntermediaryRepresentation.Numbers()
 var places = Places()
+var model = Model.ProgramModel()
 
 var _largest_position: Long = 1073741823
 
@@ -13,6 +14,7 @@ func answer(
     receiver: Value,
     arguments: List<Value>,
 ): Value? {
+    var library_members = Symbols.LibraryMembers()
     var name = call.function.name
     if call.receiver {
         var operation = meanings.number_operation(call.function, call.receiver.value_type)
@@ -38,24 +40,27 @@ func answer(
     if call.function.key() == "Buffer._resize_room" {
         return resized(receiver, arguments)
     }
+    if call.function.key() == "Buffer.{library_members.buffer_move_the_start}" {
+        return moved(arguments)
+    }
     fallback owner
     var element = owner.bound_types["$element_type"]
     fallback element
     if name == "_item_size" {
-        var size = meanings.item_size_of(element)
+        var size = meanings.item_size_in(element, model)
         return number_of(size)
     }
     if name == "_resize_the_shared_room" {
         fallback receiver.object
         return number_of(0)
     }
-    if name == "_read_value" {
+    if name == library_members.list_read_value {
         return item_read(element, receiver, arguments)
     }
-    if name == "_write_value" {
+    if name == library_members.list_write_value {
         return item_written(element, receiver, arguments)
     }
-    fallback name == "_forget_value"
+    fallback name == library_members.list_forget_value
     return item_forgotten(element, receiver, arguments)
 }
 
@@ -175,6 +180,12 @@ func resized(receiver: Value, arguments: List<Value>): Value? {
     return nothing()
 }
 
+func moved(arguments: List<Value>): Value? {
+    var by = position_of(arguments)
+    fallback by == 0
+    return nothing()
+}
+
 func items_of(receiver: Value): Value? {
     fallback receiver.object
     var buffer = receiver.object.held_values["_buffer"]
@@ -191,7 +202,7 @@ func item_read(element: Model.Type, receiver: Value, arguments: List<Value>): Va
     }
     var storage = storage_of(buffer)
     fallback storage
-    var size = meanings.item_size_of(element)
+    var size = meanings.item_size_in(element, model)
     var cell = storage.cell_at(index * size, size)
     if not cell {
         return nothing()
@@ -206,7 +217,7 @@ func item_written(element: Model.Type, receiver: Value, arguments: List<Value>):
     fallback buffer and index.class == Integer and value and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
-    var size = meanings.item_size_of(element)
+    var size = meanings.item_size_in(element, model)
     var number_size = 0
     if element.kind == 'scalar' and not element.is_nullable {
         number_size = size
@@ -218,7 +229,7 @@ func item_written(element: Model.Type, receiver: Value, arguments: List<Value>):
 }
 
 func item_forgotten(element: Model.Type, receiver: Value, arguments: List<Value>): Value? {
-    if not meanings.is_a_pointer(element) {
+    if not meanings.may_point(element) {
         return nothing()
     }
     var buffer = items_of(receiver)
@@ -226,7 +237,7 @@ func item_forgotten(element: Model.Type, receiver: Value, arguments: List<Value>
     fallback buffer and index.class == Integer and is_writable(receiver) and is_writable(buffer)
     var storage = storage_of(buffer)
     fallback storage
-    var size = meanings.item_size_of(element)
+    var size = meanings.item_size_in(element, model)
     var gone = Value('null')
     crash buffer.object
     var cell = Cell(gone, size, 0)

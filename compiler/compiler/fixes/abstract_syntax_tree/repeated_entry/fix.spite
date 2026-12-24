@@ -1,3 +1,4 @@
+var code = Printers.Spite.WrittenCode()
 var values_rule = Validators.AbstractSyntaxTree.EnumValues.Validator()
 var members_rule = Validators.AbstractSyntaxTree.UnionMembers.Validator()
 var keys_rule = Validators.HighIntermediaryRepresentation.DuplicateKey.Validator()
@@ -22,9 +23,8 @@ func fix_a_declaration(declaration: Compiler.Declaration) {
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
         fix_an_enum(declaration)
     }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
-        fix_a_union(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration
+    fix_a_union(declaration)
 }
 
 func fix_an_enum(declaration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration) {
@@ -33,8 +33,11 @@ func fix_an_enum(declaration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclara
         var index = values_rule.repeated_value_index(declaration)
         var value = declaration.values[index]
         crash value
+        var before = code.of_a_declaration(declaration)
         declaration.values.remove_at(index)
-        tell(declaration.line, "'{declaration.name}' listed '{value.name}' twice; removed the second")
+        var after = code.of_a_declaration(declaration)
+        var told = tell(declaration.line, "'{declaration.name}' listed '{value.name}' twice; removed the second")
+        told.rewrites(before, after)
         answer = values_rule.check_a_repeated_value(declaration, file.path)
     }
 }
@@ -51,19 +54,21 @@ func fix_a_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclar
         if index < declaration.member_types.count {
             declaration.member_types.remove_at(index)
         }
-        tell(line, "'{declaration.name}' listed '{member}' twice; removed the second")
+        var told = tell(line, "'{declaration.name}' listed '{member}' twice; removed the second")
+        told.removes(member)
         answer = members_rule.check_a_repeated_member(declaration, file.path)
     }
 }
 
-func tell(line: Integer, text: String) {
+func tell(line: Integer, text: String): Diagnostics.Problem {
     var problem = Diagnostics.Problem(file.path, line, text)
     problem.class_name = class_name
     problem.is_fix = true
     found.append(problem)
+    return problem
 }
 
-# ../../../../../documentation/collections.md#dictionarykey-value
+# ../../../../../standard_library/documentation/dictionary.md
 func fixed_the_dictionaries(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     found = List<Diagnostics.Problem>()
     file = walk.file
@@ -75,9 +80,8 @@ func fixed_the_dictionaries(walk: AbstractSyntaxTree.Walk, starting_class_name: 
 
 func fix_an_expression(expression_found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = expression_found.expression
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
-        fix_a_dictionary(expression_found, expression)
-    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral
+    fix_a_dictionary(expression_found, expression)
 }
 
 func fix_a_dictionary(
@@ -94,6 +98,7 @@ func fix_a_dictionary(
         crash entry and entry.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral
         var printer = Printers.Spite.ExpressionPrinter(entry.key)
         var key = printer.text()
+        var before = code.of_an_expression(dictionary)
         var kept = List<Compiler.Expression>()
         var position = 0
         while position < dictionary.pairs.count {
@@ -104,6 +109,7 @@ func fix_a_dictionary(
             position = position + 1
         }
         dictionary.pairs = kept
+        var after = code.of_an_expression(dictionary)
         var problem = Diagnostics.Problem(
             file.path,
             expression_found.line,
@@ -112,6 +118,7 @@ func fix_a_dictionary(
         problem.class_name = class_name
         problem.function_name = expression_found.function_name
         problem.is_fix = true
+        problem.rewrites(before, after)
         found.append(problem)
         answer = keys_rule.check_a_repeated_entry(dictionary, file.path)
     }

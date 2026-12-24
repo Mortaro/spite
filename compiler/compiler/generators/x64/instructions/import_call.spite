@@ -5,6 +5,8 @@ var fixups = Generators.X64.Fixups(state)
 var frames = Generators.X64.Frames(state)
 var routine_registers = [1, 2, 8, 9]
 
+var _jump_if_below = 130
+
 func ImportCall(starting_state: Generators.X64.EmitterState, starting_system: Generators.X64.SystemEmitting) {
     state = starting_state
     system = starting_system
@@ -15,25 +17,7 @@ func ImportCall(starting_state: Generators.X64.EmitterState, starting_system: Ge
 
 # ../../../../documentation/architecture.md#the-targets
 func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
-    var stacked = 4
-    while stacked < calling.arguments.count {
-        var passed = calling.arguments[stacked]
-        frames.read_into(encoder.rax, passed)
-        encoder.store_outgoing(stacked)
-        stacked = stacked + 1
-    }
-    var index = 0
-    while index < calling.arguments.count and index < 4 {
-        var argument = calling.arguments[index]
-        var register = routine_registers[index]
-        crash register.class == Integer
-        frames.read_into(register, argument)
-        var size = decimal_size_at(calling.decimal_sizes, index)
-        if size > 0 {
-            encoder.decimal_register_from(index, register, size == 8)
-        }
-        index = index + 1
-    }
+    place_the_arguments(calling.arguments, calling.decimal_sizes)
     if calling.family.is_empty {
         fixups.call_import(calling.name)
     } else {
@@ -45,6 +29,73 @@ func emit(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
     }
     if calling.target >= 0 {
         frames.write_from(calling.target, encoder.rax)
+    }
+}
+
+# ../../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func emit_a_primitive(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive) {
+    var no_decimals = List<Integer>()
+    place_the_arguments(calling.arguments, no_decimals)
+    if calling.primitive == "looked_at_briefly" {
+        look_at_a_word_briefly()
+    } else if calling.primitive == "counted_ticks" {
+        count_the_ticks()
+    } else if calling.primitive == "stack_noted" {
+        note_the_stack()
+    } else if calling.primitive == "large_blocks_given_back" {
+        state.small_blocks.call_return()
+    } else {
+        system.call_a_primitive(calling.primitive)
+    }
+    if calling.target >= 0 {
+        frames.write_from(calling.target, encoder.rax)
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-thread-looks-for-a-moment-before-it-sleeps
+func look_at_a_word_briefly() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("4C 8B C2 0F 31 48 C1 E2 20 48 0B C2 4C 03 C0")
+    var looking = encoder.position()
+    routine_code.code("48 83 39 00")
+    var found = routine_code.jump_if_not_equal()
+    routine_code.code("F3 90 0F 31 48 C1 E2 20 48 0B C2 49 3B C0")
+    var again = encoder.jump_if(_jump_if_below)
+    encoder.patch_dword(again, looking - (again + 4))
+    routine_code.land(found)
+}
+
+# ../../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func count_the_ticks() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("0F 31 48 C1 E2 20 48 0B C2")
+}
+
+# ../../../../documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func note_the_stack() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("48 89 21 48 89 69 08 48 8D 05 00 00 00 00 48 89 41 10")
+}
+
+func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>) {
+    var stacked = 4
+    while stacked < arguments.count {
+        var passed = arguments[stacked]
+        frames.read_into(encoder.rax, passed)
+        encoder.store_outgoing(stacked)
+        stacked = stacked + 1
+    }
+    var index = 0
+    while index < arguments.count and index < 4 {
+        var argument = arguments[index]
+        var register = routine_registers[index]
+        crash register.class == Integer
+        frames.read_into(register, argument)
+        var size = decimal_size_at(decimal_sizes, index)
+        if size > 0 {
+            encoder.decimal_register_from(index, register, size == 8)
+        }
+        index = index + 1
     }
 }
 

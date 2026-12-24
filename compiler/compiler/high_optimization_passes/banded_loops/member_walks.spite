@@ -1,0 +1,168 @@
+# ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(no_high)
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var banded = Dictionary<String, Model.FunctionModel>()
+var in_order = List<String>()
+var integer = Model.Type('scalar', "Integer")
+var boolean = Model.Type('scalar', "Boolean")
+var positions: PositionLoops
+var follows_element_passes: Boolean
+
+var _index = "walk$index"
+var _item = "walk$item"
+
+func MemberWalks(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_positions: PositionLoops,
+    starting_building: HighOptimizationPasses.FunctionBuilding,
+    starting_follows_element_passes: Boolean,
+) {
+    program = starting_program
+    crash starting_program.context
+    context = starting_program.context
+    integer = context.scalar_type("Integer")
+    boolean = context.boolean()
+    positions = starting_positions
+    building = starting_building
+    follows_element_passes = starting_follows_element_passes
+}
+
+func bands_of(call: HighIntermediaryRepresentation.Values.Call, line: Integer): Model.FunctionModel? {
+    var name = call.function.name
+    var binding = call.function.binding_or_empty
+    fallback name.starts_with("each_") and not binding.member.is_empty and call.arguments.is_empty
+    var list_class = program.model.class_named(call.function.owner)
+    fallback list_class
+    var pass = element_pass_of(list_class, name)
+    fallback pass and pass.parameters.is_empty
+    var key = "{list_class.key}.{name}"
+    var known = banded[key]
+    if known {
+        return known
+    }
+    fallback not in_order.contains(key)
+    var made = made_bands(list_class, pass, name, line)
+    if not made {
+        in_order.append(key)
+        return null
+    }
+    banded[key] = made
+    return made
+}
+
+func made_bands(
+    list_class: Model.ClassModel,
+    pass: Model.FunctionModel,
+    name: String,
+    line: Integer,
+): Model.FunctionModel? {
+    var reading = list_class.function_named(library_members.list_read_value)
+    fallback reading
+    var counting = list_class.function_named(library_members.list_count)
+    fallback counting
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        "_each_range_{pass.name}$bands",
+        list_class.key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    var rounds = Model.ParameterModel(positions.rounds_name, integer, false)
+    made.parameters.append(rounds)
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    var start = number(0)
+    var starting = HighIntermediaryRepresentation.Statements.Declare(_index, integer, start, line, "")
+    body.statements.append(starting)
+    var loop = written_loop(list_class, pass, reading, counting, line)
+    var path = context.path()
+    var walking = positions.banded_member_walk(list_class, made, body, loop, name, path)
+    fallback walking
+    body.statements.append(walking)
+    building.need(counting)
+    list_class.declared_functions.append(made)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    program.built_functions.append(function)
+    return made
+}
+
+func written_loop(
+    list_class: Model.ClassModel,
+    pass: Model.FunctionModel,
+    reading: Model.FunctionModel,
+    counting: Model.FunctionModel,
+    line: Integer,
+): HighIntermediaryRepresentation.Statements.While {
+    var element = list_class.bound_types["$element_type"]
+    crash element
+    var list_type = list_class.type_of_an_instance()
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    var asked = List<Compiler.Value>()
+    var position = read(_index, integer)
+    asked.append(position)
+    var read_list = HighIntermediaryRepresentation.Values.ThisRead(list_type)
+    var item = HighIntermediaryRepresentation.Values.Call(reading, read_list, asked, "", "")
+    item.value_type = element
+    var taking = HighIntermediaryRepresentation.Statements.Declare(_item, element, item, line, "")
+    body.statements.append(taking)
+    var no_values = List<Compiler.Value>()
+    var receiver = read(_item, element)
+    var called = HighIntermediaryRepresentation.Values.Call(pass, receiver, no_values, "", "")
+    var calling = HighIntermediaryRepresentation.Statements.Evaluate(called, line)
+    body.statements.append(calling)
+    var reached = read(_index, integer)
+    var one = number(1)
+    var next = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'add', reached, one, null)
+    var stepping = HighIntermediaryRepresentation.Statements.Assign(_index, next, line)
+    body.statements.append(stepping)
+    var nothing_asked = List<Compiler.Value>()
+    var counted_list = HighIntermediaryRepresentation.Values.ThisRead(list_type)
+    var counted = HighIntermediaryRepresentation.Values.Call(counting, counted_list, nothing_asked, "", "")
+    var compared = read(_index, integer)
+    var more = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less', compared, counted, null)
+    return HighIntermediaryRepresentation.Statements.While(more, body, line)
+}
+
+func element_pass_of(list_class: Model.ClassModel, name: String): Model.FunctionModel? {
+    fallback follows_element_passes
+    var path = context.path()
+    fallback not library.holds(path) and is_the_library_list(list_class)
+    var element = list_class.bound_types["$element_type"]
+    fallback element
+    fallback element.kind == 'object' and not element.is_nullable and context.has_a_class(element)
+    var model = context.class_of(element)
+    fallback not library.holds(model.file.path) and not model.is_singleton
+    var name_length = name.length
+    var member_name = name.slice(5, name_length)
+    crash member_name.class == String
+    return model.function_named(member_name)
+}
+
+func is_the_library_list(list_class: Model.ClassModel): Boolean {
+    var written = list_class.file.path.replace("\\", "/")
+    return library.holds(written) and written.ends_with("/common/spite/list.spite")
+}
+
+func read(name: String, of_type: Model.Type): HighIntermediaryRepresentation.Values.LocalRead {
+    return HighIntermediaryRepresentation.Values.LocalRead(of_type, name)
+}
+
+func number(written: Integer): HighIntermediaryRepresentation.Values.WholeNumber {
+    return HighIntermediaryRepresentation.Values.WholeNumber(integer, written, false)
+}

@@ -11,6 +11,7 @@ func check(
     var is_a_getter = not read_name.is_empty and call.arguments.is_empty and function.answer
     var is_an_accessor = is_a_setter or is_a_getter
     fallback is_an_accessor and is_written_or_made_by_the_compiler(context, function)
+    fallback not is_a_setter_in_name_only(context, function)
     var attribute_name = read_name
     if is_a_setter {
         attribute_name = written_name
@@ -46,6 +47,18 @@ func is_written_or_made_by_the_compiler(
         return true
     }
     return false
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
+func is_a_setter_in_name_only(
+    context: HighIntermediaryRepresentation.Building.Context,
+    function: Model.FunctionModel,
+): Boolean {
+    var owner = context.program.class_named(function.owner)
+    fallback owner
+    var shape = Validators.HighIntermediaryRepresentation.SetterShape.Validator()
+    var shape_answer = shape.check(context, owner, function)
+    return shape_answer.is_a_mistake
 }
 
 func check_a_written_attribute(
@@ -95,7 +108,9 @@ func check_a_bare_call(
     var is_a_setter = not written_name.is_empty and call.arguments.count == 1
     var is_a_getter = not read_name.is_empty and call.arguments.is_empty and function.answer
     var is_an_accessor = is_a_setter or is_a_getter
-    fallback is_an_accessor and is_written_or_made_by_the_compiler(context, function) and context.current_function.name != function.name
+    fallback is_an_accessor and function.parameters.count == call.arguments.count
+    fallback is_written_or_made_by_the_compiler(context, function) and context.current_function.name != function.name
+    fallback not is_a_setter_in_name_only(context, function)
     var path = context.path()
     var library = Mapping.LibraryFile()
     var generated_text = context.resolver.state.symbols.generated_texts[path]
@@ -175,7 +190,11 @@ func mistake_of(
     written: String,
 ): Validators.Answer {
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    return rules.mistake(context, "'{called_name}' is what {access} '{attribute_name}' calls: write '{written}'")
+    return rules.mistake_in_the_writing(
+        context,
+        context.line,
+        "'{called_name}' is what {access} '{attribute_name}' calls: write '{written}'",
+    )
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

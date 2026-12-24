@@ -1,0 +1,48 @@
+var console = Console()
+var program = Program()
+var statues = List<Statue>()
+var pebbles = List<Pebble>()
+
+var _made = 1000
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func AClassNeverGivenToATypePaysNothing() {
+    load "shelf"
+    load "body"
+    var player = Body()
+    var shelf = Shelf()
+    shelf.hero = player
+    player.life.points = 7
+    var heard = shelf.text()
+    var before = program.live_allocations()
+    make_the_statues()
+    var between = program.live_allocations()
+    make_the_pebbles()
+    var after = program.live_allocations()
+    var for_statues = between - before
+    var for_pebbles = after - between
+    console.print("heard", heard, "a thousand of each", for_statues == for_pebbles)
+    var statues_weight = statues.sum_weighed()
+    var pebbles_weight = pebbles.sum_weighed()
+    console.print("they weigh the same", statues_weight == pebbles_weight)
+}
+
+func make_the_statues() {
+    var index = 0
+    while index < _made {
+        var statue = Statue()
+        statue.life = Body.Life()
+        statues.append(statue)
+        index = index + 1
+    }
+}
+
+func make_the_pebbles() {
+    var index = 0
+    while index < _made {
+        var pebble = Pebble()
+        pebble.heart = Body.Life()
+        pebbles.append(pebble)
+        index = index + 1
+    }
+}

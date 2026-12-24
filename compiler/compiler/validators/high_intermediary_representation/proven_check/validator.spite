@@ -331,7 +331,7 @@ func default_answer(
     return AbstractSyntaxTree.Shapes.Statements.ReturnStatement(value)
 }
 
-func default_value(result: Compiler.Type): Compiler.Expression? {
+func default_value(result: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.Expression? {
     if result.is_nullable {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
     }
@@ -375,12 +375,18 @@ func copy_at_the_site(
     var holder = AbstractSyntaxTree.Shapes.SourceFile("", "")
     holder.declarations.append(context.current_function.declaration)
     var walk = AbstractSyntaxTree.Walk(holder)
-    fallback declared_once(walk, site.written)
+    var copy = declaration_at(walk, site.line)
+    fallback copy
+    fallback every_other_one_is_beside_it(walk, copy, site.written)
+    return copy
+}
+
+func declaration_at(walk: AbstractSyntaxTree.Walk, line: Integer): AbstractSyntaxTree.Walk.Found.Statement? {
     var index = 0
     while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.line == site.line {
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.line == line {
             return found
         }
         index = index + 1
@@ -388,18 +394,38 @@ func copy_at_the_site(
     return null
 }
 
-func declared_once(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
-    var declared = 0
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func every_other_one_is_beside_it(
+    walk: AbstractSyntaxTree.Walk,
+    copy: AbstractSyntaxTree.Walk.Found.Statement,
+    name: String,
+): Boolean {
     var index = 0
     while index < walk.statements.count {
         var found = walk.statements[index]
         var statement = found.statement
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
-            declared = declared + 1
+        var is_another = statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name and found !== copy
+        fallback not is_another or found.holder and found.holder === copy.holder
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func line_of_the_next_one(walk: AbstractSyntaxTree.Walk, copy_line: Integer, name: String): Integer {
+    var next = 0
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        var is_one = found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.name == name
+        var is_a_later_one = is_one and found.statement.line > copy_line
+        if is_a_later_one and (next == 0 or found.statement.line < next) {
+            next = found.statement.line
         }
         index = index + 1
     }
-    return declared == 1
+    return next
 }
 
 func mistake_of(
@@ -408,7 +434,7 @@ func mistake_of(
 ): Validators.Answer {
     var text = words_of(context, site)
     fallback text.class == String
-    return every_rule.mistake(context, text)
+    return every_rule.mistake_in_the_writing(context, context.line, text)
 }
 
 func words_of(

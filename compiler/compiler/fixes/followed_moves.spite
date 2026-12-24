@@ -1,0 +1,164 @@
+var path = ""
+var lines = List<String>()
+var moves: List<Move>
+var rule: Validators.Mapping.MovedPaths.Validator
+
+# ../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func FollowedMoves(starting_moves: List<Move>, working: String) {
+    moves = starting_moves
+    rule = Validators.Mapping.MovedPaths.Validator(starting_moves, working)
+}
+
+# ../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func followed(starting_path: String, text: String): String {
+    path = starting_path
+    lines = text.split("\n")
+    if path.ends_with(".md") {
+        follow_a_page()
+    } else {
+        follow_a_class(text)
+    }
+    var changed = lines.join("\n")
+    if changed != text {
+        rule.check_the_followed(path, text, changed)
+    }
+    return changed
+}
+
+func follow_a_class(text: String) {
+    var first_line = 1
+    var lexer = AbstractSyntaxTree.Lexer(text, first_line)
+    var tokens = lexer.tokens_of()
+    lexer.comments.each(follow_a_comment)
+    var index = 1
+    while index < tokens.count {
+        var before = tokens[index - 1]
+        crash before
+        var token = tokens[index]
+        var is_after_a_load = before.kind == 'keyword_load' or before.kind == 'keyword_preload'
+        if is_after_a_load and token.kind == 'text_literal' {
+            follow_a_load(token)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/style.md#comments-are-links
+func follow_a_comment(comment: AbstractSyntaxTree.Shapes.Comment) {
+    var answer = rule.check_a_link(comment.text, path)
+    fallback answer.is_fixable
+    var place = comment.line - 1
+    var line = lines[place]
+    fallback line.class == String
+    var start = line.last_index_of(comment.text)
+    fallback start.class == Integer
+    lines[place] = replaced_at(line, start, comment.text, answer.fix)
+    var parts = comment.text.split("#")
+    var linked = parts[0]
+    crash linked.class == String
+    var move = rule.move_behind(linked, path)
+    move.links = move.links + 1
+}
+
+func follow_a_load(token: AbstractSyntaxTree.Tokens.Token) {
+    var answer = rule.check_a_load(token.text, path)
+    fallback answer.is_fixable
+    var place = token.line - 1
+    var line = lines[place]
+    fallback line.class == String
+    var written = "\"{token.text}\""
+    var start = line.index_of(written)
+    fallback start.class == Integer
+    lines[place] = replaced_at(line, start, written, "\"{answer.fix}\"")
+    var move = rule.move_behind(token.text, path)
+    move.loads = move.loads + 1
+}
+
+func replaced_at(line: String, start: Integer, old: String, new: String): String {
+    var before = line.slice(0, start)
+    crash before.class == String
+    var rest_start = start + old.length
+    var end = line.length
+    var rest = line.slice(rest_start, end)
+    crash rest.class == String
+    return "{before}{new}{rest}"
+}
+
+func follow_a_page() {
+    var is_in_code = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var written = line.trimmed
+        if written.starts_with("```") {
+            is_in_code = not is_in_code
+        } else if not is_in_code {
+            lines[index] = followed_line(line, written)
+        }
+        index = index + 1
+    }
+}
+
+func followed_line(line: String, written: String): String {
+    var opening = "]("
+    if written.starts_with("[") and written.contains("]: ") {
+        opening = "]: "
+    }
+    var parts = line.split(opening)
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        parts[index] = followed_part(part)
+        index = index + 1
+    }
+    return parts.join(opening)
+}
+
+func followed_part(part: String): String {
+    var linked = linked_in(part)
+    var answer = rule.check_a_page_link(linked, path)
+    if not answer.is_fixable or not is_there(linked) {
+        return part
+    }
+    var move = rule.move_behind(linked, path)
+    move.links = move.links + 1
+    var start = 0
+    return replaced_at(part, start, linked, answer.fix)
+}
+
+func linked_in(part: String): String {
+    var ends = [")", " ", "#", "\r"]
+    var linked = part
+    var index = 0
+    while index < ends.count {
+        var end = ends[index]
+        var pieces = linked.split(end)
+        var first = pieces[0]
+        crash first.class == String
+        linked = first
+        index = index + 1
+    }
+    return linked
+}
+
+func is_there(linked: String): Boolean {
+    var place = rule.place_of(linked, path)
+    var linked_path: Path? = place
+    fallback linked_path
+    var file = File(linked_path)
+    var folder = Directory(linked_path)
+    return file.exists() or folder.exists()
+}
+
+# ../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func say_what_followed() {
+    var index = 0
+    while index < moves.count {
+        var move = moves[index]
+        if move.problem and move.links + move.loads > 0 {
+            var counted = move.what_followed()
+            move.problem.text = "{move.problem.text}; {counted}"
+        }
+        index = index + 1
+    }
+}

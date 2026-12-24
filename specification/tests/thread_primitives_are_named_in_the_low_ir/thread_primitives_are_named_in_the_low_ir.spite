@@ -25,8 +25,24 @@ func ThreadPrimitivesAreNamedInTheLowIr() {
     console.print("wakes every:", wakes_every)
     var lets_go = any_start("let the thread r")
     console.print("lets a thread go:", lets_go)
-    var system_names = ["CreateThread", "SRWLock", "ConditionVariable", "futex", "clone"]
-    var names_one = system_names.any(any_line)
+    var system_names = [
+        "CreateThread"
+        "SRWLock"
+        "ConditionVariable"
+        "futex"
+        "clone"
+        "Heap"
+        "WriteFile"
+        "GetStdHandle"
+        "VirtualAlloc"
+        "Tls"
+        "GetLastError"
+        "SetLastError"
+        "GetCommandLineW"
+        "ExitProcess"
+        "WaitForSingleObject"
+    ]
+    var names_one = system_names.any(is_called)
     console.print("names a system's function:", names_one)
 }
 
@@ -42,6 +58,10 @@ func read_the_low_ir() {
     var text = File(text_path).read_as_string()
     crash text.class == String
     written = text.split("\n")
+}
+
+func is_called(system_name: String): Boolean {
+    return any_line("the system's {system_name}")
 }
 
 func any_line(part: String): Boolean {

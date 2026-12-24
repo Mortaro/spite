@@ -1,0 +1,273 @@
+var library = Mapping.LibraryFile()
+var given_functions = ["equals", "copy", "deep_copy", "to_string", "to_debug", "class"]
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var watches: Watches
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func Types(starting_watches: Watches) {
+    watches = starting_watches
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func is_a_type(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var declared = watches.written_names.declared(written, where)
+    fallback declared
+    return declared.declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+}
+
+func is_an_enum(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var declared = watches.written_names.declared(written, where)
+    fallback declared
+    return declared.declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
+    watches.found_type = ""
+    watches.found_in = null
+    var declared = watches.written_names.declared(written, where)
+    fallback declared
+    var member = member_named(declared.declaration, name)
+    if not member and name == tree_names.variable {
+        type_the_tree(declared)
+        return
+    }
+    fallback member and member.result
+    var printer = Printers.Spite.TypePrinter(member.result)
+    var printed = printer.text()
+    watches.found_type = watches.whole.known_type_of(printed, declared.owner)
+    watches.found_in = declared.owner
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func type_the_tree(declared: Name) {
+    fallback declared.declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+    var held = tree_names.placed
+    if not declared.declaration.tree.is_empty {
+        held = declared.declaration.tree
+    }
+    watches.found_type = "{tree_names.node_class}<{held}>"
+    watches.found_in = declared.owner
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func type_an_answer(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
+    watches.found_type = ""
+    watches.found_in = null
+    var declared = watches.written_names.declared(written, where)
+    fallback declared
+    var member = member_named(declared.declaration, name)
+    fallback member and member.result
+    var written_name = member.result.path.join(".")
+    var known = watches.whole.known_type_of(written_name, declared.owner)
+    fallback known == "Function" or known == "Spite.Function"
+    fallback member.result.arguments.last and member.result.arguments.last.type_reference
+    var printer = Printers.Spite.TypePrinter(member.result.arguments.last.type_reference)
+    var printed = printer.text()
+    watches.found_type = watches.whole.known_type_of(printed, declared.owner)
+    watches.found_in = declared.owner
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func member_names(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var names = List<String>()
+    var declared = watches.written_names.declared(written, where)
+    if not declared or declared.declaration.class != AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+        return names
+    }
+    var index = 0
+    while index < declared.declaration.members.count {
+        var member = declared.declaration.members[index]
+        names.append(member.name)
+        index = index + 1
+    }
+    return names
+}
+
+func member_named(declaration: Compiler.Declaration, name: String): AbstractSyntaxTree.Shapes.Types.TypeMember? {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+    var index = 0
+    while index < declaration.members.count {
+        var member = declaration.members[index]
+        if member.name == name {
+            return member
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func members_read(root: String, roots: List<String>, members: List<String>): List<String> {
+    var read = List<String>()
+    var index = 0
+    while index < roots.count {
+        var member = members[index]
+        if roots[index] == root and member.class == String and member != "class" {
+            watches.add_once(read, member)
+        }
+        index = index + 1
+    }
+    return read
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func paths_given_to(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var declared = watches.written_names.declared(written, where)
+    fallback declared and not library.holds(declared.owner.path)
+    var name = watches.symbols.name_of(declared.declaration)
+    return paths_fitting(declared.owner, name)
+}
+
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func note_the_half_heard(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, path: String, member: String) {
+    var declared = watches.written_names.declared(written, where)
+    fallback declared
+    var name = watches.symbols.name_of(declared.declaration)
+    watches.symbols.live_half_heard["{path}|{name}"] = member
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func members_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, read: List<String>): List<String> {
+    var declared = watches.written_names.declared(written, where)
+    fallback not declared or not library.holds(declared.owner.path)
+    return read
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func hear(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, members: List<String>) {
+    var declared = watches.written_names.declared(written, where)
+    fallback declared
+    var name = watches.symbols.name_of(declared.declaration)
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        var entry = "{declared.owner.path}|{name}|{member}"
+        if not watches.symbols.live_typed.contains(entry) {
+            watches.symbols.live_typed.append(entry)
+            var paths = paths_fitting(declared.owner, name)
+            tell_from(paths, member)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func hear_the_late(paths: List<String>) {
+    fallback not watches.symbols.live_typed.is_empty
+    var index = 0
+    while index < watches.symbols.live_typed.count {
+        var entry = watches.symbols.live_typed[index]
+        hear_the_late_through(entry, paths)
+        index = index + 1
+    }
+}
+
+func hear_the_late_through(entry: String, paths: List<String>) {
+    var parts = entry.split("|")
+    var owner_path = parts[0]
+    var name = parts[1]
+    var member = parts[2]
+    crash owner_path.class == String
+    crash name.class == String
+    crash member.class == String
+    var owner = watches.symbols.file_for(owner_path)
+    fallback owner
+    var fits_late = fitting_among(paths, owner, name)
+    tell_from(fits_late, member)
+    var index = 0
+    while index < fits_late.count {
+        var path = fits_late[index]
+        var tree = watches.symbols.file_for(path)
+        if tree and watches.function_answering(tree, member) {
+            watches.prepare_every_attribute(tree, member)
+            if not watches.reads_only_public_attributes(tree, member) {
+                watches.symbols.live_half_heard["{path}|{name}"] = member
+            }
+        }
+        index = index + 1
+    }
+}
+
+func tell_from(paths: List<String>, member: String) {
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var watched = watches.symbols.file_for(path)
+        if watched {
+            watches.prepare_a_member(watched, member)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func paths_fitting(owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): List<String> {
+    var key = "{owner.path}|{name}"
+    var known = watches.fitting_paths[key]
+    if known.class == List<String> {
+        return known
+    }
+    var found = fitting_among(watches.symbols.paths_read, owner, name)
+    watches.fitting_paths[key] = found
+    return found
+}
+
+func fitting_among(paths: List<String>, owner: AbstractSyntaxTree.Shapes.SourceFile, name: String): List<String> {
+    var found = List<String>()
+    var declaration = watches.written_names.declaration_named(owner, name)
+    if declaration.class != AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+        return found
+    }
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var tree = watches.symbols.file_for(path)
+        if tree and is_of_the_program(path, tree) and fits(tree, declaration) {
+            found.append(path)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func is_of_the_program(path: String, tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    fallback not library.holds(path)
+    var named = watches.symbols.map.class_named(tree.namespace)
+    fallback named
+    return named.path == path
+}
+
+# ../../../../documentation/values_and_types.md#what-fits-a-type
+func fits(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration,
+): Boolean {
+    var names = List<String>()
+    var index = 0
+    while index < tree.declarations.count {
+        var declared = tree.declarations[index]
+        if declared.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            names.append(declared.name)
+        } else if declared.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            names.append(declared.name)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < declaration.members.count {
+        var member = declaration.members[index]
+        fallback has_the_member(names, member)
+        index = index + 1
+    }
+    return true
+}
+
+func has_the_member(names: List<String>, member: AbstractSyntaxTree.Shapes.Types.TypeMember): Boolean {
+    if names.contains(member.name) or given_functions.contains(member.name) {
+        return true
+    }
+    var accessors = Model.AccessorNames()
+    var getter = accessors.getter_of(member.name)
+    return names.contains(getter)
+}

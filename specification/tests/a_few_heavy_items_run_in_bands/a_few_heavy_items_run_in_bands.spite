@@ -1,0 +1,65 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _filler_count = 24
+var _rounds = 5
+
+# ../../../compiler/documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func AFewHeavyItemsRunInBands() {
+    var fillers = List<Filler>()
+    var index = 0
+    while index < _filler_count {
+        var filler = Filler(index)
+        fillers.append(filler)
+        index = index + 1
+    }
+    var round = 0
+    while round < _rounds {
+        fillers.each(fill)
+        round = round + 1
+    }
+    var right = 0
+    index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        if filler.is_right(_rounds) {
+            right = right + 1
+        }
+        index = index + 1
+    }
+    console.print("items with the right sum:", right)
+    read_the_low_ir()
+    var is_measured = any_line("= the ticks of the processor's counter")
+    console.print("the first item is measured:", is_measured)
+    var decides = any_line("= _bands_that_pay(")
+    console.print("the answer decides on the bands:", decides)
+}
+
+func fill(filler: Filler) {
+    filler.fill()
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func any_line(part: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.contains(part) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

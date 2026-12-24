@@ -1,13 +1,13 @@
 var sites = List<String>()
 var tags = List<String>()
 var takes_back = false
-var taking_class = "Spite.Taking"
-var taken_class = "Spite.Taken"
 var file: AbstractSyntaxTree.Shapes.SourceFile
+var library: AbstractSyntaxTree.LibraryTypes
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func TakenSites(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
+    library = AbstractSyntaxTree.LibraryTypes(file.namesakes)
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
@@ -75,7 +75,7 @@ func mark_a_making(expression: Compiler.Expression, making: String) {
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var printed = printer.text()
-    fallback printed == making or printed.starts_with("{taken_class}<")
+    fallback printed == making or printed.starts_with("{library.taken}<")
     expression.is_written_by_the_compiler = true
 }
 
@@ -87,14 +87,14 @@ func taking_lines(site: String, tag: String, above: String, key: String): List<S
     var kept = "_taken_{site}"
     var lines = List<String>()
     lines.append("if not {kept} and _taking.runs_a_piece() \{")
-    lines.append("    {kept} = {taken_class}<{tag}>()")
+    lines.append("    {kept} = {library.taken}<{tag}>()")
     lines.append("}")
-    lines.append("var {site}_kept: Spite.List<{tag}>? = null")
+    lines.append("var {site}_kept: {library.list}<{tag}>? = null")
     lines.append("if {kept} \{")
     lines.append("    {site}_kept = {kept}.turned()")
     lines.append("}")
     lines.append("var {site}_place = -1")
-    lines.append("if {site}_kept.class == Spite.List<{tag}> \{")
+    lines.append("if {site}_kept.class == {library.list}<{tag}> \{")
     if key.is_empty {
         lines.append("    {site}_place = {site}_kept.count - 1")
     } else {
@@ -111,7 +111,6 @@ func taking_lines(site: String, tag: String, above: String, key: String): List<S
     lines.append("        {kept}.keep({site}_made)")
     lines.append("    }")
     lines.append("}")
-    lines.append("crash {site}_made.class == {tag}")
     return lines
 }
 
@@ -136,13 +135,13 @@ func add_the_members() {
     fallback takes_back
     file.takes_back = true
     var lines = List<String>()
-    lines.append("var _taking = {taking_class}()")
+    lines.append("var _taking = {library.taking}()")
     var index = 0
     while index < sites.count {
         var site = sites[index]
         var tag = tags[index]
         crash tag.class == String
-        lines.append("var _taken_{site}: {taken_class}<{tag}>? = null")
+        lines.append("var _taken_{site}: {library.taken}<{tag}>? = null")
         index = index + 1
     }
     var generated = GeneratedMembers(file)

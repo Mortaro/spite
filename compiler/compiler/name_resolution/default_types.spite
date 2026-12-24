@@ -145,10 +145,9 @@ func call_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): M
 # ../../../documentation/metaprogramming.md#generics-and-codegen-values-
 func inferred_from_the_arguments(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-    written: Compiler.Type,
+    written: AbstractSyntaxTree.Shapes.Types.NamedType,
 ): Model.Type? {
     fallback call.generic_arguments.is_empty
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
     var path = written.path
     var joined = path.join(".")
     fallback not joined.contains("$")
@@ -178,10 +177,9 @@ func member_call_type_of(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExp
 }
 
 # ../../../documentation/values_and_types.md#named-numbers
-func preset_type_of(written: Compiler.Type): Model.Type {
+func preset_type_of(written: AbstractSyntaxTree.Shapes.Types.NamedType): Model.Type {
     var owner_type = types.type_of_a_preset(written)
-    var named = written_path_of(written)
-    var name = named.last
+    var name = written.path.last
     crash name.class == String
     var owner = class_answering(owner_type)
     if not owner {
@@ -192,12 +190,6 @@ func preset_type_of(written: Compiler.Type): Model.Type {
         return owner_type
     }
     return answer
-}
-
-func written_path_of(written: Compiler.Type): List<String> {
-    switch written {
-        AbstractSyntaxTree.Shapes.Types.NamedType: return written.path
-    }
 }
 
 func member_type_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.Type? {
@@ -277,7 +269,7 @@ func class_answering(receiver: Model.Type): Model.ClassModel? {
 
 # ../../../documentation/classes_and_files.md#an-attribute-takes-the-type-of-its-default
 func answer_in(owner: Model.ClassModel, name: String): Model.Type? {
-    var answer: Compiler.Type? = null
+    var answer: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     var index = 0
     while index < owner.file.declarations.count {
         var declaration = owner.file.declarations[index]

@@ -1,0 +1,86 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var guard = Guard()
+
+var _most_waits = 2400
+var _most_rounds = 6000
+
+func Wrapping() {
+    var seat = Seat()
+    seat.gold = 7
+    var gold = gold_of(seat)
+    console.print("gold", gold)
+    wait_for_the_server()
+    console.print("the compile server listens")
+    write_the_guard_with_a_wrapper()
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var rounds = 0
+    var total = 0
+    while not was_asked() and rounds < _most_rounds {
+        program.sleep(ten_milliseconds)
+        total = total + gold_of(seat)
+        rounds = rounds + 1
+    }
+    console.print("the getter was read: {total > 0}")
+    console.print("the wrapper runs on the getter: {was_asked()}")
+}
+
+func was_asked(): Boolean {
+    return guard.asked > 0
+}
+
+func gold_of(seat: Seat): Integer {
+    return seat.gold
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = "{build.program}/.spite/build/wrapping.{extension}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_the_guard_with_a_wrapper() {
+    var file_path: Path? = "{build.program}/guard.spite"
+    crash file_path
+    var file = File(file_path)
+    var appending = ".append(_counted)"
+    var lines = [
+        "singleton"
+        ""
+        "var console = Console()"
+        "var asked = 0"
+        ""
+        "func Guard() \{"
+        "    console.print(\"guard ready\")"
+        "    Seat.attributes.each(_wrap_getter)"
+        "}"
+        ""
+        "func _wrap_getter(attribute: AttributeDeclaration) \{"
+        "    var getter = Seat.functions[\"get_\{attribute.name}\"]"
+        "    crash getter"
+        "    getter.wrappers{appending}"
+        "}"
+        ""
+        "func _counted(wrapped: Function, call: Call<Seat>): wrapped.returns \{"
+        "    asked = asked + 1"
+        "    return call.call()"
+        "}"
+        ""
+    ]
+    var text = lines.join("\n")
+    var written = file.write_string(text)
+    if not written {
+        console.print("guard.spite could not be written")
+    }
+}

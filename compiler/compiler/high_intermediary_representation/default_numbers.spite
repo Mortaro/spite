@@ -1,0 +1,147 @@
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+
+var arithmetic = Proofs.LiteralConversions.Numbers()
+var program = Model.ProgramModel()
+var counted: Model.AttributeModel? = null
+var numbers: Dictionary<String, Compiler.Value>
+
+func DefaultNumbers(starting_program: Model.ProgramModel, starting_numbers: Dictionary<String, Compiler.Value>) {
+    program = starting_program
+    numbers = starting_numbers
+}
+
+func number_of(attribute: Model.AttributeModel, value: Compiler.Value): Compiler.Value? {
+    counted = attribute
+    var held = held_of(value)
+    fallback held
+    return written_number(held, value.value_type)
+}
+
+func held_of(value: Compiler.Value?): Proofs.LiteralConversions.Held? {
+    if value.class == Values.WholeNumber {
+        return arithmetic.whole_held(value.number)
+    }
+    if value.class == Values.DecimalNumber {
+        return arithmetic.read_a_decimal(value.written, value.value_type.name)
+    }
+    if value.class == Values.AttributeRead {
+        return held_of_a_read(value)
+    }
+    if value.class == Values.Conversion {
+        return held_of_a_conversion(value)
+    }
+    if value.class == Values.MachineOperation {
+        return held_of_a_chain(value)
+    }
+    return null
+}
+
+func held_of_a_read(read: Values.AttributeRead): Proofs.LiteralConversions.Held? {
+    fallback does_nothing_else(read.object)
+    fallback read.object.class != Values.ThisRead or is_set_before(read.attribute.name)
+    var key = "{read.attribute.owner}.{read.attribute.name}"
+    var number = numbers[key]
+    return held_of(number)
+}
+
+func does_nothing_else(object: Compiler.Value?): Boolean {
+    if object.class == Values.AttributeRead {
+        return does_nothing_else(object.object)
+    }
+    return object.class == Values.ThisRead
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_set_before(name: String): Boolean {
+    crash counted
+    var own_name = counted.name
+    var model = program.class_named(counted.owner)
+    crash model
+    var index = 0
+    while index < model.declared_attributes.count {
+        var declared = model.declared_attributes[index]
+        fallback declared.name != own_name
+        if declared.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func held_of_a_conversion(conversion: Values.Conversion): Proofs.LiteralConversions.Held? {
+    fallback conversion.kind == 'widen' or conversion.kind == 'to_decimal'
+    fallback conversion.converted and is_a_number(conversion.converted.value_type) and is_a_number(conversion.value_type)
+    var held = held_of(conversion.converted)
+    fallback held
+    return arithmetic.cast(held, conversion.converted.value_type.name, conversion.value_type.name)
+}
+
+# ../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func held_of_a_chain(operation: Values.MachineOperation): Proofs.LiteralConversions.Held? {
+    var links = [operation]
+    var lowest = operation
+    var next = left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = left_link_of(lowest)
+    }
+    var held = held_of(lowest.left)
+    var index = links.count - 1
+    while index >= 0 and held {
+        var link = links[index]
+        crash link
+        var right = held_of(link.right)
+        held = held_of_a_link(link, held, right)
+        index = index - 1
+    }
+    return held
+}
+
+func left_link_of(operation: Values.MachineOperation): Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == Values.MachineOperation
+    return left
+}
+
+func held_of_a_link(
+    operation: Values.MachineOperation,
+    left: Proofs.LiteralConversions.Held,
+    right: Proofs.LiteralConversions.Held?,
+): Proofs.LiteralConversions.Held? {
+    fallback right and operation.left and is_a_number(operation.value_type)
+    var left_type = operation.left.value_type.name
+    var answer_type = operation.value_type.name
+    if left.kind == 'whole' and right.kind == 'whole' {
+        return arithmetic.whole_operated(operation.operator, left.whole, right.whole, left_type, answer_type)
+    }
+    fallback left.kind == 'decimal' and right.kind == 'decimal'
+    return arithmetic.decimal_operated(operation.operator, left.decimal, right.decimal, answer_type)
+}
+
+func is_a_number(of_type: Model.Type): Boolean {
+    return of_type.kind == 'scalar' and not of_type.is_nullable and of_type.name != "Boolean"
+}
+
+func written_number(held: Proofs.LiteralConversions.Held, of_type: Model.Type): Compiler.Value? {
+    fallback is_a_number(of_type)
+    if held.kind == 'whole' {
+        fallback of_type.name != "UnsignedLong"
+        return Values.WholeNumber(of_type, held.whole, false)
+    }
+    fallback held.kind == 'decimal'
+    return written_decimal(held.decimal, of_type)
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func written_decimal(number: Double, of_type: Model.Type): Compiler.Value? {
+    var digits: String = number
+    fallback digits.contains(".") and not digits.contains("e") and not digits.starts_with("-")
+    var again = arithmetic.read_a_decimal(digits, of_type.name)
+    fallback again
+    var wanted_bits = arithmetic.bits_of_a_decimal(number, of_type.name)
+    var bits = arithmetic.bits_of_a_decimal(again.decimal, of_type.name)
+    fallback bits == wanted_bits
+    return Values.DecimalNumber(of_type, digits, false)
+}

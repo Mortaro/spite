@@ -1,28 +1,26 @@
-union Entry {
-    Directory
-    File
-}
-
-var hashing = Cryptography.Sha256()
 var console = Console()
 var program = Program()
 
 var pins = Validators.Mapping.GitLoad.Validator()
+var record: CopyRecord? = null
+var committed = Dictionary<String, String>()
+var links = Dictionary<String, String>()
 var place = GitPath()
 var git_folder = ""
 var full_commit = ""
 var answered = ""
 var repository_place = ""
 var top_folder = ""
+var copy_folder = ""
 var copies = ".spite/git"
 var repository: String
 var commit: String
 var loading_folder: String
 
 var _hash_modulus: Long = 1000000007
-var _second_hash_base: Long = 131
-var _second_hash_modulus: Long = 998244353
 var _lowercase_z_code = 122
+var _longest_question = 16000
+var _symbolic_link_mode = "120000 "
 
 func PinnedCopy(starting_pins: Validators.Mapping.GitLoad.Validator, pinned: GitPath, starting_loading_folder: String) {
     pins = starting_pins
@@ -32,41 +30,291 @@ func PinnedCopy(starting_pins: Validators.Mapping.GitLoad.Validator, pinned: Git
     loading_folder = starting_loading_folder
 }
 
-func fetched(): String {
+func ask_with(starting_pins: Validators.Mapping.GitLoad.Validator) {
+    pins = starting_pins
+    pins.repository = repository
+    pins.commit = commit
+    crash record
+    record.pins = pins
+}
+
+func fetch() {
     var version = git_run("", ["--version"])
     var pins_answer = pins.check_for_git(version)
     pins_answer.tell()
     make_the_folders(copies)
-    var lock_path: Path? = "{copies}/fetching.lock"
-    crash lock_path
-    var fetching = File(lock_path)
-    var held = fetching.lock()
-    pins_answer = pins.check_the_lock(held, copies)
-    pins_answer.tell()
-    crash held
-    var copy = fetched_while_held()
-    held.unlock()
-    return copy
-}
-
-# ../../../documentation/packages.md
-func fetched_while_held(): String {
+    var held = taken_lock()
     if place.is_local {
         repository_place = local_place()
     } else {
         repository_place = cloned_place()
     }
-    var copy = "{repository_place}/{commit}"
-    var listing_path: Path? = "{copy}.files"
-    crash listing_path
-    var listing = File(listing_path)
-    if listing.exists() and is_checkable(listing) {
-        check_the_copy(copy, listing)
-        return copy
+    copy_folder = "{repository_place}/{commit}"
+    var reading = CopyRecord(pins, copy_folder, full_commit)
+    record = reading
+    if not reading.is_read() {
+        start_afresh(reading)
+        console.error("fetched {repository}@{commit} into {copy_folder}")
     }
-    write_the_copy(copy)
-    console.error("fetched {repository}@{commit} into {copy}")
-    return copy
+    held.unlock()
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func bring(inner: String) {
+    var scope = scope_of(inner)
+    fallback scope.class == String and not has_brought(scope)
+    crash record
+    var held = taken_lock()
+    var earlier = record.brought.copy()
+    if not record.is_read() {
+        start_afresh(record)
+        write_each(record, earlier)
+    }
+    write_each(record, [scope])
+    held.unlock()
+}
+
+func taken_lock(): LockedFile {
+    var lock_path: Path? = "{copies}/fetching.lock"
+    crash lock_path
+    var fetching = File(lock_path)
+    var held = fetching.lock()
+    var pins_answer = pins.check_the_lock(held, copies)
+    pins_answer.tell()
+    crash held
+    return held
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func inner_of(path: String): String? {
+    var forward = path.replace("\\", "/")
+    var mark = "{copy_folder}/"
+    var at = forward.index_of(mark)
+    fallback at.class == Integer
+    var start = at + mark.length
+    var length = forward.length
+    return forward.slice(start, length)
+}
+
+func scope_of(inner: String): String? {
+    if inner.is_empty {
+        return ""
+    }
+    var inner_path: Path? = inner
+    fallback inner_path
+    var normal: String = inner_path
+    if normal == "." {
+        return ""
+    }
+    fallback not normal.starts_with("..")
+    return normal
+}
+
+func has_brought(scope: String): Boolean {
+    crash record
+    var index = 0
+    while index < record.brought.count {
+        var known = record.brought[index]
+        if is_under(scope, known) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_under(name: String, scope: String): Boolean {
+    return scope.is_empty or name == scope or name.starts_with("{scope}/")
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func start_afresh(starting: CopyRecord) {
+    remove_a_file("{copy_folder}.files")
+    var folder_path: Path? = copy_folder
+    crash folder_path
+    var left_over = Directory(folder_path)
+    if left_over.exists() {
+        var removed = left_over.remove_all()
+        tell_unwritten(removed)
+    }
+    starting.forget()
+    make_the_folders(copy_folder)
+    var saved = starting.save()
+    tell_unwritten(saved)
+}
+
+func write_each(writing: CopyRecord, scopes: List<String>) {
+    var index = 0
+    while index < scopes.count {
+        var scope = scopes[index]
+        if not has_brought(scope) {
+            write_what_is_under(writing, scope)
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func write_what_is_under(writing: CopyRecord, scope: String) {
+    read_the_names()
+    var link = link_on_the_way_to(scope)
+    var pins_answer = pins.check_a_symbolic_link(link)
+    pins_answer.tell()
+    var names = names_under(scope)
+    fallback not names.is_empty
+    remove_a_file("{copy_folder}.files")
+    read_the_index()
+    var whole = scope
+    if scope.is_empty {
+        whole = "."
+    }
+    check_out([whole])
+    var comment_links = CopyLinks(copy_folder, committed)
+    var linked = comment_links.linked_from(names)
+    check_out(linked)
+    remove_a_file("{copy_folder}.index")
+    names.each(writing.note_a_written_file)
+    linked.each(writing.note_a_written_file)
+    writing.note_a_scope(scope)
+    var saved = writing.save()
+    tell_unwritten(saved)
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func link_on_the_way_to(scope: String): String? {
+    var every = links.keys()
+    var index = 0
+    while index < every.count {
+        var link = every[index]
+        if is_under(scope, link) {
+            return link
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func names_under(scope: String): List<String> {
+    var every = committed.keys()
+    var under = List<String>()
+    var index = 0
+    while index < every.count {
+        var name = every[index]
+        if is_under(name, scope) {
+            under.append(name)
+        }
+        index = index + 1
+    }
+    return under
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func read_the_names() {
+    fallback committed.is_empty
+    var listing = git("", ["--git-dir={git_folder}", "ls-tree", "-r", "-z", "--full-tree", full_commit])
+    var code = listing.run()
+    var pins_answer = pins.check_a_step_of_the_copy(code, copy_folder)
+    pins_answer.tell()
+    var listed = listing.read_output_as_buffer()
+    crash listed.class == Buffer
+    var start = 0
+    var index = 0
+    while index < listed.filled_bytes {
+        if listed[index] == 0 {
+            var entry = listed.read_string_at(start, index - start)
+            note_a_committed_file(entry)
+            start = index + 1
+        }
+        index = index + 1
+    }
+}
+
+func note_a_committed_file(entry: String?) {
+    fallback entry.class == String
+    var tab = entry.index_of("\t")
+    fallback tab.class == Integer and entry.contains(" blob ")
+    var length = entry.length
+    var name = entry.slice(tab + 1, length)
+    crash name.class == String
+    committed[name] = name
+    fallback entry.starts_with(_symbolic_link_mode)
+    links[name] = name
+}
+
+func read_the_index() {
+    remove_a_file("{copy_folder}.index")
+    remove_a_file("{copy_folder}.index.lock")
+    run_with_the_index(["--git-dir={git_folder}", "read-tree", full_commit])
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func check_out(names: List<String>) {
+    var asked = List<String>()
+    var length = 0
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        asked.append(name)
+        length = length + name.length
+        if length > _longest_question {
+            check_out_the_asked(asked)
+            asked = List<String>()
+            length = 0
+        }
+        index = index + 1
+    }
+    fallback not asked.is_empty
+    check_out_the_asked(asked)
+}
+
+func check_out_the_asked(asked: List<String>) {
+    var absolute = absolute_copy()
+    var arguments = [
+        "-c"
+        "core.hooksPath={absolute}.no_hooks"
+        "-c"
+        "core.sparseCheckout=false"
+        "-c"
+        "core.symlinks=false"
+        "--literal-pathspecs"
+        "--git-dir={git_folder}"
+        "--work-tree={absolute}"
+        "checkout"
+        "--quiet"
+        "--"
+    ]
+    asked.each(arguments.append)
+    run_with_the_index(arguments)
+}
+
+func run_with_the_index(arguments: List<String>) {
+    var absolute = absolute_copy()
+    var process = git("", arguments)
+    process.environment_variables["GIT_INDEX_FILE"] = "{absolute}.index"
+    var code = process.run()
+    var pins_answer = pins.check_a_step_of_the_copy(code, copy_folder)
+    pins_answer.tell()
+}
+
+func absolute_copy(): String {
+    var working = program.working_directory()
+    crash working.class == String
+    return "{working}/{copy_folder}"
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var removed = file.remove()
+    tell_unwritten(removed)
+}
+
+func tell_unwritten(is_done: Boolean) {
+    var writing = CommandLine.Attempt(copy_folder, is_done)
+    var pins_answer = pins.check_a_written_copy(writing)
+    pins_answer.tell()
 }
 
 func local_place(): String {
@@ -166,164 +414,6 @@ func commit_of_the_pin(): String? {
     var found = ran("", ["--git-dir={git_folder}", "rev-parse", "--quiet", "--verify", asked])
     fallback found
     return answered
-}
-
-func write_the_copy(copy: String) {
-    make_the_folders(copy)
-    var working = program.working_directory()
-    crash working.class == String
-    var absolute_copy = "{working}/{copy}"
-    var index_file = "{absolute_copy}.index"
-    var reading = git("", ["--git-dir={git_folder}", "read-tree", full_commit])
-    reading.environment_variables["GIT_INDEX_FILE"] = index_file
-    var read_code = reading.run()
-    var pins_answer = pins.check_a_step_of_the_copy(read_code, copy)
-    pins_answer.tell()
-    var writing = git(
-        "",
-        ["--git-dir={git_folder}", "--work-tree={absolute_copy}", "checkout-index", "--all", "--force"],
-    )
-    writing.environment_variables["GIT_INDEX_FILE"] = index_file
-    var write_code = writing.run()
-    pins_answer = pins.check_a_step_of_the_copy(write_code, copy)
-    pins_answer.tell()
-    var listed = git_run("", ["--git-dir={git_folder}", "ls-tree", "-r", "--name-only", full_commit])
-    pins_answer = pins.check_a_step_of_the_copy(listed.code, copy)
-    pins_answer.tell()
-    var text = full_commit
-    var names = answered.lines()
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var line = listed_line(copy, name)
-        if line.class == String {
-            text = "{text}\n{line}"
-        }
-        index = index + 1
-    }
-    var listing_path: Path? = "{copy}.files"
-    crash listing_path
-    var files = File(listing_path)
-    var saved = files.write_string("{text}\n")
-    var saving = CommandLine.Attempt(copy, saved)
-    pins_answer = pins.check_a_written_copy(saving)
-    pins_answer.tell()
-    var index_path: Path? = index_file
-    crash index_path
-    var written_index = File(index_path)
-    var removed = written_index.remove()
-    var removing = CommandLine.Attempt(copy, removed)
-    pins_answer = pins.check_a_written_copy(removing)
-    pins_answer.tell()
-}
-
-# ../../../documentation/packages.md
-func listed_line(copy: String, name: String): String? {
-    var file_path: Path? = "{copy}/{name}"
-    crash file_path
-    var file = File(file_path)
-    var size = file.byte_count()
-    fallback size.class == Long
-    if name.ends_with(".spite") {
-        var text = file.read_as_string()
-        fallback text.class == String
-        var first = hash_of(text, 31, _hash_modulus)
-        var second = hash_of(text, _second_hash_base, _second_hash_modulus)
-        return "{name}\t{size}\t{first}\t{second}"
-    }
-    var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
-    var hashed = hashing.hash(bytes)
-    var hexadecimal = Cache.Hexadecimal()
-    var digest = hexadecimal.of(hashed)
-    return "{name}\t{size}\t{digest}"
-}
-
-func hash_of(text: String, base: Long, modulus: Long): Long {
-    var hash: Long = 7
-    var index = 0
-    while index < text.length {
-        var code: Long = text.byte_at(index)
-        hash = (hash * base + code) % modulus
-        index = index + 1
-    }
-    return hash
-}
-
-func is_checkable(listing: File): Boolean {
-    var listed = listing.read_as_string()
-    crash listed.class == String
-    var lines = listed.lines()
-    if lines.count < 2 {
-        return true
-    }
-    var first = lines.first
-    var second = lines[1]
-    crash first.class == String
-    return first.length == 40 and second.contains("\t")
-}
-
-func check_the_copy(copy: String, listing: File) {
-    var listed = listing.read_as_string()
-    crash listed.class == String
-    var lines = listed.lines()
-    var kept = List<String>()
-    var index = 1
-    while index < lines.count {
-        var line = lines[index]
-        if not line.is_empty {
-            check_a_listed_file(copy, line)
-            var fields = line.split("\t")
-            crash fields.first.class == String
-            kept.append(fields.first)
-        }
-        index = index + 1
-    }
-    var copy_path: Path? = copy
-    crash copy_path
-    var folder = Directory(copy_path)
-    check_for_added_files(copy, folder, "", kept)
-}
-
-func check_a_listed_file(copy: String, line: String) {
-    var fields = line.split("\t")
-    var name = fields.first
-    crash name.class == String
-    var path = "{copy}/{name}"
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
-    var exists = file.exists()
-    var finding = CommandLine.Attempt(path, exists)
-    var pins_answer = pins.check_a_kept_file(finding, copy)
-    pins_answer.tell()
-    var now = listed_line(copy, name)
-    pins_answer = pins.check_a_changed_file(path, line, now, copy)
-    pins_answer.tell()
-}
-
-func check_for_added_files(copy: String, folder: Directory, prefix: String, kept: List<String>) {
-    var entries = folder.entries()
-    crash entries.class == List<Directory.Entry>
-    var index = 0
-    while index < entries.count {
-        var entry = entries[index]
-        check_an_entry(copy, entry, prefix, kept)
-        index = index + 1
-    }
-}
-
-func check_an_entry(copy: String, entry: Entry, prefix: String, kept: List<String>) {
-    switch entry {
-        Directory: check_for_added_files(copy, entry, "{prefix}{entry.folder_name}/", kept)
-        File: check_an_added_file(copy, "{prefix}{entry.file_name}", kept)
-    }
-}
-
-func check_an_added_file(copy: String, name: String, kept: List<String>) {
-    fallback name.ends_with(".spite")
-    var pins_answer = pins.check_an_added_file(name, kept, copy)
-    pins_answer.tell()
 }
 
 func make_the_folders(path: String) {

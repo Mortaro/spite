@@ -1,0 +1,192 @@
+# ../../../documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
+
+var gathered = ""
+var position = ""
+var walked = ""
+var passed = ""
+var answered = ""
+var takes_the_index = false
+
+# ../../../documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
+func is_a_map_loop(function: Model.FunctionModel): Boolean {
+    gathered = ""
+    position = ""
+    walked = ""
+    answered = ""
+    takes_the_index = false
+    fallback function.parameters.count == 1
+    var parameter = function.parameters[0]
+    fallback parameter.parameter_type.kind == 'function'
+    passed = parameter.name
+    var signature = parameter.parameter_type.signature_or_empty()
+    takes_the_index = signature.parameters.count == 2
+    fallback function.declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback function.declaration.body.class == AbstractSyntaxTree.Shapes.Statements.Block
+    var statements = function.declaration.body.statements
+    fallback statements.count >= 4
+    var made = statements.first
+    fallback gathers_into_a_new_list(made)
+    var last_place = statements.count - 1
+    var last = statements[last_place]
+    fallback returns_the_gathered(last)
+    var start = statements[1]
+    if statements.count == 4 and starts_a_list_walk(start) {
+        var loop = statements[2]
+        return walks_a_list(loop)
+    }
+    fallback starts_a_range_walk(start)
+    if statements.count == 4 and not takes_the_index {
+        var plain_loop = statements[2]
+        return walks_a_range(plain_loop)
+    }
+    fallback statements.count == 5 and takes_the_index
+    var counted = statements[2]
+    var range_loop = statements[3]
+    fallback starts_the_index(counted)
+    return walks_a_range(range_loop)
+}
+
+func gathers_into_a_new_list(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    var made = statement.value
+    fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback made.arguments.is_empty
+    var callee = made.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback callee.name == "List"
+    gathered = statement.name
+    return true
+}
+
+func returns_the_gathered(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    return is_named(statement.value, gathered)
+}
+
+func starts_a_list_walk(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback is_zero(statement.value)
+    position = statement.name
+    return true
+}
+
+func starts_a_range_walk(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback is_named(statement.value, "from")
+    walked = statement.name
+    return true
+}
+
+func starts_the_index(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback is_zero(statement.value)
+    position = statement.name
+    return true
+}
+
+func walks_a_list(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement
+    var condition = statement.condition
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback condition.operator == 'less' and is_named(condition.left, position) and is_named(condition.right, "_length")
+    fallback statement.body.class == AbstractSyntaxTree.Shapes.Statements.Block
+    fallback statement.body.statements.count == 4
+    var read = statement.body.statements[0]
+    fallback read.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    var item = read.name
+    fallback calls_with(read.value, "_read_value", position, "")
+    var calling = statement.body.statements[1]
+    var appending = statement.body.statements[2]
+    var stepping = statement.body.statements[3]
+    var index_given = ""
+    if takes_the_index {
+        index_given = position
+    }
+    fallback answers_the_passed(calling, item, index_given)
+    return appends_the_answer(appending) and steps(stepping, position)
+}
+
+func walks_a_range(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement
+    fallback calls_with(statement.condition, "_reaches", walked, "")
+    fallback statement.body.class == AbstractSyntaxTree.Shapes.Statements.Block
+    var calling = statement.body.statements[0]
+    var appending = statement.body.statements[1]
+    var walking = statement.body.statements[2]
+    if not takes_the_index {
+        fallback statement.body.statements.count == 3
+        fallback answers_the_passed(calling, walked, "")
+        return appends_the_answer(appending) and walks_by_the_step(walking)
+    }
+    fallback statement.body.statements.count == 4
+    var stepping = statement.body.statements[3]
+    fallback answers_the_passed(calling, walked, position)
+    fallback appends_the_answer(appending) and walks_by_the_step(walking)
+    return steps(stepping, position)
+}
+
+func answers_the_passed(statement: Compiler.WrittenStatement?, item: String, index: String): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback calls_with(statement.value, passed, item, index)
+    answered = statement.name
+    return true
+}
+
+func appends_the_answer(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+    var call = statement.value
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback call.arguments.count == 1
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback callee.name == "append" and is_named(callee.target, gathered)
+    var given = call.arguments[0]
+    return is_named(given, answered)
+}
+
+func steps(statement: Compiler.WrittenStatement?, name: String): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    fallback is_named(statement.target, name)
+    var next = statement.value
+    fallback next.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback next.operator == 'plus' and is_named(next.left, name)
+    var right = next.right
+    fallback right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return right.text == "1"
+}
+
+func walks_by_the_step(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    fallback is_named(statement.target, walked)
+    var next = statement.value
+    fallback next.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback next.operator == 'plus' and is_named(next.left, walked)
+    return is_named(next.right, "step")
+}
+
+func calls_with(value: Compiler.Expression?, name: String, first: String, second: String): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback is_named(value.callee, name)
+    var wanted = 1
+    if not second.is_empty {
+        wanted = 2
+    }
+    fallback value.arguments.count == wanted
+    var given_first = value.arguments[0]
+    fallback is_named(given_first, first)
+    if second.is_empty {
+        return true
+    }
+    var given_second = value.arguments[1]
+    return is_named(given_second, second)
+}
+
+func is_named(value: Compiler.Expression?, name: String): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return value.name == name and not name.is_empty
+}
+
+func is_zero(value: Compiler.Expression?): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return value.text == "0"
+}

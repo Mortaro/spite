@@ -9,31 +9,11 @@ func check_a_readable_manifest(path: String, text: String?): Validators.Answer {
     )
 }
 
-func check_a_manifest_line(kind: String, line: String): Validators.Answer {
-    var kinds = [
-        "generation"
-        "text"
-        "routines"
-        "function"
-        "state"
-        "import"
-        "library"
-        "class"
-        "enum"
-        "file"
-        "present"
-        "unread"
-        "holds"
-        "number"
-        "quick"
-        "default"
-        "lowered"
-        "waiting"
-        "answered"
-    ]
-    fallback not kinds.contains(kind)
+# ../../../../documentation/hot_reload.md#the-manifest
+func check_a_manifest_of_this_compiler(path: String, host: Model.ReloadHost?): Validators.Answer {
+    fallback host.class != Model.ReloadHost
     return mistake(
-        "the reload manifest holds a line this compiler does not read, so another compiler wrote it: '{line}'. Build the program again with this compiler",
+        "'{path}' is not a manifest this compiler wrote, so another compiler wrote it or it was damaged: build the program again with this compiler",
     )
 }
 
@@ -155,6 +135,12 @@ func check_literal_counts(before: Integer?, after: Integer?): Validators.Answer 
 
 func check_a_layout(model: Model.ClassModel, running: String, now: String): Validators.Answer {
     fallback running != now
+    var kept = kept_link_in(running)
+    if not kept.is_empty and kept != kept_link_in(now) {
+        return mistake(
+            "with this change a held {model.shown} would no longer keep the object in its '{kept}' alive, and the running program may hold one that does: start the program again",
+        )
+    }
     var running_parts = running.split(";")
     var now_parts = now.split(";")
     var running_size = running_parts[0]
@@ -182,6 +168,14 @@ func check_a_layout(model: Model.ClassModel, running: String, now: String): Vali
     return mistake(
         "the reload changes the attributes of {model.shown} ({joined}), and the objects the program holds keep the attributes they were made with: start the program again to take the new attributes",
     )
+}
+
+# ../../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func kept_link_in(described: String): String {
+    var parts = described.split("^keeps@")
+    var link = parts[1]
+    fallback link.class == String
+    return link
 }
 
 func names_tag_state(change: String): Boolean {

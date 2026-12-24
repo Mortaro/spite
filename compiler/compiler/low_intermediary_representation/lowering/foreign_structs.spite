@@ -18,11 +18,12 @@ func is_a_struct(argument: Compiler.Value): Boolean {
 }
 
 func is_a_number_list(argument: Compiler.Value): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var argument_type = argument.value_type
     fallback argument_type.kind == 'object' and argument_type.name != "String" and argument_type.name != "Buffer"
     var model = lowering.state.layout.program.class_named(argument_type.name)
     crash model
-    var buffer_attribute = model.attribute_named("_buffer")
+    var buffer_attribute = model.attribute_named(library_members.buffer)
     if buffer_attribute {
         return true
     }
@@ -293,12 +294,13 @@ func pointer_of_a_field(held: Compiler.Value): Integer {
 }
 
 func storage_of_a_list(argument: Compiler.Value): Integer {
+    var library_members = Symbols.LibraryMembers()
     var lowering_counting = Counting(lowering.state)
     var list = lowering.lower_value(argument)
     lowering_counting.release_later(list, argument.value_type)
     var model = lowering.state.layout.program.class_named(argument.value_type.name)
     crash model
-    var buffer_attribute = model.attribute_named("_buffer")
+    var buffer_attribute = model.attribute_named(library_members.buffer)
     crash buffer_attribute
     var buffer_offset = lowering.state.layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()

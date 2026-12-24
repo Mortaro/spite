@@ -1,5 +1,7 @@
 # ../../../../../documentation/repl.md#typing-spite-into-a-running-program
 
+var root_keys = Mapping.RootKeys()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -48,7 +50,7 @@ func Session(starting_context: Context, starting_typed: SessionFile) {
 func source(entry: Model.ClassModel): String {
     lines = List<String>()
     note_the_taken_names()
-    var entry_shown = entry.shown
+    var entry_shown = root_keys.named_in_the_library(entry.key, entry.shown)
     lines.append("singleton")
     lines.append("")
     lines.append("var _held_program: {entry_shown}? = null")
@@ -203,7 +205,7 @@ func forward_an_attribute(attribute: Model.AttributeModel) {
     var setter = entry.function_named("set_{name}")
     fallback not is_written_by_hand(getter) and not is_written_by_hand(setter)
     fallback is_writable(attribute.attribute_type)
-    var shown = context.shown(attribute.attribute_type)
+    var shown = context.written_in_the_library(attribute.attribute_type)
     lines.append("")
     lines.append("func get_{name}(): {shown} \{")
     lines.append("    return _running_program().{name}")
@@ -217,7 +219,7 @@ func forward_an_attribute(attribute: Model.AttributeModel) {
 # ../../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
 func is_a_written_member(function: Model.FunctionModel): Boolean {
     fallback function.declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-    var written = Symbols.WrittenMembers()
+    var written = Symbols.Written.Members()
     return written.is_a_written_member(function.declaration)
 }
 
@@ -227,8 +229,9 @@ func is_written_by_hand(function: Model.FunctionModel?): Boolean {
 }
 
 func forward_a_function(function: Model.FunctionModel) {
+    var language_names = Model.LanguageNames()
     var name = function.name
-    fallback not name.starts_with("_") and not taken_names.contains(name) and name != "drop"
+    fallback not name.starts_with("_") and not taken_names.contains(name) and name != language_names.drop_name
     var first = name.byte_at(0)
     fallback first >= _lowercase_a and first <= _lowercase_z
     fallback not function.is_synthetic and not function.is_written_by_the_compiler and not function.is_a_constructor()
@@ -236,7 +239,7 @@ func forward_a_function(function: Model.FunctionModel) {
     var answer = ""
     if function.answer {
         fallback is_writable(function.answer)
-        var shown_answer = context.shown(function.answer)
+        var shown_answer = context.written_in_the_library(function.answer)
         answer = ": {shown_answer}"
     }
     var taken = List<String>()
@@ -245,7 +248,7 @@ func forward_a_function(function: Model.FunctionModel) {
     while index < function.parameters.count {
         var parameter = function.parameters[index]
         fallback not parameter.is_variadic and is_writable(parameter.parameter_type)
-        var shown = context.shown(parameter.parameter_type)
+        var shown = context.written_in_the_library(parameter.parameter_type)
         taken.append("{parameter.name}: {shown}")
         given.append(parameter.name)
         index = index + 1
@@ -272,14 +275,14 @@ func note_a_quick_call(function: Model.FunctionModel) {
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
-        var shown = context.shown(parameter.parameter_type)
+        var shown = context.written_in_the_library(parameter.parameter_type)
         fallback quick_kinds.contains(shown)
         kinds.append(shown)
         index = index + 1
     }
     var answer = "-"
     if function.answer {
-        answer = context.shown(function.answer)
+        answer = context.written_in_the_library(function.answer)
     }
     var joined = kinds.join(",")
     quick_calls.append("{function.name}\t{joined}\t{answer}")
@@ -416,7 +419,7 @@ func write_the_set_checks(entry: Model.ClassModel) {
         var attribute = entry.declared_attributes[index]
         if reads.waits_for(attribute) {
             var present_type = attribute.attribute_type.present()
-            var shown_present = context.shown(present_type)
+            var shown_present = context.written_in_the_library(present_type)
             lines.append("    if name == \"{attribute.name}\" \{")
             lines.append("        if running.{attribute.name}.class == {shown_present} \{")
             lines.append("            return true")

@@ -1,0 +1,93 @@
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+
+singleton
+
+var standard_library = StandardLibrary()
+
+var _marker = "Own_"
+var _outers = List<String>()
+var _library_classes = List<String>()
+var _has_listed_the_library = false
+
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func key_of(simple_name: String): String {
+    if not is_a_library_name(simple_name) {
+        return simple_name
+    }
+    var outer = "{_marker}{simple_name}"
+    if not _outers.contains(outer) {
+        _outers.append(outer)
+    }
+    return "{outer}.{simple_name}"
+}
+
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func key_written(written: String): String {
+    fallback not _outers.is_empty
+    var segments = written.split(".")
+    crash segments.first.class == String
+    if _outers.contains(segments.first) {
+        return written
+    }
+    var outer = "{_marker}{segments.first}"
+    fallback _outers.contains(outer)
+    return "{outer}.{written}"
+}
+
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func named_in_the_library(key: String, shown_name: String): String {
+    var shown_key = shown(key)
+    if shown_key == key {
+        return shown_name
+    }
+    return key
+}
+
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func is_an_outer(key: String): Boolean {
+    return _outers.contains(key)
+}
+
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
+func shown(text: String): String {
+    var shown_text = text
+    var index = 0
+    while index < _outers.count {
+        var outer = _outers[index]
+        shown_text = shown_text.replace("{outer}.", "")
+        index = index + 1
+    }
+    return shown_text
+}
+
+func is_a_library_name(simple_name: String): Boolean {
+    fallback simple_name != standard_library.implied_namespace
+    if not _has_listed_the_library {
+        _has_listed_the_library = true
+        list_the_classes_of("common")
+        list_the_classes_of(standard_library.system)
+    }
+    return _library_classes.contains(simple_name)
+}
+
+func list_the_classes_of(part: String) {
+    fallback not standard_library.folder.is_empty
+    var path: Path? = "{standard_library.folder}/{part}/{standard_library.namespace_folder}"
+    fallback path
+    var directory = Directory(path)
+    var entries = directory.entries()
+    fallback entries.class == List<Directory.Entry>
+    var written = entries.filter_directories().map_folder_names()
+    var file_names = entries.filter_files().map_file_names()
+    file_names.each(written.append)
+    written.each(note_a_library_class)
+}
+
+func note_a_library_class(entry: String) {
+    var names = Names()
+    var base_name = entry.replace(".spite", "")
+    var class_name = names.class_name_of(base_name)
+    if not _library_classes.contains(class_name) {
+        _library_classes.append(class_name)
+    }
+}

@@ -1,4 +1,5 @@
 var standard = Mapping.StandardLibrary()
+var root_keys = Mapping.RootKeys()
 
 var report = Diagnostics.Report()
 var lines = List<String>()
@@ -10,7 +11,8 @@ func Printer(starting_report: Diagnostics.Report) {
 func text(): String {
     lines = List<String>()
     report.problems.each(print_problem)
-    return lines.join("\n")
+    var printed = lines.join("\n")
+    return root_keys.shown(printed)
 }
 
 func print_problem(problem: Diagnostics.Problem) {
@@ -19,6 +21,10 @@ func print_problem(problem: Diagnostics.Problem) {
         return
     }
     var where = place_of(problem)
+    if problem.waits_for_a_reader {
+        lines.append("{where}error: {problem.text}")
+        return
+    }
     if problem.is_note {
         lines.append("{where}note: {problem.text}")
         return

@@ -1,0 +1,19 @@
+singleton
+
+var told = 0
+
+func Guard() {
+    Seat.attributes.each(wrap_setter)
+}
+
+func wrap_setter(attribute: AttributeDeclaration) {
+    fallback attribute.name == "gold"
+    var setter = Seat.functions["set_{attribute.name}"]
+    crash setter
+    setter.wrappers.append(counted)
+}
+
+func counted(wrapped: Function, call: Call<Seat>): wrapped.returns {
+    call.call()
+    told = told + 1
+}

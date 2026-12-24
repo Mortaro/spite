@@ -1,5 +1,6 @@
 var found_calls = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
 var called_name = ""
+var accessors = Model.AccessorNames()
 
 func check_a_caller_function(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -40,24 +41,14 @@ func check_a_member_and_a_value(
     var questions = HighIntermediaryRepresentation.Building.Questions(context, templates.values)
     fallback questions.asks_a_question(template) and element_type
     var element_shown = element_class.shown
-    var read_member = name_as_read(member)
-    var holders = templates.enum_members_listing(element_class, read_member)
+    var read_member = accessors.name_as_read(member)
+    var holders = templates.enum_members_listing(template, element_type, element_class, read_member)
     fallback holders.first.class == String
-    var compared = name_as_read(holders.first)
+    var compared = accessors.name_as_read(holders.first)
     return mistake(
         context,
         "'{called}' could read the member '{read_member}' of '{element_shown}' or compare '{compared}' with '{read_member}', a value of its enum: rename the member '{read_member}'",
     )
-}
-
-# ../../../../../documentation/functions_and_operators.md#settergetter-interception
-func name_as_read(member: String): String {
-    var accessors = Model.AccessorNames()
-    var read_name = accessors.read_by(member)
-    if read_name.is_empty {
-        return member
-    }
-    return read_name
 }
 
 func check_an_enum_value(
@@ -69,8 +60,8 @@ func check_an_enum_value(
     element_shown: String,
 ): Validators.Answer {
     if holders.count > 1 {
-        var first = name_as_read(holders[0])
-        var second = name_as_read(holders[1])
+        var first = accessors.name_as_read(holders[0])
+        var second = accessors.name_as_read(holders[1])
         return mistake(
             context,
             "'{called}' could read '{first}' or '{second}', whose enums both list '{written}': write the comparison as a Boolean member of {element_shown}, or pass a function",
@@ -80,6 +71,22 @@ func check_an_enum_value(
     return mistake(
         context,
         "'{element_shown}' has no attribute or zero argument function '{written}' for '{called}', and no enum of its members lists '{written}'",
+    )
+}
+
+func check_a_union_enum_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    found: List<String>,
+    called: String,
+    written: String,
+    union_shown: String,
+): Validators.Answer {
+    fallback found.count > 1
+    var first = found[0]
+    var second = found[1]
+    return mistake(
+        context,
+        "'{called}' could read '{first}' or '{second}', whose enums both list '{written}': write the comparison as a Boolean member of each class of {union_shown}, or pass a function",
     )
 }
 

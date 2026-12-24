@@ -1,0 +1,127 @@
+var generated: AbstractSyntaxTree.Markup.GeneratedMembers
+var text: String
+var call: String
+
+# ../../../documentation/markup.md#a-list-read-item-by-item
+func ItemPlaces(
+    starting_generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+    starting_text: String,
+    starting_call: String,
+) {
+    generated = starting_generated
+    text = starting_text
+    call = starting_call
+}
+
+# ../../../documentation/markup.md#a-list-read-item-by-item
+func hold_before(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    fallback block
+    var kept = List<Compiler.WrittenStatement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if reads_it(statement) {
+            var held = calling(statement)
+            kept.append(held)
+        }
+        kept.append(statement)
+        hold_inside(statement)
+        index = index + 1
+    }
+    block.statements = kept
+}
+
+func calling(statement: Compiler.WrittenStatement): AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+    var called = generated.parsed_expression(call, statement.line)
+    var made = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
+    made.line = statement.line
+    return made
+}
+
+# ../../../documentation/markup.md#a-list-read-item-by-item
+func hold_inside(statement: Compiler.WrittenStatement) {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        hold_before(statement.then_branch)
+        hold_before(statement.else_branch)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+        hold_before(statement.body)
+        if holds(statement.condition) and statement.body {
+            var again = calling(statement)
+            statement.body.statements.append(again)
+        }
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+        hold_before(statement)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        hold_before(switch_case.body)
+        index = index + 1
+    }
+}
+
+func reads_it(statement: Compiler.WrittenStatement): Boolean {
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return holds(statement.value) or tag_holds(statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: return holds(statement.value) or tag_holds(statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return holds(statement.value) or holds(statement.target)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return holds(statement.value) or tag_holds(statement.markup)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: return holds(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: return holds(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return holds(statement.value)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return holds(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return holds(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return false
+        AbstractSyntaxTree.Shapes.Statements.Block: return false
+    }
+}
+
+func tag_holds(element: AbstractSyntaxTree.Shapes.Markup.Element?): Boolean {
+    fallback element
+    var printer = Printers.Spite.MarkupPrinter()
+    printer.add_element("", element)
+    var written = printer.lines.join(" ")
+    return written.contains(text)
+}
+
+func holds(value: Compiler.Expression?): Boolean {
+    fallback value
+    switch value {
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return holds(value.target)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return holds(value.callee) or value.arguments.any(holds_it)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return holds(value.left) or holds(value.right)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return holds(value.operand)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return is_it(value) or holds(value.target) or holds(value.index)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return value.entries.any(holds_it)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return value.pairs.any(holds_it)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return holds(value.key) or holds(value.value)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return a_text_holds(value)
+    }
+}
+
+func holds_it(value: Compiler.Expression): Boolean {
+    return holds(value)
+}
+
+func is_it(value: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Boolean {
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var written = printer.text()
+    return written == text
+}
+
+func a_text_holds(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Boolean {
+    var index = 0
+    while index < literal.pieces.count {
+        var piece = literal.pieces[index]
+        if holds(piece.hole) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

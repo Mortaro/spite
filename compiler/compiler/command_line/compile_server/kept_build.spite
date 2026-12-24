@@ -1,6 +1,7 @@
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 
 var program = Program()
+var environment = Environment()
 
 var command_line = CommandLine()
 var library = Mapping.LibraryFile()
@@ -172,6 +173,22 @@ func run_if_kept() {
     command_line.remove_the_last_build()
 }
 
+# ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func written_by_a_compile(): String {
+    var settings = environment.start_settings()
+    var index = 0
+    while index < settings.count {
+        var setting = settings[index]
+        var parts = setting.split("=")
+        crash parts.first.class == String
+        if environment.is_output(parts.first) {
+            return parts.first.replace("_", "-")
+        }
+        index = index + 1
+    }
+    return ""
+}
+
 func starts_the_kept_build(): Boolean {
     var waiting = Launch(command_line)
     waited_milliseconds = waiting.waited_for_the_last_start()
@@ -180,6 +197,11 @@ func starts_the_kept_build(): Boolean {
     var executable = File(executable_path)
     if not executable.exists() {
         tell_the_start("built again: there is no kept build (no executable)")
+        return false
+    }
+    var asked = written_by_a_compile()
+    if not asked.is_empty {
+        tell_the_start("built again: --{asked} asks for what a compile writes")
         return false
     }
     var kept_key = text_beside("build_key")
@@ -205,6 +227,10 @@ func starts_the_kept_build(): Boolean {
     }
     var reader = CommandLine.ReloadHostReader()
     var host = reader.read(manifest)
+    if host.class != Model.ReloadHost {
+        tell_the_start("built again: the kept build's manifest is not one this compiler wrote")
+        return false
+    }
     var changed = changed_file(host)
     if not changed.is_empty {
         tell_the_start("built again: {changed} changed since the kept build")
@@ -237,7 +263,7 @@ func tell_the_start(reason: String) {
     write_beside("build_kept", "{reason} (after waiting {waited_milliseconds} ms for the last start to write it)")
 }
 
-# ../../../documentation/development_builds.md#keys
+# ../../../documentation/cache.md#keys
 func key(): String {
     var compiler = program.executable_path()
     crash compiler.class == String

@@ -1,4 +1,4 @@
-# contract.md#an-argument-cast-is-its-plain-call
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
 func plain_argument(
     written: Compiler.Expression?,
     given: Compiler.Value,
@@ -7,20 +7,18 @@ func plain_argument(
 ): Compiler.Expression? {
     fallback written
     fallback casts_to_text(given.value_type, wanted, context)
-    var names = Model.LanguageNames()
-    var to_text = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(written, names.value_text)
-    to_text.line = written.line
-    to_text.column = written.column
+    var callee = class_named_by("String")
     var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var no_arguments = List<Compiler.Expression>()
-    var called = AbstractSyntaxTree.Shapes.Expressions.CallExpression(to_text, no_generic_arguments, no_arguments)
+    var passed = List<Compiler.Expression>()
+    passed.append(written)
+    var called = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generic_arguments, passed)
     called.is_desugared = true
     called.line = written.line
     called.column = written.column
     return called
 }
 
-# contract.md#an-argument-cast-is-its-plain-call
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
 func casts_to_text(
     given: Model.Type,
     wanted: Model.Type,
@@ -29,15 +27,19 @@ func casts_to_text(
     fallback wanted.kind == 'object' and wanted.name == "String"
     fallback not given.is_nullable and given.name != "String"
     fallback given.kind == 'scalar' or given.kind == 'object'
-    var model = context.class_of(given)
-    var names = Model.LanguageNames()
-    if model.function_named(names.value_text) {
-        return true
+    var text_model = context.program.class_named("String")
+    fallback text_model
+    var exact = text_model.conversion_from(given)
+    if exact {
+        fallback exact.answer
+        return not exact.answer.is_nullable
     }
-    return false
+    var values = HighIntermediaryRepresentation.Building.Values(context)
+    var conversions = HighIntermediaryRepresentation.Building.DefaultConversions(context, values)
+    return conversions.surely_converts(text_model, given)
 }
 
-# contract.md#an-argument-cast-is-its-plain-call
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
 func converted_argument(
     written: Compiler.Expression?,
     given: Compiler.Value,

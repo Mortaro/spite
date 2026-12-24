@@ -12,7 +12,9 @@ func ListReads(starting_lowering: FunctionLowering) {
 }
 
 func is_a_tested_get(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback call.function.name == "get_at" and call.arguments.count == 1
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
     var is_listed = gets.is_the_library_list(call.function, "list.spite")
     if not is_listed {
         is_listed = gets.is_the_library_list(call.function, "vector.spite")
@@ -25,7 +27,7 @@ func is_a_tested_get(call: HighIntermediaryRepresentation.Values.Call): Boolean 
     fallback owner
     var element = owner.bound_types["$element_type"]
     fallback element
-    fallback owner.attribute_named("_length")
+    fallback owner.attribute_named(library_members.length)
     return not element.is_nullable
 }
 
@@ -59,11 +61,12 @@ func presence(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 }
 
 func is_a_count(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback call.arguments.is_empty
-    if call.function.name == "get_length" {
+    if call.function.name == library_members.string_length {
         return gets.is_the_library_list(call.function, "string.spite")
     }
-    fallback call.function.name == "get_count"
+    fallback call.function.name == library_members.list_count
     var is_listed = gets.is_the_library_list(call.function, "list.spite")
     if not is_listed {
         is_listed = gets.is_the_library_list(call.function, "vector.spite")
@@ -125,16 +128,30 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
     var read_region = lowering.items_region_of(owner.key, element)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(value, address, 0, width, signed, read_region, false)
     lowering.emit(loaded)
-    var is_counted = counts and lowering.is_a_pointer(element)
+    var class_word = -1
+    if lowering.carries_its_class(element) {
+        class_word = lowering.new_register()
+        var loaded_class = LowIntermediaryRepresentation.Instructions.Load(
+            class_word,
+            address,
+            8,
+            'bits_64',
+            false,
+            "{read_region}?",
+            false,
+        )
+        lowering.emit(loaded_class)
+        lowering.state.class_words[value] = class_word
+    }
+    var is_counted = counts and lowering.may_point(element)
     if is_counted {
         lowering_counting.retain(value)
     }
     lowering_counting.release_the_pending()
     lowering.state.pending_releases = outer
-    if is_counted {
-        return lowering_counting.owned(value)
-    }
-    return lowering.single(value)
+    var answer = Lowered(value, class_word)
+    answer.owned = is_counted
+    return answer
 }
 
 func counted(call: HighIntermediaryRepresentation.Values.Call): Lowered {
@@ -191,7 +208,8 @@ func address_of_item(
 }
 
 func load_the_length(owner: Model.ClassModel, list: Integer): Integer {
-    var length_attribute = owner.attribute_named("_length")
+    var library_members = Symbols.LibraryMembers()
+    var length_attribute = owner.attribute_named(library_members.length)
     crash length_attribute
     var offset = lowering.state.layout.offset_of(length_attribute)
     var length = lowering.new_register()
@@ -210,7 +228,8 @@ func load_the_length(owner: Model.ClassModel, list: Integer): Integer {
 }
 
 func item_address(owner: Model.ClassModel, list: Integer, at: Integer, element: Model.Type): Integer {
-    var buffer_attribute = owner.attribute_named("_buffer")
+    var library_members = Symbols.LibraryMembers()
+    var buffer_attribute = owner.attribute_named(library_members.buffer)
     crash buffer_attribute
     var offset = lowering.state.layout.offset_of(buffer_attribute)
     var buffer = lowering.new_register()

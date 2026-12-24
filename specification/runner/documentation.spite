@@ -1,5 +1,6 @@
 var programs = List<DocumentationProgram>()
 var missing_folder = ""
+var unreadable = List<String>()
 var programs_folder = ".spite/docs"
 var expected_folder = ".spite/docs_expected"
 
@@ -28,9 +29,14 @@ func read_what_stands_above(repository: String) {
     if readme.exists() {
         read_child_file(repository, "", "README.md")
     }
-    var skills = folder_at("{repository}/skills")
-    if skills.exists() {
-        read_folder(repository, "skills")
+    read_folder_if_there(repository, "standard_library/documentation")
+    read_folder_if_there(repository, "skills")
+}
+
+func read_folder_if_there(root: String, inside: String) {
+    var folder = folder_at("{root}/{inside}")
+    if folder.exists() {
+        read_folder(root, inside)
     }
 }
 
@@ -41,7 +47,10 @@ func read_folder(root: String, inside: String) {
     }
     var folder = folder_at(where)
     var entries = folder.entries()
-    crash entries.class == List<Entry>
+    if entries.class != List<Entry> {
+        unreadable.append(where)
+        return
+    }
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -64,7 +73,10 @@ func read_child_file(root: String, inside: String, child: String) {
     var page = joined_name(inside, child)
     var file = file_at("{root}/{page}")
     var text = file.read_as_string()
-    crash text.class == String
+    if text.class != String {
+        unreadable.append(page)
+        return
+    }
     read_page(page, text)
 }
 
@@ -231,7 +243,6 @@ func take_spite_block(opening: Integer, information: String, text: String) {
     if relative.class != String {
         relative = ""
     }
-    crash relative.class == String
     if folder == _beside_folder {
         _beside_names.append(relative)
         _beside_texts.append(text)

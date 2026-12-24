@@ -116,7 +116,7 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.CompareExchange: return true
         LowIntermediaryRepresentation.Instructions.Exit: return true
         LowIntermediaryRepresentation.Instructions.ImportCall: return true
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return true
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return true
         LowIntermediaryRepresentation.Instructions.DataAddress: return not is_constant_data(instruction.label) and not machine.is_the_shared_room(instruction.label)
         LowIntermediaryRepresentation.Instructions.Return: return instruction.is_a_suspension
         LowIntermediaryRepresentation.Instructions.Constant: return false
@@ -237,7 +237,7 @@ func count_the_targets(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.JoinThread: return
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return
         LowIntermediaryRepresentation.Instructions.ImportCall: return
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return
         LowIntermediaryRepresentation.Instructions.CompareExchange: return
         LowIntermediaryRepresentation.Instructions.Stop: return
         LowIntermediaryRepresentation.Instructions.Exit: return
@@ -359,10 +359,9 @@ func note_a_seed(instruction: Compiler.Instruction, definitions: List<Integer>) 
         definitions[register] = count + 1
         index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        seeded[instruction.target] = true
-        seed_values[instruction.target] = instruction.number
-    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    seeded[instruction.target] = true
+    seed_values[instruction.target] = instruction.number
 }
 
 func seed_the_frame(total: Integer) {
@@ -452,7 +451,7 @@ func is_simulated(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Resize: return true
         LowIntermediaryRepresentation.Instructions.Call: return never_pure[instruction.function] != true
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CallAt: return false
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return false
         LowIntermediaryRepresentation.Instructions.OpenLibrary: return false
@@ -517,7 +516,7 @@ func folded(instruction: Compiler.Instruction): Compiler.Instruction {
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: target = instruction.target
         LowIntermediaryRepresentation.Instructions.Load: target = instruction.target
         LowIntermediaryRepresentation.Instructions.ImportCall: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: target = instruction.target
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: target = instruction.target
         LowIntermediaryRepresentation.Instructions.Constant: target = -1
         LowIntermediaryRepresentation.Instructions.Store: target = -1
         LowIntermediaryRepresentation.Instructions.Call: target = -1
@@ -739,10 +738,39 @@ func fill_the_object(object: Integer, made: Integer, reached: List<Integer>, reg
             var pointer = pointer_register(tag, word, reached, registers)
             var stored = LowIntermediaryRepresentation.Instructions.Store(made, slot * 8, pointer, 'bits_64', "", false)
             emit(stored)
+        } else if slot == 0 and starts_with_its_class(object) {
+            store_the_class_word(made, word)
         } else if word != 0 {
             store_the_number(made, slot * 8, word, room - slot * 8)
         }
         slot = slot + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func starts_with_its_class(object: Integer): Boolean {
+    var class_id = machine.class_id_of(object)
+    return class_id > 0 and machine.program.tags_classes and machine.program.has_a_class_word(class_id)
+}
+
+# ../../../documentation/optimizations.md#a-class-word-takes-two-bytes
+func store_the_class_word(made: Integer, word: Long) {
+    var class_number = word.bits_and(_low_16_bits_mask)
+    store_a_piece(made, 0, class_number, 'bits_16')
+    var shifted = word.shifted_right(16)
+    var mark = shifted.bits_and(_byte_mask)
+    if mark != 0 {
+        store_a_piece(made, 2, mark, 'bits_8')
+    }
+    var after_the_mark = word.shifted_right(24)
+    var last = after_the_mark.bits_and(_byte_mask)
+    if last != 0 {
+        store_a_piece(made, 3, last, 'bits_8')
+    }
+    var half = word.shifted_right(32)
+    var rest = half.bits_and(_low_32_bits_mask)
+    if rest != 0 {
+        store_a_piece(made, 4, rest, 'bits_32')
     }
 }
 

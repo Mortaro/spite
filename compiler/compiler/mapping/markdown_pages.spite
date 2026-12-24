@@ -1,0 +1,78 @@
+var found = List<String>()
+var noted = Dictionary<String, Boolean>()
+var map: FolderMap
+
+# ../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func MarkdownPages(starting_map: FolderMap) {
+    map = starting_map
+}
+
+# ../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+func paths(): List<String> {
+    crash map.roots.first
+    read_a_folder(map.roots.first.path)
+    var repository = map.programs_repository()
+    if not repository.is_empty {
+        read_a_repository(repository)
+    }
+    return found
+}
+
+func read_a_folder(folder: String) {
+    var folder_path: Path? = folder
+    crash folder_path
+    var directory = Directory(folder_path)
+    var entries = directory.entries()
+    fallback entries.class == List<Directory.Entry>
+    var file_names = entries.filter_files().map_file_names()
+    var index = 0
+    while index < file_names.count {
+        var file_name = file_names[index]
+        note_a_page("{folder}/{file_name}")
+        index = index + 1
+    }
+    var folder_names = entries.filter_directories().map_folder_names()
+    index = 0
+    while index < folder_names.count {
+        var folder_name = folder_names[index]
+        if not map.is_hidden(folder_name) {
+            read_a_folder("{folder}/{folder_name}")
+        }
+        index = index + 1
+    }
+}
+
+func read_a_repository(repository: String) {
+    var arguments = [
+        "-C"
+        repository
+        "-c"
+        "core.quotepath=off"
+        "ls-files"
+        "--cached"
+        "--others"
+        "--exclude-standard"
+        "--"
+        "*.md"
+    ]
+    var listing = Process("git", arguments)
+    var code = listing.run()
+    var listed = listing.read_output_as_string()
+    fallback code == 0 and listed.class == String
+    var lines = listed.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        note_a_page("{repository}/{line}")
+        index = index + 1
+    }
+}
+
+func note_a_page(path: String) {
+    fallback path.ends_with(".md")
+    var resolved_path = map.resolved(path)
+    var place = resolved_path.lower_case
+    fallback not noted.contains(place)
+    noted[place] = true
+    found.append(path)
+}

@@ -30,9 +30,12 @@ var shared_singletons = List<String>()
 var shared_classes = List<String>()
 var touched_owners = Dictionary<String, List<String>>()
 var current_touched = List<String>()
+var touched_from_outside = Dictionary<String, List<String>>()
+var current_touched_from_outside = List<String>()
 var current_own_reads = List<String>()
 var own_reads = Dictionary<String, List<String>>()
 var has_callbacks = false
+var has_unknown_callbacks = false
 var starts_itself = List<String>()
 var plain_leaves = List<String>()
 var is_unplain = false
@@ -56,6 +59,8 @@ var shape_writers = List<String>()
 var writes_through_a_shape = false
 var foreign_callers = List<String>()
 var callback_roots = List<String>()
+var callbacks_are_followed = false
+var classes_callbacks_count = List<String>()
 var locks_over_bands: LocksOverBands? = null
 var lock_owners = Dictionary<String, String>()
 var waits_for_work = List<String>()
@@ -446,6 +451,23 @@ func is_assigned_after_making(attribute: Model.AttributeModel): Boolean {
     return attributes_assigned_after_making.contains("{attribute.owner}.{attribute.name}")
 }
 
+# ../../documentation/proofs.md#no-attribute-is-read-past-the-lock
+func add_what_it_locks_from_outside(key: String, taken: List<String>) {
+    var touched = touched_from_outside[key]
+    fallback touched.class == List<String>
+    var own = owner_of(key)
+    var index = 0
+    while index < touched.count {
+        var attribute_key = touched[index]
+        var owner_key = owner_of(attribute_key)
+        var is_from_outside = owner_key != own and is_a_locked_class(owner_key)
+        if is_from_outside and attributes_assigned_after_making.contains(attribute_key) and not taken.contains(owner_key) {
+            taken.append(owner_key)
+        }
+        index = index + 1
+    }
+}
+
 func share(class_key: String) {
     if not shared_classes.contains(class_key) {
         shared_classes.append(class_key)
@@ -467,8 +489,7 @@ func add_the_callees(key: String, waiting: List<String>) {
 func is_a_band(key: String): Boolean {
     var parts = key.split(".")
     crash parts.last.class == String
-    var is_a_walk = key.starts_with("List_of_") and parts.last.starts_with("_each_range_")
-    return is_a_walk or parts.last.ends_with("$band_split")
+    return parts.last.ends_with("$band_split")
 }
 
 func shared_owners(): List<String> {
@@ -517,9 +538,8 @@ func find_the_held_atomics_in(coarse: CoarseLoops, statement: Compiler.Statement
         find_the_held_atomics_in_an_if(coarse, statement)
         return
     }
-    if statement.class == Statements.Block {
-        find_the_held_atomics(coarse, statement)
-    }
+    fallback statement.class == Statements.Block
+    find_the_held_atomics(coarse, statement)
 }
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -543,8 +563,16 @@ func get_locks_any(): Boolean {
     return not locked.is_empty
 }
 
-func get_skips_locks_while_idle(): Boolean {
-    return not has_callbacks
+# ../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
+func skips_the_lock_while_idle(class_key: String): Boolean {
+    if not has_callbacks {
+        return true
+    }
+    return callbacks_are_followed and not classes_callbacks_count.contains(class_key)
+}
+
+func any_lock_is_skipped_while_idle(): Boolean {
+    return locked.any(skips_the_lock_while_idle)
 }
 
 func can_hold_for_a_loop(key: String, holder: String): Boolean {
@@ -725,6 +753,7 @@ func read_a_function(function: HighFunction) {
     current_own_reads = List<String>()
     current_makes = List<String>()
     current_touched = List<String>()
+    current_touched_from_outside = List<String>()
     is_waiting = false
     is_joining = false
     touches_itself = false
@@ -761,6 +790,7 @@ func read_a_function(function: HighFunction) {
     callees_beyond_reports[key] = current_beyond_reports
     makes[key] = current_makes
     touched_owners[key] = current_touched
+    touched_from_outside[key] = current_touched_from_outside
     if is_joining {
         waits_for_work.append(key)
     }
@@ -781,6 +811,7 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     var parallel_count = started_in_parallel.count
     var taken_count = taken_as_values.count
     var had_callbacks = has_callbacks
+    var had_unknown_callbacks = has_unknown_callbacks
     waits_itself = without(waits_itself, key)
     plain_leaves = without(plain_leaves, key)
     starts_itself = without(starts_itself, key)
@@ -789,6 +820,7 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     read_a_function(function)
     var starts_the_same = started.count == started_count and started_in_parallel.count == parallel_count
     var hands_the_same = taken_as_values.count == taken_count and has_callbacks == had_callbacks
+    hands_the_same = hands_the_same and has_unknown_callbacks == had_unknown_callbacks
     kept_answers_because = "{key} starts or hands on other work"
     fallback starts_the_same and hands_the_same
     kept_answers_because = "{key} takes a function as a value"
@@ -885,6 +917,37 @@ func get_helps_blocking_calls(): Boolean {
     return not started.is_empty or not resumable.is_empty
 }
 
+# ../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
+func lets_threads_enter(makes_work: Boolean): Boolean {
+    if not started_in_parallel.is_empty or has_callbacks {
+        return true
+    }
+    fallback makes_work and helps_blocking_calls
+    var keys = callees.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var called = callees[key]
+        if called.class == List<String> and calls_a_blocking_function(called) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func calls_a_blocking_function(called: List<String>): Boolean {
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        if blocking.contains(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func blocks(key: String): Boolean {
     return blocking.contains(key)
 }
@@ -935,7 +998,8 @@ func read_an_evaluation(evaluated: Statements.Evaluate) {
 }
 
 func note_a_clear(call: Values.Call) {
-    fallback call.function.name == "clear" and call.receiver
+    var language_names = Model.LanguageNames()
+    fallback call.function.name == language_names.clear_name and call.receiver
     if held_work.holds(call.receiver.value_type) {
         is_waiting = true
         is_joining = true
@@ -953,12 +1017,24 @@ func read_a_held_value(value: Compiler.Value?) {
 
 func read_an_attribute_write(written: Statements.Assign.Attribute) {
     current_touched.append(written.attribute.owner)
+    note_a_touch_from_outside(written.object, written.attribute)
     current_written.append(written.attribute.owner)
     if held_work.holds(written.attribute.attribute_type) {
         is_waiting = true
         is_joining = true
     }
     read_both(written.object, written.value)
+}
+
+# ../../documentation/proofs.md#no-attribute-is-read-past-the-lock
+func note_a_touch_from_outside(object: Compiler.Value?, attribute: Model.AttributeModel) {
+    fallback object.class != Values.ThisRead
+    var owner = model.class_named(attribute.owner)
+    fallback owner and owner.is_singleton
+    var attribute_key = "{attribute.owner}.{attribute.name}"
+    if not current_touched_from_outside.contains(attribute_key) {
+        current_touched_from_outside.append(attribute_key)
+    }
 }
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -1004,8 +1080,6 @@ func read_a_value(value: Compiler.Value?) {
         Values.AttributeRead: read_an_attribute(value)
         Values.Class.OfValue: read_a_value(value.described)
         Values.Class.Membership: read_a_value(value.tested)
-        Values.EnumFromText: read_a_value(value.text)
-        Values.EnumText: read_a_value(value.number)
         Values.ForeignCall: read_a_foreign_call(value)
         Values.Function.Value: read_a_taken_function(value)
         Values.Function.ValueCall: read_a_function_value_call(value)
@@ -1054,6 +1128,7 @@ func read_a_value_left_link_of(operation: Values.MachineOperation): Values.Machi
 
 func read_an_attribute(read: Values.AttributeRead) {
     current_touched.append(read.attribute.owner)
+    note_a_touch_from_outside(read.object, read.attribute)
     if read.object.class == Values.ThisRead and is_a_plain_value(read.attribute.attribute_type) {
         current_own_reads.append("{read.attribute.owner}.{read.attribute.name}")
         return
@@ -1098,7 +1173,10 @@ func read_a_making(made: Values.MakeObject) {
 
 # ../../documentation/proofs.md#which-singletons-another-thread-reaches
 func note_a_callback_root(made: Values.MakeObject) {
-    fallback not made.arguments.is_empty
+    if made.arguments.is_empty {
+        has_unknown_callbacks = true
+        return
+    }
     var handed = made.arguments[0]
     if handed.class == Values.Function.Value {
         var key = handed.function.key()
@@ -1108,6 +1186,8 @@ func note_a_callback_root(made: Values.MakeObject) {
         if not callback_roots.contains(key) {
             callback_roots.append(key)
         }
+    } else {
+        has_unknown_callbacks = true
     }
 }
 
@@ -1400,9 +1480,8 @@ func find_the_shared_at(coarse: CoarseLoops, assignments: Assignments, statement
         find_the_shared_in_an_if(coarse, assignments, statement)
         return
     }
-    if statement.class == Statements.Block {
-        find_the_shared_in(coarse, assignments, statement)
-    }
+    fallback statement.class == Statements.Block
+    find_the_shared_in(coarse, assignments, statement)
 }
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop

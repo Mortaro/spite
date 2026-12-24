@@ -19,6 +19,7 @@ func QuietValues(high: HighProgram) {
     closed.model = model
     closed.bodies = bodies
     closed.functions_not_quiet = functions_not_quiet
+    closed.empty_slots = high.empty_slots
 }
 
 func note_a_function(function: HighFunction) {
@@ -66,8 +67,6 @@ func is_quiet(value: Compiler.Value?, bound: Dictionary<String, Long>): Boolean 
         Values.Function.ValueCall: return false
         Values.NumberRoom: return false
         Values.ShapeCall: return false
-        Values.EnumText: return false
-        Values.EnumFromText: return false
         Values.Class.Object: return false
         Values.Class.OfValue: return false
         Values.Function.Fact: return false
@@ -152,10 +151,11 @@ func reads_this(argument: Compiler.Value): Boolean {
 }
 
 func is_quiet_by_its_parts(made: Values.MakeObject, bound: Dictionary<String, Long>): Boolean {
+    var language_names = Model.LanguageNames()
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
     fallback made_model
-    fallback not made_model.is_singleton and not made_model.function_named("drop") and class_key != "ForeignCallback"
+    fallback not made_model.is_singleton and not made_model.function_named(language_names.drop_name) and class_key != "ForeignCallback"
     fallback are_quiet(made.arguments, bound)
     var no_arguments = List<Compiler.Value>()
     var no_bound = Dictionary<String, Long>()
@@ -291,6 +291,13 @@ func first_uses_of_a_write(written: Statements.Assign.Attribute): List<Values.Ma
         return first_uses
     }
     return null
+}
+
+# ../../documentation/optimizations.md#a-receiver-nothing-reads-is-never-made
+func makes_nothing_seen(made: Values.MakeObject): Boolean {
+    first_uses = List<Values.MakeObject>()
+    var bound = Dictionary<String, Long>()
+    return is_quiet(made, bound) and first_uses.is_empty
 }
 
 func constant_of(value: Compiler.Value?, bound: Dictionary<String, Long>): Long? {

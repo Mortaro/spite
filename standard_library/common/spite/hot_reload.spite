@@ -25,6 +25,13 @@ var _waits_for_the_server = false
 var _said_it_waits = false
 var _compiler_status = 0
 var _a_save_waits = false
+var _question = Tcp.Client()
+var _asks = false
+var _asked_at: Long = 0
+var _heard = List<String>()
+var _heard_the_end = false
+var _compiles_in_full = "compiles in full"
+var _said_it_compiles = false
 var _started_a_server = false
 var _servers_started = 0
 var _clock = Clock()
@@ -34,6 +41,8 @@ var _server_pause_milliseconds = 100
 var _most_server_pauses = 6000
 var _room_size: Long = 1006632960
 var _room_step = 65536
+var _room_places = 64
+var _between_places = 1048576
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works
 func start(built_in: String, built_by: String, built_with: String, watched_folders: List<String>) {
@@ -70,7 +79,8 @@ func check_point() {
     if holds_saved_code(changed) {
         _a_save_waits = true
     }
-    var due = _a_save_waits or _waits_for_the_server and _server_listens()
+    fallback not _asks or _heard_the_whole_answer()
+    var due = _asks or _a_save_waits or _waits_for_the_server and _server_listens()
     fallback due
     if not _rescues_a_swap_here() and _deferred_checks < _most_deferred_checks {
         _deferred_checks = _deferred_checks + 1
@@ -78,13 +88,37 @@ func check_point() {
         return
     }
     _deferred_checks = 0
-    _a_save_waits = false
-    var told = reload_now()
+    var told = _reloaded_at_a_check_point()
     crash told == last_answer
     if _swapped_now {
         _rescue_the_swap()
         _raise_the_check_point()
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
+func _reloaded_at_a_check_point(): String {
+    if _asks and not _a_save_waits and _asked_at == next_address {
+        _asks = false
+        _question.close()
+        succeeded = true
+        _swapped_now = false
+        if not _understood(_heard, _heard_the_end) {
+            return _waits_for_the_server_now()
+        }
+        return _took_the_answer(_asked_at)
+    }
+    _drop_the_question()
+    _a_save_waits = false
+    return reload_now()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
+func _drop_the_question() {
+    fallback _asks
+    _asks = false
+    _question.close()
+    _a_save_waits = true
 }
 
 func holds_saved_code(paths: List<String>): Boolean {
@@ -103,22 +137,24 @@ func holds_saved_code(paths: List<String>): Boolean {
 func reload_now(): String {
     succeeded = true
     _swapped_now = false
+    _drop_the_question()
     if not lost_the_manifest.is_empty {
         return refused(lost_the_manifest)
     }
     if not reserve_the_room() {
-        return refused("no room near the program could be reserved for the new code (at {next_address})")
+        return refused("no room near the program could be reserved for the new code")
     }
     var address = next_address
     var executable = program.executable_path()
     if executable.class != String {
         return refused("the program's own path could not be read")
     }
+    if not quiet and not _runs_alone() {
+        return _asked_and_went_on(executable, address)
+    }
     var answered = asked_the_server(executable, address)
     if not answered {
         _start_a_server_when_alone(executable)
-    }
-    if not answered and (quiet or _runs_alone()) {
         _say_the_line_waits()
         answered = _waited_for_the_server(executable, address)
     }
@@ -128,8 +164,52 @@ func reload_now(): String {
     if not answered {
         return _waits_for_the_server_now()
     }
+    return _took_the_answer(address)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
+func _asked_and_went_on(executable: String, address: Long): String {
+    _heard = List<String>()
+    _heard_the_end = false
+    if not _sent_the_question(_question, executable, address) {
+        return _waits_for_the_server_now()
+    }
+    _asks = true
+    _asked_at = address
+    return last_answer
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
+func _heard_the_whole_answer(): Boolean {
+    if _heard_the_end {
+        return true
+    }
+    var connection = _question._connection
+    var line = connection._read_line_now()
+    while line.class == String and line != "end" {
+        _hear(line)
+        line = connection._read_line_now()
+    }
+    if line.class == String {
+        _heard_the_end = true
+    }
+    return _heard_the_end or connection.closed
+}
+
+func _hear(line: String) {
+    if line != _compiles_in_full {
+        _heard.append(line)
+        return
+    }
+    fallback not _said_it_compiles
+    _said_it_compiles = true
+    console.error("spite: the save is compiled in full, and the program goes on with the code it has until it is done")
+}
+
+func _took_the_answer(address: Long): String {
     _waits_for_the_server = false
     _said_it_waits = false
+    _said_it_compiles = false
     var told = compiler_output.trimmed
     var status = _compiler_status
     if status != 0 {
@@ -196,6 +276,22 @@ func reload_now(): String {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
 func asked_the_server(executable: String, address: Long): Boolean {
+    var socket = Tcp.Client()
+    fallback _sent_the_question(socket, executable, address)
+    var heard = List<String>()
+    var line = socket.read_line()
+    while line.class == String and line != "end" {
+        if line != _compiles_in_full {
+            heard.append(line)
+        }
+        line = socket.read_line()
+    }
+    socket.close()
+    return _understood(heard, line.class == String)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
+func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): Boolean {
     compiler_output = ""
     _compiler_status = 0
     var stem = executable
@@ -217,42 +313,41 @@ func asked_the_server(executable: String, address: Long): Boolean {
     var asked = File(asked_path)
     var address_text: String = address
     crash asked.write_string(address_text)
-    var socket = Tcp.Client()
     fallback socket.connect_locally(port)
     var question = "program {address} id={id}"
     if quiet {
         question = "{question} line"
     }
-    var sent = socket.write_line(question)
-    var line = socket.read_line()
-    if not sent or line.class != String {
-        socket.close()
-        _started_a_server = false
-        return false
-    }
-    if line == "full" or line == "elsewhere" {
-        socket.close()
-        return false
-    }
-    _started_a_server = false
-    var lines = List<String>()
-    var told: String? = line
-    if line.starts_with("stopped ") {
-        var length = line.length
-        var status_text = line.slice(8, length)
-        crash status_text.class == String
-        var status: Integer? = status_text
-        crash status.class == Integer
-        _compiler_status = status
-        told = socket.read_line()
-    }
-    while told.class == String and told != "end" {
-        lines.append(told)
-        told = socket.read_line()
+    if socket.write_line(question) {
+        return true
     }
     socket.close()
+    _started_a_server = false
+    return false
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
+func _understood(heard: List<String>, heard_the_end: Boolean): Boolean {
+    var lines = List<String>()
+    var index = 0
+    while index < heard.count {
+        var line = heard[index]
+        fallback index != 0 or line != "full" and line != "elsewhere"
+        if index == 0 and line.starts_with("stopped ") {
+            var length = line.length
+            var status_text = line.slice(8, length)
+            crash status_text.class == String
+            var status: Integer? = status_text
+            crash status.class == Integer
+            _compiler_status = status
+        } else {
+            lines.append(line)
+        }
+        index = index + 1
+    }
+    _started_a_server = false
     compiler_output = lines.join("\n")
-    return true
+    return heard_the_end or not heard.is_empty
 }
 
 func text_of(path: String): String {
@@ -426,12 +521,18 @@ func reserve_the_room(): Boolean {
         return true
     }
     var wanted = _room_start()
-    var size: Long = _room_size
-    var reserved = _reserved_at(wanted, size)
-    fallback reserved == wanted
-    next_address = wanted
-    room_end = wanted + size
-    return true
+    var place = 0
+    while place < _room_places {
+        var reserved = _reserved_at(wanted, _room_size)
+        if reserved == wanted {
+            next_address = wanted
+            room_end = wanted + _room_size
+            return true
+        }
+        wanted = wanted + _between_places
+        place = place + 1
+    }
+    return false
 }
 
 func _room_start(): Long
@@ -452,6 +553,7 @@ func _put_back_the_swap() {
     _put_back_slots = List<Long>()
     _put_back_values = List<Long>()
     _put_back_the_manifest()
+    _drop_the_question()
     last_answer = "the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
     console.error("spite: {last_answer}")
 }

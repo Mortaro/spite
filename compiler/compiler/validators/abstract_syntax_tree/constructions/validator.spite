@@ -19,9 +19,8 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: Stri
 }
 
 func check_declaration(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        check_function(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    check_function(declaration)
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -31,6 +30,9 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
             function.line,
             "'{class_name}' answers a value and is named after its class, so it is a conversion: it takes one parameter named 'from', the value it converts, as in 'func {class_name}(from: String): {class_name}?'",
         )
+    }
+    if function.name == class_name and not function.result {
+        check_an_unanswered_conversion(function)
     }
     if function.is_a_conversion() {
         check_conversion(function)
@@ -45,10 +47,7 @@ func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
     var made = result_name(function)
     var unqualified = made.split(".").last
     crash unqualified.class == String
-    var answered = function.name
-    if function.name == class_name {
-        answered = own_name
-    }
+    var answered = answered_by(function)
     var names_its_copy = answered != function.name and unqualified == "{answered}?"
     var names_itself = made == "{answered}?" or names_its_copy
     var answers_plainly = made == answered and plain_answers.contains(made)
@@ -66,6 +65,30 @@ func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
         )
     }
     sources.append(key)
+}
+
+func answered_by(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
+    if function.name == class_name {
+        return own_name
+    }
+    return function.name
+}
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func check_an_unanswered_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback function.parameters.count == 1
+    var only = function.parameters[0]
+    fallback only.name == "from" and only.declared_type
+    var printer = Printers.Spite.TypePrinter(only.declared_type)
+    var given = printer.text()
+    var answered = "{own_name}?"
+    if plain_answers.contains(own_name) {
+        answered = own_name
+    }
+    refuse(
+        function.line,
+        "'{class_name}(from: {given})' answers nothing, but its 'from' makes it a conversion: write 'func {class_name}(from: {given}): {answered}' and answer the {own_name} it makes, or name the parameter otherwise for a constructor",
+    )
 }
 
 func check_preset(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -113,12 +136,13 @@ func check_a_conversion_parameter(
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     starting_class_name: String,
 ): Validators.Answer {
+    var language_names = Model.LanguageNames()
     var segments = starting_class_name.split(".")
     fallback segments.last.class == String and function.name == segments.last and function.result and function.body
     fallback function.parameters.count == 1 and not function.is_a_conversion()
     var only = function.parameters[0]
-    fallback not walk.function_named("from") and not walk.function_named(only.name)
-    var attribute = walk.attribute_declarations.find_by_name("from")
+    fallback not walk.function_named(language_names.from_name) and not walk.function_named(only.name)
+    var attribute = walk.attribute_declarations.find_by_name(language_names.from_name)
     var same_named = walk.attribute_declarations.find_by_name(only.name)
     fallback not attribute and not same_named
     var names = Validators.AbstractSyntaxTree.LocalNames.Validator()
@@ -126,4 +150,45 @@ func check_a_conversion_parameter(
     var fixable = Validators.Answer()
     fixable.fix = "name the parameter of the conversion 'from'"
     return fixable
+}
+
+# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+func check_a_conversion_answer(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    starting_class_name: String,
+): Validators.Answer {
+    fallback function.parameters.count == 1
+    var only = function.parameters[0]
+    fallback only.name == "from"
+    var segments = starting_class_name.split(".")
+    crash segments.last.class == String
+    class_name = segments.last
+    own_name = own_name_of(file)
+    if function.result {
+        var answered = answered_by(function)
+        fallback result_name(function) == answered and not plain_answers.contains(answered)
+    } else {
+        fallback function.name == class_name and own_name == class_name and not plain_answers.contains(class_name)
+        fallback returns_a_value(function)
+    }
+    var fixable = Validators.Answer()
+    fixable.fix = "write the conversion's answer with its '?'"
+    return fixable
+}
+
+func returns_a_value(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var alone = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    alone.declarations.append(function)
+    var walk = AbstractSyntaxTree.Walk(alone)
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and statement.value {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }

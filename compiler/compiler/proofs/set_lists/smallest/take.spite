@@ -40,11 +40,12 @@ func matches(): Boolean {
 }
 
 func counts_up_to_the_list(condition: Compiler.Value?): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback condition and condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     fallback condition.operator == 'less'
     fallback condition.left and condition.left.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback condition.right and condition.right.class == HighIntermediaryRepresentation.Values.Call
-    fallback condition.right.function.name == "get_count" and condition.right.arguments.is_empty
+    fallback condition.right.function.name == library_members.list_count and condition.right.arguments.is_empty
     fallback condition.right.function.owner.starts_with("List_of_")
     fallback condition.right.receiver and is_a_plain_list(condition.right.receiver)
     counter = condition.left.name
@@ -149,6 +150,7 @@ func reads_an_item(value: Compiler.Value?, place: String): Boolean {
 }
 
 func read_of_an_item(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    var language_names = Model.LanguageNames()
     fallback value
     var read = value
     if read.class == HighIntermediaryRepresentation.Values.Conversion {
@@ -157,7 +159,7 @@ func read_of_an_item(value: Compiler.Value?): HighIntermediaryRepresentation.Val
         read = read.converted
     }
     fallback read.class == HighIntermediaryRepresentation.Values.Call
-    fallback read.function.name == "get_at" and read.arguments.count == 1
+    fallback read.function.name == language_names.get_at_name and read.arguments.count == 1
     fallback read.receiver and is_the_list(read.receiver)
     return read
 }
@@ -437,6 +439,7 @@ func reads_what_the_scan_kept(statement: Compiler.Statement): Boolean {
 }
 
 func is_a_take_step(statement: Compiler.Statement, taken_names: List<String>): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback not removing
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
         fallback reads_an_item(statement.value, chosen)
@@ -449,7 +452,7 @@ func is_a_take_step(statement: Compiler.Statement, taken_names: List<String>): B
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "remove_at" and statement.value.arguments.count == 1
+    fallback statement.value.function.name == library_members.remove_at and statement.value.arguments.count == 1
     var position = statement.value.arguments[0]
     fallback is_the_name(position, chosen)
     fallback statement.value.receiver and is_the_list(statement.value.receiver)

@@ -170,13 +170,12 @@ func note_the_release(tested_index: Integer, released: Integer) {
     var tested = function.blocks[tested_index]
     crash tested
     var last = tested.instructions.last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var counting = last.when_false
-        if only_follows(counting, tested_index) and counts_down(counting, released) {
-            releasing[counting] = released
-            release_heads[tested_index] = released
-            note_the_freeing(counting, released)
-        }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var counting = last.when_false
+    if only_follows(counting, tested_index) and counts_down(counting, released) {
+        releasing[counting] = released
+        release_heads[tested_index] = released
+        note_the_freeing(counting, released)
     }
 }
 
@@ -230,7 +229,7 @@ func is_a_count_step(instruction: Compiler.Instruction, released: Integer): Bool
         LowIntermediaryRepresentation.Instructions.StartThread: return false
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false
@@ -253,11 +252,10 @@ func note_the_freeing(counting_index: Integer, released: Integer) {
     var counting = function.blocks[counting_index]
     crash counting
     var last = counting.instructions.last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var freeing = last.when_true
-        if only_follows(freeing, counting_index) and only_frees(freeing, released) {
-            releasing[freeing] = released
-        }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var freeing = last.when_true
+    if only_follows(freeing, counting_index) and only_frees(freeing, released) {
+        releasing[freeing] = released
     }
 }
 
@@ -306,7 +304,7 @@ func is_a_free_step(instruction: Compiler.Instruction, released: Integer): Boole
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return false
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false
@@ -622,7 +620,7 @@ func may_read(block_index: Integer, index: Integer, instruction: Compiler.Instru
         LowIntermediaryRepresentation.Instructions.JoinThread: return false
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return false
         LowIntermediaryRepresentation.Instructions.ImportCall: return false
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return false
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return false
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false
@@ -641,7 +639,7 @@ func stores_an_attribute(stored: LowIntermediaryRepresentation.Instructions.Stor
 
 # ../../../documentation/optimizations.md#a-class-word-nothing-reads-is-left-out
 func is_an_attribute_offset(offset: Integer): Boolean {
-    return offset >= 16 or offset == 0 and not frees.has_a_class_word(made_class)
+    return offset >= 16 or offset > 0 and offset < 8 or offset == 0 and not frees.has_a_class_word(made_class)
 }
 
 func tests_for_a_release(
@@ -845,7 +843,7 @@ func reads_steadily(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.JoinThread: return not reads_a_member(instruction)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return not reads_a_member(instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: return not reads_a_member(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return not reads_a_member(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return not reads_a_member(instruction)
         LowIntermediaryRepresentation.Instructions.CompareExchange: return not reads_a_member(instruction)
         LowIntermediaryRepresentation.Instructions.Stop: return not reads_a_member(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: return not reads_a_member(instruction)
@@ -926,10 +924,9 @@ func skip_a_steady_release(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var last = block.instructions.last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var skipping = LowIntermediaryRepresentation.Instructions.Jump(last.when_true)
-        crash block.instructions.remove_last()
-        block.instructions.append(skipping)
-        release_heads[block_index] = -1
-    }
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var skipping = LowIntermediaryRepresentation.Instructions.Jump(last.when_true)
+    crash block.instructions.remove_last()
+    block.instructions.append(skipping)
+    release_heads[block_index] = -1
 }

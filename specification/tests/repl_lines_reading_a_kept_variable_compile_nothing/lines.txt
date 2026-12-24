@@ -1,0 +1,39 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+func Lines() {
+    console.print("ready")
+}
+
+func full_answers(): String {
+    var told = log_text()
+    var lines = told.split("\n")
+    var found = lines.filter(is_a_full_answer)
+    var reasons = found.map(reason_of)
+    return reasons.join(" / ")
+}
+
+func is_a_full_answer(line: String): Boolean {
+    return line.starts_with("answered full in ") and line.contains(" for the program: full | ")
+}
+
+func reason_of(line: String): String {
+    var parts = line.split(" for the program: full | ")
+    var reason = parts.last()
+    crash reason
+    return reason
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/lines.{extension}"
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}

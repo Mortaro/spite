@@ -19,7 +19,11 @@ func text(): String {
 }
 
 func print_block(block: LowIntermediaryRepresentation.LowBlock) {
-    lines.append("  block {block_index}")
+    var shown_rarity = ""
+    if block.is_rare {
+        shown_rarity = ", rarely runs"
+    }
+    lines.append("  block {block_index}{shown_rarity}")
     block.joins.each(print_join)
     block.instructions.each(print_instruction)
     block_index = block_index + 1
@@ -103,7 +107,7 @@ func fields_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.JoinThread: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.ImportCall: instruction.attributes.each(note_field)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: instruction.attributes.each(note_field)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.CompareExchange: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.Stop: instruction.attributes.each(note_field)
         LowIntermediaryRepresentation.Instructions.Exit: instruction.attributes.each(note_field)
@@ -140,9 +144,9 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.Arithmetic: return arithmetic_text(instruction)
         LowIntermediaryRepresentation.Instructions.Check: return check_text(instruction)
         LowIntermediaryRepresentation.Instructions.Compare: return compare_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return "r{instruction.target} = r{instruction.left} {instruction.operator} r{instruction.right}, decimal, double {instruction.is_double}"
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return calculation_text(instruction)
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return "r{instruction.target} = r{instruction.left} {instruction.comparison} r{instruction.right}, decimal, double {instruction.is_double}"
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return "r{instruction.target} = r{instruction.source} from decimal {instruction.from_decimal_size} to decimal {instruction.to_decimal_size}"
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return conversion_text(instruction)
         LowIntermediaryRepresentation.Instructions.Load: return load_text(instruction)
         LowIntermediaryRepresentation.Instructions.Store: return store_text(instruction)
         LowIntermediaryRepresentation.Instructions.Call: return call_text(instruction)
@@ -168,7 +172,7 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.JoinThread: return "join the thread r{instruction.thread}"
         LowIntermediaryRepresentation.Instructions.CompareExchange: return "r{instruction.target} = at r{instruction.address} + {instruction.offset} swap r{instruction.expected} for r{instruction.desired} atomically"
         LowIntermediaryRepresentation.Instructions.ImportCall: return import_call_text(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadPrimitive: return thread_primitive_text(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return system_primitive_text(instruction)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return "r{instruction.target} = at r{instruction.address} + {instruction.offset} add {instruction.amount} atomically"
         LowIntermediaryRepresentation.Instructions.VectorLoop: return vector_loop_text(instruction)
         LowIntermediaryRepresentation.Instructions.Select: return "r{instruction.target} = r{instruction.when_true} if r{instruction.condition} else r{instruction.when_false}"
@@ -226,8 +230,8 @@ func import_call_text(calling: LowIntermediaryRepresentation.Instructions.Import
     return "r{calling.target} = the system's {calling.family} {calling.name}({listed})"
 }
 
-# ../../../documentation/optimizations.md#the-thread-primitives-are-instructions-of-their-own
-func thread_primitive_text(calling: LowIntermediaryRepresentation.Instructions.ThreadPrimitive): String {
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): String {
     var listed = calling.arguments
     if calling.primitive == "lock" {
         return "lock r{listed[0]}"
@@ -249,6 +253,60 @@ func thread_primitive_text(calling: LowIntermediaryRepresentation.Instructions.T
         return "r{calling.target} = how many processors run threads"
     } else if calling.primitive == "pause" {
         return "pause this thread for r{listed[0]} milliseconds"
+    } else if calling.primitive == "looked_at_briefly" {
+        return "look at the word at r{listed[0]} until it isn't 0, for r{listed[1]} ticks at most"
+    } else if calling.primitive == "counted_ticks" {
+        return "r{calling.target} = the ticks of the processor's counter"
+    } else if calling.primitive == "stack_noted" {
+        return "note at r{listed[0]} where this thread's stack stands"
+    } else if calling.primitive == "large_blocks_given_back" {
+        return "give the large blocks this thread keeps back to the system"
+    } else if calling.primitive == "heap_block" {
+        return "r{calling.target} = a heap block of r{listed[0]} bytes"
+    } else if calling.primitive == "zeroed_heap_block" {
+        return "r{calling.target} = a zeroed heap block of r{listed[0]} bytes"
+    } else if calling.primitive == "heap_block_grown" {
+        return "r{calling.target} = the heap block r{listed[0]} grown to r{listed[1]} bytes"
+    } else if calling.primitive == "zeroed_heap_block_grown" {
+        return "r{calling.target} = the heap block r{listed[0]} grown to r{listed[1]} bytes, the new ones zero"
+    } else if calling.primitive == "heap_block_given_back" {
+        return "give the heap block r{listed[0]} back"
+    } else if calling.primitive == "pages" {
+        return "r{calling.target} = fresh pages of r{listed[0]} bytes"
+    } else if calling.primitive == "pages_emptied" {
+        return "empty the pages at r{listed[0]}, r{listed[1]} bytes"
+    } else if calling.primitive == "pages_given_back" {
+        return "give the pages at r{listed[0]} back, r{listed[1]} bytes"
+    } else if calling.primitive == "standard_stream" {
+        return "r{calling.target} = the standard stream r{listed[0]}"
+    } else if calling.primitive == "written" {
+        return "write r{listed[2]} bytes at r{listed[1]} to the stream r{listed[0]}"
+    } else if calling.primitive == "thread_slot" {
+        return "r{calling.target} = a fresh thread slot"
+    } else if calling.primitive == "thread_slot_read" {
+        return "r{calling.target} = this thread's value in the slot r{listed[0]}"
+    } else if calling.primitive == "thread_slot_written" {
+        return "this thread's value in the slot r{listed[0]} = r{listed[1]}"
+    } else if calling.primitive == "thread_slot_given_back" {
+        return "give the thread slot r{listed[0]} back"
+    } else if calling.primitive == "last_error" {
+        return "r{calling.target} = the system's last error"
+    } else if calling.primitive == "last_error_restored" {
+        return "the system's last error = r{listed[0]}"
+    } else if calling.primitive == "command_line" {
+        return "r{calling.target} = the command line"
+    } else if calling.primitive == "library_closed" {
+        return "r{calling.target} = the library r{listed[0]} closed"
+    } else if calling.primitive == "last_fault_handler" {
+        return "the last fault handler = r{listed[0]}"
+    } else if calling.primitive == "rest" {
+        return "r{calling.target} = rest r{listed[0]} milliseconds"
+    } else if calling.primitive == "prompt_event" {
+        return "r{calling.target} = the prompt event"
+    } else if calling.primitive == "prompt_woken" {
+        return "prompt the event r{listed[0]}"
+    } else if calling.primitive == "rested_or_prompted" {
+        return "r{calling.target} = rest r{listed[1]} milliseconds or until the event r{listed[0]} is prompted"
     }
     crash
 }
@@ -263,6 +321,23 @@ func check_text(check: LowIntermediaryRepresentation.Instructions.Check): String
 
 func compare_text(compare: LowIntermediaryRepresentation.Instructions.Compare): String {
     return "r{compare.target} = r{compare.left} {compare.comparison} r{compare.right}, signed {compare.is_signed}"
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func calculation_text(calculated: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic): String {
+    var written = "r{calculated.target} = r{calculated.left} {calculated.operator} r{calculated.right}, decimal"
+    if calculated.is_packed {
+        return "{written}, two at once"
+    }
+    return "{written}, double {calculated.is_double}"
+}
+
+func conversion_text(converted: LowIntermediaryRepresentation.Instructions.Decimal.Conversion): String {
+    if converted.beside >= 0 {
+        return "r{converted.target} = r{converted.source} beside r{converted.beside}"
+    }
+    var sizes = "from decimal {converted.from_decimal_size} to decimal {converted.to_decimal_size}"
+    return "r{converted.target} = r{converted.source} {sizes}"
 }
 
 func load_text(loaded: LowIntermediaryRepresentation.Instructions.Load): String {

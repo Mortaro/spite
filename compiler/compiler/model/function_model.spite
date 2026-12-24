@@ -1,3 +1,5 @@
+var root_keys = Mapping.RootKeys()
+
 var parameters = List<ParameterModel>()
 var known_parameter_functions = Dictionary<String, FunctionModel>()
 var placed_at_line = 0
@@ -11,6 +13,8 @@ var typed_copy: TypedCopy? = null
 var copy_key = ""
 var wrapping: Wrapping? = null
 var may_be_wrapped = false
+var has_a_wrapper = false
+var answers_for = ""
 var name: String
 var owner: String
 var answer: Type?
@@ -50,6 +54,14 @@ func FunctionModel(
     is_written_by_the_compiler = starting_is_written_by_the_compiler
     is_an_attribute = starting_is_an_attribute
     is_a_function_member = starting_is_a_function_member
+}
+
+# ../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
+func name_as_asked(): String {
+    if answers_for.is_empty {
+        return name
+    }
+    return answers_for
 }
 
 func is_a_constructor(): Boolean {
@@ -152,8 +164,9 @@ func written_place(): String {
     return key()
 }
 
+# ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
 func get_shown_owner(): String {
-    return owner
+    return root_keys.shown(owner)
 }
 
 # ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
@@ -179,7 +192,7 @@ func get_is_a_value_text(): Boolean {
     return name == names.value_text
 }
 
-# ../../../documentation/standard_library.md#console
+# ../../../standard_library/documentation/console.md
 func get_is_met_by_every_value(): Boolean {
     fallback name == "class" and is_an_attribute
     fallback answer.class == Type

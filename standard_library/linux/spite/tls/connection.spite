@@ -5,6 +5,7 @@ var _context: Long = 0
 var _session: Long = 0
 var _incoming: Long = 0
 var _outgoing: Long = 0
+var _trusted_certificates = List<Long>()
 var _no_pointer: Long = 0
 var _no_number: Long = 0
 var _verify_the_peer = 1
@@ -27,7 +28,7 @@ var _email_mismatch: Long = 63
 var _address_mismatch: Long = 64
 var _address_characters = "0123456789."
 
-# https://github.com/mortaro/spite/blob/master/documentation/standard_library.md#tls
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/network.md#tlsclient-tlsconnection
 func _start_client(host_name: String, trusted: List<Tls.Certificate>): String {
     if not _ssl.opened or not _crypto.opened {
         return _failed_handshake_refusal(host_name, "this system has no libssl.so.3")
@@ -52,11 +53,14 @@ func _start_client(host_name: String, trusted: List<Tls.Certificate>): String {
         return _failed_handshake_refusal(host_name, "the name cannot be checked")
     }
     _ssl.set_connect_state(_session)
-    if _handshake() {
-        _session_up = true
-        return ""
+    if not _handshake() {
+        return _client_refusal(host_name)
     }
-    return _client_refusal(host_name)
+    if _anchored_by_a_trusted_authority() {
+        return _untrusted_refusal(host_name)
+    }
+    _session_up = true
+    return ""
 }
 
 func _start_server(certificate: Tls.Certificate): Boolean {
@@ -97,7 +101,6 @@ func _receive_plain(): Buffer? {
 func _send_plain(bytes: Buffer): Boolean {
     fallback _session_up
     var count = bytes.filled_bytes
-    fallback count > 0
     var written = _ssl.write(_session, bytes, count)
     var flushed = _flush()
     return written == count and flushed
@@ -121,6 +124,12 @@ func _end_session(notify: Boolean) {
         _ssl.free_context(_context)
         _context = 0
     }
+    var index = 0
+    while index < _trusted_certificates.count {
+        _crypto.free_certificate(_trusted_certificates[index])
+        index = index + 1
+    }
+    _trusted_certificates.clear()
 }
 
 func _open_session(): Boolean {
@@ -157,11 +166,21 @@ func _trust(trusted: List<Tls.Certificate>) {
         var certificate = _crypto.certificate_from(leaf)
         if certificate != 0 {
             _crypto.add_to_store(store, certificate)
-            _crypto.free_certificate(certificate)
+            _trusted_certificates.append(certificate)
         }
         index = index + 1
     }
     _crypto.set_store_flags(store, _partial_chain)
+}
+
+func _anchored_by_a_trusted_authority(): Boolean {
+    fallback not _trusted_certificates.is_empty
+    var chain = _ssl._verified_chain(_session)
+    fallback chain != 0
+    var count = _crypto._stack_count(chain)
+    fallback count > 1
+    var anchor = _crypto._stack_item(chain, count - 1)
+    return _trusted_certificates.contains(anchor)
 }
 
 func _add_the_chain(certificate: Tls.Certificate) {

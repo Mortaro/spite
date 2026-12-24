@@ -1,0 +1,206 @@
+# ../../../../documentation/reflection.md#how-an-attributes-fingerprint-is-worked-out
+
+var state = ReflectionState()
+var described_names = DescribedNames()
+var fingerprints = Fingerprints(state)
+var json_walks = JsonWalks()
+var met = List<Model.Type>()
+var names = List<String>()
+var insides = Dictionary<String, String>()
+
+func AttributesFingerprints(starting_state: ReflectionState) {
+    state = starting_state
+    fingerprints = Fingerprints(starting_state)
+}
+
+# ../../../../documentation/reflection.md#a-second-number-changes-with-the-attributes
+func of_a_class(described: String): Long {
+    var text = text_of(described)
+    return fingerprints.of_text(text)
+}
+
+# ../../../../documentation/reflection.md#how-an-attributes-fingerprint-is-worked-out
+func text_of(described: String): String {
+    met = List<Model.Type>()
+    names = List<String>()
+    insides = Dictionary<String, String>()
+    var asked = type_described(described)
+    var pieces = List<String>()
+    var own_inside = inside_of(asked)
+    pieces.append(own_inside)
+    var index = 0
+    while index < met.count {
+        var held = met[index]
+        var name = name_of(held)
+        insides[name] = inside_of(held)
+        index = index + 1
+    }
+    var place = 0
+    while place < names.count {
+        var held_name = names[place]
+        var inside = insides[held_name]
+        crash inside.class == String
+        pieces.append("{held_name}{inside}")
+        place = place + 1
+    }
+    return pieces.join("")
+}
+
+func type_described(described: String): Model.Type {
+    var base = described_names.without_its_question_mark(described)
+    if state.context.program.has(base) {
+        return Model.Type('object', base)
+    }
+    return Model.Type('enumeration', base)
+}
+
+# ../../../../documentation/reflection.md#how-an-attributes-fingerprint-is-worked-out
+func meet(held: Model.Type) {
+    fallback held.kind != 'function' and held.kind != 'scalar'
+    if held.kind == 'object' and not is_spelled_out(held) {
+        meet_what_it_was_given(held)
+        return
+    }
+    var present = held.present()
+    var name = name_of(present)
+    fallback not insides.contains(name)
+    insides[name] = ""
+    described_names.insert_in_order(names, name)
+    met.append(present)
+}
+
+func is_spelled_out(held: Model.Type): Boolean {
+    return held.name != "Spite.Class" and json_walks.is_walked_by_its_attributes(state.context, held)
+}
+
+func meet_what_it_was_given(held: Model.Type) {
+    fallback state.context.has_a_class(held)
+    var model = state.context.class_of(held)
+    var given = model.bound_types.values()
+    given.each(meet)
+}
+
+func inside_of(held: Model.Type): String {
+    var pieces = List<String>()
+    if held.kind == 'enumeration' {
+        add_the_values(pieces, held)
+    } else if held.kind == 'union' {
+        add_the_union_members(pieces, held)
+    } else if held.kind == 'shape' {
+        add_the_type_members(pieces, held)
+    } else if is_spelled_out(held) {
+        add_the_attributes(pieces, held)
+    } else {
+        meet_what_it_was_given(held)
+    }
+    var joined = pieces.join(",")
+    return "\{{joined}}"
+}
+
+func add_the_attributes(pieces: List<String>, held: Model.Type) {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(state.context)
+    var model = state.context.class_of(held)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var is_a_singleton = serializer.holds_a_singleton(attribute.attribute_type)
+        if not is_a_singleton and not attribute.name.starts_with("_") {
+            add_a_member(pieces, attribute.name, attribute.attribute_type)
+            state.context.numbered_attributes["{model.file.namespace}|{attribute.name}"] = true
+        }
+        index = index + 1
+    }
+}
+
+func add_a_member(pieces: List<String>, name: String, held: Model.Type) {
+    var type_name = name_of(held)
+    pieces.append("{name}:{type_name}")
+    meet(held)
+}
+
+func add_the_values(pieces: List<String>, held: Model.Type) {
+    var owner = owner_of(held)
+    fallback owner
+    var simple = described_names.last_name_of(held.name)
+    var enumeration = owner.enum_named(simple)
+    fallback enumeration
+    var index = 0
+    while index < enumeration.values.count {
+        var value = enumeration.values[index]
+        var number = enumeration.numbers[index]
+        crash number.class == Long
+        pieces.append("{value}={number}")
+        index = index + 1
+    }
+}
+
+func add_the_union_members(pieces: List<String>, held: Model.Type) {
+    var owner = owner_of(held)
+    fallback owner
+    var simple = described_names.last_name_of(held.name)
+    var united = owner.union_named(simple)
+    fallback united
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        var member_name = name_of(member)
+        pieces.append(member_name)
+        meet(member)
+        index = index + 1
+    }
+}
+
+func add_the_type_members(pieces: List<String>, held: Model.Type) {
+    var shape = state.context.program.shape_keyed(held.name)
+    fallback shape
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        if member.is_an_attribute and member.answer {
+            add_a_member(pieces, member.name, member.answer)
+        }
+        index = index + 1
+    }
+}
+
+func owner_of(held: Model.Type): Model.ClassModel? {
+    var owner_key = described_names.namespace_of(held.name)
+    return state.context.program.class_named(owner_key)
+}
+
+# ../../../../documentation/reflection.md#how-an-attributes-fingerprint-is-worked-out
+func name_of(held: Model.Type): String {
+    var name = present_name_of(held)
+    if held.is_nullable {
+        return "{name}?"
+    }
+    return name
+}
+
+func present_name_of(held: Model.Type): String {
+    if held.kind == 'nothing' {
+        return "Nothing"
+    }
+    if held.kind == 'function' {
+        return name_of_a_function(held)
+    }
+    var owner = owner_of(held)
+    if held.kind == 'object' or held.kind == 'scalar' or not owner {
+        return fingerprints.name_with_outer_classes_of(held.name)
+    }
+    var owner_name = fingerprints.name_with_outer_classes_of(owner.key)
+    var simple = described_names.last_name_of(held.name)
+    return "{owner_name}.{simple}"
+}
+
+func name_of_a_function(held: Model.Type): String {
+    var signature = held.signature_or_empty()
+    var pieces = signature.parameters.map(name_of)
+    var answered = "Nothing"
+    if signature.answer {
+        answered = name_of(signature.answer)
+    }
+    pieces.append(answered)
+    var joined = pieces.join(", ")
+    return "Spite.Function<{joined}>"
+}

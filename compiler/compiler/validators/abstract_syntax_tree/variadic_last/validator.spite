@@ -11,9 +11,8 @@ func check(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: Stri
 }
 
 func check_declaration(declaration: Compiler.Declaration) {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        check_function(declaration)
-    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    check_function(declaration)
 }
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -39,14 +38,11 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     }
 }
 
-func is_a_list(declared_type: Compiler.Type?): Boolean {
+func is_a_list(declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
     if not declared_type {
         return true
     }
-    if declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        fallback declared_type.path.count == 1
-        crash declared_type.path.first.class == String
-        return declared_type.path.first == "List"
-    }
-    return false
+    fallback declared_type.path.count == 1
+    crash declared_type.path.first.class == String
+    return declared_type.path.first == "List"
 }

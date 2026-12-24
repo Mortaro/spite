@@ -40,10 +40,9 @@ func takes_only(taken: List<String>, simple_name: String): Boolean {
 }
 
 func written_name_of(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter): String {
-    var written = parameter.declared_type
-    if written.class == AbstractSyntaxTree.Shapes.Types.NamedType {
-        crash written.path.last.class == String
-        return written.path.last
+    if parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType {
+        crash parameter.declared_type.path.last.class == String
+        return parameter.declared_type.path.last
     }
     return ""
 }
@@ -63,9 +62,8 @@ func assigns_an_attribute(
 }
 
 func note_an_attribute(declared: Compiler.Declaration) {
-    if declared.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        attribute_names.append(declared.name)
-    }
+    fallback declared.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    attribute_names.append(declared.name)
 }
 
 func note_an_assignment(found: AbstractSyntaxTree.Walk.Found.Statement) {
@@ -73,15 +71,13 @@ func note_an_assignment(found: AbstractSyntaxTree.Walk.Found.Statement) {
 }
 
 func note_a_statement(statement: Compiler.WrittenStatement?) {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
-        note_a_target(statement.target)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    note_a_target(statement.target)
 }
 
 func note_a_target(target: Compiler.Expression?) {
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        assigns_its_own = assigns_its_own or attribute_names.contains(target.name)
-    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    assigns_its_own = assigns_its_own or attribute_names.contains(target.name)
 }
 
 func answering_operator(
@@ -130,13 +126,14 @@ func takes_the_same(
 }
 
 func symbol_of(name: String): String {
-    if name == "sum" {
+    var language_names = Model.LanguageNames()
+    if name == language_names.sum_name {
         return "+"
     } else if name == "multiply" {
         return "*"
     } else if name == "divide" {
         return "/"
-    } else if name == "remainder" {
+    } else if name == language_names.remainder_name {
         return "%"
     } else {
         return "-"

@@ -188,8 +188,9 @@ func is_text(value_type: Model.Type): Boolean {
 }
 
 func is_text_bytes(value: Compiler.Value): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return value.attribute.owner == "String" and value.attribute.name == "_buffer"
+        return value.attribute.owner == "String" and value.attribute.name == library_members.buffer
     }
     return false
 }
@@ -301,8 +302,6 @@ func kept(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_a_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: kept_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.ShapeCall: walk_a_shape_call(value)
-        HighIntermediaryRepresentation.Values.EnumText: read(value.number)
-        HighIntermediaryRepresentation.Values.EnumFromText: read(value.text)
         HighIntermediaryRepresentation.Values.Class.OfValue: read(value.described)
         HighIntermediaryRepresentation.Values.Function.Fact: return
         HighIntermediaryRepresentation.Values.WholeNumber: return
@@ -416,6 +415,7 @@ func listen_to(function: Model.FunctionModel) {
 }
 
 func slot_mutates(function: Model.FunctionModel, slot: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback not slot.is_empty
     var key = function.key()
     if bodies[key] {
@@ -425,7 +425,7 @@ func slot_mutates(function: Model.FunctionModel, slot: String): Boolean {
     }
     fallback slot == "this" and function.owner == "Buffer"
     var name = function.name
-    return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == "_use_foreign_storage"
+    return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == library_members.buffer_move_the_start or name == library_members.buffer_use_foreign_storage
 }
 
 func slot_escapes(function: Model.FunctionModel, slot: String): Boolean {
@@ -509,19 +509,17 @@ func check_a_value_function(function: Model.FunctionModel) {
     )
 }
 
+# ../../../documentation/proofs.md#a-text-is-written-only-while-nothing-else-holds-it
 func writes_a_text(function: Model.FunctionModel): Boolean {
     var key = function.key()
     var slots = slots_of(mutated, key)
-    var owner = function.owner
-    if slots.contains("this") and (owner == "String" or owner == "Buffer") {
+    if slots.contains("this") and function.owner == "String" {
         return true
     }
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
-        var kind = parameter.parameter_type
-        var holds_a_text = kind.name == "String" or kind.name == "Buffer"
-        if slots.contains(parameter.name) and holds_a_text {
+        if slots.contains(parameter.name) and parameter.parameter_type.name == "String" {
             return true
         }
         index = index + 1
@@ -608,9 +606,8 @@ func gather_a_start(statement: Compiler.Statement, name: String, starts: List<Co
     if statement.class == HighIntermediaryRepresentation.Statements.While {
         gather_the_starts(statement.body, name, starts)
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        gather_the_starts(statement, name, starts)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    gather_the_starts(statement, name, starts)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -699,9 +696,8 @@ func gather_an_answer(statement: Compiler.Statement, returned: List<Compiler.Val
     if statement.class == HighIntermediaryRepresentation.Statements.While {
         gather_the_answers(statement.body, returned)
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        gather_the_answers(statement, returned)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    gather_the_answers(statement, returned)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -806,9 +802,8 @@ func check_the_inner_holding(statement: Compiler.Statement, name: String) {
     if statement.class == HighIntermediaryRepresentation.Statements.While {
         check_the_holding(statement.body, name)
     }
-    if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        check_the_holding(statement, name)
-    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Block
+    check_the_holding(statement, name)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop

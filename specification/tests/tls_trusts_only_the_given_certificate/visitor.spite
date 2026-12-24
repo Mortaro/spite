@@ -1,0 +1,20 @@
+var authority = Tls.Certificate()
+var own = Tls.Certificate()
+var done = false
+var heard = List<String>()
+
+var _port = 47506
+
+func visit() {
+    var by_the_authority = Tls.Client()
+    by_the_authority.trust(authority)
+    var vouched = by_the_authority.connect_locally(_port)
+    heard.append("trusting the authority that signed it: {vouched}, {by_the_authority.refusal}")
+    var by_its_own = Tls.Client()
+    by_its_own.trust(own)
+    var known = by_its_own.connect_locally(_port)
+    heard.append("trusting the server's own certificate: {known}, refusal '{by_its_own.refusal}'")
+    crash by_its_own.write_line("from the client that trusts the server's own")
+    by_its_own.close()
+    done = true
+}

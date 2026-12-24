@@ -58,6 +58,8 @@ func lay_out_the_reload_point(lowering: LowIntermediaryRepresentation.Lowering) 
     program.name_state(program.rescue_entry_label, "crash.rescue_entry")
     program.crash_gate_label = lowering.zeroed_count()
     program.name_state(program.crash_gate_label, "crash.gate")
+    program.swapped_functions_label = lowering.zeroed_count()
+    program.name_state(program.swapped_functions_label, "table.unwind")
     crash lowering.waits
     var locks = lowering.waits.lock_owners_of_the_locked()
     var stopping = LowIntermediaryRepresentation.Lowering.ThreadStopWriting(
@@ -75,6 +77,10 @@ func start_the_reload_point(
     lowering: LowIntermediaryRepresentation.Lowering.FunctionLowering,
     entry_object: Integer,
 ) {
+    if stage.program.reports_faults {
+        var swapped_functions = LowIntermediaryRepresentation.Lowering.SwappedFunctionsWriting(lowering)
+        swapped_functions.have_them_found()
+    }
     if serves_the_prompt {
         crash stage.high.prompt
         var lowering_values = LowIntermediaryRepresentation.Lowering.Values(lowering.state)
@@ -178,12 +184,12 @@ func write_the_alarm(stage: LowIntermediaryRepresentation.Lowering) {
     var done = machine.loop_while(goes_on)
     var pause = machine.constant_of(25)
     var pausing = machine.one_listed(pause)
-    machine.thread_primitive("pause", pausing)
+    machine.system_primitive("pause", pausing)
     var flag = machine.data_at(stage.program.prompt_flag_label)
     machine.stored_number(flag, 0, 1)
     var event = machine.loaded(objects, 40)
     var waking = machine.one_listed(event)
-    machine.call_imported("SetEvent", waking)
+    machine.system_primitive("prompt_woken", waking)
     machine.loop_back(top, done)
     var nothing = machine.constant_of(0)
     machine.answered(nothing)
@@ -233,6 +239,13 @@ func write_the_reload_parts(lowering: LowIntermediaryRepresentation.Lowering) {
     var guard_writer = LowIntermediaryRepresentation.Lowering.FunctionLowering(guard_writer_state)
     var guarding = LowIntermediaryRepresentation.Lowering.StackGuardWriting(guard_writer)
     guarding.write_the_guard()
+    if lowering.program.reports_faults {
+        var finding_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+        finding_state.start_from(lowering.layout, lowering.program, lowering.singleton_slots)
+        var finding_writer = LowIntermediaryRepresentation.Lowering.FunctionLowering(finding_state)
+        var finding = LowIntermediaryRepresentation.Lowering.SwappedFunctionsWriting(finding_writer)
+        finding.write_the_finder(lowering.program.swapped_functions_label)
+    }
     var settling_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
     settling_state.start_from(lowering.layout, lowering.program, lowering.singleton_slots)
     var settling_writer = LowIntermediaryRepresentation.Lowering.FunctionLowering(settling_state)
@@ -390,12 +403,13 @@ func lower_a_text_settle(
     now: Dictionary<String, String>,
     texts: Dictionary<String, String>,
 ) {
+    var language_names = Model.LanguageNames()
     var owner = stage.high.model.class_named(function.function.owner)
     fallback owner and stage.layout.class_ids.contains(owner.key)
     fallback has_a_changed_text(owner, host, now)
     var text_class = stage.high.model.class_named("String")
     fallback text_class
-    var equals = text_class.function_named("equals")
+    var equals = text_class.function_named(language_names.equals_name)
     fallback equals
     var equals_key = equals.key()
     fallback stage.is_built(equals_key)

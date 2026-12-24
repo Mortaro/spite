@@ -261,9 +261,8 @@ func gather_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
 func gather_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
     gather(declaration.value)
     declared.append(declaration.name)
-    if declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        fresh_locals.append(declaration.name)
-    }
+    fallback declaration.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fresh_locals.append(declaration.name)
 }
 
 func gather_an_assignment(assignment: HighIntermediaryRepresentation.Statements.Assign) {
@@ -355,8 +354,6 @@ func gather(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Conversion: gather_a_conversion(value)
         HighIntermediaryRepresentation.Values.Class.OfValue: gather(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: gather(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: gather(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: gather(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(gather_present)
         HighIntermediaryRepresentation.Values.Function.Value: gather_a_taken_function(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: gather_a_value_call(value)

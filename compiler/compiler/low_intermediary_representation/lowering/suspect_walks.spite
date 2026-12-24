@@ -164,8 +164,7 @@ func write_a_walk(key: String) {
         var attribute = class_model.declared_attributes[index]
         var counted = links.releases_an_attribute(attribute)
         if counted and cycles.reaches_a_capable(capable, attribute.attribute_type) {
-            var offset = layout.offset_of(attribute)
-            visit_at(0, offset)
+            visit_an_attribute(attribute)
         }
         index = index + 1
     }
@@ -174,14 +173,30 @@ func write_a_walk(key: String) {
 }
 
 func drop_it(key: String) {
+    var language_names = Model.LanguageNames()
     var class_model = model.class_named(key)
     fallback class_model
-    var dropping = class_model.function_named("drop")
+    var dropping = class_model.function_named(language_names.drop_name)
     fallback dropping
     var drop_key = dropping.key()
     fallback built.contains(drop_key)
     var passed = machine.one_listed(0)
     machine.called_for_nothing(drop_key, passed)
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func visit_an_attribute(attribute: Model.AttributeModel) {
+    var offset = layout.offset_of(attribute)
+    var class_word_offset = layout.class_word_offset_of(attribute)
+    if class_word_offset < 0 {
+        visit_at(0, offset)
+        return
+    }
+    var class_word = machine.loaded(0, class_word_offset)
+    var points = machine.compared_to('equal', class_word, 0)
+    var inside = machine.opened_when(points)
+    visit_at(0, offset)
+    machine.closed(inside)
 }
 
 func visit_at(object: Integer, offset: Integer) {
@@ -192,12 +207,13 @@ func visit_at(object: Integer, offset: Integer) {
 }
 
 func visit_the_items(class_model: Model.ClassModel) {
-    var buffer_attribute = class_model.attribute_named("_buffer")
+    var library_members = Symbols.LibraryMembers()
+    var buffer_attribute = class_model.attribute_named(library_members.buffer)
     crash buffer_attribute
     var buffer_offset = layout.offset_of(buffer_attribute)
     var buffer = machine.loaded(0, buffer_offset)
     var storage = machine.writing.storage_of(buffer)
-    var length_attribute = class_model.attribute_named("_length")
+    var length_attribute = class_model.attribute_named(library_members.length)
     crash length_attribute
     var length_offset = layout.offset_of(length_attribute)
     var length = machine.writing.new_register()
@@ -215,12 +231,22 @@ func visit_the_items(class_model: Model.ClassModel) {
     var top = machine.loop_top()
     var more = machine.compared('less', position, length)
     var done = machine.loop_while(more)
-    var word = machine.constant_of(8)
+    var element = class_model.bound_types["$element_type"]
+    crash element
+    var meanings = Meanings()
+    var item_size = meanings.item_size_in(element, layout.program)
+    var word = machine.constant_of(item_size)
     var scaled = machine.product_of(position, word)
     var address = machine.sum_of(storage, scaled)
-    var child = machine.loaded(address, 0)
-    var passed = machine.three_listed(child, 1, address)
-    machine.called_for_nothing("_cycle_visit", passed)
+    if lowering.carries_its_class(element) {
+        var class_word = machine.loaded(address, 8)
+        var points = machine.compared_to('equal', class_word, 0)
+        var inside = machine.opened_when(points)
+        visit_at(address, 0)
+        machine.closed(inside)
+    } else {
+        visit_at(address, 0)
+    }
     machine.step_by(position, 1)
     machine.loop_back(top, done)
 }

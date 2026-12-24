@@ -1,56 +1,107 @@
-var waits = [
-    "Tcp.Server._accept_handle"
-    "Tcp.Server._first_readable"
-    "Tcp.Connection._connect_address"
-    "Tcp.Connection._receive_into"
-    "Udp.Server._receive_from"
-    "Console.read_line"
-    "File.lock"
-    "Cryptography.Argon2.hash"
-    "Cryptography.Argon2.verify"
-    "Cryptography.Argon2.derive"
-]
-var file_reads = ["File.read_as_string", "File.read_as_buffer", "File.read_buffer_at"]
-var file_writes = ["File.write_string", "File.append_string", "File.write_buffer", "File.append_buffer"]
-var file_changes = [
-    "File.move_to"
-    "File.remove"
-    "File.set_is_executable"
-    "File.lock"
-    "Directory.move_to"
-    "Directory.remove_all"
-    "Directory.create"
-]
-var sleep = "Program.sleep"
-var relied_on = {
-    "Program.sleep": "high_intermediary_representation/waits.spite, assignments.spite, building/facts.spite, building/frame/mentions.spite, building/frame/starts.spite, building/frame/accesses.spite and low_intermediary_representation/lowering/function_lowering.spite"
-    "List._buffer": "low_intermediary_representation/lowering/column_lists.spite and function_lowering.spite"
-    "List._length": "low_intermediary_representation/lowering/column_lists.spite, function_lowering.spite and intrinsics.spite"
-    "List._capacity": "low_intermediary_representation/lowering/column_lists.spite and high_intermediary_representation/building/room_forms.spite"
-    "List._each_range_member": "high_intermediary_representation/waits.spite"
-    "List.append": "high_optimization_passes/inline_items/pass.spite"
-    "List.get_count": "high_optimization_passes/inline_items/pass.spite and proofs/ranges/proof.spite"
-    "List.get_is_empty": "high_optimization_passes/inline_items/pass.spite"
-    "List.get_at": "high_optimization_passes/inline_items/pass.spite"
-    "List.sum_member": "high_optimization_passes/inline_items/pass.spite"
-    "List.count_member": "high_optimization_passes/inline_items/pass.spite"
-    "List.any_member": "high_optimization_passes/inline_items/pass.spite"
-    "List.all_member": "high_optimization_passes/inline_items/pass.spite"
-    "Dictionary.get_count": "proofs/ranges/proof.spite"
-    "String.get_length": "proofs/ranges/proof.spite"
-    "Integer.get_absolute": "proofs/ranges/proof.spite"
-    "Integer.minimum": "proofs/ranges/proof.spite"
-    "Integer.maximum": "proofs/ranges/proof.spite"
-    "Integer.clamp": "proofs/ranges/proof.spite"
-    "Integer.bits_and": "proofs/ranges/proof.spite"
-    "Integer.shifted_right": "proofs/ranges/proof.spite"
-    "Integer._shifted_right": "proofs/ranges/proof.spite"
-    "String._buffer": "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
-    "String._length": "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
-    "Buffer.reserved_bytes": "low_intermediary_representation/lowering/intrinsics.spite, text_joins.spite and high_intermediary_representation/building/room_forms.spite"
-    "Buffer.filled_bytes": "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
+var waits = List<String>()
+var file_reads = List<String>()
+var file_writes = List<String>()
+var file_changes = List<String>()
+var sleep = ""
+var relied_on = Dictionary<String, String>()
+
+func LibraryNames() {
+    var members = LibraryMembers()
+    waits = [
+        "Tcp.Server.{members.tcp_server_accept_handle}"
+        "Tcp.Server.{members.tcp_server_first_readable}"
+        "Tcp.Connection.{members.tcp_connection_connect_address}"
+        "Tcp.Connection.{members.tcp_connection_receive_into}"
+        "Udp.Server.{members.udp_server_receive_from}"
+        "Console.{members.console_read_line}"
+        "File.{members.file_lock}"
+        "Cryptography.Argon2.{members.argon2_hash}"
+        "Cryptography.Argon2.{members.argon2_verify}"
+        "Cryptography.Argon2.{members.argon2_derive}"
+    ]
+    file_reads = [
+        "File.{members.file_read_as_string}"
+        "File.{members.file_read_as_buffer}"
+        "File.{members.file_read_buffer_at}"
+    ]
+    file_writes = [
+        "File.{members.file_write_string}"
+        "File.{members.file_append_string}"
+        "File.{members.file_write_buffer}"
+        "File.{members.file_append_buffer}"
+    ]
+    file_changes = [
+        "File.{members.file_move_to}"
+        "File.{members.file_remove}"
+        "File.{members.file_set_is_executable}"
+        "File.{members.file_lock}"
+        "Directory.{members.directory_move_to}"
+        "Directory.{members.directory_remove_all}"
+        "Directory.{members.directory_create}"
+    ]
+    sleep = "Program.{members.program_sleep}"
+    relied_on_by_name(members)
+    relied_on_privately(members)
 }
-var waiting_lists = "high_intermediary_representation/waits.spite, assignments.spite and building/facts.spite"
+
+# ../../documentation/architecture.md#the-librarys-members-are-named-by-reflection
+func relied_on_by_name(members: LibraryMembers) {
+    var lowered_lists = "low_intermediary_representation/lowering/column_lists.spite and function_lowering.spite"
+    var lowered_texts = "high_intermediary_representation/layout.spite, low_intermediary_representation/lowering/text_joins.spite and function_lowering.spite"
+    relied_on["List.{members.buffer}"] = lowered_lists
+    relied_on["List.{members.length}"] = "low_intermediary_representation/lowering/column_lists.spite, function_lowering.spite and intrinsics.spite"
+    relied_on["List.{members.list_capacity}"] = "low_intermediary_representation/lowering/column_lists.spite and high_intermediary_representation/building/room_forms.spite"
+    relied_on["String.{members.buffer}"] = lowered_texts
+    relied_on["String.{members.length}"] = lowered_texts
+    var held = "the compiler's copies and frees of a Dictionary"
+    relied_on["Dictionary.{members.dictionary_keys}"] = held
+    relied_on["Dictionary.{members.dictionary_held_values}"] = held
+    relied_on["Dictionary.{members.dictionary_slots}"] = held
+    relied_on["Dictionary.{members.dictionary_slot_count}"] = held
+    relied_on["Spite.Function.{members.function_called}"] = "high_intermediary_representation/building/wrappers.spite"
+    relied_on["Spite.Function.{members.function_not_made}"] = "high_optimization_passes/replaced_defaults/pass.spite"
+    relied_on["Spite.Fault.{members.fault_report}"] = "high_intermediary_representation/builder.spite"
+    relied_on["Spite.Fault.{members.fault_frames}"] = "high_intermediary_representation/builder.spite and building/values.spite"
+    relied_on["Spite.Asserts.{members.asserts_report}"] = "high_intermediary_representation/building/reports.spite"
+    relied_on["Spite.Asserts.{members.asserts_failed}"] = "high_optimization_passes/fixpoint_worklists/pass.spite"
+    relied_on["Spite.Settings.{members.settings_check}"] = "high_intermediary_representation/builder.spite"
+    var lowered = "low_intermediary_representation/lowering/intrinsics.spite"
+    relied_on["Spite.Fault.{members.fault_report_room}"] = lowered
+    relied_on["Spite.Fault.{members.fault_image_start}"] = lowered
+    relied_on["Spite.Fault.{members.fault_write_byte}"] = lowered
+    relied_on["Spite.Fault.{members.fault_write_long}"] = lowered
+    relied_on["Spite.Fault.{members.fault_write_the_errors}"] = lowered
+    relied_on["Spite.Fault.{members.fault_find_the_module}"] = lowered
+    relied_on["Spite.Fault.{members.fault_mapped_file}"] = lowered
+    relied_on["Spite.Fault.{members.fault_module_path}"] = lowered
+    relied_on["Spite.Fault.{members.fault_foreign_site}"] = lowered
+    relied_on["Spite.Fault.{members.fault_foreign_library}"] = lowered
+    relied_on["Spite.Fault.{members.fault_foreign_sites}"] = lowered
+    relied_on["Spite.Fault.{members.fault_place_table}"] = lowered
+    relied_on["Spite.Fault.{members.fault_call_table}"] = lowered
+    relied_on["Spite.Fault.{members.fault_callers}"] = lowered
+    relied_on["Spite.Fault.{members.fault_read_long}"] = lowered
+    relied_on["Spite.Fault.{members.fault_read_byte}"] = lowered
+    relied_on["Spite.Fault.{members.fault_crash_gate}"] = lowered
+    relied_on["Spite.Settings.{members.settings_command_line_address}"] = lowered
+    var conversions = "high_intermediary_representation/building/default_conversions.spite"
+    relied_on["BinaryWriter.{members.binary_writer_write}"] = conversions
+    relied_on["BinaryReader.{members.binary_reader_read}"] = conversions
+    var copies = "high_intermediary_representation/building/copying.spite"
+    relied_on["Spite.CopyTable.{members.copy_table_copy_at}"] = copies
+    relied_on["Spite.CopyTable.{members.copy_table_remember}"] = copies
+    relied_on["Spite.CopyTable.{members.copy_table_later}"] = copies
+    relied_on["Spite.CopyTable.{members.copy_table_settle}"] = copies
+    var unheard = "high_intermediary_representation/untold_observers.spite"
+    relied_on["TreeNode._tell_the_move"] = "{unheard} and building/own_parts.spite"
+    relied_on["TreeNode._place_watchers"] = unheard
+    relied_on["TreeNode._watched_count"] = "high_intermediary_representation/building/own_parts.spite"
+    relied_on["TreeNode._parent"] = "symbols/live/reach.spite and live/nodes.spite"
+    relied_on["TreeNode._children"] = "symbols/live/reach.spite"
+    var listening = "symbols/live/watches.spite and live/holds.spite"
+    relied_on["TreeNode._watch_changes"] = listening
+    relied_on["TreeNode._unwatch_changes"] = listening
+}
 
 func all_waits(): List<String> {
     var every = waits.copy()
@@ -62,4 +113,96 @@ func all_waits(): List<String> {
 # ../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func changes_files(key: String): Boolean {
     return file_writes.contains(key) or file_changes.contains(key)
+}
+
+# ../../documentation/architecture.md#the-librarys-members-are-named-by-reflection
+func relied_on_privately(members: LibraryMembers) {
+    var privately = "symbols/library_members.spite, a private name reflection may not name outside its class"
+    relied_on["List.{members.list_read_value}"] = privately
+    relied_on["List.{members.list_write_value}"] = privately
+    relied_on["List.{members.list_shrink_to}"] = privately
+    relied_on["List.{members.list_takes_off_the_front}"] = privately
+    relied_on["List.{members.list_has_room_again}"] = privately
+    relied_on["List.{members.list_has_equal_items}"] = privately
+    relied_on["Range.{members.range_reaches}"] = privately
+    relied_on["Dictionary.{members.dictionary_same_key}"] = privately
+    relied_on["Dictionary.{members.dictionary_home_of}"] = privately
+    relied_on["Dictionary.{members.dictionary_grow}"] = privately
+    relied_on["Dictionary.{members.dictionary_close_slot}"] = privately
+    relied_on["Dictionary.{members.dictionary_has_equal_entries}"] = privately
+    relied_on["String.{members.string_append_code}"] = privately
+    relied_on["String.{members.string_append_text}"] = privately
+    relied_on["String.{members.string_append_part}"] = privately
+    relied_on["String.{members.string_append_bytes}"] = privately
+    relied_on["Buffer.{members.buffer_read_byte_at}"] = privately
+    relied_on["Buffer.{members.buffer_write_byte_at}"] = privately
+    relied_on["Buffer.{members.buffer_use_foreign_storage}"] = privately
+    relied_on["Buffer.{members.buffer_move_the_start}"] = privately
+    relied_on["Observer.{members.observer_held_back}"] = privately
+    relied_on["Program.{members.program_arguments}"] = privately
+    relied_on["DynamicLibrary.{members.dynamic_library_open}"] = privately
+    relied_on["DynamicLibrary.{members.dynamic_library_close}"] = privately
+    relied_on["Path.{members.path_preloaded_count}"] = privately
+    relied_on["Path.{members.path_preloaded_path_at}"] = privately
+    relied_on["Path.{members.path_preloaded_bytes_at}"] = privately
+    relied_on["Tcp.Server.{members.tcp_server_accept_handle}"] = privately
+    relied_on["Tcp.Server.{members.tcp_server_first_readable}"] = privately
+    relied_on["Tcp.Connection.{members.tcp_connection_connect_address}"] = privately
+    relied_on["Tcp.Connection.{members.tcp_connection_receive_into}"] = privately
+    relied_on["Udp.Server.{members.udp_server_receive_from}"] = privately
+    relied_on["List.{members.list_forget_value}"] = privately
+    relied_on["List.{members.list_move_values}"] = privately
+    relied_on["Dictionary.{members.dictionary_tag_of}"] = privately
+    relied_on["Dictionary.{members.dictionary_find_slot}"] = privately
+    relied_on["Dictionary.{members.dictionary_place}"] = privately
+    relied_on["Buffer.{members.buffer_read_long_at}"] = privately
+    relied_on["Buffer.{members.buffer_write_long_at}"] = privately
+    relied_on["Buffer.{members.buffer_read_integer_at}"] = privately
+    relied_on["Buffer.{members.buffer_write_integer_at}"] = privately
+    relied_on["Buffer.{members.buffer_read_unsigned_integer_at}"] = privately
+    relied_on["Buffer.{members.buffer_write_unsigned_integer_at}"] = privately
+    relied_on["Integer.{members.number_shifted_right_unchecked}"] = privately
+    relied_on["Observer.{members.observer_hash_of}"] = privately
+    relied_on["Dictionary.{members.dictionary_text_hash}"] = privately
+    relied_on["Dictionary.{members.dictionary_same_text}"] = privately
+    relied_on["Dictionary.{members.dictionary_key_bits}"] = privately
+    relied_on["Spite.FunctionDeclaration.{members.declaration_call_on}"] = privately
+    relied_on["Integer.{members.number_intrinsic_bits_and}"] = privately
+    relied_on["Integer.{members.number_intrinsic_bits_or}"] = privately
+    relied_on["Integer.{members.number_intrinsic_bits_xor}"] = privately
+    relied_on["Integer.{members.number_intrinsic_bits_not}"] = privately
+    relied_on["Integer.{members.number_intrinsic_shifted_left}"] = privately
+    relied_on["Integer.{members.number_intrinsic_wrapping_sum}"] = privately
+    relied_on["Float.{members.number_intrinsic_bits}"] = privately
+    relied_on["Float.{members.number_intrinsic_square_root}"] = privately
+    relied_on["Float.{members.number_intrinsic_decimal_of}"] = privately
+    relied_on["Integer.{members.number_intrinsic_wrapping_subtract}"] = privately
+    relied_on["Integer.{members.number_intrinsic_wrapping_multiply}"] = privately
+    relied_on["Integer.{members.number_intrinsic_bits_as_unsigned}"] = privately
+    relied_on["UnsignedInteger.{members.number_intrinsic_bits_as_signed}"] = privately
+    relied_on["UnsignedInteger.{members.number_intrinsic_bits_as_float}"] = privately
+    relied_on["Long.{members.number_intrinsic_bits_as_double}"] = privately
+    relied_on["Double.{members.number_intrinsic_bits}"] = privately
+    relied_on["Double.{members.number_intrinsic_square_root}"] = privately
+    relied_on["Double.{members.number_intrinsic_decimal_of}"] = privately
+    relied_on["Program.{members.program_intrinsic_live_allocations}"] = privately
+    relied_on["Program.{members.program_intrinsic_live_bytes}"] = privately
+    relied_on["Observer.{members.observer_is_bound_to_a_freed_object}"] = privately
+    relied_on["ForeignCallback.{members.foreign_callback_let_go}"] = privately
+    relied_on["Spite.HotReload.{members.hot_reload_settle_the_reload}"] = privately
+    relied_on["Spite.HotReload.{members.hot_reload_rescue_the_swap}"] = privately
+    relied_on["Spite.HotReload.{members.hot_reload_crashed_after_the_swap}"] = privately
+    relied_on["Spite.HotReload.{members.hot_reload_rescues_a_swap_here}"] = privately
+    relied_on["Spite.HotReload.{members.hot_reload_raise_the_check_point}"] = privately
+    relied_on["Spite.HotReload.{members.hot_reload_swap_window_is_open}"] = privately
+    relied_on["Spite.ReadEvaluatePrintLoop.{members.read_evaluate_print_loop_crashed_calling}"] = privately
+    relied_on["File.{members.file_has_volumes}"] = privately
+    relied_on["Buffer.{members.buffer_is_foreign}"] = privately
+    relied_on["Buffer.{members.buffer_skipped_bytes}"] = privately
+    relied_on["Observer.{members.observer_count}"] = privately
+    relied_on["Spite.Attribute.{members.attribute_writer}"] = privately
+    relied_on["Spite.FunctionDeclaration.{members.declaration_called_on}"] = privately
+    relied_on["Spite.AttributeDeclaration.{members.declaration_name}"] = privately
+    relied_on["ForeignCallback.{members.foreign_callback_function}"] = privately
+    relied_on["ForeignCallback.{members.foreign_callback_cell}"] = privately
 }

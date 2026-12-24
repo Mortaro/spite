@@ -1,0 +1,189 @@
+var made_code = AbstractSyntaxTree.MadeCode()
+var source = "compiler member"
+
+# ../../../../documentation/values_and_types.md#enums
+func write_into(tree: AbstractSyntaxTree.Shapes.SourceFile, written: List<Compiler.Declaration>) {
+    var index = 0
+    while index < written.count {
+        var declaration = written[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration and not declaration.values.is_empty {
+            write_the_conversions(tree, written, declaration)
+        }
+        index = index + 1
+    }
+}
+
+func write_the_conversions(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    written: List<Compiler.Declaration>,
+    enumeration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration,
+) {
+    if not converts(written, "String", enumeration.name) {
+        var into_text = text_of(tree, enumeration)
+        tree.declarations.append(into_text)
+    }
+    if not converts(written, enumeration.name, "String") {
+        var from_text = read_from_text(tree, enumeration)
+        tree.declarations.append(from_text)
+    }
+}
+
+func converts(written: List<Compiler.Declaration>, made: String, given: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var declaration = written[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == made and declaration.is_a_conversion() {
+            var only = declaration.parameters[0]
+            crash only
+            if names(only.declared_type, given) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func names(written: AbstractSyntaxTree.Shapes.Types.NamedType?, name: String): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType
+    var last = written.path.count - 1
+    fallback last >= 0
+    return written.path[last] == name
+}
+
+# ../../../../documentation/values_and_types.md#enums
+func text_of(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    enumeration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    var line = enumeration.line
+    var statements = List<Compiler.WrittenStatement>()
+    var last = enumeration.values.count - 1
+    var index = 0
+    while index < last {
+        var value = enumeration.values[index]
+        var tested = value_literal(value.name, line)
+        var asked = compared(tested, line)
+        var named = text_literal(value.name, line)
+        var answered = answer(named, line)
+        var branch = chosen(asked, answered, line)
+        statements.append(branch)
+        index = index + 1
+    }
+    var otherwise = enumeration.values[last]
+    crash otherwise
+    var named_last = text_literal(otherwise.name, line)
+    var answered_last = answer(named_last, line)
+    statements.append(answered_last)
+    var given = named_type(enumeration.name, false)
+    var inference = NameResolution.Inference()
+    var made = inference.library_type("String")
+    return member(tree, enumeration, "String", given, made, statements)
+}
+
+# ../../../../documentation/values_and_types.md#enums
+func read_from_text(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    enumeration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    var line = enumeration.line
+    var statements = List<Compiler.WrittenStatement>()
+    var index = 0
+    while index < enumeration.values.count {
+        var value = enumeration.values[index]
+        var tested = text_literal(value.name, line)
+        var asked = compared(tested, line)
+        var read = value_literal(value.name, line)
+        var answered = answer(read, line)
+        var branch = chosen(asked, answered, line)
+        statements.append(branch)
+        index = index + 1
+    }
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+    nothing.line = line
+    var answered_nothing = answer(nothing, line)
+    statements.append(answered_nothing)
+    var inference = NameResolution.Inference()
+    var given = inference.library_type("String")
+    var made = named_type(enumeration.name, true)
+    return member(tree, enumeration, enumeration.name, given, made, statements)
+}
+
+func member(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    enumeration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration,
+    name: String,
+    given: AbstractSyntaxTree.Shapes.Types.NamedType,
+    made: AbstractSyntaxTree.Shapes.Types.NamedType,
+    statements: List<Compiler.WrittenStatement>,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    var from = AbstractSyntaxTree.Shapes.Declarations.Parameter("from", given, false)
+    var parameters = List<AbstractSyntaxTree.Shapes.Declarations.Parameter>()
+    parameters.append(from)
+    var body = block_of(statements, enumeration.line)
+    var conversion = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(name, parameters, made, body)
+    conversion.line = enumeration.line
+    conversion.path = tree.path
+    conversion.source = source
+    made_code.mark_the_body(conversion)
+    return conversion
+}
+
+func named_type(name: String, is_nullable: Boolean): AbstractSyntaxTree.Shapes.Types.NamedType {
+    var path = List<String>()
+    path.append(name)
+    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var made = AbstractSyntaxTree.Shapes.Types.NamedType(path, no_arguments)
+    made.is_nullable = is_nullable
+    return made
+}
+
+func compared(against: Compiler.Expression, line: Integer): Compiler.Expression {
+    var given = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("from")
+    given.line = line
+    var test = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(given, 'equal_equal', against)
+    test.line = line
+    return test
+}
+
+func chosen(
+    asked: Compiler.Expression,
+    answered: Compiler.WrittenStatement,
+    line: Integer,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement {
+    var only = List<Compiler.WrittenStatement>()
+    only.append(answered)
+    var branch = block_of(only, line)
+    var made = AbstractSyntaxTree.Shapes.Statements.IfStatement(asked, branch, null)
+    made.line = line
+    return made
+}
+
+func answer(value: Compiler.Expression, line: Integer): AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+    var made = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(value)
+    made.line = line
+    return made
+}
+
+func block_of(statements: List<Compiler.WrittenStatement>, line: Integer): AbstractSyntaxTree.Shapes.Statements.Block {
+    var made = AbstractSyntaxTree.Shapes.Statements.Block(statements)
+    made.line = line
+    made.end_line = line
+    return made
+}
+
+func value_literal(name: String, line: Integer): Compiler.Expression {
+    var made = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('symbol_literal', name)
+    made.written = name
+    made.line = line
+    return made
+}
+
+func text_literal(name: String, line: Integer): Compiler.Expression {
+    var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(name, null)
+    pieces.append(piece)
+    var made = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    made.line = line
+    return made
+}

@@ -7,7 +7,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var rule = Validators.HighIntermediaryRepresentation.CallThatNeverEnds.Validator()
 var library = Mapping.LibraryFile()
-var written_members = Symbols.WrittenMembers()
+var written_members = Symbols.Written.Members()
 var walk = CallWalk()
 var calling = Dictionary<String, Model.FunctionModel>()
 var certain = Dictionary<String, List<String>>()
@@ -26,11 +26,33 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     told = List<String>()
     high.built_functions.each(walk.gather)
     high.checked_functions.each(walk.gather)
+    tell_the_short_calls()
     walk.settle()
     high.built_functions.each(note_the_certain_calls)
     high.checked_functions.each(note_the_certain_calls)
     var keys = certain.keys()
     keys.each(judge)
+}
+
+# ../../../documentation/proofs.md#a-call-gives-every-argument
+func tell_the_short_calls() {
+    var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
+    var index = 0
+    while index < walk.short_calls.count {
+        var called = walk.short_calls[index]
+        var caller = walk.short_callers[index]
+        var given = walk.short_counts[index]
+        var line = walk.short_lines[index]
+        crash caller and given.class == Integer and line.class == Integer
+        var owner = context.program.class_named(caller.owner)
+        if owner {
+            context.current_class = owner
+        }
+        context.current_function = caller
+        var answer = argument_count.check_a_built_call(context, line, called, given)
+        context.tell(answer)
+        index = index + 1
+    }
 }
 
 func note_the_certain_calls(built: HighIntermediaryRepresentation.HighFunction) {

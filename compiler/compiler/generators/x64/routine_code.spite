@@ -53,11 +53,6 @@ func land(at: Integer) {
     encoder.patch_dword(at, here - (at + 4))
 }
 
-func back(target: Integer) {
-    var at = encoder.jump()
-    encoder.patch_dword(at, target - (at + 4))
-}
-
 func take_a_lock(label: Integer) {
     var spinning = encoder.position()
     code("B8 01 00 00 00")
@@ -65,7 +60,7 @@ func take_a_lock(label: Integer) {
     code("48 85 C0")
     var taken = jump_if_equal()
     code("F3 90")
-    back(spinning)
+    encoder.jump_to(spinning)
     land(taken)
 }
 

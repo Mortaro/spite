@@ -143,8 +143,9 @@ func appends_to(statement: Compiler.Statement?, name: String): Boolean {
 }
 
 func is_an_append_to(value: Compiler.Value?, name: String): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        fallback value.function.name == "append" and value.arguments.count == 1
+        fallback value.function.name == library_members.list_append and value.arguments.count == 1
         fallback is_the_library_list(value.function)
         return reads_the_name(value.receiver, name)
     }
@@ -263,9 +264,8 @@ func is_the_alias(declare: HighIntermediaryRepresentation.Statements.Declare): B
 }
 
 func walk_a_making(made: Compiler.Value?) {
-    if made.class == HighIntermediaryRepresentation.Values.MakeObject {
-        made.arguments.each(walk_a_present)
-    }
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    made.arguments.each(walk_a_present)
 }
 
 func walk_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
@@ -337,8 +337,6 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.AttributeRead: walk_a_value(value.object)
         HighIntermediaryRepresentation.Values.Class.OfValue: walk_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: walk_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.EnumFromText: walk_a_value(value.text)
-        HighIntermediaryRepresentation.Values.EnumText: walk_a_value(value.number)
         HighIntermediaryRepresentation.Values.ForeignCall: walk_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: walk_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_a_function_value_call(value)
@@ -393,8 +391,9 @@ func walk_a_local(read: HighIntermediaryRepresentation.Values.LocalRead) {
 }
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var library_members = Symbols.LibraryMembers()
     var listed = listed_receiver(call.receiver)
-    var is_a_count = call.function.name == "get_count" and call.arguments.is_empty
+    var is_a_count = call.function.name == library_members.list_count and call.arguments.is_empty
     fallback listed.is_empty or not is_a_count or not is_the_library_list(call.function)
     walk_a_value(call.receiver)
     call.arguments.each(walk_a_present)
@@ -409,9 +408,10 @@ func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 }
 
 func walk_a_tested(tested: Compiler.Value?) {
+    var language_names = Model.LanguageNames()
     if tested.class == HighIntermediaryRepresentation.Values.Call {
         var listed = listed_receiver(tested.receiver)
-        var is_a_get = tested.function.name == "get_at" and tested.arguments.count == 1
+        var is_a_get = tested.function.name == language_names.get_at_name and tested.arguments.count == 1
         if not listed.is_empty and is_a_get and is_the_library_list(tested.function) {
             tested.arguments.each(walk_a_present)
             return

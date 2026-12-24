@@ -1,10 +1,15 @@
+var made_functions = Diagnostics.MadeFunctions()
+
+var made_code = AbstractSyntaxTree.MadeCode()
 var next_line = 0
 var source = "compiler jsx"
 var file: AbstractSyntaxTree.Shapes.SourceFile
+var library: AbstractSyntaxTree.LibraryTypes
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func GeneratedMembers(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
+    library = AbstractSyntaxTree.LibraryTypes(file.namesakes)
 }
 
 func last_line(): Integer {
@@ -169,6 +174,9 @@ func case_holds_markup(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchC
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func add_a_declaration(declaration: Compiler.Declaration) {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        made_functions.hold(file, declaration.name)
+    }
     if declaration.class != AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
         file.declarations.append(declaration)
         return
@@ -223,13 +231,13 @@ func type_of_an_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.At
 func type_of_a_value(value: Compiler.Expression?): String {
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and value.kind == 'decimal_literal' {
-        return "Float"
+        return library.float
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
         return type_of_a_literal(value)
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
-        return "String"
+        return library.string
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         return made_type_of(value)
@@ -240,29 +248,12 @@ func type_of_a_value(value: Compiler.Expression?): String {
     return ""
 }
 
-# ../../../../documentation/markup.md#a-type-the-compiler-writes-is-whole
-func spelled_type_of(value: Compiler.Expression?, written: String): String {
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        return written
-    }
-    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral and value.entries.first {
-        return spelled_list_of(value.entries.first)
-    }
-    return "Spite.{written}"
-}
-
-func spelled_list_of(entry: Compiler.Expression): String {
-    var entry_type = type_of_a_value(entry)
-    var spelled = spelled_type_of(entry, entry_type)
-    return "Spite.List<{spelled}>"
-}
-
 func type_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
     if literal.kind == 'integer_literal' {
-        return "Integer"
+        return library.integer
     }
     if literal.kind == 'keyword_true' or literal.kind == 'keyword_false' {
-        return "Boolean"
+        return library.boolean
     }
     return ""
 }
@@ -280,7 +271,7 @@ func type_of_a_list_literal(literal: AbstractSyntaxTree.Shapes.Expressions.ListL
         index = index + 1
     }
     fallback not entry_type.is_empty
-    return "List<{entry_type}>"
+    return "{library.list}<{entry_type}>"
 }
 
 func made_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
@@ -333,14 +324,26 @@ func written_argument(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument)
     return argument.text
 }
 
+# ../../../../documentation/functions_and_operators.md#a-setter-takes-what-its-attribute-holds
 func setter_of(name: String): String {
-    if not name.starts_with("_") {
-        return "set_{name}"
+    var names = Model.AccessorNames()
+    var setter = names.setter_of(name)
+    if is_an_ordinary_function(setter) {
+        return names.setter_beside(name)
     }
-    var name_length = name.length
-    var bare = name.slice(1, name_length)
-    crash bare.class == String
-    return "_set_{bare}"
+    return setter
+}
+
+func is_an_ordinary_function(name: String): Boolean {
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
+            return declaration.parameters.count != 1
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/compiler.md#inspect-merged-classes
@@ -387,6 +390,7 @@ func declarations_parsed(text: String, line: Integer, numbers_are_the_compilers:
 func mark_as_generated(declaration: Compiler.Declaration) {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     declaration.source = source
+    made_code.mark_the_body(declaration)
 }
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
@@ -413,12 +417,11 @@ func take_the_attribute_types(made: List<Compiler.Declaration>) {
 func take_the_attribute_type(setter: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var parameter = setter.parameters.first
     fallback parameter and setter.parameters.count == 1
-    var written = parameter.declared_type
-    fallback written.class == AbstractSyntaxTree.Shapes.Types.NamedType and written.path.count == 1
-    var name = written.path.first
+    fallback parameter.declared_type.class == AbstractSyntaxTree.Shapes.Types.NamedType and parameter.declared_type.path.count == 1
+    var name = parameter.declared_type.path.first
     crash name.class == String
     fallback setter.name == setter_of(name) and is_an_untyped_attribute(name)
-    written.names_an_attributes_type = true
+    parameter.declared_type.names_an_attributes_type = true
 }
 
 func is_an_untyped_attribute(name: String): Boolean {

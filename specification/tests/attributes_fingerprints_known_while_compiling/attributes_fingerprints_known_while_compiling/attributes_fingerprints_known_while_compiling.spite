@@ -1,0 +1,38 @@
+var console = Console()
+var program = Program()
+
+func AttributesFingerprintsKnownWhileCompiling() {
+    var order = Order()
+    order.show()
+    var same = Same()
+    same.grow()
+    var kept = same.kept()
+    console.print("kept", kept)
+    console.print("Plain", Plain.attributes_fingerprint)
+    console.print("Same", Same.attributes_fingerprint)
+    console.print("OneMore", OneMore.attributes_fingerprint)
+    console.print("OneLess", OneLess.attributes_fingerprint)
+    console.print("Renamed", Renamed.attributes_fingerprint)
+    console.print("Moved", Moved.attributes_fingerprint)
+    console.print("Retyped", Retyped.attributes_fingerprint)
+    console.print("Optional", Optional.attributes_fingerprint)
+    console.print("Order", Order.attributes_fingerprint)
+    console.print("String", String.attributes_fingerprint)
+    if Plain.attributes_fingerprint == Same.attributes_fingerprint {
+        console.print("functions, defaults and private attributes do not count")
+    }
+    var is_kept = reads_the_field()
+    console.print("the number is read while running:", is_kept)
+}
+
+func reads_the_field(): Boolean {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    return text.contains("._attributes_fingerprint")
+}

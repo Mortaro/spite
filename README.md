@@ -55,8 +55,8 @@ says an empty list here is a bug: after it, `troll` is a `Monster`. Nothing is l
 whatever it does not call is not in the executable ([collections.md](documentation/collections.md),
 [metaprogramming.md](documentation/metaprogramming.md)).
 
-Rust has Rustaceans; Spite has morons. A moron is anyone who writes Spite (people, AI agents and the language's own
-author), said with affection, and the language is built so a moron's code still comes out right and fast:
+Rust has Rustaceans; Spite has morons. A moron is anyone who writes Spite, people, AI agents and the language's own
+author alike. It is said with affection, and the language is built so a moron's code still comes out right and fast:
 
 - **You write the plain program; the compiler decides how it runs.** Threads, waiting, memory layout and where every
   value lives are the compiler's choice, proven while compiling, with no runtime shipped beside the program. A plain
@@ -73,8 +73,8 @@ author), said with affection, and the language is built so a moron's code still 
 
 ## Try it
 
-[Getting started](documentation/getting_started.md) installs the compiler (Windows x64 for now, no C toolchain needed) and walks
-through a first program. Then put the two files above in a `battle` folder and run `spite` inside it.
+[Getting started](documentation/getting_started.md) walks through a first program, and says how to get the compiler, which
+runs on Windows on x64 and needs no C toolchain. Then put the two files above in a `battle` folder and run `spite` inside it.
 
 Writing Spite with an AI? Give it the skill in [skills/spite/](skills/spite/SKILL.md), with the whole language on one
 page in [reference.md](skills/spite/reference.md).
@@ -86,7 +86,8 @@ with a link to the next.
 
 **Getting started**
 
-1. [getting_started.md](documentation/getting_started.md): build the compiler, run hello world, a program of two classes.
+1. [getting_started.md](documentation/getting_started.md): run hello world, a program of two classes, and change a program
+   while it runs.
 2. [write_it_plainly.md](documentation/write_it_plainly.md): why you write the plain program and the compiler decides how it
    runs, what it does with it, and how to write code it can make fast.
 
@@ -118,53 +119,40 @@ with a link to the next.
 
 **The standard library**
 
-16. [standard_library.md](documentation/standard_library.md): every class at a glance; `String`, files, folders, processes,
-    the console, the program, sockets, and the floor the library is built on.
-17. [collections.md](documentation/collections.md): `List` and `Dictionary` as library code, member templates, chains that
+16. [standard_library.md](documentation/standard_library.md): the index of its classes. Each has a page in the
+    [library's own documentation](standard_library/documentation/README.md), from text and files to web servers and matrices.
+17. [collections.md](documentation/collections.md): lists and dictionaries written out, member templates, chains that
     run as one loop, templates of your own.
-18. [json.md](documentation/json.md): `Json` and `Buffer`: any value converts to JSON or compact bytes and back.
-19. [time.md](documentation/time.md): instants, durations, the calendar, time zones as presentation, and ISO 8601 text.
-20. [game_maths.md](documentation/game_maths.md): vectors, matrices and quaternions for games: `Vector3`, `Matrix4`,
-    `Quaternion`, boxes, frustums and rays, column-major, Vulkan clip space, and what each operation costs.
-21. [foreign_libraries.md](documentation/foreign_libraries.md): `DynamicLibrary`, libraries written in C, C++, Rust, Zig and Go,
+18. [json.md](documentation/json.md): what your classes become as JSON or as compact bytes, and how they come back.
+19. [foreign_libraries.md](documentation/foreign_libraries.md): `DynamicLibrary`, libraries written in C, C++, Rust, Zig and Go,
     bindings that speak Spite, and how each operating system's folder reopens the classes it changes.
 
 **Tooling**
 
-22. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
+20. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
     `--development`, and which build to measure.
-23. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
+21. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
     socket with `spite --connect`, and live reload.
-24. [testing.md](documentation/testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own, and why crashing tests suit an AI.
-25. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
+22. [testing.md](documentation/testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own, and why crashing tests suit an AI.
+23. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
     anything) you could notice.
-26. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
+24. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
     not apply, so you know when to write the check yourself.
-
-[targets.md](documentation/targets.md) is outside this order: it records what is decided about other targets, the web,
-isomorphic classes and the wire format, which the compiler does not build yet.
 
 ## About these pages
 
-Every titled Spite program on these pages is built by the runner of
-[the specification](specification/README.md#the-documentations-programs) with the rest of its programs,
-and run when its output is written under it, which it must print; one marked `error` must fail, and the compiler must
-print every line written under a program as a `diagnostic`. The formal definition of the
-language is the programs of [the specification](specification/README.md): a `tests/<name>` program for
-each behaviour and a `conformance/<name>` program for each refusal, with its exact error text. These pages teach what
-those programs hold; where the two disagree, the programs decide and the page is the bug. The code blocks are fenced as `gdscript` because GitHub cannot highlight Spite yet; the code
-is Spite throughout.
+The programs on these pages are real. They are [built and run](specification/README.md#the-documentations-programs) with the
+tests of the compiler, and must print what stands under them. What defines the language is
+[the specification](specification/README.md), a program for each rule. If a page says something else, the page is wrong.
 
-For whoever writes or changes these pages:
+The code blocks are marked `gdscript` because GitHub doesn't know how to colour Spite. The code is Spite throughout.
 
-- **The pages talk to people learning Spite.** No notes to agents, no implementation status ("not built", "planned"),
-  no decision numbers or open-question bookkeeping in the middle of a page. Each page ends with a link to the next
-  thing to learn. [WHY.md](documentation/WHY.md) is the exception: it says where Spite is going, so it
-  names what is decided and not built yet.
-- **Never name a third-party package.** Packages built on Spite are third-party, even the ones the author maintains.
-  Write examples in Spite's own terms, and record a need found through a package as the language need it is.
-- **No em dashes**, and no two hyphens between spaces standing in for one. A table has one set of columns, so write
-  one row per item rather than two tables side by side.
+If you change a page:
+
+- **Write for someone learning Spite.** Start with what the page is for and a small example. Say what is built, never what is
+  planned, and leave out decision numbers and how things used to be. End with a link to the next page.
+- **Never name a third-party package**, even one the author maintains. Write examples in Spite's own terms.
+- **No em dashes**, and no two hyphens between spaces standing in for one.
 
 ## What is in this repository
 
@@ -172,7 +160,7 @@ For whoever writes or changes these pages:
 | --- | --- |
 | [documentation](documentation) | this tutorial, and [WHY.md](documentation/WHY.md) |
 | [compiler](compiler/documentation/README.md) | the compiler, written in Spite and built by itself; its own pages say how it works inside |
-| [standard_library](standard_library/README.md) | the classes every Spite program has |
+| [standard_library](standard_library/README.md) | the classes every Spite program has, and [a page for each](standard_library/documentation/README.md) |
 | [specification](specification/README.md) | the rules of the language, as programs every compiler must pass |
 | [decisions](decisions/DECISIONS.md) | every decision and why |
 | [skills](skills/spite/SKILL.md) | what a language model reads to write Spite |

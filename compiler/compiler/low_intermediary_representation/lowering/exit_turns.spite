@@ -2,15 +2,30 @@ var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var machine = MachineWriting(lowering)
 var going_first = Dictionary<String, List<String>>()
+var of_the_program = List<String>()
+
+var _let_go_the_programs = "_let_go_the_programs"
 
 func ExitTurns(starting_lowering: FunctionLowering, order: ExitOrder) {
     lowering = starting_lowering
     machine = MachineWriting(starting_lowering)
     find_who_goes_first(order)
+    find_the_programs()
 }
 
 # ../../../documentation/architecture.md#the-list-let-go-at-exit
 func destroy_the_singletons() {
+    if not of_the_program.is_empty {
+        var none_given = List<Integer>()
+        var called_first = LowIntermediaryRepresentation.Instructions.Call(
+            -1,
+            _let_go_the_programs,
+            none_given,
+            -1,
+            false,
+        )
+        lowering.emit(called_first)
+    }
     var lowering_singletons = Singletons(lowering.state)
     var head_label = lowering_singletons.made_singletons_label()
     var head = lowering.new_register()
@@ -89,6 +104,22 @@ func find_who_goes_first(order: ExitOrder) {
     }
 }
 
+# ../../../documentation/architecture.md#the-list-let-go-at-exit
+func find_the_programs() {
+    var library = Mapping.LibraryFile()
+    var slot_keys = lowering.state.singleton_slots.keys()
+    var index = 0
+    while index < slot_keys.count {
+        var slot_key = slot_keys[index]
+        var class_key = class_of(slot_key)
+        var model_class = lowering.state.layout.program.class_named(class_key)
+        if model_class and model_class.is_singleton and not library.holds(model_class.file.path) {
+            of_the_program.append(slot_key)
+        }
+        index = index + 1
+    }
+}
+
 func slots_going_before(slot_key: String, slot_keys: List<String>, order: ExitOrder): List<String> {
     var first = List<String>()
     var class_key = class_of(slot_key)
@@ -152,16 +183,58 @@ func let_go_first_of(record: Integer) {
 func write_the_turns() {
     var turned = going_first.keys()
     turned.each(write_a_turn)
+    fallback not of_the_program.is_empty
+    write_a_walk(_let_go_the_programs, of_the_program)
 }
 
 func write_a_turn(slot_key: String) {
     var first = going_first[slot_key]
     crash first.class == List<String>
     var key = turn_key_of(slot_key)
+    write_a_walk(key, first)
+}
+
+# ../../../documentation/architecture.md#the-list-let-go-at-exit
+func write_a_walk(key: String, going: List<String>) {
     machine.begin(key, 0)
-    first.each(let_go_early)
+    var singletons = Singletons(machine.writing.state)
+    var head_label = singletons.made_singletons_label()
+    var head = machine.data_at(head_label)
+    var newest = machine.loaded(head, 0)
+    var walked = machine.kept(newest)
+    var next = machine.variable(0)
+    var top = machine.loop_top()
+    var is_there = machine.compared_to('not_equal', walked, 0)
+    var done = machine.loop_while(is_there)
+    var older = machine.loaded(walked, 8)
+    machine.copied(next, older)
+    var index = 0
+    while index < going.count {
+        var slot_key = going[index]
+        let_go_when_walked(slot_key, head, walked, next)
+        index = index + 1
+    }
+    machine.copied(walked, next)
+    machine.loop_back(top, done)
     machine.answered_nothing()
     machine.finish()
+}
+
+# ../../../documentation/architecture.md#the-list-let-go-at-exit
+func let_go_when_walked(slot_key: String, head: Integer, walked: Integer, next: Integer) {
+    var label = lowering.state.singleton_slots[slot_key]
+    crash label.class == Integer
+    var slot = machine.data_at(label)
+    var is_here = machine.compared('equal', walked, slot)
+    var after = machine.opened_when(is_here)
+    var newest = machine.loaded(head, 0)
+    let_go_early(slot_key)
+    var newest_now = machine.loaded(head, 0)
+    var made_one = machine.compared('not_equal', newest, newest_now)
+    var after_making = machine.opened_when(made_one)
+    machine.copied(next, newest_now)
+    machine.closed(after_making)
+    machine.closed(after)
 }
 
 # ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed

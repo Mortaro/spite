@@ -4,7 +4,7 @@ func TwoWordValues(starting_state: FunctionLoweringState) {
     state = starting_state
 }
 
-func loaded(address: Integer, offset: Integer, region: String): Lowered {
+func two_loaded_words(address: Integer, offset: Integer, region: String): Lowered {
     var lowering = FunctionLowering(state)
     var first = lowering.new_register()
     var loaded_first = LowIntermediaryRepresentation.Instructions.Load(
@@ -60,4 +60,433 @@ func in_the_frame(value: Lowered): Integer {
     lowering.emit(room)
     store(address, 0, value, "")
     return address
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func in_its_form(value: Lowered, of_type: Model.Type): Lowered {
+    var lowering = FunctionLowering(state)
+    if not lowering.carries_its_class(of_type) {
+        return as_a_pointer(value, of_type)
+    }
+    if value.presence < 0 {
+        value.presence = lowering.constant(0)
+    }
+    value.holds_a_class = true
+    state.class_words[value.value] = value.presence
+    return value
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func is_a_number_typed_as_a_union(value: Compiler.Value): Boolean {
+    var lowering = FunctionLowering(state)
+    fallback lowering.carries_its_class(value.value_type)
+    var is_whole = value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return is_whole or value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func as_a_pointer(value: Lowered, of_type: Model.Type): Lowered {
+    var lowering = FunctionLowering(state)
+    if not value.holds_a_class {
+        return value
+    }
+    crash lowering.may_point(of_type)
+    var made = Lowered(value.value, -1)
+    made.owned = value.owned
+    return made
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func pointer_test(value: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    if not value.holds_a_class {
+        return -1
+    }
+    var zero = lowering.constant(0)
+    var points = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(points, 'equal', value.presence, zero, true)
+    lowering.emit(compared)
+    return points
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func number_into_a_union(number: Lowered, number_type: Model.Type): Lowered {
+    var lowering = FunctionLowering(state)
+    var class_word = lowering.class_id_constant(number_type.name)
+    var bits = bits_of(number.value, number_type)
+    var made = Lowered(bits, class_word)
+    made.holds_a_class = true
+    if number_type.is_nullable {
+        crash number.presence >= 0
+        var zero = lowering.constant(0)
+        var no_bits = lowering.new_register()
+        var picked_bits = LowIntermediaryRepresentation.Instructions.Select(no_bits, number.presence, bits, zero)
+        lowering.emit(picked_bits)
+        var no_class = lowering.new_register()
+        var picked_class = LowIntermediaryRepresentation.Instructions.Select(
+            no_class,
+            number.presence,
+            class_word,
+            zero,
+        )
+        lowering.emit(picked_class)
+        made = Lowered(no_bits, no_class)
+        made.holds_a_class = true
+    }
+    state.class_words[made.value] = made.presence
+    return made
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func pointer_into_a_union(pointer: Lowered): Lowered {
+    var lowering = FunctionLowering(state)
+    if pointer.holds_a_class {
+        return pointer
+    }
+    var no_class = lowering.constant(0)
+    var made = Lowered(pointer.value, no_class)
+    made.owned = pointer.owned
+    made.holds_a_class = true
+    state.class_words[made.value] = made.presence
+    return made
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func bits_of(number: Integer, number_type: Model.Type): Integer {
+    var lowering = FunctionLowering(state)
+    var present_number = number_type.present()
+    if not lowering.is_a_decimal(present_number) {
+        return number
+    }
+    var zero = lowering.constant(0)
+    var room = lowering.new_register()
+    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, 8, 8)
+    lowering.emit(taken)
+    var cleared = LowIntermediaryRepresentation.Instructions.Store(room, 0, zero, 'bits_64', "", false)
+    lowering.emit(cleared)
+    var width = lowering.width_of(present_number)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(room, 0, number, width, "", false)
+    lowering.emit(stored)
+    var bits = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(bits, room, 0, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    return bits
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func number_out_of_a_union(value: Lowered, number_type: Model.Type): Integer {
+    var lowering = FunctionLowering(state)
+    crash value.holds_a_class
+    var bits = lowering.new_register()
+    var held = lowering.new_block()
+    var boxed = lowering.new_block()
+    var after = lowering.new_block()
+    var points = pointer_test(value)
+    var branched = LowIntermediaryRepresentation.Instructions.Branch(points, boxed, held)
+    lowering.emit(branched)
+    lowering.switch_to(held)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(bits, value.value)
+    lowering.emit(copied)
+    lowering.jump_to(after)
+    lowering.switch_to(boxed)
+    var loaded_box = LowIntermediaryRepresentation.Instructions.Load(bits, value.value, 16, 'bits_64', true, "", false)
+    lowering.emit(loaded_box)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    if not lowering.is_a_decimal(number_type) {
+        return bits
+    }
+    var room = lowering.new_register()
+    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, 8, 8)
+    lowering.emit(taken)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(room, 0, bits, 'bits_64', "", false)
+    lowering.emit(stored)
+    var number = lowering.new_register()
+    var width = lowering.width_of(number_type)
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(number, room, 0, width, true, "", false)
+    lowering.emit(loaded)
+    return number
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func class_of(value: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    crash value.holds_a_class
+    var class_id = lowering.new_register()
+    var zero = lowering.constant(0)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(class_id, value.presence)
+    lowering.emit(copied)
+    var present = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(present, 'not_equal', value.value, zero, true)
+    lowering.emit(compared)
+    var points = pointer_test(value)
+    var reading = lowering.new_block()
+    var after = lowering.new_block()
+    var both = lowering.new_register()
+    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        both,
+        'bits_and',
+        points,
+        present,
+        'bits_64',
+        false,
+        false,
+    )
+    lowering.emit(joined)
+    var branched = LowIntermediaryRepresentation.Instructions.Branch(both, reading, after)
+    lowering.emit(branched)
+    lowering.switch_to(reading)
+    var loaded = state.program.class_word_read(class_id, value.value)
+    lowering.emit(loaded)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    return class_id
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func same_words(left: Lowered, right: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    var left_class = second_word_or_zero(left)
+    var right_class = second_word_or_zero(right)
+    var same_value = lowering.new_register()
+    var compared_values = LowIntermediaryRepresentation.Instructions.Compare(
+        same_value,
+        'equal',
+        left.value,
+        right.value,
+        true,
+    )
+    lowering.emit(compared_values)
+    var same_class = lowering.new_register()
+    var compared_classes = LowIntermediaryRepresentation.Instructions.Compare(
+        same_class,
+        'equal',
+        left_class,
+        right_class,
+        true,
+    )
+    lowering.emit(compared_classes)
+    var both = lowering.new_register()
+    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        both,
+        'bits_and',
+        same_value,
+        same_class,
+        'bits_64',
+        false,
+        false,
+    )
+    lowering.emit(joined)
+    return both
+}
+
+func second_word_or_zero(value: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    if value.holds_a_class {
+        return value.presence
+    }
+    return lowering.constant(0)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func is_present(value: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    crash value.holds_a_class
+    var zero = lowering.constant(0)
+    var either = lowering.new_register()
+    var joined = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        either,
+        'bits_or',
+        value.value,
+        value.presence,
+        'bits_64',
+        false,
+        false,
+    )
+    lowering.emit(joined)
+    var present = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(present, 'not_equal', either, zero, true)
+    lowering.emit(compared)
+    return present
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func for_a_place(value: Lowered, of_type: Model.Type): Lowered {
+    if not value.holds_a_class {
+        return value
+    }
+    return boxed_for_a_place(value, of_type)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func boxed_for_a_place(value: Lowered, union_type: Model.Type): Lowered {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var conversions = Conversions(state)
+    crash value.holds_a_class
+    var target = lowering.new_register()
+    var after = lowering.new_block()
+    var pointing = lowering.new_block()
+    var next = lowering.new_block()
+    var points = pointer_test(value)
+    var branched = LowIntermediaryRepresentation.Instructions.Branch(points, pointing, next)
+    lowering.emit(branched)
+    lowering.switch_to(pointing)
+    if not value.owned {
+        var present_union = union_type.present()
+        counting.retain_a_pointer(value.value, present_union)
+    }
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(target, value.value)
+    lowering.emit(copied)
+    lowering.jump_to(after)
+    lowering.switch_to(next)
+    var united = state.layout.program.union_keyed(union_type.name)
+    crash united
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        if lowering.is_held_in_place(member) {
+            var wanted = lowering.class_id_constant(member.name)
+            var matches = lowering.new_register()
+            var compared = LowIntermediaryRepresentation.Instructions.Compare(
+                matches,
+                'equal',
+                value.presence,
+                wanted,
+                true,
+            )
+            lowering.emit(compared)
+            var boxing = lowering.new_block()
+            var after_this = lowering.new_block()
+            var tested = LowIntermediaryRepresentation.Instructions.Branch(matches, boxing, after_this)
+            lowering.emit(tested)
+            lowering.switch_to(boxing)
+            var box = conversions.small_object(member.name, 24)
+            var stored = LowIntermediaryRepresentation.Instructions.Store(box, 16, value.value, 'bits_64', "", false)
+            lowering.emit(stored)
+            var copied_box = LowIntermediaryRepresentation.Instructions.Copy(target, box)
+            lowering.emit(copied_box)
+            lowering.jump_to(after)
+            lowering.switch_to(after_this)
+        }
+        index = index + 1
+    }
+    var nothing = lowering.constant(0)
+    var copied_nothing = LowIntermediaryRepresentation.Instructions.Copy(target, nothing)
+    lowering.emit(copied_nothing)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    return counting.owned(target)
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func class_word_of_a_place(object: Integer, attribute: Model.AttributeModel, region: String): Integer {
+    var lowering = FunctionLowering(state)
+    var offset = state.layout.class_word_offset_of(attribute)
+    if offset < 0 {
+        return -1
+    }
+    var class_word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(
+        class_word,
+        object,
+        offset,
+        'bits_64',
+        false,
+        "",
+        false,
+    )
+    if not region.is_empty {
+        loaded.region = "{region}?"
+    }
+    lowering.emit(loaded)
+    return class_word
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func class_word_for_a_place(value: Lowered, attribute: Model.AttributeModel, value_type: Model.Type): Lowered {
+    if state.layout.class_word_offset_of(attribute) < 0 {
+        return for_a_place(value, value_type)
+    }
+    var conversions = Conversions(state)
+    return conversions.into_a_union_of_two_words(value, attribute.attribute_type)
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func store_the_class_word(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    var lowering = FunctionLowering(state)
+    var offset = state.layout.class_word_offset_of(attribute)
+    fallback offset >= 0
+    var class_word = value.presence
+    if not value.holds_a_class or class_word < 0 {
+        class_word = lowering.constant(0)
+    }
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, class_word, 'bits_64', "", false)
+    if not region.is_empty {
+        stored.region = "{region}?"
+    }
+    lowering.emit(stored)
+}
+
+# ../../../documentation/low_representation.md#an-attribute-of-two-words
+func note_the_old_class_word(object: Integer, attribute: Model.AttributeModel, old: Integer, region: String) {
+    var class_word = class_word_of_a_place(object, attribute, region)
+    fallback class_word >= 0
+    state.class_words[old] = class_word
+}
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func write_an_item(address: Integer, value: Lowered, is_past_the_end: Boolean) {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var old = lowering.new_register()
+    if not is_past_the_end {
+        var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, address, 0, 'bits_64', true, "", false)
+        lowering.emit(loaded_old)
+        var old_class = lowering.new_register()
+        var loaded_class = LowIntermediaryRepresentation.Instructions.Load(
+            old_class,
+            address,
+            8,
+            'bits_64',
+            false,
+            "",
+            false,
+        )
+        lowering.emit(loaded_class)
+        state.class_words[old] = old_class
+    }
+    if not value.owned {
+        counting.retain(value.value)
+    }
+    var class_word = value.presence
+    if class_word < 0 {
+        class_word = lowering.constant(0)
+    }
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
+    lowering.emit(stored)
+    var stored_class = LowIntermediaryRepresentation.Instructions.Store(address, 8, class_word, 'bits_64', "", false)
+    lowering.emit(stored_class)
+    if not is_past_the_end {
+        counting.release(old)
+    }
+}
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func note_the_old_class_word_of_an_item(address: Integer, old: Integer, element: Model.Type) {
+    var lowering = FunctionLowering(state)
+    fallback lowering.carries_its_class(element)
+    var class_word = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(class_word, address, 8, 'bits_64', false, "", false)
+    lowering.emit(loaded)
+    state.class_words[old] = class_word
+}
+
+# ../../../documentation/low_representation.md#a-list-item-of-two-words
+func clear_the_class_word_of_an_item(address: Integer, element: Model.Type) {
+    var lowering = FunctionLowering(state)
+    fallback lowering.carries_its_class(element)
+    var zero = lowering.constant(0)
+    var cleared = LowIntermediaryRepresentation.Instructions.Store(address, 8, zero, 'bits_64', "", false)
+    lowering.emit(cleared)
 }

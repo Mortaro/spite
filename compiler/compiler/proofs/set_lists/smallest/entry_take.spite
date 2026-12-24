@@ -60,11 +60,12 @@ func is_decimal(): Boolean {
 }
 
 func counts_up_to_the_keys(condition: Compiler.Value?): Boolean {
+    var library_members = Symbols.LibraryMembers()
     fallback condition and condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     fallback condition.operator == 'less'
     fallback condition.left and condition.left.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback condition.right and condition.right.class == HighIntermediaryRepresentation.Values.Call
-    fallback condition.right.function.name == "get_count" and condition.right.arguments.is_empty
+    fallback condition.right.function.name == library_members.list_count and condition.right.arguments.is_empty
     fallback condition.right.function.owner.starts_with("List_of_")
     fallback condition.right.receiver and condition.right.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
     counter = condition.left.name
@@ -128,6 +129,7 @@ func names_a_scanned_key(body: HighIntermediaryRepresentation.Statements.Block, 
 }
 
 func reads_the_counted_key(value: Compiler.Value?): Boolean {
+    var language_names = Model.LanguageNames()
     fallback value
     var read = value
     if read.class == HighIntermediaryRepresentation.Values.Conversion {
@@ -135,7 +137,7 @@ func reads_the_counted_key(value: Compiler.Value?): Boolean {
         read = read.converted
     }
     fallback read.class == HighIntermediaryRepresentation.Values.Call
-    fallback read.function.name == "get_at" and read.arguments.count == 1
+    fallback read.function.name == language_names.get_at_name and read.arguments.count == 1
     fallback helper.is_the_name(read.receiver, keys_name)
     var position = read.arguments[0]
     return helper.is_the_name(position, counter)
@@ -180,12 +182,13 @@ func starts_before_the_loop(): Boolean {
 }
 
 func starts_with(statement: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    var library_members = Symbols.LibraryMembers()
     if statement.name == counter {
         return helper.is_a_number(statement.value, 0) or helper.is_a_number(statement.value, 1)
     }
     if statement.name == keys_name {
         fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-        fallback statement.value.function.name == "keys" and statement.value.arguments.is_empty
+        fallback statement.value.function.name == library_members.dictionary_listed_keys and statement.value.arguments.is_empty
         fallback statement.value.function.owner.starts_with("Dictionary_of_")
         fallback statement.value.receiver and helper.is_a_plain_list(statement.value.receiver)
         dictionary = statement.value.receiver
@@ -207,6 +210,7 @@ func starts_with(statement: HighIntermediaryRepresentation.Statements.Declare): 
 
 # ../../../../documentation/proofs.md#a-dictionary-used-only-as-a-priority-queue
 func reads_a_key(value: Compiler.Value?, place: String): Boolean {
+    var language_names = Model.LanguageNames()
     fallback value
     var read = value
     if read.class == HighIntermediaryRepresentation.Values.Conversion {
@@ -215,7 +219,7 @@ func reads_a_key(value: Compiler.Value?, place: String): Boolean {
         read = read.converted
     }
     fallback read.class == HighIntermediaryRepresentation.Values.Call
-    fallback read.function.name == "get_at" and read.arguments.count == 1
+    fallback read.function.name == language_names.get_at_name and read.arguments.count == 1
     fallback helper.is_the_name(read.receiver, keys_name)
     var position = read.arguments[0]
     if place.is_empty {
@@ -228,8 +232,9 @@ func reads_a_key(value: Compiler.Value?, place: String): Boolean {
 }
 
 func reads_a_value(value: Compiler.Value?, key: String): Boolean {
+    var language_names = Model.LanguageNames()
     fallback value and value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.name == "get_at" and value.arguments.count == 1
+    fallback value.function.name == language_names.get_at_name and value.arguments.count == 1
     fallback value.function.owner.starts_with("Dictionary_of_")
     fallback value.receiver and is_the_dictionary(value.receiver)
     var asked = value.arguments[0]
@@ -408,9 +413,10 @@ func takes_after_the_loop(): Boolean {
 }
 
 func note_a_removal(statement: Compiler.Statement) {
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
-    fallback statement.value.function.name == "remove_at" and statement.value.arguments.count == 1
+    fallback statement.value.function.name == library_members.remove_at and statement.value.arguments.count == 1
     fallback statement.value.receiver and is_the_dictionary(statement.value.receiver)
     var asked = statement.value.arguments[0]
     fallback helper.is_the_name(asked, chosen)

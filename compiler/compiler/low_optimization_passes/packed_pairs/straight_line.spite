@@ -1,0 +1,214 @@
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+
+var operands = LowOptimizationPasses.Operands()
+var instructions = List<Compiler.Instruction>()
+var removed = List<Boolean>()
+var block_starts = List<Integer>()
+var blocks = List<LowIntermediaryRepresentation.LowBlock>()
+var places = Dictionary<Integer, Integer>()
+var added = Dictionary<Integer, List<Compiler.Instruction>>()
+var repeated = Dictionary<Integer, Integer>()
+var repeated_places = Dictionary<Integer, Integer>()
+var registers: Registers
+
+func StraightLine(starting_registers: Registers) {
+    registers = starting_registers
+}
+
+func add_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    blocks.append(block)
+    block_starts.append(instructions.count)
+    block.instructions.each(add_an_instruction)
+}
+
+func add_an_instruction(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    operands.defines.each(note_a_definition)
+    instructions.append(instruction)
+    removed.append(false)
+}
+
+func note_a_definition(register: Integer) {
+    places[register] = instructions.count
+}
+
+func is_steady(register: Integer): Boolean {
+    return registers.definitions_of(register) <= 1 or not places.contains(register)
+}
+
+func place_of(register: Integer): Integer {
+    var place = places[register]
+    if place.class == Integer and registers.definitions_of(register) == 1 {
+        return place
+    }
+    return -1
+}
+
+func is_removed(place: Integer): Boolean {
+    return removed[place] == true
+}
+
+func place_of_the_neighbour(
+    place: Integer,
+    store: LowIntermediaryRepresentation.Instructions.Store,
+    offset: Integer,
+): Integer {
+    var index = place + 1
+    while index < instructions.count {
+        var instruction = instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Store and not is_removed(index) {
+            var is_beside = instruction.address == store.address and instruction.offset == offset
+            if is_beside and instruction.width == 'bits_32' and not instruction.is_swapped {
+                return index
+            }
+        }
+        if not lets_a_store_pass(instruction, store) {
+            return -1
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func lets_a_store_pass(
+    instruction: Compiler.Instruction,
+    store: LowIntermediaryRepresentation.Instructions.Store,
+): Boolean {
+    var stored_place = NumberPlace(store.address, store.offset, store.width, store.region)
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        var read_place = NumberPlace(instruction.address, instruction.offset, instruction.width, instruction.region)
+        return not overlaps(read_place, stored_place)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        var written_place = NumberPlace(instruction.address, instruction.offset, instruction.width, instruction.region)
+        return not overlaps(written_place, stored_place)
+    }
+    return leaves_memory_alone(instruction)
+}
+
+func leaves_memory_alone(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Jump {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.FrameAddress {
+        return true
+    }
+    return operands.is_pure(instruction)
+}
+
+func holds_until(
+    reading: LowIntermediaryRepresentation.Instructions.Load,
+    load_place: Integer,
+    until: Integer,
+    own_store: Integer,
+): Boolean {
+    var index = load_place + 1
+    while index <= until {
+        fallback index == own_store or not may_write(index, reading)
+        index = index + 1
+    }
+    return true
+}
+
+func may_write(place: Integer, reading: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    var instruction = instructions[place]
+    crash instruction
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        var written_place = NumberPlace(instruction.address, instruction.offset, instruction.width, instruction.region)
+        var read_place = NumberPlace(reading.address, reading.offset, reading.width, reading.region)
+        return overlaps(written_place, read_place)
+    }
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Load
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Check
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Retain
+    return not leaves_memory_alone(instruction)
+}
+
+func overlaps(place: NumberPlace, other: NumberPlace): Boolean {
+    if place.address == other.address and is_steady(place.address) {
+        return place.offset < other.end and other.offset < place.end
+    }
+    return place.may_be_the_region_of(other)
+}
+
+func was_written_singly(reading: LowIntermediaryRepresentation.Instructions.Load, load_place: Integer): Boolean {
+    var index = 0
+    while index < load_place {
+        var instruction = instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Store and not is_removed(index) {
+            var is_in_reach = instruction.offset >= reading.offset and instruction.offset < reading.offset + 8
+            if instruction.address == reading.address and is_in_reach and instruction.width != 'bits_64' {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func repeated_before(register: Integer, place: Integer): Integer {
+    var held = repeated[register]
+    var held_place = repeated_places[register]
+    if held.class == Integer and held_place.class == Integer and held_place <= place {
+        return held
+    }
+    return -1
+}
+
+func note_a_repeated(register: Integer, place: Integer, made: Integer) {
+    repeated[register] = made
+    repeated_places[register] = place
+}
+
+func remove(place: Integer) {
+    removed[place] = true
+}
+
+func add_after(place: Integer, instruction: Compiler.Instruction) {
+    var known = added[place]
+    if known.class == List<Compiler.Instruction> {
+        known.append(instruction)
+        return
+    }
+    var first = List<Compiler.Instruction>()
+    first.append(instruction)
+    added[place] = first
+}
+
+func write_the_blocks() {
+    fallback not added.is_empty
+    var index = 0
+    while index < blocks.count {
+        var block = blocks[index]
+        var start = block_starts[index]
+        crash start.class == Integer
+        var end = instructions.count
+        var next_start = block_starts[index + 1]
+        if next_start.class == Integer {
+            end = next_start
+        }
+        block.instructions = kept_between(start, end)
+        index = index + 1
+    }
+}
+
+func kept_between(start: Integer, end: Integer): List<Compiler.Instruction> {
+    var kept = List<Compiler.Instruction>()
+    var place = start
+    while place < end {
+        var instruction = instructions[place]
+        crash instruction
+        if not is_removed(place) {
+            kept.append(instruction)
+        }
+        var following = added[place]
+        if following.class == List<Compiler.Instruction> {
+            following.each(kept.append)
+        }
+        place = place + 1
+    }
+    return kept
+}

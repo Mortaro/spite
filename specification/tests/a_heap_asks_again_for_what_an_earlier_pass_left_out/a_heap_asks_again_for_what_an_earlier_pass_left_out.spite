@@ -1,0 +1,33 @@
+var console = Console()
+var wins = Dictionary<Integer, Float>()
+
+# ../../../compiler/documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func AHeapAsksAgainForWhatAnEarlierPassLeftOut() {
+    wins[3] = 1.5
+    wins[4] = 0.5
+    wins[5] = 2.5
+    var first = take()
+    var second = take()
+    console.print("taken:", first, second, "left:", wins.count)
+}
+
+func take(): Integer {
+    var nodes = wins.keys()
+    var best = nodes[0]
+    crash best.class == Integer
+    var best_cost = wins[best]
+    crash best_cost.class == Float
+    var index = 1
+    while index < nodes.count {
+        var node = nodes[index]
+        var cost = wins[node]
+        crash cost.class == Float
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    wins.remove_at(best)
+    return best
+}

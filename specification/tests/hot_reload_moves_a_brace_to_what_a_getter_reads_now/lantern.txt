@@ -1,0 +1,48 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var _most_waits = 1200
+
+func Lantern() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var board = Board()
+    var first = board.shown()
+    console.print("total", first)
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    write_hero()
+    waited = 0
+    var now = first
+    while now == first and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = board.shown()
+        waited = waited + 1
+    }
+    console.print("total after the save", now)
+    board.hero.extra.size = 5
+    var last = board.shown()
+    console.print("total after a write only the new getter reads", last)
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = "{build.program}/.spite/build/lantern.{extension}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_hero() {
+    var from_path: Path? = "{build.program}/changed_hero.txt"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var file_path: Path? = "{build.program}/hero.spite"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

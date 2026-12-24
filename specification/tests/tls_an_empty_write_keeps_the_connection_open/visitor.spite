@@ -1,0 +1,20 @@
+var trusted = Tls.Certificate()
+var done = false
+var heard = List<String>()
+
+var _port = 47507
+
+func visit() {
+    var client = Tls.Client()
+    client.trust(trusted)
+    crash client.connect_locally(_port)
+    var no_text = client.write_string("")
+    var buffer = Buffer()
+    var no_bytes = client.write_buffer(buffer)
+    heard.append("an empty text answers {no_text}, an empty buffer answers {no_bytes}, closed: {client.closed}")
+    crash client.write_line("after nothing")
+    var answer = client.read_line()
+    heard.append("the server answered: {answer}")
+    client.close()
+    done = true
+}

@@ -17,6 +17,7 @@ var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var weights = Proofs.WorkWeights(no_high)
 var free_names = List<String>()
 var reached_in_bands = List<String>()
+var exact_weights = Proofs.WorkWeights(no_high)
 var is_collecting = false
 var free_types = List<Model.Type>()
 var declared = List<String>()
@@ -24,8 +25,14 @@ var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
 var banded_count = 0
 var most_bands = 64
-var fewest_banded_items = 64
 var chunks_per_band = 8
+var measures_an_item = false
+var asks_each_item = false
+var items_of_a_band = 0
+var listed_weight = 0
+var noted_path = ""
+var is_in_rounds = false
+var rounds_name = "band$rounds"
 var walk_shown = ""
 var answer_slot: Compiler.Value? = null
 var copies: OwnCopies? = null
@@ -39,9 +46,17 @@ var own_written = List<String>()
 var asks_the_count = false
 var walked_place: Compiler.Value? = null
 var walked_list: Model.ClassModel? = null
+var library = Mapping.LibraryFile()
 var passed_walks: PassedWalks
 
+var _asks = "band$asks"
+var _left_out = "band$left_out"
+var _asked_at = "band$asked_at"
+var _run = "band$run"
+var _items_of_a_run = 64
+var _stopped = "band$stopped"
 var _every_position = 2147483647
+var _round = "band$round"
 
 func PositionLoops(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -55,6 +70,8 @@ func PositionLoops(
     integer = context.scalar_type("Integer")
     boolean = context.boolean()
     weights = Proofs.WorkWeights(starting_program)
+    exact_weights = Proofs.WorkWeights(starting_program)
+    exact_weights.skips_the_endings = true
     passed_walks = PassedWalks(starting_program, starting_values, building)
     var index = 0
     while index < starting_program.built_functions.count {
@@ -174,11 +191,12 @@ func band_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 func banded_loop(
     loop: HighIntermediaryRepresentation.Statements.While,
 ): HighIntermediaryRepresentation.Statements.Block? {
+    var library_members = Symbols.LibraryMembers()
     fallback loop.condition and loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     fallback loop.condition.operator == 'less'
     fallback loop.condition.left and loop.condition.left.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback loop.condition.right and loop.condition.right.class == HighIntermediaryRepresentation.Values.Call
-    fallback loop.condition.right.function.name == "get_count" and loop.condition.right.arguments.is_empty
+    fallback loop.condition.right.function.name == library_members.list_count and loop.condition.right.arguments.is_empty
     fallback loop.condition.right.receiver and places.is_stable(loop.condition.right.receiver)
     var list_place = loop.condition.right.receiver
     var index_name = loop.condition.left.name
@@ -201,7 +219,7 @@ func banded_loop(
     names.read_block(body)
     var middle = middle_of(body)
     var weight = weights.weight_of_block(middle)
-    fallback weight >= weights.lightest_banded
+    listed_weight = weight
     if names.answers {
         note_in_order(loop, list_class, "it returns from inside the loop")
         return null
@@ -210,23 +228,22 @@ func banded_loop(
         note_in_order(loop, list_class, "it assigns its counter `{index_name}` more than once")
         return null
     }
-    var proof = Owned.Writes(program, built_by_key)
-    proof.answer_slot = answer_slot
-    proof.guards_made_singletons = true
-    if not owner.is_singleton {
-        proof.own_class = owner.key
-        proof.holder = enclosing
-    }
-    guarded = proof.guarded_singletons
-    own_written = proof.own_written
     var parted = PartedLists()
     var no_candidates = names.names.copy()
     var walked_name = places.base_name(list_place)
     no_candidates.append(walked_name)
     parted.candidates_in(program, middle, enclosing_body, no_candidates)
-    proof.parted_lists = parted.names
-    proof.loose_lists = parted.loose_types()
-    if not proof.proves_a_loop(element.name, middle, item_name, index_name, list_place) {
+    var holds_only_the_item = element.kind == 'object'
+    var proof = proof_of(parted, holds_only_the_item)
+    var is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, list_place)
+    if holds_only_the_item and not is_proven {
+        holds_only_the_item = false
+        proof = proof_of(parted, false)
+        is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, list_place)
+    }
+    guarded = proof.guarded_singletons
+    own_written = proof.own_written
+    if not is_proven {
         var reason = proof.why_refused
         note_in_order(loop, list_class, reason)
         return null
@@ -253,6 +270,44 @@ func banded_loop(
         note_in_order(loop, list_class, "its passes may change how long its own list is")
         return null
     }
+    var walks = Owned.Walks(program, proof.walked_classes, proof.walked_edges)
+    var element_written = proof.element_written
+    if not holds_only_the_item {
+        var writes_an_object = not proof.walked_classes.is_empty or not proof.walked_edges.is_empty
+        element_written = writes_an_object and element.kind == 'object' and walks.class_reaches(element.name)
+        if element_written and proof.reads_what_another_writes(walks.collected) {
+            note_in_order(loop, list_class, "a pass may read what another pass writes")
+            return null
+        }
+    }
+    var stands_alone = parted.names.is_empty and proof.own_written.is_empty and proof.deferred.is_empty
+    var keeps_its_slots = not element_written or not proof.fills_a_slot
+    var writes_only_the_item = holds_only_the_item
+    if not holds_only_the_item and keeps_its_slots {
+        writes_only_the_item = not walks.reaches_past(element, proof.followed_types)
+    }
+    var asks_at_most_the_item = stands_alone and keeps_its_slots and writes_only_the_item and not asks_the_count
+    exact_weights.is_rough = false
+    exact_weights.may_skip = false
+    var exact_weight = exact_weights.weight_of_block(middle)
+    var is_a_guess = exact_weights.is_rough
+    var counted_weight = weight
+    if not is_a_guess {
+        counted_weight = exact_weight
+    } else if exact_weights.may_skip and weight > weights.lightest_banded {
+        counted_weight = weights.lightest_banded
+    }
+    var is_a_light_guess = is_in_rounds and exact_weight < weights.lightest_banded
+    var pays_by_the_item = asks_at_most_the_item and (is_a_light_guess or not is_a_guess)
+    if not pays_by_the_item and weight < weights.lightest_banded {
+        note_a_light_guess(loop, list_class, is_a_guess)
+        return null
+    }
+    asks_each_item = asks_at_most_the_item and element_written
+    items_of_a_band = 0
+    if pays_by_the_item {
+        items_of_a_band = exact_weights.items_of_a_band(exact_weight)
+    }
     loose_guards = proof.guarded_places
     loose_parted = parted
     if is_collecting {
@@ -260,20 +315,15 @@ func banded_loop(
         return null
     }
     proof.keep_the_deferred()
-    var least = weights.least_count_of_weight(weight)
-    if least < fewest_banded_items {
-        least = fewest_banded_items
+    measures_an_item = is_a_guess and weight >= weights.lightest_banded and parted.names.is_empty
+    var least = weights.least_count_of(counted_weight, weights.work_per_band_start)
+    if items_of_a_band > 0 {
+        least = items_of_a_band * 2
     }
-    var walks = Owned.Walks(program, proof.walked_classes, proof.walked_edges)
-    var element_written = false
-    if element.kind == 'object' {
-        element_written = walks.class_reaches(element.name)
+    if least < 2 {
+        least = 2
     }
-    if element_written and proof.reads_what_another_writes(walks.collected) {
-        note_in_order(loop, list_class, "a pass may read what another pass writes")
-        return null
-    }
-    if element_written {
+    if element_written and not writes_only_the_item {
         walks.checks_the_walk(element.name)
     }
     if not walks.is_walkable {
@@ -301,30 +351,111 @@ func banded_loop(
     if not proof.own_written.is_empty {
         copies = OwnCopies(program, boolean, owner, stem, proof.own_written)
     }
-    var split = made_split(band_names, band)
+    var claiming = band
+    if asks_each_item {
+        crash loop.condition
+        claiming = made_asking(band_names, band, loop.condition)
+    }
+    var split = made_split(band_names, band, claiming)
     var split_key = split.key()
     program.band_fresh_classes[split_key] = proof.fresh_classes
     program.band_held_types[split_key] = proof.held_types
     proof.keep_the_set_calls()
     var held: Model.FunctionModel? = null
-    if element_written and element_class {
-        held = made_held_alone(band_names, list_place, list_class, element_class, walks)
+    if element_written and element_class and not asks_each_item {
+        held = made_held_alone(band_names, list_place, list_class, element_class, walks, writes_only_the_item)
     }
-    return driver(split, held, list_place, list_class, index_name, least, walks)
+    var driving = driver(split, band, held, list_place, list_class, index_name, least, walks)
+    if asks_each_item {
+        run_the_left_out(driving, claiming, index_name)
+    }
+    var ended = read("{index_name}$length", integer)
+    raise_to(driving, index_name, ended)
+    if asks_the_count {
+        leave_where_it_stopped(driving, index_name)
+    }
+    return driving
+}
+
+# ../../../documentation/proofs.md#a-pass-that-may-change-how-long-its-own-list-is-asks-the-count
+func leave_where_it_stopped(block: HighIntermediaryRepresentation.Statements.Block, index_name: String) {
+    var asked_bands = read("{index_name}$bands", integer)
+    var two = number(2)
+    var ran_in_order = operation('less', asked_bands, two, boolean)
+    var stopped = read("{index_name}$stopped", integer)
+    var leaving = HighIntermediaryRepresentation.Statements.Assign(index_name, stopped, 0)
+    var in_order = HighIntermediaryRepresentation.Statements.Block(0)
+    in_order.statements.append(leaving)
+    var choosing = HighIntermediaryRepresentation.Statements.If(ran_in_order, in_order, null, 0, "")
+    block.statements.append(choosing)
+}
+
+# ../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
+func proof_of(parted: PartedLists, holds_only_the_item: Boolean): Owned.Writes {
+    var proof = Owned.Writes(program, built_by_key)
+    proof.answer_slot = answer_slot
+    proof.guards_made_singletons = true
+    proof.holds_only_the_item = holds_only_the_item
+    if not owner.is_singleton and not is_in_rounds {
+        proof.own_class = owner.key
+        proof.holder = enclosing
+    }
+    proof.parted_lists = parted.names
+    proof.loose_lists = parted.loose_types()
+    return proof
+}
+
+# ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
+func banded_member_walk(
+    list_class: Model.ClassModel,
+    walking: Model.FunctionModel,
+    body: HighIntermediaryRepresentation.Statements.Block,
+    loop: HighIntermediaryRepresentation.Statements.While,
+    name: String,
+    path: String,
+): HighIntermediaryRepresentation.Statements.Block? {
+    is_collecting = false
+    owner = list_class
+    enclosing = walking
+    enclosing_body = body
+    walk_shown = "an `{name}` over a `{list_class.shown}`"
+    noted_path = path
+    is_in_rounds = true
+    var banded = banded_loop(loop)
+    is_in_rounds = false
+    noted_path = ""
+    walk_shown = ""
+    return banded
+}
+
+# ../../../documentation/proofs.md#passes-that-write-only-what-they-alone-reach
+func note_a_light_guess(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    list_class: Model.ClassModel,
+    is_a_guess: Boolean,
+) {
+    fallback is_a_guess and not library.holds(owner.file.path)
+    list_in_order(
+        loop,
+        list_class,
+        "its passes look too light for bands, which is a guess: part of their work is only known as they run",
+    )
 }
 
 # ../../../documentation/proofs.md#a-pass-that-may-change-how-long-its-own-list-is-asks-the-count
 func may_change_how_long(list_key: String, written_places: List<String>, parted: PartedLists): Boolean {
+    var library_members = Symbols.LibraryMembers()
     var loose_types = parted.loose_types()
-    if written_places.contains("{list_key}._length") or loose_types.contains(list_key) {
+    if written_places.contains("{list_key}.{library_members.length}") or loose_types.contains(list_key) {
         return true
     }
     return places.is_reached_through(walked_place, written_places)
 }
 
 func count_of_the_walked(): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
     crash walked_list
-    var counting = walked_list.function_named("get_count")
+    var counting = walked_list.function_named(library_members.list_count)
     crash counting
     var listed = rebuilt(walked_place)
     var no_values = List<Compiler.Value>()
@@ -336,8 +467,20 @@ func note_in_order(
     list_class: Model.ClassModel,
     reason: String,
 ) {
+    fallback listed_weight >= weights.lightest_banded
+    list_in_order(loop, list_class, reason)
+}
+
+func list_in_order(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    list_class: Model.ClassModel,
+    reason: String,
+) {
     fallback not is_collecting
     var path = owner.file.path
+    if not noted_path.is_empty {
+        path = noted_path
+    }
     program.ordered_loop_paths.append(path)
     program.ordered_loop_lines.append(loop.line)
     if walk_shown.is_empty {
@@ -356,6 +499,8 @@ func walks_its_own_element(element: Model.Type, element_class: Model.ClassModel?
 }
 
 func item_read_by(statement: Compiler.Statement, place: Compiler.Value?, index_name: String): String {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
     var taken = statement.value
     if taken and taken.class == HighIntermediaryRepresentation.Values.Conversion {
@@ -363,7 +508,7 @@ func item_read_by(statement: Compiler.Statement, place: Compiler.Value?, index_n
     }
     fallback taken and taken.class == HighIntermediaryRepresentation.Values.Call
     var name = taken.function.name
-    fallback name == "get_at" or name == "_read_value" or name == "_value_at$made"
+    fallback name == language_names.get_at_name or name == library_members.list_read_value or name == "_value_at$made"
     fallback taken.arguments.count == 1 and places.is_the_same(taken.receiver, place)
     var position = taken.arguments.first
     fallback position and position.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -482,7 +627,151 @@ func made_band(
     return made
 }
 
-func made_split(names: BandNames, band: Model.FunctionModel): Model.FunctionModel {
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func made_asking(names: BandNames, band: Model.FunctionModel, condition: Compiler.Value?): Model.FunctionModel {
+    var made = function_named(names.asking, integer)
+    parameter(made, names.start, integer)
+    parameter(made, names.end, integer)
+    parameter(made, _asks, integer)
+    free_parameters(made)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var nothing_left_out = number(0)
+    declare(body, _left_out, nothing_left_out)
+    var start = read(names.start, integer)
+    declare(body, _asked_at, start)
+    var run_start = read(names.start, integer)
+    declare(body, _run, run_start)
+    var is_wanted = wants_the_item(condition)
+    var asking = HighIntermediaryRepresentation.Statements.Block(0)
+    var kept = HighIntermediaryRepresentation.Statements.Block(0)
+    step_past_the_asked(kept)
+    var run_length = asked_since_the_run()
+    var most = number(_items_of_a_run)
+    var is_full = operation('greater_or_equal', run_length, most, boolean)
+    run_what_was_asked(kept, band, is_full)
+    var passed_over = HighIntermediaryRepresentation.Statements.Block(0)
+    var asked_length = asked_since_the_run()
+    var none = number(0)
+    var holds_some = operation('greater', asked_length, none, boolean)
+    run_what_was_asked(passed_over, band, holds_some)
+    var some = number(1)
+    var left_out = HighIntermediaryRepresentation.Statements.Assign(_left_out, some, 0)
+    passed_over.statements.append(left_out)
+    step_past_the_asked(passed_over)
+    start_a_run(passed_over)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_wanted, kept, passed_over, 0, "")
+    asking.statements.append(choosing)
+    var reached = read(_asked_at, integer)
+    var end = read(names.end, integer)
+    var more = operation('less', reached, end, boolean)
+    var walking = HighIntermediaryRepresentation.Statements.While(more, asking, 0)
+    body.statements.append(walking)
+    var last_length = asked_since_the_run()
+    var nothing = number(0)
+    var holds_a_rest = operation('greater', last_length, nothing, boolean)
+    run_what_was_asked(body, band, holds_a_rest)
+    var all_left_out = read(_left_out, integer)
+    var answered = HighIntermediaryRepresentation.Statements.Return(all_left_out, 0)
+    body.statements.append(answered)
+    add(made, body)
+    return made
+}
+
+func wants_the_item(condition: Compiler.Value?): Compiler.Value {
+    crash condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    crash condition.right.class == HighIntermediaryRepresentation.Values.Call
+    var listed = rebuilt(condition.right.receiver)
+    var walked = passed_walks.walked_class_of(condition.right.function.owner)
+    crash walked
+    var asked = List<Compiler.Value>()
+    var position = read(_asked_at, integer)
+    asked.append(position)
+    var nothing_written = List<String>()
+    var asking = Owned.Walks(program, nothing_written, nothing_written).intrinsic(
+        walked,
+        "_item_held_once$made",
+        boolean,
+    )
+    var held = HighIntermediaryRepresentation.Values.Call(asking, listed, asked, "", "")
+    var asked_of = read(_asks, integer)
+    var lone = number(1)
+    var wants_lone = operation('equal', asked_of, lone, boolean)
+    return operation('equal', held, wants_lone, boolean)
+}
+
+func asked_since_the_run(): Compiler.Value {
+    var asked = read(_asked_at, integer)
+    var run = read(_run, integer)
+    return operation('subtract', asked, run, integer)
+}
+
+func step_past_the_asked(block: HighIntermediaryRepresentation.Statements.Block) {
+    var asked = read(_asked_at, integer)
+    var one = number(1)
+    var next = operation('add', asked, one, integer)
+    var stepped = HighIntermediaryRepresentation.Statements.Assign(_asked_at, next, 0)
+    block.statements.append(stepped)
+}
+
+func start_a_run(block: HighIntermediaryRepresentation.Statements.Block) {
+    var asked = read(_asked_at, integer)
+    var started = HighIntermediaryRepresentation.Statements.Assign(_run, asked, 0)
+    block.statements.append(started)
+}
+
+func run_what_was_asked(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    band: Model.FunctionModel,
+    when: Compiler.Value,
+) {
+    var from = read(_run, integer)
+    var to = read(_asked_at, integer)
+    var running = call_band(band, from, to)
+    var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
+    var passing = HighIntermediaryRepresentation.Statements.Block(0)
+    passing.statements.append(ran)
+    start_a_run(passing)
+    var choosing = HighIntermediaryRepresentation.Statements.If(when, passing, null, 0, "")
+    block.statements.append(choosing)
+}
+
+func run_the_left_out(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    asking: Model.FunctionModel,
+    index_name: String,
+) {
+    var from = read(index_name, integer)
+    var to = read("{index_name}$length", integer)
+    var shared = number(2)
+    var arguments = List<Compiler.Value>()
+    arguments.append(from)
+    arguments.append(to)
+    arguments.append(shared)
+    var ran = call_passing_free(asking, arguments)
+    var finishing = HighIntermediaryRepresentation.Statements.Block(0)
+    var running = HighIntermediaryRepresentation.Statements.Evaluate(ran, 0)
+    var round = HighIntermediaryRepresentation.Statements.Block(0)
+    round.statements.append(running)
+    in_rounds(finishing, round)
+    var left_out = read("{index_name}$left_out", integer)
+    var nothing_left_out = number(0)
+    var left_some = operation('greater', left_out, nothing_left_out, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(left_some, finishing, null, 0, "")
+    block.statements.append(choosing)
+}
+
+func call_band(
+    band: Model.FunctionModel,
+    start: Compiler.Value,
+    end: Compiler.Value,
+): HighIntermediaryRepresentation.Values.Call {
+    var arguments = List<Compiler.Value>()
+    arguments.append(start)
+    arguments.append(end)
+    return call_passing_free(band, arguments)
+}
+
+func made_split(names: BandNames, band: Model.FunctionModel, claiming: Model.FunctionModel): Model.FunctionModel {
     var made = function_named(names.split, integer)
     parameter(made, "band$start", integer)
     parameter(made, "band$end", integer)
@@ -491,6 +780,9 @@ func made_split(names: BandNames, band: Model.FunctionModel): Model.FunctionMode
     program.band_count_names[split_key] = "band$bands"
     parameter(made, "band$claims", integer)
     parameter(made, "band$per", integer)
+    if is_in_rounds {
+        parameter(made, rounds_name, integer)
+    }
     if copies {
         parameter(made, "band$template", copies.own_type)
     }
@@ -499,31 +791,45 @@ func made_split(names: BandNames, band: Model.FunctionModel): Model.FunctionMode
     var alone = HighIntermediaryRepresentation.Statements.Block(0)
     var in_order = HighIntermediaryRepresentation.Statements.Block(0)
     var alone_start = read("band$start", integer)
+    var alone_end: Compiler.Value = read("band$end", integer)
     if asks_the_count {
-        var every_position = number(_every_position)
-        var running_on = call_with_free(band, alone_start, every_position)
-        var stopped = HighIntermediaryRepresentation.Statements.Return(running_on, 0)
-        in_order.statements.append(stopped)
-    } else {
-        var alone_end = read("band$end", integer)
-        var running_alone = call_with_free(band, alone_start, alone_end)
-        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running_alone, 0)
-        in_order.statements.append(ran)
-        var walked_end = read("band$end", integer)
-        var walked_start = read("band$start", integer)
-        var walked = operation('subtract', walked_end, walked_start, integer)
-        var answered = HighIntermediaryRepresentation.Statements.Return(walked, 0)
-        in_order.statements.append(answered)
+        alone_end = number(_every_position)
+        var nowhere = read("band$end", integer)
+        declare(in_order, _stopped, nowhere)
     }
+    var running_alone = call_band(band, alone_start, alone_end)
+    var one_round = HighIntermediaryRepresentation.Statements.Block(0)
+    if asks_the_count {
+        var stopping = HighIntermediaryRepresentation.Statements.Assign(_stopped, running_alone, 0)
+        one_round.statements.append(stopping)
+    } else {
+        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running_alone, 0)
+        one_round.statements.append(ran)
+    }
+    in_rounds(in_order, one_round)
+    var walked_end = read("band$end", integer)
+    var walked_start = read("band$start", integer)
+    var walked: Compiler.Value = operation('subtract', walked_end, walked_start, integer)
+    if asks_each_item {
+        walked = number(0)
+    }
+    if asks_the_count {
+        walked = read(_stopped, integer)
+    }
+    var answered = HighIntermediaryRepresentation.Statements.Return(walked, 0)
+    in_order.statements.append(answered)
     var asked_per = read("band$per", integer)
     var one_per = number(1)
     var unclaimed = operation('less', asked_per, one_per, boolean)
     var ordering = HighIntermediaryRepresentation.Statements.If(unclaimed, in_order, null, 0, "")
     alone.statements.append(ordering)
-    claim_the_chunks(alone, band)
+    claim_the_chunks(alone, claiming)
     var claimed_end = read("band$end", integer)
     var claimed_start_read = read("band$start", integer)
-    var claimed_span = operation('subtract', claimed_end, claimed_start_read, integer)
+    var claimed_span: Compiler.Value = operation('subtract', claimed_end, claimed_start_read, integer)
+    if asks_each_item {
+        claimed_span = read(_left_out, integer)
+    }
     var claimed_answer = HighIntermediaryRepresentation.Statements.Return(claimed_span, 0)
     alone.statements.append(claimed_answer)
     var asked_bands = read("band$bands", integer)
@@ -574,6 +880,10 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
         copies.made_for_a_band(block)
         receiver = copies.band_copy()
     }
+    if asks_each_item {
+        var nothing_left_out = number(0)
+        declare(block, _left_out, nothing_left_out)
+    }
     var first = claimed_start()
     declare(block, "band$chunk", first)
     var made_log = intrinsic_call("_log_room$made")
@@ -587,30 +897,41 @@ func claim_the_chunks(block: HighIntermediaryRepresentation.Statements.Block, ba
     lower_to(taking, "band$chunk_end", whole_end)
     var from = read("band$chunk", integer)
     var to = read("band$chunk_end", integer)
+    var logged = HighIntermediaryRepresentation.Statements.Block(0)
     var opened_log = read("band$log", integer)
     var opened = intrinsic_call("_log_open$made")
     opened.arguments.append(opened_log)
     var opening = HighIntermediaryRepresentation.Statements.Evaluate(opened, 0)
-    taking.statements.append(opening)
+    logged.statements.append(opening)
     var band_arguments = List<Compiler.Value>()
     band_arguments.append(from)
     band_arguments.append(to)
+    if asks_each_item {
+        var lone = number(1)
+        band_arguments.append(lone)
+    }
     if appends {
-        appends.make_the_parts(taking, passed_instead)
+        appends.make_the_parts(logged, passed_instead)
     }
     var running = call_passing_free_to(band, receiver, band_arguments)
     passed_instead = Dictionary<String, String>()
-    var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
-    taking.statements.append(ran)
+    if asks_each_item {
+        declare(logged, "band$passed", running)
+        note_the_left_out(logged)
+    } else {
+        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
+        logged.statements.append(ran)
+    }
     if appends {
-        keep_the_parts(taking, appends)
+        keep_the_parts(logged, appends)
     }
     if copies {
         var reached = read("band$chunk_end", integer)
         var last = read("band$end", integer)
-        copies.copied_back_after(taking, reached, last)
+        copies.copied_back_after(logged, reached, last)
     }
-    close_the_log(taking)
+    close_the_log(logged)
+    in_rounds(taking, logged)
     var next = claimed_start()
     var stepped = HighIntermediaryRepresentation.Statements.Assign("band$chunk", next, 0)
     taking.statements.append(stepped)
@@ -648,6 +969,16 @@ func close_the_log(block: HighIntermediaryRepresentation.Statements.Block) {
     var rounded = operation('subtract', padded, one, integer)
     var divided_by = read("band$per", integer)
     var count = operation('divide', rounded, divided_by, integer)
+    if is_in_rounds {
+        declare(block, "band$chunks", count)
+        var round = read(_round, integer)
+        var chunks = read("band$chunks", integer)
+        var earlier = operation('multiply', round, chunks, integer)
+        place = operation('add', earlier, place, integer)
+        var all_rounds = read(rounds_name, integer)
+        var chunks_of_a_round = read("band$chunks", integer)
+        count = operation('multiply', all_rounds, chunks_of_a_round, integer)
+    }
     var log = read("band$log", integer)
     var claims = read("band$claims", integer)
     var closed = intrinsic_call("_log_close$made")
@@ -659,11 +990,58 @@ func close_the_log(block: HighIntermediaryRepresentation.Statements.Block) {
     block.statements.append(closing)
 }
 
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+func in_rounds(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    round: HighIntermediaryRepresentation.Statements.Block,
+) {
+    if not is_in_rounds {
+        round.statements.each(block.statements.append)
+        return
+    }
+    var first = number(0)
+    declare(block, _round, first)
+    var current = read(_round, integer)
+    var one = number(1)
+    var next = operation('add', current, one, integer)
+    var stepped = HighIntermediaryRepresentation.Statements.Assign(_round, next, 0)
+    round.statements.append(stepped)
+    var reached = read(_round, integer)
+    var rounds = read(rounds_name, integer)
+    var more = operation('less', reached, rounds, boolean)
+    var repeating = HighIntermediaryRepresentation.Statements.While(more, round, 0)
+    block.statements.append(repeating)
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+func shared_by_the_rounds(items: Integer): Compiler.Value {
+    if not is_in_rounds {
+        return number(items)
+    }
+    var all_but_one = number(items - 1)
+    var rounds = read(rounds_name, integer)
+    var shared = operation('divide', all_but_one, rounds, integer)
+    var one = number(1)
+    return operation('add', shared, one, integer)
+}
+
 func intrinsic_call(name: String): HighIntermediaryRepresentation.Values.Call {
     var called = intrinsic(name)
     var no_values = List<Compiler.Value>()
     var own = this_value()
     return HighIntermediaryRepresentation.Values.Call(called, own, no_values, "", "")
+}
+
+func note_the_left_out(block: HighIntermediaryRepresentation.Statements.Block) {
+    var passed = read("band$passed", integer)
+    var known = read(_left_out, integer)
+    var is_more = operation('greater', passed, known, boolean)
+    var noting = HighIntermediaryRepresentation.Statements.Block(0)
+    var newly_passed = read("band$passed", integer)
+    var noted = HighIntermediaryRepresentation.Statements.Assign(_left_out, newly_passed, 0)
+    noting.statements.append(noted)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_more, noting, null, 0, "")
+    block.statements.append(choosing)
 }
 
 func claimed_start(): Compiler.Value {
@@ -730,6 +1108,7 @@ func made_held_alone(
     list_class: Model.ClassModel,
     element_class: Model.ClassModel,
     walks: Owned.Walks,
+    asks_only_the_items: Boolean,
 ): Model.FunctionModel {
     var made = function_named(names.held, boolean)
     parameter(made, "band$start", integer)
@@ -746,17 +1125,9 @@ func made_held_alone(
     var listed = rebuilt(place)
     var held = HighIntermediaryRepresentation.Values.Call(asking, listed, asked, "", "")
     walks.false_unless(passing, held)
-    var reading = list_class.function_named("_read_value")
-    crash reading
-    var read_at = List<Compiler.Value>()
-    var read_position = read("band$index", integer)
-    read_at.append(read_position)
-    var read_list = rebuilt(place)
-    var item_value = HighIntermediaryRepresentation.Values.Call(reading, read_list, read_at, "", "")
-    declare(passing, "band$item", item_value)
-    var element_type = element_class.type_of_an_instance()
-    var item = read("band$item", element_type)
-    walks.walk_a_value(passing, element_type, item)
+    if not asks_only_the_items {
+        walk_the_item(passing, place, list_class, element_class, walks)
+    }
     var counted = read("band$index", integer)
     var one = number(1)
     var next = operation('add', counted, one, integer)
@@ -774,8 +1145,30 @@ func made_held_alone(
     return made
 }
 
+func walk_the_item(
+    passing: HighIntermediaryRepresentation.Statements.Block,
+    place: Compiler.Value,
+    list_class: Model.ClassModel,
+    element_class: Model.ClassModel,
+    walks: Owned.Walks,
+) {
+    var library_members = Symbols.LibraryMembers()
+    var reading = list_class.function_named(library_members.list_read_value)
+    crash reading
+    var read_at = List<Compiler.Value>()
+    var read_position = read("band$index", integer)
+    read_at.append(read_position)
+    var read_list = rebuilt(place)
+    var item_value = HighIntermediaryRepresentation.Values.Call(reading, read_list, read_at, "", "")
+    declare(passing, "band$item", item_value)
+    var element_type = element_class.type_of_an_instance()
+    var item = read("band$item", element_type)
+    walks.walk_a_value(passing, element_type, item)
+}
+
 func driver(
     split: Model.FunctionModel,
+    band: Model.FunctionModel,
     held: Model.FunctionModel?,
     place: Compiler.Value,
     list_class: Model.ClassModel,
@@ -783,33 +1176,46 @@ func driver(
     least: Integer,
     walks: Owned.Walks,
 ): HighIntermediaryRepresentation.Statements.Block {
+    var library_members = Symbols.LibraryMembers()
     var block = HighIntermediaryRepresentation.Statements.Block(0)
     var length_name = "{index_name}$length"
     var bands_name = "{index_name}$bands"
     var span_name = "{index_name}$span"
-    var counting = list_class.function_named("get_count")
+    var counting = list_class.function_named(library_members.list_count)
     crash counting
     var no_values = List<Compiler.Value>()
     var listed = rebuilt(place)
     var counted = HighIntermediaryRepresentation.Values.Call(counting, listed, no_values, "", "")
     declare(block, length_name, counted)
-    var processors = walks.intrinsic(owner, "_processor_count$made", integer)
-    var own = this_value()
-    var no_arguments = List<Compiler.Value>()
-    var processor_count = HighIntermediaryRepresentation.Values.Call(processors, own, no_arguments, "", "")
-    declare(block, bands_name, processor_count)
-    var most = number(most_bands)
-    lower_to(block, bands_name, most)
     var length = read(length_name, integer)
     var from = read(index_name, integer)
     var span = operation('subtract', length, from, integer)
     declare(block, span_name, span)
+    var in_order = number(1)
+    declare(block, bands_name, in_order)
+    var processors = walks.intrinsic(owner, "_processor_count$made", integer)
+    var own = this_value()
+    var no_arguments = List<Compiler.Value>()
+    var processor_count = HighIntermediaryRepresentation.Values.Call(processors, own, no_arguments, "", "")
+    var asking = HighIntermediaryRepresentation.Statements.Block(0)
+    var asked = HighIntermediaryRepresentation.Statements.Assign(bands_name, processor_count, 0)
+    asking.statements.append(asked)
+    if items_of_a_band > 0 {
+        lower_to_what_pays(asking, index_name)
+    }
+    var measuring: HighIntermediaryRepresentation.Statements.Block? = null
+    if measures_an_item {
+        measuring = measured_start(band, index_name)
+    }
+    var counted_span = read(span_name, integer)
+    var least_number = shared_by_the_rounds(least)
+    var is_enough = operation('greater_or_equal', counted_span, least_number, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_enough, asking, measuring, 0, "")
+    block.statements.append(choosing)
+    var most = number(most_bands)
+    lower_to(block, bands_name, most)
     var spanned = read(span_name, integer)
     lower_to(block, bands_name, spanned)
-    var too_few_span = read(span_name, integer)
-    var least_number = number(least)
-    var too_few = operation('less', too_few_span, least_number, boolean)
-    one_band_when(block, bands_name, too_few)
     guard_the_loose_lists(block, bands_name, place)
     var guard_index = 0
     while guard_index < guarded.count {
@@ -853,9 +1259,10 @@ func driver(
         copies.made_the_template(block, several_bands)
     }
     var splitting = call_with_bands(split, split_start, split_end, split_bands, split_claims, split_per)
-    var stopped_name = "{index_name}$stopped"
-    if asks_the_count {
-        declare(block, stopped_name, splitting)
+    if asks_each_item {
+        declare(block, "{index_name}$left_out", splitting)
+    } else if asks_the_count {
+        declare(block, "{index_name}$stopped", splitting)
     } else {
         var running = HighIntermediaryRepresentation.Statements.Evaluate(splitting, 0)
         block.statements.append(running)
@@ -868,30 +1275,116 @@ func driver(
     if appends {
         appends.drain_the_parts(block)
     }
-    var ended = read(length_name, integer)
-    raise_to(block, index_name, ended)
-    if asks_the_count {
-        leave_where_it_stopped(block, index_name, bands_name, stopped_name)
-    }
     return block
 }
 
-# ../../../documentation/proofs.md#a-pass-that-may-change-how-long-its-own-list-is-asks-the-count
-func leave_where_it_stopped(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    index_name: String,
-    bands_name: String,
-    stopped_name: String,
-) {
-    var asked_bands = read(bands_name, integer)
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func lower_to_what_pays(block: HighIntermediaryRepresentation.Statements.Block, index_name: String) {
+    var paying_span = read("{index_name}$span", integer)
+    var each_band = shared_by_the_rounds(items_of_a_band)
+    var paid = operation('divide', paying_span, each_band, integer)
+    var paid_name = "{index_name}$paid"
+    declare(block, paid_name, paid)
+    var paid_bands = read(paid_name, integer)
+    lower_to(block, "{index_name}$bands", paid_bands)
+}
+
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func measured_start(band: Model.FunctionModel, index_name: String): HighIntermediaryRepresentation.Statements.Block {
+    var bands_name = "{index_name}$bands"
+    var started_name = "{index_name}$started"
+    var measuring = HighIntermediaryRepresentation.Statements.Block(0)
+    var long_type = context.scalar_type("Long")
+    var ticks = intrinsic_returning("_ticks_now$made", long_type)
+    declare(measuring, started_name, ticks)
+    run_an_item(measuring, band, index_name)
+    var again = HighIntermediaryRepresentation.Statements.Block(0)
+    var ticks_again = intrinsic_returning("_ticks_now$made", long_type)
+    var restarted = HighIntermediaryRepresentation.Statements.Assign(started_name, ticks_again, 0)
+    again.statements.append(restarted)
+    run_an_item(again, band, index_name)
+    var confirmed = HighIntermediaryRepresentation.Statements.Block(0)
+    var no_bands = number(0)
+    var guessed = read(bands_name, integer)
+    var paying = operation('subtract', no_bands, guessed, integer)
+    var kept = HighIntermediaryRepresentation.Statements.Assign(bands_name, paying, 0)
+    confirmed.statements.append(kept)
+    var is_short_again = is_below_zero(bands_name)
+    var confirming = HighIntermediaryRepresentation.Statements.If(is_short_again, confirmed, null, 0, "")
+    again.statements.append(confirming)
+    var is_short = is_below_zero(bands_name)
+    var repeating = HighIntermediaryRepresentation.Statements.If(is_short, again, null, 0, "")
+    measuring.statements.append(repeating)
+    var several = HighIntermediaryRepresentation.Statements.Block(0)
+    var span = read("{index_name}$span", integer)
     var two = number(2)
-    var ran_in_order = operation('less', asked_bands, two, boolean)
-    var stopped = read(stopped_name, integer)
-    var leaving = HighIntermediaryRepresentation.Statements.Assign(index_name, stopped, 0)
-    var in_order = HighIntermediaryRepresentation.Statements.Block(0)
-    in_order.statements.append(leaving)
-    var choosing = HighIntermediaryRepresentation.Statements.If(ran_in_order, in_order, null, 0, "")
-    block.statements.append(choosing)
+    var is_several = operation('greater_or_equal', span, two, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_several, measuring, null, 0, "")
+    several.statements.append(choosing)
+    if is_in_rounds {
+        return in_a_single_round(several)
+    }
+    return several
+}
+
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func in_a_single_round(
+    measuring: HighIntermediaryRepresentation.Statements.Block,
+): HighIntermediaryRepresentation.Statements.Block {
+    var rounds = read(rounds_name, integer)
+    var one = number(1)
+    var is_single = operation('equal', rounds, one, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_single, measuring, null, 0, "")
+    var chosen = HighIntermediaryRepresentation.Statements.Block(0)
+    chosen.statements.append(choosing)
+    return chosen
+}
+
+func is_below_zero(name: String): Compiler.Value {
+    var asked = read(name, integer)
+    var zero = number(0)
+    return operation('less', asked, zero, boolean)
+}
+
+func run_an_item(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    band: Model.FunctionModel,
+    index_name: String,
+) {
+    var span_name = "{index_name}$span"
+    var start = read(index_name, integer)
+    var before = read(index_name, integer)
+    var one = number(1)
+    var end = operation('add', before, one, integer)
+    var running = call_band(band, start, end)
+    if asks_the_count {
+        var stopping = HighIntermediaryRepresentation.Statements.Assign(index_name, running, 0)
+        block.statements.append(stopping)
+        var count = count_of_the_walked()
+        var lengthened = HighIntermediaryRepresentation.Statements.Assign("{index_name}$length", count, 0)
+        block.statements.append(lengthened)
+    } else {
+        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
+        block.statements.append(ran)
+        var passed = read(index_name, integer)
+        var step = number(1)
+        var next = operation('add', passed, step, integer)
+        var stepped = HighIntermediaryRepresentation.Statements.Assign(index_name, next, 0)
+        block.statements.append(stepped)
+    }
+    var length = read("{index_name}$length", integer)
+    var reached = read(index_name, integer)
+    var rest = operation('subtract', length, reached, integer)
+    var shortened = HighIntermediaryRepresentation.Statements.Assign(span_name, rest, 0)
+    block.statements.append(shortened)
+    var paying = intrinsic_call("_bands_that_pay$made")
+    var long_type = context.scalar_type("Long")
+    var started = read("{index_name}$started", long_type)
+    paying.arguments.append(started)
+    var left = read(span_name, integer)
+    paying.arguments.append(left)
+    var found = HighIntermediaryRepresentation.Statements.Assign("{index_name}$bands", paying, 0)
+    block.statements.append(found)
 }
 
 func rebuilt(place: Compiler.Value?): Compiler.Value {
@@ -904,17 +1397,6 @@ func rebuilt(place: Compiler.Value?): Compiler.Value {
         return HighIntermediaryRepresentation.Values.AttributeRead(object, place.attribute)
     }
     return HighIntermediaryRepresentation.Values.ThisRead(place.value_type)
-}
-
-func call_with_free(
-    function: Model.FunctionModel,
-    start: Compiler.Value,
-    end: Compiler.Value,
-): HighIntermediaryRepresentation.Values.Call {
-    var arguments = List<Compiler.Value>()
-    arguments.append(start)
-    arguments.append(end)
-    return call_passing_free(function, arguments)
 }
 
 # ../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
@@ -955,6 +1437,10 @@ func call_with_bands(
     arguments.append(bands)
     arguments.append(claims)
     arguments.append(per)
+    if is_in_rounds {
+        var rounds = read(rounds_name, integer)
+        arguments.append(rounds)
+    }
     if copies {
         var template = copies.template()
         arguments.append(template)

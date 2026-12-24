@@ -1,0 +1,130 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var names = Model.WatchNames()
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func WatchedWrites(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func heard_through(
+    shape: Model.ShapeModel,
+    receiver: Compiler.Value,
+    name: String,
+    written: List<Compiler.Expression>,
+): Compiler.Value {
+    if not context.hearing_readers.contains(shape.key) {
+        context.hearing_readers[shape.key] = context.current_class.file.path
+    }
+    var passing_arguments = Arguments(context, values)
+    var member = member_of(shape, name)
+    var shown = context.shown(receiver.value_type)
+    var arguments = passing_arguments.arguments_for(shown, member.parameters, written, null)
+    return HighIntermediaryRepresentation.Values.ShapeCall(shape, member, receiver, arguments)
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func member_of(shape: Model.ShapeModel, name: String): Model.FunctionModel {
+    if context.type_walks[shape.key].class != List<Compiler.Model.FunctionModel> {
+        context.type_walks[shape.key] = List<Model.FunctionModel>()
+    }
+    var hidden = context.type_walks[shape.key]
+    crash hidden.class == List<Compiler.Model.FunctionModel>
+    var index = 0
+    while index < hidden.count {
+        var known = hidden[index]
+        if known.name == name {
+            return known
+        }
+        index = index + 1
+    }
+    var made = hearing_function(shape.key, name)
+    hidden.append(made)
+    var fillers = context.program.fillers_of(shape.key)
+    var filler_index = 0
+    while filler_index < fillers.count {
+        var filler = fillers[filler_index]
+        need_in(filler, shape)
+        filler_index = filler_index + 1
+    }
+    return made
+}
+
+func need_in(filler: Model.Type, shape: Model.ShapeModel) {
+    fallback filler.kind == 'object' or filler.kind == 'scalar'
+    fallback context.has_a_class(filler)
+    var fitting = Fitting(context, values)
+    var filling = context.class_of(filler)
+    fitting.need_the_type_walks(filling, shape)
+}
+
+func hearing_function(owner: String, name: String): Model.FunctionModel {
+    var nothing = Model.Type('nothing', "")
+    var made = Model.FunctionModel(name, owner, nothing, null, null, null, null, null, true, false, false, false)
+    var told = context.text()
+    var signature = Model.Signature([told], null, false)
+    var heard_type = Model.Type('function', "Spite.Function")
+    heard_type.signature = signature
+    var parameter = Model.ParameterModel("heard", heard_type, false)
+    made.parameters.append(parameter)
+    return made
+}
+
+# ../../../../documentation/markup.md#an-object-held-as-a-type
+func need_the_hearing(filler: Model.ClassModel, shape_key: String, name: String) {
+    var function = filler.function_named(name)
+    if function {
+        context.need(function)
+    } else {
+        var deaf = deaf_function(filler, shape_key, name)
+        context.need(deaf)
+    }
+    if name == names.watching {
+        note_the_half_heard(filler, shape_key)
+    }
+}
+
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func note_the_half_heard(filler: Model.ClassModel, shape_key: String) {
+    var path = context.hearing_readers[shape_key]
+    var shape = context.program.shape_keyed(shape_key)
+    fallback path.class == String and shape
+    var half_heard = context.resolver.state.symbols.live_half_heard
+    var key = "{filler.file.path}|{shape.name}"
+    var member = half_heard[key]
+    fallback member.class == String
+    half_heard.remove_at(key)
+    var live_read = Validators.AbstractSyntaxTree.LiveRead.Validator()
+    var answer = live_read.check_a_half_heard_class(path, shape.name, filler.shown, member)
+    answer.tell()
+}
+
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func deaf_function(filler: Model.ClassModel, shape_key: String, name: String): Model.FunctionModel {
+    var made = hearing_function(filler.key, name)
+    filler.declared_functions.append(made)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    var is_a_value = filler.key == "String" or values.scalars.is_a_scalar(filler.key)
+    if name == names.watching and not is_a_value {
+        note_the_deaf(filler, shape_key)
+    }
+    return made
+}
+
+# ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
+func note_the_deaf(filler: Model.ClassModel, shape_key: String) {
+    var path = context.hearing_readers[shape_key]
+    var shape = context.program.shape_keyed(shape_key)
+    fallback path.class == String and shape
+    var live_read = Validators.AbstractSyntaxTree.LiveRead.Validator()
+    var answer = live_read.check_a_deaf_class(path, shape.name, filler.shown)
+    answer.tell()
+}

@@ -1,0 +1,180 @@
+# ../../../documentation/architecture.md#a-link-to-a-parent-is-reported
+
+var links = List<ParentLink>()
+var parents_of = Dictionary<String, List<String>>()
+var capable: Dictionary<String, Integer>?
+var model: Model.ProgramModel
+
+func ParentLinks(starting_model: Model.ProgramModel, starting_capable: Dictionary<String, Integer>?) {
+    model = starting_model
+    capable = starting_capable
+}
+
+func find() {
+    model.back_references.learn(model)
+    model.order.each(read_a_class)
+    links.each(note_a_parent)
+}
+
+func read_a_class(holder: Model.ClassModel) {
+    fallback not holder.is_singleton
+    var index = 0
+    while index < holder.declared_attributes.count {
+        var attribute = holder.declared_attributes[index]
+        read_an_attribute(holder, attribute)
+        index = index + 1
+    }
+}
+
+func read_an_attribute(holder: Model.ClassModel, attribute: Model.AttributeModel) {
+    fallback attribute.declaration
+    var keys = parent_keys(attribute)
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var parent = model.class_named(key)
+        if parent and not parent.is_singleton and key != "String" {
+            read_a_pair(holder, attribute, parent)
+        }
+        index = index + 1
+    }
+}
+
+func parent_keys(attribute: Model.AttributeModel): List<String> {
+    var held = attribute.attribute_type
+    if held.kind == 'object' {
+        return [held.name]
+    }
+    return model.classes_held_by(attribute)
+}
+
+func read_a_pair(holder: Model.ClassModel, attribute: Model.AttributeModel, parent: Model.ClassModel) {
+    var keepers = List<String>()
+    var unlinked = List<String>()
+    var is_linked = false
+    var is_told_from_the_other_side = false
+    var study = model.back_references
+    var index = 0
+    while index < parent.declared_attributes.count {
+        var keeping = parent.declared_attributes[index]
+        var is_itself = keeping.owner == attribute.owner and keeping.name == attribute.name
+        var keeps = model.back_references.holds_the_class(model, keeping.attribute_type, holder.key)
+        if keeps and keeping.declaration and not is_itself {
+            keepers.append("`{parent.shown}.{keeping.name}`")
+            if study.is_a_link_of(study.linked, attribute, keeping) {
+                is_linked = true
+            } else {
+                unlinked.append("`{parent.shown}.{keeping.name}`")
+            }
+            is_told_from_the_other_side = is_told_from_the_other_side or is_the_way_back(attribute, keeping)
+        }
+        index = index + 1
+    }
+    fallback not keepers.is_empty and not is_told_from_the_other_side
+    var found = ParentLink(holder, attribute, parent, keepers, unlinked, is_linked)
+    links.append(found)
+}
+
+func is_the_way_back(attribute: Model.AttributeModel, keeping: Model.AttributeModel): Boolean {
+    fallback keeping.attribute_type.kind == 'object' and keeping.attribute_type.name == attribute.owner
+    var can_be_lost = model.holds_no_count(attribute)
+    var can_the_other_be_lost = model.holds_no_count(keeping)
+    if can_be_lost != can_the_other_be_lost {
+        return can_the_other_be_lost
+    }
+    var own_key = "{attribute.owner}.{attribute.name}"
+    var other_key = "{keeping.owner}.{keeping.name}"
+    return other_key < own_key
+}
+
+func note_a_parent(link: ParentLink) {
+    fallback link.is_linked and link.holder.key != link.parent.key
+    if not parents_of.contains(link.holder.key) {
+        var none_yet = List<String>()
+        parents_of[link.holder.key] = none_yet
+    }
+    var known = parents_of[link.holder.key]
+    crash known.class == List<String>
+    if not known.contains(link.parent.key) {
+        known.append(link.parent.key)
+    }
+}
+
+func described(link: ParentLink): String {
+    var kept_in = link.keepers.join(" and ")
+    var ends = "`{link.holder.shown}.{link.attribute.name}` names a `{link.parent.shown}`, which keeps a `{link.holder.shown}` in {kept_in}"
+    if not link.is_linked {
+        ends = "{ends} (no function was seen linking the two both ways)"
+    }
+    var today = how_it_is_counted(link)
+    var form = form_of(link)
+    return "{ends}: {today}. {form}"
+}
+
+func how_it_is_counted(link: ParentLink): String {
+    if model.keeps_its_parent(link.attribute) {
+        var kept = "the link is kept: it holds no count, and a `{link.holder.shown}` held from elsewhere keeps its `{link.parent.shown}`"
+        if link.unlinked.is_empty {
+            return kept
+        }
+        var strangers = link.unlinked.join(" and ")
+        return "{kept}; {strangers} may hold a `{link.holder.shown}` that names another `{link.parent.shown}`, and of two that hold each other's one is let go"
+    }
+    if model.holds_no_count(link.attribute) {
+        var refusal = model.kept_parents.refusal_of(link.attribute)
+        if not refusal.is_empty {
+            refusal = "; a `{link.holder.shown}` cannot keep it, since {refusal}"
+        }
+        return "the link can be lost: it holds no count, so it reads `null` once nothing else holds the `{link.parent.shown}`{refusal}"
+    }
+    if not capable {
+        return "the link is kept: it is counted, and only a build says whether the count for cycles frees the two"
+    }
+    if capable.contains(link.holder.key) and capable[link.holder.key] == capable[link.parent.key] {
+        return "the link is kept: it is counted, and the count for cycles frees the two"
+    }
+    return "the link is kept: it is counted, and the two are in no cycle the compiler counts"
+}
+
+func form_of(link: ParentLink): String {
+    if link.holder.key == link.parent.key {
+        return "One class on both sides"
+    }
+    var chain = [link.holder.key]
+    var longest = longest_chain_from(link.holder.key, chain)
+    if longest.count < 3 {
+        return "Two classes"
+    }
+    var shown = List<String>()
+    var index = 0
+    while index < longest.count {
+        var key = longest[index]
+        var named = model.class_named(key)
+        crash named
+        shown.append("`{named.shown}`")
+        index = index + 1
+    }
+    var listed = shown.join(", ")
+    return "Two classes, in a chain of {longest.count}: {listed}"
+}
+
+func longest_chain_from(key: String, chain: List<String>): List<String> {
+    var longest = chain
+    var above = parents_of[key]
+    if above.class == List<String> {
+        var index = 0
+        while index < above.count {
+            var parent_key = above[index]
+            if not chain.contains(parent_key) {
+                var longer = chain.copy()
+                longer.append(parent_key)
+                var found = longest_chain_from(parent_key, longer)
+                if found.count > longest.count {
+                    longest = found
+                }
+            }
+            index = index + 1
+        }
+    }
+    return longest
+}

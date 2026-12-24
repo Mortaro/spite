@@ -1,3 +1,4 @@
+var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.ReplacedDefault.Validator()
 var questions: Symbols.FileQuestions? = null
 
@@ -27,18 +28,21 @@ func fix_when_fixable(
     fallback answer.is_fixable
     var written_type = rule.type_of(attribute)
     crash written_type
+    var before = code.of_a_declaration(attribute)
     if questions and not attribute.declared_type {
         var nearest = Symbols.NearestNames(questions)
         nearest.shorten(written_type, file.namespace)
     }
     attribute.declared_type = written_type
     attribute.value = null
+    var after = code.of_a_declaration(attribute)
     var shown = Printers.Spite.TypePrinter(written_type)
     var written = shown.text()
     var text = "the default of '{attribute.name}' was made and then replaced by the constructor on every path; removed it, 'var {attribute.name}: {written}'"
     var problem = Diagnostics.Problem(file.path, attribute.line, text)
     problem.class_name = class_name
     problem.is_fix = true
+    problem.rewrites(before, after)
     problem.removes_code = true
     found.append(problem)
 }

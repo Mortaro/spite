@@ -4,6 +4,7 @@ var machine = MachineWriting(lowering)
 var key = ""
 var result_is_a_pointer = false
 var result_has_a_presence = false
+var result_carries_its_class = false
 
 func WorkWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -31,8 +32,9 @@ func write_the_work(model: Model.ClassModel) {
     var result = model.bound_types["$result_type"]
     crash result
     var nullable = result.nullable()
-    result_is_a_pointer = lowering.is_a_pointer(result)
-    result_has_a_presence = lowering.is_a_nullable_scalar(nullable)
+    result_is_a_pointer = lowering.may_point(result)
+    result_has_a_presence = lowering.travels_as_two_words(nullable)
+    result_carries_its_class = lowering.carries_its_class(result)
     write_get_finished()
     write_settle()
     write_settled()
@@ -105,11 +107,17 @@ func answer_the_result() {
     var settling = machine.one_listed(0)
     machine.called_for_nothing("{key}._settle", settling)
     var value = machine.loaded(0, 24)
+    var presence = -1
+    if result_has_a_presence {
+        presence = machine.loaded(0, 32)
+    }
+    if result_carries_its_class {
+        machine.writing.state.class_words[value] = presence
+    }
     if result_is_a_pointer {
         machine_writing_counting.retain(value)
     }
     if result_has_a_presence {
-        var presence = machine.loaded(0, 32)
         machine.answered_with(value, presence)
     } else {
         machine.answered(value)
@@ -166,6 +174,9 @@ func write_free() {
     machine.called_for_nothing("{key}._settle", settling)
     if result_is_a_pointer {
         var value = machine.loaded(0, 24)
+        if result_carries_its_class {
+            machine.writing.state.class_words[value] = machine.loaded(0, 32)
+        }
         machine_writing_counting.release(value)
     }
     machine.freed(0)
@@ -177,7 +188,8 @@ func write_the_free(model: Model.ClassModel) {
     key = model.key
     var result = model.bound_types["$result_type"]
     crash result
-    result_is_a_pointer = lowering.is_a_pointer(result)
+    result_is_a_pointer = lowering.may_point(result)
+    result_carries_its_class = lowering.carries_its_class(result)
     write_free()
 }
 
@@ -267,7 +279,7 @@ func enter_the_table(table: Integer) {
     var won = machine.loop_while(is_taken)
     var zero = machine.constant_of(0)
     var yielding = machine.one_listed(zero)
-    machine.thread_primitive("pause", yielding)
+    machine.system_primitive("pause", yielding)
     machine.loop_back(top, won)
     machine.closed(taking)
     var depth = machine.loaded(table, 8)

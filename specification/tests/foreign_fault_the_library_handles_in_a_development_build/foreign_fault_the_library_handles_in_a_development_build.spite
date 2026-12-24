@@ -1,0 +1,22 @@
+var console = Console()
+
+var fixture = DynamicLibrary()
+
+func ForeignFaultTheLibraryHandlesInADevelopmentBuild() {
+    var fixture_opened = fixture.load_file("tests/foreign_fault_the_library_handles/fixture.dll")
+    crash fixture_opened
+    fixture.declarations["read_or_answer"] = DynamicLibrary.FunctionDeclaration(
+        "read_or_answer",
+        [DynamicLibrary.Argument("address", Long)],
+        Integer,
+    )
+    var nowhere: Long = 0
+    var answer = read_or_answer(nowhere)
+    console.print("the library handled its own fault", answer)
+}
+
+func read_or_answer(address: Long): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["read_or_answer"])
+    call.arguments["address"] = address
+    return call.call()
+}

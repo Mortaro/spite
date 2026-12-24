@@ -4,6 +4,7 @@
 var model = Model.ProgramModel()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var functions_not_quiet = List<String>()
+var empty_slots = Dictionary<String, List<String>>()
 var singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
 var answered = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var refused = Dictionary<String, Boolean>()
@@ -73,6 +74,7 @@ func start_afresh() {
     declared_in = Dictionary<String, Integer>()
     places = Places()
     intrinsics.places = places
+    intrinsics.model = model
     texts = Dictionary<String, Object>()
     held_this = null
     answer = null
@@ -206,8 +208,6 @@ func value_of(value: Compiler.Value?): Value {
         HighIntermediaryRepresentation.Values.Function.ValueCall: return failed()
         HighIntermediaryRepresentation.Values.NumberRoom: return failed()
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
-        HighIntermediaryRepresentation.Values.EnumText: return failed()
-        HighIntermediaryRepresentation.Values.EnumFromText: return failed()
         HighIntermediaryRepresentation.Values.Class.Object: return failed()
         HighIntermediaryRepresentation.Values.Class.OfValue: return failed()
         HighIntermediaryRepresentation.Values.Function.Fact: return failed()
@@ -355,6 +355,7 @@ func narrowed(conversion: HighIntermediaryRepresentation.Values.Conversion, inne
 }
 
 func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
+    var language_names = Model.LanguageNames()
     var class_key = made.value_type.name
     var made_model = model.class_named(class_key)
     if not made_model {
@@ -363,13 +364,14 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     if made_model.is_singleton {
         return a_singleton_used(made)
     }
-    var drops = made_model.function_named("drop")
+    var drops = made_model.function_named(language_names.drop_name)
     if drops or class_key == "ForeignCallback" {
         return failed()
     }
     var arguments = values_of(made.arguments)
     var object = Object(class_key)
     object.made_in = places.making
+    hold_the_empty_slots(object)
     var held = object_value(object)
     var no_arguments = List<Value>()
     if not made.skips_the_defaults {
@@ -381,6 +383,18 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
         run(constructor_key, held, arguments)
     }
     return held
+}
+
+# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+func hold_the_empty_slots(object: Object) {
+    var names = empty_slots[object.class_key]
+    fallback names.class == List<String>
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        object.held_values[name] = Value('null')
+        index = index + 1
+    }
 }
 
 func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
@@ -403,6 +417,7 @@ func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): V
 }
 
 func called(call: HighIntermediaryRepresentation.Values.Call): Value {
+    var library_members = Symbols.LibraryMembers()
     if not call.receiver {
         return failed()
     }
@@ -412,7 +427,7 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
         return unknown()
     }
     var key = call.function.key()
-    if key == "Spite.Asserts.failed" and is_kept_quiet(arguments) {
+    if key == "Spite.Asserts.{library_members.asserts_failed}" and is_kept_quiet(arguments) {
         return unknown()
     }
     if not call.function.has_a_body() {

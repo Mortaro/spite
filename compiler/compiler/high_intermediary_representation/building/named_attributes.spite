@@ -57,7 +57,7 @@ func named_attribute_object(index: AbstractSyntaxTree.Shapes.Expressions.IndexEx
     var named_rule = Validators.HighIntermediaryRepresentation.InstanceAttributeNamed.Validator()
     var named_answer = named_rule.check_a_name(context, model, name, indexed)
     context.tell(named_answer)
-    var attribute = model.attribute_named(name)
+    var attribute = model.listed_attribute_named(name)
     if not attribute {
         return values.unbuilt()
     }
@@ -94,12 +94,13 @@ func untied_declaration(
 
 # ../../../../documentation/reflection.md#the-spite-classes
 func lists_its_own_attributes(item: Compiler.Value): Boolean {
+    var language_names = Model.LanguageNames()
     fallback item.value_type.kind == 'object' and context.has_a_class(item.value_type)
     var model = values.present_class_of(item)
-    if model.attribute_named("attributes") {
+    if model.attribute_named(language_names.attributes_member) {
         return true
     }
-    if model.function_named("get_attributes") {
+    if model.function_named(language_names.attributes_getter) {
         return true
     }
     return false
@@ -129,13 +130,14 @@ func note_the_declaring_class(
 
 # ../../../../documentation/reflection.md#known-only-at-run-time
 func attribute_name_of_an_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): String {
+    var library_members = Symbols.LibraryMembers()
     var known = KnownCalls(context, values)
     var written = index.index
     var literal = values.key_name_of(written)
     if literal.class == String {
         return literal
     }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "name" {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == library_members.written(library_members.declaration_get_name) {
         var walked_name = walked_member_named_by(written.target)
         if not walked_name.is_empty {
             return walked_name

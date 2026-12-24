@@ -67,12 +67,12 @@ func insert(index: Integer, value: $element_type) {
     _observer.notify(change)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/collections.md#a-list-tells-its-changes
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/list.md#listchange
 func subscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
     _observer.subscribe(function)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/collections.md#a-list-tells-its-changes
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/list.md#listchange
 func unsubscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
     _observer.unsubscribe(function)
 }
@@ -313,7 +313,7 @@ func find(test: Spite.Function<$element_type, Boolean>): $element_type? {
     return null
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/collections.md#sum-adds-the-members-up
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/list.md#add-up-and-sort
 func sum(): $element_type? {
     fallback _length != 0
     var total = _read_value(0)
@@ -644,6 +644,32 @@ func _write_value(index: Integer, value: $element_type)
 
 func _forget_value(index: Integer)
 
+func _item_size(): Integer
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _takes_off_the_front(index: Integer): Boolean {
+    fallback index == 0 and _length > 1
+    _forget_value(0)
+    var size = _item_size()
+    _buffer._skip_bytes(size)
+    _length = _length - 1
+    _capacity = _capacity - 1
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/memory.md#the-list
+func _has_room_again(wanted: Integer): Boolean {
+    var size = _item_size()
+    var skipped = _buffer._start_over() / size
+    fallback skipped > 0
+    var held = _length
+    _capacity = _capacity + skipped
+    _move_values(skipped, 0, held)
+    _length = skipped + held
+    _shrink_to(held)
+    return wanted <= _capacity / 2
+}
+
 func _shrink_to(kept_count: Integer) {
     var index = kept_count
     while index < _length {
@@ -680,15 +706,6 @@ func _move_values(from: Integer, to: Integer, wanted: Integer) {
     while index < wanted {
         var held = _read_value(from + index)
         _write_value(to + index, held)
-        index = index + 1
-    }
-}
-
-func _each_range_member(member: Spite.AttributeDeclaration, start: Integer, end: Integer) {
-    var index = start
-    while index < end {
-        var item = _read_value(index)
-        item.attributes[member].value
         index = index + 1
     }
 }

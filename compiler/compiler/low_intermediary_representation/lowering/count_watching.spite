@@ -1,0 +1,257 @@
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+var program = LowIntermediaryRepresentation.LoweredProgram()
+
+var _locked = "_watch_a_locked_count"
+var _plain = "_watch_a_plain_count"
+var _alone = "_watch_a_count_alone"
+var _reported = "_report_a_wrong_count"
+var _counting = "_counting_now"
+var _own_functions = ["_watch_a_locked_count", "_watch_a_plain_count", "_report_a_wrong_count", "_release"]
+var _by_another_thread = 1
+var _without_a_lock = 2
+var _both_marks = 3
+var _as_started_work = 4
+var _thread_bits: Long = 4294967292
+var _constant_bits: Long = 1729382256910270464
+
+func CountWatching(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+    program = starting_lowering.state.program
+}
+
+func watch_every_count() {
+    fallback program.uses_threads
+    program.lowered_functions.each(watch_a_function)
+    write_the_watcher(_locked, 0)
+    write_the_watcher(_plain, _without_a_lock)
+    write_the_lone_watcher()
+    write_who_counts()
+    write_the_helpers_note()
+    write_the_report()
+}
+
+func watch_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback not _own_functions.contains(function.key)
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        watch_a_block(block, function.counts_alone)
+        index = index + 1
+    }
+    fallback function.counts_alone and function.key != "_start"
+    crash function.blocks.first
+    var asking = asking_whether_alone()
+    function.blocks.first.instructions.prepend(asking)
+}
+
+func watch_a_block(block: LowIntermediaryRepresentation.LowBlock, counts_alone: Boolean) {
+    var watched = List<Compiler.Instruction>()
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        var object = counted_object(instruction)
+        if object >= 0 {
+            var watcher = watcher_of(instruction, counts_alone)
+            var asking = asking_about(object, watcher)
+            watched.append(asking)
+        }
+        watched.append(instruction)
+        index = index + 1
+    }
+    block.instructions = watched
+}
+
+func counted_object(instruction: Compiler.Instruction): Integer {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+        return instruction.object
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.AtomicAdd and instruction.is_a_count {
+        return instruction.address
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == "_release" {
+        var released = instruction.arguments[0]
+        crash released.class == Integer
+        return released
+    }
+    return -1
+}
+
+func watcher_of(instruction: Compiler.Instruction, counts_alone: Boolean): String {
+    if counts_alone {
+        return _locked
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and not instruction.is_atomic {
+        return _plain
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.counts_plainly {
+        return _plain
+    }
+    return _locked
+}
+
+func asking_about(object: Integer, watcher: String): LowIntermediaryRepresentation.Instructions.Call {
+    var arguments = List<Integer>()
+    arguments.append(object)
+    return LowIntermediaryRepresentation.Instructions.Call(-1, watcher, arguments, -1, false)
+}
+
+func asking_whether_alone(): LowIntermediaryRepresentation.Instructions.Call {
+    var nothing = List<Integer>()
+    return LowIntermediaryRepresentation.Instructions.Call(-1, _alone, nothing, -1, false)
+}
+
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func write_the_watcher(key: String, mark: Integer) {
+    machine.begin(key, 1)
+    var object = 0
+    var missing = machine.is_zero(object)
+    var present = machine.opened_unless(missing)
+    var count = machine.loaded(object, 8)
+    var constant_bits = machine.constant_of(_constant_bits)
+    var kept_bits = machine.both(count, constant_bits)
+    var is_counted = machine.is_zero(kept_bits)
+    var counted = machine.opened_when(is_counted)
+    var tag = machine.loaded_half_word(object, -8)
+    var is_named = machine.compared_to('greater', tag, 0)
+    var named = machine.opened_when(is_named)
+    var class_count = machine.layout.class_ids.count
+    var has_a_header = machine.compared_to('less_or_equal', tag, class_count)
+    var headed = machine.opened_when(has_a_header)
+    note_the_thread(object, mark)
+    machine.closed(headed)
+    machine.closed(named)
+    machine.closed(counted)
+    machine.closed(present)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func note_the_thread(object: Integer, mark: Integer) {
+    var nothing = machine.none_listed()
+    var identity = machine.called(_counting, nothing)
+    var thread_bits = machine.constant_of(_thread_bits)
+    var thread = machine.both(identity, thread_bits)
+    var again = machine.variable(1)
+    var top = machine.loop_top()
+    var goes_on = machine.compared_to('not_equal', again, 0)
+    var done = machine.loop_while(goes_on)
+    var seen = machine.loaded_half_word(object, -4)
+    var first = machine.both(seen, thread_bits)
+    var noted = machine.kept(seen)
+    var is_the_first = machine.is_zero(first)
+    var taking = machine.opened_when(is_the_first)
+    var taken = machine.either(seen, thread)
+    machine.copied(noted, taken)
+    machine.closed(taking)
+    var no_owner = machine.is_zero(first)
+    var owned = machine.opened_unless(no_owner)
+    var is_the_same = machine.compared('equal', first, thread)
+    var another = machine.opened_unless(is_the_same)
+    var shared_mark = machine.constant_of(_by_another_thread)
+    var shared = machine.either(noted, shared_mark)
+    machine.copied(noted, shared)
+    machine.closed(another)
+    machine.closed(owned)
+    var own_mark = machine.constant_of(mark)
+    var marked = machine.either(noted, own_mark)
+    machine.copied(noted, marked)
+    var exchanged = machine.exchanged_half_word(object, -4, seen, noted)
+    var differs = machine.compared('not_equal', exchanged, seen)
+    machine.copied(again, differs)
+    machine.loop_back(top, done)
+    var both_marks = machine.constant_of(_both_marks)
+    var marks = machine.both(noted, both_marks)
+    var is_wrong = machine.compared('equal', marks, both_marks)
+    var wrong = machine.opened_when(is_wrong)
+    var handed = machine.one_listed(object)
+    machine.called_for_nothing(_reported, handed)
+    machine.closed(wrong)
+}
+
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func write_who_counts() {
+    machine.begin(_counting, 0)
+    var thread = machine.thread_now()
+    var above_the_marks = machine.constant_of(8)
+    var own = machine.product_of(thread, above_the_marks)
+    if machine.is_written("_scheduler_begin") {
+        var nothing = machine.none_listed()
+        var here = machine.called("_scheduler_loop_here", nothing)
+        var caller = machine.loaded(here, 56)
+        var helps_nobody = machine.is_zero(caller)
+        var helping = machine.opened_unless(helps_nobody)
+        machine.answered(caller)
+        machine.closed(helping)
+        var stepped = machine.loaded(here, 32)
+        var steps_nothing = machine.is_zero(stepped)
+        var stepping = machine.opened_unless(steps_nothing)
+        var started_mark = machine.constant_of(_as_started_work)
+        var as_started_work = machine.either(own, started_mark)
+        machine.answered(as_started_work)
+        machine.closed(stepping)
+    }
+    machine.answered(own)
+    machine.finish()
+}
+
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func write_the_helpers_note() {
+    fallback machine.is_written("_scheduler_begin")
+    machine.begin("_count_for", 1)
+    var nothing = machine.none_listed()
+    var here = machine.called("_scheduler_loop_here", nothing)
+    machine.stored(here, 56, 0)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func write_the_lone_watcher() {
+    machine.begin(_alone, 0)
+    var singletons = Singletons(machine.writing.state)
+    var tasks_label = singletons.record_label_of("$tasks")
+    var tasks = machine.data_at(tasks_label)
+    var running = machine.loaded(tasks, 0)
+    var runs_alone = machine.is_zero(running)
+    var beside = machine.opened_unless(runs_alone)
+    stop_saying(
+        "spite: a function proven to run alone ran while other work was running, and it counts without a lock\n",
+    )
+    machine.writing.switch_to(beside)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/architecture.md#a-test-build-watches-every-count
+func write_the_report() {
+    var class_ids = machine.layout.class_ids
+    var keys = class_ids.keys()
+    machine.begin(_reported, 1)
+    var tag = machine.loaded_half_word(0, -8)
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var id = class_ids[key]
+        crash id.class == Integer
+        var is_it = machine.compared_to('equal', tag, id)
+        var after = machine.opened_when(is_it)
+        stop_saying(
+            "spite: two threads counted one {key}, and a count of it takes no lock: the proof that no other thread counts the class is wrong\n",
+        )
+        machine.writing.switch_to(after)
+        index = index + 1
+    }
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func stop_saying(text: String) {
+    var label = machine.writing.text_label(text)
+    var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
+    machine.writing.emit(stopped)
+}
