@@ -150,8 +150,8 @@ func read_the_block(block_index: Integer) {
         var instruction = block.instructions[index]
         crash instruction
         operands.read(instruction)
-        operands.defines.each(clear_live)
-        operands.uses.each(set_live)
+        operands.defines.each(unmark_live)
+        operands.uses.each(mark_live)
         index = index - 1
     }
     var base = block_index * crossing_words
@@ -168,7 +168,7 @@ func note_the_writes(instruction: Compiler.Instruction) {
 
 func note_a_crossing_write(register: Integer) {
     fallback crosses[register] == true
-    set_live(register)
+    mark_live(register)
 }
 
 func forget_what_crosses() {
@@ -270,8 +270,8 @@ func removes_from(block_index: Integer): Boolean {
             dropped = true
         } else {
             kept.append(instruction)
-            operands.defines.each(clear_live)
-            operands.uses.each(set_live)
+            operands.defines.each(unmark_live)
+            operands.uses.each(mark_live)
         }
         index = index - 1
     }
@@ -347,7 +347,7 @@ func is_live(register: Integer): Boolean {
     return value.bits_and(mask) != 0
 }
 
-func set_live(register: Integer) {
+func mark_live(register: Integer) {
     var number = numbers[register]
     crash number.class == Integer
     var word = number / 64
@@ -357,7 +357,7 @@ func set_live(register: Integer) {
     current[word] = value.bits_or(mask)
 }
 
-func clear_live(register: Integer) {
+func unmark_live(register: Integer) {
     var number = numbers[register]
     crash number.class == Integer
     var word = number / 64
