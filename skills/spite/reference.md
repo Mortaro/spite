@@ -692,7 +692,7 @@ its read is the error everywhere.
   just before (`var made = list.map(f)`, `map_with_index`), and a counter over numbers the same way into
   `(from..to).each(f)` / `.map(f)`; nothing wider. `map_` on a `Boolean` member (`map_is_alive()`)
   is an error naming `filter_`, `count_`, `any_` and `all_`. `Monster.is_alive` is no function value (a class is
-  its `Class` object, which has no `is_alive`): pass an instance's, `monster.is_alive`.
+  its `Class` object already, so `Monster.class` is an error too, and has no `is_alive`): pass an instance's, `monster.is_alive`.
   Two function values compare with `==` as the same function bound to equal instances (the instance's `==`, a number or a
   text by its value): `ada.heard == also_ada.heard` when `ada == also_ada`, never for two different functions; so
   `handlers.index_of(bob.heard)`, `contains` and `handlers.remove(bob.heard)` find and unsubscribe a handler in a
