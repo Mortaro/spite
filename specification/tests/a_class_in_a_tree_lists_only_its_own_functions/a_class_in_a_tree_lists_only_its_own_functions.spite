@@ -7,8 +7,12 @@ var console = Console()
 # ../../../documentation/reflection.md#the-compilers-own-attributes-are-not-listed
 func AClassInATreeListsOnlyItsOwnFunctions() {
     <Lamp watts={3} />
+    <Candle height={4} />
     show("Lamp", Lamp.functions)
     Class.instances.each(bind)
+    var candle = Candle()
+    run_routes(candle)
+    console.print("the candle is {candle.height} high")
 }
 
 func bind(part: Class) {
@@ -21,4 +25,18 @@ func show(name: String, functions: Dictionary<String, FunctionDeclaration>) {
     var names = functions.keys()
     var joined = names.join(" ")
     console.print("{name} lists {joined}")
+}
+
+# ../../../documentation/metaprogramming.md#templates-over-functions
+func run_route(route: FunctionDeclaration, candle: Candle) {
+    if is_its_own(route) {
+        console.print("a template runs {route.name}")
+        candle.route()
+    }
+}
+
+func is_its_own(function: FunctionDeclaration): Boolean {
+    fallback not function.name.starts_with("get_")
+    fallback not function.name.starts_with("set_")
+    return function.name != "equals" and function.name != "copy" and function.name != "deep_copy"
 }
