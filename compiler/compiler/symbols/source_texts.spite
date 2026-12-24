@@ -1,0 +1,31 @@
+# ../../documentation/architecture.md#each-file-is-read-once
+
+var kept = Dictionary<String, Buffer>()
+
+func bytes_of(path: String): Buffer? {
+    var known = kept[path]
+    if known.class == Buffer {
+        return known
+    }
+    var file_path: Path? = path
+    crash file_path
+    var bytes = File(file_path).read_as_buffer()
+    if bytes.class == Buffer {
+        kept[path] = bytes
+    }
+    return bytes
+}
+
+func text_of(path: String): String? {
+    var bytes = bytes_of(path)
+    fallback bytes.class == Buffer
+    return bytes.read_as_string()
+}
+
+func let_go(path: String) {
+    kept.remove_at(path)
+}
+
+func let_everything_go() {
+    kept.clear()
+}
