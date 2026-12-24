@@ -100,6 +100,37 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - Hold a refactor back for a benchmark. The same results are enough; a slowdown is an optimisation issue.
 - Fix a renamed library name in programs (D5052).
 
+## Repairing an issue
+
+1. Read the issue with its newest comments: they say which boxes are left and what was tried. Try it with the compiler in use
+   (`compiler/.spite/spite.exe`; on Linux the one you were given). When it no longer happens there, say so in the issue instead
+   of changing code.
+2. Write the test first, in `specification/`: `tests/<name>` for a program that must run, `conformance/<name>` for one that must
+   be refused ([what stands in its folder](../../../specification/README.md#adding-one)). **It must fail with the compiler from
+   before the repair, for the reason the issue names, and pass after.** Run it with both. A test that already passes shows
+   nothing.
+3. Cover the family, not the one program in the issue: other types and classes, an attribute as well as a local, the call through
+   a `type` or a function value. When the build kinds could differ, compare them with the runner's `--both`.
+4. Repair the cause where it lives, never the one test. Every open box needs a test or a measurement that shows it.
+5. Let the new compiler check its own source: a build of `compiler/compiler/` with `--validate-unreached --release --build` ends
+   with no error and no `fixed:` line.
+6. Run the issue's tests, then those of every feature you touched, then what failed before (`--failed`). The whole suite
+   runs once per landing, not once per issue.
+7. When a test fails, run it with the compiler in use too. **It passes there: your change broke it, and it is repaired before
+   the change lands.** It fails there as well: it isn't yours, so name it in the report. Never change what a test expects to make
+   it pass, unless a decision changed the answer.
+8. A new fault that only your build has is repaired with the change. It becomes an issue when the compiler in use has it.
+
+A build or test that stands still is a finding, not something to wait for: stop it, find out where it stands, and say so. Run
+one build of the compiler at a time on a machine with 16 GB or less. A test that depends on time runs alone, and more than once.
+
+In the pull request or report, say for each issue: what was wrong, what changed, which tests show it, which box is left. Then
+which tests ran and which failed. A step that was left out is named.
+
+On Linux the tests run with `sh runner/suite_on_linux.sh <compiler> tests/<name>`
+([the suite on Linux](../../../specification/README.md#the-suite-on-linux)). Hot reload and the REPL can only be tried on
+Windows.
+
 ## Build and prove
 
 1. Build in `compiler/compiler/`: `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe` is the development
