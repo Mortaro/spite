@@ -210,6 +210,17 @@ func type_declaration(): AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration 
     var line = reading.number()
     var end_line = reading.number()
     var name = reading.text()
+    var members = type_members()
+    var read = AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration(name, members)
+    read.line = line
+    read.end_line = end_line
+    if reading.flag() {
+        read.members_as_written = type_members()
+    }
+    return read
+}
+
+func type_members(): List<AbstractSyntaxTree.Shapes.Types.TypeMember> {
     var members = List<AbstractSyntaxTree.Shapes.Types.TypeMember>()
     var left = reading.count
     while left > 0 {
@@ -217,10 +228,7 @@ func type_declaration(): AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration 
         members.append(next_type_member)
         left = left - 1
     }
-    var read = AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration(name, members)
-    read.line = line
-    read.end_line = end_line
-    return read
+    return members
 }
 
 func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
