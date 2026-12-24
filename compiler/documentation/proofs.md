@@ -1863,6 +1863,17 @@ read by hand) is studied as [a pure function](#whether-a-function-is-pure): one 
 singleton or anything it holds, or reaches the system is refused at its line. The proof studies only the casts and
 what they call, so it runs in every build.
 
+### A conversion that only works out its answer
+
+A name nobody reads is removed with its value when making the value does nothing. `var far: Meters? = "north"` runs
+`Meters(from: String)`, so `conversions_that_only_answer` studies each conversion the program writes. It only works
+out its answer when it is [a pure function](#whether-a-function-is-pure) and nothing it reaches does more: no
+`crash`, no whole number that may not fit, no conversion that may halt, and no object of a class with a `drop()`. A
+taken `fallback`'s record (`Spite.Asserts.failed` with no stream) is no output, so it is passed over, as in
+[a making that runs to its end](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing). The symbol table
+keeps the declarations it proved (`quiet_conversions`), and the rules for unread names treat every other conversion as
+one that does something, so its line stays as written.
+
 ### A function that always calls itself is an error
 
 `calls_that_never_end` finds the calls a function makes on every path before it can leave: the calls of its

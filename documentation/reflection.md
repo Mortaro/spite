@@ -78,7 +78,7 @@ receiver says which one is meant: `Monster` is the class, `troll` an instance.
 |---|---|---|
 | `.attributes` | information: a `AttributeDeclaration` for each attribute, with its `.name`, `.class`, `.index`, and no value | data: a `Attribute<Integer>` **bound to `troll`** for an `Integer` attribute, with everything the declaration has plus `.value`, read and written, typed as the attribute; reached by a name written in the code, a declaration or a walk |
 | `.functions` | information: a `FunctionDeclaration` for each function, with its `.name`, `.arguments` and `.returns` | a `Function` bound to `troll`: its `.name` and `.declaration`, which answers everything else the function is, and `call_function()` |
-| `.class` | an error that says to write `Monster` alone, which is the class already; a class held in a variable answers `Class` | `Monster`, so `troll.class == Monster` |
+| `.class` | `Class`, the class every class is an instance of, asked of a class a name holds (`kind.class`); `Monster.class` is an error, since `Monster` is the class already | `Monster`, so `troll.class == Monster` |
 | What a read costs | nothing: it is known while compiling and folds | a read or write of `troll`'s own field, typed, the same as `troll.health` |
 
 An instance's `.class` folds too when its type has one class: `troll.class == Monster` costs nothing. When the

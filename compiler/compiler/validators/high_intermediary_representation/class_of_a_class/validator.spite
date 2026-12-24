@@ -1,0 +1,34 @@
+# ../../../../../documentation/reflection.md#a-class-and-an-instance-of-it
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+): Validators.Answer {
+    fallback member.name == "class" and names_a_class(context, member.target)
+    var printer = Printers.Spite.ExpressionPrinter(member.target)
+    var written = printer.text()
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(context, "'{written}' is the class already: write '{written}' without '.class'")
+}
+
+func names_a_class(context: HighIntermediaryRepresentation.Building.Context, named: Compiler.Expression?): Boolean {
+    fallback named
+    if named.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback named.is_a_class_name
+        var printer = Printers.Spite.ExpressionPrinter(named)
+        var written = printer.text()
+        return is_known(context, written)
+    }
+    fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback context.scope.internal_name_of(named.name).class != String
+    fallback not context.current_class.attribute_named(named.name)
+    fallback not context.current_class.function_named(named.name)
+    return is_known(context, named.name)
+}
+
+func is_known(context: HighIntermediaryRepresentation.Building.Context, name: String): Boolean {
+    var namespace = context.current_class.file.namespace
+    if context.resolver.state.symbols.find(name, namespace) {
+        return true
+    }
+    return false
+}

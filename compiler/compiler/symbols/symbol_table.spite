@@ -73,6 +73,7 @@ var waiting_scans = List<Mapping.ClassFile>()
 var file_reading = Cache.FileReading()
 var read_digests = ReadDigests()
 var conversions = WaitingConversions()
+var quiet_conversions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 
 func SymbolTable(starting_map: Mapping.FolderMap) {
     map = starting_map
@@ -1719,9 +1720,22 @@ func converts_a_value(class_file: Mapping.ClassFile): Boolean {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_conversion {
             var makes_the_class = declaration.name == class_file.simple_name
-            if makes_the_class {
+            if makes_the_class and not only_works_out_its_answer(declaration) {
                 return true
             }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+func only_works_out_its_answer(conversion: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var index = 0
+    while index < quiet_conversions.count {
+        var quiet = quiet_conversions[index]
+        if quiet === conversion {
+            return true
         }
         index = index + 1
     }

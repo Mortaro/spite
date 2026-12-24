@@ -625,13 +625,11 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if kept_value {
         return kept_value
     }
-    if member.name == "class" {
-        var unknown_name = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
-        var class_answer = unknown_name.check_the_class_of(context, member.target)
-        context.tell(class_answer)
-        if class_answer.is_a_mistake {
-            return values.unbuilt()
-        }
+    var class_of_a_class = Validators.HighIntermediaryRepresentation.ClassOfAClass.Validator()
+    var class_answer = class_of_a_class.check(context, member)
+    context.tell(class_answer)
+    if class_answer.is_a_mistake {
+        return values.unbuilt()
     }
     context.declared_value = null
     var written_target = values.value_of(member.target, null)
