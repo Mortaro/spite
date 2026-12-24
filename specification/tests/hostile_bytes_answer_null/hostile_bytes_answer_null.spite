@@ -1,0 +1,45 @@
+var console = Console()
+
+var _deepest = 1000
+var _far_too_deep = 100000
+
+# ../../../documentation/json.md#write-and-read-bytes
+func HostileBytesAnswerNull() {
+    var claimed: List<Byte> = [128, 168, 214, 185, 7]
+    var claims = Buffer(16)
+    claimed.each(claims.append)
+    var numbers: List<Integer>? = claims
+    var words: List<String>? = claims
+    var prices: Dictionary<String, Integer>? = claims
+    var held: Held? = claims
+    console.print("two billion", numbers.class == Null, words.class == Null, prices.class == Null, held.class == Null)
+    var endless = Buffer(16)
+    while endless.filled_bytes < 9 {
+        endless.append(255)
+    }
+    var counted: List<Integer>? = endless
+    console.print("a count without an end", counted.class == Null)
+    console.print("links", is_read(_deepest), is_read(_deepest + 1), is_read(_far_too_deep))
+    console.print("branches", are_read(_deepest / 2), are_read(_deepest / 2 + 1), are_read(_far_too_deep))
+}
+
+func is_read(levels: Integer): Boolean {
+    var bytes = nested(levels)
+    var link: Link? = bytes
+    return link.class == Link
+}
+
+func are_read(levels: Integer): Boolean {
+    var bytes = nested(levels)
+    var branch: Branch? = bytes
+    return branch.class == Branch
+}
+
+func nested(levels: Integer): Buffer {
+    var bytes = Buffer(16)
+    while bytes.filled_bytes < levels - 1 {
+        bytes.append(1)
+    }
+    bytes.append(0)
+    return bytes
+}

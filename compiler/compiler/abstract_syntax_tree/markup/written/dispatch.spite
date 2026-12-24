@@ -1,0 +1,70 @@
+var blocks = List<Integer>()
+var names_read: List<List<String>>
+
+# ../../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
+func Dispatch(starting_names_read: List<List<String>>) {
+    names_read = starting_names_read
+}
+
+# ../../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
+func add_to_the_class(generated: GeneratedMembers) {
+    var lines = List<String>()
+    add_to(generated.library, lines)
+    var text = lines.join("\n")
+    var made = generated.parsed_compiler_declarations(text, generated.next_line)
+    made.each(generated.add_a_declaration)
+}
+
+# ../../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
+func add_to(library: AbstractSyntaxTree.LibraryTypes, lines: List<String>) {
+    var count = names_read.count
+    lines.append("func _live_written(name: {library.string}) \{")
+    tell_the_blocks(lines)
+    lines.append("    var index = 0")
+    lines.append("    while index < {count} \{")
+    lines.append("        if _live_reads(index, name) \{")
+    lines.append("            _live_run(index)")
+    lines.append("        }")
+    lines.append("        index = index + 1")
+    lines.append("    }")
+    lines.append("}")
+    lines.append("func _live_run(index: {library.integer}) \{")
+    var piece = 0
+    while piece < count {
+        var asked = "index == {piece}"
+        if blocks.contains(piece) {
+            asked = "{asked} and _live_waits_{piece}"
+        }
+        lines.append("    if {asked} \{")
+        lines.append("        _live_{piece}()")
+        lines.append("    }")
+        piece = piece + 1
+    }
+    lines.append("}")
+    lines.append("func _live_reads(index: {library.integer}, name: {library.string}): {library.boolean} \{")
+    piece = 0
+    while piece < count {
+        var tests = names_read[piece]
+        if not tests.is_empty {
+            var joined = tests.join(" or ")
+            lines.append("    if index == {piece} \{")
+            lines.append("        return {joined}")
+            lines.append("    }")
+        }
+        piece = piece + 1
+    }
+    lines.append("    return false")
+    lines.append("}")
+}
+
+# ../../../../../documentation/markup.md#one-change-runs-a-piece-once
+func tell_the_blocks(lines: List<String>) {
+    var index = 0
+    while index < blocks.count {
+        var block = blocks[index]
+        lines.append("    if _live_reads({block}, name) \{")
+        lines.append("        _live_waits_{block} = true")
+        lines.append("    }")
+        index = index + 1
+    }
+}

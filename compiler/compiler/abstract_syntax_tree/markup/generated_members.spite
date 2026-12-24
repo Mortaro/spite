@@ -186,13 +186,13 @@ func add_a_declaration(declaration: Compiler.Declaration) {
 }
 
 func place_for_an_attribute(): Integer {
-    var after_defaults = -1
+    var after_written = -1
     var first_member = -1
     var index = 0
     while index < file.declarations.count {
         var held = file.declarations[index]
-        if holds_a_default(held) {
-            after_defaults = index + 1
+        if stands_before_the_generated(held) {
+            after_written = index + 1
         }
         var is_an_attribute = held.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
         var is_a_function = held.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
@@ -202,8 +202,8 @@ func place_for_an_attribute(): Integer {
         }
         index = index + 1
     }
-    if after_defaults >= 0 {
-        return after_defaults
+    if after_written >= 0 {
+        return after_written
     }
     if first_member >= 0 {
         return first_member
@@ -211,9 +211,10 @@ func place_for_an_attribute(): Integer {
     return file.declarations.count
 }
 
-func holds_a_default(declaration: Compiler.Declaration): Boolean {
+# ../../../../documentation/style.md#a-file-is-ordered
+func stands_before_the_generated(declaration: Compiler.Declaration): Boolean {
     fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    fallback declaration.value
+    fallback declaration.value or not declaration.name.starts_with("_")
     return true
 }
 

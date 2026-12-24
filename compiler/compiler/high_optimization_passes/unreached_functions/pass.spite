@@ -8,6 +8,7 @@ var positions = Dictionary<String, Integer>()
 var dropped = List<Boolean>()
 var waiting = List<String>()
 var noted = List<String>()
+var followed = 0
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
 var protected_names: List<String> = [
@@ -18,11 +19,16 @@ var protected_names: List<String> = [
 ]
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized() and not high.replaced_functions.is_empty
+    fallback high.is_optimized() and high.replaced_functions.count > followed
     crash high.context
     program = high
+    forget_the_last_run()
     note_the_references()
-    high.replaced_functions.each(wait_for)
+    while followed < high.replaced_functions.count {
+        var replaced = high.replaced_functions[followed]
+        wait_for(replaced)
+        followed = followed + 1
+    }
     while not waiting.is_empty {
         var key = waiting.remove_first()
         crash key.class == String
@@ -38,6 +44,14 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         index = index + 1
     }
     program.built_functions = kept
+}
+
+func forget_the_last_run() {
+    reached = List<List<String>>()
+    counts = Dictionary<String, Integer>()
+    positions = Dictionary<String, Integer>()
+    dropped = List<Boolean>()
+    noted = List<String>()
 }
 
 func note_the_references() {

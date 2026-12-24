@@ -75,47 +75,54 @@ func read_an_expression(
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         read_a_name(function, expression.name)
     } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        read_a_member(expression)
+        read_a_member(function, expression)
     }
 }
 
 func read_a_name(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String) {
     var holds = Holds(watches)
     fallback not holds.is_a_parameter(function, name) and not holds.declaration_in(function.body, name)
-    read_an_own_member(name)
+    follow_an_own_member(name)
 }
 
-func read_an_own_member(name: String) {
-    if is_the_parent(name) {
-        reads_above = true
-        return
-    }
-    if are_the_children(name) {
-        reads_children = true
-        return
-    }
+func follow_an_own_member(name: String) {
     var called = watches.function_answering(tree, name)
     fallback called
     follow(called)
 }
 
-func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+func read_a_member(
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+) {
     var target = name_of(member.target)
     if target == "this" {
-        read_an_own_member(member.name)
-    } else if is_the_parent(target) {
-        read_a_member_of_the_parent(member.name)
-    } else if are_the_children(member.name) {
-        reads_below = true
-    } else if is_the_parent(member.name) {
+        follow_an_own_member(member.name)
+    } else if target == watches.tree_names.viewed_place {
+        read_the_own_place(member.name)
+    } else if member.name == "parent" {
         reads_parents_of_another = true
+    } else if member.name == "children" or member.name == "place_of" {
+        reads_beside = reads_beside or holds_the_parent(function, target)
     }
 }
 
-func read_a_member_of_the_parent(name: String) {
-    if are_the_children(name) or watches.function_answering(tree, name) {
-        reads_beside = true
+func read_the_own_place(name: String) {
+    if name == "parent" {
+        reads_above = true
+    } else if name == "children" {
+        reads_children = true
+    } else if name == "below" {
+        reads_below = true
     }
+}
+
+func holds_the_parent(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
+    var holds = Holds(watches)
+    var declared = holds.declaration_in(function.body, name)
+    fallback declared and declared.value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = name_of(declared.value.target)
+    return target == watches.tree_names.viewed_place and declared.value.name == "parent"
 }
 
 func name_of(expression: Compiler.Expression?): String {
@@ -123,16 +130,8 @@ func name_of(expression: Compiler.Expression?): String {
     return expression.name
 }
 
-func is_the_parent(name: String): Boolean {
-    return name == "_parent" or name == "parent"
-}
-
-func are_the_children(name: String): Boolean {
-    return name == "_children" or name == "children"
-}
-
 # ../../../../documentation/markup.md#one-change-runs-a-piece-once
 func shown(): String {
     var reads_only_the_children = reads_children and not reads_below
-    return "{reads_above}, {reads_only_the_children}, {reads_below}"
+    return "{reads_above}, {reads_only_the_children}, {reads_beside}, {reads_below}"
 }

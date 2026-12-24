@@ -7,6 +7,9 @@ var collection_classes = Dictionary<String, Boolean>()
 var leaders = Dictionary<String, String>()
 var escaped = Dictionary<String, Boolean>()
 var keeping = Dictionary<String, Boolean>()
+var open_walks = List<String>()
+var held_answers = List<String>()
+var leans_on_an_open_walk = false
 var telling = Dictionary<String, Boolean>()
 var fresh_answers = Dictionary<String, Boolean>()
 var subscribed = List<String>()
@@ -563,16 +566,13 @@ func note_a_subscription(call: Values.Call, receiver: String) {
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func keeps_its_receiver(key: String): Boolean {
     if keeping.contains(key) {
-        return keeping[key] == true
+        return kept_answer(key)
     }
     var body = bodies[key]
     if not body {
         return true
     }
-    keeping[key] = true
-    var answer = keeps_this_in_a_block(body.body, body.function.owner, "")
-    keeping[key] = answer
-    return answer
+    return walk_for_an_answer(key, body, "")
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -583,12 +583,46 @@ func keeps_its_parameter(key: String, index: Integer): Boolean {
     fallback parameter
     var marked = "{key}|{parameter.name}"
     if keeping.contains(marked) {
-        return keeping[marked] == true
+        return kept_answer(marked)
     }
-    keeping[marked] = true
-    var answer = keeps_this_in_a_block(body.body, body.function.owner, parameter.name)
-    keeping[marked] = answer
+    return walk_for_an_answer(marked, body, parameter.name)
+}
+
+# ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
+func kept_answer(asked: String): Boolean {
+    if open_walks.contains(asked) {
+        leans_on_an_open_walk = true
+    }
+    return keeping[asked] == true
+}
+
+# ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
+func walk_for_an_answer(asked: String, body: HighFunction, held: String): Boolean {
+    var held_before = held_answers.count
+    keeping[asked] = true
+    open_walks.append(asked)
+    var answer = keeps_this_in_a_block(body.body, body.function.owner, held)
+    crash open_walks.remove_last().class == String
+    keeping[asked] = answer
+    if answer {
+        held_answers.append(asked)
+    } else if leans_on_an_open_walk {
+        forget_the_answers_after(held_before)
+    }
+    if open_walks.is_empty {
+        leans_on_an_open_walk = false
+        held_answers.clear()
+    }
     return answer
+}
+
+# ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
+func forget_the_answers_after(count: Integer) {
+    while held_answers.count > count {
+        var asked = held_answers.remove_last()
+        crash asked.class == String
+        keeping.remove_at(asked)
+    }
 }
 
 func is_the_held(value: Compiler.Value?, held: String): Boolean {

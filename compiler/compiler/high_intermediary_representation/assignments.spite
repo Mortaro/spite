@@ -597,8 +597,8 @@ func steps_shown_past_the_drops(steps: List<String>): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step.starts_with("$") and not step_shown.is_empty and not shown.contains(step_shown) {
-            shown.append(step_shown)
+        if not step.starts_with("$") {
+            add_a_step(shown, step_shown)
         }
         index = index + 1
     }
@@ -660,9 +660,7 @@ func chain_from(key: String, attribute_key: String, by_name: String): String {
     var index = 1
     while index < steps.count {
         var step_shown = step_shown_after(steps, index)
-        if not step_shown.is_empty and not shown.contains(step_shown) {
-            shown.append(step_shown)
-        }
+        add_a_step(shown, step_shown)
         index = index + 1
     }
     return joined_with_and(shown)
@@ -927,8 +925,7 @@ func read_a_statement(statement: Compiler.Statement) {
 
 func read_a_declaration(declared: Statements.Declare) {
     read_a_value(declared.value)
-    var made = declared.value
-    var gives_a_made_object = made.class == Values.MakeObject or takes_a_made_list(made)
+    var gives_a_made_object = declared.value.class == Values.MakeObject or takes_a_made_list(declared.value)
     hand_on(declared.value)
     if skips_fresh_objects and gives_a_made_object {
         fresh_locals.append(declared.name)
@@ -1033,6 +1030,12 @@ func writes_through_what_it_made(object: Compiler.Value?): Boolean {
     fallback object and object.class == Values.AttributeRead and object.object
     fallback made_once and is_made_here(object.object)
     return made_once.holds_what_it_made(object.attribute)
+}
+
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func leaves_its_receiver(key: String): Boolean {
+    fallback kept
+    return kept.keeps_its_receiver(key)
 }
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -1199,7 +1202,7 @@ func read_a_call(call: Values.Call) {
     }
     hear_a_kept_list(call)
     read_a_value(call.receiver)
-    if not shrunk_lists.holds_items(call.function.owner) {
+    if not shrunk_lists.holds_items(call.function.owner) and not leaves_its_receiver(key) {
         hand_on(call.receiver)
     }
     call.arguments.each(read_a_present)
@@ -1399,9 +1402,7 @@ func chain_to_a_writer(key: String, watched: String): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step_shown.is_empty and not shown.contains(step_shown) {
-            shown.append(step_shown)
-        }
+        add_a_step(shown, step_shown)
         index = index + 1
     }
     return joined_with_and(shown)
@@ -1478,6 +1479,12 @@ func queue_the_targets(node: Integer, queue: List<Integer>, parents: List<Intege
         }
         index = index + 1
     }
+}
+
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func add_a_step(shown: List<String>, step_shown: String) {
+    fallback not step_shown.is_empty and not shown.contains(step_shown)
+    shown.append(step_shown)
 }
 
 func step_shown_in_a_chain(key: String): String {

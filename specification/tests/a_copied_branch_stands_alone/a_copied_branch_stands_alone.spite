@@ -11,21 +11,21 @@ func ACopiedBranchStandsAlone() {
     copy_a_leaf(knob)
     copy_the_whole(world, tower)
     copy_a_list(tower, tree)
-    console.print("the original", world.node.children.count, tower.name, knob.node.root.name)
+    console.print("the original", world.tree_node.children().count, tower.name, knob.tree_node.root.name)
 }
 
 func copy_a_branch(world: Part, tower: Part, door: Part) {
     var twin = tower.deep_copy()
     say("branch", twin)
-    var copied_door = twin.node.find_first_child(Part)
+    var copied_door = twin.tree_node.find_first_child(Part)
     crash copied_door
     say("below it", copied_door)
     var is_the_original = copied_door === door
     copied_door.name = "changed"
     console.print("the original's door", is_the_original, door.name)
-    world.node.append_child(twin)
-    console.print("placed beside it", world.node.children.count, twin.node.index)
-    twin.node.remove_from_parent()
+    world.tree_node.append_child(twin)
+    console.print("placed beside it", world.tree_node.children().count, twin.tree_node.index)
+    twin.tree_node.remove_from_parent()
 }
 
 func copy_a_leaf(knob: Part) {
@@ -36,11 +36,11 @@ func copy_a_leaf(knob: Part) {
 func copy_the_whole(world: Part, tower: Part) {
     var whole = world.deep_copy()
     say("whole", whole)
-    var below = whole.node.find_first_child(Part)
+    var below = whole.tree_node.find_first_child(Part)
     crash below
     say("below it", below)
-    crash below.node.parent
-    var is_the_copy = below.node.parent === whole
+    crash below.tree_node.parent
+    var is_the_copy = below.tree_node.parent === whole
     var is_the_original = below === tower
     console.print("under the copy", is_the_copy, "the original", is_the_original)
 }
@@ -57,11 +57,11 @@ func say_it_is_in_a_list(copied: Part) {
 
 func say(shown: String, copied: Part) {
     var above = "no parent"
-    if copied.node.parent {
-        above = "under {copied.node.parent.name}"
+    if copied.tree_node.parent {
+        above = "under {copied.tree_node.parent.name}"
     }
-    var is_its_own_root = copied.node.root === copied
-    var below = copied.node.find_all_children(Part)
+    var is_its_own_root = copied.tree_node.root === copied
+    var below = copied.tree_node.find_all_children(Part)
     console.print(
         shown,
         copied.name,
@@ -71,6 +71,6 @@ func say(shown: String, copied: Part) {
         "below",
         below.count,
         "inside",
-        copied.node.inside_tree,
+        copied.tree_node.inside_tree,
     )
 }

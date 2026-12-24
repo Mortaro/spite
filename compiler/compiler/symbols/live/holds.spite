@@ -465,21 +465,23 @@ func hold_a_node(
     var nodes = Nodes(watches)
     var joined = nodes.reads_joined(written, where, root, roots, members)
     var calls = follow_the_members(reader, piece, root, shown, written, where, roots, members, lines)
-    var node_type = watches.node_written(written, where)
+    var node_type = watches.whole.qualified_type_of(written, where)
+    var tree_names = watches.tree_names
+    var place_class = tree_names.place_class
     var told_function = "_live_node_heard_{piece}_{number}"
-    add_a_told_function(piece, told_function, "_changed: {node_type}", lines)
+    add_a_told_function(piece, told_function, "_changed: {place_class}", lines)
     var holder = Holder(
         piece,
         number,
-        node_type,
-        "_watch_changes({told_function}, {joined})",
-        "_unwatch_changes({told_function})",
+        place_class,
+        "watch_changes({told_function}, {joined})",
+        "unwatch_changes({told_function})",
         watches.whole.library_types,
     )
     kept_holders.append(holder)
     holder.declare(lines)
     open_a_holder(piece, number, node_type, "held.class == {node_type}", lines)
-    holder.keep("held", lines)
+    holder.keep("held.{tree_names.viewed_place}", lines)
     calls.each(lines.append)
     lines.append("}")
     return "_live_hold_{piece}_{number}"
@@ -831,7 +833,7 @@ func add_an_item_call(holder: String, written: String, step: String, calls: List
     var walked = "held"
     if written.starts_with("Dictionary<") {
         walked = "every"
-        calls.append("    var every = held.values")
+        calls.append("    var every = held.values()")
     }
     calls.append("    var at = 0")
     calls.append("    while at < {walked}.count \{")

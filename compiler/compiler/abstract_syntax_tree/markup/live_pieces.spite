@@ -1,8 +1,5 @@
 var made_code = AbstractSyntaxTree.MadeCode()
-var keeps_a_node = false
-var passed_sites = List<String>()
-var captured = List<String>()
-var tree_type = ""
+var tree_names = TreeNames()
 var watched = List<String>()
 var never_written = List<String>()
 var watched_types = List<String>()
@@ -35,9 +32,6 @@ var written_texts = List<String>()
 var function_locals = List<String>()
 var held = HeldReads()
 var source_lines = SourceLines()
-var reading_the_passed = false
-var passed_declared = List<String>()
-var given_before = List<String>()
 var attribute_names = List<String>()
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
@@ -62,22 +56,17 @@ var given_inside = Dictionary<String, Compiler.WrittenStatement>()
 var region_locals = Dictionary<String, String>()
 var region_indexes = List<Integer>()
 var region_owners = List<String>()
+var children_regions = List<Integer>()
+var brace_types = Dictionary<String, String>()
+var reads_a_list = false
 var region_bodies = List<List<Compiler.WrittenStatement>>()
 var region_definitions = Dictionary<Integer, String>()
 var region_sites = List<String>()
 var region_site_tags = List<String>()
 var region_site_pieces = List<Integer>()
-var handing_sites = List<String>()
-var kept_passed = List<String>()
-var made_braces = List<String>()
-var hands_again_from_a_block = false
-var again_blocks = List<Integer>()
-var made_brace_regions = List<Integer>()
 var current_region = -1
-var site_regions = SiteRegions()
 var settings = LiveSettings()
 var copied_definers = List<Compiler.WrittenStatement>()
-var identifier_letters = "abcdefghijklmnopqrstuvwxyz0123456789_"
 var printed_definers = List<Compiler.WrittenStatement>()
 var piece_lines = Dictionary<String, Integer>()
 var piece_definers = Dictionary<String, List<Compiler.WrittenStatement>>()
@@ -102,7 +91,6 @@ func LivePieces(
     file = starting_file
     generated = starting_generated
     library = generated.library
-    site_regions.library = library
     types = starting_types
     file.declarations.each(learn_a_declaration)
 }
@@ -143,27 +131,12 @@ func learn_a_site(name: String, tag: String, line: Integer) {
     site_lines[name] = line
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func learn_a_passed_site(name: String) {
-    fallback sites.contains(name) and not passed_sites.contains(name)
-    passed_sites.append(name)
-}
-
 func site_type_of(name: String): String {
     var place = sites.index_of(name)
     crash place.class == Integer
     var tag = site_types[place]
     crash tag.class == String
     return tag
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func add_each_site(lines: List<String>, index: Integer, name: String) {
-    lines.append("")
-    lines.append("func _live_{index}() \{")
-    lines.append("    _live_keep_{name}()")
-    lines.append("    _live_sites_{name}.each(_live_each_{index})")
-    lines.append("}")
 }
 
 # ../../../../documentation/markup.md#a-local-given-again
@@ -219,7 +192,7 @@ func holds_tags(statement: Compiler.WrittenStatement): Boolean {
         return statement.cases.any(case_holds_tags)
     }
     if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
-        return block_holds_tags(statement)
+        return statement.is_a_brace or block_holds_tags(statement)
     }
     return generated.statement_holds_markup(statement)
 }
@@ -253,7 +226,7 @@ func case_holds_tags(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCas
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func takes(name: String, attribute: String, value: Compiler.Expression): Boolean {
-    fallback sites.contains(name) and attribute != "parent"
+    fallback sites.contains(name)
     start_reading()
     var tag = site_type_of(name)
     ShownValues(this).read_a_given(value, tag, attribute)
@@ -264,27 +237,14 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     var index = pieces.count
     var lines = List<String>()
     var function_name = "_live_{index}"
-    if passed_sites.contains(name) {
-        function_name = "_live_each_{index}"
-        lines.append("func {function_name}(live_site: {tag}) \{")
-        lines.append("    fallback live_site.node.parent")
-    } else {
-        lines.append("func {function_name}() \{")
-        leave_without_a_tag(lines, name)
-    }
+    lines.append("func {function_name}() \{")
+    leave_without_a_tag(lines, name)
     add_the_definitions(lines)
     piece_lines[function_name] = source_lines.line_of_an_expression(value)
     piece_definers[function_name] = printed_definers
     piece_values[function_name] = value
-    if passed_sites.contains(name) {
-        lines.append("    live_site.{attribute} = {printed}")
-    } else {
-        add_a_value_for_the_standing_site(lines, name, attribute, printed)
-    }
+    add_a_value_for_the_standing_site(lines, name, attribute, printed)
     lines.append("}")
-    if passed_sites.contains(name) {
-        add_each_site(lines, index, name)
-    }
     var text = lines.join("\n")
     pieces.append(text)
     note_the_reads(index)
@@ -308,7 +268,6 @@ func start_reading() {
     function_locals = List<String>()
     held = HeldReads()
     in_a_function = false
-    given_before = List<String>()
 }
 
 func add_the_definitions(lines: List<String>) {
@@ -413,10 +372,6 @@ func read_both(first: Compiler.Expression?, second: Compiler.Expression?) {
 }
 
 func read_a_name(name: String) {
-    if reads_a_local_given_in_a_block(name) {
-        unfollow(name)
-        return
-    }
     if is_a_local(name) {
         read_a_local(name)
         return
@@ -424,24 +379,10 @@ func read_a_name(name: String) {
     if watched.contains(name) and not reads.contains(name) {
         reads.append(name)
     }
-    read_a_getter(name)
-}
-
-# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
-func is_given_again_with_the_passed(name: String, head: String): Boolean {
-    fallback not in_a_function
-    if given_before.contains(name) {
-        return true
+    if reads_a_list and watched.contains(name) and not names_a_local(name) and types.is_a_list_named(name) {
+        watch(name, "[]")
     }
-    fallback reading_the_passed and passed_declared.contains(name)
-    return library.is_named(head, "List") or library.is_named(head, "Dictionary")
-}
-
-# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
-func reads_a_local_given_in_a_block(name: String): Boolean {
-    fallback reading_the_passed and not in_a_function
-    fallback not passed_declared.contains(name)
-    return unfollowed_locals.contains(name)
+    read_a_getter(name)
 }
 
 # ../../../../documentation/markup.md#a-call-reads-what-its-function-reads
@@ -566,13 +507,11 @@ func read_a_member_of_a_name(
     if is_a_local(target.name) {
         read_a_local(target.name)
         var head = types.head_of_name(target.name)
-        fallback not is_given_again_with_the_passed(target.name, head)
         if is_an_object_class(head) and not is_made_here(target.name) {
             unfollow("{target.name}.{member.name}")
         }
         return
     }
-    fallback not given_before.contains(target.name)
     unfollow("{target.name}.{member.name}")
 }
 
@@ -825,8 +764,6 @@ func read_a_declared(statement: AbstractSyntaxTree.Shapes.Statements.VariableSta
     if in_a_function {
         function_locals.append(statement.name)
         held.learn_a_local(statement)
-    } else if reading_the_passed {
-        passed_declared.append(statement.name)
     }
     fallback in_the_region and statement.value
     var printer = Printers.Spite.ExpressionPrinter(statement.value)
@@ -853,7 +790,7 @@ func read_a_tag(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
 
 func read_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
     read_a_tag(child.element)
-    read_expression(child.expression)
+    read_a_placed(child.expression)
     fallback child.statement
     read_statement(child.statement)
 }
@@ -889,7 +826,75 @@ func read_cases(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement)
 
 func read_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
     fallback block
+    if block.is_a_brace {
+        var only = block.statements[0]
+        crash only
+        crash only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
+        read_a_placed(only.value)
+        return
+    }
     block.statements.each(read_statement)
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func read_a_placed(value: Compiler.Expression?) {
+    fallback value
+    var outer = reads_a_list
+    reads_a_list = is_a_list(value)
+    if reads_a_list {
+        var chain = chain_of(value)
+        if not chain.is_empty {
+            watch(chain, "[]")
+        }
+    }
+    read_expression(value)
+    reads_a_list = outer
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func is_a_list(value: Compiler.Expression?): Boolean {
+    var asked = asked_type_of(value)
+    return types.is_a_list(value) or not asked.is_empty
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func may_be_missing(value: Compiler.Expression?): Boolean {
+    var asked = asked_type_of(value)
+    return types.may_be_null(value) or asked.ends_with("?")
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func holds_numbers(value: Compiler.Expression?): Boolean {
+    var asked = asked_type_of(value)
+    var numbers = [
+        "Integer"
+        "Long"
+        "Short"
+        "Byte"
+        "UnsignedInteger"
+        "UnsignedLong"
+        "UnsignedShort"
+        "Float"
+        "Double"
+        "Decimal"
+    ]
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var number_type = library.written(number)
+        if asked.starts_with("{library.list}<{number_type}>") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func asked_type_of(value: Compiler.Expression?): String {
+    var question = types.question_about(value)
+    var asked = brace_types[question]
+    fallback asked.class == String
+    return asked
 }
 
 # ../../../../documentation/markup.md#a-live-block-among-the-children
@@ -913,7 +918,7 @@ func starts_a_child(expression: Compiler.Expression): Boolean {
     start_reading()
     region_locals = Dictionary<String, String>()
     in_the_region = true
-    read_expression(expression)
+    read_a_placed(expression)
     in_the_region = false
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var printed = printer.text()
@@ -952,16 +957,6 @@ func learn_a_region_site(name: String, tag: String) {
     region_site_pieces.append(current_region)
 }
 
-# ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
-func hands_through_the_node(owner: String): Boolean {
-    fallback region_sites.contains(owner)
-    if not handing_sites.contains(owner) {
-        handing_sites.append(owner)
-        site_regions.handing.append(owner)
-    }
-    return true
-}
-
 # ../../../../documentation/markup.md#a-live-block-among-the-children
 func earlier_counts(index: Integer, owner: String): String {
     var counts = List<String>()
@@ -978,109 +973,77 @@ func earlier_counts(index: Integer, owner: String): String {
 }
 
 # ../../../../documentation/markup.md#a-live-block-among-the-children
-func add_a_region(index: Integer, owner: String, lowered: List<Compiler.WrittenStatement>) {
-    var earlier = earlier_counts(index, owner)
-    var added = earlier.replace(" - ", " + ")
-    region_indexes.append(index)
-    region_owners.append(owner)
-    region_bodies.append(lowered)
-    current_region = -1
+func add_a_region(index: Integer, spot: Integer, lowered: List<Compiler.WrittenStatement>) {
+    learn_a_region(index, "this", lowered)
+    var own_type = file.class_name()
     var lines = List<String>()
     lines.append("func _live_{index}() \{")
-    var listed = "live_owner_{index}.children"
-    if keeps_a_node {
-        listed = "live_owner_{index}.node.children()"
-    }
-    if owner == "this" {
-        lines.append("    _live_in_{index}(this)")
-    } else if keeps_a_node and passed_sites.contains(owner) {
-        add_a_run_over_the_sites(lines, index, owner)
-    } else if keeps_a_node {
-        lines.append("    fallback _live_site_{owner}")
-        lines.append("    _live_in_{index}(_live_site_{owner})")
-    } else {
-        listed = "_live_passed_{owner}"
-        lines.append("    fallback _live_site_{owner}")
-        lines.append("    _live_in_{index}(_live_site_{owner})")
-        lines.append("    _live_hand_{index}()")
-        lines.append("}")
-        lines.append("")
-        lines.append("func _live_hand_{index}() \{")
-        lines.append("    fallback _live_site_{owner}")
-        lines.append("    var live_passed_{index} = _live_passed_{owner}.copy()")
-        lines.append("    _live_site_{owner}.children = live_passed_{index}")
-    }
+    lines.append("    fallback _live_run_{index} > 0")
+    lines.append("    _live_in_{index}(this)")
     lines.append("}")
     lines.append("")
-    var owner_type = file.class_name()
-    var place = sites.index_of(owner)
-    if place.class == Integer {
-        var site_type = site_types[place]
-        crash site_type.class == String
-        owner_type = site_type
-    }
-    lines.append("func _live_in_{index}(live_owner_{index}: {owner_type}) \{")
-    lines.append("    fallback _live_fixed_{index} >= 0")
-    var definitions = region_definitions[index]
-    if definitions.class == String and not definitions.is_empty {
-        lines.append(definitions)
-    }
-    lines.append("    var live_at_{index} = _live_fixed_{index}{added}")
-    if keeps_a_node {
-        lines.append("    live_owner_{index}.node.remove_children(live_at_{index}, _live_count_{index})")
-    } else {
-        lines.append("    var live_gone_{index} = 0")
-        lines.append("    while live_gone_{index} < _live_count_{index} \{")
-        lines.append("        var live_dropped_{index} = {listed}[live_at_{index}]")
-        lines.append("        if live_dropped_{index} \{")
-        lines.append("            live_dropped_{index}.parent = null")
-        lines.append("        }")
-        lines.append("        {listed}.remove_at(live_at_{index})")
-        lines.append("        live_gone_{index} = live_gone_{index} + 1")
-        lines.append("    }")
-    }
-    lines.append("    var live_start_{index} = live_at_{index}")
-    add_the_rotations(lines, index)
-    add_the_made_drops(lines, index)
-    lines.append("    _live_run_{index} = _taking.start(_live_run_{index})")
-    lines.append("    _live_body()")
-    lines.append("    _taking.finish()")
-    takes_back = true
-    lines.append("    _live_count_{index} = live_at_{index} - live_start_{index}")
+    lines.append("func _live_in_{index}(live_owner_{index}: {own_type}) \{")
+    var gathering = "Spite.Tree.Gathering(live_owner_{index}.{tree_names.place}, {spot})"
+    add_the_region_body(lines, index, gathering)
+    lines.append("    live_put_{index}.put()")
     lines.append("}")
     var text = lines.join("\n")
     pieces[index] = text
 }
 
 # ../../../../documentation/markup.md#a-live-block-among-the-children
-func add_a_run_over_the_sites(lines: List<String>, index: Integer, owner: String) {
-    var held = List<String>()
-    var tags = List<String>()
-    var place = 0
-    while place < region_sites.count {
-        var site = region_sites[place]
-        var tag = region_site_tags[place]
-        var region = region_site_pieces[place]
-        crash tag.class == String and region.class == Integer
-        if region == index {
-            held.append(site)
-            tags.append(tag)
-        }
-        place = place + 1
+func add_a_list_region(index: Integer, owner: String, item: String, lowered: List<Compiler.WrittenStatement>) {
+    var earlier = earlier_counts(index, owner)
+    var added = earlier.replace(" - ", " + ")
+    learn_a_region(index, owner, lowered)
+    var tag = site_type_of(owner)
+    var list = "{library.list}<{item}>"
+    var lines = List<String>()
+    lines.append("func _live_{index}() \{")
+    lines.append("    fallback _live_run_{index} > 0 and _live_site_{owner}")
+    lines.append("    var live_given = _live_in_{index}(_live_site_{owner}, _live_site_{owner}.children)")
+    lines.append("    fallback _live_site_{owner}")
+    lines.append("    _live_site_{owner}.children = live_given")
+    lines.append("}")
+    lines.append("")
+    lines.append("func _live_in_{index}(live_owner_{index}: {tag}, live_list_{index}: {list}?): {list} \{")
+    var at = "_live_fixed_{index}{added}"
+    var gathering = "Spite.Tree.Stretch<{item}>(live_list_{index}, {at}, _live_count_{index})"
+    add_the_region_body(lines, index, gathering)
+    lines.append("    _live_count_{index} = live_put_{index}.count")
+    lines.append("    return live_put_{index}.whole()")
+    lines.append("}")
+    var text = lines.join("\n")
+    pieces[index] = text
+}
+
+func learn_a_region(index: Integer, owner: String, lowered: List<Compiler.WrittenStatement>) {
+    region_indexes.append(index)
+    region_owners.append(owner)
+    region_bodies.append(lowered)
+    current_region = -1
+    takes_back = true
+}
+
+func add_the_region_body(lines: List<String>, index: Integer, gathering: String) {
+    var definitions = region_definitions[index]
+    if definitions.class == String and not definitions.is_empty {
+        lines.append(definitions)
     }
-    var made = List<String>()
-    place = 0
-    while place < made_braces.count {
-        var made_name = made_braces[place]
-        var region = made_brace_regions[place]
-        crash region.class == Integer
-        if region == index {
-            made.append(made_name)
-        }
-        place = place + 1
+    if children_regions.contains(index) {
+        lines.append("    {tree_names.children_place} = null")
     }
-    site_regions.held_tree_type = tree_type
-    site_regions.add_the_run(lines, index, owner, held, tags, made)
+    lines.append("    var live_put_{index} = {gathering}")
+    add_the_rotations(lines, index)
+    lines.append("    _live_run_{index} = _taking.start(_live_run_{index})")
+    lines.append("    _live_body()")
+    lines.append("    _taking.finish()")
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func learn_a_children_region(index: Integer) {
+    fallback not children_regions.contains(index)
+    children_regions.append(index)
 }
 
 func add_the_rotations(lines: List<String>, index: Integer) {
@@ -1095,60 +1058,25 @@ func add_the_rotations(lines: List<String>, index: Integer) {
             lines.append("    _live_last_{site} = _live_held_{site}")
             lines.append("    _live_last_{site}.reverse()")
             lines.append("    _live_held_{site} = {library.list}<{tag}>()")
-            add_the_handed_rotation(lines, site)
         }
         place = place + 1
     }
 }
 
-# ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
-func add_the_handed_rotation(lines: List<String>, site: String) {
-    fallback handing_sites.contains(site)
-    lines.append("    _live_last_handed_{site} = _live_held_handed_{site}")
-    lines.append("    _live_last_handed_{site}.reverse()")
-    lines.append("    _live_held_handed_{site} = {library.list}<{library.list}<{tree_type}>>()")
-    add_the_unhanding(lines, site)
-}
-
-# ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
-func add_the_unhanding(lines: List<String>, site: String) {
-    lines.append("    var live_unhanding_{site} = 0")
-    lines.append("    while live_unhanding_{site} < _live_last_handed_{site}.count \{")
-    lines.append("        var live_handed_{site} = _live_last_handed_{site}[live_unhanding_{site}]")
-    lines.append("        var live_holder_{site} = _live_last_{site}[live_unhanding_{site}]")
-    lines.append("        crash live_holder_{site}")
-    lines.append("        var live_handed_at_{site} = 0")
-    lines.append("        while live_handed_at_{site} < live_handed_{site}.count \{")
-    lines.append("            var live_handed_child_{site} = live_handed_{site}[live_handed_at_{site}]")
-    lines.append("            if live_handed_child_{site}.node.parent === live_holder_{site} \{")
-    lines.append("                live_handed_child_{site}.node.remove_from_parent()")
-    lines.append("            }")
-    lines.append("            live_handed_at_{site} = live_handed_at_{site} + 1")
-    lines.append("        }")
-    lines.append("        live_unhanding_{site} = live_unhanding_{site} + 1")
-    lines.append("    }")
-}
-
 func add_the_region_members(lines: List<String>) {
     var place = 0
-    while place < kept_passed.count {
-        var kept_owner = kept_passed[place]
-        var made_list = passed_list_making()
-        lines.append("var _live_passed_{kept_owner} = {made_list}")
-        place = place + 1
-    }
-    place = 0
+    var written_calls = Written.Calls(this)
     while place < region_indexes.count {
         var index = region_indexes[place]
-        lines.append("var _live_count_{index} = 0")
-        lines.append("var _live_fixed_{index} = -1")
+        var owner = region_owners[place]
+        if owner != "this" {
+            lines.append("var _live_count_{index} = 0")
+            lines.append("var _live_fixed_{index} = 0")
+        }
         lines.append("var _live_run_{index} = 0")
-        place = place + 1
-    }
-    place = 0
-    while place < made_braces.count {
-        var made = made_braces[place]
-        lines.append("var _live_{made} = {library.list}<{tree_type}>()")
+        if written_calls.is_told(index) {
+            lines.append("var _live_waits_{index} = false")
+        }
         place = place + 1
     }
     place = 0
@@ -1158,11 +1086,6 @@ func add_the_region_members(lines: List<String>) {
         crash tag.class == String
         lines.append("var _live_last_{site} = {library.list}<{tag}>()")
         lines.append("var _live_held_{site} = {library.list}<{tag}>()")
-        if handing_sites.contains(site) {
-            lines.append("var _live_last_handed_{site} = {library.list}<{library.list}<{tree_type}>>()")
-            lines.append("var _live_held_handed_{site} = {library.list}<{library.list}<{tree_type}>>()")
-            lines.append("var _live_handing_{site} = {library.list}<{tree_type}>()")
-        }
         place = place + 1
     }
 }
@@ -1175,36 +1098,22 @@ func add_the_takes(lines: List<String>) {
         var tag = region_site_tags[place]
         crash tag.class == String
         lines.append("")
-        lines.append("func _live_take_{site}(place: {library.integer}): {tag} \{")
+        lines.append(
+            "func _live_take_{site}(place: {library.integer}, {tree_names.above}: {tree_names.place_class}?): {tag} \{",
+        )
         lines.append("    if place < 0 \{")
-        lines.append("        var made = {tag}()")
+        lines.append("        var made = {tag}({tree_names.above})")
         lines.append("        _live_held_{site}.append(made)")
-        add_the_handing(lines, site, "        ")
         lines.append("        return made")
         lines.append("    }")
         lines.append("    var taken = _live_last_{site}[place]")
         lines.append("    crash taken")
         lines.append("    _live_last_{site}.remove_at(place)")
         lines.append("    _live_held_{site}.append(taken)")
-        add_the_handed_take(lines, site)
-        add_the_handing(lines, site, "    ")
         lines.append("    return taken")
         lines.append("}")
         place = place + 1
     }
-}
-
-# ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
-func add_the_handed_take(lines: List<String>, site: String) {
-    fallback handing_sites.contains(site)
-    lines.append("    _live_last_handed_{site}.remove_at(place)")
-}
-
-# ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
-func add_the_handing(lines: List<String>, site: String, indent: String) {
-    fallback handing_sites.contains(site)
-    lines.append("{indent}_live_handing_{site} = {library.list}<{tree_type}>()")
-    lines.append("{indent}_live_held_handed_{site}.append(_live_handing_{site})")
 }
 
 # ../../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line
@@ -1362,7 +1271,7 @@ func is_an_unread_definer(statement: Compiler.WrittenStatement, statements: List
     return true
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func reads_the_name(statement: Compiler.WrittenStatement, name: String): Boolean {
     var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
     var walk = AbstractSyntaxTree.Walk(no_file)
@@ -1404,21 +1313,17 @@ func add_the_members() {
         crash place.class == Integer
         var tag = site_types[place]
         crash tag.class == String
-        if passed_sites.contains(name) {
-            lines.append("var _live_sites_{name} = {library.list}<{tag}>()")
-            site_regions.add_the_keeping(lines, name)
-        } else {
-            lines.append("var _live_site_{name}: {tag}? = null")
-        }
+        lines.append("var _live_site_{name}: {tag}? = null")
         index = index + 1
     }
     add_the_region_members(lines)
-    site_regions.add_the_members(lines, tree_type)
     var reloads = ReloadMembers(this)
     reloads.add_the_reassembly(lines)
     pieces.each(lines.append)
     add_the_takes(lines)
     add_the_setters(lines)
+    var written_calls = Written.Calls(this)
+    written_calls.add_the_telling(lines)
     reloads.add_the_reload_pings(lines)
     var text = lines.join("\n")
     var made = generated.parsed_declarations(text, generated.next_line)
@@ -1426,10 +1331,9 @@ func add_the_members() {
     generated.take_the_attribute_types(made)
     made.each(place_a_piece)
     made.each(place_a_setter)
-    add_the_written_dispatch()
+    written_calls.add_the_written_dispatch()
     made.each(place_a_site)
     made.each(splice_a_region)
-    made.each(note_a_passed_list)
     add_the_written_calls()
     reloads.listen_to_reloads()
     file.declarations.each(drop_the_unread_definers)
@@ -1470,15 +1374,16 @@ func is_the_listening(statement: Compiler.WrittenStatement): Boolean {
 # ../../../../documentation/markup.md#a-reload-runs-the-pieces-again
 # ../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
 func add_the_setters(lines: List<String>) {
+    var written_calls = Written.Calls(this)
     var index = 0
     while index < watched.count {
         var name = watched[index]
         var written = watched_types[index]
         crash written.class == String
         var setter = generated.setter_of(name)
-        var calls = setter_calls(name)
+        var calls = written_calls.setter_calls(name)
         var stays = settings.keeps_every_setter and not name.starts_with("_")
-        var wanted = not calls_of(name).is_empty or stays
+        var wanted = not written_calls.calls_of(name).is_empty or stays
         if wanted and not never_written.contains(name) and not written_setters.contains(setter) {
             lines.append("func {setter}(value: {written}) \{")
             lines.append("    attributes[\"{name}\"].value = value")
@@ -1494,66 +1399,6 @@ func get_dispatches(): Boolean {
     return settings.dispatches_the_writes and not pieces.is_empty
 }
 
-func setter_calls(name: String): List<String> {
-    if dispatches {
-        return ["    _live_written(\"{name}\")"]
-    }
-    return calls_of(name)
-}
-
-# ../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
-func add_the_written_dispatch() {
-    fallback dispatches
-    var names_read = List<List<String>>()
-    var piece = 0
-    while piece < pieces.count {
-        var tests = names_read_by(piece)
-        names_read.append(tests)
-        piece = piece + 1
-    }
-    var dispatch = WrittenDispatch(names_read)
-    dispatch.add_to_the_class(generated)
-}
-
-func names_read_by(piece: Integer): List<String> {
-    var call = "    _live_{piece}()"
-    var tests = List<String>()
-    var index = 0
-    while index < watched.count {
-        var name = watched[index]
-        var calls = calls_of(name)
-        if calls.contains(call) {
-            tests.append("name == \"{name}\"")
-        }
-        index = index + 1
-    }
-    return tests
-}
-
-func calls_of(name: String): List<String> {
-    var called = List<Integer>()
-    var index = 0
-    while index < piece_reads.count {
-        var read = piece_reads[index]
-        var owner = piece_owners[index]
-        crash owner.class == Integer
-        if read == name and not called.contains(owner) {
-            called.append(owner)
-        }
-        index = index + 1
-    }
-    unfollowed_pieces.each(called.append)
-    var calls = List<String>()
-    index = 0
-    while index < pieces.count {
-        if called.contains(index) {
-            calls.append("    _live_{index}()")
-        }
-        index = index + 1
-    }
-    return calls
-}
-
 func add_the_written_calls() {
     var index = 0
     while index < watched.count {
@@ -1567,7 +1412,8 @@ func add_the_written_calls() {
 }
 
 func call_from_a_written_setter(setter: String, name: String) {
-    var calls = setter_calls(name)
+    var written_calls = Written.Calls(this)
+    var calls = written_calls.setter_calls(name)
     fallback not calls.is_empty
     var index = 0
     while index < file.declarations.count {
@@ -1595,273 +1441,7 @@ func append_the_calls(declaration: Compiler.Declaration, setter: String, calls: 
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func note_a_passed_list(declaration: Compiler.Declaration) {
-    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
-    fallback declaration.name.starts_with("_live_passed_")
-    var name_length = declaration.name.length
-    var owner = declaration.name.slice(13, name_length)
-    crash owner.class == String
-    var place = sites.index_of(owner)
-    fallback place.class == Integer
-    var tag = site_types[place]
-    crash tag.class == String
-    file.live_passed.append(declaration)
-    file.live_passed_tags.append(tag)
-}
-
-# ../../../../documentation/markup.md#a-live-block-among-the-children
-func keep_the_passed(owner: String): Boolean {
-    fallback not kept_passed.contains(owner)
-    kept_passed.append(owner)
-    return true
-}
-
-# ../../../../documentation/markup.md#a-live-block-among-the-children
-func passed_list_making(): String {
-    var index = 0
-    while index < file.declarations.count {
-        var declaration = file.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == "children" {
-            var written = generated.type_of_an_attribute(declaration)
-            if library.is_a_list_type(written) {
-                return "{written}()"
-            }
-        }
-        index = index + 1
-    }
-    return "children.copy()"
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func definitions_of_the_passed(
-    element: AbstractSyntaxTree.Shapes.Markup.Element,
-    given_in_blocks: List<String>,
-    local_types: Dictionary<String, String>,
-): List<String> {
-    captured = List<String>()
-    var children = element.children
-    start_reading()
-    region_locals = Dictionary<String, String>()
-    var outer_unfollowed = unfollowed_locals
-    unfollowed_locals = unfollowed_locals.copy()
-    given_in_blocks.each(unfollowed_locals.append)
-    reading_the_passed = true
-    passed_declared = List<String>()
-    children.each(read_a_child)
-    reading_the_passed = false
-    unfollowed_locals = outer_unfollowed
-    var index = 0
-    while index < unfollowed_texts.count {
-        var unfollowed = unfollowed_texts[index]
-        var kept_type = local_types[unfollowed]
-        var is_kept = false
-        if kept_type.class == String and given_in_blocks.contains(unfollowed) {
-            is_kept = true
-        }
-        if is_kept and not captured.contains(unfollowed) {
-            captured.append(unfollowed)
-        } else if is_a_letter_run(unfollowed) and not is_kept {
-            file.passed_unfollowed.append("{element.tag}|{unfollowed}")
-            file.passed_unfollowed_lines.append(element.line)
-        }
-        index = index + 1
-    }
-    used_definers.each(copied_definers.append)
-    var lines = List<String>()
-    add_the_definitions(lines)
-    return lines
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func hands_again(
-    name: String,
-    maker: String,
-    children: List<AbstractSyntaxTree.Shapes.Markup.Child>,
-    line: Integer,
-): Boolean {
-    hands_again_from_a_block = false
-    again_blocks = List<Integer>()
-    fallback sites.contains(name)
-    find_the_blocks_again(name, children)
-    start_reading()
-    region_locals = Dictionary<String, String>()
-    var printed = ""
-    var index = 0
-    while index < children.count {
-        var child = children[index]
-        if not again_blocks.contains(index) and not gives_a_passed_local(child) {
-            var read_before = reads.count + watches.count + unfollowed_texts.count
-            var shown = read_a_passed_statement(child)
-            var read_after = reads.count + watches.count + unfollowed_texts.count
-            if read_after > read_before and not types.is_a_maker(child.expression) {
-                hands_again_from_a_block = true
-            }
-            if printed.is_empty {
-                printed = shown
-            }
-        }
-        index = index + 1
-    }
-    var follows = unfollowed_texts.is_empty
-    fallback not reads.is_empty or not watches.is_empty or not follows
-    var piece = pieces.count
-    var lines = List<String>()
-    if passed_sites.contains(name) {
-        var tag = site_type_of(name)
-        lines.append("func _live_each_{piece}(live_site: {tag}) \{")
-        lines.append("    live_site.children = {maker}")
-        lines.append("}")
-        add_each_site(lines, piece, name)
-    } else {
-        lines.append("func _live_{piece}() \{")
-        leave_without_a_tag(lines, name)
-        add_a_value_for_the_standing_site(lines, name, "children", maker)
-        lines.append("}")
-    }
-    add_a_piece(lines, printed, follows, line)
-    return true
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func find_the_blocks_again(name: String, children: List<AbstractSyntaxTree.Shapes.Markup.Child>) {
-    var filling = Children(children)
-    var holds_text = filling.holds_text
-    var index = 0
-    while index < children.count {
-        var child = children[index]
-        var is_a_block = child.statement or runs_a_brace_in_place(child, holds_text)
-        if is_a_block and not gives_a_passed_local(child) {
-            start_reading()
-            region_locals = Dictionary<String, String>()
-            read_the_locals_before(children, index)
-            var shown = read_a_passed_statement(child)
-            var follows = unfollowed_texts.is_empty
-            if not reads.is_empty or not watches.is_empty or not follows {
-                again_blocks.append(index)
-                hands_again_from_a_block = true
-                var lines = List<String>()
-                var piece = pieces.count
-                lines.append("func _live_{piece}() \{")
-                lines.append("    _set_again_{name}_{index}()")
-                lines.append("}")
-                add_a_piece(lines, shown, follows, child.line)
-            }
-        }
-        index = index + 1
-    }
-}
-
-# ../../../../documentation/markup.md#a-local-among-the-passed-children
-func gives_a_passed_local(child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
-    fallback child.statement
-    if child.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        return not child.statement.markup
-    }
-    return child.statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
-}
-
-# ../../../../documentation/markup.md#a-local-among-the-passed-children
-func read_the_locals_before(children: List<AbstractSyntaxTree.Shapes.Markup.Child>, block_place: Integer) {
-    var index = 0
-    while index < block_place {
-        var child = children[index]
-        crash child
-        if gives_a_passed_local(child) {
-            crash child.statement
-            read_statement(child.statement)
-            learn_a_given_before(child.statement)
-        }
-        index = index + 1
-    }
-}
-
-# ../../../../documentation/markup.md#a-local-is-followed-by-what-it-holds
-func learn_a_given_before(statement: Compiler.WrittenStatement) {
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    var head = types.head_of(statement.declared_type)
-    if head.is_empty {
-        head = types.head_of_value(statement.value)
-    }
-    fallback library.is_named(head, "List") or library.is_named(head, "Dictionary")
-    given_before.append(statement.name)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func runs_a_brace_in_place(child: AbstractSyntaxTree.Shapes.Markup.Child, holds_text: Boolean): Boolean {
-    fallback child.expression and not holds_text
-    return not types.is_a_maker(child.expression)
-}
-
-func add_a_piece(lines: List<String>, printed: String, follows: Boolean, line: Integer) {
-    var piece = pieces.count
-    var text = lines.join("\n")
-    piece_lines["_live_{piece}"] = line
-    pieces.append(text)
-    note_the_reads(piece)
-    note_the_writes(printed, line)
-    if not follows {
-        unfollowed_pieces.append(piece)
-        note_unfollowed(printed, line)
-    }
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func read_a_passed_statement(child: AbstractSyntaxTree.Shapes.Markup.Child): String {
-    if child.statement {
-        read_statement(child.statement)
-        var printer = Printers.Spite.StatementPrinter(child.statement)
-        var printed = printer.lines_at("")
-        crash printed.first.class == String
-        return printed.first.replace(" \{", "")
-    }
-    fallback child.expression
-    read_expression(child.expression)
-    var expression_printer = Printers.Spite.ExpressionPrinter(child.expression)
-    var text = expression_printer.text()
-    return "\{{text}}"
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
 func drop_the_moved_definers() {
     fallback pieces.is_empty and not copied_definers.is_empty
     file.declarations.each(drop_the_unread_definers)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func learn_a_made_brace(made: String, region: Integer) {
-    made_braces.append(made)
-    made_brace_regions.append(region)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func add_the_made_drops(lines: List<String>, index: Integer) {
-    var place = 0
-    while place < made_braces.count {
-        var made = made_braces[place]
-        var region = made_brace_regions[place]
-        crash region.class == Integer
-        if region == index {
-            lines.append("    var live_dropping_{made} = _live_{made}.copy()")
-            lines.append("    _live_{made}.clear()")
-            lines.append("    var live_dropped_at_{made} = 0")
-            lines.append("    while live_dropped_at_{made} < live_dropping_{made}.count \{")
-            lines.append("        var live_leaving_{made} = live_dropping_{made}[live_dropped_at_{made}]")
-            lines.append("        live_leaving_{made}.node.remove_from_parent()")
-            lines.append("        live_dropped_at_{made} = live_dropped_at_{made} + 1")
-            lines.append("    }")
-        }
-        place = place + 1
-    }
-}
-
-func is_a_letter_run(text: String): Boolean {
-    fallback not text.is_empty
-    var index = 0
-    while index < text.length {
-        var letter = text.slice(index, index + 1)
-        crash letter.class == String
-        fallback identifier_letters.contains(letter)
-        index = index + 1
-    }
-    return true
 }

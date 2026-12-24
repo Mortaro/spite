@@ -4,19 +4,41 @@ var class_name = ""
 var function_name = ""
 var in_an_assembly = false
 var assembling = false
-var lacks_a_node = false
 var types = AbstractSyntaxTree.Markup.VisibleTypes()
 
 # ../../../../../documentation/markup.md#what-the-compiler-refuses
-func check(file: AbstractSyntaxTree.Shapes.SourceFile, reading: Compiler.AbstractSyntaxTree): Validators.Answer {
+func check(file: AbstractSyntaxTree.Shapes.SourceFile): Validators.Answer {
     gathered = Validators.Answer()
-    lacks_a_node = reading.lacks_a_node
     path = file.path
     class_name = file.class_name()
     types = AbstractSyntaxTree.Markup.VisibleTypes()
     types.learn_the_file(file)
     file.declarations.each(check_a_declaration)
+    check_the_children(file)
     return gathered
+}
+
+# ../../../../../documentation/markup.md#the-children-a-tag-is-passed
+func check_the_children(file: AbstractSyntaxTree.Shapes.SourceFile) {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(file)
+    var found = placing.children_braces()
+    fallback not found.is_empty
+    var first = found[0]
+    if not placing.declares("children") {
+        refuse(
+            first.line,
+            "'\{children}' places what the tag of '{class_name}' holds, and '{class_name}' declares no 'children': write 'var children = List<Stage.Piece>()', naming what it takes",
+        )
+        return
+    }
+    fallback found.count > 1
+    var together = AbstractSyntaxTree.Markup.ChildrenTogether()
+    var line = together.second_line_in(file)
+    fallback line > 0
+    refuse(
+        line,
+        "'\{children}' stands in two places at once, and an object stands in one: keep one of them, or put them in the two branches of an 'if'",
+    )
 }
 
 func check_a_declaration(declaration: Compiler.Declaration) {
@@ -74,13 +96,6 @@ func check_a_standing_tag(statement: AbstractSyntaxTree.Shapes.Statements.Expres
             "'<{statement.markup.tag}>' stands on its own line in '{function_name}', and only a constructor that takes no arguments attaches a tag written there: write it in '{class_name}()', or after 'return' or 'var name ='",
         )
         return
-    }
-    if lacks_a_node {
-        lacks_a_node = false
-        refuse(
-            statement.markup.line,
-            "'{class_name}()' writes '<{statement.markup.tag}>', and '{class_name}' has no place in a tree to hold it: declare 'var node = TreeNode(this)'",
-        )
     }
     var outer = assembling
     assembling = true
@@ -141,12 +156,6 @@ func check_a_child(element: AbstractSyntaxTree.Shapes.Markup.Element, child: Abs
         )
         return
     }
-    if types.is_a_list(child.expression) and not assembling {
-        refuse(
-            child.line,
-            "'\{{written}}' is a list, and a child is one entry of the children list: hand the whole list as 'children=\{{written}}' on '<{element.tag}>', with no nested children",
-        )
-    }
 }
 
 # ../../../../../documentation/markup.md#statements-among-the-children
@@ -169,7 +178,7 @@ func check_a_child_statement(
     )
 }
 
-# ../../../../../documentation/markup.md#children
+# ../../../../../documentation/markup.md#the-children-a-tag-is-passed
 func check_the_children_attribute(element: AbstractSyntaxTree.Shapes.Markup.Element) {
     var given = element.written_attributes.find_by_name("children")
     fallback given

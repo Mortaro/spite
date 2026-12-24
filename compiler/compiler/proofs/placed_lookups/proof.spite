@@ -7,6 +7,7 @@ enum Verdict {
 
 var program = Model.ProgramModel()
 var library = Mapping.LibraryFile()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var placements = Dictionary<String, List<Placement>>()
 var placed_by_hand = List<String>()
 var any_placed_by_hand = false
@@ -31,14 +32,14 @@ var reading = ""
 var reading_class = ""
 var line = 0
 var in_a_tag_function = false
-var in_a_maker = false
-var yields = Dictionary<String, List<Placement>>()
-var handed_to = Dictionary<String, List<String>>()
-var handed_again = List<String>()
-var handed_blindly = List<String>()
+var passed = List<Placement>()
+var dropped_when_passed = List<Placement>()
 var forwarders = Dictionary<String, List<String>>()
-var braces = Dictionary<String, List<Placement>>()
+var dropping_forwarders = List<String>()
+var loose = List<String>()
+var any_loose = false
 var dropping_braces = List<Placement>()
+var braces = Dictionary<String, List<Placement>>()
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whole_build: Boolean) {
@@ -311,11 +312,9 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     }
     path = ""
     in_a_tag_function = false
-    in_a_maker = false
     if function.declaration {
         path = function.declaration.path
         in_a_tag_function = function.declaration.source == "compiler jsx"
-        in_a_maker = function.declaration.source.starts_with("compiler children")
     }
     line = 0
     read_a_block(built.body)
@@ -382,7 +381,7 @@ func read_a_present(value: Compiler.Value) {
 func read_a_value(value: Compiler.Value?) {
     fallback value
     switch value {
-        HighIntermediaryRepresentation.Values.AttributeRead: read_a_value(value.object)
+        HighIntermediaryRepresentation.Values.AttributeRead: read_an_attribute(value)
         HighIntermediaryRepresentation.Values.Call: read_a_call(value)
         HighIntermediaryRepresentation.Values.ShapeCall: read_a_member_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: read_a_function_value(value)
@@ -453,21 +452,35 @@ func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var library_members = Symbols.LibraryMembers()
-    read_a_shape_call(call.receiver, call.arguments)
+    read_a_receiver(call)
+    call.arguments.each(read_a_present)
     var called_key = call.function.key()
     add_once(reaches, reading_key, called_key)
     note_an_own_call(call)
-    note_the_hand_overs(call)
-    note_a_gathering(call)
+    if not call.passes_to.is_empty {
+        note_a_passed(call)
+        return
+    }
+    if call.function.owner == tree_names.gathering_class {
+        note_a_gathering(call)
+        return
+    }
     fallback reads_a_node(call.receiver)
     var holder = holder_of_a_node(call.receiver)
-    fallback call.function.declaration and is_the_node_class(call.function.owner)
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.declaration
+    fallback is_the_node_class(call.function.owner) or is_the_place_class(call.function.owner)
     if call.function.declaration.name == library_members.tree_node_remove_from_parent {
         note_a_removal(holder)
         return
     }
-    var places = call.function.declaration.name == library_members.tree_node_append_child or call.function.declaration.name == library_members.tree_node_insert_child
+    if call.function.declaration.name == library_members.tree_node_remove_children {
+        note_a_removal("")
+        return
+    }
+    var called_name = call.function.declaration.name
+    var is_a_child = called_name == library_members.tree_node_append_child or called_name == library_members.tree_node_insert_child
+    var places = is_a_child or called_name == tree_names.placing_a_child
     if places and call.places_what_was_passed {
         note_a_brace(holder, call.may_drop_what_was_passed)
         return
@@ -478,7 +491,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     fallback not holder.is_empty
     if places {
-        note_a_placement(call, holder, call.function.declaration.name)
+        note_a_placement(call, holder)
         return
     }
     fallback call.function.declaration.name == library_members.tree_node_find_first_parent
@@ -490,10 +503,38 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     lookup_functions.append(reading_key)
 }
 
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func read_a_receiver(call: HighIntermediaryRepresentation.Values.Call) {
+    var receiver = call.receiver
+    var only_looks = call.function.name == "get_at" or call.function.name == "get_count" or call.function.name == "get_is_empty"
+    if only_looks and receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        read_a_value(receiver.object)
+        return
+    }
+    read_a_value(receiver)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func read_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    read_a_value(read.object)
+    fallback read.attribute.name == "children" and not reading.starts_with("_live_watching_")
+    var owner = class_key_of(read.object)
+    if owner.is_empty {
+        any_loose = true
+        return
+    }
+    if not loose.contains(owner) {
+        loose.append(owner)
+    }
+}
+
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func read_a_member_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     read_a_shape_call(call.receiver, call.arguments)
     add_once(reaches, reading_key, "name:{call.member.name}")
+    if call.member.name == "children" or call.member.name == "get_children" {
+        any_loose = true
+    }
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
@@ -688,9 +729,8 @@ func reader_name(): String {
     return "{shown_reader}.{reading}"
 }
 
-func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: String, function_name: String) {
-    var library_members = Symbols.LibraryMembers()
-    var child = call.arguments[0]
+func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: String) {
+    var child = placed_object(call.arguments[0])
     crash child
     var placed = class_key_of(child)
     if not call.is_written_by_the_compiler {
@@ -698,7 +738,7 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
         return
     }
     fallback not placed.is_empty
-    if function_name == library_members.tree_node_insert_child and not may_leave.contains(placed) {
+    if call.function.owner == tree_names.gathering_class and not may_leave.contains(placed) {
         may_leave.append(placed)
     }
     if placements[placed].class != List<Placement> {
@@ -709,8 +749,9 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
     var site = Placement(placed, holder, path, line)
     site.function_key = reading_key
     site.placed_local = local_name_of(child)
-    if call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        site.holder_local = local_name_of(call.receiver.object)
+    var holding = object_of_a_place(call.receiver)
+    if holding {
+        site.holder_local = local_name_of(holding)
     }
     sites.append(site)
 }
@@ -726,8 +767,7 @@ func local_name_of(value: Compiler.Value?): String {
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func note_a_placement_under_an_unknown(call: HighIntermediaryRepresentation.Values.Call) {
-    var child = call.arguments[0]
-    crash child
+    var child = placed_object(call.arguments[0])
     var placed = class_key_of(child)
     note_a_hand_placement(placed)
 }
@@ -743,17 +783,40 @@ func note_a_hand_placement(placed: String) {
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func reads_a_node(receiver: Compiler.Value?): Boolean {
-    fallback receiver
-    fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    return receiver.attribute.name == "node"
+    var holding = object_of_a_place(receiver)
+    if holding {
+        return true
+    }
+    return false
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func object_of_a_place(read: Compiler.Value?): Compiler.Value? {
+    fallback read
+    if read.class == HighIntermediaryRepresentation.Values.Conversion {
+        return object_of_a_place(read.converted)
+    }
+    if read.class == HighIntermediaryRepresentation.Values.MakeObject and is_the_node_class(read.value_type.name) {
+        return object_of_a_place(read.arguments[0])
+    }
+    fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback read.attribute.name == tree_names.place or read.attribute.name == tree_names.variable
+    return read.object
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func placed_object(given: Compiler.Value?): Compiler.Value? {
+    var placed = object_of_a_place(given)
+    if placed {
+        return placed
+    }
+    return given
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func holder_of_a_node(receiver: Compiler.Value?): String {
-    fallback receiver
-    fallback receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    fallback receiver.attribute.name == "node"
-    return class_key_of(receiver.object)
+    var holding = object_of_a_place(receiver)
+    return class_key_of(holding)
 }
 
 func class_key_of(value: Compiler.Value?): String {
@@ -783,7 +846,14 @@ func is_the_node_class(key: String): Boolean {
     var model = program.class_named(key)
     fallback model
     var file_path = model.file.path.replace("\\", "/")
-    return library.holds(file_path) and file_path.ends_with("spite/tree_node.spite")
+    return library.holds(file_path) and file_path.ends_with(tree_names.node_file)
+}
+
+func is_the_place_class(key: String): Boolean {
+    var model = program.class_named(key)
+    fallback model
+    var file_path = model.file.path.replace("\\", "/")
+    return library.holds(file_path) and file_path.ends_with(tree_names.place_file)
 }
 
 func shown_name(key: String): String {
@@ -795,73 +865,39 @@ func shown_name(key: String): String {
     return described_names.simple_name_of(model.shown)
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func note_the_hand_overs(call: HighIntermediaryRepresentation.Values.Call) {
-    var index = 0
-    while index < call.arguments.count {
-        var argument = call.arguments[index]
-        note_a_hand_over(call, argument)
-        index = index + 1
-    }
-}
-
-func note_a_hand_over(call: HighIntermediaryRepresentation.Values.Call, argument: Compiler.Value) {
-    fallback argument.class == HighIntermediaryRepresentation.Values.Function.Value
-    var maker = argument.function
-    fallback maker.declaration and maker.declaration.source.starts_with("compiler children")
-    var maker_key = maker.key()
-    var receiver = class_key_of(call.receiver)
-    var is_made_again = maker.declaration.source == "compiler children again"
-    if receiver.is_empty and not handed_blindly.contains(maker_key) {
-        handed_blindly.append(maker_key)
-    }
-    if is_made_again and not handed_again.contains(maker_key) {
-        handed_again.append(maker_key)
-    }
-    if handed_to[maker_key].class != List<String> {
-        handed_to[maker_key] = List<String>()
-    }
-    var receivers = handed_to[maker_key]
-    crash receivers.class == List<String>
-    if not receivers.contains(receiver) {
-        receivers.append(receiver)
-    }
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func note_a_gathering(call: HighIntermediaryRepresentation.Values.Call) {
-    var library_members = Symbols.LibraryMembers()
-    fallback in_a_maker and call.is_written_by_the_compiler and not reads_a_node(call.receiver)
-    fallback call.function.declaration and call.function.declaration.name == library_members.list_append
+    fallback call.function.name == tree_names.gathering_a_child
     if call.places_what_was_passed {
-        note_a_forwarder()
+        note_a_brace(reading_class, call.may_drop_what_was_passed)
         return
     }
-    var child = call.arguments[0]
-    crash child
-    var placed = class_key_of(child)
-    fallback not placed.is_empty
-    if yields[reading_key].class != List<Placement> {
-        yields[reading_key] = List<Placement>()
-    }
-    var made = yields[reading_key]
-    crash made.class == List<Placement>
-    var site = Placement(placed, "", path, line)
-    made.append(site)
+    note_a_placement(call, reading_class)
 }
 
-func note_a_forwarder() {
-    if forwarders[reading_class].class != List<String> {
-        forwarders[reading_class] = List<String>()
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func note_a_passed(call: HighIntermediaryRepresentation.Values.Call) {
+    var drops = call.function.name == tree_names.gathering_a_child
+    if call.places_what_was_passed {
+        add_once(forwarders, reading_class, call.passes_to)
+        if drops {
+            dropping_forwarders.append("{reading_class}|{call.passes_to}")
+        }
+        return
     }
-    var forwarding = forwarders[reading_class]
-    crash forwarding.class == List<String>
-    if not forwarding.contains(reading_key) {
-        forwarding.append(reading_key)
+    var placed = class_key_of(call.arguments[0])
+    if placed.is_empty {
+        note_a_hand_placement(placed)
+        return
+    }
+    var site = Placement(placed, call.passes_to, path, line)
+    passed.append(site)
+    if drops {
+        dropped_when_passed.append(site)
     }
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func note_a_brace(holder: String, may_drop: Boolean) {
     if braces[reading_class].class != List<Placement> {
         braces[reading_class] = List<Placement>()
@@ -875,67 +911,51 @@ func note_a_brace(holder: String, may_drop: Boolean) {
     }
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func place_the_passed() {
-    var makers = yields.keys()
     var index = 0
-    while index < makers.count {
-        var maker = makers[index]
-        var made = yields[maker]
-        crash made.class == List<Placement>
-        var place = 0
-        while place < made.count {
-            var site = made[place]
-            if handed_blindly.contains(maker) {
-                note_a_hand_placement(site.placed)
-            }
-            var visiting = List<String>()
-            visiting.append(maker)
-            var drops = handed_again.contains(maker)
-            spread_a_passed(site, maker, visiting, drops)
-            place = place + 1
-        }
+    while index < passed.count {
+        var site = passed[index]
+        var drops = holds_the_place(dropped_when_passed, site)
+        var visiting = List<String>()
+        place_through_a_class(site, site.holder, visiting, drops)
         index = index + 1
     }
 }
 
-func spread_a_passed(site: Placement, maker: String, visiting: List<String>, drops: Boolean) {
-    var receivers = handed_to[maker]
-    fallback receivers.class == List<String>
-    var index = 0
-    while index < receivers.count {
-        var receiver = receivers[index]
-        place_through_the_braces(site, receiver, drops)
-        forward_a_passed(site, receiver, visiting, drops)
-        index = index + 1
+func place_through_a_class(site: Placement, receiver: String, visiting: List<String>, drops: Boolean) {
+    fallback not visiting.contains(receiver)
+    if any_loose or loose.contains(receiver) {
+        note_a_hand_placement(site.placed)
+        return
     }
-}
-
-func place_through_the_braces(site: Placement, receiver: String, drops: Boolean) {
+    var inner = visiting.copy()
+    inner.append(receiver)
+    var stands_somewhere = false
     var sites = braces[receiver]
-    fallback sites.class == List<Placement>
-    var index = 0
-    while index < sites.count {
-        var brace = sites[index]
-        var dropped = drops or holds_the_place(dropping_braces, brace)
-        place_a_passed(site, brace.holder, dropped)
-        index = index + 1
-    }
-}
-
-func forward_a_passed(site: Placement, receiver: String, visiting: List<String>, drops: Boolean) {
-    var forwarding = forwarders[receiver]
-    fallback forwarding.class == List<String>
-    var index = 0
-    while index < forwarding.count {
-        var next = forwarding[index]
-        if not visiting.contains(next) {
-            var inner = visiting.copy()
-            inner.append(next)
-            var dropped = drops or handed_again.contains(next)
-            spread_a_passed(site, next, inner, dropped)
+    if sites.class == List<Placement> {
+        stands_somewhere = true
+        var index = 0
+        while index < sites.count {
+            var brace = sites[index]
+            var dropped = drops or holds_the_place(dropping_braces, brace)
+            place_a_passed(site, brace.holder, dropped)
+            index = index + 1
         }
-        index = index + 1
+    }
+    var forwarding = forwarders[receiver]
+    if forwarding.class == List<String> {
+        stands_somewhere = true
+        var index = 0
+        while index < forwarding.count {
+            var next = forwarding[index]
+            var dropped = drops or dropping_forwarders.contains("{receiver}|{next}")
+            place_through_a_class(site, next, inner, dropped)
+            index = index + 1
+        }
+    }
+    if not stands_somewhere {
+        note_a_hand_placement(site.placed)
     }
 }
 
@@ -951,7 +971,7 @@ func holds_the_place(sites: List<Placement>, wanted: Placement): Boolean {
     return false
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func place_a_passed(site: Placement, holder: String, drops: Boolean) {
     var placed = site.placed
     if holder.is_empty {

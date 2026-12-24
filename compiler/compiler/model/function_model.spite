@@ -117,6 +117,12 @@ func walk_copy_or_empty(): WalkCopy {
     return WalkCopy(null, "", false, null)
 }
 
+# ../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
+func is_a_text_from_a_value(): Boolean {
+    fallback owner == "String" and declaration
+    return declaration.name == "String" and declaration.is_a_conversion()
+}
+
 # ../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func written_name(): String {
     if typed_copy {
@@ -199,8 +205,23 @@ func get_is_made_for_what_it_is_handed(): Boolean {
     return not bound_type_name.is_empty or not known_parameter_functions.is_empty
 }
 
+# ../../../documentation/json.md#a-class-that-writes-its-own
+func is_the_authors_own(): Boolean {
+    fallback not is_synthetic and not is_written_by_the_compiler
+    fallback declaration
+    var written = Symbols.Written.Members()
+    return not written.is_a_written_member(declaration)
+}
+
+# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func is_made_when_needed(): Boolean {
+    fallback declaration
+    var written = Symbols.Written.Members()
+    return declaration.source == written.made_source
+}
+
 func has_a_body(): Boolean {
-    if is_synthetic {
+    if is_synthetic or name == "_attribute_defaults" {
         return true
     }
     fallback not is_written_by_the_compiler and declaration

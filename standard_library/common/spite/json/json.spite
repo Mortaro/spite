@@ -49,6 +49,68 @@ func get_at(place: Json.Place): Json {
     }
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
+func _members_or_null(): Dictionary<String, Json>? {
+    var held = value
+    fallback held.class == Dictionary<String, Json>
+    return held
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
+func _is_null(): Boolean {
+    return value.class == Null
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
+func _member_named(names: List<String>, values: List<Json>, name: String): Json? {
+    var index = names.count - 1
+    while index >= 0 {
+        var key = names[index]
+        crash key.class == String
+        if key == name or _is_another_spelling(key, name) {
+            return values[index]
+        }
+        index = index - 1
+    }
+    return null
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-converts-from-a-json-value
+func _is_another_spelling(key: String, name: String): Boolean {
+    fallback key.length <= name.length
+    var underscore = 95
+    var place = 0
+    var starts_a_word = false
+    var index = 0
+    while index < name.length {
+        var code = name.byte_at(index)
+        if code == underscore {
+            starts_a_word = true
+        } else {
+            fallback place < key.length
+            var written = key.byte_at(place)
+            var is_as_written = written == code and not starts_a_word
+            var may_be_a_capital = starts_a_word or place == 0
+            fallback is_as_written or may_be_a_capital and written == _capital_of(code)
+            starts_a_word = false
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return place == key.length
+}
+
+func _capital_of(code: Integer): Integer {
+    var lowercase_a = 97
+    var letters = 26
+    var to_a_capital = 32
+    var letter = code - lowercase_a
+    if letter >= 0 and letter < letters {
+        return code - to_a_capital
+    }
+    return code
+}
+
 func _field(key: String): Json {
     var held = value
     fallback held.class == Dictionary<String, Json>

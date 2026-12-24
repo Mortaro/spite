@@ -28,8 +28,7 @@ func check(
 
 # ../../../../../documentation/markup.md#a-local-given-again
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback function.body and function.source != "compiler jsx" and function.source != "compiler set block"
-    fallback not function.source.starts_with("compiler children")
+    fallback function.body and function.source != "compiler jsx"
     function_name = function.declared_key()
     function_line = function.line
     reading = AbstractSyntaxTree.UnusedNames.Reads()
@@ -66,7 +65,7 @@ func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
         )
     }
     fallback not is_read and not converts_on_a_write(local)
-    refuse(local.line, "'{local.name}' is never read: remove it")
+    refuse_what_runs(local.line, "'{local.name}' is never read: remove it")
 }
 
 # ../../../../../documentation/style.md#nothing-unused
@@ -101,7 +100,7 @@ func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter
     if replaces {
         advice = "this function replaces the one of the class it reopens, so it keeps its parameters: name it '_{parameter.name}'"
     }
-    refuse(function_line, "the parameter '{parameter.name}' is never read: {advice}")
+    refuse_what_runs(function_line, "the parameter '{parameter.name}' is never read: {advice}")
 }
 
 # ../../../../../documentation/style.md#nothing-unused
@@ -147,6 +146,13 @@ func refuse(line: Integer, text: String) {
     problem.function_name = function_name
     problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
+}
+
+# ../../../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func refuse_what_runs(line: Integer, text: String) {
+    refuse(line, text)
+    crash gathered.mistakes.last
+    gathered.mistakes.last.runs_as_written = true
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

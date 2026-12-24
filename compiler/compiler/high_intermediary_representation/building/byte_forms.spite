@@ -1,0 +1,81 @@
+var numbered = {
+    "Tiny": "tiny"
+    "Short": "short_little_endian"
+    "UnsignedShort": "unsigned_short_little_endian"
+    "Integer": "integer_little_endian"
+    "UnsignedInteger": "unsigned_integer_little_endian"
+    "Long": "long_little_endian"
+    "UnsignedLong": "unsigned_long_little_endian"
+    "Float": "float_little_endian"
+    "Double": "double_little_endian"
+}
+var widths = {
+    "Tiny": 1
+    "Boolean": 1
+    "Byte": 1
+    "Short": 2
+    "UnsignedShort": 2
+    "Integer": 4
+    "UnsignedInteger": 4
+    "Float": 4
+    "Long": 8
+    "UnsignedLong": 8
+    "Double": 8
+}
+var held_whole = {"String": "text", "Buffer": "bytes", "Spite.Class": "class"}
+
+var _largest_byte: Long = 255
+var _largest_unsigned_short: Long = 65535
+
+# ../../../../documentation/json.md#the-binary-format
+func number_form_of(held: Model.Type): String {
+    var form = numbered[held.name]
+    if held.kind == 'scalar' and form.class == String {
+        return form
+    }
+    return ""
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func whole_form_of(held: Model.Type): String {
+    var form = held_whole[held.name]
+    if held.kind == 'object' and form.class == String {
+        return form
+    }
+    return ""
+}
+
+func width_of(held: Model.Type): Integer {
+    var width = widths[held.name]
+    crash width.class == Integer
+    return width
+}
+
+# ../../../../documentation/json.md#an-enum-crosses-as-its-number
+func carrier_of(enumeration: Model.EnumModel): String {
+    var smallest: Long = 0
+    var largest: Long = 0
+    var index = 0
+    while index < enumeration.numbers.count {
+        var number = enumeration.numbers[index]
+        smallest = smallest.minimum(number)
+        largest = largest.maximum(number)
+        index = index + 1
+    }
+    if smallest < 0 or largest > _largest_unsigned_short {
+        return "Integer"
+    }
+    if largest > _largest_byte {
+        return "UnsignedShort"
+    }
+    return "Byte"
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func name_for(before: String, held: Model.Type): String {
+    var plain = held.name.replace(".", "_")
+    if held.is_nullable {
+        return "{before}_{plain}_or_null"
+    }
+    return "{before}_{plain}"
+}

@@ -24,6 +24,12 @@ var line = 0
 var is_in_made_code = false
 var names_the_keys = false
 var made_classes = List<String>()
+var defaults_models = Dictionary<String, Model.FunctionModel>()
+var tree_reads = List<String>()
+var tree_read_lines = List<Integer>()
+var tree_read_classes = List<Model.ClassModel>()
+var tree_read_functions = List<Model.FunctionModel>()
+var placed_by_a_fit = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var synthetics_in_the_program = 0
 var late_copies = List<LateCopy>()
@@ -40,6 +46,8 @@ var fillers_added = 0
 var has_called_writes = false
 var copied_fits = List<String>()
 var numbered_attributes = Dictionary<String, Boolean>()
+var decimals_held = Dictionary<String, Boolean>()
+var carried_classes = Dictionary<String, Boolean>()
 var type_walks = Dictionary<String, List<Model.FunctionModel>>()
 var type_walkers = Dictionary<String, Model.FunctionModel>()
 var type_walk_holders = Dictionary<String, Model.ClassModel>()
@@ -828,6 +836,43 @@ func is_a_number(of_type: Model.Type): Boolean {
     var scalar = scalars.of(of_type.name)
     fallback scalar
     return scalar.is_a_number
+}
+
+func defaults_model_of(class_key: String): Model.FunctionModel {
+    var known = defaults_models[class_key]
+    if known {
+        return known
+    }
+    var made = Model.FunctionModel(
+        "_attribute_defaults",
+        class_key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        false,
+        false,
+    )
+    defaults_models[class_key] = made
+    return made
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func make_the_defaults_again(class_key: String) {
+    fallback made_classes.contains(class_key)
+    made_classes.append(class_key)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func note_a_tree_read(class_key: String) {
+    tree_reads.append(class_key)
+    tree_read_lines.append(line)
+    tree_read_classes.append(current_class)
+    tree_read_functions.append(current_function)
 }
 
 func need_defaults(class_key: String) {

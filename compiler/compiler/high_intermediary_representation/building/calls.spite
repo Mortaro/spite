@@ -146,6 +146,7 @@ func built_call_value(
     if not expected or expected.kind != 'function' {
         var made = value_of_the_call(call, expected)
         mark_what_the_compiler_wrote(call, made)
+        TreePlaces(context, values).note_a_placement(made)
         return made
     }
     var rule = Validators.HighIntermediaryRepresentation.CallAsFunctionValue.Validator()
@@ -168,9 +169,18 @@ func mark_what_the_compiler_wrote(call: AbstractSyntaxTree.Shapes.Expressions.Ca
         made.is_written_by_the_compiler = true
         made.places_what_was_passed = call.places_what_was_passed
         made.may_drop_what_was_passed = call.may_drop_what_was_passed
+        made.passes_to = class_passed_to(call.passes_to)
     }
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
     made.is_written_by_the_compiler = true
+}
+
+# ../../../../documentation/markup.md#placement-is-proven-while-compiling
+func class_passed_to(holder: String): String {
+    fallback not holder.is_empty
+    var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(holder)
+    var value = values.value_of(named, null)
+    return value.value_type.name
 }
 
 # ../../../../documentation/functions_and_operators.md#a-setter-as-a-function-value
@@ -289,6 +299,11 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
     var literals = Literals(context, values)
     var passing_arguments = Arguments(context, values)
     var bound = context.current_class.bound_types[name]
+    var function = context.current_function
+    var is_the_answer = name == "$answer" and not function.is_the_authors_own()
+    if is_the_answer {
+        bound = function.answer
+    }
     var unknown_bound_type = Validators.HighIntermediaryRepresentation.UnknownBoundType.Validator()
     var unknown_bound_type_answer = unknown_bound_type.check(context, bound, name)
     context.tell(unknown_bound_type_answer)
@@ -312,10 +327,6 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
     var made = context.class_of(made_type)
     context.need_defaults(made.key)
     var constructor = values.constructor_of(made)
-    if constructor and call.arguments.is_empty and reads_into_defaults(constructor) {
-        var no_arguments = List<Compiler.Value>()
-        return HighIntermediaryRepresentation.Values.MakeObject(made_type, null, no_arguments, "", false)
-    }
     var arguments = List<Compiler.Value>()
     var filled = FilledFromBytes(context, values)
     if constructor and filled.is_made_to_be_filled(made, call) {
@@ -325,14 +336,6 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
         arguments = passing_arguments.fitted_arguments(constructor, call.arguments)
     }
     return HighIntermediaryRepresentation.Values.MakeObject(made_type, constructor, arguments, "", false)
-}
-
-func reads_into_defaults(constructor: Model.FunctionModel): Boolean {
-    fallback not constructor.parameters.is_empty
-    var library = Mapping.LibraryFile()
-    var path = context.current_class.file.path.replace("\\", "/")
-    fallback library.holds(path) and context.current_function.name == "_placeholder"
-    return path.ends_with("/json_reader.spite")
 }
 
 func work_call(handle: Compiler.Value, name: String): Compiler.Value {
@@ -378,6 +381,15 @@ func constructed_as(
     class_path: List<String>,
     expected: Model.Type?,
 ): Compiler.Value {
+    var tree_places = TreePlaces(context, values)
+    var above = tree_places.above_given_in(call, made_type)
+    if above {
+        crash call.callee
+        var plain = AbstractSyntaxTree.Shapes.Expressions.CallExpression(call.callee, call.generic_arguments, [])
+        plain.line = call.line
+        var made_alone = constructed_as(plain, made_type, class_path, expected)
+        return tree_places.made_under(made_alone, above, call.is_written_by_the_compiler)
+    }
     var passing_arguments = Arguments(context, values)
     var no_object_made = Validators.HighIntermediaryRepresentation.NoObjectMade.Validator()
     var no_object_made_answer = no_object_made.check(context, made_type)
@@ -391,7 +403,6 @@ func constructed_as(
     var made = context.class_of(made_type)
     var constraints = Constraints(context, values)
     constraints.check(made)
-    check_a_serialized_class(class_path, made)
     context.need_defaults(made.key)
     var handed_over = ""
     if made.key == "ForeignCallback" {
@@ -429,17 +440,6 @@ func constructed_as(
         context.tell(volumes_answer)
     }
     return making
-}
-
-# ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
-func check_a_serialized_class(class_path: List<String>, made: Model.ClassModel) {
-    var last = class_path.last
-    crash last.class == String
-    if class_path.count == 1 {
-        var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
-        var serializer_answer = serializer.check(last, made)
-        serializer_answer.tell()
-    }
 }
 
 # ../../../../documentation/functions_and_operators.md#the-same-instance
@@ -1183,15 +1183,6 @@ func judge_a_call_on_the_walked(
     var accessor_call = Validators.HighIntermediaryRepresentation.AccessorCall.Validator()
     var accessor_call_answer = accessor_call.check(context, callee, call, function)
     Rewriting(context).rewrite_an_accessor_call(call, callee.name, callee.target, accessor_call_answer)
-}
-
-func plain_name_of(shown: String): String {
-    if shown.contains("<") {
-        return shown
-    }
-    var parts = shown.split(".")
-    crash parts.last.class == String
-    return parts.last
 }
 
 func enum_value_found(

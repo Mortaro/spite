@@ -203,7 +203,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)).
 0. `literal_answers`: a number or an enum value the proof `literal_conversions` worked out replaces its call.
    Right after it, `emptied_calls`: a call of a function that has nothing left to do is left out
-   ([optimizations.md](optimizations.md#a-call-that-does-nothing-is-left-out)). Then `folded_lookups`: a `node.find_first_parent(Kind)` the placement proof found at one distance is that many
+   ([optimizations.md](optimizations.md#a-call-that-does-nothing-is-left-out)). Then `folded_lookups`: a `tree_node.find_first_parent(Kind)` the placement proof found at one distance is that many
    parent reads ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)). Then `walked_lists`: a list of a few plain items made only to be handed to a function whose body only
    walks it (`proofs/walked_lists`, asked per call) is a call of the function's copy taking the items
    ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
@@ -711,6 +711,27 @@ save or a typed line that names an unread class reads it then (D4855, #926). `Ty
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
+## Each file is read once
+
+Before a file is parsed as a class, three questions may be asked about it: whether it opens with `singleton`, whether it may write a `load`, and which
+classes it mentions. All of them and the parse take the bytes from `SymbolTable.source_texts` (`symbols/source_texts.spite`), so the disk is asked once
+for each file. The bytes are let go when the file's class is read. Those of files that were only asked about go when
+the program and its library are read, before any fix or check runs, and what the packages ask for after that goes when `Symbols.run` ends.
+
+Whether a class is a singleton is settled by the first word of its file that isn't in a comment (`symbols/singleton_files.spite`). Nothing after that word is
+looked at, so the answer costs the same for a long file. Only a file that does open with it is parsed to answer the question.
+
+## A name is looked up once in each folder
+
+A class is named after its file and its folders, so a name written in a folder means the same class wherever it's written there. `SymbolTable.class_files_of` keeps each answer under
+that folder and that name (`symbols/found_files.spite`), the empty ones too, and an answer that is kept is found without making a text.
+
+The first time, the name is looked for in the folder, then in each folder around it, then in the library, then in the other roots.
+
+A file that's added, removed or moved to another name can change any of these answers. `Mapping.FolderMap` counts its changes (`note_a_change`), and
+`FoundFiles` starts over when the count has moved. The folders are mapped before most names are asked for, so that happens a few times in a build.
+A save that brings, removes or moves a file maps the folders again, so it begins with a new map and no answers.
+
 ## A conversion waits for the class it takes
 
 `String` has a conversion from each class of the library that shows as text, so reading every mention in `string.spite`
@@ -1184,8 +1205,7 @@ The markup desugarer writes plain code; what a build that reloads adds to it is 
 (`BuildPlan.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, mortaro/spite#864): tags named by
 their place so a reload finds them again (`names_tags_by_place`), every brace kept as a piece a reload runs again
 (`keeps_every_brace_live`), every setter kept (`keeps_every_setter`), the writes dispatched through `_live_written`
-(`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), tags a
-maker passes kept (`passes_tags_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
+(`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
 ([hot_reload.md](hot_reload.md#a-reload-that-changes-the-tags)). A `--hot-reload` or `--repl` build turns them all
 on; every other build none, and writes the code a release build wrote before. The desugared entry of the cache is
 kept under them.
@@ -1679,7 +1699,8 @@ the command ends there: a fix taken back is not tried again.
 - A file that no longer holds what the compiler wrote was changed by its author, so it is left as it is.
 - A later round of fixes of an accepted program replaces what was kept: the program before it was accepted too.
 - An error that leaves the program right as written (`Problem.runs_as_written`, a function that only answers a member:
-  `conformance/template_walk`) refuses no fix: the fix stays, and the author removes the function.
+  `conformance/template_walk`; a local, a parameter or an attribute nothing reads any more:
+  `conformance/a_decided_if_leaves_a_local_that_runs`) refuses no fix: the fix stays, and the author removes the rest.
 - Fixes written while a file is read, or beside an error, are not kept: the program was not accepted yet, so an error
   after them may be the author's. Neither are fixes that move a file.
 

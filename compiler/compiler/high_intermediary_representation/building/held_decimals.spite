@@ -11,6 +11,19 @@ func HeldDecimals(starting_context: Context) {
 
 # ../../../../standard_library/documentation/json.md#make-one
 func may_hold_one(written: Model.Type): Boolean {
+    visited = List<String>()
+    var found = holds_one(written)
+    if not found {
+        visited.each(note_it_holds_none)
+    }
+    return found
+}
+
+func note_it_holds_none(key: String) {
+    context.decimals_held[key] = false
+}
+
+func holds_one(written: Model.Type): Boolean {
     var present = written.present()
     switch present.kind {
         'scalar': return present.name == "Double" or present.name == "Float"
@@ -29,7 +42,7 @@ func may_hold_one(written: Model.Type): Boolean {
 func a_member_may_hold_one(united: Model.Type): Boolean {
     var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
     var members = serializer.members_of(united)
-    return members.any(may_hold_one)
+    return members.any(holds_one)
 }
 
 func a_class_may_hold_one(present: Model.Type): Boolean {
@@ -38,26 +51,34 @@ func a_class_may_hold_one(present: Model.Type): Boolean {
     if model.key.starts_with("List_of_") {
         var element = model.bound_types["$element_type"]
         crash element
-        return may_hold_one(element)
+        return holds_one(element)
     }
     if model.key.starts_with("Dictionary_of_") {
         var entry = model.bound_types["$value_type"]
         crash entry
-        return may_hold_one(entry)
+        return holds_one(entry)
     }
     fallback model.key != "String" and model.key != "Json" and not visited.contains(model.key)
+    var known = context.decimals_held[model.key]
+    if known.class == Boolean {
+        return known
+    }
     visited.append(model.key)
     var json = context.program.class_named("Json")
     fallback json
     var own_type = model.type_of_an_instance()
     var written = json.conversion_from(own_type)
-    if written.class == Model.FunctionModel and not written.is_synthetic {
+    if written.class == Model.FunctionModel and written.is_the_authors_own() {
         crash written.answer
         return written.answer.is_nullable
     }
     var library = Mapping.LibraryFile()
     fallback not library.holds(model.file.path)
-    return an_attribute_may_hold_one(model)
+    var found = an_attribute_may_hold_one(model)
+    if found {
+        context.decimals_held[model.key] = true
+    }
+    return found
 }
 
 func an_attribute_may_hold_one(model: Model.ClassModel): Boolean {
@@ -65,8 +86,7 @@ func an_attribute_may_hold_one(model: Model.ClassModel): Boolean {
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
-        var is_written = not attribute.name.starts_with("_") and not serializer.holds_a_singleton(attribute.attribute_type)
-        if is_written and may_hold_one(attribute.attribute_type) {
+        if serializer.is_carried(attribute) and holds_one(attribute.attribute_type) {
             return true
         }
         index = index + 1

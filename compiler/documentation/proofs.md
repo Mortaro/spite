@@ -320,7 +320,10 @@ long chain still reads each left side once, as below. The building itself reads 
   that object is made by the same construction, after any proof the caller holds (`MadeOnce`, `Assignments.writes_through_what_it_made`; mortaro/spite#848).
   The same holds for such an attribute of an object made in the same function and not handed on yet: in
   `var system = DynamicLibrary()`, `system.declarations["unmap"] = ...` fills a dictionary made there, so the library's
-  own `drop()` on Linux undoes no proof of another list (mortaro/spite#1272). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
+  own `drop()` on Linux undoes no proof of another list (mortaro/spite#1272). A call on the object leaves it unhanded
+  when the callee only reads and writes its attributes (`system._open_the_kernel()`, `KeptLists.keeps_its_receiver`; an
+  answer that leaned on a function still being walked, as in two that call each other, is forgotten when that one
+  turns out to hand its object on). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
   `Parallel`, and in one that does it reaches the work the compiler started (every call it starts, through what
   that call reaches), which may run while it waits, so what that work writes counts and nothing else does
   (`Assignments.note_a_wait`, `note_the_started`, shown as "work the compiler started"; a started call on an
@@ -751,8 +754,8 @@ long chain still reads each left side once, as below. The building itself reads 
   only compares, hashes, stores or answers what it is handed calls nothing there: what it stores or answers is
   followed by the flow above, so whoever calls it later reaches it. Before, every function value handed to any call
   counted as called, so the `==` of two function values (an observer's `unsubscribe` looking for its subscriber,
-  then the owners' `equals`, then a class's `equals` comparing its `_children_passed`) reached every tag's children
-  function, and a call that tells a node's watchers (a tag's `append`, whose watcher unsubscribes one function to
+  then the owners' `equals`, then a class's `equals` comparing a function value it holds) reached every function
+  it could hold, and a call that tells a node's watchers (a tag's `append`, whose watcher unsubscribes one function to
   subscribe another) was taken to write any attribute a tag sets, so a second tag inside `if label` was refused past
   the first one's `append`.
 - **Falls back**: a call with no built body, an argument past the parameters, a construction
@@ -977,23 +980,23 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A lookup every placement proves is present
 
 - **Status**: built (#707 part 4, D3466; through a wrapper's brace, part 7, D3516).
-- **Rule**: `node.find_first_parent(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
-  it, step by step up to the top: each holder is a `Kind`, or is itself placed only by tags that prove it. A class a
-  writer's `_children_of_<tag>` function makes is placed under the tag holding each brace of the class that function
-  is handed to (and on through a brace inside another wrapper's function). A tag
+- **Rule**: `tree_node.find_first_parent(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
+  it, step by step up to the top: each holder is a `Kind`, or is itself placed only by tags that prove it. What a tag passes
+  (`Call.passes_to`: a list the writer hands to the `children` of one class) is placed under the tag holding each brace of
+  that class's `{children}` (and on through a brace inside another wrapper's tag). A tag
   whose holder is a root (placed by no tag, or made by code) can never have `Kind` above, and is the compile error
-  `'C' is placed here with no Kind above it, and C.f reads node.find_first_parent(Kind)`.
-- **Buys**: `var camera = node.find_first_parent(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
+  `'C' is placed here with no Kind above it, and C.f reads tree_node.find_first_parent(Kind)`.
+- **Buys**: `var camera = tree_node.find_first_parent(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
   already proven; a placement that cannot work is found while compiling.
 - **Falls back**: the `Kind?` it is declared, when `C` or a class above it is made by code, placed by hand (an
-  `append` or `insert` the program writes, one handed a value typed by a `type` or a union, or one on the `node` of
+  `append_child` or `insert_child` the program writes, one handed a value typed by a `type` or a union, or one on the `tree_node` of
   such a value, D3541), taken out by hand
-  (`remove()`), or placed by a live block; when the lookup is read in a function the object's constructor or defaults
+  (`remove_from_parent()`), a class that writes its own `children`, or placed by a live block; when the lookup is read in a function the object's constructor or defaults
   reach (before its tag places it), or that the making of a class it is placed under, below `Kind`, reaches: through
   any call, another object's function, a function value of that many parameters, a member of a `type` by its name
   or a constructor (D3544, mortaro/spite#715); and when the class is placed by no tag. Where a proven lookup is not
   folded, its answer is still tested where it is read, so a proof that is wrong halts with
-  `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
+  `spite: 'tree_node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
   object was read before its tag placed it, at ...` (D3545).
 - **Lives in**: `proofs/placed_lookups`, run by `proven_present` right after the literal conversions; it marks the
   call (`Values.Call.is_proven_placed`, read by `PresenceFacts.is_present`) and hands each root placement to
@@ -3792,8 +3795,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: when a whole build knows a `type` and no class fills it, every place of that `type` holds `null` for the
   whole run. So code on another thread that meets such a place, or a call through it, counts no class there. Every way
   into a `type` records its class first (`Fitting.filled_shape`, or `refill_a_shape` from another `type`, repeated until
-  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
-  JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
+  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object made
+  from a `Json`, and the `type`'s own object made from a `Buffer`. A write through a `Spite.Attribute` of a `type`
   is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
 - **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Shown`, which most
   programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
@@ -4715,7 +4718,7 @@ everywhere, each for a reason:
 - **Rule**: the `T` of a JSON or binary writer or reader holds no union, `type` or function value anywhere
   ([json.md](../../documentation/json.md)).
 - **Lives in**: `constraints.spite` (`check_the_written_form`, judged by `validators/high_intermediary_representation/generic_constraint`), `validators/high_intermediary_representation/serializer`.
-- **Checked by**: conformance/json_unwritable, binary_writer_union, binary_object_key.
+- **Checked by**: conformance/json_unwritable, to_bytes_union, binary_object_key.
 
 ### What crosses into C
 

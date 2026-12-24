@@ -555,11 +555,6 @@ func bound_type_of(path: List<String>): Model.Type {
     var bound_model = state.program.class_named(bound.name)
     var inner: Model.Type? = null
     if bound_model {
-        if member == "converted_type" and bound_model.read_conversion {
-            var source = bound_model.read_conversion.parameters[0]
-            crash source
-            return source.parameter_type
-        }
         inner = bound_model.bound_types["${member}"]
     }
     var member_rule = Validators.NameResolution.TypeMember.Validator()
@@ -992,7 +987,7 @@ func namespace_folder_named(written: String): Mapping.MappedFolder? {
             return folder
         }
         keep_going = not searched.is_empty
-        searched = state.symbols.enclosing(searched)
+        searched = names.enclosing(searched)
     }
     return state.symbols.map.folder_reached_last(written)
 }

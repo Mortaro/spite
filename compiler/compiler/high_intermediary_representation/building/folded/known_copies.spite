@@ -115,13 +115,12 @@ func called_on_with_knowns(
 
 # ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
 func knowns_stay(called: Model.FunctionModel, knowns: Dictionary<String, Model.KnownValue>): Boolean {
-    crash called.declaration
     var names = knowns.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
         var known = knowns[name]
-        crash known
+        crash known and called.declaration
         fallback stays_as_it_was(called.declaration, name, known)
         index = index + 1
     }
@@ -531,7 +530,7 @@ func read_as_an_argument(
     while index < call.arguments.count {
         var written = call.arguments[index]
         var parameter = called.parameters[index]
-        crash parameter
+        crash parameter and called.declaration
         var names_it = false
         if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
             names_it = written.name == name

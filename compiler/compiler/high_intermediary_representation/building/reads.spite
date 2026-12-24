@@ -5,6 +5,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
 var types_as_values = TypesAsValues(context, values)
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 
 func Reads(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -116,6 +117,9 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
             }
         }
         var read = HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
+        if identifier.name == tree_names.place {
+            return TreePlaces(context, values).own_place(read)
+        }
         return narrowed(read, "this.{identifier.name}")
     }
     var function = context.current_class.function_named(identifier.name)
@@ -621,6 +625,14 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if kept_value {
         return kept_value
     }
+    if member.name == "class" {
+        var unknown_name = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
+        var class_answer = unknown_name.check_the_class_of(context, member.target)
+        context.tell(class_answer)
+        if class_answer.is_a_mistake {
+            return values.unbuilt()
+        }
+    }
     context.declared_value = null
     var written_target = values.value_of(member.target, null)
     var declared_value = declared_value_read(member, written_target)
@@ -631,6 +643,10 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return handle_member(written_target, member.name)
     }
     var target = written_target
+    var read_in_a_tree = TreePlaces(context, values).read_in_a_tree(target, member.name)
+    if read_in_a_tree {
+        return read_in_a_tree
+    }
     judge_a_read_of_the_walked(member, target)
     var setting_reads = BuildSettingReads(context, values)
     var folded_setting = setting_reads.folded_build_read(target, member.name)
@@ -651,6 +667,9 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return target
     }
     if member.name == "class" and not values.has_its_own_class(target) {
+        if target.value_type.kind == 'nothing' {
+            return values.unbuilt()
+        }
         var reflection = Reflection(context, values)
         if target.value_type.kind == 'enumeration' {
             var operators = Operators(context, values)

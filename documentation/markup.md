@@ -4,8 +4,6 @@ You can write a tree of objects as tags. That suits a user interface, a scene of
 
 ```gdscript
 var title = "Inventory"
-var children = List<Component>()
-var parent: Component? = null
 
 func Inventory() {
     <Panel title={title}>
@@ -16,7 +14,7 @@ func Inventory() {
 ```
 
 A tag makes an object of the class it names. This component has a panel with a note in it, and another note below. If `title` is given a new value later,
-the panel shows it.
+the panel shows it. All of them stand in one tree, and [each can ask](#a-tree-the-language-keeps) what is above and below it.
 
 The compiler turns tags into the statements that you would write by hand, before it does anything else. So all other rules of the language hold for them,
 and there is nothing to set up.
@@ -66,7 +64,8 @@ func wardrobe(): Theme.Window {
 | `padding={24}`, `on_close={close_sidebar}` | any expression |
 | `wrap` | `true` |
 
-- **The children** are built in the order you wrote them and assigned to `children`, as one list.
+- **The children** are built in the order you wrote them and assigned to `children`, as one list. The class says there
+  [what it takes and where they stand](#the-children-a-tag-is-passed).
 
 ## Where a tag stands
 
@@ -76,84 +75,169 @@ not a type of `String`.
 
 ## A constructor assembles its tags
 
-In a constructor without arguments, a tag on its own line becomes a child of the component. The component is the child's `parent`, and the child is added
-to its `children`. `Inventory` above is the same as:
+In a constructor without arguments, a tag on its own line stands below the component, in the order you wrote them. So `Inventory` above makes a `Panel`, sets
+its `title`, hands it the first `Note`, and places the panel and then the second `Note` below the inventory.
 
-```gdscript
-func Inventory() {
-    var panel_6 = Panel()
-    panel_6.title = title
-    var note_7 = Note()
-    note_7.content = "first"
-    note_7.parent = panel_6
-    panel_6.children = [note_7]
-    panel_6.parent = this
-    this.children.append(panel_6)
-    var note_9 = Note()
-    note_9.content = "below"
-    note_9.parent = this
-    this.children.append(note_9)
-}
-```
-
-You can write as many tags as you like, in an `if`, a `while` or a `switch` as well. The classes declare `parent` and `children` themselves, or
-[have a `node`](#a-tree-the-language-keeps), which is shorter. A component with neither `children` nor a `node` is an error at its first tag. So is one without a
-`node` when the class of a tag has one.
+You can write as many tags as you like, in an `if`, a `while` or a `switch` as well. The component declares nothing for that: tags on their own line never go
+into its `children`.
 
 ### A brace at the top of a constructor
 
-`{extra}` on a line of its own adds what `extra` holds. If it is a list, each of its entries is added:
+`{extra}` on a line of its own places what `extra` holds. If it is a list, [each of its entries](#a-list-in-a-brace-is-followed) is placed:
 
 ```gdscript
 var _passed = List<Component>()
 
 func Wrapper() {
-    _passed.append(Note())
+    var note = Note()
+    _passed.append(note)
     {_passed}
     <Note content="own" />
 }
 ```
 
-### The children a tag is passed
+## The children a tag is passed
 
-What you write inside a component's tag is assigned to its `children`. A component that wants to place them somewhere in its own tree does so in the
-setter:
+What you write inside a tag is given to the object that the tag makes, in its `children`. That is an attribute like any other. It says what the tag takes, and
+`{children}` in the constructor says where they stand:
+
+```gdscript title=passed_where_placed/passed_where_placed.spite entry
+type Piece {
+    tree_node: TreeNode<PassedWherePlaced.Piece>
+}
+
+var glow = 1
+
+var tree_node: TreeNode<PassedWherePlaced.Piece>
+
+func PassedWherePlaced() {
+    <Orbit>
+        <Bloom intensity={glow} />
+    </Orbit>
+    report()
+    glow = 3
+    report()
+}
+
+func report() {
+    var blooms = tree_node.find_all_children(Bloom)
+    var bloom = blooms[0]
+    crash bloom
+    bloom.show()
+}
+```
+```gdscript title=passed_where_placed/orbit.spite
+var children = List<PassedWherePlaced.Piece>()
+
+func Orbit() {
+    <Camera>
+        {children}
+    </Camera>
+}
+```
+```gdscript title=passed_where_placed/camera.spite
+var children = List<PassedWherePlaced.Piece>()
+var zoom = 2
+
+func Camera() {
+    {children}
+}
+```
+```gdscript title=passed_where_placed/bloom.spite
+var console = Console()
+
+var intensity = 0
+
+var tree_node: TreeNode<PassedWherePlaced.Piece>
+
+func show() {
+    var camera = tree_node.find_first_parent(Camera)
+    console.print("intensity", intensity, "zoom", camera.zoom)
+}
+```
+```output
+intensity 1 zoom 2
+intensity 3 zoom 2
+```
+
+- **`children` is what the component was given. `tree_node.children()` is what stands directly below it.** The orbit was given the bloom, but below it stands
+  only the camera. The bloom stands below the camera.
+- **The type says what fits.** With `var children = List<Row>()`, a tag that is no `Row` is an error at its line. It can be a class, a `type`, a union or
+  `String`.
+- **They still belong to the one who wrote them.** `{glow}` is the `glow` of `PassedWherePlaced`.
+- **They are made once, and the list holds them.** If `{children}` stands in an `if`, the same objects leave the tree and come back, with everything they hold.
+  In the meantime they stand in no tree, and their `tree_node.parent` is `null`.
+- **You can also use the list yourself**, for example to count it or to build rows from it. A class that takes children and never uses them is an error where a
+  tag gives it some. So is one that declares no `children`.
+- **An object stands in one place.** Two `{children}` are allowed only if never both of them stand, as in the branches of an `if` or the cases of a `switch`:
 
 ```gdscript
-var _children = List<Component>()
-
-func Wrapper() {
-    <Frame>
-        <Note content="own" />
-    </Frame>
-}
-
-func get_children(): List<Component> {
-    return _children
-}
-
-func set_children(value: List<Component>) {
-    var frame = _children.first
-    fallback frame.class == Frame
-    frame.children = value
+func Layout() {
+    if is_wide {
+        <Row>{children}</Row>
+    } else {
+        <Column>{children}</Column>
+    }
 }
 ```
 
-`<Wrapper><Note content="passed" /></Wrapper>` puts the passed note into the frame. In a [tree with nodes](#children-made-where-the-brace-is) you write
-`{children}` in the place where they go.
-
-## Children
-
-`children` is an attribute like any other. If it is a `List<Component>`, each child has to be a `Component`, or it is an error. A class without `children`
-takes none.
-
-You can also hand over a list that you have made, `<View children={buttons} />`, but not both that and nested tags.
+You can also hand over a list that you have made, `<View children={buttons} />`, but not both that and nested tags. A class with a `set_children` gets the
+list there, once, after the other props.
 
 ## An expression as a child
 
-`{expression}` between tags is one child, in its place. It can be an object, or a call that makes one, as in `{badge()}`.
+`{expression}` between tags is one child, in its place. It can be an object, a call that makes one, as in `{badge()}`, or a list, which
+puts in each of its entries. While it is `null`, nothing stands there.
 
 There is no `condition && <Tag />`. Use an [`if`](#statements-among-the-children).
+
+### A list in a brace is followed
+
+What you append to the list is placed, what you remove leaves the tree, and the others are not touched:
+
+```gdscript title=a_followed_list/a_followed_list.spite entry
+var console = Console()
+
+func AFollowedList() {
+    var shelf = Shelf()
+    var lamp = Lamp()
+    lamp.name = "lamp"
+    shelf.items.append(lamp)
+    var pot = Lamp()
+    pot.name = "pot"
+    shelf.items.insert(0, pot)
+    show(shelf)
+    shelf.items.remove_at(1)
+    show(shelf)
+    console.print(lamp.tree_node.parent === shelf)
+}
+
+func show(shelf: Shelf) {
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    var names = placed.map_names()
+    var shown = names.join(", ")
+    console.print(shown)
+}
+```
+```gdscript title=a_followed_list/shelf.spite
+var items = List<Lamp>()
+
+func Shelf() {
+    {items}
+}
+```
+```gdscript title=a_followed_list/lamp.spite
+var name = ""
+```
+```output
+pot, lamp
+pot
+false
+```
+
+- It can be any list that a brace can follow: an attribute, one of another object, as in `{store.items}`, what a function returns, or `children`.
+- An entry that is placed somewhere else leaves the place it had. One that is in the list twice stands where it comes first.
+- The entries have to fit where they are placed. Where `children` takes texts, a list of texts or numbers is shown as text.
 
 ## Statements among the children
 
@@ -198,14 +282,13 @@ func ChoiceInsideAChoice() {
 }
 
 func show(button: ThemedButton) {
-    var labels = button.node.find_all_children(Label)
+    var labels = button.tree_node.find_all_children(Label)
     var label = labels[0]
     crash label
     console.print(label.text)
 }
 ```
 ```gdscript title=choice_inside_a_choice/themed_button.spite
-var node = TreeNode(this)
 var themed = true
 var disabled = false
 
@@ -222,7 +305,6 @@ func ThemedButton() {
 }
 ```
 ```gdscript title=choice_inside_a_choice/label.spite
-var node = TreeNode(this)
 var text = ""
 ```
 ```output
@@ -251,12 +333,10 @@ var console = Console()
 
 func ACommentAmongTheChildren() {
     var panel = Panel()
-    console.print(panel.node.children().count)
+    console.print(panel.tree_node.children().count)
 }
 ```
 ```gdscript title=a_comment_among_the_children/panel.spite
-var node = TreeNode(this)
-
 func Panel() {
     <Box>                       # the outer box
         <Label text="Hello" />
@@ -264,11 +344,13 @@ func Panel() {
 }
 ```
 ```gdscript title=a_comment_among_the_children/box.spite
-var node = TreeNode(this)
 var children = List<Label>()
+
+func Box() {
+    {children}
+}
 ```
 ```gdscript title=a_comment_among_the_children/label.spite
-var node = TreeNode(this)
 var text = ""
 ```
 ```diagnostic
@@ -298,7 +380,6 @@ This is what keeps a user interface up to date. In a constructor, a brace that r
 ```gdscript
 var label = "none"
 var count = 0
-var children = List<Panel>()
 
 func Slot() {
     var shown = "{label} x{count}"
@@ -348,11 +429,11 @@ with nobody, and `==` doesn't compare it.
 `{hero.total}` runs again when anything is written that `get_total` reads, and at no other write:
 
 ```gdscript
-var node = TreeNode(this)
+var tree_node: TreeNode<Garden.Piece>
 
 func get_total(): Integer {
     var total = 0
-    var pods = node.find_all_children(Pod)
+    var pods = tree_node.find_all_children(Pod)
     var index = 0
     while index < pods.count {
         var pod = pods[index]
@@ -431,7 +512,6 @@ Inside a function that a brace calls, a local is followed by the object it held 
 ```gdscript
 var items = List<Item>()
 var chosen = 0
-var children = List<Panel>()
 
 func Board() {
     <Panel title={name_at(chosen)} />
@@ -468,8 +548,9 @@ loop where nobody could tell the difference. There it runs once, after the loop.
 If a piece hears of the same change in two ways, for example through two names of one list, it still runs once. It never runs because of something that it did
 itself, such as placing its own tags in a tree that it reads.
 
-Two live blocks of one component never run inside each other. If placing the tags of one changes what the other reads, the other runs right after it, so the tags
-stay in the order you wrote them.
+A live block of a component always finishes before it, or another live block of the same component, runs again. If placing its tags changes what one of them
+reads, for example because a child calls a function that writes an attribute, that one runs right after it, with the values as they are then. So the tags stay in the order you
+wrote them, and one write never runs a block twice with the same values.
 
 ### A piece gives its value to the tag that stands
 
@@ -504,7 +585,8 @@ Errors and crashes in a brace name the line where you wrote it. An error elsewhe
 ### A live block among the children
 
 An `if`, `while` or `switch` with tags in it is live as a whole. When something in it or in its condition is written, it runs again, and its new tags take
-the place of the old ones. The tags before and after it stay as they are.
+the place of the old ones. The tags before and after it stay as they are, and so do the ones of its own that it makes again in the same order. A row more at the
+end of a long list costs one placing.
 
 ### A brace among the children
 
@@ -526,7 +608,6 @@ This also holds for tags in functions that a brace calls:
 
 ```gdscript
 var names = ["a", "b"]
-var children = List<Panel>()
 
 func Board() {
     <Panel>
@@ -575,32 +656,41 @@ The name is made from the tag and the prop. Give it a better one. A `switch` is 
 
 ## A tree the language keeps
 
-A class joins a tree with one line, `var node = TreeNode(this)`. It then needs no `parent` and no `children` of its own, and it can ask about its place:
+Everything that a tag places stands in one tree, and `tree_node` is an object's place in it. `child.tree_node.parent` is the object above. That works from
+outside for every class. A class that looks around in the tree itself declares it, with the type of what the tree holds:
 
 ```gdscript title=tree_by_node/tree_by_node.spite entry
-var node = TreeNode(this)
+type Piece {
+    tree_node: TreeNode<TreeByNode.Piece>
+}
+
+var tree_node: TreeNode<TreeByNode.Piece>
 
 func TreeByNode() {
     <Camera>
         <Gun />
     </Camera>
-    var guns = node.find_all_children(Gun)
+    var guns = tree_node.find_all_children(Gun)
     var gun = guns[0]
     crash gun
     gun.aim()
 }
 ```
 ```gdscript title=tree_by_node/camera.spite
-var node = TreeNode(this)
+var children = List<TreeByNode.Piece>()
 var zoom = 2
+
+func Camera() {
+    {children}
+}
 ```
 ```gdscript title=tree_by_node/gun.spite
 var console = Console()
 
-var node = TreeNode(this)
+var tree_node: TreeNode<TreeByNode.Piece>
 
 func aim() {
-    var camera = node.find_first_parent(Camera)
+    var camera = tree_node.find_first_parent(Camera)
     console.print("zoom", camera.zoom)
 }
 ```
@@ -608,265 +698,58 @@ func aim() {
 zoom 2
 ```
 
-Every class whose tags stand in such a tree has a `node`. The node belongs to the object, and all questions are answered with objects, never with nodes.
+`Camera` never looks around, so it declares no `tree_node`.
 
-`node.children()`, `node.next`, `node.find_all_children(Gun)` and everything else it can answer is in [tree.md](../standard_library/documentation/tree.md), and so is how to put a
-tree together by hand. What you look for is a class or a `type`, and what may be missing is a `T?`.
+- **You give it no value.** It is there before the constructor runs, and an object made by a tag already knows its `parent` then. An object made in code,
+  `Lamp()`, has no parent until something places it. Writing `tree_node` is an error.
+- **The type says what the tree holds.** It is a `type`, a union or one class. It is also what `parent` and the other questions answer, if you ask for nothing
+  narrower. A tag that doesn't fit is an error at its line. A library names its own: `TreeNode<Shop.Component>`.
+- **A `type` that lists `tree_node` is met by every class with its other members**, also by one that doesn't declare it.
+- **A class without a `tree_node` can stand in any tree** where it fits, such as a plain `Label`. One that declares `TreeNode<Stage.Piece>` stands only in a tree of
+  `Stage.Piece`.
 
-Any two classes with such a node can stand in one tree. A library that wants only its own classes in a tree names their `type`:
-`TreeNode<Shop.Component>(this)`.
-
-### Children made where the brace is
-
-In a tree, a component writes `{children}` where the tags go that others write inside its tag:
-
-```gdscript title=passed_where_placed/passed_where_placed.spite entry
-var node = TreeNode(this)
-var glow = 1
-
-func PassedWherePlaced() {
-    <Orbit>
-        <Bloom intensity={glow} />
-    </Orbit>
-    report()
-    glow = 3
-    report()
-}
-
-func report() {
-    var blooms = node.find_all_children(Bloom)
-    var bloom = blooms[0]
-    crash bloom
-    bloom.show()
-}
-```
-```gdscript title=passed_where_placed/orbit.spite
-var node = TreeNode(this)
-
-func Orbit() {
-    <Camera>
-        {children}
-    </Camera>
-}
-```
-```gdscript title=passed_where_placed/camera.spite
-var node = TreeNode(this)
-var zoom = 2
-```
-```gdscript title=passed_where_placed/bloom.spite
-var console = Console()
-
-var node = TreeNode(this)
-var intensity = 0
-
-func show() {
-    var camera = node.find_first_parent(Camera)
-    console.print("intensity", intensity, "zoom", camera.zoom)
-}
-```
-```output
-intensity 1 zoom 2
-intensity 3 zoom 2
-```
-
-- The children are made there, below the `Camera`, so `Bloom` finds it above itself.
-- They still belong to the one who wrote them: `{glow}` is the `glow` of `PassedWherePlaced`.
-- If `{children}` stands in an `if` that isn't taken, they aren't made. If it stands there twice, they are made twice.
-- You don't declare `children`. A class without a `{children}` has them directly below itself.
-
-### A local given inside a block is kept for the children
-
-The children may use a local of the place where they are written, such as the counter of a loop. Each keeps the value it had there:
-
-```gdscript title=kept_for_the_children/kept_for_the_children.spite entry
-var console = Console()
-
-var node = TreeNode(this)
-
-func KeptForTheChildren() {
-    var index = 0
-    while index < 2 {
-        <Orbit>
-            <Note number={index} />
-        </Orbit>
-        index = index + 1
-    }
-    var notes = node.find_all_children(Note)
-    var first = notes[0]
-    var last = notes[1]
-    crash first and last
-    console.print(first.number, last.number)
-}
-```
-```gdscript title=kept_for_the_children/orbit.spite
-var node = TreeNode(this)
-
-func Orbit() {
-    <Camera>
-        {children}
-    </Camera>
-}
-```
-```gdscript title=kept_for_the_children/camera.spite
-var node = TreeNode(this)
-```
-```gdscript title=kept_for_the_children/note.spite
-var node = TreeNode(this)
-var number = 0
-```
-```output
-0 1
-```
-
-If the compiler can't see the local's type, write it: `var item: Item = items[index]`.
-
-### A tag in a block among passed children is matched
-
-Passed children may be in an `if` or a `while`. They take back their objects as in [any live block](#a-tag-in-a-live-block-is-matched):
-
-```gdscript title=matched_among_passed/matched_among_passed.spite entry
-var console = Console()
-
-var node = TreeNode(this)
-var shown = true
-var size = 2
-
-func MatchedAmongPassed() {
-    <Orbit>
-        if shown {
-            <Bloom />
-        }
-        var index = 0
-        while index < size {
-            <Bloom key="row {index}" />
-            index = index + 1
-        }
-    </Orbit>
-    var before = node.find_all_children(Bloom)
-    var lit = before[0]
-    var second = before[2]
-    crash lit and second
-    lit.intensity = 5
-    size = 3
-    var after = node.find_all_children(Bloom)
-    var kept = after[0]
-    var still = after[2]
-    crash kept and still
-    var total = after.count
-    console.print(kept === lit, kept.intensity, still === second, total)
-    shown = false
-    size = 1
-    var fewer = node.find_all_children(Bloom)
-    var first = fewer[0]
-    crash first
-    var left = fewer.count
-    console.print(first.key, left)
-}
-```
-```gdscript title=matched_among_passed/orbit.spite
-var node = TreeNode(this)
-
-func Orbit() {
-    <Camera>
-        {children}
-    </Camera>
-}
-```
-```gdscript title=matched_among_passed/camera.spite
-var node = TreeNode(this)
-```
-```gdscript title=matched_among_passed/bloom.spite
-var node = TreeNode(this)
-var key = ""
-var intensity = 0
-```
-```output
-true 5 true 4
-row 0 1
-```
-
-### A local among the passed children
-
-A `var` among them is made anew each time the block after it runs, so a counter starts again at 0:
-
-```gdscript title=local_among_passed/local_among_passed.spite entry
-var console = Console()
-
-var node = TreeNode(this)
-var size = 2
-
-func LocalAmongPassed() {
-    <Orbit>
-        var line = 0
-        while line < size {
-            <Bloom intensity={line} />
-            line = line + 1
-        }
-    </Orbit>
-    size = 3
-    var blooms = node.find_all_children(Bloom)
-    var last = blooms[2]
-    crash last
-    var count = blooms.count
-    console.print(count, last.intensity)
-}
-```
-```gdscript title=local_among_passed/orbit.spite
-var node = TreeNode(this)
-
-func Orbit() {
-    <Camera>
-        {children}
-    </Camera>
-}
-```
-```gdscript title=local_among_passed/camera.spite
-var node = TreeNode(this)
-```
-```gdscript title=local_among_passed/bloom.spite
-var node = TreeNode(this)
-var intensity = 0
-```
-```output
-3 2
-```
+`tree_node.children()`, `tree_node.next`, `tree_node.find_all_children(Gun)` and everything else it can answer is in
+[tree.md](../standard_library/documentation/tree.md), and so is how to put a tree together by hand. The answers are your objects. What you look for is a class or a
+`type`, and what may be missing is a `T?`.
 
 ### A lookup read by a live piece runs again
 
 A piece that asks the tree, for example for all lamps, runs again when the tree changes there:
 
 ```gdscript title=live_lookup/live_lookup.spite entry
+type Piece {
+    tree_node: TreeNode<LiveLookup.Piece>
+}
+
 func LiveLookup() {
     var shelf = Shelf()
     shelf.report()
     var added = Lamp()
-    shelf.node.append_child(added)
+    shelf.tree_node.append_child(added)
     shelf.report()
 }
 ```
 ```gdscript title=live_lookup/shelf.spite
 var console = Console()
 
-var node = TreeNode(this)
+var tree_node: TreeNode<LiveLookup.Piece>
 
 func Shelf() {
     <Lamp />
-    var lamps = node.find_all_children(Lamp)
+    var lamps = tree_node.find_all_children(Lamp)
     var shown = lamps.count
     <Label count={shown} />
 }
 
 func report() {
-    var label = node.find_first_child(Label)
+    var label = tree_node.find_first_child(Label)
     crash label
     console.print("lamps", label.count)
 }
 ```
 ```gdscript title=live_lookup/lamp.spite
-var node = TreeNode(this)
 ```
 ```gdscript title=live_lookup/label.spite
-var node = TreeNode(this)
 var count = 0
 ```
 ```output
@@ -880,20 +763,20 @@ What it found is followed too. If the piece reads the `size` of each pod it foun
 
 | The piece asks for | It runs again when |
 |---|---|
-| `parent`, `find_first_parent` | the node, or one above it, is moved |
-| `children()`, `find_direct_children` | one of its own children is placed or taken out |
+| `parent`, `find_first_parent` | the object, or one above it, is moved |
+| `children()`, `find_direct_children` | something directly below it is placed or taken out |
 | `find_all_children`, `find_first_child`, `find_child_by_key`, `has_child` | anything below it is placed, moved or taken out |
-| `index`, `siblings()`, `next`, `previous` | the node or one above it is moved, or something beside it changes |
+| `index`, `siblings()`, `next`, `previous` | the object or one above it is moved, or something beside it changes |
 
 One move runs a piece once. Moving a branch that no piece looks at costs the same however large it is.
 
 ### Placement is proven while compiling
 
-The compiler sees where each tag stands. In the first example, every `Gun` is written inside a `Camera`, so `node.find_first_parent(Camera)` is a
+The compiler sees where each tag stands. In the first example, every `Gun` is written inside a `Camera`, so `tree_node.find_first_parent(Camera)` is a
 `Camera` and not a `Camera?`, and needs no check. A `Gun` written elsewhere is an error:
 
 ```
-'Gun' is placed here with no Camera above it, and Gun.aim reads node.find_first_parent(Camera)
+'Gun' is placed here with no Camera above it, and Gun.aim reads tree_node.find_first_parent(Camera)
 ```
 
 It stays a `Camera?` where the place is only known while the program runs: when objects are also placed by code, when the tag is in a live block, and
@@ -981,8 +864,12 @@ An error names the line of the prop or the child that it is about, also when a t
 '<health_bar>' leaves out 'missing', a parameter of 'health_bar': set it on the tag, as in 'missing={value}'
 '<health_bar>' holds children, and a lowercase tag calls 'health_bar', which takes none: build them inside 'health_bar', or name a class whose 'children' takes them
 '<View>' sets 'children' and holds children: give them one way, as nested tags or as 'children={list}'
-'{buttons}' is a list, and a child is one entry of the children list: hand the whole list as 'children={buttons}' on '<View>', with no nested children
 '{is_open}' is a Boolean, and a child is one entry of the children list: there is no 'condition && <Tag/>', so build the list with an 'if' and hand it as 'children={list}'
+'<View>' holds children, and 'View' declares none: write 'var children = List<Stage.Piece>()' in it, naming what it takes, and '{children}' where they stand
+'<View>' holds children, and 'View' never uses them: write '{children}' in its constructor, where they stand
+'<View>' holds children, and the 'children' of 'View' is no list: declare it as 'var children = List<Stage.Piece>()', naming what it takes
+'{children}' places what the tag of 'View' holds, and 'View' declares no 'children': write 'var children = List<Stage.Piece>()', naming what it takes
+'{children}' stands in two places at once, and an object stands in one: keep one of them, or put them in the two branches of an 'if'
 a tag stands only after 'return' or 'var name =', which it is built before: build it into a local there and pass the local
 '<Note>' stands on its own line in 'show', and only a constructor that takes no arguments attaches a tag written there: write it in 'Inventory()', or after 'return' or 'var name ='
 ```

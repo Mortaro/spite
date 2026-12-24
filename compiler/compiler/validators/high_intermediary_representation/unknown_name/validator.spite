@@ -14,6 +14,26 @@ func check_an_assigned(
     return refuse(context, name)
 }
 
+# ../../../../../documentation/reflection.md#a-class-and-an-instance-of-it
+func check_the_class_of(
+    context: HighIntermediaryRepresentation.Building.Context,
+    target: Compiler.Expression?,
+): Validators.Answer {
+    fallback target
+    var printer = Printers.Spite.ExpressionPrinter(target)
+    var written = printer.text()
+    var starts_like_a_class = false
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        starts_like_a_class = target.is_a_class_name
+    }
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        starts_like_a_class = target.is_a_class_name
+    }
+    fallback starts_like_a_class
+    fallback context.resolver.state.symbols.find(written, context.current_class.file.namespace)
+    return mistake(context, "'{written}' is a class already: write '{written}' without '.class'")
+}
+
 func refuse(context: HighIntermediaryRepresentation.Building.Context, name: String): Validators.Answer {
     var namespace = context.current_class.file.namespace
     var building = context.resolver.state.symbols.standard_library.system

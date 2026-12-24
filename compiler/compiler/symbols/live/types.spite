@@ -1,5 +1,6 @@
 var library = Mapping.LibraryFile()
 var given_functions = ["equals", "copy", "deep_copy", "to_string", "to_debug", "class"]
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var watches: Watches
 
 # ../../../../documentation/markup.md#an-object-held-as-a-type
@@ -27,10 +28,25 @@ func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile,
     var declared = watches.written_names.declared(written, where)
     fallback declared
     var member = member_named(declared.declaration, name)
+    if not member and name == tree_names.variable {
+        type_the_tree(declared)
+        return
+    }
     fallback member and member.result
     var printer = Printers.Spite.TypePrinter(member.result)
     var printed = printer.text()
     watches.found_type = watches.whole.known_type_of(printed, declared.owner)
+    watches.found_in = declared.owner
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func type_the_tree(declared: Name) {
+    fallback declared.declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+    var held = tree_names.placed
+    if not declared.declaration.tree.is_empty {
+        held = declared.declaration.tree
+    }
+    watches.found_type = "{tree_names.node_class}<{held}>"
     watches.found_in = declared.owner
 }
 

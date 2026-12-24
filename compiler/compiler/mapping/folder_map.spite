@@ -18,6 +18,7 @@ var reopened_roots = List<String>()
 var root_namesakes = List<RootNamesake>()
 var repository = ""
 var repository_looked_for = false
+var changes = 0
 
 func add_root(path: String, loaded_from: String, line: Integer) {
     var folder_path: Path? = path
@@ -73,6 +74,7 @@ func add_a_commit_root(path: String, loaded_from: String, line: Integer) {
         folders_by_namespace[namespace] = folder
     }
     roots.append(folder)
+    note_a_change()
     shown_paths.add_root(directory.path, folder_name)
     map_entries(folder)
     if is_the_program and makes_a_class(folder) {
@@ -92,6 +94,7 @@ func is_a_loaded_library_folder(folder_name: String, path: String, loaded_from: 
 # ../../../documentation/packages.md#the-spite-folder-beside-the-program
 func add_a_loaded_library_folder(folder: MappedFolder, folder_name: String) {
     roots.append(folder)
+    note_a_change()
     shown_paths.add_root(folder.path, folder_name)
     map_entries(folder)
     loaded_library_folders.append(folder)
@@ -152,6 +155,7 @@ func take_in_the_earlier_namesakes(root: MappedFolder) {
 }
 
 func take_in_a_namesake(earlier: MappedFolder, root: MappedFolder) {
+    note_a_change()
     var prefix = "{earlier.key_prefix}."
     var namesake = "{prefix}{root.simple_name}"
     var kept = List<MappedFolder>()
@@ -334,6 +338,7 @@ func join_the_library(reopening: MappedFolder, library_folder: MappedFolder) {
         folders_by_namespace.remove_at(old_namespace)
     }
     implicit_classes.remove_at(old_namespace)
+    note_a_change()
     reopening.namespace = library_folder.namespace
     reopening.key_prefix = library_folder.key_prefix
     reopening.holds_the_library = true
@@ -492,6 +497,7 @@ func rekey_folder(folder: MappedFolder, prefix: String, onto: String) {
         folders_by_namespace.remove_at(folder.namespace)
     }
     implicit_classes.remove_at(folder.namespace)
+    note_a_change()
     folder.namespace = namespace
     folder.key_prefix = namespace
     if not folders_by_namespace.contains(namespace) {
@@ -513,6 +519,7 @@ func rekey_folder(folder: MappedFolder, prefix: String, onto: String) {
 }
 
 func merge_mapped(existing: MappedFolder, joining: MappedFolder) {
+    note_a_change()
     joining.paths.each(existing.paths.append)
     joining.files.each(existing.files.append)
     var index = 0
@@ -629,6 +636,7 @@ func stays_a_class_file(class_file: ClassFile): Boolean {
 
 func unmap(path: String) {
     unmapped_path = path
+    note_a_change()
     var namespaces = folders_by_namespace.keys()
     namespaces.each(unmap_folder_if_inside)
     var class_names = classes_by_namespace.keys()
@@ -757,6 +765,7 @@ func map_sub_folder(folder: MappedFolder, folder_name: String) {
         return
     }
     folders_by_namespace[joined_namespace] = sub_folder
+    note_a_change()
     folder.folders.append(sub_folder)
     map_entries(sub_folder)
 }
@@ -774,6 +783,7 @@ func holds_the_folder(existing: MappedFolder, namespace: String): Boolean {
 }
 
 func merge_into(existing: MappedFolder, reopening: MappedFolder) {
+    note_a_change()
     existing.paths.append(reopening.path)
     map_entries(reopening)
     reopening.files.each(existing.files.append)
@@ -867,8 +877,14 @@ func makes_a_class(folder: MappedFolder): Boolean {
     return not folder.key_prefix.is_empty
 }
 
+# ../../documentation/architecture.md#a-name-is-looked-up-once-in-each-folder
+func note_a_change() {
+    changes = changes + 1
+}
+
 # ../../../documentation/packages.md
 func add_to_the_class(namespace: String, mapped: ClassFile) {
+    note_a_change()
     var known = classes_by_namespace[namespace]
     if known.class == List<ClassFile> {
         known.append(mapped)

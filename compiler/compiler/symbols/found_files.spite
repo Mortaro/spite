@@ -1,0 +1,82 @@
+# ../../documentation/architecture.md#a-name-is-looked-up-once-in-each-folder
+
+var names = Mapping.Names()
+var map = Mapping.FolderMap()
+var kept = Dictionary<String, Dictionary<String, List<Mapping.ClassFile>>>()
+var kept_for = 0
+
+func FoundFiles(starting_map: Mapping.FolderMap) {
+    map = starting_map
+}
+
+# ../../../documentation/classes_and_files.md#capitals-in-a-row-are-one-word
+func files_of(written: String, from_namespace: String): List<Mapping.ClassFile> {
+    var answers = answers_in(from_namespace)
+    var known = answers[written]
+    if known.class == List<Compiler.Mapping.ClassFile> {
+        return known
+    }
+    var found = looked_up(written, from_namespace)
+    answers[written] = found
+    return found
+}
+
+func answers_in(from_namespace: String): Dictionary<String, List<Mapping.ClassFile>> {
+    if kept_for != map.changes {
+        kept = Dictionary<String, Dictionary<String, List<Mapping.ClassFile>>>()
+        kept_for = map.changes
+    }
+    var known = kept[from_namespace]
+    if known.class == Dictionary<String, List<Compiler.Mapping.ClassFile>> {
+        return known
+    }
+    var answers = Dictionary<String, List<Mapping.ClassFile>>()
+    kept[from_namespace] = answers
+    return answers
+}
+
+func looked_up(written: String, from_namespace: String): List<Mapping.ClassFile> {
+    var found = files_named(written, from_namespace)
+    if not found.is_empty or not names.has_two_capitals_in_a_row(written) {
+        return found
+    }
+    var spelled = names.with_capitals_as_words(written)
+    return files_named(spelled, from_namespace)
+}
+
+# ../../../documentation/classes_and_files.md#capitals-in-a-row-are-one-word
+func files_named(written: String, from_namespace: String): List<Mapping.ClassFile> {
+    var searched = from_namespace
+    var keep_going = not searched.is_empty
+    while keep_going {
+        var here = find_here(searched, written)
+        if here.count > 0 {
+            return here
+        }
+        searched = names.enclosing(searched)
+        keep_going = not searched.is_empty
+    }
+    var from_the_library = map.reached_from_the_library(written, from_namespace)
+    if from_the_library.count > 0 {
+        return from_the_library
+    }
+    var in_spite = map.library_class_files_of(written)
+    if in_spite.count > 0 {
+        return in_spite
+    }
+    var roots = map.root_namespaces()
+    var index = 0
+    while index < roots.count {
+        var found = find_here(roots[index], written)
+        if found.count > 0 and map.may_reach_into(roots[index], from_namespace) {
+            return found
+        }
+        index = index + 1
+    }
+    return map.reached_last(written)
+}
+
+func find_here(namespace: String, written: String): List<Mapping.ClassFile> {
+    var qualified = names.joined(namespace, written)
+    return map.class_files_of(qualified)
+}

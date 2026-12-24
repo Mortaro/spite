@@ -2,6 +2,7 @@
 # ../../documentation/architecture.md#the-high-passes-in-order
 
 var passes = HighOptimizationPasses()
+var unreached_functions = HighOptimizationPasses.UnreachedFunctions.Pass()
 var whole: Boolean
 var alone: Boolean
 var keeps_every_header: Boolean
@@ -113,6 +114,9 @@ func HighPassList(plan: BuildPlan) {
     }
     var shared_copies = HighOptimizationPasses.SharedCopies.Pass()
     passes.register(shared_copies)
+    if whole {
+        passes.register(unreached_functions)
+    }
     var replaced_defaults = HighOptimizationPasses.ReplacedDefaults.Pass(alone)
     passes.register(replaced_defaults)
     var trimmed_buffers = HighOptimizationPasses.TrimmedBuffers.Pass()
@@ -176,7 +180,6 @@ func register_what_leaves_out_the_unread() {
     passes.register(unread_fills)
     var static_class_objects = HighOptimizationPasses.StaticClassObjects.Pass()
     passes.register(static_class_objects)
-    var unreached_functions = HighOptimizationPasses.UnreachedFunctions.Pass()
     passes.register(unreached_functions)
 }
 

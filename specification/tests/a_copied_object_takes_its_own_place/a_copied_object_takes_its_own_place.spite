@@ -6,27 +6,27 @@ func ACopiedObjectTakesItsOwnPlace() {
     var shelf = Part("shelf")
     var tower = Part("tower")
     var door = Part("door")
-    world.node.append_child(shelf)
-    world.node.append_child(tower)
-    tower.node.append_child(door)
+    world.tree_node.append_child(shelf)
+    world.tree_node.append_child(tower)
+    tower.tree_node.append_child(door)
     var twin = tower.copy()
-    var has_a_parent = twin.node.parent.class == Part
-    var is_its_own_root = twin.node.root === twin
-    console.print("the copy", twin.name, has_a_parent, is_its_own_root, twin.node.children.count)
+    var has_a_parent = twin.tree_node.parent.class == Part
+    var is_its_own_root = twin.tree_node.root === twin
+    console.print("the copy", twin.name, has_a_parent, is_its_own_root, twin.tree_node.children().count)
     twin.held.append("key")
     console.print("what it holds is shared", tower.held.count)
-    shelf.node.append_child(twin)
-    var is_the_twin = shelf.node.find_first_child(Part) === twin
-    console.print("on the shelf", is_the_twin, shelf.node.children.count)
-    var door_above = door.node.parent === tower
-    console.print("the original", tower.node.index, tower.node.children.count, door_above, tower.node.root.name)
-    var place = tower.node.copy()
+    shelf.tree_node.append_child(twin)
+    var is_the_twin = shelf.tree_node.find_first_child(Part) === twin
+    console.print("on the shelf", is_the_twin, shelf.tree_node.children().count)
+    var door_above = door.tree_node.parent === tower
+    console.print("the original", tower.tree_node.index, tower.tree_node.children().count, door_above, tower.tree_node.root.name)
+    var place = tower.tree_node.copy()
     console.print("a place alone", place.root.name, place.inside_tree)
-    var marker = Marker(tower.node)
-    marker.maybe = door.node
+    var marker = Marker(tower.tree_node)
+    marker.maybe = door.tree_node
     var second = marker.copy()
-    var points_there = second.pointed_at === tower.node
-    var maybe_there = second.maybe === door.node
-    var shares_its_place = second.node === marker.node
+    var points_there = second.pointed_at === tower.tree_node
+    var maybe_there = second.maybe === door.tree_node
+    var shares_its_place = second.tree_node === marker.tree_node
     console.print("a place it only points at", points_there, maybe_there, shares_its_place)
 }

@@ -1,21 +1,11 @@
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
-var no_folders = Mapping.FolderMap()
-var symbols = Symbols.SymbolTable(no_folders)
-var questions = Symbols.FileQuestions(symbols, "")
 var line = 0
 var gathered = Validators.Answer()
-var said_of_a_serializer = {
-    "BinaryWriter": "BinaryWriter is internal to Spite: a value becomes bytes where a Buffer is wanted, 'var bytes: Buffer = value', through Buffer(from:)"
-    "BinaryReader": "BinaryReader is internal to Spite: bytes become a value where one is wanted, 'var read: Player? = bytes', through Player(from: Buffer)"
-    "JsonWriter": "JsonWriter is internal to Spite: a value becomes JSON where a Json is wanted, 'var json: Json = value', through Json(from:), and 'json.text' is its text"
-    "JsonReader": "JsonReader is internal to Spite: JSON text is read by a cast, 'var json: Json? = text', and a Json becomes a value where one is wanted, 'var read: Player? = json', through Player(from: Json)"
-}
 
-func check(starting_walk: AbstractSyntaxTree.Walk, starting_questions: Symbols.FileQuestions): Validators.Answer {
+func check(starting_walk: AbstractSyntaxTree.Walk): Validators.Answer {
     gathered = Validators.Answer()
     walk = starting_walk
-    questions = starting_questions
     fallback not is_in_the_library()
     walk.expressions.each(check_found)
     walk.file.declarations.each(check_declaration)
@@ -39,7 +29,6 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         line = found.line
         check_arguments(expression.generic_arguments)
-        check_a_serializer(expression.name)
     }
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     line = found.line
@@ -50,11 +39,16 @@ func check_member(
     found: AbstractSyntaxTree.Walk.Found.Expression,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
-    fallback member.is_a_class_name
+    fallback member.is_a_class_name and stands_in_written_code(found.function_name)
     var printer = Printers.Spite.ExpressionPrinter(member)
     var written = printer.text()
     line = found.line
     check_written(written)
+}
+
+func stands_in_written_code(function_name: String): Boolean {
+    var function = walk.function_named(function_name)
+    return not function or function.source == "written"
 }
 
 func check_declaration(declaration: Compiler.Declaration) {
@@ -120,18 +114,6 @@ func check_arguments(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgu
         }
         index = index + 1
     }
-}
-
-# ../../../../../documentation/json.md#write-and-read-bytes
-func check_a_serializer(written: String) {
-    var said = said_of_a_serializer[written]
-    fallback said.class == String
-    var found = questions.find(written, walk.file.namespace)
-    fallback found
-    var library = Mapping.LibraryFile()
-    fallback library.holds(found.path)
-    var problem = Diagnostics.Problem(walk.file.path, line, said)
-    gathered.mistakes.append(problem)
 }
 
 func check_written(written: String) {

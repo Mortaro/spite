@@ -2279,7 +2279,8 @@ executable's data, laid out like [a text literal](#a-text-literal-is-made-once-i
 address. In a Slop crowd scene every one of 9,243 `Deflate`s held five such tables and every `Sha256` two.
 
 **When it applies:** to an attribute of a class whose default is a list literal of whole numbers (`Integer`, `Long`,
-`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers), that nothing writes outside its default,
+`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers) or of an enum's values, written out or as
+`Kind.values` (mortaro/spite#71), that nothing writes outside its default,
 read only through the holder itself (`this`), where every read of it in the program is
 
 - the receiver of a `List` function that only reads: `count`, `is_empty`, `list[index]`, `first`, `last`,
@@ -2295,8 +2296,8 @@ writes it once (`low_intermediary_representation/lowering/data_lists.spite`).
 tell it apart from another object's: an `append` or any other `List` function that writes, a list handed to a
 function that keeps it, answers it, stores it in an attribute, a list or a dictionary, or calls a function on it
 that is not one of the reads above; an `===` or `!==` on it; a read through another object, through a `type` or
-through reflection; a `copy()` or a conversion that reads the attribute; a write by a reader filling the object
-(`Json`, `BinaryReader`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
+through reflection; a `copy()` or a conversion that reads the attribute; a write by a conversion filling the object
+(from a `Json` or a `Buffer`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
 or of objects is made as before, and so is every list of a development, hot-reload or REPL build.
 
 **What a program can observe:** fewer allocations and less memory under `--debug-memory`, `live_allocations()` and
@@ -2850,7 +2851,9 @@ fewer than 64 calls. Inlining runs again once every function has been cleaned up
 [the larger budget for calls in loops](#a-function-called-in-a-loop-is-inlined-into-it), on the sizes the cleanup
 left; that round copies no function with a loop of its own, whose loop the evaluation while compiling has already
 unrolled or answered where it stands. A function the compiler wrote, which has no place in the source,
-is inlined too; its blocks report the caller's place. Inlining a callee that calls others is what lets an object
+is inlined too; its blocks report the caller's place. The function that holds the passes of a loop cut into bands
+stands at the loop's line, so what a pass calls is inlined into it as into the loop itself (mortaro/spite#1346).
+Inlining a callee that calls others is what lets an object
 the callee makes and answers, such as `Offset.scaled`'s result or `Point.copy()`'s copy, be
 [placed](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) in the caller.
 
@@ -4663,11 +4666,11 @@ the table a crash report reads, so its name is in the executable only where the 
 
 ## A lookup at one distance reads its parents
 
-`node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
+`tree_node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
 there ([proofs.md](proofs.md#a-lookup-every-placement-proves-is-present)) and every tag placing the class, through each
 wrapper's brace too, puts the nearest `Kind` the same number of parents up, the walk is that many `_parent` reads and
 the `_owner` read of the last: `Gun` placed only in `<Stand>` inside `<Camera>` reads `node._parent._parent._owner`
-for `node.find_first_parent(Camera)`, with no loop, no class test and no call (mortaro/spite#707 part 5, D3468, D3540).
+for `tree_node.find_first_parent(Camera)`, with no loop, no class test and no call (mortaro/spite#707 part 5, D3468, D3540).
 
 How: `proofs/placed_lookups` counts, for each proven lookup it judges, the distances at which the class asked for
 is first met above each placement (`steps_of`, remembered per class) and keeps the one distance on the call
@@ -4734,27 +4737,27 @@ makes nobody wait. A build that inspects the running program keeps it, as it kee
 
 ## A move in a tree nobody hears walks nothing
 
-A piece listens to a node by subscribing to up to three `Observer`s of it: `_place_watchers` when it reads what is above the
-node, `_children_watchers` when it reads its children, `_branch_watchers` when it reads everything below. `Symbols.Live.Reach`
-takes that from the lookup's own body in `TreeNode`: `_parent` is above, `_children` are the children, `_parent._children` the
-`_children_watchers` of the parent (`index`, `siblings`), and the children of any other node the branch (mortaro/spite#1248,
-mortaro/spite#1249). So a brace showing `{node.parent}` is not told of a move below it. Placing an object in a tree, moving it or
-taking it out runs `TreeNode._tell_the_move`, which tells who reads the children of the place, who reads the branch of
-the place and of each node above it, then who reads the place of the moved node and of those below it, the last child's
-branch first. Each node keeps in `_watched_count` how many nodes of its branch, itself included, have `_place_watchers`.
-The first such listener of a node adds one to the node and to each node above it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is told. So a branch with
-a count of 0 is never walked, however many nodes it has, and the walk through another one skips each child whose count is 0
-(mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and
-looks at 1,600: those above the two places. With a listener inside the moved branch every child beside the way to it is still
-asked for its count, so 20,000 direct children of the moved node are 20,000 looks. An observer a telling finds empty, since who listened was freed, is let go
-and taken from the counts.
+A piece listens to a place in the tree by subscribing to up to four `Observer`s of it (`Spite.Tree.Place`): `_place_watchers` when it reads
+what is above, `_children_watchers` when it reads the place's children, `_beside_watchers` when it reads what is beside it (`index`,
+`siblings()`), `_branch_watchers` when it reads everything below. `Symbols.Live.Reach` takes that from the lookup's own body in `TreeNode`:
+`_place.parent` is above, `_place.children` are the children, the children of its parent are beside, and the children of any other place are
+the branch (mortaro/spite#1248, mortaro/spite#1249). So a brace showing `{tree_node.parent}` is not told of a move below it. Placing an object
+in a tree, moving it or taking it out runs `Place._tell_the_move`, which tells who reads the children of the place above and who stands
+beside, who reads the branch of it and of each place above it, then who reads the moved place and those below it, the last child's branch first.
+Each place keeps in `_watched_count` how many places of its branch, itself included, have `_place_watchers`. The first such listener of a place
+adds one to it and to each place above it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is
+told. So a branch with a count of 0 is never walked, however many places it has, and the walk through another one skips each child whose count
+is 0 (mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and looks at 1,600:
+those above the two places. With a listener inside the moved branch every child beside the way to it is still asked for its count, so 20,000
+direct children of the moved node are 20,000 looks. An observer a telling finds empty, since who listened was freed, is let go and taken from the
+counts.
 
 When no reached function calls that `Observer`'s `subscribe`, no node can have a listener, so
-`HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside the observer, and
+`HighIntermediaryRepresentation.UntoldObservers` lists the place's `_tell_the_move` beside the observer, and
 `unsubscribed_observers` leaves out each call of it. `unreached_functions` then leaves out the functions only it called, and the
-nodes lose the three observers: a move does nothing for a listener, not even a test. It is decided while
-compiling, per tree type (`TreeNode<Spite.Tree.Placed>`, `TreeNode<Slop.Component>`). The calls stay when the program
-replaces a function of `TreeNode`, which may do more than tell, and in a build a later save or a prompt can add a listener
+places lose the four observers: a move does nothing for a listener, not even a test. It is decided while
+compiling. The calls stay when the program
+replaces a function of `Tree.Place`, which may do more than tell, and in a build a later save or a prompt can add a listener
 to (`--development`, `--hot-reload`, `--repl`).
 
 ## A change is made only for an observer someone subscribed to
@@ -6897,7 +6900,9 @@ the rest is worth:
 An item of less than 100,000 ticks may only have been slow because nothing was in the cache yet. Then a second item is measured, and
 its answer counts.
 
-A pass whose weight is known is not measured: the count decides, and two items are enough when they are heavy.
+A pass whose weight is known is not measured: the count decides, and two items are enough when they are heavy. A block
+that ends the program, such as the report a failed `crash` builds, counts as 256 at most: it runs once if ever, however
+much it writes.
 
 **Why it is right.** The first item runs before all others, as written, and the bands run what is left, so nothing about the
 proof changes. A first item that stops the program stops it before another one starts. The time only decides how many threads
@@ -7470,7 +7475,8 @@ call reached built. The high pass `high_optimization_passes/unreached_functions`
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
 shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
 template's copy, of the same class, or the same step of a written function in another class (the copy of a list calls
-the copy of its item), under the same test, so the executable carries only code the program can run.
+the copy of its item), under the same test, so the executable carries only code the program can run. The pass runs a
+second time after [shared copies](#a-deep-copy-nothing-changes-is-the-original), for the calls that pass replaced.
 
 ```spite
 var lamps = List<Lamp>()

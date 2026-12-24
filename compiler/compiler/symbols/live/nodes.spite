@@ -3,7 +3,7 @@ var listing_lookups = ["find_all_parents", "find_direct_children", "find_all_chi
 var placed_beside = ["parent", "next", "previous"]
 var placed_around = ["children", "siblings"]
 var other_reads = ["root", "index", "inside_tree", "find_child_by_key", "has_child"]
-var above = "_parent"
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var watches: Watches
 
 # ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
@@ -24,7 +24,7 @@ func looks_up_a_class(name: String): Boolean {
 func object_type_of(written: String): String {
     var start = written.index_of("<")
     if start.class != Integer {
-        return "Spite.Tree.Placed"
+        return tree_names.placed
     }
     var length = written.length
     var given = written.slice(start + 1, length - 1)
@@ -41,14 +41,10 @@ func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile,
         watches.found_type = object
     } else if placed_beside.contains(name) {
         watches.found_type = "{object}?"
-    } else if placed_around.contains(name) {
-        watches.found_type = "List<{object}>"
     } else if name == "index" {
         watches.found_type = "Integer?"
     } else if name == "inside_tree" {
         watches.found_type = "Boolean"
-    } else if name == above {
-        watches.found_type = "{written}?"
     }
 }
 
@@ -62,17 +58,12 @@ func reads_joined(
 ): String {
     var tree = watches.node_tree(written, where)
     if not tree {
-        return "true, false, true"
+        return "true, false, true, true"
     }
     var walk = watches.node_walk(tree)
     var reach = Reach(watches, tree, walk)
     var lookups = lookups_read(root, roots, members)
     reach.read_each(lookups)
-    var beside = "{root}.{above}"
-    if reach.reads_beside and not watches.reads_already(beside, "children", roots, members) {
-        roots.append(beside)
-        members.append("children")
-    }
     return reach.shown()
 }
 
@@ -83,9 +74,7 @@ func lookups_read(root: String, roots: List<String>, members: List<String>): Lis
     var index = 0
     while index < below.count {
         var step = below[index]
-        if step != above {
-            watches.add_once(lookups, step)
-        }
+        watches.add_once(lookups, step)
         index = index + 1
     }
     return lookups
@@ -108,6 +97,10 @@ func type_a_lookup(
     }
     if name == "find_child_by_key" {
         watches.found_type = "{object}?"
+        return
+    }
+    if placed_around.contains(name) {
+        watches.found_type = "List<{object}>"
         return
     }
     fallback looks_up_a_class(name)
@@ -146,7 +139,14 @@ func step_of(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     name: String,
     asker: AbstractSyntaxTree.Shapes.SourceFile,
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
 ): String {
+    if placed_around.contains(name) {
+        var object = object_type_of(written)
+        var held = watches.whole.qualified_type_of(object, where)
+        return "{name}({held})"
+    }
     fallback looks_up_a_class(name)
     var wanted = class_asked_for(call, asker)
     fallback not wanted.is_empty
