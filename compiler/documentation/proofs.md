@@ -1821,7 +1821,7 @@ program on under its own name, is never judged.
   `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. A
   function handed on as a value counts as called where it is taken, so `numbers.each(show)` asks of the system what
   `show` asks. It does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
-  the report asks of the system, and the singletons it writes, are no effect a caller sees: `number.maximum(3)` makes a
+  the report asks of the system, the singletons it writes and what it waits for are no effect a caller sees: `number.maximum(3)` makes a
   buffer whose size a `crash` tests, and is pure. Who listens to a list is left out as well: a list the function makes
   has no listeners, and appending to one it doesn't make is a write by itself. Nor does it follow into `Spite.Asserts`, where a `fallback` that
   stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to

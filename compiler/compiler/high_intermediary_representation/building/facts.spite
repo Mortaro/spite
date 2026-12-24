@@ -40,6 +40,7 @@ var attribute_slots = AttributeSlots()
 var untold_observers = List<String>()
 var follows_attributes = false
 var follows_values = false
+var leaves_out_reports = false
 var parameter_callees = Dictionary<String, List<String>>()
 var attribute_reads = Dictionary<String, List<String>>()
 var attribute_writes = Dictionary<String, List<String>>()
@@ -113,6 +114,7 @@ func is_a_waiting_call(key: String): Boolean {
 
 # ../../../documentation/proofs.md#whether-a-function-waits
 func note_a_waited_call(caller: String, callee: String) {
+    fallback not leaves_out_reports or not is_the_compilers_report(caller)
     if is_a_value_key(callee) {
         reaching_a_value.start_from(callee)
     }
@@ -770,6 +772,7 @@ func add_a_called_key(key: String, owner: String) {
 
 func note_waiting() {
     fallback not starting
+    fallback not leaves_out_reports or not is_the_compilers_report(current_key)
     reaching_a_wait.start_from(current_key)
 }
 
