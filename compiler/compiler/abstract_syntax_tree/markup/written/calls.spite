@@ -86,7 +86,8 @@ func add_the_telling(lines: List<String>) {
 }
 
 func tell_the_blocks(name: String, told: List<Integer>, lines: List<String>) {
-    lines.append("func _live_told_{name}() \{")
+    var telling = telling_of(name)
+    lines.append("func {telling}() \{")
     var index = 0
     while index < told.count {
         var block = told[index]
@@ -115,10 +116,18 @@ func setter_calls(name: String): List<String> {
     if live.dispatches {
         return ["    _live_written(\"{name}\")"]
     }
-    if not blocks_told(name).is_empty {
-        return ["    _live_told_{name}()"]
+    var telling = telling_of(name)
+    if telling.is_empty or blocks_told(name).is_empty {
+        return calls_of(name)
     }
-    return calls_of(name)
+    return ["    {telling}()"]
+}
+
+# ../../../../../documentation/markup.md#one-change-runs-a-piece-once
+func telling_of(name: String): String {
+    var place = live.watched.index_of(name)
+    fallback place.class == Integer
+    return "_live_told_{place}"
 }
 
 # ../../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
