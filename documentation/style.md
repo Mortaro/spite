@@ -227,7 +227,7 @@ You can also link to a page of a Spite repository on GitHub, with its full addre
 func Game() {
 ```
 
-When the compiler moves a file or a page, the links to it [follow](classes_and_files.md#what-a-moved-file-names-follows-it).
+When the compiler moves a file or a page, the links to it follow.
 
 The compiler looks for the page in the folders above the file, by its path in the repository (`documentation/style.md` here), and takes it from the
 outermost one that has it, so a package with a `documentation` folder of its own still links to Spite's pages. If the page is nowhere but one of those

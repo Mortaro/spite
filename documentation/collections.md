@@ -260,37 +260,8 @@ func TemplateMistake() {
 but 'count_' needs it to return Boolean (to add up a numeric member use 'sum_stars')
 ```
 
-They cost what the loop would cost. **A `while` that only does what one of them does is replaced by it**:
-
-```gdscript title=template_loop_error/item.spite
-var price: Integer
-
-func Item(item_price: Integer) {
-    price = item_price
-}
-```
-```gdscript title=template_loop_error/template_loop_error.spite entry
-var console = Console()
-
-func TemplateLoopError() {
-    var items = [Item(3), Item(5)]
-    var total = 0
-    var index = 0
-    while index < items.count {
-        total = total + items[index].price
-        index = index + 1
-    }
-    console.print(total)
-}
-```
-```output
-8
-```
-```diagnostic
-fixed: this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()'
-```
-
-A loop that needs the index, stops for another reason or remembers something stays a `while`.
+They cost what the loop would cost. So a `while` is only for what no template says: a loop that needs the index, stops for another
+reason or remembers something.
 
 ### A member's own function in a template's name
 
@@ -556,8 +527,7 @@ func square(number: Integer): Integer {
 
 [`Range`](../standard_library/documentation/range.md) has the rest.
 
-A `while` that only counts and calls a function becomes `(1..count).each(show)`. One that only adds each item of a list to another becomes
-`added.each(kept.append)`. That holds for a list you call by its own name. A list inside another object, such as `block.statements`, keeps its `while`.
+So counting and calling a function is `(1..count).each(show)`, and adding each item of a list to another is `added.each(kept.append)`.
 
 ## Chains run as one loop
 

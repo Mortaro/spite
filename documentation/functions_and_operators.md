@@ -553,8 +553,8 @@ A value held as a `type` or a union has the operator when the `type` names its f
 
 ### A comparison is a call on its left side
 
-`a < b` asks `a`, so `b` has to fit into the type of `a`. A `Long` may not fit into an `Integer`, so `count < total` is written as `total > count`. The
-compiler swaps the sides for you. Where it can't, because both sides call something, the error shows what to write.
+`a < b` asks `a`, so `b` has to fit into the type of `a`. A `Long` may not fit into an `Integer`, so `count < total` is written as `total > count`:
+the wider number stands on the left.
 
 When neither side fits into the other, such as an unsigned number beside one that may be negative, it is an error. Convert one of them first:
 
@@ -864,7 +864,7 @@ level 0 to 3
 level 5 to 4
 ```
 
-Other attributes are written by their name, as everywhere. If you forget, the compiler puts the storage there for you.
+Other attributes are written by their name, as everywhere.
 
 A private attribute has private functions: `_open = true` calls `_set_open(true)`.
 
@@ -937,29 +937,25 @@ var console = Console()
 
 func ComputedAttributeDoc() {
     var hero = Hero()
-    var name = hero.full_name()
-    console.print(name)
+    console.print(hero.full_name)
 }
 ```
 ```output
 Ada Lovelace
 ```
-```diagnostic
-fixed: 'hero.full_name()' calls what ComputedAttributeDoc.Hero answers as an attribute; wrote 'hero.full_name'
-```
 
-It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. If you write parentheses, the compiler takes
-them away. The compiler also renames what breaks the rule, both ways, with all its reads and calls:
+It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. Something that makes a new
+object keeps its parentheses, and its name has no `get_`:
 
 ```gdscript title=getter_rule/body.spite
 var x = 3.0
 var y = 4.0
 
-func length(): Decimal {
+func get_length(): Float {
     return (x * x + y * y).square_root
 }
 
-func get_mirrored(): Body {
+func mirrored(): Body {
     var made = Body()
     made.x = -x
     return made
@@ -970,31 +966,22 @@ var console = Console()
 
 func GetterRule() {
     var body = Body()
-    var length = body.length()
-    var mirrored = body.mirrored
-    console.print(length, mirrored.x)
+    var mirrored = body.mirrored()
+    console.print(body.length, mirrored.x)
 }
 ```
 ```output
 5 -3
 ```
-```diagnostic
-fixed: 'length()' gives a value that is already there, so it is the getter 'get_length': renamed it
-fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': renamed it and wrote 1 of its reads as calls
-fixed: 'body.length()' calls what GetterRule.Body answers as an attribute; wrote 'body.length'
-```
-
-A function keeps its name if it is passed as a value, wrapped, called by a tag, or asked for by a `type`. Where the new name is taken, a `type`
-reads the getter as an attribute, or the read stands inside an argument, you get an error that names both places instead.
 
 A name that holds a function or a class keeps its parentheses, since there they are the call: with `var kind: Class = Rock`, `shelf.kind()` makes a
 `Rock`.
 
 ## Use the operator, not its function
 
-What an operator or an attribute can say is only written that way. The compiler changes the other form for you:
+What an operator or an attribute can say is only written that way:
 
-| Written | Becomes |
+| Instead of | Write |
 |---|---|
 | `point.get_x()` | `point.x` |
 | `point.set_x(4)` | `point.x = 4` |
@@ -1004,33 +991,6 @@ What an operator or an attribute can say is only written that way. The compiler 
 | `not a.equals(b)` | `a != b` |
 | `a.is_same_instance(b)` | `a === b` |
 | `a.get_negated()` | `-a` |
-
-Each call gets one fix: `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.
-
-```gdscript title=operator_by_name/money.spite
-var cents: Integer
-
-func Money(starting_cents: Integer) {
-    cents = starting_cents
-}
-
-func sum(other: Money): Money {
-    return Money(cents + other.cents)
-}
-```
-```gdscript title=operator_by_name/operator_by_name.spite entry
-var console = Console()
-
-var _wallet_cents = 150
-var _found_cents = 50
-
-func OperatorByName() {
-    var wallet = Money(_wallet_cents)
-    var found = Money(_found_cents)
-    var total = wallet.sum(found)
-    console.print(total.cents)
-}
-```
 
 So every program says the same thing the same way. The names are still needed in two places: where you declare the function, and where you pass it on,
 as in `run_callback(point.get_x)`.

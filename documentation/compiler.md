@@ -64,8 +64,7 @@ spite --standard-library-path=../my_library
 ```
 
 The folder is relative to the program's, or absolute. The program can read it as `Build.standard_library_path`. A `load` of the
-standard library isn't needed, and the compiler removes it
-([programs.md](programs.md#the-standard-library-needs-no-load)).
+standard library isn't needed ([programs.md](programs.md#the-standard-library-needs-no-load)).
 
 ### A library file is named the same on every machine
 
@@ -233,14 +232,14 @@ VOLUME=7 spite
 
 ## Formatting
 
-Every compile first writes your files in the one style. A file that changes is told with `formatted <path>`, and what is
-compiled is the formatted file, so the lines in an error are the lines you see. Nothing turns this off, and there is no
-command that only formats: an editor or linter runs `spite --validate-unreached`. What is rewritten and what is refused is on
-[style.md](style.md).
+Every compile first writes your files in the one [style](style.md), and repairs what it safely can
+([self_healing.md](self_healing.md)). What is compiled is the file as it was written, so the lines in an error are the lines you
+see. There is no command that only formats: an editor or linter runs `spite --validate-unreached`.
 
-Only your own files are written: the program's folder with everything below it, and the `spite/` folder beside it. A package you
-load is formatted by [its own compile](packages.md#a-package-is-fixed-by-its-own-compile). A build leaves a file that nothing
-names as it is, and `--validate-unreached` formats that one too. Folders named `.spite` and `.git` are never read.
+Only your own files are written: the program's folder with everything below it, and the `spite/` folder beside it. In a folder
+you load from the same git repository, the declarations are put in order. A package from elsewhere is only read. A build leaves
+a file that nothing names as it is, and `--validate-unreached` formats that one too. Folders named `.spite` and `.git` are never
+read.
 
 **A file you edit during the compile is never overwritten.** Right before writing, the compiler reads the file again. If it
 changed, your text stays, the compiler says so and compiles again:
@@ -289,10 +288,9 @@ In a file that nothing names, a build still follows the `load` lines, so leaving
 
 ### Checking the standard library
 
-If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its folder. It checks every
-function of every class, called or not. The functions of a generic class are checked by the programs that make one, such as a test with a
-`List<Integer>`. A mistake is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
-nothing else can be run in it.
+If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its
+folder. It checks every function of every class, called or not. The functions of a generic class are checked by the programs
+that make one, such as a test with a `List<Integer>`. Since the folder holds no program, nothing else can be run in it.
 
 ## Counting memory: `--debug-memory`
 
@@ -375,8 +373,8 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 An attribute without a setter or getter gets the ones [the compiler writes](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
 and a tag becomes the calls it stands for. What calls no function stays: `and`, `or`, `not`, `===`, a class test.
 
-These files are for reading. Compiled again, they would be corrected back: Spite asks for
-[the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function).
+These files are for reading. In a program you write [the operator, not its
+function](functions_and_operators.md#use-the-operator-not-its-function).
 
 ## Read what was not optimised
 
@@ -462,12 +460,10 @@ combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in
 combat/arrow.spite:8: error: unknown type 'Node' (as above)
 ```
 
-`fixed:` lines are shortened in the same way.
-
 ### A check ends with the count of errors left
 
-The last line says how many errors are left, `3 errors`. Sometimes the compiler corrects a file and compiles again, and an error it had already printed is gone.
-Then a line before the last names those places, and they aren't counted:
+The last line says how many errors are left, `3 errors`. When a file changed and the program was read again, an error that was
+already printed may be gone. Then a line before the last names those places, and they aren't counted:
 
 ```
 void: combat/attack.spite:12

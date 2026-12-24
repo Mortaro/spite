@@ -51,7 +51,7 @@ An `if` also teaches the compiler something. After `if found { ... }` on a value
 After `if not found { return -1 }`, it is there for the rest of the function ([failure.md](failure.md#narrowing)). The `else` of an
 `if not found` knows it too.
 
-An `if` that does nothing but leave the function without an answer is a `fallback`, and the compiler writes it that way
+An `if` that does nothing but leave the function without an answer is written as a `fallback`
 ([failure.md](failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback)).
 
 ### A condition is the cast to Boolean
@@ -221,13 +221,9 @@ func ForRejected() {
 Spite has no 'for'
 ```
 
-**A loop that a template can say becomes the template.** The compiler rewrites a loop that walks a list from start to end and does one thing
-with each item, such as calling a function, adding up or collecting:
-
-    fixed: this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()'
-
-It does the same for a loop that calls one of your functions, `names.each(show)`, and for one that counts numbers,
-`(1..count).map(square)` ([ranges](collections.md#a-range-of-numbers)). A loop that does more stays as you wrote it.
+**A loop that a template can say is that template.** Walking a list from start to end to do one thing with each item, such as calling a
+function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or `items.map_names()`. Counting numbers is
+`(1..count).map(square)` ([ranges](collections.md#a-range-of-numbers)). Write a `while` for a loop that does more.
 
 **A loop must be able to end.** `while true` is an error, and so is a loop whose condition reads only locals that nothing in the loop
 changes. Write what ends it: `while running`, with `running = false` where it stops.
@@ -304,46 +300,8 @@ something that says meow
 - **A case is one line**: a call, an assignment, a `return` or a `crash`. If it needs more, give that a function. Then the switch reads like
   a list of what happens to whom.
 - **The value is worked out once**, however many cases there are. To read it inside the cases, keep it in a `var` and switch on that.
-- **When all cases but one do the same**, write an `if`: `if creature.class == Fish { swim(creature) } else { walk() }`. The compiler does it
-  for you, and also for a `switch` that only asks what a value is:
-
-```gdscript title=single_case_switch/cat.spite
-func sound(): String {
-    return "meow"
-}
-```
-```gdscript title=single_case_switch/fish.spite
-func sound(): String {
-    return "blub"
-}
-```
-```gdscript title=single_case_switch/single_case_switch.spite entry
-union Creature {
-    Cat
-    Fish
-}
-
-var console = Console()
-
-func SingleCaseSwitch() {
-    var fish = Fish()
-    var swims = is_fish(fish)
-    console.print(swims)
-}
-
-func is_fish(creature: Creature): Boolean {
-    switch creature {
-        Fish: return true
-        _: return false
-    }
-}
-```
-```output
-true
-```
-```diagnostic
-fixed: this switch only asked what 'creature' is; wrote 'return creature.class == Fish'
-```
+- **When all cases but one do the same**, write an `if`: `if creature.class == Fish { swim(creature) } else { walk() }`. To ask only what
+  a value is, write the question itself: `return creature.class == Fish`.
 
 ## `switch` over values
 
@@ -422,13 +380,13 @@ func seconds_for(light: Light): Integer {
 this switch over 'light' has no case for 'amber'
 ```
 
-Numbers and texts have too many values to list, so for those you write `if`s. The other way round, three `if`s in a row that compare one
-value with values of its enum should be a `switch`. The compiler writes it, or tells you which values you left out.
+Numbers and texts have too many values to list, so for those you write `if`s. Several `if`s in a row that compare one value with values
+of its enum are a `switch`.
 
 ### A switch with one exception is an if only when it names every value
 
-The compiler writes a `switch` in which all cases but one do the same as an `if`, but only when it names every value. If one is missing, you
-get the error about it instead, since an `else` would hide it:
+Where all values but one do the same, an `if` with an `else` is shorter. But an `else` hides a value you didn't think of. So a `switch` that
+leaves one out is an error, also when most of its cases do the same:
 
 ```gdscript title=one_exception_and_a_value_left_out/one_exception_and_a_value_left_out.spite entry error
 enum Kind {
@@ -506,8 +464,8 @@ fins 2
 a cat's fins 0
 ```
 
-The test is written on `.class`, since a class is compared with a class. A test that can only have one answer, such as asking a `Cat` whether
-it is a `Fish`, is an error, or the compiler removes it.
+The test is written on `.class`, since a class is compared with a class. Don't ask what can only have one
+answer, such as whether a `Cat` is a `Fish`.
 
 `if creature.class == Cat or creature.class == Fish { }` works as well. Inside, you can do what both can.
 
@@ -703,12 +661,7 @@ the program.
 
 On a value that may be `null`, asking whether it fits its own union asks whether it is there: `pet.class.satisfies_type(Animal)` on an `Animal?`.
 
-If you write `value.class == Named` with a type or a union, the compiler writes the question for you where it can. For the same reason, a
-`type` can't be a case of a `switch`.
-
-### A comparison no copy builds
-
-The compiler also corrects this in code that nothing uses, in the files it reads.
+So neither a `type` nor a union is asked for with `value.class == Named`, and a `type` can't be a case of a `switch`.
 
 ## An assignment works out its value first
 
@@ -732,39 +685,26 @@ So if a call might replace the object you write to, name the object first: `var 
 
 ## Nothing after a `return`
 
-A statement after a `return` can never run. The compiler removes it and says so:
-
-```gdscript title=after_return_error/after_return_error.spite entry
-var console = Console()
-
-func AfterReturnError() {
-    var doubled = double(4)
-    console.print(doubled)
-}
-
-func double(value: Integer): Integer {
-    return value * 2
-    console.print("doubled")
-}
-```
+A statement after a `return` can never run, so a `return` is the last line of its block.
 
 ## `return` converts to the function's type
 
-`return` turns its value into the type the function answers. So a local that only waits to be returned isn't needed, and the compiler removes
-it:
+`return` turns its value into the type the function answers. So a local that only waits to be returned isn't needed:
 
-```gdscript title=returned_local_error/returned_local_error.spite entry
+```gdscript title=returned_conversion/returned_conversion.spite entry
 var console = Console()
 
-func ReturnedLocalError() {
+func ReturnedConversion() {
     var total = doubled(21)
     console.print(total)
 }
 
 func doubled(amount: Integer): Long {
-    var twice: Long = amount * 2
-    return twice
+    return amount * 2
 }
+```
+```output
+42
 ```
 
 A decimal that has to become a whole number may not fit, so that needs a line of its own and a check
@@ -791,4 +731,4 @@ Write `var whole: Integer? = scaled.rounded`, then `crash whole.class == Integer
 
 ---
 
-Next: [Style: the compiler is the formatter and the linter](style.md), how the compiler formats and lints code.
+Next: [Style](style.md), how Spite code is written and why there is one way.

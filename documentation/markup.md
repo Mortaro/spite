@@ -369,9 +369,9 @@ name. It is a quick way to make a small component. It takes no children.
 `<Sword attack_speed={1.2} />` needs [no name for the number](style.md#a-number-gets-a-name), since the prop is its name. In `width={146 * scale}` it
 does.
 
-## A prop that gives the default is removed
+## A prop says what differs from the default
 
-If `Ui.Box` starts with `var top = 0`, then `<Ui.Box top={0} left={4} />` becomes `<Ui.Box left={4} />`.
+If `Ui.Box` starts with `var top = 0`, then `<Ui.Box left={4} />` says it all. `top={0}` would only repeat it.
 
 ## A brace runs again when what it reads is written
 
@@ -633,18 +633,12 @@ Two tags in the source never share an object, not even in two branches of an `if
 
 ### Branches that make the same tag become one
 
-An `if` whose branches make the same tag with one different prop would make a new object at each change. The compiler rewrites it, so that only the prop
-changes:
+An `if` whose branches make the same tag with one different prop would make a new object at each change. Write one tag and let a getter choose, so that
+only the prop changes:
 
 ```gdscript
-if selected {
-    <Ui.Box position='absolute' background={_selected_fill} />
-} else {
-    <Ui.Box position='absolute' background={_rest_fill} />
-}
+<Ui.Box position='absolute' background={box_background} />
 ```
-
-becomes `<Ui.Box position='absolute' background={box_background} />` and
 
 ```gdscript
 func get_box_background(): Color {
@@ -655,7 +649,7 @@ func get_box_background(): Color {
 }
 ```
 
-The name is made from the tag and the prop. Give it a better one. A `switch` is treated the same way.
+It is the same for a `switch` whose cases make the same tag.
 
 ## A tree the language keeps
 
@@ -831,29 +825,8 @@ Children that were passed to another component keep their objects too, when eith
 
 ## How it is written
 
-The compiler [formats](style.md#what-the-formatter-rewrites) tags as well: on one line if they fit, otherwise with one prop on each line. A tag without
-children is `<Ui.Image />`.
-
-Other fixes are made in a file with tags as in any other, also inside a tag. Where a fix would have to change a statement around a tag, you may get an error in its
-place and change it yourself.
-
-### A fix of one value reaches a tag
-
-A fix of a single value changes only that value. `<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes `<Label count={_count + 1} text="calm" size={2.0} />`.
-
-### A fix of a statement reaches a tag
-
-A statement inside a block, such as an `if` or a `while` among the tags, is fixed as well. One that stands directly among the tags stays an error. Three `if`s that
-each return a tag don't become a `switch`.
-
-### A local that only returns its tag
-
-`var badge = <Badge text="kept" />` followed by `return badge` becomes `return <Badge text="kept" />`.
-
-### A loop a member template replaces is rewritten in a file that holds tags
-
-This goes for a loop that a function of the list does in one line ([style.md](style.md#the-short-form-is-the-only-form)), and for an attribute that nobody
-reads. A loop that writes tags stays.
+A tag stands on one line if it fits, otherwise with one prop on each line. One without children is `<Ui.Image />`. A text stands without braces,
+`text="calm"`, and a tag that is only returned needs no name: `return <Badge text="kept" />`.
 
 ## Generated names
 

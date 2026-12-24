@@ -105,7 +105,7 @@ The default also says the type. For any other type, write it: a setting may be a
 [a text converts to](classes_and_files.md#constructors-conversions-and-presets), `var paint: Color = "#ffffff"`. Wrong values never pass silently. A flag nobody declared, a word without a name or `--worker-count=many` stops the program with
 exit code 1 and a line that says what to write.
 
-Put the file in `spite/`, not beside the program's other files. There it would be a class of your own, and the compiler moves it for you.
+Put the file in `spite/`, not beside the program's other files, where it would be a class of your own.
 
 ### A setting goes through its setter
 
@@ -305,7 +305,7 @@ to `Program().exit(code)`.
 
 ### The standard library needs no load
 
-Every program has the standard library, in the form for the system it is built for. If you load it anyway, the compiler removes the line.
+Every program has the standard library, in the form for the system it is built for.
 Loading another copy of it is an error that names the flag for that, `--standard-library-path`
 ([compiler.md](compiler.md#where-the-standard-library-comes-from)).
 
