@@ -290,8 +290,7 @@ func read_a_function(function: HighFunction) {
     current_calls = List<String>()
     current_writes = List<String>()
     current_reads = List<Model.AttributeModel>()
-    held_drops.hold_nothing_yet()
-    held_drops.note_the_owner(function.function.owner)
+    held_drops.begin_a_function(function.function)
     answer_makings.make_nothing_yet()
     is_in_the_library = is_library_code(function.function)
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
@@ -955,6 +954,7 @@ func read_an_assignment(assigned: Statements.Assign) {
 }
 
 func read_a_return(returned: Statements.Return) {
+    held_drops.kept_value = returned.value
     read_a_value(returned.value)
     hand_on(returned.value)
 }
@@ -977,7 +977,7 @@ func read_a_stop(stop: Statements.Stop) {
 }
 
 func read_an_attribute_write(written: Statements.Assign.Attribute) {
-    held_drops.note(written.attribute.attribute_type)
+    held_drops.note_an_attribute_write(written)
     var attribute_key = attribute_key_of(written.attribute)
     var is_fresh = makes_a_fresh_object and written.object.class == Values.ThisRead
     var object = written.object
@@ -1086,6 +1086,7 @@ func read_an_if(branch: Statements.If) {
 }
 
 func read_a_while(loop: Statements.While) {
+    held_drops.has_looped = true
     var fresh_before = fresh_locals.copy()
     var first_write = fresh_writes.count
     read_a_value(loop.condition)
