@@ -1167,7 +1167,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: a register with no bounds keeps every check and every test, and its divisions round toward zero
   with the sign correction.
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
-  right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it.
+  right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
+  are merged, since a function with facts left on it is never folded.
 - **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers.
 
 ### A wider operand is written first

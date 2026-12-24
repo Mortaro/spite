@@ -79,11 +79,11 @@ func take_back(refused: List<Diagnostics.Problem>) {
         crash file_path
         var file = File(file_path)
         var current = file.read_as_string()
-        var is_as_fixed = current == after
-        if is_as_fixed {
-            is_as_fixed = file.write_string(before)
+        if current == after {
+            crash file.write_string(before)
         }
-        var answer = rule.check(path, told, is_as_fixed)
+        var standing = file.read_as_string()
+        var answer = rule.check(path, told, before, standing)
         taken.add_all(answer.mistakes)
         index = index + 1
         path = part_of(index, "path")
@@ -112,7 +112,8 @@ func names_the_file(refused: List<Diagnostics.Problem>, path: String): Boolean {
     var index = 0
     while index < refused.count {
         var problem = refused[index]
-        var is_an_error = not problem.is_fix and not problem.is_note
+        var is_told_beside = problem.is_fix or problem.is_note
+        var is_an_error = not is_told_beside and not problem.runs_as_written
         if is_an_error and problem.file_path == path {
             return true
         }
