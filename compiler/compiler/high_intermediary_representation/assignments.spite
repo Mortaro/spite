@@ -309,7 +309,7 @@ func read_a_function(function: HighFunction) {
     read_a_block(function.body)
     if not calls_only_its_parameters {
         parameter_calls.each(current_calls.append)
-        parameter_calls.each(note_a_list_function)
+        parameter_calls.each(note_a_function_value)
     }
     var key = function.function.key()
     if reads_on_what_it_made {
@@ -1184,7 +1184,7 @@ func read_a_call(call: Values.Call) {
     }
     var name = call.function.name
     if shrunk_lists.holds_items(call.function.owner) {
-        if name == library_members.list_write_value and writes_past_the_end(call) {
+        if name == library_members.list_write_value and shrunk_lists.writes_past_the_end(call) {
             current_writes.append("[+]{call.function.owner}")
         } else if name == library_members.list_write_value or name == library_members.list_forget_value {
             current_writes.append("[]{call.function.owner}")
@@ -1285,6 +1285,13 @@ func note_a_changed_local(local: Values.LocalRead, owner: String, mark: String) 
 func note_any_list_of(owner: String, mark: String) {
     current_writes.append("{mark}*{owner}")
     current_writes.append("{mark}{owner}")
+}
+
+# ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
+func note_a_function_value(key: String) {
+    note_a_list_function(key)
+    fallback kept
+    kept.hear_a_function_value(key, current_calls)
 }
 
 # ../../documentation/proofs.md#an-item-that-may-have-moved-is-proven-again
@@ -1593,19 +1600,6 @@ func reaches_no_writer(key: String): Boolean {
     return true
 }
 
-# ../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
-func writes_past_the_end(call: Values.Call): Boolean {
-    var library_members = Symbols.LibraryMembers()
-    var on_this = call.receiver.class == Values.ThisRead
-    var at = call.arguments[0]
-    fallback on_this and at
-    if at.class == Values.AttributeRead {
-        var of_this = at.object.class == Values.ThisRead
-        return of_this and at.attribute.name == library_members.length and at.attribute.owner == call.function.owner
-    }
-    return false
-}
-
 func read_a_conversion(conversion: Values.Conversion) {
     if conversion.kind == 'join' {
         current_writes.append(anything)
@@ -1697,7 +1691,7 @@ func call_a_value(called: Compiler.Value) {
     }
     calls_only_its_parameters = false
     reached.each(current_calls.append)
-    reached.each(note_a_list_function)
+    reached.each(note_a_function_value)
     reached.each(note_reached_through_a_value)
 }
 
@@ -1770,7 +1764,7 @@ func pass_a_value(argument: Compiler.Value) {
     if argument.class == Values.Function.Value {
         var key = argument.function.key()
         current_calls.append(key)
-        note_a_list_function(key)
+        note_a_function_value(key)
     }
     if argument.class != Values.Function.Value and argument.value_type.kind == 'function' {
         pass_a_function_value(argument)
@@ -1785,7 +1779,7 @@ func pass_a_function_value(argument: Compiler.Value) {
     }
     var reached = reached_outside_kept_lists(argument)
     reached.each(current_calls.append)
-    reached.each(note_a_list_function)
+    reached.each(note_a_function_value)
 }
 
 func read_a_making(made: Values.MakeObject) {
@@ -1841,7 +1835,7 @@ func read_a_shape_call(call: Values.ShapeCall) {
         var filler = fillers[index]
         var member_key = "{filler.name}.{call.member.name}"
         members.append(member_key)
-        note_a_list_function(member_key)
+        note_a_function_value(member_key)
         index = index + 1
     }
     pass_the_values_to(members, call.arguments)

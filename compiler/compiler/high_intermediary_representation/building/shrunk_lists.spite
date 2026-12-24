@@ -143,3 +143,15 @@ func read_a_member_call(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
         found = true
     }
 }
+
+# ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
+func writes_past_the_end(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var on_this = call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    var at = call.arguments[0]
+    fallback on_this and at
+    if at.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var of_this = at.object.class == HighIntermediaryRepresentation.Values.ThisRead
+        return of_this and at.attribute.name == library_members.length and at.attribute.owner == call.function.owner
+    }
+    return false
+}

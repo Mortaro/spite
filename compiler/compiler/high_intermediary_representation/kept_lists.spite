@@ -16,9 +16,12 @@ var telling = Dictionary<String, Boolean>()
 var fresh_answers = Dictionary<String, Boolean>()
 var subscribed = List<String>()
 var subscribed_on = List<String>()
+var subscribed_with = List<String>()
 var taken_elsewhere = Dictionary<String, Boolean>()
 var called_keys = Dictionary<String, Boolean>()
 var confined = Dictionary<String, Boolean>()
+var walked = Dictionary<String, Boolean>()
+var escaped_leaders = Dictionary<String, Boolean>()
 var heard_by_group = Dictionary<String, List<String>>()
 var current_key = ""
 var unknown = "?"
@@ -49,19 +52,68 @@ func heard_by(function_key: String, call: Values.Call): List<String> {
     fallback is_a_collection_class(call.function.owner)
     var callee = call.function.key()
     fallback may_tell(callee)
-    hear_the_group_of(call.receiver, function_key, heard)
+    var owner = call.function.owner
+    var on_itself = call.receiver and call.receiver.class == Values.ThisRead
+    if not on_itself {
+        hear_the_group_of(call.receiver, function_key, owner, heard)
+    }
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        hear_the_group_of(argument, function_key, heard)
+        if is_a_collection(argument.value_type) {
+            hear_the_group_of(argument, function_key, argument.value_type.name, heard)
+        }
         index = index + 1
     }
     return heard
 }
 
-func hear_the_group_of(value: Compiler.Value?, function_key: String, heard: List<String>) {
+func hear_the_group_of(value: Compiler.Value?, function_key: String, owner: String, heard: List<String>) {
     var place = place_of(value, function_key)
+    if not is_followed(place, function_key, value) {
+        hear_a_list_nobody_follows(owner, heard)
+    }
     hear_the_place(place, heard)
+}
+
+# ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
+func hear_a_list_nobody_follows(owner: String, heard: List<String>) {
+    var place = lost_place(owner)
+    hear_the_place(place, heard)
+}
+
+# ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
+func hear_a_function_value(key: String, heard: List<String>) {
+    var parts = key.split(".")
+    crash parts.remove_last().class == String
+    var owner = parts.join(".")
+    hear_a_list_nobody_follows(owner, heard)
+}
+
+# ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
+func lost_place(owner: String): String {
+    return "lost:{owner}"
+}
+
+# ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
+func is_followed(place: String, function_key: String, value: Compiler.Value?): Boolean {
+    fallback place != nothing and value
+    var leader = leader_of(place)
+    fallback not escaped_leaders.contains(leader)
+    if value.class == Values.AttributeRead {
+        return is_walked(value.attribute.owner)
+    }
+    if value.class == Values.Conversion {
+        return is_followed(place, function_key, value.converted)
+    }
+    if value.class == Values.LocalRead {
+        return walked.contains(function_key)
+    }
+    return true
+}
+
+func is_walked(owner: String): Boolean {
+    return is_the_programs(owner) or is_a_collection_class(owner)
 }
 
 func hear_the_place(place: String, heard: List<String>) {
@@ -151,9 +203,10 @@ func is_the_programs(owner: String): Boolean {
 }
 
 func walk_a_function(function: HighFunction) {
-    fallback is_the_programs(function.function.owner)
+    fallback is_walked(function.function.owner)
     fallback not only_reads_or_copies(function)
     current_key = function.function.key()
+    walked[current_key] = true
     walk_a_block(function.body)
 }
 
@@ -602,7 +655,7 @@ func note_who_hears(argument: Compiler.Value?, owner: String) {
         return
     }
     var receiver = writes_place(owner)
-    note_a_subscriber(argument, receiver)
+    note_a_subscriber(argument, receiver, owner)
 }
 
 # ../../documentation/proofs.md#a-class-tells-its-writes-only-to-who-hears-that-class
@@ -623,14 +676,15 @@ func note_a_subscription(call: Values.Call, receiver: String) {
     fallback name == library_members.subscribe or name == library_members.unsubscribe
     var argument = call.arguments[0]
     fallback argument and argument.class == Values.Function.Value
-    note_a_subscriber(argument, receiver)
+    note_a_subscriber(argument, receiver, call.function.owner)
 }
 
-func note_a_subscriber(argument: Values.Function.Value, receiver: String) {
+func note_a_subscriber(argument: Values.Function.Value, receiver: String, owner: String) {
     walk_and_escape(argument.receiver)
     var key = argument.function.key()
     subscribed.append(key)
     subscribed_on.append(receiver)
+    subscribed_with.append(owner)
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -1075,7 +1129,6 @@ func join(first: String, second: String) {
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func decide_the_subscribers() {
-    var escaped_leaders = Dictionary<String, Boolean>()
     var gone_places = escaped.keys
     var index = 0
     while index < gone_places.count {
@@ -1084,30 +1137,29 @@ func decide_the_subscribers() {
         escaped_leaders[gone_leader] = true
         index = index + 1
     }
-    var refused = Dictionary<String, Boolean>()
     index = 0
     while index < subscribed.count {
         var key = subscribed[index]
-        var receiver = subscribed_on[index]
-        crash receiver.class == String
-        var leader = leader_of(receiver)
-        var is_a_place = receiver != nothing and receiver != unknown and receiver != fresh
-        var is_kept = is_a_place and not escaped_leaders.contains(leader)
-        if not is_kept or taken_elsewhere.contains(key) {
-            refused[key] = true
+        if not taken_elsewhere.contains(key) {
+            confine_where_it_hears(key, index)
         }
         index = index + 1
     }
-    index = 0
-    while index < subscribed.count {
-        var key = subscribed[index]
-        var receiver = subscribed_on[index]
-        crash receiver.class == String
-        if not refused.contains(key) {
-            confine(key, receiver)
-        }
-        index = index + 1
+}
+
+# ../../documentation/proofs.md#a-list-nobody-follows-tells-its-own-class
+func confine_where_it_hears(key: String, index: Integer) {
+    var receiver = subscribed_on[index]
+    var owner = subscribed_with[index]
+    crash receiver.class == String and owner.class == String
+    var leader = leader_of(receiver)
+    var is_a_place = receiver != nothing and receiver != unknown and receiver != fresh
+    if is_a_place and not escaped_leaders.contains(leader) {
+        confine(key, receiver)
+        return
     }
+    var lost = lost_place(owner)
+    confine(key, lost)
 }
 
 func confine(key: String, receiver: String) {
