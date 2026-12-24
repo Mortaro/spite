@@ -116,7 +116,22 @@ class that can be made so. Any other answer type has no plain default, and a rul
 `show(index)`, where `show` takes a `String` and `index` is an `Integer`, is `show(String(index))`, and `paint(text)`, where
 `Color` has a constructor that converts a `String`, is `paint(Color(text))`. The builder keeps the written argument beside its
 plain form. A rule that asks what a loop does with its items reads the plain form and sees that a call is made. A fix that
-prints the code prints the written one.
+prints the code prints the written one. `String(index)` is built as [a hole's text](#a-text-template-is-its-joins) is.
+
+### A text template is its joins
+
+`"a {x} b"` is `"a ".sum(String(x)).sum(" b")`: each written piece is a text of its own, joined to what comes before it
+by `String.sum`. The holes are built first, as written, and the type of each decides its piece. A `String` is joined as it
+is. Any other value is `String(x)`, which the builder builds as the hole's text: the `String(from:)` of its class, an
+enum's name, and for a `T?` or a value shown through `Printable` the conversion of the class it holds when the program
+runs, so a null shows `null` through `String(from: Null)`. A template that opens with a hole starts from an empty text,
+`"".sum(String(x))`, and so does a lone hole, `"{x}"`, which makes a text of its own. `desugaring/text_templates.spite`
+writes the plain form, and the text between tags of markup is a template too and goes the same way.
+
+The plain form has no line of its own, so it is built on the line of the code around it. Each written hole stands for the
+value already built from it (`Context.stand_for`), so a mistake in a hole is told about the code as written and nothing in
+it is built twice. The passes and the lowering see the same calls as for sums written by hand, and [read a join from their
+shape](architecture.md#a-join-is-read-from-its-shape).
 
 ### A form a list answers is a plain member
 

@@ -696,7 +696,9 @@ func greeting(first: String, second: String): String {
 }
 ```
 
-The same code writes a written text on its own (`"gold"` is one allocation and one copy) and an
+A template reaches the passes as [its plain joins](high_representation.md#a-text-template-is-its-joins), the sums of
+its pieces, and a join is [read from the shape](architecture.md#a-join-is-read-from-its-shape) of those calls. The same
+code writes a written text on its own (`"gold"` is one allocation and one copy) and an
 [append in place](#text-appended-to-itself-grows-in-place).
 
 When it does not apply: a join written as calls (`first.sum(second)`) is a call, and a program that replaces

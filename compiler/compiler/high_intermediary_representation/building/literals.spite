@@ -360,34 +360,31 @@ func this_value(): Compiler.Value {
     return HighIntermediaryRepresentation.Values.ThisRead(own)
 }
 
-# ../../../documentation/architecture.md#a-join-is-read-from-its-shape
+# ../../../documentation/high_representation.md#a-text-template-is-its-joins
 func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Compiler.Value {
-    var joined: Compiler.Value? = null
-    var opens_with_a_hole = literal.pieces.first.class == AbstractSyntaxTree.Shapes.Expressions.TextPiece and literal.pieces.first.text.is_empty and literal.pieces.first.hole
-    if opens_with_a_hole and literal.pieces.count > 1 {
+    var only = literal.pieces.first
+    if literal.pieces.count == 1 and only.class == AbstractSyntaxTree.Shapes.Expressions.TextPiece and not only.hole {
         need_text_constants()
+        var is_written = not literal.is_desugared
         var value_type = Model.Type('object', "String")
-        joined = HighIntermediaryRepresentation.Values.TextConstant("", value_type, false)
+        return HighIntermediaryRepresentation.Values.TextConstant(only.value, value_type, is_written)
     }
+    var kept_count = context.prebuilt_written.count
+    var hole_types = List<Model.Type>()
     var index = 0
     while index < literal.pieces.count {
         var piece = literal.pieces[index]
-        if not piece.text.is_empty or literal.pieces.count == 1 {
-            need_text_constants()
-            var written = piece.value
-            var is_written = literal.pieces.count == 1 and not piece.hole and not literal.is_desugared
-            var value_type = Model.Type('object', "String")
-            var constant = HighIntermediaryRepresentation.Values.TextConstant(written, value_type, is_written)
-            joined = joined_with(joined, constant)
-        }
         if piece.hole {
-            var hole = hole_text_of(piece.hole, literal)
-            joined = joined_with(joined, hole)
+            var hole = built_hole(piece.hole, literal)
+            hole_types.append(hole.value_type)
         }
         index = index + 1
     }
-    crash joined
-    return joined
+    var templates = HighIntermediaryRepresentation.Desugaring.TextTemplates()
+    var plain = templates.plain_template(literal, hole_types, context)
+    var built = values.built_value_of(plain, null)
+    context.let_go_of_prebuilt_after(kept_count)
+    return built
 }
 
 func need_text_constants() {
@@ -407,17 +404,37 @@ func need_text_constants() {
     context.need(making_room)
 }
 
-func hole_text_of(
+# ../../../documentation/high_representation.md#a-text-template-is-its-joins
+func built_hole(
     hole: Compiler.Expression,
     literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral,
 ): Compiler.Value {
-    var calls = Calls(context, values)
     var written_value = values.value_of(hole, null)
     var value = values.result_of_handle(written_value)
     note_a_lone_hole(literal, value)
     var string_type = context.text()
     context.hole_is_text = value.value_type.is_the_same_as(string_type)
-    if context.hole_is_text {
+    context.stand_for(hole, value)
+    return value
+}
+
+# ../../../documentation/high_representation.md#a-text-template-is-its-joins
+func text_of_a_shown_value(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    made_type: Model.Type,
+): Compiler.Value? {
+    fallback call.is_desugared and call.arguments.count == 1
+    var string_type = context.text()
+    fallback made_type.is_the_same_as(string_type)
+    var shown = values.value_of(call.arguments[0], null)
+    return shown_text_of(shown)
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func shown_text_of(shown: Compiler.Value): Compiler.Value {
+    var value = values.result_of_handle(shown)
+    var string_type = context.text()
+    if value.value_type.is_the_same_as(string_type) {
         return value
     }
     if value.value_type.is_nullable or asks_for_no_text(value.value_type) {
@@ -430,6 +447,7 @@ func hole_text_of(
     if converted {
         return converted
     }
+    var calls = Calls(context, values)
     var names = Model.LanguageNames()
     var no_arguments = List<Compiler.Value>()
     return calls.method_call(value, names.value_text, no_arguments)

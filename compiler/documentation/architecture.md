@@ -636,9 +636,9 @@ emitter writes the check with its arithmetic, as a jump to a cold stop, and writ
 
 ## A join is read from its shape
 
-A text template, `"a {x} b"`, is built as the plain calls it means, `"a ".sum(String(from: x)).sum(" b")` (D5050),
-the hole a call of `String`'s conversion from the hole's class (`Literals.converted_to_text`; an enum's text and a
-`T?` hole, shown through `Printable`, keep their own forms), and the builder writes no mark on them. A call is a join (`Values.Call.is_a_join`, a getter) when it is the library's
+A text template, `"a {x} b"`, reaches the builder as the plain calls it means, `"a ".sum(String(x)).sum(" b")` (D5050),
+written by [the typed desugar](high_representation.md#a-text-template-is-its-joins), and the builder builds them as it
+builds any call and writes no mark on them. A call is a join (`Values.Call.is_a_join`, a getter) when it is the library's
 `String.sum` with one argument and its receiver is a fresh text, a text constant or another join, so the lowering may
 grow the receiver in place (`low_intermediary_representation/lowering/text_joins.spite`) and the passes that read joins
 (`constant_texts`, ownership, the loop and work proofs) see the same calls whether the program wrote the template or
