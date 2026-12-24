@@ -80,18 +80,21 @@ func is_the_default(
     if collection_names.contains(first) {
         return is_an_empty_collection(value)
     }
-    var last = function.result.path.last
-    crash last.class == String
-    if number_names.contains(last) {
+    crash function.result.path.last.class == String
+    return is_the_default_of(function.result.path.last, value)
+}
+
+func is_the_default_of(type_name: String, value: Compiler.Expression): Boolean {
+    if number_names.contains(type_name) {
         return is_a_zero(value)
     }
-    if last == "Boolean" {
+    if type_name == "Boolean" {
         return is_false(value)
     }
-    if last == "String" {
+    if type_name == "String" {
         return is_empty_text(value)
     }
-    return is_built_bare(value, last)
+    return is_built_bare(value, type_name)
 }
 
 func is_a_zero(value: Compiler.Expression): Boolean {
