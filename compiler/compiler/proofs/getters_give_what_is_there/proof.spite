@@ -44,12 +44,40 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     context.read_instead_of_called.clear()
     var tags = HighIntermediaryRepresentation.Building.TagNames()
     tags.read_a_program(context.resolver.state.symbols)
+    var copied_calls = CopiedCalls(context)
+    if not context.copied_calls.is_empty {
+        note_what_changes(copied_calls, tags, origins, purity)
+        copied_calls.settle()
+    }
     index = 0
     while index < plain_functions.count {
         var copies = plain_functions[index]
-        if not is_kept_as_a_function(copies, tags) {
+        var is_reached_in_a_copy = copied_calls.reaches(copies.place)
+        var stays = is_reached_in_a_copy and not copied_calls.changes(copies.place)
+        if not stays and not is_kept_as_a_function(copies, tags) {
             enter(copies)
             fixing.fixed_into_a_getter(context, copies, origins, purity)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
+func note_what_changes(
+    copied_calls: CopiedCalls,
+    tags: HighIntermediaryRepresentation.Building.TagNames,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+) {
+    var index = 0
+    while index < plain_functions.count {
+        var copies = plain_functions[index]
+        if copied_calls.reaches(copies.place) and not is_kept_as_a_function(copies, tags) {
+            enter(copies)
+            var answer = rule.check_a_function(context, copies, origins, purity)
+            if answer.is_fixable {
+                copied_calls.changing[copies.place] = true
+            }
         }
         index = index + 1
     }

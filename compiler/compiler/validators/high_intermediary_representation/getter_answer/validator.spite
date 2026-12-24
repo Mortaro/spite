@@ -17,6 +17,9 @@ func check_a_getter(
     var getter_name = copies.declaration.name
     var name = names.read_by(getter_name)
     var holder = what_keeps_the_name(context, copies, name)
+    if holder.is_empty {
+        holder = read_beside_a_getter(context, copies, origins, purity)
+    }
     if not holder.is_empty {
         return every_rule.mistake(
             context,
@@ -150,6 +153,56 @@ func what_keeps_the_name(
     fallback compared
     var compared_line = compared.expression.line
     return "{compared.path}:{compared_line} compares through it where a 'var' before the statement would ask at another time: read it into a 'var' where it is asked first"
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func read_beside_a_getter(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+): String {
+    var place = copies.place
+    var index = 0
+    while index < context.getter_sites.count {
+        var site = context.getter_sites[index]
+        if is_read_there(site, place) {
+            var other = getter_read_there_too(context, site, place, origins, purity)
+            if other {
+                return "{site.path}:{site.expression.line} reads it from {other.owner} too, where it is a getter: name one of them differently"
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_read_there(site: HighIntermediaryRepresentation.Building.GetterSite, place: String): Boolean {
+    fallback site.called.declaration
+    var read = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
+    return read.place == place
+}
+
+func getter_read_there_too(
+    context: HighIntermediaryRepresentation.Building.Context,
+    read: HighIntermediaryRepresentation.Building.GetterSite,
+    place: String,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+): Model.FunctionModel? {
+    var index = 0
+    while index < context.getter_sites.count {
+        var site = context.getter_sites[index]
+        if site.expression === read.expression and not is_read_there(site, place) and site.called.declaration {
+            var other = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
+            other.copied.append(site.called)
+            if reason_to_be_a_function(other, origins, purity).is_empty {
+                return site.called
+            }
+        }
+        index = index + 1
+    }
+    return null
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

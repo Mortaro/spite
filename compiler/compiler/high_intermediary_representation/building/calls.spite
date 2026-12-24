@@ -659,6 +659,7 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     if not function {
         return values.unbuilt()
     }
+    context.note_a_copied_call(function, call)
     var own_walked = literals.this_value()
     var handed_the_walked = templates.specialised_for_the_walked(
         function,
@@ -1008,6 +1009,10 @@ func member_call(
     }
     var owner = values.present_class_of(receiver)
     Rewriting(context).respell(owner, callee)
+    var named = owner.function_named(callee.name)
+    if named {
+        context.note_a_copied_call(named, call)
+    }
     var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee.name, callee.target, call)
     if attribute_read {
         return called(attribute_read, receiver, call.arguments)

@@ -1730,6 +1730,23 @@ A program with `--repl` or `--repl-port` is judged by its whole builds alone, si
 would change a file that the program runs, and the line would be refused. The class `Spite.Session`, which passes each function of the
 program on under its own name, is never judged.
 
+### A call inside a copy changes with every class it reaches
+
+- **Status**: built.
+- **Rule**: a line in a generic class, or in a function compiled once for each class of a union or a type, is one text
+  that calls a function of several classes: `bird.sound()` is `Duck.sound` in one copy and `Goose.sound` in the next.
+  When all the functions that such a line reaches become getters, the line is written as a read together with them.
+  When one of them stays a function, because it does something, makes a new object or stands in a file that the
+  compiler doesn't write, all of them stay functions, and so does every function that shares another such line with
+  one of them. The other way round, a getter that has to become a function while the same line reads a getter of
+  another class is an error that names the line, since no text of it would be right for both.
+- **Buys**: a rename never leaves a line behind that only some of its copies can read.
+- **Falls back**: the functions stay functions.
+- **Lives in**: `proofs/getters_give_what_is_there/copied_calls.spite`, from the calls that `building/context.spite`
+  notes (`note_a_copied_call`); the error in `validators/high_intermediary_representation/getter_answer`.
+- **Checked by**: conformance/a_getter_called_in_a_copy_is_read_there, conformance/union_named_outside,
+  conformance/a_getter_read_in_a_copy_beside_another_getter.
+
 ### Whether a class fits a vector
 
 - **Status**: partly built.

@@ -1,0 +1,74 @@
+# ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
+
+var context: HighIntermediaryRepresentation.Building.Context
+var places_reached = Dictionary<String, List<String>>()
+var changing = Dictionary<String, Boolean>()
+var kept = Dictionary<String, Boolean>()
+
+func CopiedCalls(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+    context.copied_calls.each(note_a_call)
+}
+
+func note_a_call(site: HighIntermediaryRepresentation.Building.GetterSite) {
+    crash site.called.declaration
+    var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
+    var place = copies.place
+    var table = context.resolver.state.symbols
+    if not table.may_write_a_later_fix(site.path) or not table.files[site.path] {
+        kept[place] = true
+    }
+    var written_at = "{site.path}|{site.expression.line}|{site.expression.column}"
+    if places_reached[written_at].class != List<String> {
+        places_reached[written_at] = List<String>()
+    }
+    var places = places_reached[written_at]
+    crash places.class == List<String>
+    if not places.contains(place) {
+        places.append(place)
+    }
+}
+
+func reaches(place: String): Boolean {
+    var every = places_reached.values()
+    var index = 0
+    while index < every.count {
+        var places = every[index]
+        if places.contains(place) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changes(place: String): Boolean {
+    return changing.contains(place) and not kept.contains(place)
+}
+
+# ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
+func settle() {
+    var every = places_reached.values()
+    var goes_on = true
+    while goes_on {
+        goes_on = false
+        var index = 0
+        while index < every.count {
+            if keeps_one_of(every[index]) {
+                goes_on = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func keeps_one_of(places: List<String>): Boolean {
+    fallback not places.all(changes) and places.any(changes)
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        kept[place] = true
+        index = index + 1
+    }
+    return true
+}

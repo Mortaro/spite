@@ -143,6 +143,7 @@ var written_call_places = Dictionary<String, Integer>()
 var written_call_count = 0
 var written_calls_described = 0
 var getter_sites = List<GetterSite>()
+var copied_calls = List<GetterSite>()
 var read_instead_of_called = Dictionary<String, Boolean>()
 var shape_classes = List<HighIntermediaryRepresentation.Values.Class.OfValue>()
 var known_function_copies = Dictionary<String, Model.FunctionModel>()
@@ -339,6 +340,19 @@ func note_a_getter_site(called: Model.FunctionModel, expression: Compiler.Expres
     var written = path()
     var site = GetterSite(written, called, expression, current_function)
     getter_sites.append(site)
+}
+
+# ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
+func note_a_copied_call(called: Model.FunctionModel, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    fallback call.arguments.is_empty and called.parameters.is_empty and called.declaration
+    var is_generic = not current_class.bound_types.is_empty or not current_function.bound_type_name.is_empty
+    var is_a_copy = current_function.typed_copy or current_function.is_a_walk_copy or not current_function.bound_parameter().is_empty
+    fallback is_generic or is_a_copy
+    var library = Mapping.LibraryFile()
+    fallback library.standard_library.is_the_program or not library.holds(called.declaration.path)
+    var written = path()
+    var site = GetterSite(written, called, call, current_function)
+    copied_calls.append(site)
 }
 
 # ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

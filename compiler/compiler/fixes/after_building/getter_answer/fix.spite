@@ -4,6 +4,7 @@ var replacements = Printers.Spite.Replacements()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.GetterAnswer.Validator()
 var called = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
+var reading = CalledAttribute.Fix()
 var names = Model.AccessorNames()
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
@@ -33,7 +34,44 @@ func fixed_into_a_getter(
     fallback answer.is_fixable
     var read_name = called.read_name_of(copies.declaration.name)
     var getter_name = names.getter_of(read_name)
+    write_the_copied_calls_as_reads(context, copies.place, read_name)
     rename(context, copies, getter_name, "{answer.fix}: renamed it")
+}
+
+# ../../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
+func write_the_copied_calls_as_reads(
+    context: HighIntermediaryRepresentation.Building.Context,
+    place: String,
+    read_name: String,
+) {
+    var index = 0
+    while index < context.copied_calls.count {
+        var site = context.copied_calls[index]
+        crash site.called.declaration
+        var reached = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
+        if reached.place == place and not replacements.replacement_of(site.expression) {
+            write_a_read(context, site, read_name)
+        }
+        index = index + 1
+    }
+}
+
+func write_a_read(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    read_name: String,
+) {
+    var call = site.expression
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var receiver: Compiler.Expression? = null
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        receiver = call.callee.target
+    }
+    var read = reading.read_of(receiver, read_name, call)
+    write_instead(context, site.path, call, read)
+    var built = context.resolver.state.symbols.files[site.path]
+    crash built
+    writer.later_trees[site.path] = built
 }
 
 func rename(
