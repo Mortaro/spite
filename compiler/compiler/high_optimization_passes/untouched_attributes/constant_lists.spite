@@ -2,6 +2,7 @@
 
 var scalars = Model.ScalarAnswers()
 
+var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var studied = false
 var reads = Dictionary<String, Integer>()
 var kept = Dictionary<String, Integer>()
@@ -22,7 +23,6 @@ var reading_functions: List<String> = [
 var program: HighIntermediaryRepresentation.HighProgram
 
 var _most_bytes = 4096
-var _enum_bytes = 8
 
 func ConstantLists(starting_program: HighIntermediaryRepresentation.HighProgram) {
     program = starting_program
@@ -57,24 +57,18 @@ func shared_list_of(
 
 func item_size_of(list_key: String): Integer {
     var list_model = program.model.class_named(list_key)
-    if list_model {
-        var element = list_model.bound_types["$element_type"]
-        if element and element.kind == 'scalar' and not element.is_nullable {
-            return number_size_of(element.name)
-        }
-        if element and element.kind == 'enumeration' and not element.is_nullable {
-            return _enum_bytes
-        }
-    }
-    return 0
+    fallback list_model
+    var element = list_model.bound_types["$element_type"]
+    fallback element and not element.is_nullable
+    fallback element.kind == 'enumeration' or is_a_whole_number(element)
+    return meanings.item_size_of(element)
 }
 
-func number_size_of(scalar_name: String): Integer {
-    var scalar = scalars.of(scalar_name)
-    if scalar and scalar.is_a_number and not scalar.is_decimal {
-        return scalar.size
-    }
-    return 0
+func is_a_whole_number(element: Model.Type): Boolean {
+    fallback element.kind == 'scalar'
+    var scalar = scalars.of(element.name)
+    fallback scalar
+    return scalar.is_a_number and not scalar.is_decimal
 }
 
 func items_of(span: List<Compiler.Statement>, name: String): List<Compiler.Value>? {
