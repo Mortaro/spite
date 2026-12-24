@@ -12,7 +12,8 @@ func FruitStock() {
     stock["plums"] = 1
     console.print("apples:", stock["apples"])
     console.print("cherries:", stock["cherries"])
-    console.print(stock.count, "kinds:", stock.keys())
+    var kinds = stock.keys()
+    console.print(stock.count, "kinds:", kinds)
 }
 ```
 ```output
