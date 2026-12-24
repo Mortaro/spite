@@ -2,6 +2,8 @@
 
 var model = Model.ProgramModel()
 var library = Mapping.LibraryFile()
+var observers = LibraryObservers()
+var watch_names = Model.WatchNames()
 var bodies = Dictionary<String, HighFunction>()
 var collection_classes = Dictionary<String, Boolean>()
 var leaders = Dictionary<String, String>()
@@ -40,6 +42,10 @@ func is_confined(key: String): Boolean {
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func heard_by(function_key: String, call: Values.Call): List<String> {
     var heard = List<String>()
+    if tells_a_write(call) {
+        hear_the_writes_of(call.receiver, heard)
+        return heard
+    }
     fallback is_a_collection_class(call.function.owner)
     var callee = call.function.key()
     fallback may_tell(callee)
@@ -55,6 +61,10 @@ func heard_by(function_key: String, call: Values.Call): List<String> {
 
 func hear_the_group_of(value: Compiler.Value?, function_key: String, heard: List<String>) {
     var place = place_of(value, function_key)
+    hear_the_place(place, heard)
+}
+
+func hear_the_place(place: String, heard: List<String>) {
     fallback place != nothing
     var leader = leader_of(place)
     var listening = heard_by_group[leader]
@@ -67,6 +77,26 @@ func hear_the_group_of(value: Compiler.Value?, function_key: String, heard: List
         }
         index = index + 1
     }
+}
+
+# ../../documentation/proofs.md#a-class-tells-its-writes-only-to-who-hears-that-class
+func tells_a_write(call: Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.name == library_members.observer_notify
+    return is_a_library_observer(call.function.owner)
+}
+
+# ../../documentation/proofs.md#a-class-tells-its-writes-only-to-who-hears-that-class
+func hear_the_writes_of(observer: Compiler.Value?, heard: List<String>) {
+    fallback observer and observer.class == Values.AttributeRead
+    fallback observer.attribute.name == watch_names.holding
+    var place = writes_place(observer.attribute.owner)
+    hear_the_place(place, heard)
+}
+
+# ../../documentation/proofs.md#a-class-tells-its-writes-only-to-who-hears-that-class
+func writes_place(owner: String): String {
+    return "writes:{owner}"
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -463,6 +493,10 @@ func walk_a_value_call(call: Values.Function.ValueCall): String {
 
 func walk_a_shape_call(call: Values.ShapeCall): String {
     walk_and_escape(call.receiver)
+    if hears_writes(call.member.name) {
+        note_who_hears_the_fillers(call)
+        return nothing
+    }
     call.arguments.each(walk_and_escape_a_value)
     var member = call.member.name
     escape_the_fillers(call.shape.key, member)
@@ -489,6 +523,11 @@ func walk_a_call(call: Values.Call): String {
     var callee = call.function
     var key = callee.key()
     called_keys[key] = true
+    if hears_writes(callee.name) and is_the_programs(callee.owner) {
+        walk_and_escape(call.receiver)
+        note_who_hears(call.arguments[0], callee.owner)
+        return nothing
+    }
     var receiver = walk(call.receiver)
     var on_a_collection = is_a_collection_class(callee.owner)
     if on_a_collection and keeps_its_receiver(key) {
@@ -550,6 +589,33 @@ func is_a_subscription_argument(argument: Compiler.Value, key: String): Boolean 
     return parts.last == library_members.subscribe or parts.last == library_members.unsubscribe
 }
 
+# ../../documentation/proofs.md#a-class-tells-its-writes-only-to-who-hears-that-class
+func hears_writes(name: String): Boolean {
+    return name == watch_names.watching or name == watch_names.leaving
+}
+
+# ../../documentation/proofs.md#a-class-tells-its-writes-only-to-who-hears-that-class
+func note_who_hears(argument: Compiler.Value?, owner: String) {
+    fallback argument
+    if argument.class != Values.Function.Value {
+        walk_and_escape_a_value(argument)
+        return
+    }
+    var receiver = writes_place(owner)
+    note_a_subscriber(argument, receiver)
+}
+
+# ../../documentation/proofs.md#a-class-tells-its-writes-only-to-who-hears-that-class
+func note_who_hears_the_fillers(call: Values.ShapeCall) {
+    var fillers = model.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        note_who_hears(call.arguments[0], filler.name)
+        index = index + 1
+    }
+}
+
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func note_a_subscription(call: Values.Call, receiver: String) {
     var library_members = Symbols.LibraryMembers()
@@ -557,6 +623,10 @@ func note_a_subscription(call: Values.Call, receiver: String) {
     fallback name == library_members.subscribe or name == library_members.unsubscribe
     var argument = call.arguments[0]
     fallback argument and argument.class == Values.Function.Value
+    note_a_subscriber(argument, receiver)
+}
+
+func note_a_subscriber(argument: Values.Function.Value, receiver: String) {
     walk_and_escape(argument.receiver)
     var key = argument.function.key()
     subscribed.append(key)
@@ -977,8 +1047,8 @@ func tells_in(value: Compiler.Value?, owner: String): Boolean {
 
 func is_a_library_observer(key: String): Boolean {
     var observer = model.class_named(key)
-    fallback observer and library.holds(observer.file.path)
-    return observer.shown.starts_with("Observer<")
+    fallback observer
+    return observers.is_one(observer)
 }
 
 func escape(place: String) {

@@ -1,6 +1,7 @@
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 
 var model = Model.ProgramModel()
+var observers = LibraryObservers()
 var holders_of = Dictionary<String, List<String>>()
 var held_now = List<Model.Type>()
 var held_names_now = List<String>()
@@ -141,7 +142,7 @@ func holders_of_class(class_key: String): List<String> {
 }
 
 func holds_one_of(candidate: Model.ClassModel, holders: List<String>): Boolean {
-    fallback not candidate.is_singleton
+    fallback not candidate.is_singleton and not observers.is_one(candidate)
     var bound = candidate.bound_types.values()
     return any_attribute_holds(candidate.declared_attributes, holders) or any_attribute_holds(candidate.left_out_attributes, holders) or any_type_holds(bound, holders)
 }

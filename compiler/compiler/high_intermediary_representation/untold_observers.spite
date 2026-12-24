@@ -1,6 +1,7 @@
 # ../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 
 var library = Mapping.LibraryFile()
+var observers = LibraryObservers()
 var watch_names = Model.WatchNames()
 var heard = List<String>()
 var untold = List<String>()
@@ -47,8 +48,7 @@ func every_observer(model: Model.ProgramModel): List<String> {
 }
 
 func is_an_observer(observer: Model.ClassModel): Boolean {
-    fallback observer.shown.starts_with("Observer<") and observer.bound_types.contains("$value")
-    return library.holds(observer.file.path)
+    return observers.is_one(observer) and observer.bound_types.contains("$value")
 }
 
 # ../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
