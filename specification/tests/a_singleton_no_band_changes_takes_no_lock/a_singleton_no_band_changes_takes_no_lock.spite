@@ -4,6 +4,7 @@ var accounts = Accounts()
 
 var _reader_count = 8
 var _name_count = 100
+var _lock_mark = " swap "
 
 # ../../../compiler/documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
 func ASingletonNoBandChangesTakesNoLock() {
@@ -16,8 +17,7 @@ func ASingletonNoBandChangesTakesNoLock() {
     accounts.pay("name 3", 30)
     accounts.pay("name 100", 7)
     read_all()
-    show("Accounts.balance_of")
-    show("Accounts.pay")
+    show()
 }
 
 func read_all() {
@@ -31,7 +31,7 @@ func read_all() {
     console.print("read", total, "of", accounts.paid, "paid")
 }
 
-func show(name: String) {
+func show() {
     var path = program.executable_path()
     crash path
     var stem = path.replace(".exe", "")
@@ -40,24 +40,20 @@ func show(name: String) {
     var written = File(written_path).read_as_string()
     crash written
     var parts = written.split("\nfunction ")
-    var is_there = false
     var locks = 0
+    var bands = 0
     var index = 0
     while index < parts.count {
         var part = parts[index]
-        if part.contains("{name}: ") {
-            is_there = true
-            locks = locks + part.split("atomically").count - 1
+        var is_a_band = part.contains("Reader._each_range_read$bands$band1: ")
+        if is_a_band {
+            bands = bands + 1
+        }
+        if is_a_band or part.starts_with("ASingletonNoBandChangesTakesNoLock.") {
+            locks = locks + part.split(_lock_mark).count - 1
         }
         index = index + 1
     }
-    var said = "takes no lock"
-    if locks > 0 {
-        said = "takes a lock"
-    }
-    if is_there {
-        console.print("{name} {said}")
-    } else {
-        console.print("{name} is written in place")
-    }
+    console.print("bands that read the accounts:", bands)
+    console.print("locks taken by the bands, the accounts and what pays:", locks)
 }

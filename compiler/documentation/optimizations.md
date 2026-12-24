@@ -6763,13 +6763,13 @@ In a program whose threads come from a C library, through a `ForeignCallback`, a
 writes nothing of what the singleton holds takes the readers' side of its lock for its whole call, and so do the
 functions of the singleton that it calls: they run as copies that ask for no lock, under the share their caller has.
 So ten threads that ask `ledger.balance_of(name)` run at once. What it holds is found as for
-[a counted loop of reads](#a-counted-loop-of-reads-shares-its-singletons-lock), and a class holding a `type`, a union or
-a function keeps the lock for one, as those name no class to look for.
+[a counted loop of reads](#a-counted-loop-of-reads-shares-its-singletons-lock), and a class holding a `type` or a union
+keeps the lock for one, as those name no class to look for.
 
 A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
 the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
 functions takes the lock alone: through a `type`, a function value, a foreign call, a helper of another class, a started
-call, the constructor of something it makes, or a `drop()`. So does one that reaches any other lock.
+call, the constructor of something it makes, or a `drop()` [it can run](proofs.md#a-call-runs-only-the-drops-it-can-let-go-of). So does one that reaches any other lock.
 
 A writer is not starved: it claims the lock first and then waits for the readers inside, and a reader that comes later
 steps back until the writer is done.

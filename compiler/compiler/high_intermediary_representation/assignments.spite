@@ -1180,7 +1180,7 @@ func read_a_call(call: Values.Call) {
     var key = call.function.key
     fallback key != "Spite.Asserts.{library_members.asserts_failed}"
     if waits_write and waiting.contains(key) {
-        note_a_wait()
+        note_a_wait_for(waits_reach_the_work)
     }
     var name = call.function.name
     if shrunk_lists.holds_items(call.function.owner) {
@@ -1606,7 +1606,7 @@ func reaches_no_writer(key: String): Boolean {
 
 func read_a_conversion(conversion: Values.Conversion) {
     if conversion.kind == 'join' {
-        note_a_join()
+        note_a_wait_for(joins_reach_the_work)
     }
     var calls_before = current_calls.count
     read_a_value(conversion.converted)
@@ -1616,17 +1616,8 @@ func read_a_conversion(conversion: Values.Conversion) {
 }
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func note_a_wait() {
-    if waits_reach_the_work {
-        current_calls.append("$work")
-        return
-    }
-    current_writes.append(anything)
-}
-
-# ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
-func note_a_join() {
-    if joins_reach_the_work {
+func note_a_wait_for(reaches_the_work: Boolean) {
+    if reaches_the_work {
         current_calls.append("$work")
         return
     }
@@ -1857,17 +1848,37 @@ func read_a_shape_call(call: Values.ShapeCall) {
 # ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
 func a_band_writes_none_of(key: String, class_keys: List<String>, names: List<String>): Boolean {
     joins_reach_the_work = true
-    var clean = writes_none_of(key, class_keys, names)
+    var clean = a_call_writes_none_of(key, class_keys, names)
     joins_reach_the_work = false
     return clean
 }
 
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_a_call_runs(key: String): List<String> {
+    if not indices.contains(key) {
+        return drops
+    }
+    return drops_run_by_the_calls([key])
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func a_call_writes_none_of(key: String, class_keys: List<String>, names: List<String>): Boolean {
+    var pending = [key]
+    var run = drops_a_call_runs(key)
+    run.each(pending.append)
+    return none_writes(pending, class_keys, names)
+}
+
 # ../../documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
 func writes_none_of(key: String, class_keys: List<String>, names: List<String>): Boolean {
-    var seen = List<String>()
-    var pending = List<String>()
-    pending.append(key)
+    var pending = [key]
     drops.each(pending.append)
+    return none_writes(pending, class_keys, names)
+}
+
+# ../../documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
+func none_writes(pending: List<String>, class_keys: List<String>, names: List<String>): Boolean {
+    var seen = List<String>()
     skipping_ends = true
     var clean = true
     while clean and not pending.is_empty {
@@ -1892,6 +1903,7 @@ func writes_none_in(key: String, class_keys: List<String>, names: List<String>, 
     if not found {
         return true
     }
+    is_in_an_untold_observer = untold_observers.contains(found.function.owner)
     current_calls = List<String>()
     current_writes = List<String>()
     read_a_block(found.body)

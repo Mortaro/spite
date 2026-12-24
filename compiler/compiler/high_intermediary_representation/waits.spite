@@ -1581,12 +1581,14 @@ func shares_as_a_whole(function: HighFunction, assignments: Assignments): Boolea
     fallback is_locked(key) and not function.function.is_a_constructor and not is_resumable(key)
     fallback not is_reading_first(key) and not runs_under_its_starters_lock(key) and not waits(key)
     fallback lock_owner_of(owner_key) == owner_key and not lock_owners.values().contains(owner_key)
-    fallback locks_nothing_else(key, owner_key) and not a_drop_locks
+    fallback locks_nothing_else(key, owner_key)
+    var run = assignments.drops_a_call_runs(key)
+    fallback locks_nothing(run)
     var class_keys = List<String>()
     var names = List<String>()
     var state = CoarseLoops(model, this)
     state.gather_the_state(owner_key, class_keys, names)
-    return class_keys.all(names_all_it_holds) and assignments.writes_none_of(key, class_keys, names)
+    return class_keys.all(names_all_it_holds) and assignments.a_call_writes_none_of(key, class_keys, names)
 }
 
 # ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
@@ -1671,21 +1673,6 @@ func add_what_it_makes(key: String, made_already: String, waiting: List<String>)
         }
         index = index + 1
     }
-}
-
-# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
-func get_a_drop_locks(): Boolean {
-    var language_names = Model.LanguageNames()
-    var keys = callees.keys()
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        if key.ends_with(".{language_names.drop_name}") and not locks_nothing([key]) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 # ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
