@@ -1,0 +1,122 @@
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+
+var no_model = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var high = HighIntermediaryRepresentation.HighProgram(no_model)
+var context = HighIntermediaryRepresentation.Building.Context(no_model, no_resolver)
+var is_held = false
+var typed_path = ""
+var typed_text = ""
+var typed_walk: AbstractSyntaxTree.Walk? = null
+var built_functions = List<HighIntermediaryRepresentation.HighFunction>()
+var replaced_functions = List<Model.FunctionModel>()
+var declarations = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var queued = List<String>()
+var recorded_sites = List<HighIntermediaryRepresentation.Building.RecordedSite>()
+var narrowed_reads = List<HighIntermediaryRepresentation.NarrowedRead>()
+var written_calls = Dictionary<String, List<HighIntermediaryRepresentation.Building.CallDeclarations.Site>>()
+var written_call_places = Dictionary<String, Integer>()
+var written_call_count = 0
+var checkpoint: HighIntermediaryRepresentation.Building.Checkpoint? = null
+
+func let_go() {
+    is_held = false
+    checkpoint = null
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func hold_the_text(starting_high: HighIntermediaryRepresentation.HighProgram, starting_typed_path: String) {
+    high = starting_high
+    typed_path = starting_typed_path
+    typed_text = ""
+    typed_walk = null
+    checkpoint = null
+    is_held = true
+    crash high.context
+    context = high.context
+    var symbols = context.resolver.state.symbols
+    var held_text = symbols.typed_texts[typed_path]
+    if held_text.class == String {
+        typed_text = held_text
+    }
+    typed_walk = symbols.walks.find(is_the_typed_walk)
+}
+
+func is_the_typed_walk(walk: AbstractSyntaxTree.Walk): Boolean {
+    var path = walk.file.path.replace("\\", "/")
+    return path == typed_path
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func hold_the_functions(replaced: List<Model.FunctionModel>) {
+    replaced_functions = replaced
+    declarations = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    replaced_functions.each(hold_a_declaration)
+    built_functions = high.built_functions
+    queued = context.queued
+    recorded_sites = context.recorded_sites
+    narrowed_reads = context.narrowed_reads
+    written_calls = Dictionary<String, List<HighIntermediaryRepresentation.Building.CallDeclarations.Site>>()
+    var called_classes = context.written_calls.keys
+    called_classes.each(hold_the_calls_of)
+    written_call_places = context.written_call_places.copy()
+    written_call_count = context.written_call_count
+}
+
+func hold_a_declaration(function: Model.FunctionModel) {
+    crash function.declaration
+    declarations.append(function.declaration)
+}
+
+func hold_the_calls_of(called_class: String) {
+    var calls = context.written_calls[called_class]
+    crash calls.class == List<HighIntermediaryRepresentation.Building.CallDeclarations.Site>
+    written_calls[called_class] = calls.copy()
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func hold_the_program() {
+    checkpoint = HighIntermediaryRepresentation.Building.Checkpoint(context, high)
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func put_back() {
+    fallback is_held
+    put_back_the_text()
+    var held = checkpoint
+    let_go()
+    fallback held
+    held.put_back()
+    high.built_functions = built_functions
+    high.narrowed_reads = narrowed_reads
+    context.narrowed_reads = narrowed_reads
+    context.recorded_sites = recorded_sites
+    context.replace_queued(queued)
+    context.written_calls = written_calls
+    context.written_call_places = written_call_places
+    context.written_call_count = written_call_count
+    var index = 0
+    while index < replaced_functions.count {
+        var function = replaced_functions[index]
+        var declaration = declarations[index]
+        crash declaration
+        function.declaration = declaration
+        index = index + 1
+    }
+}
+
+func put_back_the_text() {
+    var symbols = context.resolver.state.symbols
+    symbols.typed_texts[typed_path] = typed_text
+    fallback typed_walk
+    var index = 0
+    while index < symbols.walks.count {
+        var walk = symbols.walks[index]
+        if is_the_typed_walk(walk) {
+            symbols.walks[index] = typed_walk
+        }
+        index = index + 1
+    }
+}

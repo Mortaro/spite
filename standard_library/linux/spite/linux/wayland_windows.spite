@@ -339,7 +339,7 @@ func lock_pointer(surface: Long) {
         _relative_pointer = wayland.request_making(_relative_manager, _get_relative_pointer_request, relative_interface, _first_version, relative_asking)
         _listen(_relative_pointer, _relative_kind)
     }
-    _set_the_cursor()
+    _show_or_hide_the_cursor()
     wayland.flush(display)
 }
 
@@ -356,7 +356,7 @@ func unlock_pointer(surface: Long) {
         wayland.request_destroying(_relative_pointer, _destroy_request)
         _relative_pointer = 0
     }
-    _set_the_cursor()
+    _show_or_hide_the_cursor()
     wayland.flush(display)
 }
 
@@ -497,7 +497,7 @@ func _hear_the_pointer(opcode: Integer, arguments: Long) {
         _pointer_surface = _address_at(bytes, 1)
         _pointer_x = _fixed_at(bytes, 2)
         _pointer_y = _fixed_at(bytes, 3)
-        _set_the_cursor()
+        _show_or_hide_the_cursor()
         _note_the_pointer('pointer_moved')
     } else if opcode == _leave_event {
         _pointer_surface = 0
@@ -935,7 +935,7 @@ func _load_the_cursor() {
     _cursor_y = hotspot_y
 }
 
-func _set_the_cursor() {
+func _show_or_hide_the_cursor() {
     fallback _pointer != 0 and _pointer_surface != 0
     var window = windows[_pointer_surface]
     fallback window

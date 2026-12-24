@@ -27,7 +27,6 @@ var added_attribute_classes = List<String>()
 var added_attribute_names = List<String>()
 var kept_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var fresh_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
-var fresh_walks = List<AbstractSyntaxTree.Walk>()
 var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
 var spent = ""
 var whole_uses_threads = false
@@ -48,6 +47,7 @@ var library = Mapping.LibraryFile()
 var refusals_after_the_swap = ""
 var unread_after_the_swap = ""
 var takes_the_line = false
+var proves_the_line = false
 var answered_unchanged = false
 var defaults_spent = ""
 var typed_path = ""
@@ -59,9 +59,12 @@ var refilled = List<HighIntermediaryRepresentation.HighFunction>()
 var chained_anew = List<String>()
 var fused_now = List<HighIntermediaryRepresentation.HighFunction>()
 var checks = SwapChecks(command_line)
+var before_the_line = BeforeTheLine()
+var file_shapes = FileShapes()
 var grown_types = GrownTypes()
 var built_texts = BuiltTexts()
 var class_skeletons = ClassSkeletons()
+var line_reach = LineReach()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -72,6 +75,7 @@ func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep(built: HighIntermediaryRepresentation.HighProgram) {
     high = built
+    line_reach.forget_everything()
     high.built_functions.each(built_texts.keep_a_raw_text)
     crash high.context
     high.context.fills.each(built_texts.keep_a_fill_text)
@@ -200,6 +204,7 @@ func answered(address: String): List<String> {
     checks.forget_what_was_found()
     var unread_judge = Proofs.EveryAttributeIsRead.Proof()
     unread_judge.forget_the_rebuilt()
+    before_the_line.let_go()
     command_line.environment.reload_at = address
     command_line.decide_the_plan()
     command_line.read_the_reload_host()
@@ -251,9 +256,8 @@ func answered(address: String): List<String> {
     var facts_count = high.context.facts_asked.count
     var literal_count = high.context.literal_sites.count
     var fillers_count = high.context.fillers_added
+    var originals_count = high.context.copied_originals.count
     grown_types.count_the_fillers(high)
-    checks.sites_before = high.context.recorded_sites.count
-    checks.reads_before = high.context.narrowed_reads.count
     gathering.goes_on = true
     var rebuilt = rebuilt_functions()
     unread_judge.note_the_rebuilt(high, rebuilt)
@@ -272,15 +276,23 @@ func answered(address: String): List<String> {
     if rebuilt.is_empty {
         return full("the changed functions could not be built again")
     }
+    if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
+        return full("the checks refuse the typed line")
+    }
     if literals.gave_up > 0 {
         return full("a new literal conversion cannot be proven on the kept program")
     }
     if high.context.fillers_added != fillers_count and not grown_types.dispatches_again(rebuilt) {
         return full(grown_types.mismatch)
     }
+    var every_rebuilt = rebuilt
+    settle_what_is_reached(command_line.reload_host, rebuilt, originals_count)
+    rebuilt = line_reach.rebuilt.copy()
+    refilled = line_reach.refilled
     studied_again = ""
     studies_spent = ""
-    built_texts.note_the_rebuilt(rebuilt)
+    built_texts.note_the_rebuilt(every_rebuilt)
+    rebuilt.each(built_texts.note_a_rebuilt)
     chained_anew = List<String>()
     if keeps_every_reach(rebuilt) {
         fuse_the_chains(rebuilt)
@@ -306,8 +318,12 @@ func answered(address: String): List<String> {
     if not keeps_the_left_out_defaults(rebuilt, changed) {
         return full(mismatch)
     }
-    grown_types.dispatchers.each(changed.append)
-    grown_types.dispatchers.each(note_a_dispatcher)
+    var also_index = 0
+    while also_index < line_reach.also_written.count {
+        var also = line_reach.also_written[also_index]
+        lower_too(also, changed)
+        also_index = also_index + 1
+    }
     changed_paths.each(take_the_read_digest)
     take_the_typed_digest()
     if not wrote_the_reload(command_line.reload_host, changed) {
@@ -333,9 +349,30 @@ func answered(address: String): List<String> {
     if fresh_typed_tree {
         kept_trees[typed_path] = fresh_typed_tree
     }
+    line_reach.keep_what_was_left()
+    every_rebuilt.each(built_texts.keep_a_rebuilt_text)
     rebuilt.each(built_texts.keep_a_rebuilt_text)
     refilled.each(built_texts.keep_a_raw_text)
     return answer
+}
+
+# ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
+func settle_what_is_reached(
+    host: Model.ReloadHost,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+    originals_count: Integer,
+) {
+    crash high.context
+    var originals = List<Model.FunctionModel>()
+    var index = originals_count
+    while index < high.context.copied_originals.count {
+        var original = high.context.copied_originals[index]
+        originals.append(original)
+        index = index + 1
+    }
+    line_reach.takes_a_line = takes_the_line
+    line_reach.settle(high, host, rebuilt, refilled, grown_types.dispatchers, originals)
+    line_reach.returned_keys.each(built_texts.forget_a_raw_text)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
@@ -347,6 +384,7 @@ func took_the_typed_line(): Boolean {
     var file = File(file_path)
     var text = file.read_as_string()
     fallback text.class == String
+    before_the_line.hold_the_text(high, typed_path)
     var typed = HighIntermediaryRepresentation.Building.Reload.SessionFile()
     typed.read(text)
     mismatch = "the line loads a file"
@@ -392,12 +430,6 @@ func is_not_of_the_session(line: String): Boolean {
     return not line.starts_with("session ")
 }
 
-# ../../../documentation/hot_reload.md#a-type-that-holds-a-new-class-dispatches-again
-func note_a_dispatcher(built: HighIntermediaryRepresentation.HighFunction) {
-    var key = built.function.key()
-    lowered_keys.append(key)
-}
-
 # ../../../documentation/hot_reload.md#a-mistake-in-a-typed-line-is-answered-by-the-server
 func the_typed_line_was_refused(): Boolean {
     fallback takes_the_line
@@ -413,6 +445,7 @@ func refusal_of_the_typed_line(): List<String> {
     var only = List<Diagnostics.Problem>()
     only.append(found.first)
     var text = checks.listed_and_forgotten(only)
+    before_the_line.put_back()
     var told = List<String>()
     told.append("stopped 1")
     var lines = text.split("\n")
@@ -429,6 +462,7 @@ func answers_in_full(told: List<String>): Boolean {
 }
 
 func full(reason: String): List<String> {
+    before_the_line.put_back()
     var only = List<String>()
     only.append("full")
     only.append(reason)
@@ -758,6 +792,8 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var fillers_before = context.fillers_added
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var models = List<Model.FunctionModel>()
+    var replaced_functions = List<Model.FunctionModel>()
+    line_reach.put_beside(high)
     high.built_functions.each(rebuild_a_reader_of_a_changed_default)
     var index = 0
     while index < high.built_functions.count {
@@ -767,6 +803,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         if is_changed_defaults {
             var defaults_key = built.function.key()
             rebuilt_keys.append(defaults_key)
+            replaced_functions.append(built.function)
         } else if swapped {
             var key = built.function.key()
             if not built_texts.raw_texts.contains(key) {
@@ -774,6 +811,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
             }
             rebuilt_keys.append(key)
             models.append(built.function)
+            replaced_functions.append(built.function)
         } else {
             kept.append(built)
         }
@@ -782,7 +820,14 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     if models.is_empty and changed_default_classes.is_empty {
         return nothing_built
     }
+    if takes_the_line {
+        before_the_line.hold_the_functions(models)
+    }
     high.built_functions = kept
+    var sites = HighIntermediaryRepresentation.Building.RebuiltSites(context, replaced_functions, rebuilt_keys)
+    sites.forget(high)
+    checks.sites_before = context.recorded_sites.count
+    checks.reads_before = context.narrowed_reads.count
     var queued = List<String>()
     var queued_index = 0
     while queued_index < context.queued.count {
@@ -797,6 +842,9 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var notes = HighIntermediaryRepresentation.Building.CallDeclarations.Notes(context)
     var calls_before = notes.described_calls()
     notes.forget_the_calls_of(rebuilt_keys)
+    if takes_the_line {
+        before_the_line.hold_the_program()
+    }
     var builder = HighIntermediaryRepresentation.Builder(high.model, context.resolver)
     builder.continue_from(high)
     builder.bridge_every_class()
@@ -1053,7 +1101,8 @@ func keys_the_running_code_makes_with(keys_before: List<String>, keys_now: List<
     var index = 0
     while index < keys_now.count {
         var key = keys_now[index]
-        if keys_before.contains(key) or runs_in_the_program(key) {
+        var makes_all = runs_in_the_program(key) and not runs_in_the_program("{key}$defaults")
+        if keys_before.contains(key) or makes_all {
             found.append(key)
         }
         index = index + 1
@@ -1144,6 +1193,8 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     var unwritten = first_unwritten_call(lowered)
     var called = built_named(high.built_functions, unwritten)
     while called and rebuilt.count < high.built_functions.count {
+        mismatch = "the new code calls {unwritten}, which only code nothing reached had asked for"
+        fallback not line_reach.kept_aside.contains(unwritten) and not line_reach.left_keys.contains(unwritten)
         rebuilt.append(called)
         lowered = lowered_alone(host, rebuilt)
         unwritten = first_unwritten_call(lowered)
@@ -1163,7 +1214,7 @@ func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepr
     var writing_time = written - lowering_finished
     var lowering_milliseconds = lowering_time.total('milliseconds')
     var writing_milliseconds = writing_time.total('milliseconds')
-    lowering_spent = "lowering, digests and passes {lowering_milliseconds} ms, {high.studied_functions} functions studied, emitting and writing {writing_milliseconds} ms"
+    lowering_spent = "lowering, digests and passes {lowering_milliseconds} ms, {high.studied_functions} functions studied, {line_reach.brought.count} brought along, {line_reach.left_keys.count} left aside, emitting and writing {writing_milliseconds} ms"
     return true
 }
 
@@ -1375,8 +1426,8 @@ func pairs_the_changed_trees(): Boolean {
         fallback kept_reads == now_reads
         crash high.context
         fallback heard.reads_alike(high.context.resolver.state.symbols, kept_tree, tree)
-        var kept_shape = shape_of(kept_tree)
-        var now_shape = shape_of(tree)
+        var kept_shape = file_shapes.shape_of(kept_tree)
+        var now_shape = file_shapes.shape_of(tree)
         fallback kept_shape == now_shape or class_skeletons.only_adds_private_parts(kept_shape, now_shape, "func _")
         fresh_trees[path] = tree
         index = index + 1
@@ -1455,7 +1506,6 @@ func parsed_a_text(
         var class_name = owner.file.class_name()
         var questions = Symbols.FileQuestions(symbols, tree.path)
         var walk = rules.check(tree, class_name, symbols, questions, links)
-        fresh_walks.append(walk)
         take_a_fresh_walk(symbols, walk, class_name)
     }
     gathering.goes_on = false
@@ -1480,24 +1530,26 @@ func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.W
     symbols.walked_classes.append(class_name)
 }
 
-# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 # ../../../documentation/hot_reload.md#a-typed-function-is-swapped-in
 func only_adds_functions(
     kept: AbstractSyntaxTree.Shapes.SourceFile,
     typed: AbstractSyntaxTree.Shapes.SourceFile,
 ): Boolean {
+    var members = Symbols.Written.Members()
     var kept_lines = List<String>()
     var index = 0
     while index < kept.declarations.count {
         var kept_declaration = kept.declarations[index]
-        var kept_line = shape_line(kept_declaration)
-        kept_lines.append(kept_line)
+        if not members.is_a_written_member(kept_declaration) {
+            var kept_line = file_shapes.shape_line(kept_declaration)
+            kept_lines.append(kept_line)
+        }
         index = index + 1
     }
     index = 0
     while index < typed.declarations.count {
         var declaration = typed.declarations[index]
-        var line = shape_line(declaration)
+        var line = file_shapes.shape_line(declaration)
         var place = kept_lines.index_of(line)
         if place.class == Integer {
             kept_lines.remove_at(place)
@@ -1509,62 +1561,7 @@ func only_adds_functions(
     return kept_lines.is_empty
 }
 
-# ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
-func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var members = Symbols.Written.Members()
-    var lines = List<String>()
-    var index = 0
-    while index < tree.declarations.count {
-        var declaration = tree.declarations[index]
-        if not members.is_a_written_member(declaration) {
-            var line = shape_line(declaration)
-            lines.append(line)
-        }
-        index = index + 1
-    }
-    return lines.join("\n")
-}
-
-func shape_line(declaration: Compiler.Declaration): String {
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-        return signature_line(declaration)
-    }
-    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
-        var written_type = "inferred"
-        if declaration.declared_type {
-            written_type = written_type_text(declaration.declared_type)
-        }
-        return "var {declaration.name}: {written_type}"
-    }
-    var printer = Printers.Spite.DeclarationPrinter(declaration)
-    return printer.text()
-}
-
-func signature_line(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
-    var parameters = List<String>()
-    var index = 0
-    while index < declaration.parameters.count {
-        var parameter = declaration.parameters[index]
-        var written_type = "inferred"
-        if parameter.declared_type {
-            written_type = written_type_text(parameter.declared_type)
-        }
-        parameters.append("{parameter.name}: {written_type} {parameter.is_variadic}")
-        index = index + 1
-    }
-    var joined = parameters.join(", ")
-    var result_text = "nothing"
-    if declaration.result {
-        result_text = written_type_text(declaration.result)
-    }
-    return "func {declaration.name}({joined}): {result_text} {declaration.source}"
-}
-
-func written_type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
-    var printer = Printers.Spite.TypePrinter(written)
-    return printer.text()
-}
-
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func pairs_a_tree(owner: Model.ClassModel, path: String, tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     var paired = List<Integer>()
     var index = 0
@@ -1612,13 +1609,13 @@ func kept_function_for(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     paired: List<Integer>,
 ): Integer {
-    var wanted = signature_line(declaration)
+    var wanted = file_shapes.signature_line(declaration)
     var index = 0
     while index < owner.declared_functions.count {
         var function = owner.declared_functions[index]
         if function.declaration and not paired.contains(index) {
             var is_from_the_file = function.declaration.path.replace("\\", "/") == path
-            if is_from_the_file and signature_line(function.declaration) == wanted {
+            if is_from_the_file and file_shapes.signature_line(function.declaration) == wanted {
                 return index
             }
         }

@@ -461,7 +461,7 @@ its read is the error everywhere.
   value is dropped. A shadowed name never read is removed with `fixed:`. A `var` never shadows a function it can see.
 - Bits are functions on the whole numbers, never symbols: `value.shifted_left(count)`, `shifted_right(count)`
   (arithmetic on a signed type, logical on an unsigned one), `bits_and(mask)`, `bits_or(mask)`,
-  `bits_exclusive_or(mask)`, `bits_inverted`, `set_bit_count()`, `leading_zero_count`, `trailing_zero_count`.
+  `bits_exclusive_or(mask)`, `bits_inverted`, `one_bits`, `leading_zero_count`, `trailing_zero_count`.
   They work in the receiver's type, and a mask wider than the receiver is a compile error (in the standard library
   too; a literal that fits is fine): widen the receiver first. A count of the width or more shifts everything out,
   a negative one halts. Do not fake them with `/` and `%` by powers of two.
@@ -1229,7 +1229,7 @@ its read is the error everywhere.
   `String(from: X)` on `String`: every library one is written in `common/spite/string.spite` (numbers, `Boolean`,
   `Rune`, reflection classes, `Null`, which answers every null shown), each calling its class's private `_as_text()`;
   a program gives its class a text in its reopen of `String` (`spite/string.spite`); no function name makes one.
-  `console.debug` is library code over reflection.
+  `console.debug` is library code over reflection, and shows a function value by its function's name (`[tell]`).
 - Codegen values: `generic $key_type` and `generic $value_type`, one per line at the top of `pair.spite`, and
   `Pair<String, Integer>("a", 1)` supplies them in that order; a codegen value is a type, never a literal
   (`Weapon<Integer, true>` is an error: pass `true` to the constructor, and the compiler splits the class by the
@@ -1798,10 +1798,10 @@ Read as `x`, `y`, `z`, `w`, with `+ - * /` part by part, `scaled(factor)`,
 offset`, `matrix.scale = factor`, `matrix.rotation = rotation`),
 `set_perspective(field_of_view, aspect, near, far)` (Vulkan: y down, depth 0 to 1), `set_look_at`,
 `rotation.set_axis_angle(axis, angle)`, `set_euler(angles, 'xyz')`; `a * b` applies `b` first;
-`set_identity()`, `set_orthographic(...)`, `matrix.transform_point(point)`, `transform_direction(direction)`,
+`reset_to_identity()`, `set_orthographic(...)`, `matrix.transform_point(point)`, `transform_direction(direction)`,
 `project_point(point)`, `translation_part`, `scale_part`, `rotation_part`, `normal_matrix` (a `Matrix3`),
-`rotation.rotate(vector)`, `inverse` a `Matrix4?`. `Matrix3<Float>()` has `set_identity()`, `set_rotation(quaternion)`,
-`a * b`, `transform(vector)`, `transposed`, `determinant` and `inverse` (a `Matrix3?`). Matrices are column-major,
+`rotation.rotate(vector)`, `inverse` a `Matrix4?`. `Matrix3<Float>()` has `reset_to_identity()`,
+`set_rotation(quaternion)`, `a * b`, `transform(vector)`, `transposed`, `determinant` and `inverse` (a `Matrix3?`). Matrices are column-major,
 parts `column_0_row_0` to `column_3_row_3`, and `matrix.set_at(column, row, value)` sets one (outside 0 to 3 halts). Each answer is a new object, so one step per line:
 `var moved = velocity.scaled(delta)` then `position = position + moved`. Culling and picking: `AxisAlignedBox(lowest,
 highest)` (also `AxisAlignedBox.Empty()` to grow with `including`, `var around: AxisAlignedBox? = points` from a

@@ -1,0 +1,76 @@
+var console = Console()
+var tally = Tally()
+var build = Build()
+var program = Program()
+
+var _most_waits = 2400
+
+func Saver() {
+    var early = Part("early")
+    if early.version() == "first" {
+        save_and_wait(early)
+        show_how_it_was_answered()
+    }
+    console.print("from here")
+    use(early)
+    use_a_late_one()
+    console.print("widths set {tally.count}")
+}
+
+func use_a_late_one() {
+    var late = Part("late")
+    use(late)
+}
+
+func use(part: Part) {
+    var version = part.version()
+    var words = part.words.join(" ")
+    console.print("{part.name} {version} starts {part.width} {words}")
+    part.width = 5
+    part.words.append("three")
+    console.print("{part.name} is {part.width} wide, area {part.area}, {part.words.count} words")
+}
+
+func save_and_wait(part: Part) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var saved = file_text("part_saved.txt")
+    write_a_file("part.spite", saved)
+    waited = 0
+    while part.version() == "first" and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func show_how_it_was_answered() {
+    var log = file_text(".spite/build/saver.compile_server.log")
+    console.print("answered quickly: {not log.contains("answered full")}")
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = "{build.program}/.spite/build/saver.{extension}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func file_text(name: String): String {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}

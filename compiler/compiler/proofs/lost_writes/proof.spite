@@ -666,18 +666,20 @@ func is_a_judged_attribute(
     var names = Model.AccessorNames()
     var setter_name = names.setter_of(member.name)
     var setter = model.function_named(setter_name)
-    fallback not is_a_setter_of_its_own(setter)
     var attribute = model.attribute_named(member.name)
     fallback attribute
+    fallback not does_more_than_store(setter, attribute)
     return attribute.attribute_type.kind != 'handle'
 }
 
 # ../../../../documentation/functions_and_operators.md#every-attribute-has-a-setter-and-a-getter
-func is_a_setter_of_its_own(setter: Model.FunctionModel?): Boolean {
+func does_more_than_store(setter: Model.FunctionModel?, attribute: Model.AttributeModel): Boolean {
     fallback setter
     fallback setter.declaration
     var written = Symbols.Written.Members()
-    return not written.is_a_written_member(setter.declaration)
+    fallback not written.is_a_written_member(setter.declaration)
+    var accessors = HighIntermediaryRepresentation.Building.Accessors()
+    return not accessors.writes_its_storage(setter, attribute)
 }
 
 func check_the_lost_write(

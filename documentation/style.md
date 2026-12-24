@@ -170,7 +170,8 @@ shelf.spite:12: error: compiler fault: this fix would also remove 'String', 'Int
 ```
 
 Correct the line yourself, and the compile goes on. If several fixes changed the file, the error says how many and shows the one nearest to the word. Words that only changed
-their order, and a changed operator, aren't noticed.
+their order, and a changed operator, aren't noticed. An answer of `: Nothing` isn't a word
+of its own, since a function without an answer is written without one.
 
 ### A saved file holds what its author wrote
 

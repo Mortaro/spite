@@ -2215,7 +2215,12 @@ and makes the default where the attribute is read, when that cannot be told apar
 
 - a number, a `Boolean` or an enum: the read is the default itself, a constant when the default
   [comes to one number](#a-named-bound-proves-what-its-number-proves), or a call that computes it;
-- a text: the read builds the text, unless it is read inside a loop;
+- a text whose default is one literal that is [made once in the program's
+  data](#a-text-literal-is-made-once-in-the-programs-data): the read is the literal's address, inside a loop and in a
+  singleton too, and its length is a number known while compiling (`known_headers`). So with a private `_alphabet` of 64
+  letters, `_alphabet.byte_at(place)` after `var place = value.bits_and(_lowest_six)` tests nothing
+  (tests/a_text_an_attribute_keeps_is_read_in_place);
+- any other text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
   that way, and none of those reads is inside a loop.
@@ -2672,7 +2677,8 @@ The code that reports a failed `crash` (every value it shows, the `spite: the pr
 frames) runs only once, as the program halts, so the compiler moves it out of the function before inlining: every
 run of blocks that can only end the program, eight instructions or more, becomes a function of its own
 (`<function>$cold<n>`) that takes the values it reads, and the guard calls it. The passing path is unchanged, and
-the function holding the guard is as small as it was without it, so it is inlined again.
+the function holding the guard is as small as it was without it, so it is inlined again. Decimal steps move like every
+other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps_are_judged_by_what_they_do`).
 
     func checked_half(value: Integer): Integer {
         crash value >= 0
@@ -2989,8 +2995,8 @@ func apply_all(scorer: Scorer, count: Integer): Long {
 ## A call that returns at once on a test is tested in place
 
 A call inside a loop to a function too large to inline, whose first block only reads and compares (loads,
-constants, copies, comparisons, unchecked arithmetic, at most twelve instructions, none writing a parameter) and then
-returns nothing on one side of its branch, makes that test in the caller: the call runs only on the other side. A
+constants, copies, comparisons, unchecked arithmetic, whole or decimal, at most twelve instructions, none writing a
+parameter) and then returns nothing on one side of its branch, makes that test in the caller: the call runs only on the other side. A
 list's `reserve()` called by every `append` is a compare with the capacity, and the call is made only when the list
 grows. The function is called as before when it runs, and reads its test again. A call tested in place stays
 marked so when the function holding it is inlined, since its test is copied in front of it, so it is never tested twice.
@@ -5022,8 +5028,8 @@ once earlier in the same block (with no read of `t` in between), is removed by r
 is a copy whose every read is later in its own block, with nothing writing `s` before the last of them, whatever
 writes `s` elsewhere: `r5 = angle; r9 = r5 + step` reads `angle` itself. Copy propagation runs once more after
 [attributes are put in registers](#an-attribute-a-loop-updates-lives-in-a-register-until-the-loop-ends), whose reads
-are such copies, and [copy coalescing](#a-value-computed-only-to-be-copied-is-computed-in-place) also moves decimal maths and
-conversions into the register they are copied to.
+are such copies, and [copy coalescing](#a-value-computed-only-to-be-copied-is-computed-in-place) also moves decimal maths,
+comparisons and conversions into the register they are copied to.
 
 ## A value nobody reads is not computed
 
@@ -6020,7 +6026,27 @@ first is checked and halts on the same divisor first). `var digit = rest % base`
 `rest = rest / base` is one division too (SpiteSpec `tests/divisions_apart`). Measured on
 `a_proven_divisor_is_not_checked` (`amount / parts + amount % parts`): 56.9 ms to 29.0 ms, against 29.9 ms for naive C.
 
-**Not built:** a pair in two blocks.
+### A pair in two blocks is one division too
+
+When the first of the pair stands in a block that every way to the second passes through, and each of the two numbers is
+written once in the function, both work on the same values (mortaro/spite#149):
+
+```spite
+func shown(seconds: Integer): String {
+    var minutes = seconds / 60
+    if minutes < 60 {
+        var rest = seconds % 60
+        return "{minutes}:{rest}"
+    }
+    return "long"
+}
+```
+
+`rest` is `seconds - minutes * 60`: a multiplication and a subtraction instead of a second division. It works for
+any divisor when the division comes first, since that division has halted already for a divisor that is 0. When the
+remainder comes first, only for a constant one: it is worked out from its quotient anyway, which the block below then
+reads. A constant power of two is left alone, since its remainder is one mask
+(`low_optimization_passes/paired_divisions/blocks_apart.spite`, tests/a_division_and_its_rest_in_two_blocks).
 
 ## A remainder by a constant after its division is a multiplication back
 
@@ -7071,6 +7097,14 @@ Every class that walk would visit is read before any walk is built, so a loop wh
 attribute it cannot walk (a union, a function value, or a back reference that holds no count) runs in order instead.
 A pass that [reads what another pass writes](proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order)
 runs in order too.
+
+### A list still empty is held by its owner alone
+
+A list never given an item holds the one [shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count
+says that everybody holds it. Nothing writes into it: the first item appended makes the list its own `Buffer` first.
+So the check asks of a `Buffer` whether it is held once or is the shared one, and a loop that fills each item's
+empty list runs in bands as it does when the lists already hold something (mortaro/spite#1332). A list two items
+share is still held twice itself, and runs the loop in order. Checked by tests/each_items_empty_list_is_filled_in_bands.
 
 ### A check asks what its own loop writes
 

@@ -22,6 +22,7 @@ it, also with spaces or quotes in it, and never starts a second command. So text
 does with them is another matter: a text that starts with `-` may be an option for it.
 
 **The program itself always has to be yours.** It can be a whole command, `Process("git --version", [])`, and then the shell reads it.
+So never put a text from outside into it, such as a name someone typed: in the command that text could start anything. It goes into the list.
 
 A program is found the way your terminal finds it. What your terminal knows by itself, such as `echo`, works too. A path with a `/` in
 it, such as `tools/build.exe`, is a file.

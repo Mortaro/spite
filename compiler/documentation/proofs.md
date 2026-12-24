@@ -354,7 +354,8 @@ long chain still reads each left side once, as below. The building itself reads 
   shrink what it reads, ...". A step reached through a function value an attribute holds names that attribute and where
   the program set it, when an assignment or a setter call in the built program set it to that function
   (`WhereFunctionValuesAreSet.place_set`): "'pause(...)', through 'on_pause' (set to 'Program.close_stream' at
-  program/program.spite:6) and 'Streams.close', may assign '_stream' again, ...".
+  program/program.spite:6) and 'Streams.close', may assign '_stream' again, ...". A function the compiler writes for
+  markup is never named, since nobody can look it up: the chain says "a live piece of 'Shelf'" once for all of them.
 - **Lives in**: the pass `proofs/narrowings_kept_across_calls` (its own folder), run on the high representation
   once every function is built. The builder records each narrowed read
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
@@ -1206,6 +1207,23 @@ long chain still reads each left side once, as below. The building itself reads 
   `low_optimization_passes/vector_loops`.
 - **Checked by**: tests/counted_loops, tests/strided_counted_loops, tests/decided_comparisons, tests/window_reads_one_test.
 
+### An index below a count is at most one less
+
+- **Status**: built.
+- **Rule**: `index < count` on the one way into a block proves `index <= count - 1` there, the test a `Buffer`'s
+  reads and writes make (`_inside`), when neither is written in between and the subtraction halts instead of
+  wrapping. Only a signed test proves it, since a count below zero would be above every index of an unsigned one. The
+  subtraction then fits by itself (its count is at least 1), so it goes with its overflow check.
+- **Buys**: `while index < buffer.filled_bytes { total = total + buffer[index] ... }` costs a load per byte.
+- **Missing**: a width of more than one byte (`index <= count - 4`); in a loop that writes the buffer the test stays,
+  since the write could change the count; and where the subtraction is made in another block than the test, its
+  overflow check stays, once a round.
+- **Falls back**: the read keeps its test.
+- **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests` (`decide_the_lowered_bound`), beside [a counted
+  loop's](#a-counted-loop-reads-its-items-unchecked). The loop's count and the read's count become one register only
+  after the last copies are merged, so the bounds are settled once more there (`LowPassList.register_the_settled_bounds`).
+- **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing.
+
 ### A test a dominating test already made is answered
 
 - **Status**: built.
@@ -1436,7 +1454,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: a register with no bounds keeps every check and every test, and its divisions round toward zero
   with the sign correction.
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
-  right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it.
+  right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
+  are merged, since a function with facts left on it is never folded.
 - **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers.
 
 ### A wider operand is written first
@@ -4026,8 +4045,8 @@ everywhere, each for a reason:
   `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
   `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
   `lowering/unreached_holders.spite`.
-- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way and its twin in development,
-  tests/a_getter_a_type_still_reaches_is_kept.
+- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
+  their twins in development, tests/a_getter_a_type_still_reaches_is_kept.
 
 ### What a pass may leave unwritten is read only by the passes
 
@@ -4373,7 +4392,8 @@ everywhere, each for a reason:
   (`tally.count = round`, `first = round` for a local read from a list item); any other mention in the loop may be
   its next pass reading the write.
 - **Falls back**: not refused for a library class's answer, a loop that reads the local, a class with a `drop()`, or an
-  attribute whose class writes its own setter (the setter the compiler writes for every attribute does not count).
+  attribute whose class writes a setter that does more than store its parameter (`Accessors.writes_its_storage`;
+  the setter the compiler writes for every attribute only stores).
 - **Lives in**: the proof `proofs/lost_writes`, judging every assignment the builder recorded (a `StatementSite`),
   and `validators/high_intermediary_representation/lost_write`, handed whether anything lets the object go.
 - **Checked by**: conformance/lost_writes, conformance/lost_write_in_a_branch, conformance/lost_write_in_a_loop,

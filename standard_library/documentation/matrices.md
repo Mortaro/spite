@@ -41,7 +41,7 @@ func GameMatricesBasics() {
 | `matrix.set_look_at(eye, target, up)` | sees the world from `eye`, looking at `target` |
 | `matrix.set_perspective(field_of_view, aspect, near, far)` | makes distant things small. `field_of_view` is from top to bottom in radians, `aspect` the width divided by the height |
 | `matrix.set_orthographic(left, right, bottom, top, near, far)` | shows distant things as large as near ones |
-| `matrix.set_identity()` | changes nothing again |
+| `matrix.reset_to_identity()` | changes nothing again |
 | `matrix.set_at(column, row, value)` | sets one number. **Stops the program** if there is no such place |
 
 **Each of these starts over.** `matrix.scale = factor` after `matrix.translation = offset` only scales. To have both, use `set_transform` or
@@ -103,7 +103,7 @@ face ([`normal_matrix`](#use-it)).
 | Write | It does |
 |---|---|
 | `matrix.rotation = rotation` | turns by a [`Quaternion`](#quaternion) |
-| `matrix.set_identity()` | changes nothing again |
+| `matrix.reset_to_identity()` | changes nothing again |
 
 | Write | You get |
 |---|---|
@@ -153,7 +153,7 @@ true true (0, 0, 0, 1)
 | `turn.set_euler(angles, 'xyz')` | turns around each axis by one part of a `Vector3`, in the order given: x first, then y, then z |
 | `turn.set_rotation_columns(…)` | takes the rotation from the nine numbers of a matrix, column by column |
 | `turn.set_parts(x, y, z, w)` | sets the four numbers themselves |
-| `turn.set_identity()` | doesn't turn anything again |
+| `turn.reset_to_identity()` | doesn't turn anything again |
 
 The orders, the values of `Quaternion.RotationOrder`, are `'xyz'`, `'xzy'`, `'yxz'`, `'yzx'`, `'zxy'` and `'zyx'`.
 

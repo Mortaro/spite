@@ -119,7 +119,7 @@ neither starts nor asks a server or a kept build. That way a check runs in the p
 compile fails.
 
 Older test hooks have process variables of their own and could move here: `SPITE_WATCHES_THE_COUNTS`
-(`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS` (`fixes/fixes.spite`),
+(`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS`, `SPITE_WRITE_INSTEAD_OF_A_FIX`, `SPITE_DROP_WHILE_READING` (`fixes/fixes.spite`),
 `SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`) and `SPITE_MOVE_BEFORE_READING`
 (`symbols/files_on_disk.spite`).
 

@@ -34,8 +34,11 @@ does the building and stays there to answer questions.
    for that and is then a change like any other.
 
 When the server finds a mistake, there is no program to start. The first process then builds the program itself, so that
-errors are told in the same way as by any build. It does the same after a fix: the server ends, and the program is built from the corrected files, so
-what runs is always what is on the disk.
+errors are told in the same way as by any build. It does the same when a fix was written after the reading, whose tree is
+still the one from before it (`Fixes.wrote_after_reading`): the server ends, and the program is built from the corrected files, so
+what runs is always what is on the disk. A file the formatter or a fix rewrote while it was read is built once: the build goes on with the
+tree read back from the text it wrote, so its lines and its digest are those on the disk (`ReadDigests.note_the_written`,
+`tests/a_start_builds_a_formatted_file_once`).
 
 With `--build`, `--release` or for Linux nothing starts this way, and the executable is whole.
 

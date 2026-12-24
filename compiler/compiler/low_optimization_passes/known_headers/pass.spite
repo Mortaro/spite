@@ -11,6 +11,7 @@ var roots = List<Integer>()
 var header_counts = List<Integer>()
 var header_values = List<Long>()
 var header_known = List<Boolean>()
+var written_texts = List<Integer>()
 var changed = false
 var roots_grew = false
 
@@ -36,6 +37,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         header_counts.append(0)
         header_values.append(0)
         header_known.append(false)
+        written_texts.append(-1)
         index = index + 1
     }
     var block_index = 0
@@ -63,6 +65,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
+        block.instructions.each(note_a_written_text)
         block.instructions.each(note_a_header_store)
         block_index = block_index + 1
     }
@@ -128,6 +131,15 @@ func root_of(register: Integer): Integer {
     var root = roots[register]
     crash root.class == Integer
     return root
+}
+
+# ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func note_a_written_text(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress
+    var size = program.constant_text_buffers[instruction.label]
+    if size.class == Integer and defined_once(instruction.target) {
+        written_texts[instruction.target] = instruction.label
+    }
 }
 
 func note_a_header_store(instruction: Compiler.Instruction) {
@@ -227,10 +239,26 @@ func known_header(instruction: Compiler.Instruction): Compiler.Instruction? {
 }
 
 func known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Compiler.Instruction? {
+    if loaded.region == "String._length" {
+        return known_length(loaded)
+    }
     var root = root_of(loaded.address)
     fallback root >= 0 and loaded.offset == 0 and loaded.width == program.class_word_width() and not loaded.is_swapped
     fallback header_known[root] == true and header_counts[root] == 1
     var value = header_values[root]
     crash value.class == Long
     return LowIntermediaryRepresentation.Instructions.Constant(loaded.target, value)
+}
+
+# ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func known_length(loaded: LowIntermediaryRepresentation.Instructions.Load): Compiler.Instruction? {
+    fallback loaded.address >= 0 and loaded.width == 'bits_32' and not loaded.is_swapped
+    var label = written_texts[loaded.address]
+    crash label.class == Integer
+    fallback label >= 0
+    var bytes = program.data[label]
+    crash bytes.class == Buffer
+    var length = bytes.read_integer_little_endian_at(loaded.offset)
+    crash length.class == Integer
+    return LowIntermediaryRepresentation.Instructions.Constant(loaded.target, length)
 }

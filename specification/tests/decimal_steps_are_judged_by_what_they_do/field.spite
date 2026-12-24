@@ -1,0 +1,44 @@
+var console = Console()
+
+var pushed = 0
+var round_total = 0
+
+func push_every(movers: List<Mover>) {
+    var index = 0
+    while index < movers.count {
+        push(movers[index], index)
+        round_total = round_total + index
+        index = index + 1
+    }
+}
+
+func push(mover: Mover, place_in_line: Integer) {
+    if mover.speed > 0.0 {
+        mover.place = mover.place + mover.speed * 0.5
+        pushed = pushed + 1
+        mover.names.append("round {pushed} at {place_in_line}")
+        if mover.names.count > 100 {
+            mover.names.clear()
+            console.print("cleared {mover.place}")
+        }
+    }
+}
+
+func count_far(movers: List<Mover>, limit: Float): Integer {
+    var far = 0
+    var is_far = false
+    var index = 0
+    while index < movers.count {
+        var mover = movers[index]
+        if mover.place < 0.0 {
+            console.print("behind by {mover.place * -1.0}")
+            crash
+        }
+        is_far = mover.place > limit
+        if is_far {
+            far = far + 1
+        }
+        index = index + 1
+    }
+    return far
+}

@@ -92,7 +92,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var kept = kept_program(outputs, quick)
     fallback kept
     fixes.run()
-    if not fixes.saved_paths.is_empty {
+    if fixes.wrote_after_reading {
         var fixed_path = command_line.beside_the_executable("development_start_fixed")
         var telling = Launch(command_line)
         telling.write_a_file(fixed_path, "fixed")
@@ -324,6 +324,7 @@ func answered_the_question(
         write_every_line(connection, not_held)
         return true
     }
+    quick.proves_the_line = asking == "program" and quick.takes_the_line
     var started = clock.now()
     var told = quick.answered(address)
     changed_now = shown_paths(quick.changed_paths)
@@ -344,6 +345,9 @@ func answered_the_question(
     if quick.stops_the_answer(told) {
         told.append("end")
         write_every_line(connection, told)
+        if quick.checks.checks_were_stopped {
+            tell_the_checks_after_the_swap(quick, launch, log_path)
+        }
         return true
     }
     if not quick.answers_in_full(told) {
@@ -363,10 +367,6 @@ func answered_the_question(
     if asking == "program" and not goes_on {
         var reason = told.join(" | ")
         return answered_in_full(connection, address, reason)
-    }
-    var checks_the_line = asking == "program" and quick.takes_the_line
-    if checks_the_line and not quick.checks.checked_the_line(quick.high, quick.typed_path).is_empty {
-        return answered_in_full(connection, address, "the checks refuse the typed line")
     }
     if asking == "program" and goes_on and not quick_call.answer.is_empty {
         quick_call.write_the_call()
@@ -495,7 +495,9 @@ func write_every_line(connection: Tcp.Connection, lines: List<String>) {
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path: String) {
     var started = clock.now()
+    quick.line_reach.put_beside(quick.high)
     var refusals = quick.checks.checked_after_the_swap(quick.high)
+    quick.line_reach.take_out(quick.high, quick.line_reach.kept_aside)
     var finished = clock.now()
     var spent = finished - started
     var took = spent.total('milliseconds')

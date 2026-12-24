@@ -1906,10 +1906,20 @@ func hole_between(inner: String): Compiler.Expression? {
     var hole_tokens = hole_lexer.tokens_of()
     var hole_parser = Parser(path, namespace, hole_tokens)
     hole_parser.depth = depth
-    var value = hole_parser.expression()
+    var value = hole_parser.expression_of_a_hole()
     var hole = Hole(hole_tokens, hole_lexer.unread, hole_parser.unfit)
     holes.append(hole)
     hole_parser.holes.each(keep_a_hole)
+    return value
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func expression_of_a_hole(): Compiler.Expression {
+    var value = expression()
+    var after = current()
+    if unfit.is_empty and after.kind != 'end_of_file' {
+        keep_unfit('hole_end')
+    }
     return value
 }
 

@@ -142,6 +142,9 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var fixed = fixed_text(class_file, text, tree, is_generated, parsing, kept_fixes)
     if fixed != text {
         text = fixed
+        if plan.swaps and not fixes.left_paths.contains(class_file.path) {
+            read_digests.note_the_written(class_file.path, text)
+        }
         var read_back = fixes.read_back_of(class_file.path)
         parsing = read_back.parsing
         tree = read_back.tree
