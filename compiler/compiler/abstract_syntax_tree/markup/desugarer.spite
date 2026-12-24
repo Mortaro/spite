@@ -865,7 +865,7 @@ func made_value(element: AbstractSyntaxTree.Shapes.Markup.Element, above: String
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func written_by_the_compiler(text: String, line: Integer): Compiler.Expression {
-    var value = parsed_value(text, line)
+    var value = value_parsed(text, line, true)
     if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         value.is_written_by_the_compiler = true
         value.places_what_was_passed = placing_children
@@ -1124,8 +1124,14 @@ func named(name: String, line: Integer): AbstractSyntaxTree.Shapes.Expressions.I
 }
 
 func parsed_value(text: String, line: Integer): Compiler.Expression {
+    return value_parsed(text, line, false)
+}
+
+# ../../../../documentation/values_and_types.md#named-numbers
+func value_parsed(text: String, line: Integer, numbers_are_the_compilers: Boolean): Compiler.Expression {
     var lexer = AbstractSyntaxTree.Lexer(text, line)
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
+    parser.numbers_are_the_compilers = numbers_are_the_compilers
     return parser.expression()
 }
