@@ -45,6 +45,12 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
     echo "FAIL $folder: it did not compile for Linux: $(printf '%s\n' "$errors" | sed "s#$copy#$folder#g" | head -5)"
     exit 0
   fi
+  # ../README.md#a-program-that-compiles-is-told-no-error
+  told=$(printf '%s\n' "$errors" | grep -F ': error: ')
+  if [ -n "$told" ]; then
+    echo "FAIL $folder: it compiled, and the compiler told an error: $(printf '%s\n' "$told" | sed "s#$copy#$folder#g" | head -5)"
+    exit 0
+  fi
   built_project=$folder
   [ "$project" != "$copy" ] && built_project=$folder/$name
   mkdir -p "$built_project/.spite" && cp -R "$project/.spite/build" "$built_project/.spite/build"
