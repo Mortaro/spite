@@ -35,9 +35,9 @@ None of this is in a build without hot reload: no slots, no watcher and no reloa
   inside `Program.sleep`. It costs one read of a flag, which a helper thread raises every 25 ms.
 - **The library**, `<program>.reload_<n>`, holds the new and changed functions. A call to a function that the program already has goes to that function's
   start, state that the program has is used where it is, and new state comes with the library.
-- **The room.** The first reload reserves 960 MB of addresses 1 GB above the program, near enough for every 32-bit reference. Where
-  something lies there already, such as the stack the system placed behind the program, it tries the next 63 places, 1 MB
-  apart, which are all near enough too. A library is never
+- **The room.** The program reserves 960 MB of addresses 1 GB above itself at its start, near enough for every 32-bit reference. It
+  doesn't wait for the first reload, since each thread of a development build reserves 1 GB for its stack, and the system may place
+  one there. Where something lies there already, it tries the next 63 places, 1 MB apart, which are all near enough too. A library is never
   unloaded, since a call may still be running in it and values may still point into it.
 - **The end of the program.** What a program frees at its end may come from a reload. So `_start` calls a function `_ends` with a slot of its own,
   which a reload can change like any other. From then on, a `drop()` that loops or sleeps reaches no reload code any more.
