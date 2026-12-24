@@ -826,12 +826,13 @@ long chain still reads each left side once, as below. The building itself reads 
   reads a public list attribute that another class writes through its setter or changes in place (`shelf.names =
   ["pot", "pan"]`, `shelf.names.append("cup")`); before #713 the list had to be private and only its class's functions
   could touch it, and before #710 one live piece over a `List<String>` made every `List<String>.append` of the program
-  reach it and what it calls.
+  reach it and what it calls. A live piece that finds its list through a local or another object leaves it through the
+  list's observer (`observer.unsubscribe(heard)`); leaving calls nothing, so the piece still hears only its own list.
 - **Falls back**: who hears a lost group is reached by [every list of that class that isn't followed](#a-list-nobody-follows-tells-its-own-class).
 - **Lives in**: `high_intermediary_representation/kept_lists.spite` (`KeptLists`), asked by `assignments.spite`
   (`hear_a_kept_list`, `reached_outside_kept_lists`) for the narrowings only.
-- **Checked by**: tests/a_live_piece_hears_only_its_own_list, tests/a_live_piece_hears_a_public_list_written_from_outside,
-  conformance/a_live_piece_over_a_list_it_hands_out_hears_every_change,
+- **Checked by**: tests/a_live_piece_hears_only_its_own_list, tests/a_list_a_brace_finds_through_a_local_is_heard_alone, tests/a_live_piece_hears_a_public_list_written_from_outside,
+  conformance/a_live_piece_over_a_list_it_hands_out_hears_every_change, conformance/a_change_of_a_list_found_through_a_local_undoes_a_proof,
   conformance/a_live_piece_over_a_public_list_kept_in_another_list_hears_every_change.
 
 ### A list nobody follows tells its own class
