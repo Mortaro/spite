@@ -1,0 +1,62 @@
+type Piece {
+    tree_node: TreeNode<HotReloadAClassPlacedByASaveFitsItsType.Piece>
+    name: String
+}
+
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+var stage = Stage()
+var names = List<String>()
+
+var _most_waits = 1200
+
+func HotReloadAClassPlacedByASaveFitsItsType() {
+    show()
+    var lines = [
+        "var name = \"stage\""
+        "var ghost = Ghost()"
+        ""
+        "func Stage() \{"
+        "    <Gun />"
+        "}"
+        ""
+        "func place(): String \{"
+        "    tree_node.append_child(ghost)"
+        "    return ghost.name"
+        "}"
+        ""
+    ]
+    var text = lines.join("\n")
+    var file_path: Path? = "{build.program}/stage.spite"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    crash written
+    wait_for(1)
+    show()
+}
+
+func show() {
+    names.clear()
+    Class.instances.each(bind)
+    names.sort()
+    var fitting = names.join(", ")
+    var placed = stage.place()
+    console.print("{placed}: {fitting}")
+}
+
+func bind(part: Class) {
+    fallback part.satisfies_type(Piece)
+    names.append(part.name)
+}
+
+func wait_for(generation: Integer) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reload.generation() < generation and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}

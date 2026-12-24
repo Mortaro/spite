@@ -844,6 +844,18 @@ build that continues another asks this of every accessor, in a program that wrap
 adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
 with the wrapper.
 
+### Which classes stand in a tree
+
+A type that lists `tree_node` is met only by a class the program places in a tree (D5425). The classes the syntax tells are known before anything is built:
+those a tag names, those that hold tags and those that declare the variable (`TreeMembers`, `SourceFile.is_placed`). The others are found while building, each at
+its placement: a call that puts an object under a place (`TreePlaces.judge_a_placement`) or a value handed over where such a type is asked for
+(`TreePlaces.note_a_fit`). Both go to `ProgramModel.standing`.
+
+A question (`satisfies_type`, `x.class == Piece`, a typed copy) is answered while compiling, so it may come before the placement. `TreeStanding` remembers
+which classes it told apart. If one of them is placed later, the build starts again with what it learned, as it does for
+[a late wrapper](#a-getter-with-a-wrapper-is-called). What stands in a tree only grows, so this ends, and a program that asks nothing never starts again. A quick
+reload can't start again: its save goes `full`. Placements in functions nobody calls count only for those functions, so `--validate-unreached` changes no answer.
+
 ### A note is told once a build
 
 A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,
