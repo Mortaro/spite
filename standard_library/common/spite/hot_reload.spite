@@ -48,6 +48,7 @@ var _between_places = 1048576
 func start(built_in: String, built_by: String, built_with: String, watched_folders: List<String>) {
     fallback not started
     started = true
+    _take_the_room()
     _forget_what_an_earlier_run_left()
     working_folder = built_in
     compiler = built_by
@@ -526,22 +527,24 @@ func _settle_the_new_code(address: Long, size: Integer)
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts
 func reserve_the_room(): Boolean {
-    if next_address != 0 {
-        return true
-    }
+    _take_the_room()
+    return next_address != 0
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-parts
+func _take_the_room() {
+    fallback next_address == 0
     var wanted = _room_start()
     var place = 0
-    while place < _room_places {
+    while place < _room_places and next_address == 0 {
         var reserved = _reserved_at(wanted, _room_size)
         if reserved == wanted {
             next_address = wanted
             room_end = wanted + _room_size
-            return true
         }
         wanted = wanted + _between_places
         place = place + 1
     }
-    return false
 }
 
 func _room_start(): Long
