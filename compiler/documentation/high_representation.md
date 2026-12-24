@@ -148,7 +148,7 @@ func Json(from: Converted): Json {
 }
 ```
 
-`desugaring/json_writing.spite` writes these lines. `desugaring/written_conversions.spite` parses the signature, reads it with `Reading.read_as_a_typed_form`, which
+`desugaring/json/writing.spite` writes these lines. `desugaring/written_conversions.spite` parses the signature, reads it with `Reading.read_as_a_typed_form`, which
 binds `Converted` to the converted type, and gives the function its body once the lines are written. So the function is known before its lines are, which is what lets
 a class hold itself, and from then on it is built like a function that the program wrote. A hand-written conversion of the same name is found first and replaces it
 (`DefaultConversions.declared_conversion_of`). The line for `score` is a cast like any other, so a class inside a class, a class with a conversion of its own, a union,
@@ -163,7 +163,7 @@ leaves it out: `.functions`, the class's fingerprints, `--final-classes`, the op
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
 so the conversions of the classes inside don't walk them again.
 
-Reading a `Json` is the same the other way round, a function on the class that is read. `desugaring/json_reading.spite` writes it:
+Reading a `Json` is the same the other way round, a function on the class that is read. `desugaring/json/reading.spite` writes it:
 
 ```gdscript
 func Player(from: Spite.Json): Converted? {
