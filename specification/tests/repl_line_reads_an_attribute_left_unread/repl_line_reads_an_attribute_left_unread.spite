@@ -24,16 +24,13 @@ func wait_for_the_server(): String {
 
 func left_unread(): String {
     var manifest = text_beside("reload_host")
-    var json: Json? = manifest
-    crash json.class == Json
-    var unread: List<String>? = json["unread"]
-    crash unread.class == List<String>
+    var lines = manifest.split("\n")
     var found = List<String>()
     var index = 0
-    while index < unread.count {
-        var key = unread[index]
-        if key.contains("Bench.") {
-            var parts = key.split(".")
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("unread") and line.contains("Bench.") {
+            var parts = line.split(".")
             var name = parts.remove_last()
             crash name.class == String
             found.append(name)

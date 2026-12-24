@@ -111,8 +111,8 @@ tree needs. A conversion copies what an object holds, so a node two places share
 entry holds attributes and binary expressions that are reached from two places and must stay one object (`kept_attribute`,
 `kept_binary`). A conversion writes every text in full, where the entry writes a text the second time as the number of
 its first, so a name a file says a hundred times is kept once. And a token's kind and a markup child's kind are written
-as their place in the enum's list, which is smaller than their names. The manifest of a hot reload has none of these
-needs, so it is a plain JSON conversion ([hot_reload.md](hot_reload.md#the-manifest)).
+as their place in the enum's list, which is smaller than their names. The manifest of a hot reload is written and
+read at each typed line, so it is [lines of text](hot_reload.md#the-manifest), half as large as its JSON.
 
 ## A damaged entry counts as missing
 

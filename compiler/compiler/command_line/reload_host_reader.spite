@@ -1,9 +1,154 @@
 # ../../documentation/hot_reload.md#the-manifest
+
+var host = Model.ReloadHost()
+var is_whole = true
+
 func read(text: String): Model.ReloadHost? {
-    var json: Json? = text
-    fallback json.class == Json
-    var host: Model.ReloadHost? = json
-    fallback host.class == Model.ReloadHost
-    fallback host.is_of_this_compiler
+    var lines = text.split("\n")
+    var printer = Printers.ReloadHost.Printer(host)
+    fallback lines[0] == printer.heading
+    var index = 1
+    while index < lines.count {
+        var line = lines[index]
+        if not line.is_empty {
+            read_line(line)
+        }
+        index = index + 1
+    }
+    fallback is_whole
     return host
+}
+
+func read_line(line: String) {
+    var parts = line.split("\t")
+    var kind = part(parts, 0)
+    var first = part(parts, 1)
+    if kind == "generation" {
+        host.generation = whole_of(first)
+    } else if kind == "text" {
+        host.text_base = long_of(first)
+    } else if kind == "routines" {
+        host.routines = first
+    } else if kind == "function" {
+        read_function(parts)
+    } else if kind == "state" {
+        read_state(parts)
+    } else if kind == "import" {
+        host.imports[first] = address_of(parts)
+    } else if kind == "library" {
+        host.library_imports[first] = address_of(parts)
+    } else if kind == "class" {
+        read_class(parts)
+    } else if kind == "enum" {
+        read_enum(parts)
+    } else if kind == "file" {
+        read_file(parts)
+    } else if kind == "present" {
+        host.add_a_present_attribute(first)
+    } else if kind == "unread" {
+        host.add_an_unread(first)
+    } else if kind == "number" {
+        var number = part(parts, 2)
+        host.add_an_attribute_number(first, number)
+    } else if kind == "lowered" {
+        var lowered = part(parts, 2)
+        host.add_a_lowered(first, lowered)
+    } else if kind == "waiting" {
+        host.add_a_waiting(first)
+    } else if kind == "default" {
+        var bits = part(parts, 2)
+        var size = part(parts, 3)
+        host.add_a_default(first, "{bits}\t{size}")
+    } else if kind == "quick" {
+        var call = after_the_kind(line, kind)
+        host.quick_calls.append(call)
+    } else if kind == "answered" {
+        host.add_an_answered(first)
+    } else if kind == "made" {
+        host.add_a_made_function(first)
+    } else if kind == "removed" {
+        host.removed_functions[first] = true
+    } else if kind == "held" {
+        var held = part(parts, 2)
+        host.add_a_held_class(first, held)
+    } else if kind == "session" {
+        var entry = after_the_kind(line, kind)
+        host.session_variables.append(entry)
+    } else {
+        is_whole = false
+    }
+}
+
+func after_the_kind(line: String, kind: String): String {
+    var start = kind.length + 1
+    var length = line.length
+    var rest = line.slice(start, length)
+    fallback rest.class == String
+    return rest
+}
+
+func read_function(parts: List<String>) {
+    var key = part(parts, 1)
+    var stub_text = part(parts, 2)
+    var stub = long_of(stub_text)
+    var slot_text = part(parts, 3)
+    var slot = long_of(slot_text)
+    var digest = part(parts, 4)
+    var owner = part(parts, 5)
+    host.add_a_function(key, stub, slot, digest, owner)
+}
+
+func read_state(parts: List<String>) {
+    var name = part(parts, 1)
+    var address = address_of(parts)
+    host.add_a_state(name, address)
+}
+
+func read_class(parts: List<String>) {
+    var key = part(parts, 1)
+    var id_text = part(parts, 2)
+    var id = whole_of(id_text)
+    var layout = part(parts, 3)
+    host.add_a_class(key, id, layout)
+}
+
+func read_enum(parts: List<String>) {
+    var key = part(parts, 1)
+    var values = part(parts, 2)
+    host.add_an_enum(key, values)
+}
+
+func read_file(parts: List<String>) {
+    var path = part(parts, 1)
+    var digest = part(parts, 2)
+    host.add_a_file(path, digest)
+}
+
+func address_of(parts: List<String>): Long {
+    var address_text = part(parts, 2)
+    return long_of(address_text)
+}
+
+func part(parts: List<String>, index: Integer): String {
+    var found = parts[index]
+    fallback found.class == String
+    return found
+}
+
+func whole_of(text: String): Integer {
+    var read_number: Integer? = text
+    if read_number.class == Integer {
+        return read_number
+    }
+    is_whole = false
+    return 0
+}
+
+func long_of(text: String): Long {
+    var read_number: Long? = text
+    if read_number.class == Long {
+        return read_number
+    }
+    is_whole = false
+    return 0
 }
