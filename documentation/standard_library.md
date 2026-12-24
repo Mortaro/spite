@@ -933,7 +933,8 @@ reflection (`Console.Description`), with nothing the compiler writes for it. It 
 class it is given ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
 Text is quoted, inside a list or a dictionary too, so `["1"]` and `[1]` read apart. A value with `keys()` and
 `values()` (a `Dictionary`, or a class of the program with both) shows its entries, `{"gold": 2, "silver": null}`, read
-through the type `Console.Description.Keyed`: the item at each position of `keys()` beside the item at the same position
+through the type `Console.Description.Keyed` (or `KeyedByLists`, where the class holds both lists and answers them as
+`keys` and `values`): the item at each position of `keys()` beside the item at the same position
 of `values()`, so the two list the same entries in the same order (a `Dictionary` adds a key and its value together at
 the end, removes both from the same position, and growing moves neither). A value with a `count` and a
 `get_at(index)` (a `List`, or a class of the program with both) shows its items one by one, `[Parcel { weight: 3 }, null]`,

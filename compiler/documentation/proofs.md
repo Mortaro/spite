@@ -290,6 +290,9 @@ long chain still reads each left side once, as below. The building itself reads 
   until a call or a write between the check and the read may assign an attribute it reads, followed as in
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change). `if`, `while`, `crash`, `fallback`
   and `switch` agree, since all narrow the same path.
+  A getter with an effect that the program writes is a function before this is asked (mortaro/spite#944): its reads
+  become calls, and a call's answer is never narrowed. What is left for this rule is a getter written for a name taken
+  from its class (`get_<name>`).
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it
@@ -1341,7 +1344,7 @@ long chain still reads each left side once, as below. The building itself reads 
   (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
 - **Checked by**: tests/entry_function_waits, tests/reflection_objects; conformance/function_waits_paradox,
-  tests/a_waiting_getter_behind_a_type_gives_way and its twin in development.
+  tests/a_waiting_function_behind_a_type_gives_way and its twin in development.
 
 ### How many arguments a function takes
 
@@ -3426,7 +3429,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
   `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
   `lowering/unreached_holders.spite`.
-- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
+- **Checked by**: tests/a_waiting_function_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
   their twins in development, tests/a_getter_a_type_still_reaches_is_kept.
 
 ### What a pass may leave unwritten is read only by the passes

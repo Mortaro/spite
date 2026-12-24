@@ -994,7 +994,8 @@ A build that swaps code keeps, beside the manifest, `<program>.build_host` (the 
 digest of the executable for a compiler without it, and the build's flags; D4886). A `spite --hot-reload` or REPL
 run first looks at them (`CommandLine.CompileServer.KeptBuild`): when the executable is there, the compiler and the
 flags are the same, every program file the kept manifest lists has on disk the digest of the bytes the build read
-from it, whoever changed it since (the session's files and anything else the build wrote under `.spite/` aside), and
+from it, whoever changed it since (the session's files and anything else the build wrote into the program's own `.spite/` aside,
+and not a program that itself lies below a folder of that name: `tests/a_program_below_a_build_folder_is_built_again`), and
 no folder or `.spite` file was added or removed under the
 folders the build mapped (`<program>.build_folders` lists them with a digest of what they held: a folder is a class,
 so a new empty folder changes the build too), and, for a library given with `--standard-library-path` (which can

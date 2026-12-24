@@ -68,7 +68,8 @@ func write_the_reads_as_calls(
     var index = 0
     while index < context.getter_sites.count {
         var site = context.getter_sites[index]
-        if place_of(site.called) == place and writes_a_call(context, site, name) {
+        if rule.is_a_read_to_call(context, site, place) and not replacements.replacement_of(site.expression) {
+            write_a_call(context, site, name)
             count = count + 1
         }
         index = index + 1
@@ -76,21 +77,14 @@ func write_the_reads_as_calls(
     return count
 }
 
-func place_of(function: Model.FunctionModel): String {
-    fallback function.declaration
-    var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(function.declaration)
-    return copies.place
-}
-
-func writes_a_call(
+func write_a_call(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.GetterSite,
     name: String,
-): Boolean {
+) {
     var table = context.resolver.state.symbols
-    fallback table.may_write_a_later_fix(site.path) and not replacements.replacement_of(site.expression)
     var built = table.files[site.path]
-    fallback built
+    crash built
     if table.holds_markup(site.path) {
         var twin = writer.twin_of(built, site.expression)
         if twin {
@@ -100,7 +94,6 @@ func writes_a_call(
     var call = call_of(site.expression, name)
     replacements.add(site.expression, call)
     writer.later_trees[site.path] = built
-    return true
 }
 
 func call_of(read: Compiler.Expression, name: String): Compiler.Expression {

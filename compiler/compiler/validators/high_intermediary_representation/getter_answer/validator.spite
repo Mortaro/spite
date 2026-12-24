@@ -94,6 +94,19 @@ func may_be_a_getter(function: Model.FunctionModel): Boolean {
     return not dictated.is_dictated(function.declaration, no_attributes)
 }
 
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func is_a_read_to_call(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    place: String,
+): Boolean {
+    var table = context.resolver.state.symbols
+    fallback table.may_write_a_later_fix(site.path) and table.files[site.path]
+    fallback site.called.declaration
+    var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
+    return copies.place == place
+}
+
 func is_judged(function: Model.FunctionModel): Boolean {
     fallback function.declaration and function.declaration.parameters.is_empty and function.declaration.source == "written"
     fallback function.answer and function.answer.kind != 'nothing'

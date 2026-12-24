@@ -312,7 +312,7 @@ func class_of_a_value(
         return class_of_a_name(target.name, declaration, walk, passed_names)
     }
     if target.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
-        return class_of_a_call(target)
+        return class_of_a_call(target, declaration, walk, passed_names)
     }
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         return class_of_an_element(target, declaration, walk, passed_names)
@@ -394,8 +394,22 @@ func present_type_of(written: Compiler.Type): Model.Type {
     return found.present()
 }
 
-func class_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Model.Type? {
+func class_of_a_call(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    walk: AbstractSyntaxTree.Walk,
+    passed_names: List<String>,
+): Model.Type? {
     var callee = call.callee
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var holder = class_of_a_value(callee.target, declaration, walk, passed_names)
+        fallback holder and holder.kind == 'object'
+        var model = state.program.class_named(holder.name)
+        fallback model
+        var called = model.function_named(callee.name)
+        fallback called
+        return answer_of_a_function(called)
+    }
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         var generic_arguments = call.generic_arguments
         if generic_arguments.is_empty {
