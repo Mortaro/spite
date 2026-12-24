@@ -2562,11 +2562,12 @@ every build.
   and keeps both objects in, and no function stores into that attribute any other way (D2580). To see whether one
   leaves, a call on either object is read into the function it calls, and so is a name that a getter or a setter
   answers (`first.partner_name`, `first.nickname = "anna"`): what either gives out or stores leaves with it. The
-  accessors the compiler writes hand on only their attribute and are not read. A pair one function makes where one object is reached through an attribute of an object it makes (`last.first`, the `Alpha` a `Link`
-  constructor made) and the other is held by a `var` of its outer block, linked both ways there or by the functions
-  it calls (`pair_down(head, second, 2)`), points back from the object reached through the attribute: when nothing
-  the function makes leaves it, the object its outer `var` holds outlives every object it made, so that back
-  reference is never read once its object is freed, but by a `drop()` as the function's names go (D2609).
+  accessors the compiler writes hand on only their attribute and are not read. A pair one function makes where one
+  object is reached through an attribute of an object it makes (`last.first`, the `Alpha` a `Link` constructor made)
+  and the other is held by a `var` of its outer block, linked both ways there or by the functions it calls
+  (`pair_down(head, second, 2)`), points back from the object reached through the attribute: when nothing the function
+  makes leaves it, the object its outer `var` holds outlives every object it made, so that back reference is never
+  read once its object is freed, but by a `drop()` as the function's names go (D2609).
 - **How**: each function of the program is read for the stores it makes: `x.a = y`, `x.f.append(y)` (and
   `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. The
   accessors, `equals`, `copy` and `deep_copy` the compiler writes into every class are not read: a setter's
