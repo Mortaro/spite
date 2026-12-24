@@ -1,0 +1,42 @@
+union Piece {
+    Lamp
+    Lens
+}
+
+type Named {
+    title: String
+}
+
+var console = Console()
+var title = "neither"
+
+# ../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func AValueOfATypeIsNarrowedToAUnion() {
+    var lamp = Lamp()
+    var lens = Lens()
+    var things = List<Named>()
+    things.append(lamp)
+    things.append(lens)
+    things.append(this)
+    var index = 0
+    while index < things.count {
+        var thing = things[index]
+        var shown = shown_of(thing)
+        console.print(shown)
+        index = index + 1
+    }
+    var held = piece_of(lens)
+    console.print(held.title, held.class == Lens)
+}
+
+func shown_of(thing: Named): String {
+    if thing.class.satisfies_type(Piece) {
+        return "{thing.title} is worth {thing.worth}"
+    }
+    return "{thing.title} is no piece"
+}
+
+func piece_of(thing: Named): Piece {
+    crash thing.class.satisfies_type(Piece)
+    return thing
+}
