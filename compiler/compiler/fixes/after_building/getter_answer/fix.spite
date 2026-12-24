@@ -64,12 +64,18 @@ func write_the_reads_as_calls(
     name: String,
 ): Integer {
     var place = copies.place
+    var compared = HighIntermediaryRepresentation.Building.Compared.Reads(context, place)
     var count = 0
     var index = 0
     while index < context.getter_sites.count {
         var site = context.getter_sites[index]
         if rule.is_a_read_to_call(context, site, place) and not replacements.replacement_of(site.expression) {
-            write_a_call(context, site, name)
+            var comparison = compared.comparison_through(site)
+            if comparison {
+                hold_the_answer(context, site, name, compared, comparison)
+            } else {
+                write_a_call(context, site, name)
+            }
             count = count + 1
         }
         index = index + 1
@@ -82,18 +88,93 @@ func write_a_call(
     site: HighIntermediaryRepresentation.Building.GetterSite,
     name: String,
 ) {
-    var table = context.resolver.state.symbols
-    var built = table.files[site.path]
+    var call = call_of(site.expression, name)
+    write_instead(context, site.path, site.expression, call)
+    var built = context.resolver.state.symbols.files[site.path]
     crash built
-    if table.holds_markup(site.path) {
-        var twin = writer.twin_of(built, site.expression)
+    writer.later_trees[site.path] = built
+}
+
+func write_instead(
+    context: HighIntermediaryRepresentation.Building.Context,
+    path: String,
+    read: Compiler.Expression,
+    written: Compiler.Expression,
+) {
+    var table = context.resolver.state.symbols
+    var built = table.files[path]
+    crash built
+    if table.holds_markup(path) {
+        var twin = writer.twin_of(built, read)
         if twin {
-            replacements.add_a_twin(site.expression, twin)
+            replacements.add_a_twin(read, twin)
         }
     }
+    replacements.add(read, written)
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func hold_the_answer(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    name: String,
+    compared: HighIntermediaryRepresentation.Building.Compared.Reads,
+    comparison: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
+    var found = compared.statement_of(site)
+    crash found
+    crash found.statement and found.holder
+    var statement: Compiler.WrittenStatement = found.statement
+    var holder = found.holder
+    var line = statement.line
+    var held_name = compared.name_for(site)
+    compared.taken_names.append(held_name)
     var call = call_of(site.expression, name)
-    replacements.add(site.expression, call)
-    writer.later_trees[site.path] = built
+    var local = AbstractSyntaxTree.Shapes.Statements.VariableStatement(held_name, null, call)
+    local.line = line
+    var held = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(held_name)
+    held.line = site.expression.line
+    held.column = site.expression.column
+    var form = HighIntermediaryRepresentation.Building.Compared.Form(context, site, comparison, held)
+    var built = context.resolver.state.symbols.files[site.path]
+    crash built
+    var printed = statement
+    var as_written = writer.written_statement_at(built, line)
+    if as_written {
+        printed = as_written
+    }
+    var written: List<Compiler.WrittenStatement> = [local]
+    if form.stops_without_it(found) {
+        var needed = form.presence()
+        var stopped = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(needed)
+        stopped.line = line
+        written.append(stopped)
+    } else if form.is_crashed_on_first(statement) {
+        var presence = form.presence()
+        var crashed = AbstractSyntaxTree.Shapes.Statements.CrashStatement(presence)
+        crashed.line = line
+        written.append(crashed)
+    } else if not form.stands_as_it_is(statement) {
+        var written_out = form.written_out()
+        write_instead(context, site.path, comparison, written_out)
+    }
+    written.append(printed)
+    write_instead(context, site.path, site.expression, held)
+    var nothing_moved = List<Compiler.WrittenStatement>()
+    var printer = Printers.Spite.ExpressionPrinter(call)
+    var asked = printer.text()
+    var problem = Diagnostics.Problem(
+        site.path,
+        line,
+        "'{asked}' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var {held_name} = {asked}'",
+    )
+    var owner = context.program.class_named(site.function.owner)
+    if owner {
+        problem.class_name = naming.plain_class_name(owner.shown)
+    }
+    problem.function_name = naming.shown_function_name(site.function)
+    problem.is_fix = true
+    writer.replaced_later(built, holder.statements, line, written, nothing_moved, problem)
 }
 
 func call_of(read: Compiler.Expression, name: String): Compiler.Expression {

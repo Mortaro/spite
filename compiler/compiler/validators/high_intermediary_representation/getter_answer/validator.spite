@@ -141,9 +141,15 @@ func what_keeps_the_name(
     }
     var reads = HighIntermediaryRepresentation.Building.ArgumentReads(context, copies.place)
     var read = reads.first()
-    fallback read
-    var line = read.expression.line
-    return "{read.path}:{line} reads it inside an argument, where no call may stand: read it into a 'var' first"
+    if read {
+        var line = read.expression.line
+        return "{read.path}:{line} reads it inside an argument, where no call may stand: read it into a 'var' first"
+    }
+    var compared_reads = HighIntermediaryRepresentation.Building.Compared.Reads(context, copies.place)
+    var compared = compared_reads.first_unmovable()
+    fallback compared
+    var compared_line = compared.expression.line
+    return "{compared.path}:{compared_line} compares through it where a 'var' before the statement would ask at another time: read it into a 'var' where it is asked first"
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter

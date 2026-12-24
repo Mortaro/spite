@@ -1,0 +1,214 @@
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+
+var parts = ExpressionParts()
+var taken_names = List<String>()
+var context: Context
+var place: String
+
+var _first_names = ["", "found_", "second_", "third_", "fourth_", "fifth_", "sixth_", "seventh_", "eighth_"]
+
+func Reads(starting_context: Context, starting_place: String) {
+    context = starting_context
+    place = starting_place
+}
+
+func first_unmovable(): GetterSite? {
+    return context.getter_sites.find(cannot_be_asked_first)
+}
+
+func cannot_be_asked_first(site: GetterSite): Boolean {
+    fallback site.called.declaration
+    var copies = DeclaredCopies(site.called.declaration)
+    fallback copies.place == place and comparison_through(site)
+    var statement = statement_of(site)
+    return not statement or name_for(site).is_empty
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func comparison_through(site: GetterSite): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    fallback site.called.answer
+    fallback site.called.answer.is_nullable
+    var walk = walk_of(site)
+    fallback walk
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        var compared = found.expression
+        if compared.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and compares_through(compared, site.expression) {
+            return compared
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func walk_of(site: GetterSite): AbstractSyntaxTree.Walk? {
+    var file = context.resolver.state.symbols.files[site.path]
+    fallback file
+    return AbstractSyntaxTree.Walk(file)
+}
+
+func compares_through(
+    compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    read: Compiler.Expression,
+): Boolean {
+    fallback compared.operator == 'equal_equal' or compared.operator == 'not_equal'
+    return is_a_link_of(compared.left, read) or is_a_link_of(compared.right, read)
+}
+
+func is_a_link_of(side: Compiler.Expression?, read: Compiler.Expression): Boolean {
+    fallback side.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return side.target === read or is_a_link_of(side.target, read)
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func statement_of(site: GetterSite): AbstractSyntaxTree.Walk.Found.Statement? {
+    var walk = walk_of(site)
+    fallback walk
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression === site.expression {
+            return statement_asking_first(walk, found.statement_place, site)
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func statement_asking_first(
+    walk: AbstractSyntaxTree.Walk,
+    statement_place: Integer,
+    site: GetterSite,
+): AbstractSyntaxTree.Walk.Found.Statement? {
+    var found = walk.statements[statement_place]
+    fallback found
+    fallback found.statement and found.holder
+    var asked = value_asked_first(found.statement)
+    fallback asked and is_asked_first(asked, site)
+    fallback not is_an_else_if(walk, found.statement)
+    return found
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func value_asked_first(statement: Compiler.WrittenStatement): Compiler.Expression? {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and not statement.markup {
+        return statement.value
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement and not statement.markup {
+        return statement.value
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+        fallback statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+        return statement.value
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and not statement.places_tags {
+        return statement.condition
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        return statement.condition
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        return statement.condition
+    }
+    return null
+}
+
+func is_an_else_if(walk: AbstractSyntaxTree.Walk, statement: Compiler.WrittenStatement): Boolean {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var earlier = found.statement
+        if earlier.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and earlier.else_if() === statement {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func is_asked_first(asked: Compiler.Expression, site: GetterSite): Boolean {
+    var part: Compiler.Expression? = asked
+    while part and part !== site.expression {
+        part = part_asking_it(part, site)
+    }
+    return part === site.expression
+}
+
+func part_asking_it(whole: Compiler.Expression, site: GetterSite): Compiler.Expression? {
+    if whole.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return whole.target
+    }
+    if whole.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return whole.operand
+    }
+    if whole.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        if parts.holds(whole.left, site.expression) {
+            return whole.left
+        }
+        fallback whole.operator != 'and' and whole.operator != 'or'
+        fallback stays_the_same(whole.left, site)
+        return whole.right
+    }
+    return null
+}
+
+func stays_the_same(earlier: Compiler.Expression?, site: GetterSite): Boolean {
+    if earlier.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return true
+    }
+    if earlier.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return names_a_local(earlier.name, site)
+    }
+    return false
+}
+
+func names_a_local(name: String, site: GetterSite): Boolean {
+    fallback site.function.declaration
+    if site.function.declaration.parameters.find_by_name(name) {
+        return true
+    }
+    return locals_of(site).contains(name)
+}
+
+func locals_of(site: GetterSite): List<String> {
+    var locals = List<String>()
+    var walk = walk_of(site)
+    fallback walk and site.function.declaration
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.function_name == site.function.declaration.name {
+            locals.append(statement.name)
+        }
+        index = index + 1
+    }
+    return locals
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func name_for(site: GetterSite): String {
+    fallback site.called.declaration
+    var names = Model.AccessorNames()
+    var read_name = names.read_by(site.called.declaration.name)
+    var owner = context.program.class_named(site.function.owner)
+    fallback owner
+    var index = 0
+    while index < _first_names.count {
+        var first = _first_names[index]
+        var name = "{first}{read_name}"
+        if is_free(name, owner, site) {
+            return name
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_free(name: String, owner: Model.ClassModel, site: GetterSite): Boolean {
+    fallback not names_a_local(name, site) and not owner.attribute_named(name)
+    fallback not owner.function_named(name) and not owner.function_named("get_{name}")
+    return not taken_names.contains(name)
+}

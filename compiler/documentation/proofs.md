@@ -2572,7 +2572,7 @@ object's fill gives.
   every function of its type, as before; so does a `--repl`, `--repl-port`, `--hot-reload` or `--development` build,
   and a comparer first made after the builder's last quiet point (by a high pass that builds later, or while checking
   the functions nobody calls).
-- **Lives in**: `high_intermediary_representation/building/compared_flows.spite` (`ComparedFlows`), embedded in the
+- **Lives in**: `high_intermediary_representation/building/compared/flows.spite` (`Compared.Flows`), embedded in the
   builder: when the builder would stop, `follow` runs `FunctionValueReach` over every function built so far, the
   synthetic functions and the fills, and records what reaches each comparer; when that changed, the comparers are
   recompared and the builder builds on what they need, then follows again (`Builder.comparisons_flowed_further`).

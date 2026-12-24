@@ -586,6 +586,21 @@ func NullableComparison() {
 false true true true
 ```
 
+#### A call that may answer null is held before it is compared through
+
+A function runs each time it is called, so what one answers is given a name before anything is read through it (D5429),
+in a comparison too: `shelf.box().size == 3` with `func box(): Box?` is a compile error, and this is the whole of it:
+
+```gdscript
+var box = shelf.box()
+var is_three = box.size == 3
+```
+
+A getter that becomes a function has every such line written this way by the compiler, with its `fixed:` line. The
+`var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while`
+condition, an `else if`, what stands right of an `and` or an `or`, after something else that is worked out first, or in a
+tag. There the getter stays as it is, and the error names the line to rewrite.
+
 ## Three outcomes, and no others
 
 1. **A compile error**, for anything the compiler can know: a type that does not fit, a member a template

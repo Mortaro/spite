@@ -1,0 +1,34 @@
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+
+func holds(whole: Compiler.Expression?, wanted: Compiler.Expression): Boolean {
+    fallback whole
+    var waiting = [whole]
+    while not waiting.is_empty {
+        var part = waiting.remove_last()
+        crash part
+        if part === wanted {
+            return true
+        }
+        add_the_parts(part, waiting)
+    }
+    return false
+}
+
+func add_the_parts(whole: Compiler.Expression, waiting: List<Compiler.Expression>) {
+    if whole.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        add_a_part(whole.target, waiting)
+    } else if whole.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        add_a_part(whole.operand, waiting)
+    } else if whole.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        add_a_part(whole.target, waiting)
+        add_a_part(whole.index, waiting)
+    } else if whole.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        add_a_part(whole.left, waiting)
+        add_a_part(whole.right, waiting)
+    }
+}
+
+func add_a_part(part: Compiler.Expression?, waiting: List<Compiler.Expression>) {
+    fallback part
+    waiting.append(part)
+}
