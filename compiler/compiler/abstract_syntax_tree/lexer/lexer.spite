@@ -58,7 +58,7 @@ func skip_layout() {
     }
 }
 
-func layout_here(): Boolean {
+func get_layout_here(): Boolean {
     fallback not at_end
     var code = code_here()
     return is_space(code) or code == 35
@@ -149,7 +149,7 @@ func read_anything_else(code: Integer) {
     keep_a_mark()
 }
 
-func follows_a_dot(): Boolean {
+func get_follows_a_dot(): Boolean {
     fallback found.last
     return found.last.kind == 'dot'
 }
@@ -218,7 +218,7 @@ func starts_digits(code: Integer): Boolean {
     return is_digit(code) or code == 95
 }
 
-func exponent_here(): String {
+func get_exponent_here(): String {
     var length = exponent_length_here()
     fallback length > 0
     var exponent = source.slice(position, position + length)
@@ -226,7 +226,7 @@ func exponent_here(): String {
     return exponent
 }
 
-func exponent_length_here(): Integer {
+func get_exponent_length_here(): Integer {
     var code = code_here()
     fallback code == _lowercase_e_code or code == 69
     var length = 1
@@ -329,7 +329,7 @@ func close_text(start: Integer, column_here: Integer, content: String) {
     record('text_literal', content, content, start, column_here)
 }
 
-func escape_ends_the_line(): Boolean {
+func get_escape_ends_the_line(): Boolean {
     var code = code_after(1)
     return ends_a_line(code) or code == -1
 }
@@ -365,7 +365,7 @@ func move_to(where: Integer) {
     }
 }
 
-func end_of_hole(): Integer {
+func get_end_of_hole(): Integer {
     var depth = 0
     var index = position
     while index < source.length {
@@ -470,7 +470,7 @@ func read_less() {
 }
 
 # ../../../../documentation/markup.md#where-a-tag-stands
-func opens_markup(): Boolean {
+func get_opens_markup(): Boolean {
     var next_code = code_after(1)
     fallback starts_a_name(next_code)
     fallback found.last
@@ -495,7 +495,7 @@ func read_markup_element() {
     }
 }
 
-func closes_itself(): Boolean {
+func get_closes_itself(): Boolean {
     var next_code = code_after(1)
     return code_here() == 47 and next_code == 62
 }
@@ -559,7 +559,7 @@ func read_one_markup_child(): Boolean {
 }
 
 # ../../../../documentation/markup.md#statements-among-the-children
-func starts_a_child_statement(): Boolean {
+func get_starts_a_child_statement(): Boolean {
     var index = position
     var crossed_a_line = false
     var blank = true
@@ -703,7 +703,7 @@ func mark_the_last_token() {
     found.last.is_markup = true
 }
 
-func ends_markup_text(): Boolean {
+func get_ends_markup_text(): Boolean {
     var code = code_here()
     if code == 60 or code == _open_brace_code {
         return true
@@ -800,7 +800,7 @@ func get_at_end(): Boolean {
     return position >= source.length
 }
 
-func code_here(): Integer {
+func get_code_here(): Integer {
     if at_end {
         return -1
     }
@@ -837,7 +837,7 @@ func ends_a_line(code: Integer): Boolean {
     return code == line_break or code == carriage_return
 }
 
-func a_line_ends_here(): Boolean {
+func get_a_line_ends_here(): Boolean {
     var code = code_here()
     return ends_a_line(code)
 }

@@ -31,7 +31,7 @@ func member_class_has_function(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ): Compiler.Value? {
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback target.name == "class" and binding.member_type
     var described = target.target
     if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and described.name == function.bound_parameter() {
@@ -261,7 +261,7 @@ func known_class_asked(asked: Compiler.Expression?): Model.Type? {
 
 func walked_class_asked(asked: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.Type? {
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var described = asked.target
     var names_the_walked = false
     if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -277,8 +277,8 @@ func pattern_argument_count(
 ): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
     var function = context.current_function
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     fallback callee.name == library_members.class_argument_count and call.arguments.is_empty and not function.bound_parameter().is_empty
     var asked = callee.target
     var names_the_walked = false
@@ -342,8 +342,8 @@ func reflection_question(
 
 func pattern_of_the_walk(pattern: String): String {
     var function = context.current_function
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     if bound_pattern.function.is_empty or bound_pattern.pattern.is_empty {
         return pattern
     }
@@ -452,7 +452,7 @@ func constant_class_named(name: String, arguments: List<AbstractSyntaxTree.Shape
     var language_names = Model.LanguageNames()
     fallback context.scope.internal_name_of(name).class != String
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     if walk_copy.binds_a_class and name == function.bound_parameter() {
         crash binding.member_type
@@ -480,7 +480,7 @@ func bound_class_named(name: String): String? {
 
 func constant_class_of_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String? {
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var target = member.target
     var names_the_walked = false
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -749,7 +749,7 @@ func parameter_place_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpressi
 func walked_place_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Integer {
     var library_members = Symbols.LibraryMembers()
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var asked = member.target
     var names_the_walked = false
     if asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {

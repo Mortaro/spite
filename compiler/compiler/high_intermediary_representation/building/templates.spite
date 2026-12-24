@@ -17,8 +17,8 @@ func passed_on_template(
     var literals = Literals(context, values)
     var calls = Calls(context, values)
     var current = context.current_function
-    var binding = current.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = current.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var is_walked = not bound_pattern.pattern.is_empty or function.reflects_its_answer()
     var is_bound = not current.bound_parameter().is_empty and is_walked
     fallback is_bound and function.template_index() < 0
@@ -81,9 +81,9 @@ func specialised_for_the_pattern(
     copy_key: String,
     origin: String,
 ): Model.FunctionModel {
-    var current = context.current_function.binding_or_empty
+    var current = context.current_function.binding_or_empty()
     crash current.member_type
-    var current_pattern = current.pattern_or_empty
+    var current_pattern = current.pattern_or_empty()
     var pattern = Model.BoundPattern(
         current_pattern.pattern,
         current_pattern.function,
@@ -124,7 +124,7 @@ func specialised_for_the_pattern(
 func rebound_template_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value? {
     var literals = Literals(context, values)
     var calls = Calls(context, values)
-    var binding = context.current_function.binding_or_empty
+    var binding = context.current_function.binding_or_empty()
     var parameter = context.current_function.bound_parameter()
     fallback not parameter.is_empty
     var words = name.split("_")
@@ -173,7 +173,7 @@ func specialised_for_a_constant(
     written: List<Compiler.Expression>,
 ): Compiler.Value? {
     var calls = Calls(context, values)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback function.declaration and function.template_index() < 0 and binding.member.is_empty
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     var place = -1
@@ -232,13 +232,13 @@ func specialised_for_the_walked(
 ): Compiler.Value? {
     var calls = Calls(context, values)
     var current = context.current_function
-    var walked = current.binding_or_empty
+    var walked = current.binding_or_empty()
     var walked_name = current.bound_parameter()
     var walk_copy = current.walk_copy_or_empty()
     fallback not walked_name.is_empty and not walked.member.is_empty and walked.member_type
     fallback not walked.member_is_a_function and not walk_copy.binds_a_class and not walk_copy.walked_object
     fallback walks_a_declaration(current)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback function.declaration and function.template_index() < 0 and binding.member.is_empty
     var place = walked_place_in(function, written, walked_name)
     fallback place >= 0
@@ -308,7 +308,7 @@ func specialised_name_for(
 }
 
 func walks_a_declaration(current: Model.FunctionModel): Boolean {
-    var binding = current.binding_or_empty
+    var binding = current.binding_or_empty()
     fallback current.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = current.declaration
     var parameter = declaration.parameters[binding.template_index]
@@ -566,8 +566,8 @@ func dictionary_template(
 }
 
 func specialized_for(owner: Model.ClassModel, template: Model.FunctionModel, name: String): Model.FunctionModel? {
-    var binding = context.current_function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = context.current_function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var matched = template_match(template, name)
     fallback matched.class == String
     var member_owner = values.owner_of_a_template(template, owner, name)
@@ -576,8 +576,8 @@ func specialized_for(owner: Model.ClassModel, template: Model.FunctionModel, nam
     var owner_type = bound_parameters(template, written_owner)
     var is_rebound = owner_type.name != written_owner.name
     if is_rebound and owner_type.kind == 'parameters' {
-        var current = context.current_function.binding_or_empty
-        var current_pattern = current.pattern_or_empty
+        var current = context.current_function.binding_or_empty()
+        var current_pattern = current.pattern_or_empty()
         var rebound = Model.BoundPattern(current_pattern.pattern, current_pattern.function, "", false)
         var rebound_name = "{name}_in_{bound_pattern.function}"
         return specialized_over_parameters(owner, template, owner_type, rebound_name, matched, rebound)
@@ -604,8 +604,8 @@ func bound_parameters(template: Model.FunctionModel, owner_type: Model.Type): Mo
         return Model.Type('pattern', owner_type.name)
     }
     var function = context.current_function
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var is_bound = bound_pattern.pattern == function_part and not bound_pattern.function.is_empty
     if is_bound {
         return Model.Type('parameters', "{class_key}|{bound_pattern.function}")
@@ -652,7 +652,7 @@ func pattern_names(template: Model.FunctionModel, pattern: Model.Type): List<Str
 }
 
 func hole_of(function: Model.FunctionModel, function_part: String, word: String): String {
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var is_written = function.declaration and binding.member.is_empty and not function.is_a_member_template()
     fallback is_written and not function.is_synthetic and not function.is_a_walk_copy
     return hole_in(function.name, function_part, word)

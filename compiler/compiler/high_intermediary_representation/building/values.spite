@@ -537,8 +537,8 @@ func class_test_type_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
 func walked_class_type_of(target: Compiler.Expression?): Model.Type? {
     var function = context.current_function
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     fallback target.name == "class" and not function.bound_parameter().is_empty
     fallback not bound_pattern.binds_a_function_declaration and binding.member_type
     var walked = target.target
@@ -982,8 +982,8 @@ func argument_owner(): Model.Type? {
         var into: Model.FunctionModel = spread_into
         return parameters_of_a_call(into, current)
     }
-    var binding = current.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = current.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var is_bound = not bound_pattern.pattern.is_empty and not bound_pattern.class_key.is_empty
     if is_bound {
         return Model.Type('parameters', "{bound_pattern.class_key}|{bound_pattern.pattern}")
@@ -992,8 +992,8 @@ func argument_owner(): Model.Type? {
 }
 
 func parameters_of_a_call(into: Model.FunctionModel, current: Model.FunctionModel): Model.Type {
-    var binding = current.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = current.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var is_the_pattern = into.name == bound_pattern.function and not bound_pattern.pattern.is_empty
     if is_the_pattern {
         return Model.Type('parameters', "{into.owner}|{bound_pattern.pattern}")

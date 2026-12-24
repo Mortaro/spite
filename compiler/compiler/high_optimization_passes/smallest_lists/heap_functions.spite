@@ -235,28 +235,28 @@ func prepare(list_key: String, smallest_by: String) {
     }
 }
 
-func is_decimal(): Boolean {
+func get_is_decimal(): Boolean {
     if is_entries {
         return decimals.contains(element.name)
     }
     return ordering.is_decimal()
 }
 
-func is_latest(): Boolean {
+func get_is_latest(): Boolean {
     if is_entries {
         return entry_ordering == "value latest"
     }
     return ordering.is_latest
 }
 
-func suffix_text(): String {
+func get_suffix_text(): String {
     if is_entries {
         return entry_ordering.replace(" ", "_")
     }
     return ordering.suffix()
 }
 
-func compared_type(): Model.Type {
+func get_compared_type(): Model.Type {
     if is_entries {
         return element
     }
@@ -622,7 +622,7 @@ func made_clear(name: String): Model.FunctionModel {
 
 # ../../../documentation/optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
 func before_call(first: Compiler.Value, second: Compiler.Value): HighIntermediaryRepresentation.Values.Call {
-    var suffix = suffix_text()
+    var suffix = suffix_text
     var name = "_before$smallest_by_{suffix}"
     var known = owner.function_named(name)
     var function = no_function
@@ -802,7 +802,7 @@ func on_a_named_buffer(
 ): HighIntermediaryRepresentation.Values.Call {
     var function = buffer_owner.function_named(name)
     crash function
-    var orders_type = buffer_type()
+    var orders_type = buffer_type
     var held = local(orders_type, buffer_name)
     var arguments = present_ones(first, second)
     return HighIntermediaryRepresentation.Values.Call(function, held, arguments, "", "")
@@ -819,7 +819,7 @@ func present_ones(first: Compiler.Value?, second: Compiler.Value?): List<Compile
     return arguments
 }
 
-func buffer_type(): Model.Type {
+func get_buffer_type(): Model.Type {
     return orders_attribute.attribute_type
 }
 

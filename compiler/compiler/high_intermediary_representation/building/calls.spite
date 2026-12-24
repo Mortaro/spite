@@ -61,7 +61,7 @@ func bound_class_made(
 ): Compiler.Value? {
     var literals = Literals(context, values)
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback callee.name == "class" and call.arguments.is_empty and binding.member_type
     var target = callee.target
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == function.bound_parameter() {
@@ -693,7 +693,7 @@ func made_from_the_walked_class(
     name: String,
 ): Compiler.Value? {
     var walking = context.current_function
-    var binding = walking.binding_or_empty
+    var binding = walking.binding_or_empty()
     var walk_copy = walking.walk_copy_or_empty()
     fallback walk_copy.binds_a_class and name == walking.bound_parameter()
     crash binding.member_type
@@ -1045,8 +1045,8 @@ func member_call(
     if not function and callee.name == language_names.equals_name {
         function = given_equals(owner)
     }
-    var binding = context.current_function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = context.current_function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var stands_for = bound_pattern.function
     if not stands_for.is_empty {
         var word = context.current_function.bound_parameter()
@@ -1225,7 +1225,7 @@ func enum_value_found(
 
 func chained_call(read: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
     var through = values.present_class_of(read)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var called_function = through.function_named(binding.chained_function)
     crash called_function
     context.need(called_function)

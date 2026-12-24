@@ -467,7 +467,7 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
     var token = current()
     if token.kind != 'name' {
         keep_unfit('type_member')
-        return empty_type_member
+        return empty_type_member()
     }
     var name = advance()
     var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
@@ -479,7 +479,7 @@ func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
     return AbstractSyntaxTree.Shapes.Types.TypeMember(name.text, result)
 }
 
-func get_empty_type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
+func empty_type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
     var no_result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     return AbstractSyntaxTree.Shapes.Types.TypeMember("", no_result)
 }
@@ -986,7 +986,7 @@ func end_of_statement() {
     keep_unfit('statement_end')
 }
 
-func at_end_of_statement(): Boolean {
+func get_at_end_of_statement(): Boolean {
     var token = current()
     var kind = token.kind
     var keyword = tokens[position - 1]
@@ -1102,7 +1102,7 @@ func comparison_expression(): Compiler.Expression {
     return value
 }
 
-func comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
+func get_comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
     var token = current()
     if token.is_markup {
         return 'end_of_file'
@@ -1365,7 +1365,7 @@ func generic_call_on_the_same_line(before: Compiler.Expression): Compiler.Expres
     return generic_call_after(before)
 }
 
-func continues_the_line(): Boolean {
+func get_continues_the_line(): Boolean {
     fallback position > 0
     var previous = tokens[position - 1]
     crash previous
@@ -1838,7 +1838,7 @@ func flush_literal() {
     }
 }
 
-func end_of_hole(): Integer {
+func get_end_of_hole(): Integer {
     var depth = 0
     var index = cursor
     while index < raw.length {
@@ -1927,7 +1927,7 @@ func keep_a_hole(hole: Hole) {
     holes.append(hole)
 }
 
-func starts_a_line(): Boolean {
+func get_starts_a_line(): Boolean {
     crash position > 0
     var token = current()
     var last = tokens[position - 1]
@@ -1935,7 +1935,7 @@ func starts_a_line(): Boolean {
     return token.line > last.line
 }
 
-func current(): AbstractSyntaxTree.Tokens.Token {
+func get_current(): AbstractSyntaxTree.Tokens.Token {
     var at = position
     if at >= tokens.count {
         at = tokens.count - 1
@@ -1945,7 +1945,7 @@ func current(): AbstractSyntaxTree.Tokens.Token {
     return token
 }
 
-func line_before(): Integer {
+func get_line_before(): Integer {
     var before = tokens[position - 1]
     crash before
     return before.line
@@ -1971,7 +1971,7 @@ func get_at_end(): Boolean {
     return position >= tokens.count - 1
 }
 
-func finished(): Boolean {
+func get_finished(): Boolean {
     return at_end
 }
 

@@ -247,15 +247,15 @@ func walked_member_text(walking: Model.FunctionModel): Compiler.Value {
     var literals = Literals(context, values)
     literals.need_text_constants()
     var value_type = context.resolver.types.walked_name_type()
-    var binding = walking.binding_or_empty
+    var binding = walking.binding_or_empty()
     return HighIntermediaryRepresentation.Values.TextConstant(binding.member, value_type, false)
 }
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
 func walked_reflection_object(walking: Model.FunctionModel): Compiler.Value? {
     var walk_copy = walking.walk_copy_or_empty()
-    var binding = walking.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = walking.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var written = context.class_written_for_the_walked()
     if written == "Spite.Attribute" and walk_copy.walked_object {
         return walked_attribute_object(walking)
@@ -277,7 +277,7 @@ func walked_reflection_object(walking: Model.FunctionModel): Compiler.Value? {
 # ../../../../documentation/metaprogramming.md#templates-when-the-name-says-what-it-is-given
 func shape_member_declaration(walking: Model.FunctionModel): Compiler.Value? {
     var reflection = Reflection(context, values)
-    var binding = walking.binding_or_empty
+    var binding = walking.binding_or_empty()
     var shape_key = walking.walked_shape
     fallback not shape_key.is_empty
     var shape = context.program.shape_keyed(shape_key)
@@ -312,7 +312,7 @@ func class_declaring_a_shape_member(shape: Model.ShapeModel, member: Model.Funct
 func walked_attribute_object(walking: Model.FunctionModel): Compiler.Value {
     var reflection = Reflection(context, values)
     var walk_copy = walking.walk_copy_or_empty()
-    var binding = walking.binding_or_empty
+    var binding = walking.binding_or_empty()
     crash walk_copy.walked_object
     var object = walked_object_read(walking)
     var model = context.class_of(walk_copy.walked_object)
@@ -496,7 +496,7 @@ func note_a_narrowed_read(value: Compiler.Value, path: String, narrowed_type: Mo
     var start = context.scope.stamp_of(path)
     var end = context.logged_calls.count
     var getters = HighIntermediaryRepresentation.Path.Getters(context.program)
-    getters.asks_the_item_readers = context.is_in_the_programs_own_file()
+    getters.asks_the_item_readers = context.is_in_the_programs_own_file
     getters.gather(value.object)
     fallback start < end or not context.loop_bases.is_empty or getters.runs_one
     var read = KeptReads(context).read_since_its_check(path, value.attribute, narrowed_type)
@@ -818,8 +818,8 @@ func described_through_the_declaration(
     asked: String,
     function: Model.FunctionModel,
 ): Compiler.Value? {
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     fallback declared.name == "declaration" and walk_copy.walked_object and not bound_pattern.binds_a_function_declaration
     var target = declared.target
@@ -839,8 +839,8 @@ func described_by_the_parameter(
     function: Model.FunctionModel,
 ): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     fallback target.name == function.bound_parameter()
     if bound_pattern.binds_a_function_declaration {
@@ -870,7 +870,7 @@ func described_by_the_parameter(
 func walked_declaration(function: Model.FunctionModel): Compiler.Value? {
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.walked_object
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     return member_declaration(walk_copy.walked_object.name, "attributes", binding.member)
 }
 
@@ -878,7 +878,7 @@ func read_through_the_declaration(function: Model.FunctionModel, asked: String):
     var calls = Calls(context, values)
     var class_key = function.walked_class()
     fallback not class_key.is_empty
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var listing = "attributes"
     if binding.member_is_a_function {
         listing = "functions"
@@ -911,8 +911,8 @@ func member_declaration(class_key: String, listing: String, name: String): Compi
 
 func described_function_declaration(asked: String, function: Model.FunctionModel): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var integer = context.scalar_type("Integer")
     if asked == library_members.written(library_members.declaration_get_name) {
         return values.described_text(bound_pattern.function)
@@ -939,8 +939,8 @@ func is_read_through_a_declaration(asked: String): Boolean {
 
 func function_read_through_its_declaration(function: Model.FunctionModel, asked: String): Compiler.Value? {
     var calls = Calls(context, values)
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     fallback not bound_pattern.class_key.is_empty and not bound_pattern.function.starts_with("_")
     var declaration = member_declaration(bound_pattern.class_key, "functions", bound_pattern.function)
     var no_arguments = List<Compiler.Value>()
@@ -949,7 +949,7 @@ func function_read_through_its_declaration(function: Model.FunctionModel, asked:
 
 func walked_value(function: Model.FunctionModel): Compiler.Value? {
     var literals = Literals(context, values)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     if binding.member_type and not walk_copy.walked_object and binding.member_type.kind == 'enumeration' {
         return literals.enum_value(binding.member, binding.member_type)
@@ -974,7 +974,7 @@ func walked_value(function: Model.FunctionModel): Compiler.Value? {
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
 func walked_field(function: Model.FunctionModel): Compiler.Value? {
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
     fallback walk_copy.walked_object
     var object = walked_object_read(function)
@@ -1001,7 +1001,7 @@ func walked_object_read(function: Model.FunctionModel): Compiler.Value {
 
 func bound_singleton_question(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback member.name == "is_singleton" and binding.member_type
     var asked = member.target
     var names_the_class = false
@@ -1028,7 +1028,7 @@ func names_the_walked_attribute(described: Compiler.Expression?, function: Model
 }
 
 func bound_class_object(function: Model.FunctionModel): Compiler.Value {
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     crash binding.member_type
     var reflection = Reflection(context, values)
     if binding.member_type.is_nullable {
@@ -1291,7 +1291,7 @@ func bound_member_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpress
 # ../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
 func indexes_the_bound_member(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Boolean {
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback binding.member_type
     var key = index.index
     var names_the_member = false
@@ -1373,7 +1373,7 @@ func bound_attribute_object(index: AbstractSyntaxTree.Shapes.Expressions.IndexEx
     var reflection = Reflection(context, values)
     fallback indexes_the_bound_member(index)
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var listed = index.target
     var item = literals.this_value()
     var instance = ""
@@ -1427,7 +1427,7 @@ func bound_attribute_read(
 func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
     var calls = Calls(context, values)
     var read = bound_member_value(item, function)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     if not binding.chained_function.is_empty {
         read = calls.chained_call(read, function)
     }
@@ -1444,7 +1444,7 @@ func bound_member_of(item: Compiler.Value, function: Model.FunctionModel): Compi
 }
 
 func bound_member_value(given: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var calls = Calls(context, values)
     var item = given
     if given.value_type.kind == 'handle' {
