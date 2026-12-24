@@ -315,6 +315,9 @@ func with_a_name(
     if walk_copy.known_arguments.class == Dictionary<String, Compiler.Model.KnownValue> {
         fallback not walk_copy.known_arguments.contains(written.name)
     }
+    if asked_object and asked_class.attribute_named(written.name) {
+        return beside_the_helper(written, asked_object)
+    }
     fallback not asked_object or names_the_same_class(written)
     return written
 }
@@ -351,7 +354,10 @@ func with_a_call(
     var made_callee: Compiler.Expression? = written.callee
     if written.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         fallback not passed.contains(written.callee.name) and context.scope.internal_name_of(written.callee.name).class != String
-        made_callee = callee_beside_the_helper(written.callee)
+        made_callee = written.callee
+        if asked_object {
+            made_callee = beside_the_helper(written.callee, asked_object)
+        }
     } else {
         made_callee = with_the_arguments(written.callee, passed)
     }
@@ -371,13 +377,13 @@ func with_a_call(
     return made
 }
 
-func callee_beside_the_helper(callee: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Expression {
-    if not asked_object {
-        return callee
-    }
-    var beside = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(asked_object, callee.name)
-    beside.line = callee.line
-    beside.column = callee.column
+func beside_the_helper(
+    name: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
+    object: Compiler.Expression,
+): Compiler.Expression {
+    var beside = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(object, name.name)
+    beside.line = name.line
+    beside.column = name.column
     return beside
 }
 
