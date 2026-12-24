@@ -360,11 +360,16 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
 
 # ../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
 func prove_a_listed_function(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement) {
+    crash statement.condition
     var statements = Statements(state)
+    var reflection = Reflection(state.context, state.values)
+    var printer = Printers.Spite.ExpressionPrinter(statement.condition)
+    var path = printer.text()
+    var declaration_type = reflection.writing.reflection_type("Spite.FunctionDeclaration")
     state.condition_start = state.context.logged_calls.count
-    statements.read_facts(statement.condition)
+    state.facts_paths = [path]
+    state.facts_types = [declaration_type]
     statements.narrow_all(state.facts_paths, state.facts_types)
-    statements.stamp_the_facts_before_a_call()
     statements.note_the_checks("crash", statement.condition, statement.line)
 }
 
