@@ -18,7 +18,7 @@ func CarParts() {
     door.node.remove_from_parent()
     var above = handle.node.parent
     if above.class == Part {
-        console.print(car.node.children.is_empty, above.name)
+        console.print(car.node.children().is_empty, above.name)
     }
 }
 ```
@@ -47,8 +47,8 @@ classes may be in it, give them a `type` and name it: `TreeNode<Shop.Component>(
 |---|---|
 | `node.parent` | the object above, or `null` at the top |
 | `node.root` | the topmost object. It is the object itself if there is nothing above |
-| `node.children` | the objects directly below, in order. The list is yours: changing it doesn't change the tree |
-| `node.siblings` | the others below the same parent |
+| `node.children()` | the objects directly below, in order. The list is yours: changing it doesn't change the tree |
+| `node.siblings()` | the others below the same parent |
 | `node.next`, `node.previous` | the one after it and the one before it, or `null` |
 | `node.index` | its place among its siblings, or `null` without a parent |
 | `node.inside_tree` | whether it has a parent or children |

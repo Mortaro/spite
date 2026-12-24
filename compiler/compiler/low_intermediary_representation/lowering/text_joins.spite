@@ -148,65 +148,13 @@ func constant_text_label(text: String): Integer {
     if known.class == Integer {
         return known
     }
-    var layout = lowering.state.layout
-    var text_size = layout.size_of("String")
-    var bytes_at = text_size + layout.inline_offset()
-    var length = text.length
-    var whole = bytes_at + length + 1
-    var word = 8
-    var padded = (whole + word - 1) / word * word
     var bytes = Buffer()
-    var index = 0
-    while index < padded {
-        bytes.append(0)
-        index = index + 1
-    }
-    var text_class: Long = lowering.state.class_number("String")
-    var buffer_class: Long = lowering.state.class_number("Buffer")
-    bytes.write_long_little_endian_at(0, text_class)
-    bytes.write_long_little_endian_at(word, layout.immortal_count)
-    var meanings = Meanings()
-    var text_numbers = meanings.text_numbers(text)
-    write_the_numbers(bytes, text_numbers, 0, "String")
-    var text_flag_at = layout.text_flag_offset()
-    bytes[text_flag_at] = 1
-    bytes.write_long_little_endian_at(text_size, buffer_class)
-    bytes.write_long_little_endian_at(text_size + word, layout.immortal_count)
-    var buffer_numbers = meanings.text_buffer_numbers(text)
-    write_the_numbers(bytes, buffer_numbers, text_size, "Buffer")
-    var embedded_at = text_size + layout.embedded_flag_offset()
-    bytes[embedded_at] = 1
-    var written: Buffer = text
-    index = 0
-    while index < length {
-        var code = written[index]
-        crash code.class == Byte
-        bytes[bytes_at + index] = code
-        index = index + 1
-    }
     var label = lowering.state.data_label(bytes)
-    lowering.state.note_a_class_word(label, 0, "String")
-    lowering.state.note_a_class_word(label, text_size, "Buffer")
-    var buffer_slot = string_offset("_buffer")
-    lowering.state.note_a_pointer(label, buffer_slot, text_size)
-    var storage_slot = text_size + layout.storage_offset
-    lowering.state.note_a_pointer(label, storage_slot, bytes_at)
-    lowering.state.keep_a_text(text, label, text_size)
+    var data = TextData(lowering)
+    var text_at = data.append_a_text(bytes, label, text)
+    var text_size = lowering.state.layout.size_of("String")
+    lowering.state.keep_a_text(text, label, text_at + text_size)
     return label
-}
-
-# ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
-func write_the_numbers(bytes: Buffer, held: Dictionary<String, Integer>, start: Integer, class_key: String) {
-    var names = held.keys
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var number = held[name]
-        crash number.class == Integer
-        var at = start + attribute_offset(class_key, name)
-        bytes.write_integer_little_endian_at(at, number)
-        index = index + 1
-    }
 }
 
 func fresh_text(): Integer {

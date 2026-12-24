@@ -748,7 +748,10 @@ func add_the_functions_of(model: Model.ClassModel, listed: Model.KnownValue) {
 func known_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Model.KnownValue? {
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
-        return known_answer_of(callee, call.arguments)
+        var known = known_answer_of(callee, call.arguments)
+        if known {
+            return known
+        }
     }
     var answered = AnsweredCalls(context, values, this)
     return answered.known_answer_of_a_call(call)
@@ -774,6 +777,9 @@ func known_answer_of(
         fallback asked
         return known_answer_without_arguments(asked, name)
     }
+    if name == "slice" {
+        return known_slice(callee.target, written)
+    }
     fallback written.count == 1
     if name == library_members.class_satisfies_type {
         return known_satisfaction(callee, written)
@@ -795,6 +801,27 @@ func known_answer_of(
     fallback answer
     answer.is_reflected = target.is_reflected or given.is_reflected
     return answer
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func known_slice(target: Compiler.Expression?, written: List<Compiler.Expression>): Model.KnownValue? {
+    fallback written.count == 2
+    var first = written[0]
+    var last = written[1]
+    var cut = known_of(target)
+    fallback cut and cut.kind == 'text'
+    var start = known_place(first)
+    var end = known_place(last)
+    fallback start.class == Integer and end.class == Integer
+    var kept = cut.text.slice(start, end)
+    fallback kept.class == String
+    return Model.KnownValue('text', kept, 0, cut.is_reflected)
+}
+
+func known_place(written: Compiler.Expression?): Integer? {
+    var place = known_of(written)
+    fallback place and place.kind == 'number'
+    return place.number
 }
 
 # ../../../../../documentation/reflection.md#whether-a-class-satisfies-a-type
@@ -993,7 +1020,11 @@ func known_test(written: Compiler.Expression?): Model.KnownValue? {
         return known_presence(written)
     }
     var known = known_of(written)
-    fallback known and known.kind == 'truth'
+    fallback known
+    if known.kind == 'text' {
+        return truth(not known.text.is_empty, known.is_reflected)
+    }
+    fallback known.kind == 'truth'
     return known
 }
 

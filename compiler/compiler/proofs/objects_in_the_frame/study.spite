@@ -6,6 +6,7 @@ var keeping = KeptParameters()
 var operands = LowOptimizationPasses.Operands()
 var flow = LowOptimizationPasses.Flow()
 var facts = LowIntermediaryRepresentation.PlacedObjects()
+var widths = LowIntermediaryRepresentation.Numbers()
 var definition_counts = List<Integer>()
 var allocated = List<Boolean>()
 var escaped = List<Boolean>()
@@ -170,29 +171,20 @@ func note_a_constant(constant: LowIntermediaryRepresentation.Instructions.Consta
 
 func note_a_load_shape(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     fallback defined_once(loaded.target) and not loaded.is_swapped
-    var bytes = bytes_of(loaded.width)
+    var bytes = widths.size_of_width(loaded.width)
     facts.shapes[loaded.target] = facts.shape_code(bytes, loaded.is_signed)
 }
 
 func note_an_arithmetic_shape(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     fallback defined_once(arithmetic.target)
     fallback arithmetic.operator != 'divide' and arithmetic.operator != 'remainder'
-    var bytes = bytes_of(arithmetic.width)
+    var bytes = widths.size_of_width(arithmetic.width)
     facts.shapes[arithmetic.target] = facts.shape_code(bytes, arithmetic.is_signed)
 }
 
 func note_a_decimal_shape(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic) {
     fallback defined_once(arithmetic.target) and not arithmetic.is_double
     facts.shapes[arithmetic.target] = facts.shape_code(4, false)
-}
-
-func bytes_of(width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
-    switch width {
-        'bits_8': return 1
-        'bits_16': return 2
-        'bits_32': return 4
-        'bits_64': return 8
-    }
 }
 
 func join(first: Integer, second: Integer) {
@@ -358,7 +350,7 @@ func held_by_both(
     second: Dictionary<Integer, Boolean>,
 ): Dictionary<Integer, Boolean> {
     var both = Dictionary<Integer, Boolean>()
-    var registers = first.keys
+    var registers = first.keys()
     var index = 0
     while index < registers.count {
         var register = registers[index]
@@ -372,7 +364,7 @@ func held_by_both(
 
 func same_holders(before: Dictionary<Integer, Boolean>, now: Dictionary<Integer, Boolean>): Boolean {
     fallback before.count == now.count
-    var registers = now.keys
+    var registers = now.keys()
     var index = 0
     while index < registers.count {
         var register = registers[index]
@@ -575,7 +567,7 @@ func study_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
         return
     }
     var root = facts.root_of(loaded.address)
-    var bytes = bytes_of(loaded.width)
+    var bytes = widths.size_of_width(loaded.width)
     var sign = 2
     if loaded.is_signed {
         sign = 1
@@ -593,7 +585,7 @@ func study_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
         return
     }
     var root = facts.root_of(stored.address)
-    var bytes = bytes_of(stored.width)
+    var bytes = widths.size_of_width(stored.width)
     note_a_field(root, stored.offset, bytes, 0)
     if stored.offset == 0 {
         note_the_class(root, stored)

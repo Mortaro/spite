@@ -490,6 +490,9 @@ long chain still reads each left side once, as below. The building itself reads 
   itself (`hero.best` answering a `T?`) is judged at its own read. A copy of such a path asks the same getters, so the
   fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360). A name a getter
   template answers counts as a call wherever its copy is not made yet, since the template's body may write.
+  A getter with an effect that the program writes is a function before this is asked (mortaro/spite#944): its reads
+  become calls, and a call's answer is never narrowed. What is left for this rule is a getter written for a name taken
+  from its class (`get_<name>`).
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it
@@ -887,7 +890,7 @@ long chain still reads each left side once, as below. The building itself reads 
   A local holding a function that a getter answered (`acts.first`, `bell.chosen`) keeps a value when the function calls it, by its own name or through
   a copy of it: `acts.first()` would call a function named `first` (`building/called_copy.spite`). One read from an attribute is a copy like any
   other, since `bell.on_ring()` calls what the attribute holds.
-  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`Path.Changes.changed_getter`), and one through a getter that only reads is a copy like any other. A getter that may make an object of the class it answers (`matrix.inverse`) answers a new one each time it is asked, so its copy keeps the one it was given (`assignments.spite`: `makes_its_answer`). The same holds for a getter further up the path that makes its answer or assigns what the path reads (`content.lines.last`: `content.lines` makes a list at every read): reading the path itself would run it again between the check and the read, which the proof refuses, so the copy stays (`kept_copies.spite`: `is_read_through_a_made_answer`).
+  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`Path.Changes.changed_getter`), and one through a getter that only reads is a copy like any other. A getter that may make an object of the class it answers answers a new one each time it is asked, so its copy keeps the one it was given (`assignments.spite`: `makes_its_answer`). The same holds for a getter further up the path that makes its answer or assigns what the path reads (`shelf.boxes.last`, where `shelf.boxes` makes a list at every read): reading the path itself would run it again between the check and the read, which the proof refuses, so the copy stays (`kept_copies.spite`: `is_read_through_a_made_answer`).
   A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`). A later local of the same name in the same block is another value: only the reads from the copy up to it are renamed (`Fixes.Renaming.reaches_only`), and two locals of one name in different blocks are each judged on their own (`proven_check`: `every_other_one_is_beside_it`).
   A generic class is built once for each type it is given, and the fix changes the one text they all share, so it is made there only when every built copy of the function noted the same copy (`kept_copies.spite`: `is_noted_in_every_copy`; `FixableSite.tree_of_a_copy`): in a copy where the local cannot be `null` nothing was asked about what may change between.
@@ -928,7 +931,9 @@ long chain still reads each left side once, as below. The building itself reads 
   program's budget never leaves the compiler's path with the same text unproven. A local holding a literal is not
   a literal, an interpolated text is not one, and neither is text joined with `+`. A check of one such value is the
   "already narrowed" error of the next section.
-- **Lives in**: `proofs/literal_conversions` (run first of all by `proven_present`, so its facts feed the rest;
+- **Lives in**: `proofs/literal_conversions` (what an intrinsic means is read from
+  `low_intermediary_representation/lowering/meanings.spite` and `low_intermediary_representation/numbers.spite`, as everywhere;
+  run first of all by `proven_present`, so its facts feed the rest;
   its refusals are judged in `recorded_sites` in the order built, in `validators/high_intermediary_representation/literal_conversion`),
   and the builder's `note_a_literal_conversion`, `text_literal_read_into_an_enum` and `number_literal_read_into_an_enum`.
   It runs in every build, `--validate-unreached`, `--development`, `--hot-reload` and `--repl` too.
@@ -1418,6 +1423,9 @@ long chain still reads each left side once, as below. The building itself reads 
   that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
   declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
   classes come. The arithmetic is that of `proofs/literal_conversions/numbers.spite`, in the numbers' own types.
+  A class the program never makes has no built defaults, so its numbers are read from what it declares: its functions
+  are proven all the same (mortaro/spite#1369). Taking the same attribute from another object of the class, as every
+  copy of an object does, gives it no other number, so it isn't a write of one (mortaro/spite#1373).
 - **Buys**: a named bound proves arithmetic as its literal does, so the overflow check goes, and an optimized build
   reads the number itself.
 - **Missing**: a default that calls a function, makes the object it reads from (`Limits().most * 4`) or comes to a
@@ -1430,7 +1438,8 @@ long chain still reads each left side once, as below. The building itself reads 
   runs the walk before it proves and records the numbers (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
   built since, and crashes if any of those attributes is written there.
 - **Checked by**: tests/named_bounds_prove_ranges, tests/a_default_counts_as_the_number_it_comes_to,
-  tests/a_default_that_does_not_fit_stops_where_it_is_made.
+  tests/a_default_that_does_not_fit_stops_where_it_is_made, tests/a_class_never_made_keeps_its_named_numbers,
+  tests/a_copied_class_keeps_its_named_numbers.
 
 ### The range of a register
 
@@ -1623,19 +1632,19 @@ long chain still reads each left side once, as below. The building itself reads 
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
-  An answer is kept until the study learns a call that waits, a function that waits by itself or a function taken as
-  a value (`waits_learned` counts them; mortaro/spite#963): then every kept answer is forgotten. A "no" is kept for
-  everything its walk passed, but only when the walk itself learned nothing, since asking through a function value may
-  read every body and add calls to what was already passed.
+  Whether a function waits, and whether it calls the system, is worked out once for the whole study: from the
+  functions that wait themselves back through who calls whom (`building/reaching.spite`), and again only after new bodies
+  were read. A question is then one lookup. Walking down from each function asked about made the getters' proof, which
+  asks about every function, walk the same calls again for each of them.
 - **Falls back**: refused when the answer would decide itself, "whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...".
 - **Lives in**: the proof `proofs/compile_time_facts`, which answers every question asked while building and
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
-  (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
+  (`waits`, `settle_what_is_reached`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
 - **Checked by**: tests/entry_function_waits, tests/the_first_class_lists_its_functions,
   tests/function_waits_asked_again, tests/reflection_objects; conformance/function_waits_paradox,
-  tests/a_waiting_getter_behind_a_type_gives_way and its twin in development.
+  tests/a_waiting_function_behind_a_type_gives_way and its twin in development.
 
 ### How many arguments a function takes
 
@@ -1655,6 +1664,17 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/folded_argument_count, tests/system_phases, tests/streamed_rows; conformance/argument_count,
   conformance/argument_count_missing, conformance/passed_argument_count, conformance/argument_count_disagrees,
   conformance/argument_count_outside_walk.
+
+### Whether an answer is already there
+
+A getter gives a plain value or an object that is already there
+([functions_and_operators.md](../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)). The compiler
+settles that once per function for the whole program, as what its answer comes from: nothing it needs, its object, or
+some of its parameters. An attribute comes from the object it is read from, an item from its list, a local from every
+value it is given, a call from what its function's answer comes from, and `null`, a plain value and a singleton from
+nothing. An object made on any path, the answer of a function value, and a function that reaches itself in a circle
+are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
+same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
 
 ### Whether a class fits a vector
 
@@ -1723,7 +1743,10 @@ long chain still reads each left side once, as below. The building itself reads 
 - **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
   `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
   does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
-  the report asks of the system is no effect a caller sees.
+  the report asks of the system, and the singletons it writes, are no effect a caller sees: `number.maximum(3)` makes a
+  buffer whose size a `crash` tests, and is pure. Nor does it follow into `Spite.Asserts`, where a `fallback` that
+  stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to
+  the question whether a function keeps state, since two threads may not note at once.
 
 ### A cast to Boolean only reads
 
@@ -2986,7 +3009,7 @@ object's fill gives.
   every function of its type, as before; so does a `--repl`, `--repl-port`, `--hot-reload` or `--development` build,
   and a comparer first made after the builder's last quiet point (by a high pass that builds later, or while checking
   the functions nobody calls).
-- **Lives in**: `high_intermediary_representation/building/compared_flows.spite` (`ComparedFlows`), embedded in the
+- **Lives in**: `high_intermediary_representation/building/compared/flows.spite` (`Compared.Flows`), embedded in the
   builder: when the builder would stop, `follow` runs `FunctionValueReach` over every function built so far, the
   synthetic functions and the fills, and records what reaches each comparer; when that changed, the comparers are
   recompared and the builder builds on what they need, then follows again (`Builder.comparisons_flowed_further`).
@@ -4047,7 +4070,7 @@ everywhere, each for a reason:
   `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
   `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
   `lowering/unreached_holders.spite`.
-- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
+- **Checked by**: tests/a_waiting_function_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
   their twins in development, tests/a_getter_a_type_still_reaches_is_kept.
 
 ### What a pass may leave unwritten is read only by the passes

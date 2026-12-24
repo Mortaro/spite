@@ -438,10 +438,10 @@ func finish_a_region(index: Integer, outer: List<Compiler.WrittenStatement>, lin
         started = "_live_in_{index}({live_owner})"
     }
     if keeps_a_node {
-        listed = "{live_owner}.node.children"
+        listed = "{live_owner}.node.children()"
     }
     if keeps_a_node and live_owner == "this" {
-        listed = "node.children"
+        listed = "node.children()"
     }
     var counted = parsed_value("{listed}.count{earlier}", line)
     var fixing = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(fixed, counted)
@@ -1369,11 +1369,11 @@ func placing_lines(lines: List<String>, made: String, owner: String) {
     if live_region >= 0 and owner == "live_owner_{live_region}" {
         lines.append("var {made}_before: {tree_type}? = null")
         lines.append("if live_at_{live_region} > 0 \{")
-        lines.append("    {made}_before = {node}.children[live_at_{live_region} - 1]")
+        lines.append("    {made}_before = {node}.children()[live_at_{live_region} - 1]")
         lines.append("}")
         return
     }
-    lines.append("var {made}_before = {node}.children.last")
+    lines.append("var {made}_before = {node}.children().last")
 }
 
 # ../../../../documentation/markup.md#children-made-where-the-brace-is

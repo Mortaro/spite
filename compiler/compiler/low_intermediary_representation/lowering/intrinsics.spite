@@ -794,9 +794,11 @@ func let_go(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String): Lowered {
     var meanings = Meanings()
-    var operation = meanings.number_operation(call)
-    if operation {
-        return worked(call, operation)
+    if call.receiver {
+        var operation = meanings.number_operation(call.function, call.receiver.value_type)
+        if operation {
+            return worked(call, operation)
+        }
     }
     if meanings.hands_on_the_receiver(call.function.name) {
         return same_bits(call)
@@ -939,7 +941,7 @@ func read_at(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var storage = lowering.storage_of(buffer.value)
     var address = lowering.address_plus(storage, at)
     var meanings = Meanings()
-    var loaded = meanings.load_of(call)
+    var loaded = meanings.load_of(call.function)
     crash loaded
     var read = lowering.new_register()
     loaded.target = read
@@ -995,7 +997,7 @@ func write_at(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var storage = lowering.storage_of(buffer.value)
     var address = lowering.address_plus(storage, at)
     var meanings = Meanings()
-    var stored = meanings.store_of(call)
+    var stored = meanings.store_of(call.function)
     crash stored
     stored.address = address
     stored.source = value

@@ -170,12 +170,12 @@ func CopiedBranch() {
     world.node.append_child(tower)
     tower.node.append_child(door)
     var twin = tower.deep_copy()
-    console.print("a deep copy:", twin.node.root.name, twin.node.children.count)
+    console.print("a deep copy:", twin.node.root.name, twin.node.children().count)
     world.node.append_child(twin)
-    console.print("placed:", twin.node.root.name, world.node.children.count)
+    console.print("placed:", twin.node.root.name, world.node.children().count)
     var single = tower.copy()
-    console.print("a copy:", single.node.root.name, single.node.children.count)
-    console.print("the original:", tower.node.root.name, tower.node.children.count)
+    console.print("a copy:", single.node.root.name, single.node.children().count)
+    console.print("the original:", tower.node.root.name, tower.node.children().count)
 }
 ```
 ```output

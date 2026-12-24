@@ -192,8 +192,8 @@ func record() {
 }
 ```
 
-A copy stays when it keeps a value that the path may lose before you read it, and when a getter makes its answer anew each time, as in
-`var inverse = matrix.inverse`: asking again would make another one.
+A copy stays when it keeps a value that the path may lose before you read it, and when a function makes its answer anew each time, as in
+`var inverse = matrix.inverse()`: calling again would make another one.
 
 It also removes a check of something that is already known to be there, and says what had proven it.
 
@@ -279,7 +279,7 @@ func ShadowingDoc() {
 func read_first_line(text: String?): String? {
     fallback text.class == String
     var text = text.trimmed
-    var lines = text.lines
+    var lines = text.lines()
     return lines.first
 }
 ```
@@ -439,6 +439,31 @@ false true true true
 
 You can also compare through something that may be missing. `made.kind == "make"` is false when there is no `made`. Only being there counts, so an
 empty text or a `0` in front is fine: `label.length == 0` is true for `""`.
+
+### A call that may answer null is held before it is compared through
+
+A function runs each time it is called, so what one answers is given a name before anything is read through it (D5429),
+in a comparison too: `shelf.box().size == 3` with `func box(): Box?` is a compile error. Where nothing there ends the
+function anyway, a `fallback` says so:
+
+```gdscript
+var box = shelf.box()
+fallback box
+return box.size == 3
+```
+
+Everywhere else the comparison says it itself:
+
+```gdscript
+var box = shelf.box()
+var is_three = box and box.size == 3
+var is_another = not box or box.size != 3
+```
+
+A getter that becomes a function has every such line written this way by the compiler, with its `fixed:` line. The
+`var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while`
+condition, an `else if`, what stands right of an `and` or an `or`, after something else that is worked out first, or in a
+tag. There the getter stays as it is, and the error names the line to rewrite.
 
 ## Three outcomes, and no others
 

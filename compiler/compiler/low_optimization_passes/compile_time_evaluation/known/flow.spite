@@ -5,6 +5,7 @@ var machine = LowOptimizationPasses.Machine(program)
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
+var widths = LowIntermediaryRepresentation.Numbers()
 var total = 0
 var entries = List<State>()
 var reached = List<Boolean>()
@@ -753,7 +754,7 @@ func is_inside(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean
     var tag = state.tag_of(address)
     var base = state.value_of(address)
     var at = base.wrapping_sum(loaded.offset)
-    var size = size_of_width(loaded.width)
+    var size = widths.size_of_width(loaded.width)
     return machine.reaches(tag, at, size)
 }
 
@@ -776,15 +777,6 @@ func keep_unfaulting(loaded: LowIntermediaryRepresentation.Instructions.Load, un
     var made = loaded.copy()
     made.cannot_fault = true
     kept.append(made)
-}
-
-func size_of_width(width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
-    switch width {
-        'bits_8': return 1
-        'bits_16': return 2
-        'bits_32': return 4
-        'bits_64': return 8
-    }
 }
 
 func points_at_a_known_object(register: Integer): Boolean {
@@ -811,7 +803,7 @@ func store_step(stored: LowIntermediaryRepresentation.Instructions.Store): Boole
         var object = state.tag_of(address)
         var base = state.value_of(address)
         var at = base.wrapping_sum(stored.offset)
-        var size = size_of_width(stored.width)
+        var size = widths.size_of_width(stored.width)
         if machine.reaches(object, at, size) {
             state.write_unknown(object, at, size, word, word_tag)
             return false

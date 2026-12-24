@@ -914,8 +914,62 @@ func ReadOnlyError() {
 
 ### A value worked out from the object is a getter
 
-What you would read like an attribute, you write as a getter. Name it for what it is and not for what it does: `get_full_name`, `get_trimmed`,
-`get_largest`:
+A getter gives a plain value, or an object that is already there. Anything that makes a new object or does something
+is a function. `hero.full_name` and `hero.weapon` are getters; `body.normalized()`, `hero.copy()` and
+`hero.make_it_blue()` are functions. So `hero.weapon.damage = 5` always changes the hero's weapon, and the `()` in
+`body.normalized().x = 5` says that the vector it changes is a new one.
+
+- A plain value is a number, a text, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
+- An object is already there when it comes out of an attribute, a list or a dictionary of the object, a singleton, or
+  another getter. An answer that is new on one path only is new, and so is one the compiler cannot follow.
+- Doing something is writing an attribute, changing what the object holds, calling the system or waiting. A `fallback`
+  is none of it.
+
+The compiler keeps the rule both ways, and rewrites what breaks it: a function without parameters that only gives what
+is there becomes `func get_full_name(): String`, read `hero.full_name`, and a getter that makes something becomes the
+function, its reads calls:
+
+```gdscript title=getter_rule/body.spite
+var x = 3.0
+var y = 4.0
+
+func length(): Decimal {
+    return (x * x + y * y).square_root
+}
+
+func get_mirrored(): Body {
+    var made = Body()
+    made.x = -x
+    return made
+}
+```
+```gdscript title=getter_rule/getter_rule.spite entry
+var console = Console()
+
+func GetterRule() {
+    var body = Body()
+    var length = body.length()
+    var mirrored = body.mirrored
+    console.print(length, mirrored.x)
+}
+```
+```output
+5 -3
+```
+```diagnostic
+fixed: 'length()' gives a value that is already there, so it is the getter 'get_length': renamed it
+fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': renamed it and wrote 1 of its reads as calls
+fixed: 'body.length()' calls what GetterRule.Body answers as an attribute; wrote 'body.length'
+```
+
+A function stays one when it is passed as a value, wrapped, called by a tag, asked for by a type as a function, or
+answers a function or a class, whose read is itself called; the functions operators call (`get_negated`) keep their
+names. Where the new name is taken, a type reads the getter as
+an attribute, or the read stands inside an argument, where no call may stand, the compiler rewrites nothing and the
+error names both places. Name a getter for its value, never for a
+verb: `get_trimmed`, `get_rounded`, `get_plural`, read `trimmed`, `rounded` and `plural`.
+
+It is read like an attribute:
 
 ```gdscript title=computed_attribute_doc/hero.spite
 var first_name = "Ada"

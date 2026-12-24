@@ -1,0 +1,72 @@
+# ../../../documentation/proofs.md#whether-a-function-waits
+
+var called_keys = List<String>()
+var left_out: Function<String, Boolean> = leaves_out_none
+
+var _callers = Dictionary<String, List<String>>()
+
+func Reaching(called: Dictionary<String, List<String>>) {
+    var keys = called.keys()
+    var index = 0
+    while index < keys.count {
+        var caller = keys[index]
+        var callees = called[caller]
+        crash callees.class == List<String>
+        note_the_callees(caller, callees)
+        index = index + 1
+    }
+}
+
+func note_the_callees(caller: String, callees: List<String>) {
+    var index = 0
+    while index < callees.count {
+        var callee = callees[index]
+        var known = _callers[callee]
+        if known.class == List<String> {
+            known.append(caller)
+        } else {
+            _callers[callee] = [caller]
+            called_keys.append(callee)
+        }
+        index = index + 1
+    }
+}
+
+func callers_of(key: String): List<String> {
+    var known = _callers[key]
+    if known.class == List<String> {
+        return known
+    }
+    return List<String>()
+}
+
+# ../../../documentation/proofs.md#whether-a-function-waits
+func functions_reaching(starts: List<String>): Dictionary<String, Boolean> {
+    var found = Dictionary<String, Boolean>()
+    var waiting = starts.copy()
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        if not found.contains(key) {
+            found[key] = true
+            add_the_callers(key, waiting)
+        }
+    }
+    return found
+}
+
+func add_the_callers(key: String, waiting: List<String>) {
+    var callers = callers_of(key)
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        if not left_out(caller) {
+            waiting.append(caller)
+        }
+        index = index + 1
+    }
+}
+
+func leaves_out_none(_key: String): Boolean {
+    return false
+}

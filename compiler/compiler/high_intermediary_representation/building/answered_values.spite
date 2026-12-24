@@ -1,0 +1,44 @@
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+
+var returned = List<Compiler.Value>()
+var assigned = Dictionary<String, List<Compiler.Value>>()
+var reading_locals = List<String>()
+
+func read(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Return and statement.value {
+        returned.append(statement.value)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        note_a_value(statement.name, statement.value)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        note_a_value(statement.name, statement.value)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        read(statement.then_branch)
+        read(statement.else_branch)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        read(statement.body)
+    }
+}
+
+func note_a_value(name: String, value: Compiler.Value?) {
+    fallback value
+    var known = values_of(name)
+    known.append(value)
+    assigned[name] = known
+}
+
+func values_of(name: String): List<Compiler.Value> {
+    var known = assigned[name]
+    if known.class == List<Compiler.Value> {
+        return known
+    }
+    return List<Compiler.Value>()
+}

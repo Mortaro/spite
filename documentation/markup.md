@@ -251,7 +251,7 @@ var console = Console()
 
 func ACommentAmongTheChildren() {
     var panel = Panel()
-    console.print(panel.node.children.count)
+    console.print(panel.node.children().count)
 }
 ```
 ```gdscript title=a_comment_among_the_children/panel.spite
@@ -610,7 +610,7 @@ zoom 2
 
 Every class whose tags stand in such a tree has a `node`. The node belongs to the object, and all questions are answered with objects, never with nodes.
 
-`node.children`, `node.next`, `node.find_all_children(Gun)` and everything else it can answer is in [tree.md](../standard_library/documentation/tree.md), and so is how to put a
+`node.children()`, `node.next`, `node.find_all_children(Gun)` and everything else it can answer is in [tree.md](../standard_library/documentation/tree.md), and so is how to put a
 tree together by hand. What you look for is a class or a `type`, and what may be missing is a `T?`.
 
 Any two classes with such a node can stand in one tree. A library that wants only its own classes in a tree names their `type`:
@@ -881,9 +881,9 @@ What it found is followed too. If the piece reads the `size` of each pod it foun
 | The piece asks for | It runs again when |
 |---|---|
 | `parent`, `find_first_parent` | the node, or one above it, is moved |
-| `children`, `find_direct_children` | one of its own children is placed or taken out |
+| `children()`, `find_direct_children` | one of its own children is placed or taken out |
 | `find_all_children`, `find_first_child`, `find_child_by_key`, `has_child` | anything below it is placed, moved or taken out |
-| `index`, `siblings`, `next`, `previous` | the node or one above it is moved, or something beside it changes |
+| `index`, `siblings()`, `next`, `previous` | the node or one above it is moved, or something beside it changes |
 
 One move runs a piece once. Moving a branch that no piece looks at costs the same however large it is.
 

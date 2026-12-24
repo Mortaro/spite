@@ -19,6 +19,12 @@ func forget(high: HighIntermediaryRepresentation.HighProgram) {
     context.recorded_sites = context.recorded_sites.filter(is_of_a_kept_function)
     context.narrowed_reads = context.narrowed_reads.filter(is_read_in_a_kept_function)
     high.narrowed_reads = context.narrowed_reads
+    context.getter_sites = context.getter_sites.filter(is_read_by_a_kept_function)
+}
+
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func is_read_by_a_kept_function(site: GetterSite): Boolean {
+    return not is_built_again(site.function)
 }
 
 func is_read_in_a_kept_function(read: HighIntermediaryRepresentation.NarrowedRead): Boolean {
@@ -27,13 +33,19 @@ func is_read_in_a_kept_function(read: HighIntermediaryRepresentation.NarrowedRea
 
 func is_of_a_kept_function(recorded: RecordedSite): Boolean {
     var written_in = function_of(recorded)
+    return not is_built_again(written_in)
+}
+
+func is_built_again(written_in: Model.FunctionModel): Boolean {
     var index = 0
     while index < rebuilt_functions.count {
         var function = rebuilt_functions[index]
-        fallback function !== written_in
+        if function === written_in {
+            return true
+        }
         index = index + 1
     }
-    return true
+    return false
 }
 
 func function_of(recorded: RecordedSite): Model.FunctionModel {

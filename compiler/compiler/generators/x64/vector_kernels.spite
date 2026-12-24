@@ -2,6 +2,7 @@
 
 var encoder = Encoder()
 var program = LowIntermediaryRepresentation.LoweredProgram()
+var widths = LowIntermediaryRepresentation.Numbers()
 var routine_fixups = List<Fixup>()
 var no_function = LowIntermediaryRepresentation.LowFunction("", 0)
 var no_convention = CallingConvention()
@@ -682,15 +683,6 @@ func memory_of(step: LowIntermediaryRepresentation.Vector.Step, size: Integer): 
     return base
 }
 
-func element_size(width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
-    switch width {
-        'bits_8': return 1
-        'bits_16': return 2
-        'bits_32': return 4
-        'bits_64': return 8
-    }
-}
-
 func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
     switch step.operation {
         'load': emit_a_load(step, copy)
@@ -710,7 +702,7 @@ func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
 }
 
 func emit_a_load(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
-    var size = element_size(step.width)
+    var size = widths.size_of_width(step.width)
     var target = physical_of(step.target, copy)
     var displacement = step.offset + copy * lanes * size
     var base = memory_of(step, size)
@@ -741,7 +733,7 @@ func extending_code(size: Integer, is_signed: Boolean): Integer {
 }
 
 func emit_a_store(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
-    var size = element_size(step.width)
+    var size = widths.size_of_width(step.width)
     var source = physical_of(step.left, copy)
     var displacement = step.offset + copy * lanes * size
     var base = memory_of(step, size)

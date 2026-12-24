@@ -1,0 +1,204 @@
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+
+var gathering = Diagnostics.Gathering()
+
+var file_reading = Cache.FileReading()
+var file_shapes = FileShapes()
+var no_model = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_model)
+var replaced = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
+
+func forget_what_was_paired(kept: HighIntermediaryRepresentation.HighProgram) {
+    high = kept
+    replaced = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
+}
+
+func parsed_a_text(
+    path: String,
+    text: String,
+    kept_tree: AbstractSyntaxTree.Shapes.SourceFile,
+    owner: Model.ClassModel,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    crash high.context
+    var symbols = high.context.resolver.state.symbols
+    gathering.goes_on = true
+    var parsing = AbstractSyntaxTree(path, kept_tree.namespace, text)
+    var tree = file_reading.tree_of(parsing)
+    var desugaring = Symbols.Desugaring(symbols)
+    if not gathering.has_found_something {
+        desugaring.run(parsing, tree)
+    }
+    if not gathering.has_found_something {
+        var links = Symbols.LinkedFiles(tree)
+        var rules = Validators.AbstractSyntaxTree.EveryRule()
+        var class_name = owner.file.class_name()
+        var questions = Symbols.FileQuestions(symbols, tree.path)
+        var walk = rules.check(tree, class_name, symbols, questions, links)
+        take_a_fresh_walk(symbols, walk, class_name)
+    }
+    gathering.goes_on = false
+    fallback not gathering.has_found_something
+    var members = Symbols.Written.Members()
+    members.write_into(tree)
+    return tree
+}
+
+# ../../../documentation/hot_reload.md#a-kept-variable-and-a-typed-function-are-new-functions-of-the-session
+func parsed_by_the_compiler(
+    path: String,
+    text: String,
+    kept_tree: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    crash high.context
+    var symbols = high.context.resolver.state.symbols
+    var parsing = AbstractSyntaxTree(path, kept_tree.namespace, text)
+    var tree = file_reading.tree_of(parsing)
+    var desugaring = Symbols.Desugaring(symbols)
+    desugaring.run(parsing, tree)
+    var members = Symbols.Written.Members()
+    members.write_into(tree)
+    return tree
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
+func take_a_fresh_walk(symbols: Symbols.SymbolTable, fresh: AbstractSyntaxTree.Walk, class_name: String) {
+    var index = 0
+    while index < symbols.walks.count {
+        var walk = symbols.walks[index]
+        if walk.file.path == fresh.file.path {
+            symbols.walks[index] = fresh
+            return
+        }
+        index = index + 1
+    }
+    symbols.walks.append(fresh)
+    symbols.walked_classes.append(class_name)
+}
+
+# ../../../documentation/hot_reload.md#a-typed-function-is-swapped-in
+func only_adds_functions(
+    kept: AbstractSyntaxTree.Shapes.SourceFile,
+    typed: AbstractSyntaxTree.Shapes.SourceFile,
+): Boolean {
+    var members = Symbols.Written.Members()
+    var kept_lines = List<String>()
+    var index = 0
+    while index < kept.declarations.count {
+        var kept_declaration = kept.declarations[index]
+        if not members.is_a_written_member(kept_declaration) {
+            var kept_line = file_shapes.shape_line(kept_declaration)
+            kept_lines.append(kept_line)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < typed.declarations.count {
+        var declaration = typed.declarations[index]
+        var line = file_shapes.shape_line(declaration)
+        var place = kept_lines.index_of(line)
+        if place.class == Integer {
+            kept_lines.remove_at(place)
+        } else {
+            fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+        }
+        index = index + 1
+    }
+    return kept_lines.is_empty
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func pairs_a_tree(
+    owner: Model.ClassModel,
+    path: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    adds_any_function: Boolean,
+): Boolean {
+    var paired = List<Integer>()
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+            var kept_index = kept_function_for(owner, path, declaration, paired)
+            if kept_index >= 0 {
+                paired.append(kept_index)
+                var kept_function = owner.declared_functions[kept_index]
+                crash kept_function
+                crash kept_function.declaration
+                replaced[place_of(kept_function.declaration)] = declaration
+            } else if waits_for_its_class(path, declaration) {
+                declaration.waits_for_its_class = true
+            } else {
+                fallback adds_any_function or declaration.name.starts_with("_")
+                note_a_new_function(path, declaration)
+            }
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < owner.declared_functions.count {
+        var function = owner.declared_functions[index]
+        var is_from_the_file = function.declaration and function.declaration.path.replace("\\", "/") == path
+        fallback not is_from_the_file or paired.contains(index)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+func waits_for_its_class(
+    path: String,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    crash high.context
+    return high.context.resolver.state.symbols.conversions.still_waits(path, declaration)
+}
+
+func kept_function_for(
+    owner: Model.ClassModel,
+    path: String,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    paired: List<Integer>,
+): Integer {
+    var wanted = file_shapes.signature_line(declaration)
+    var index = 0
+    while index < owner.declared_functions.count {
+        var function = owner.declared_functions[index]
+        if function.declaration and not paired.contains(index) {
+            var is_from_the_file = function.declaration.path.replace("\\", "/") == path
+            if is_from_the_file and file_shapes.signature_line(function.declaration) == wanted {
+                return index
+            }
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+# ../../../documentation/hot_reload.md#a-new-private-function-is-swapped-in
+func note_a_new_function(path: String, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    if not new_functions.contains(path) {
+        new_functions[path] = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    }
+    var noted = new_functions[path]
+    crash noted.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
+    noted.append(declaration)
+}
+
+# ../../../documentation/hot_reload.md#a-new-private-function-is-swapped-in
+func read_the_new_functions(owner: Model.ClassModel, path: String) {
+    var noted = new_functions[path]
+    fallback noted.class == List<Compiler.AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>
+    crash high.context
+    var reading = NameResolution.Reading(high.context.resolver.state)
+    var outer = reading.state.context
+    reading.state.context = owner
+    noted.each(reading.read_function)
+    reading.state.context = outer
+}
+
+func place_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
+    var path = declaration.path.replace("\\", "/")
+    return "{path}:{declaration.line}:{declaration.name}"
+}

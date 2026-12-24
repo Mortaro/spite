@@ -1,0 +1,45 @@
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+
+var context: Context
+var place: String
+
+func ArgumentReads(starting_context: Context, starting_place: String) {
+    context = starting_context
+    place = starting_place
+}
+
+func first(): GetterSite? {
+    return context.getter_sites.find(is_in_an_argument)
+}
+
+func is_in_an_argument(site: GetterSite): Boolean {
+    fallback site.called.declaration
+    var copies = DeclaredCopies(site.called.declaration)
+    fallback copies.place == place
+    var file = context.resolver.state.symbols.files[site.path]
+    fallback file
+    var walk = AbstractSyntaxTree.Walk(file)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        var call = found.expression
+        if call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and hands_over(call, site.expression) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func hands_over(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, read: Compiler.Expression): Boolean {
+    var parts = ExpressionParts()
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if parts.holds(argument, read) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

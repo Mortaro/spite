@@ -1,0 +1,75 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var _count = 1000
+var _getter = "func get_step_NAME(): Integer \{\n    return step_NEXT + start\n}\n"
+var _function = "func step_NAME(more: Integer): Integer \{\n    return step_NEXT(more) + start\n}\n"
+
+# ../../../compiler/documentation/proofs.md#whether-a-function-waits
+func ManyGettersThatReadEachOtherAreJudgedOnce() {
+    var functions = milliseconds_to_check("functions", "Functions", _function, "step_0(2)")
+    var getters = milliseconds_to_check("getters", "Getters", _getter, "step_0")
+    var functions_again = milliseconds_to_check("functions", "Functions", _function, "step_0(2)")
+    var getters_again = milliseconds_to_check("getters", "Getters", _getter, "step_0")
+    functions = functions.minimum(functions_again)
+    getters = getters.minimum(getters_again)
+    var is_quick = getters * 2 < functions * 3
+    console.print("the getters take less than half as long again as the functions:", is_quick)
+    if not is_quick {
+        console.error("functions {functions} ms, getters {getters} ms")
+    }
+}
+
+func milliseconds_to_check(name: String, class_name: String, written: String, read: String): Long {
+    var folder = ".spite/{name}"
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if made.exists() {
+        crash made.remove_all()
+    }
+    crash made.create()
+    write_the_chain("{folder}/chain.spite", written)
+    var lines = ["var console = Console()", "", "var chain = Chain()", "", "func {class_name}() \{", "    var first = chain.{read}", "    console.print(first)", "}", ""]
+    write_the_lines("{folder}/{name}.spite", lines)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var checking = Process(compiler, ["--validate-unreached"])
+    checking.working_directory = folder
+    checking.with_errors = true
+    var start = clock.elapsed()
+    var code = checking.run()
+    var spent = clock.elapsed() - start
+    var told = checking.read_output_as_string()
+    crash told.class == String
+    if code != 0 {
+        console.print(told)
+    }
+    return spent.total('milliseconds') + 1
+}
+
+func write_the_chain(path: String, written: String) {
+    var lines = ["var start = 1", ""]
+    var index = 0
+    while index < _count {
+        var next = index + 1
+        var named = written.replace("NAME", index)
+        var linked = named.replace("NEXT", next)
+        lines.append(linked)
+        index = next
+    }
+    var last = written.replace("NAME", _count)
+    var ending = last.replace("step_NEXT(more)", "more")
+    var ended = ending.replace("step_NEXT", "start")
+    lines.append(ended)
+    write_the_lines(path, lines)
+}
+
+func write_the_lines(path: String, lines: List<String>) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string(joined)
+}

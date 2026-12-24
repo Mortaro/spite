@@ -75,24 +75,25 @@ func make_the_table() {
     var paths = program.preloaded_paths.copy()
     var disk_paths = program.preloaded_disk_paths.copy()
     var count = paths.count
+    var data = TextData(lowering)
     var bytes = Buffer()
-    pad_to(bytes, count * _entry_size)
+    data.pad_to(bytes, count * _entry_size)
     var label = lowering.state.data_label(bytes)
     program.volume_table = label
     program.name_state(label, "volumes.table")
     var empty = Buffer()
-    var empty_at = append_a_buffer(bytes, label, empty)
+    var empty_at = data.append_a_buffer(bytes, label, empty)
     var index = 0
     while index < count {
         var path = paths[index]
         var disk_path = disk_paths[index]
         crash disk_path.class == String
-        var path_at = append_a_text(bytes, label, path)
+        var path_at = data.append_a_text(bytes, label, path)
         program.note_a_pointer(label, index * _entry_size, path_at)
         var bytes_at = empty_at
         if not disk_path.is_empty {
             var content = read_the_file(disk_path)
-            bytes_at = append_a_buffer(bytes, label, content)
+            bytes_at = data.append_a_buffer(bytes, label, content)
         }
         program.note_a_pointer(label, index * _entry_size + _word, bytes_at)
         index = index + 1
@@ -106,74 +107,4 @@ func read_the_file(disk_path: String): Buffer {
     var content = file.read_as_buffer()
     crash content.class == Buffer
     return content
-}
-
-# ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
-func append_a_text(bytes: Buffer, label: Integer, text: String): Integer {
-    var joins = TextJoins(lowering)
-    var layout = lowering.state.layout
-    var at = bytes.filled_bytes
-    var text_size = layout.size_of("String")
-    var characters_at = text_size + layout.inline_offset()
-    var length = text.length
-    pad_to(bytes, at + characters_at + length + 1)
-    var text_class: Long = layout.class_id_of("String")
-    bytes.write_long_little_endian_at(at, text_class)
-    bytes.write_long_little_endian_at(at + _word, layout.immortal_count)
-    var length_at = joins.string_offset("_length")
-    bytes.write_integer_little_endian_at(at + length_at, length)
-    var text_flag_at = layout.text_flag_offset()
-    bytes[at + text_flag_at] = 1
-    var buffer_at = at + text_size
-    write_a_buffer_header(bytes, buffer_at, length)
-    var written: Buffer = text
-    write_the_bytes(bytes, at + characters_at, written)
-    var buffer_slot = joins.string_offset("_buffer")
-    lowering.state.note_a_pointer(label, at + buffer_slot, buffer_at)
-    var storage_slot = buffer_at + layout.storage_offset
-    lowering.state.note_a_pointer(label, storage_slot, at + characters_at)
-    return at
-}
-
-func append_a_buffer(bytes: Buffer, label: Integer, content: Buffer): Integer {
-    var layout = lowering.state.layout
-    var at = bytes.filled_bytes
-    var bytes_at = at + layout.inline_offset()
-    var length = content.filled_bytes
-    pad_to(bytes, bytes_at + length)
-    write_a_buffer_header(bytes, at, length)
-    write_the_bytes(bytes, bytes_at, content)
-    var storage_slot = at + layout.storage_offset
-    lowering.state.note_a_pointer(label, storage_slot, bytes_at)
-    return at
-}
-
-func write_a_buffer_header(bytes: Buffer, at: Integer, length: Integer) {
-    var joins = TextJoins(lowering)
-    var layout = lowering.state.layout
-    var buffer_class: Long = layout.class_id_of("Buffer")
-    bytes.write_long_little_endian_at(at, buffer_class)
-    bytes.write_long_little_endian_at(at + _word, layout.immortal_count)
-    var capacity_at = at + joins.buffer_offset("reserved_bytes")
-    bytes.write_integer_little_endian_at(capacity_at, length)
-    var count_at = at + joins.buffer_offset("filled_bytes")
-    bytes.write_integer_little_endian_at(count_at, length)
-    var embedded_at = at + layout.embedded_flag_offset()
-    bytes[embedded_at] = 1
-}
-
-func write_the_bytes(bytes: Buffer, at: Integer, content: Buffer) {
-    var index = 0
-    while index < content.filled_bytes {
-        var code = content[index]
-        bytes[at + index] = code
-        index = index + 1
-    }
-}
-
-func pad_to(bytes: Buffer, wanted: Integer) {
-    var padded = (wanted + _word - 1) / _word * _word
-    while bytes.filled_bytes < padded {
-        bytes.append(0)
-    }
 }

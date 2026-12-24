@@ -1,0 +1,163 @@
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+
+var parts = ExpressionParts()
+var context: Context
+var site: GetterSite
+var compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+var held: Compiler.Expression
+
+func Form(
+    starting_context: Context,
+    starting_site: GetterSite,
+    starting_comparison: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    starting_held: Compiler.Expression,
+) {
+    context = starting_context
+    site = starting_site
+    compared = starting_comparison
+    held = starting_held
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func stands_as_it_is(statement: Compiler.WrittenStatement): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement
+    return must_hold(statement.condition)
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func stops_without_it(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
+    fallback site.function.declaration and found.holder
+    fallback site.function.declaration.body === found.holder and compared.operator == 'equal_equal'
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        fallback site.function.answer
+        return context.is_boolean(site.function.answer) and must_hold(statement.value)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    fallback not statement.else_branch and not site.function.declaration.result
+    fallback not site.function.declaration.is_named_like_a_class()
+    return found.holder.statements.last === statement and must_hold(statement.condition)
+}
+
+func must_hold(condition: Compiler.Expression?): Boolean {
+    if condition === compared {
+        return true
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and'
+    return must_hold(condition.left)
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func written_out(): Compiler.Expression {
+    var is_equal = compared.operator == 'equal_equal'
+    var written: Compiler.Expression = compared
+    var tests = every_test(is_equal)
+    var index = tests.count - 1
+    while index >= 0 {
+        var test = tests[index]
+        crash test
+        if is_equal {
+            written = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(test, 'and', written)
+        } else {
+            written = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(test, 'or', written)
+        }
+        index = index - 1
+    }
+    return written
+}
+
+func presence(): Compiler.Expression {
+    var tests = every_test(true)
+    var written: Compiler.Expression? = null
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        if written {
+            written = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(written, 'and', test)
+        } else {
+            written = test
+        }
+        index = index + 1
+    }
+    crash written
+    return written
+}
+
+func every_test(is_present: Boolean): List<Compiler.Expression> {
+    var tests = List<Compiler.Expression>()
+    var links = links_read_through()
+    var link: Compiler.Expression = held
+    var link_type = site.called.answer
+    var index = 0
+    while link_type {
+        if link_type.is_nullable {
+            var test = test_of(link, link_type, is_present)
+            tests.append(test)
+        }
+        var next = links[index]
+        if not next {
+            return tests
+        }
+        link_type = member_type(link_type, next.name)
+        link = next
+        index = index + 1
+    }
+    return tests
+}
+
+func links_read_through(): List<AbstractSyntaxTree.Shapes.Expressions.MemberExpression> {
+    var links = List<AbstractSyntaxTree.Shapes.Expressions.MemberExpression>()
+    if parts.holds(compared.left, site.expression) {
+        add_the_links(compared.left, links)
+    } else {
+        add_the_links(compared.right, links)
+    }
+    return links
+}
+
+func add_the_links(side: Compiler.Expression?, links: List<AbstractSyntaxTree.Shapes.Expressions.MemberExpression>) {
+    fallback side.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var link = side.target
+    fallback link !== site.expression and link.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    add_the_links(link, links)
+    links.append(link)
+}
+
+func member_type(of_type: Model.Type, name: String): Model.Type? {
+    var owner = context.program.class_named(of_type.name)
+    fallback owner
+    var attribute = owner.attribute_named(name)
+    if attribute {
+        return attribute.attribute_type
+    }
+    var getter = owner.function_named("get_{name}")
+    fallback getter
+    return getter.answer
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func test_of(link: Compiler.Expression, link_type: Model.Type, is_present: Boolean): Compiler.Expression {
+    if is_true_when_present(link_type) {
+        if is_present {
+            return link
+        }
+        return AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', link)
+    }
+    var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(link, "class")
+    var nothing = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Null")
+    nothing.is_a_class_name = true
+    if is_present {
+        return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'not_equal', nothing)
+    }
+    return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(asked, 'equal_equal', nothing)
+}
+
+# ../../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func is_true_when_present(link_type: Model.Type): Boolean {
+    fallback link_type.kind == 'object' or link_type.kind == 'union' or link_type.kind == 'shape'
+    var truth = context.program.class_named("Boolean")
+    fallback truth
+    var present = link_type.present()
+    var cast = truth.conversion_from(present)
+    return not cast
+}

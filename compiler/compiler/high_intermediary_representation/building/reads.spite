@@ -111,6 +111,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
         if own_getter {
             var accessors = Accessors()
             if not accessors.reads_its_storage(own_getter, attribute) {
+                context.note_a_getter_site(own_getter, identifier)
                 return getter_read(own_getter, own, "this.{identifier.name}")
             }
         }
@@ -153,6 +154,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var templates = Templates(context, values)
     var getter = templates.getter_answering(context.current_class, identifier.name)
     if getter and getter.parameters.is_empty and getter.answer {
+        context.note_a_getter_site(getter, identifier)
         var receiver = literals.this_value()
         return getter_read(getter, receiver, "this.{identifier.name}")
     }
@@ -610,7 +612,8 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return bound_singleton
     }
     judge_a_class_function_value(member)
-    var through_its_declaration = asked_of_a_function_values_declaration(member)
+    var valued_functions = ValuedFunctions(context, values)
+    var through_its_declaration = valued_functions.asked_of_a_function_values_declaration(member)
     if through_its_declaration {
         return through_its_declaration
     }
@@ -641,7 +644,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return cased
     }
     if target.value_type.kind == 'function' {
-        return function_value_member(member, target)
+        return valued_functions.function_value_member(member, target)
     }
     var names_a_symbol = target.value_type.is_a_walked_name and not target.value_type.is_nullable
     if names_a_symbol and member.name == library_members.written(library_members.declaration_get_name) {
@@ -712,6 +715,7 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var printer = Printers.Spite.ExpressionPrinter(member)
     var path = printer.text()
     if reads_through_a_getter and getter {
+        context.note_a_getter_site(getter, member)
         return getter_read(getter, target, path)
     }
     var lists_its_attributes = not attribute and member.name == "attributes"
@@ -1567,118 +1571,6 @@ func through_the_shape(
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
     context.synthetic_functions.append(function)
     return made
-}
-
-func asked_of_a_function_values_declaration(
-    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-): Compiler.Value? {
-    var library_members = Symbols.LibraryMembers()
-    var declared = member.target
-    fallback declared.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and declared.name == "declaration"
-    fallback member.name == library_members.written(library_members.declaration_get_name) or member.name == library_members.written(library_members.declaration_get_arguments) or member.name == library_members.written(library_members.declaration_returns)
-    var held = declared.target
-    fallback held.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback known_local_function(held.name)
-    var read = values.value_of(held, null)
-    fallback read.value_type.kind == 'function'
-    var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(held, member.name)
-    return function_value_member(asked, read)
-}
-
-func function_value_member(
-    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-    target: Compiler.Value,
-): Compiler.Value {
-    var fitting = Fitting(context, values)
-    var function_type = target.value_type
-    var function_value_rule = Validators.HighIntermediaryRepresentation.FunctionValueMember.Validator()
-    var function_value_rule_answer = function_value_rule.check(context, target, member.name)
-    context.tell(function_value_rule_answer)
-    if member.name == "returns" {
-        return returned_class_of(function_type)
-    }
-    var known = known_function_of(member.target, target)
-    if not known and member.name == "instance" {
-        return instance_of_an_unknown_function_value(target)
-    }
-    var unnamed_function_value = Validators.HighIntermediaryRepresentation.UnnamedFunctionValue.Validator()
-    var unnamed_function_value_answer = unnamed_function_value.check(context, known, member.name)
-    context.tell(unnamed_function_value_answer)
-    if not known {
-        return values.unbuilt()
-    }
-    if member.name == "instance" {
-        return instance_of_a_function_value(target, known)
-    }
-    if member.name == "name" {
-        return values.described_text(known.name)
-    }
-    if member.name == "declaration" {
-        return fitting.reflected_function(known)
-    }
-    var reflection = Reflection(context, values)
-    return reflection.wrappers.arguments_of(known)
-}
-
-func instance_of_a_function_value(given: Compiler.Value, known: Model.FunctionModel): Compiler.Value {
-    var unadapted = values.unadapted(given)
-    crash unadapted
-    var target: Compiler.Value = unadapted
-    if target.class == HighIntermediaryRepresentation.Values.Function.Value {
-        crash target.receiver
-        return target.receiver
-    }
-    var unnamed_function_value = Validators.HighIntermediaryRepresentation.UnnamedFunctionValue.Validator()
-    var unnamed_function_value_answer = unnamed_function_value.check_an_instance(context, known)
-    context.tell(unnamed_function_value_answer)
-    var owner = context.program.class_named(known.owner)
-    if not owner {
-        return values.unbuilt()
-    }
-    var owner_type = owner.type_of_an_instance()
-    var receiver = Model.AttributeModel("owner", "Spite.FunctionValue", owner_type, null, false)
-    return HighIntermediaryRepresentation.Values.AttributeRead(target, receiver)
-}
-
-# ../../../../documentation/reflection.md#spitefunction
-func instance_of_an_unknown_function_value(given: Compiler.Value): Compiler.Value {
-    var reflection = Reflection(context, values)
-    var debuggable = reflection.making.made_anew_type()
-    var answer_type = debuggable.nullable()
-    var found = reflection.wrappers.instance_of_a_value(given, answer_type)
-    reflection.state.statements.each(context.pending.append)
-    return found
-}
-
-# ../../../../documentation/reflection.md#spitefunctiondeclaration
-func returned_class_of(function_type: Model.Type): Compiler.Value {
-    var fitting = Fitting(context, values)
-    var signature = function_type.signature_or_empty()
-    var reflection = Reflection(context, values)
-    var described = reflection.class_objects.answer_object(signature.answer)
-    var answer_type = reflection.declarations.answer_type()
-    return fitting.fitted(described, answer_type)
-}
-
-func known_function_of(written: Compiler.Expression?, given: Compiler.Value): Model.FunctionModel? {
-    var value = values.unadapted(given)
-    fallback value
-    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        return value.function
-    }
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead and given.class == HighIntermediaryRepresentation.Values.Function.Value {
-        return known_local_function(value.name)
-    }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return known_local_function(written.name)
-    }
-    return null
-}
-
-func known_local_function(name: String): Model.FunctionModel? {
-    var internal_name = context.scope.internal_name_of(name)
-    fallback internal_name.class == String
-    return context.function_locals[internal_name]
 }
 
 func is_assigned_again(name: String): Boolean {
