@@ -49,7 +49,7 @@ func build(): HighProgram {
     context.builds_whole = true
     context.late_wrappers_start_again = is_wrapping
     var built = built_once()
-    while must_start_again() {
+    while must_start_again {
         model_before.put_back()
         gathering.problems.truncate(problem_count)
         gathering.told_places.truncate(place_count)
@@ -71,7 +71,7 @@ func build(): HighProgram {
 }
 
 # ../../documentation/architecture.md#which-classes-stand-in-a-tree
-func must_start_again(): Boolean {
+func get_must_start_again(): Boolean {
     var standing = context.program.standing
     return not context.wrapped_late.is_empty or not standing.came_late.is_empty
 }
@@ -142,11 +142,11 @@ func built_once(): HighProgram {
         var has_more = not context.waiting.is_empty or is_unfilled or not context.late_askers.is_empty
         keeps_going = has_more or defaults_built < context.made_classes.count
         if not keeps_going and not found_something {
-            keeps_going = copies_are_behind() or comparisons_flowed_further()
+            keeps_going = copies_are_behind or comparisons_flowed_further()
         }
     }
     context.follows_the_comparisons = false
-    if must_start_again() {
+    if must_start_again {
         return program
     }
     call_the_writes()
@@ -201,14 +201,14 @@ func judge_the_tree_reads() {
 }
 
 # ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
-func copies_are_behind(): Boolean {
+func get_copies_are_behind(): Boolean {
     fallback not context.late_copies.is_empty
-    return context.late_copies_written < context.late_copies.count or context.program.study_is_behind()
+    return context.late_copies_written < context.late_copies.count or context.program.study_is_behind
 }
 
 # ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
 func write_the_copies() {
-    fallback copies_are_behind()
+    fallback copies_are_behind
     context.program.renew_the_study()
     context.late_copies_written = 0
     write_the_new_copies()
@@ -1163,6 +1163,8 @@ func leave_out_an_earlier(function: Model.FunctionModel) {
     while index < program.built_functions.count {
         var built = program.built_functions[index]
         if built.function === function {
+            context.left_out.append(built)
+            context.left_out_places.append(index)
             program.built_functions.remove_at(index)
             return
         }

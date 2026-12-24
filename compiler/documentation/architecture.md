@@ -874,7 +874,8 @@ which classes it told apart. If one of them is placed later, the build starts ag
 reload can't start again: its save goes `full`. Placements in functions nobody calls count only for those functions, so `--validate-unreached` changes no answer.
 
 A class nobody declared a place for gets one when something asks for it (`TreePlaces.grow`), in its file and in its model. `TreeStanding.grown` lists those files, so a
-checkpoint can take the place out again, with the comparison written before it.
+checkpoint can take the place out again, with the comparison written before it and the defaults built before it (`Context.left_out`). `DefaultOrder` judges
+only the defaults built for the attributes the class has at the end.
 
 ### A note is told once a build
 
