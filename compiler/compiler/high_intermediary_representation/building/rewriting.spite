@@ -37,7 +37,11 @@ func read_a_called_attribute(
     var names = Model.AccessorNames()
     var read_name = reads.read_name_of(name)
     var getter_name = names.getter_of(read_name)
-    return owner.function_named(getter_name)
+    var getter = owner.function_named(getter_name)
+    if getter and not call.is_written_by_the_compiler {
+        context.note_a_rewritten_call(getter)
+    }
+    return getter
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
