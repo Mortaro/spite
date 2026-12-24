@@ -2,20 +2,24 @@ var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
-var context = Context(no_program, no_resolver)
-var values = Values(context)
-var made_conversions = MadeConversions()
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var values = HighIntermediaryRepresentation.Building.Values(context)
+var written = WrittenConversions(context)
 
-func OrNull(starting_context: Context, starting_values: Values) {
+func JsonOrNull(
+    starting_context: HighIntermediaryRepresentation.Building.Context,
+    starting_values: HighIntermediaryRepresentation.Building.Values,
+) {
     context = starting_context
     values = starting_values
+    written = WrittenConversions(context)
 }
 
-# ../../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
 func held_or_null(value: Compiler.Value, json: Model.Type): Compiler.Value? {
     var given = value.value_type
     fallback given.is_nullable
-    var decimals = HeldDecimals(context)
+    var decimals = HighIntermediaryRepresentation.Building.HeldDecimals(context)
     fallback given.name == json.name or not decimals.may_hold_one(given)
     var made = conversion_from(given)
     context.need(made)
@@ -25,7 +29,7 @@ func held_or_null(value: Compiler.Value, json: Model.Type): Compiler.Value? {
     return HighIntermediaryRepresentation.Values.Call(made, receiver, arguments, "", "")
 }
 
-# ../../../../../documentation/json.md#a-class-converts-to-json
+# ../../../../documentation/json.md#a-class-converts-to-json
 func conversion_from(given: Model.Type): Model.FunctionModel {
     var model = context.program.class_named("Json")
     crash model
@@ -35,13 +39,13 @@ func conversion_from(given: Model.Type): Model.FunctionModel {
     if known {
         return known
     }
-    var answered = model.type_of_an_instance()
-    var decimals = HeldDecimals(context)
+    var answer = "Json"
+    var decimals = HighIntermediaryRepresentation.Building.HeldDecimals(context)
     if decimals.may_hold_one(given) {
-        answered = answered.nullable()
+        answer = "Json?"
     }
-    var from = Model.ParameterModel("from", given, false)
-    var made = made_conversions.helper(model, name, answered, [from])
+    var taken = written.type_text(given)
+    var made = written.helper(model, name, given, "(from: {taken}): {answer}")
     var lines = List<String>()
     lines.append("if from.class != Null \{")
     if given.kind == 'object' and given.name == "String" {
@@ -53,6 +57,6 @@ func conversion_from(given: Model.Type): Model.FunctionModel {
     }
     lines.append("}")
     lines.append("return Json()")
-    made_conversions.write(made, model.file.path, lines)
+    written.fill(made, lines)
     return made
 }

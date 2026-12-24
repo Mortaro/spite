@@ -127,7 +127,7 @@ func written_into_bytes(buffer: Model.ClassModel, given: Model.Type): Model.Func
     fallback is_serialized(given, 'bytes_written')
     var is_a_plain_value = given.kind == 'scalar' or given.kind == 'enumeration' or given.kind == 'shape'
     fallback is_a_plain_value or context.has_a_class(given)
-    var writing = BytesWriting(context, values)
+    var writing = HighIntermediaryRepresentation.Desugaring.BytesWriting(context, values)
     return writing.conversion_from(buffer, given)
 }
 
@@ -154,13 +154,10 @@ func text_of_the_bytes(target: Model.ClassModel): Model.FunctionModel? {
     fallback buffer
     var buffer_type = buffer.type_of_an_instance()
     var text_type = target.type_of_an_instance()
-    var answered = text_type.nullable()
-    var made = conversion_model(target, answered, buffer_type)
-    var from = HighIntermediaryRepresentation.Values.LocalRead(buffer_type, "from")
-    var arguments = List<Compiler.Value>()
-    var calls = Calls(context, values)
-    var read = calls.method_call(from, "read_as_string", arguments)
-    answer_with(made, read)
+    var written = HighIntermediaryRepresentation.Desugaring.WrittenConversions(context)
+    var made = written.conversion(target, target.key, buffer_type, text_type, "(from: Spite.Buffer): Converted?")
+    var reading = ["return from.read_as_string()"]
+    written.fill(made, reading)
     return made
 }
 
@@ -183,7 +180,7 @@ func read_into(owner: Model.ClassModel, made_key: String, read_type: Model.Type)
     fallback is_serialized(read_type, 'bytes_read')
     var buffer = context.program.class_named("Buffer")
     fallback buffer
-    var reading = BytesReading(context, values, buffer)
+    var reading = HighIntermediaryRepresentation.Desugaring.BytesReading(context, values, buffer)
     return reading.conversion_into(owner, made_key, read_type)
 }
 
@@ -200,7 +197,7 @@ func written_into_json(json: Model.ClassModel, given: Model.Type): Model.Functio
     fallback is_serialized(given, 'json_written')
     var is_a_plain_value = given.kind == 'scalar' or given.kind == 'enumeration'
     fallback is_a_plain_value or context.has_a_class(given)
-    var writing = Json.Writing(context, values)
+    var writing = HighIntermediaryRepresentation.Desugaring.JsonWriting(context, values)
     return writing.conversion_from(json, given)
 }
 
@@ -251,7 +248,7 @@ func member_converted(
     var json_type = json.type_of_an_instance()
     var conversion = conversion_of(json, member)
     if member.kind == 'object' and member.name == "String" {
-        var writing = Json.Writing(context, values)
+        var writing = HighIntermediaryRepresentation.Desugaring.JsonWriting(context, values)
         conversion = writing.conversion_of_a_text(json)
     }
     fallback conversion
@@ -279,7 +276,7 @@ func read_from_json(target: Model.ClassModel): Model.FunctionModel? {
     fallback target.key != "Buffer" and is_serialized(read_type, 'json_read')
     var json = context.program.class_named("Json")
     fallback json
-    var reading = Json.Reading(context)
+    var reading = HighIntermediaryRepresentation.Desugaring.JsonReading(context)
     return reading.conversion_into(target, json)
 }
 
@@ -296,19 +293,11 @@ func is_serialized(
     return false
 }
 
+# ../../../documentation/high_representation.md#what-stays-built-by-hand
 func conversion_model(owner: Model.ClassModel, answered: Model.Type, given: Model.Type): Model.FunctionModel {
-    return named_conversion_model(owner, owner.key, answered, given)
-}
-
-func named_conversion_model(
-    owner: Model.ClassModel,
-    made_key: String,
-    answered: Model.Type,
-    given: Model.Type,
-): Model.FunctionModel {
     var is_a_conversion = true
     var declared = Model.DeclaredFunction(false, is_a_conversion, false, -1, -1)
-    var parts = made_key.split(".")
+    var parts = owner.key.split(".")
     var class_name = parts.last
     crash class_name.class == String
     var source_name = given.name.replace(".", "_")
@@ -332,12 +321,4 @@ func named_conversion_model(
     made.placed_at_line = 1
     owner.declared_functions.append(made)
     return made
-}
-
-func answer_with(made: Model.FunctionModel, answered: Compiler.Value) {
-    var returned = HighIntermediaryRepresentation.Statements.Return(answered, 0)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    body.statements.append(returned)
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    context.synthetic_functions.append(function)
 }

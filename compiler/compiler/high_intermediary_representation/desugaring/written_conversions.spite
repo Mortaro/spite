@@ -1,0 +1,102 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var made_code = AbstractSyntaxTree.MadeCode()
+var source_lines = AbstractSyntaxTree.Markup.SourceLines()
+var members = Symbols.Written.Members()
+var converted_name = "Converted"
+
+func WrittenConversions(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func conversion(
+    owner: Model.ClassModel,
+    made_key: String,
+    given: Model.Type,
+    converted: Model.Type,
+    signature: String,
+): Model.FunctionModel {
+    var key_parts = made_key.split(".")
+    var class_name = key_parts.last
+    crash class_name.class == String
+    var source_name = given.name.replace(".", "_")
+    var model_name = "{class_name}_from_{source_name}"
+    return member_of(owner, class_name, model_name, converted, signature, true)
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func helper(owner: Model.ClassModel, name: String, converted: Model.Type, signature: String): Model.FunctionModel {
+    return member_of(owner, name, name, converted, signature, false)
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func type_text(held: Model.Type): String {
+    if held.is_nullable {
+        return "{converted_name}?"
+    }
+    return converted_name
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func member_of(
+    owner: Model.ClassModel,
+    written_name: String,
+    model_name: String,
+    converted: Model.Type,
+    signature: String,
+    is_a_conversion: Boolean,
+): Model.FunctionModel {
+    var declaration = parsed("func made{signature}\n")
+    declaration.name = written_name
+    declaration.source = members.made_source
+    declaration.path = owner.file.path
+    declaration.line = 0
+    var bound = converted.present()
+    var reading = context.resolver.reading
+    var made = reading.read_as_a_typed_form(declaration, owner, converted_name, bound, model_name)
+    made.declared = Model.DeclaredFunction(false, is_a_conversion, false, -1, -1)
+    made.placed_at_line = 1
+    owner.declared_functions.append(made)
+    return made
+}
+
+# ../../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func fill(made: Model.FunctionModel, lines: List<String>) {
+    crash made.declaration
+    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = made.declaration
+    var body = lines.join("\n")
+    var written = parsed("func made() \{\n{body}\n}\n")
+    crash written.body
+    source_lines.move_to_the_line(written.body.statements, 1)
+    declaration.body = written.body
+    made_code.mark_the_body(declaration)
+}
+
+# ../../../../documentation/metaprogramming.md#generics-and-codegen-values-
+func name_within_itself(owner: Model.ClassModel): String {
+    var parts = owner.file.namespace.split(".")
+    var name = parts.last
+    crash name.class == String
+    if owner.bound_types.is_empty {
+        return name
+    }
+    var bound_names = owner.bound_types.keys()
+    var arguments = bound_names.join(", ")
+    return "{name}<{arguments}>"
+}
+
+# ../../../documentation/architecture.md#code-the-compiler-writes-is-marked
+func parsed(text: String): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+    var lexer = AbstractSyntaxTree.Lexer(text, 1)
+    var made_tokens = lexer.tokens_of()
+    var parser = AbstractSyntaxTree.Parser("", "", made_tokens)
+    parser.numbers_are_the_compilers = true
+    var file = parser.parse_file()
+    var declaration = file.declarations.first
+    crash declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return declaration
+}
