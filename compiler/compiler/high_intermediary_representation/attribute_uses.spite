@@ -75,7 +75,10 @@ func was_proven_running(key: String, value: Compiler.Value): Boolean {
 func note_the_numbers_of(model: Model.ClassModel) {
     fallback not keeps_its_declared_layout(model)
     var found = defaults[model.key]
-    fallback found
+    if not found {
+        model.declared_attributes.each(note_a_declared_number)
+        return
+    }
     var spans = spans_of(model, found.body)
     fallback spans.count == model.declared_attributes.count
     var index = 0
@@ -93,14 +96,55 @@ func note_the_numbers_of(model: Model.ClassModel) {
 func note_a_number(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
     crash span.first
     if span.first.class == Statements.Assign.Attribute {
-        var is_a_number = span.first.value.class == Values.WholeNumber or is_a_written_decimal(span.first.value)
-        if span.first.value and is_a_number {
-            var key = key_of(attribute)
-            if was_proven_running(key, span.first.value) {
-                numbers[key] = span.first.value
-            }
+        note_a_number_given(attribute, span.first.value)
+    }
+}
+
+func note_a_number_given(attribute: Model.AttributeModel, value: Compiler.Value?) {
+    fallback value
+    var key = key_of(attribute)
+    var is_a_number = value.class == Values.WholeNumber or is_a_written_decimal(value)
+    if is_a_number and was_proven_running(key, value) {
+        numbers[key] = value
+    }
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func note_a_declared_number(attribute: Model.AttributeModel) {
+    fallback attribute.declaration and is_never_written(attribute)
+    var value = declared_number(attribute.declaration.value, attribute.attribute_type)
+    note_a_number_given(attribute, value)
+}
+
+func declared_number(written: Compiler.Expression?, of_type: Model.Type): Compiler.Value? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return literal_number(written, of_type)
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        fallback written.operator == 'minus'
+        var number = declared_number(written.operand, of_type)
+        if number.class == Values.WholeNumber {
+            return Values.WholeNumber(of_type, 0 - number.number, true)
+        }
+        if number.class == Values.DecimalNumber {
+            var nothing = Values.DecimalNumber(of_type, "0.0", true)
+            return Values.MachineOperation(of_type, 'subtract', nothing, number, null)
         }
     }
+    return null
+}
+
+func literal_number(
+    literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression,
+    of_type: Model.Type,
+): Compiler.Value? {
+    fallback of_type.kind == 'scalar' and (literal.kind == 'integer_literal' or literal.kind == 'decimal_literal')
+    if of_type.name == "Float" or of_type.name == "Double" {
+        return Values.DecimalNumber(of_type, literal.text, true)
+    }
+    var number: Long? = literal.text
+    fallback number.class == Long
+    return Values.WholeNumber(of_type, number, true)
 }
 
 # ../../documentation/proofs.md#a-range-proves-a-decimal-fits
