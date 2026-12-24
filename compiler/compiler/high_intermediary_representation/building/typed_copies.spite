@@ -206,6 +206,41 @@ func note_a_copied_fit(given: Model.Type, wanted: Model.Type) {
     var fit = "{given.name}>{wanted.name}"
     fallback not context.copied_fits.contains(fit)
     context.copied_fits.append(fit)
+    var shape = context.program.shape_keyed(wanted.name)
+    fallback shape and context.has_a_class(given)
+    var filler = context.class_of(given)
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        note_a_fit_inside(filler, member)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#unused-is-an-error
+func note_a_fit_inside(filler: Model.ClassModel, member: Model.FunctionModel) {
+    fallback member.answer
+    var wanted = member.answer.present()
+    fallback wanted.kind == 'shape'
+    var given = type_answered_by(filler, member.name)
+    fallback given and given.present().kind == 'object'
+    note_a_copied_fit(given.present(), wanted)
+}
+
+func type_answered_by(filler: Model.ClassModel, name: String): Model.Type? {
+    var attribute = filler.attribute_named(name)
+    if attribute {
+        return attribute.attribute_type
+    }
+    var function = filler.function_named(name)
+    if function {
+        return function.answer
+    }
+    var names = Model.AccessorNames()
+    var getter_name = names.getter_of(name)
+    var getter = filler.function_named(getter_name)
+    fallback getter
+    return getter.answer
 }
 
 # ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
