@@ -566,6 +566,9 @@ one is missing, the line is tried again at each check point.
 If the session is the one that the server knows, and the line keeps no `var` and loads no file, only `typed_lines.spite` is read, and
 `run_line` is translated like a changed function, together with [a function you typed](#a-typed-function-is-swapped-in). All other lines go `full`.
 
+A line that declares a `var` goes `full`, and the server that starts after it builds the session before the program has told it the new `var`. So the manifest
+holds the session's `var`s with their types (`ReloadHost.session_variables`), and the server takes them from there. The next line that reads the `var` compiles only itself.
+
 The manifest takes the digest of that `typed_lines.spite` (`take_the_typed_digest`), so a `load` of a file nobody changed finds every file as the program runs it and answers
 `unchanged`.
 

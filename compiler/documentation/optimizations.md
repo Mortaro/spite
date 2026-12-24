@@ -489,7 +489,9 @@ A copy is worth making only if something tells it from the original: a write to 
 or a question about which object it is. Where the proof [a copy nothing changes is the
 original](proofs.md#a-copy-nothing-changes-is-the-original) holds, `var copies = orders.deep_copy()` (or `copy()`)
 makes nothing: the high pass `high_optimization_passes/shared_copies` declares `copies` from `orders` itself, so it
-is the original counted once more, let go at the end of its block like any name.
+is the original counted once more, let go at the end of its block like any name. The functions that would have made
+the copy then go with [what only a replaced call reached](#a-function-only-a-replaced-call-reached-is-not-compiled),
+so a list whose objects nothing else hands out still holds them [inside its storage](#a-lists-objects-sit-inside-its-storage).
 
 **When it applies:** the copy is the whole value of a `var` of the copied class, made from a local, `this` or an
 attribute read from one of them, by a `copy()` or `deep_copy()` the compiler writes or the library's `List` or
@@ -2520,7 +2522,9 @@ by nothing: the pass `high_optimization_passes/unread_fills` (after `unread_fiel
 `unreached_functions`) walks every function
 that is not a fill for the class objects it reads (a class object written in it, and each class a `.class` may
 answer), then the fills of those, and hands each fill nothing reached to `unreached_functions`, which drops it with
-what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-it-is-read)).
+what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-it-is-read)). The functions that make
+the lists of a declaration's `.reads` and `.writes` (`Context.reach_fillers`) are called by fills alone, so the
+classes they name count only when such a fill is reached.
 
 ```spite
 enum Part {
@@ -7460,7 +7464,8 @@ A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-
 call reached built. The high pass `high_optimization_passes/unreached_functions` drops each such function nothing
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
 shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
-template's copy or of the same class, under the same test, so the executable carries only code the program can run.
+template's copy, of the same class, or the same step of a written function in another class (the copy of a list calls
+the copy of its item), under the same test, so the executable carries only code the program can run.
 
 ```spite
 var lamps = List<Lamp>()

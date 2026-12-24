@@ -39,16 +39,14 @@ func asks(): Boolean {
     fallback not command_line.plan.checks.is_any
     call_path = command_line.beside_the_executable("reload_call")
     remove_a_left_call(call_path)
-    var manifest_path = command_line.beside_the_executable("reload_host")
-    var manifest = text_of(manifest_path)
-    fallback manifest.class == String
-    var lines = manifest.split("\n")
-    fallback files_are_unchanged(lines)
+    var host = running_host()
+    fallback host.class == Model.ReloadHost
+    fallback files_are_unchanged(host)
     var session_path = command_line.beside_the_executable("reload_session")
     var session = text_of(session_path)
     fallback session.class == String
     fallback reads_one_call(session)
-    answer = matching_answer(lines)
+    answer = matching_answer(host)
     return not answer.is_empty
 }
 
@@ -80,11 +78,8 @@ func lets_the_server_answer(): Boolean {
         return true
     }
     fallback reading.loaded.is_empty
-    var manifest_path = command_line.beside_the_executable("reload_host")
-    var manifest = text_of(manifest_path)
-    if manifest.class == String and reads_one_call(session) {
-        var lines = manifest.split("\n")
-        answer = matching_answer(lines)
+    if reads_one_call(session) {
+        answer = running_answer()
     }
     has_a_typed_line = answer.is_empty
     return true
@@ -146,23 +141,34 @@ func text_of(path: String): String? {
 }
 
 # ../../documentation/hot_reload.md#the-manifest
-func files_are_unchanged(lines: List<String>): Boolean {
+func running_host(): Model.ReloadHost? {
+    var manifest_path = command_line.beside_the_executable("reload_host")
+    var manifest = text_of(manifest_path)
+    fallback manifest.class == String
+    var reader = ReloadHostReader()
+    return reader.read(manifest)
+}
+
+func running_answer(): String {
+    var host = running_host()
+    fallback host.class == Model.ReloadHost
+    return matching_answer(host)
+}
+
+# ../../documentation/hot_reload.md#the-manifest
+func files_are_unchanged(host: Model.ReloadHost): Boolean {
     var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("file\t") {
-            fallback file_is_unchanged(line)
-        }
+    while index < host.file_paths.count {
+        var path = host.file_paths[index]
+        var running = host.file_digests[path]
+        fallback running.class == String
+        fallback file_is_unchanged(path, running)
         index = index + 1
     }
     return true
 }
 
-func file_is_unchanged(line: String): Boolean {
-    var parts = line.split("\t")
-    fallback parts.count == 3
-    var path = parts[1]
-    var running = parts[2]
+func file_is_unchanged(path: String, running: String): Boolean {
     if path.contains("/.spite/") {
         return true
     }
@@ -344,26 +350,26 @@ func read_a_number(text: String): Boolean {
 }
 
 # ../../documentation/hot_reload.md#the-manifest
-func matching_answer(lines: List<String>): String {
+func matching_answer(host: Model.ReloadHost): String {
     var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("quick\t{line_name}\t") {
-            return answer_of(line)
+    while index < host.quick_calls.count {
+        var described = host.quick_calls[index]
+        if described.starts_with("{line_name}\t") {
+            return answer_of(described)
         }
         index = index + 1
     }
     return ""
 }
 
-func answer_of(line: String): String {
-    var parts = line.split("\t")
-    fallback parts.count == 4 or parts.count == 5
-    var kinds_text = parts[2]
-    var answered = parts[3]
+func answer_of(described: String): String {
+    var parts = described.split("\t")
+    fallback parts.count == 3 or parts.count == 4
+    var kinds_text = parts[1]
+    var answered = parts[2]
     crash kinds_text.class == String and answered.class == String
     reads = ""
-    var read = parts[4]
+    var read = parts[3]
     if read.class == String {
         reads = read
     }

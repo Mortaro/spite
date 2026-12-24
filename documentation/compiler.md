@@ -290,8 +290,8 @@ In a file that nothing names, a build still follows the `load` lines, so leaving
 ### Checking the standard library
 
 If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its folder. It checks every
-function of every class, called or not. A generic class is checked once, made with `Integer` for every type it takes
-(`List<Integer>`, `Dictionary<Integer, Integer>`). A mistake there is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
+function of every class, called or not. The functions of a generic class are checked by the programs that make one, such as a test with a
+`List<Integer>`. A mistake is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
 nothing else can be run in it.
 
 ## Counting memory: `--debug-memory`
@@ -328,6 +328,8 @@ spread over several files. After a `load` or a [reopening](packages.md) you see 
 - **Markup** stays as you wrote it. What the compiler makes of it is left out, since compiling the folder makes it again.
 - **Functions the compiler supplies**, such as those that read a `Buffer`, are written without a body. The compiler gives them
   one when it reads the folder. In your own files a function must have a body.
+- **A line that only binds a singleton**, such as `var console = Console()`, has no `get_console` or `set_console` there and
+  is not compared in `equals`, since it is [no attribute](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute).
 
 The folder is a program: compile it, and it does what yours does. It is never read as part of the program around it, so it
 may lie inside. A class the program doesn't use after all can still be in it, since unused code is dropped after the classes are

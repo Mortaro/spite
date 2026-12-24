@@ -61,7 +61,7 @@ func holds_a_local_with_an_object(): Boolean {
     while index < internal_names.count {
         var internal_name = internal_names[index]
         var held = state.context.scope.types[internal_name]
-        if held and may_hold_an_object(held) {
+        if held and may_hold_an_object(held) and not was_only_given_plain_values(internal_name) {
             return true
         }
         index = index + 1
@@ -94,4 +94,75 @@ func item_of_a_list(held: Model.Type): Model.Type? {
     var list = state.context.program.class_named(held.name)
     fallback list and list.shown.starts_with("List<") and library.holds(list.file.path)
     return list.bound_types["$element_type"]
+}
+
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func was_only_given_plain_values(internal_name: String): Boolean {
+    fallback internal_name.starts_with("made_")
+    var index = 0
+    while index < state.context.logged_calls.count {
+        var called = state.context.logged_calls[index]
+        if called.class == HighIntermediaryRepresentation.Values.Call {
+            fallback gives_only_plain_values(called, internal_name)
+        } else {
+            fallback not hands_on(called, internal_name)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func gives_only_plain_values(called: HighIntermediaryRepresentation.Values.Call, internal_name: String): Boolean {
+    var is_given_to_it = is_the_local(called.receiver, internal_name)
+    var is_given_on = any_is_the_local(called.arguments, internal_name)
+    if not is_given_to_it and not is_given_on {
+        return true
+    }
+    var owner = state.context.program.class_named(called.function.owner)
+    fallback owner and library.holds(owner.file.path)
+    if is_given_to_it {
+        return called.arguments.all(is_a_plain_value)
+    }
+    return true
+}
+
+func hands_on(called: Compiler.Value, internal_name: String): Boolean {
+    if called.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return any_is_the_local(called.arguments, internal_name)
+    }
+    if called.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        return any_is_the_local(called.arguments, internal_name)
+    }
+    if called.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return any_is_the_local(called.arguments, internal_name)
+    }
+    return false
+}
+
+func any_is_the_local(given: List<Compiler.Value>, internal_name: String): Boolean {
+    var index = 0
+    while index < given.count {
+        var value = given[index]
+        if is_the_local(value, internal_name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_the_local(value: Compiler.Value?, internal_name: String): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return is_the_local(value.converted, internal_name)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == internal_name
+}
+
+func is_a_plain_value(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.converted
+        return is_a_plain_value(value.converted)
+    }
+    return not may_hold_an_object(value.value_type)
 }

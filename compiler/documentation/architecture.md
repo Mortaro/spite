@@ -794,7 +794,8 @@ A getter that only answers its attribute is read in place, so whether it has a w
 built. When a program's own singleton adds wrappers (`SymbolTable.wrapping_classes`, the classes whose text holds
 `.wrappers.append(`), `Builder.find_the_wrapped_functions` first builds those singletons' constructors and what they
 reach, walks over functions included, notes each function a wrapper was added to (`FunctionModel.has_a_wrapper`), and
-puts back everything else it built, as the check of the functions nobody calls does. A getter with a wrapper is then a
+puts back everything else it built, as the check of the functions nobody calls does. The classes whose files it read
+join the program again (`Resolver.join_what_was_read`), since a file is read once. A getter with a wrapper is then a
 call wherever it is read (`Accessors.reads_its_storage`); every other getter is read in place, exactly as in a program
 that wraps nothing. A setter is the same: only one with a wrapper is called where its attribute is written
 (`Accessors.writes_its_storage`).

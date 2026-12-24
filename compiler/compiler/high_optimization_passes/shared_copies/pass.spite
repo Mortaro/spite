@@ -1,12 +1,16 @@
+var replaced = List<Model.FunctionModel>()
+
 # ../../../documentation/optimizations.md#a-deep-copy-nothing-changes-is-the-original
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized()
+    replaced = List<Model.FunctionModel>()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
         share_in_a_block(built.body)
         index = index + 1
     }
+    replaced.each(high.replaced_functions.append)
 }
 
 func share_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -49,4 +53,5 @@ func share_a_declaration(declared: HighIntermediaryRepresentation.Statements.Dec
     fallback called.class == HighIntermediaryRepresentation.Values.Call
     fallback called.receiver
     declared.value = called.receiver
+    replaced.append(called.function)
 }
