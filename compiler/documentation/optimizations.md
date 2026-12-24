@@ -2279,7 +2279,8 @@ executable's data, laid out like [a text literal](#a-text-literal-is-made-once-i
 address. In a Slop crowd scene every one of 9,243 `Deflate`s held five such tables and every `Sha256` two.
 
 **When it applies:** to an attribute of a class whose default is a list literal of whole numbers (`Integer`, `Long`,
-`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers), that nothing writes outside its default,
+`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers) or of an enum's values, written out or as
+`Kind.values` (mortaro/spite#71), that nothing writes outside its default,
 read only through the holder itself (`this`), where every read of it in the program is
 
 - the receiver of a `List` function that only reads: `count`, `is_empty`, `list[index]`, `first`, `last`,
