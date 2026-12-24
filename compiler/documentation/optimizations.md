@@ -8187,6 +8187,10 @@ second round. An overflow check inlined from a function compares by the function
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
 
+**What a round costs:** the texts the functions are compared by are written at once, on every thread
+(`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no
+other text can have changed.
+
 **When it applies:** to every function of an ordinary build. Where the executable reports places (a native fault's
 report or a crash's call lines), each function's place and each block's place are compared too, so only functions of
 one place (the instances of one generic function) fold.
