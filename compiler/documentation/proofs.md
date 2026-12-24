@@ -457,12 +457,15 @@ long chain still reads each left side once, as below. The building itself reads 
   type, a fresh list made inside the call, and a text are never the proven list. A type the compiler can't follow
   (a function value, a shape, a handle, a union with no members, a class it doesn't know), a foreign call, a call
   through a function value, a callee it doesn't know, a reached function that may write anything, and the work a wait
-  reaches all count as reaching it.
+  reaches all count as reaching it. In what the called functions touch, a type like that counts only while some
+  singleton holds the class: with none, nothing they come by was the proven object. A list's own observer holds
+  function values too, and they don't count there: when somebody listens, the functions told are read themselves.
 - **Buys**: a proof on a list stays across a call that only works with other values (`sum`, a text built from parts),
   where before any call that wrote a list of that type anywhere took it back.
 - **Falls back**: the proof is taken back, as before.
 - **Lives in**: `high_intermediary_representation/call_reach.spite`, asked by `Path.Changes.may_assign_there`.
 - **Checked by**: tests/a_call_that_cannot_reach_a_list_keeps_its_proof,
+  tests/a_call_filling_its_own_list_keeps_a_proof_beside_a_singleton,
   conformance/a_call_handed_an_alias_of_a_list_undoes_its_proof,
   conformance/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof,
   conformance/a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof,
