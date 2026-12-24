@@ -705,7 +705,8 @@ makes one of them faster makes all of them faster.
 
 - `follow` applies the loads of every file a root holds, its folders included, once per root: when it's loaded, and for the
   program when its files are read. A `load` in a file nothing names counts as it does when every file is read (#705, D3342).
-  A file that never writes the word `load` isn't even lexed (`SymbolTable.may_load`), and only one that writes the keyword is parsed.
+  A file whose code never writes the word `load` isn't even lexed: `LoadWord` looks for it outside comments and longer names
+  (`payload`, `loaded`), which leaves 5 of the library's 212 files. Only one that writes the keyword is parsed.
 - `read_the` hands every unread file of one kind of source to the plan's `ProgramReading.read_or_note`. Only what a reading
   names is read (#694), unless `--validate-unreached` asks for everything (#702): a file is read when the reading is
   `EveryFile` (that flag, or a session without hot reload) or when it reopens a class declared outside its root. Any other one
