@@ -85,8 +85,12 @@ Two builds that need the same new entry both make it. That costs a little time o
 A tree belongs to a compiler's source, not to its executable. While building, the compiler digests every text it reads,
 and writes the digest of them all as the second line of the program's `.functions` file. A running compiler reads that line
 from its own `.functions` and uses it as the name of its tree, so a Windows and a Linux compiler of the same source share
-one. The library's folder for one system is left out of the digest, since only its system calls differ. A compiler without
-the line uses the digest of its executable's bytes, worked out on every compile.
+one. The library's folder for one system is left out of the digest, since only its system calls differ.
+
+A compiler without the line names its tree by its executable's bytes. It reads them on every compile, since a file's
+size and time prove nothing, and mixes them a word at a time into two 64-bit numbers (`QuickDigest`). That takes well under a
+second for 250 MB, where a SHA-256 took more than six. Nobody has to be kept from forging the name, since whoever can write the compiler
+needs no cache.
 
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
 same source, so a later round would take what an earlier one worked out and prove nothing. `bootstrap.sh`,
@@ -162,7 +166,7 @@ The fixes of tags read the tag's class directly and run on every build.
 | the questions of a file | `symbols/file_questions.spite`, `symbols/desugaring.spite` |
 | the digest of a file on disk, kept so an unchanged file is not hashed again | `cache/file_digests.spite` |
 | the sweep | `cache/sweep.spite` |
-| the name of a compiler's tree | `cache/compiler_digest.spite`, `cache/source_digest.spite` |
+| the name of a compiler's tree | `cache/compiler_digest.spite`, `cache/source_digest.spite`, `cache/quick_digest.spite` |
 
 ---
 
