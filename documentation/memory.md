@@ -150,6 +150,7 @@ An object's place in [a tree the language keeps](markup.md#a-tree-the-language-k
 - `deep_copy()` copies the object and everything below it. The copy has no `parent` and is its own `root`.
 - `deep_copy()` of something that holds the whole tree keeps the tree as it is.
 - `copy()` gives the copy a place of its own, with no parent and no children.
+- A copy of a `tree_node` names the same place in the tree.
 - Nobody who listens to the original hears the copy.
 
 ```gdscript title=copied_branch/part.spite

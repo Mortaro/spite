@@ -6,8 +6,11 @@ enum Part {
     'listeners'
     'place_above'
     'place'
+    'place_of_the_children'
+    'tree_node'
 }
 
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -26,6 +29,9 @@ func part_of(model: Model.ClassModel, attribute: Model.AttributeModel): Part {
     if holds_a_place(attribute) {
         return part_a_place_fills(model, attribute)
     }
+    if attribute.name == tree_names.variable and model.attribute_named(tree_names.place) {
+        return 'tree_node'
+    }
     if is_a_place(model) and is_about_its_listeners(attribute) {
         return 'listeners'
     }
@@ -37,7 +43,13 @@ func part_a_place_fills(model: Model.ClassModel, attribute: Model.AttributeModel
     if held.name == model.key {
         return 'place_above'
     }
-    return 'place'
+    if attribute.name == tree_names.children_place {
+        return 'place_of_the_children'
+    }
+    if attribute.name == tree_names.place {
+        return 'place'
+    }
+    return 'none'
 }
 
 func holds_a_place(attribute: Model.AttributeModel): Boolean {

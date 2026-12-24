@@ -39,13 +39,7 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
     if language_names.is_a_class_object(model.key) {
         return shared_copy_of(model, name)
     }
-    if is_deep and uses_a_table(model) {
-        return table_copy_of(model)
-    }
-    var own_parts = OwnParts(context)
-    if not is_deep and own_parts.is_a_place(model) {
-        return empty_place_of(model, name)
-    }
+    context.need_defaults(model.key)
     var own_type = model.type_of_an_instance()
     var is_synthetic = true
     var made = Model.FunctionModel(
@@ -63,9 +57,22 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
         false,
     )
     model.declared_functions.append(made)
-    var outer = statements
-    statements = List<Compiler.Statement>()
-    context.need_defaults(model.key)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    var late = LateCopy(model, function)
+    late.copies = 'the_object'
+    if is_deep {
+        late.copies = 'what_it_holds'
+    }
+    context.late_copies.append(late)
+    return made
+}
+
+# ../../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
+func copy_each_attribute(model: Model.ClassModel, is_deep: Boolean) {
+    var own_type = model.type_of_an_instance()
+    var own_parts = OwnParts(context)
     var no_arguments = List<Compiler.Value>()
     var fresh = HighIntermediaryRepresentation.Values.MakeObject(own_type, null, no_arguments, "", true)
     var declared = HighIntermediaryRepresentation.Statements.Declare("copied", own_type, fresh, 0, "")
@@ -82,8 +89,12 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
             watch_the_copy_anew(copied, attribute, read)
         } else if part == 'listeners' {
             start_unheard(copied, attribute)
-        } else if part == 'place' and not is_deep and may_own_the_place(own_type, attribute) {
-            take_its_own_place(copied, attribute, read)
+        } else if part == 'place_of_the_children' and not is_deep {
+            start_unheard(copied, attribute)
+        } else if part == 'place' and not is_deep {
+            take_its_own_place(copied, attribute)
+        } else if part == 'tree_node' and not is_deep {
+            take_its_own_tree_node(copied, attribute, model)
         } else if bound {
             bind_to_the_copy(copied, attribute, read, bound)
         } else if is_deep and needs_its_own(attribute.attribute_type) {
@@ -96,108 +107,62 @@ func copy_of(model: Model.ClassModel, is_deep: Boolean): Model.FunctionModel {
     }
     var answered = HighIntermediaryRepresentation.Statements.Return(copied, 0)
     statements.append(answered)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    body.statements = statements
-    statements = outer
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    context.synthetic_functions.append(function)
-    return made
 }
 
 # ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
-func empty_place_of(model: Model.ClassModel, name: String): Model.FunctionModel {
-    var own_type = model.type_of_an_instance()
-    var is_synthetic = true
-    var made = Model.FunctionModel(
-        name,
-        model.key,
-        own_type,
-        null,
-        null,
-        null,
-        null,
-        null,
-        is_synthetic,
-        false,
-        false,
-        false,
-    )
-    model.declared_functions.append(made)
-    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var owner = owner_of_a_place(own)
-    var empty = place_made_for(owner, own_type)
-    var answered = HighIntermediaryRepresentation.Statements.Return(empty, 0)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    body.statements.append(answered)
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    context.synthetic_functions.append(function)
-    return made
+func take_its_own_place(copied: Compiler.Value, attribute: Model.AttributeModel) {
+    var place_type = attribute.attribute_type.present()
+    var constructor = constructor_in_use(place_type)
+    crash constructor.parameters.last
+    var nothing = HighIntermediaryRepresentation.Values.NullConstant(constructor.parameters.last.parameter_type)
+    var arguments = List<Compiler.Value>()
+    add_the_first_argument(arguments, copied, constructor)
+    arguments.append(nothing)
+    give_it_anew(copied, attribute, constructor, arguments)
 }
 
-func owner_of_a_place(place: Compiler.Value): Compiler.Value {
-    var library_members = Symbols.LibraryMembers()
-    var model = context.class_of(place.value_type)
-    var owner = model.attribute_named(library_members.tree_place_owner)
-    crash owner
-    return HighIntermediaryRepresentation.Values.AttributeRead(place, owner)
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+func take_its_own_tree_node(copied: Compiler.Value, attribute: Model.AttributeModel, model: Model.ClassModel) {
+    var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+    var place = model.attribute_named(tree_names.place)
+    crash place
+    var held = HighIntermediaryRepresentation.Values.AttributeRead(copied, place)
+    var own_place = values.as_present(held)
+    var node_type = attribute.attribute_type.present()
+    var constructor = constructor_in_use(node_type)
+    var arguments = List<Compiler.Value>()
+    add_the_first_argument(arguments, own_place, constructor)
+    give_it_anew(copied, attribute, constructor, arguments)
 }
 
-func place_made_for(owner: Compiler.Value, place_type: Model.Type): Compiler.Value {
-    var fitting = Fitting(context, values)
-    var model = context.class_of(place_type)
+func constructor_in_use(made_type: Model.Type): Model.FunctionModel {
+    var model = context.class_of(made_type)
     context.need_defaults(model.key)
     var constructor = values.constructor_of(model)
     crash constructor
     context.need(constructor)
+    return constructor
+}
+
+func add_the_first_argument(arguments: List<Compiler.Value>, given: Compiler.Value, constructor: Model.FunctionModel) {
     crash constructor.parameters.first
-    var fitted = fitting.fitted(owner, constructor.parameters.first.parameter_type)
-    var arguments = List<Compiler.Value>()
-    arguments.append(fitted)
-    return HighIntermediaryRepresentation.Values.MakeObject(place_type, constructor, arguments, "", false)
-}
-
-# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
-func may_own_the_place(own_type: Model.Type, attribute: Model.AttributeModel): Boolean {
-    var held = attribute.attribute_type.present()
-    var place = context.class_of(held)
-    var owner_type = place.bound_types["$tree_type"]
-    fallback owner_type
-    var wanted = owner_type.present()
-    if values.is_the_same_type(own_type, wanted) {
-        return true
-    }
-    var typed_copies = TypedCopies(context, values)
-    return typed_copies.fits_as_a_copy(own_type, wanted)
-}
-
-# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
-func take_its_own_place(copied: Compiler.Value, attribute: Model.AttributeModel, read: Compiler.Value) {
     var fitting = Fitting(context, values)
-    var held = attribute.attribute_type
-    var shared = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, read, 0)
-    statements.append(shared)
-    var place = read
-    if held.is_nullable {
-        var present_type = held.present()
-        place = HighIntermediaryRepresentation.Values.Conversion(present_type, 'present', read, "")
-    }
-    var boolean = context.boolean()
-    var owner = owner_of_a_place(place)
-    var own = HighIntermediaryRepresentation.Values.ThisRead(copied.value_type)
-    var is_its_own = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', owner, own, null)
-    var made = place_made_for(copied, place.value_type)
-    var fitted = fitting.fitted(made, held)
-    var taken = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, fitted, 0)
-    var taking = HighIntermediaryRepresentation.Statements.Block(0)
-    taking.statements.append(taken)
-    var asking = HighIntermediaryRepresentation.Statements.If(is_its_own, taking, null, 0, "")
-    if held.is_nullable {
-        var there = HighIntermediaryRepresentation.Statements.Block(0)
-        there.statements.append(asking)
-        var tested = HighIntermediaryRepresentation.Values.PresenceTest(read)
-        asking = HighIntermediaryRepresentation.Statements.If(tested, there, null, 0, "")
-    }
-    statements.append(asking)
+    var fitted = fitting.fitted(given, constructor.parameters.first.parameter_type)
+    arguments.append(fitted)
+}
+
+func give_it_anew(
+    copied: Compiler.Value,
+    attribute: Model.AttributeModel,
+    constructor: Model.FunctionModel,
+    arguments: List<Compiler.Value>,
+) {
+    var fitting = Fitting(context, values)
+    var made_type = attribute.attribute_type.present()
+    var made = HighIntermediaryRepresentation.Values.MakeObject(made_type, constructor, arguments, "", false)
+    var fitted = fitting.fitted(made, attribute.attribute_type)
+    var given = HighIntermediaryRepresentation.Statements.Assign.Attribute(copied, attribute, fitted, 0)
+    statements.append(given)
 }
 
 # ../../../../documentation/memory.md#do-call-copydeep_copy-for-an-independent-object
@@ -612,13 +577,7 @@ func items_use_a_table(model: Model.ClassModel): Boolean {
     return holds_items(model)
 }
 
-func table_copy_of(model: Model.ClassModel): Model.FunctionModel {
-    return copy_through_one_table(model, "_deep_copy_of_this")
-}
-
 func copy_through_one_table(model: Model.ClassModel, name: String): Model.FunctionModel {
-    var library_members = Symbols.LibraryMembers()
-    var calls = Calls(values.context, values)
     var own_type = model.type_of_an_instance()
     var is_synthetic = true
     var made = Model.FunctionModel(
@@ -636,6 +595,16 @@ func copy_through_one_table(model: Model.ClassModel, name: String): Model.Functi
         false,
     )
     model.declared_functions.append(made)
+    var body = body_through_one_table(model)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}
+
+func body_through_one_table(model: Model.ClassModel): HighIntermediaryRepresentation.Statements.Block {
+    var library_members = Symbols.LibraryMembers()
+    var calls = Calls(values.context, values)
+    var own_type = model.type_of_an_instance()
     var table_model = copy_table()
     var table_type = table_model.type_of_an_instance()
     var body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -656,9 +625,7 @@ func copy_through_one_table(model: Model.ClassModel, name: String): Model.Functi
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
     var answered = HighIntermediaryRepresentation.Statements.Return(copied, 0)
     body.statements.append(answered)
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    context.synthetic_functions.append(function)
-    return made
+    return body
 }
 
 func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
@@ -713,6 +680,20 @@ func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
 
 # ../../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
 func write_a_late_copy(late: LateCopy) {
+    if late.copies == 'what_it_holds' and uses_a_table(late.model) {
+        late.function.body = body_through_one_table(late.model)
+        return
+    }
+    if late.copies == 'the_object' or late.copies == 'what_it_holds' {
+        var whole = statements
+        statements = List<Compiler.Statement>()
+        copy_each_attribute(late.model, late.copies == 'what_it_holds')
+        var copied_whole = HighIntermediaryRepresentation.Statements.Block(0)
+        copied_whole.statements = statements
+        statements = whole
+        late.function.body = copied_whole
+        return
+    }
     var own_type = late.model.type_of_an_instance()
     var table_model = copy_table()
     var table_type = table_model.type_of_an_instance()
