@@ -488,6 +488,15 @@ them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
+### An object in the pass list keeps nothing between runs
+
+The object registered for a low pass or a low proof stays in the list until the last pass is through. So it declares no
+attribute: what one run needs to remember belongs to an object made for that run (`Pass`, `Study`, `Placement`), which
+goes when the run ends. An attribute that still held a table of the functions would be a second owner of every one of
+them, and each later pass, which [asks that its functions are held once](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands),
+would do its whole work on one thread. `Proving` holds only the proof it runs. Checked by
+tests/compiler_passes_keep_nothing_between_runs.
+
 ## The folders
 
 One layout for each kind of folder, so opening one says where its entry is. `folder_layout/` walks the compiler's own
