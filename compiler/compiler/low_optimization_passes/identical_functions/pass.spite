@@ -7,6 +7,7 @@ var shows_places = false
 var first_of = Dictionary<String, String>()
 var folded_this_round = false
 var signatures = List<String>()
+var count_of_shape = Dictionary<String, Integer>()
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -16,6 +17,7 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 func transformed() {
     shows_places = program.place_table >= 0 or program.call_table >= 0
     note_the_pinned()
+    program.lowered_functions.each(count_its_shape)
     var written = program.lowered_functions.map(signature_of)
     signatures = written
     folded_this_round = true
@@ -52,18 +54,20 @@ func note_the_pinned() {
 }
 
 func note_a_pinned_signature(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback pinned.contains(function.key) and is_foldable(function)
+    fallback pinned.contains(function.key)
     var signature = signatures[index]
     crash signature.class == String
+    fallback not signature.is_empty
     if not first_of.contains(signature) {
         first_of[signature] = function.key
     }
 }
 
 func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback not pinned.contains(function.key) and not folded.is_folded(function.key) and is_foldable(function)
+    fallback not pinned.contains(function.key) and not folded.is_folded(function.key)
     var signature = signatures[index]
     crash signature.class == String
+    fallback not signature.is_empty
     var kept = first_of[signature]
     if kept.class == String {
         if kept != function.key {
@@ -77,7 +81,7 @@ func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: In
 
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
-    fallback is_foldable(function)
+    fallback is_foldable(function) and shares_its_shape(function)
     var text = FunctionText(folded, shows_places)
     return text.written(function)
 }
@@ -91,6 +95,36 @@ func signature_after_a_round(function: LowIntermediaryRepresentation.LowFunction
         return signature_of(function)
     }
     return signature
+}
+
+# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
+func count_its_shape(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback is_foldable(function)
+    var shape = shape_of(function)
+    var counted = count_of_shape[shape]
+    if counted.class == Integer {
+        count_of_shape[shape] = counted + 1
+    } else {
+        count_of_shape[shape] = 1
+    }
+}
+
+func shares_its_shape(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var shape = shape_of(function)
+    var counted = count_of_shape[shape]
+    crash counted.class == Integer
+    return counted > 1
+}
+
+func shape_of(function: LowIntermediaryRepresentation.LowFunction): String {
+    var instructions = 0
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        instructions = instructions + block.instructions.count
+        index = index + 1
+    }
+    return "{function.parameter_count} {function.register_count} {function.blocks.count} {instructions}"
 }
 
 func names_a_folded_one(block: LowIntermediaryRepresentation.LowBlock): Boolean {

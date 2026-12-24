@@ -1707,6 +1707,9 @@ byte on any number of threads.
 - **The copies that count plainly** ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly))
   have the values of the function they copy, so they take its registers too. Each stretch ends with the copies of its own
   functions, and no register is given out twice.
+- **A written function is let go:** nothing reads a function's blocks once its code and its copy's are written, so the
+  end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
+  the program runs keeps them (`Slotted`), since a reload writes from them again.
 
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
@@ -8290,6 +8293,10 @@ function itself as "itself", so two functions that each call themselves fold tog
 second round. An overflow check inlined from a function compares by the function it names once folded too, so two
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
+
+**What is compared at all:** a function has a twin only if another one has as many parameters, registers, blocks and
+instructions. The pass counts these shapes first (`Pass.count_its_shape`) and writes a text only for the functions that
+share theirs. The long functions, which would have the longest texts, almost never do.
 
 **What a round costs:** the texts the functions are compared by are written at once, on every thread
 (`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no
