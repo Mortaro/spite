@@ -263,7 +263,7 @@ func key(): String {
 'key' is a function of Item: write 'key()'
 ```
 
-If the function takes arguments, the error lists them.
+If the function takes arguments, the error lists them. A function of the standard library that takes none is told the same way when it's printed: `console.print(weights.sum)` would show the word `sum`.
 
 ### Comparing function values
 

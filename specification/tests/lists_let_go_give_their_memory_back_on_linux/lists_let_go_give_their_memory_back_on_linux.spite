@@ -4,6 +4,9 @@ var _lists = 20000
 var _items = 512
 var _kept_every = 1000
 var _pages_in_a_megabyte = 256
+var _full_at_most = 115
+var _left_at_most = 45
+var _statistics_length = 200
 
 func ListsLetGoGiveTheirMemoryBackOnLinux() {
     var before = resident_megabytes()
@@ -20,11 +23,12 @@ func ListsLetGoGiveTheirMemoryBackOnLinux() {
     }
     var full = resident_megabytes() - before
     var made_count = made.count
-    console.print("made", made_count, "lists of 4 KB, a quarter more than their items at most:", full < 115)
+    console.print("made", made_count, "lists of 4 KB, a quarter more than their items at most:", full < _full_at_most)
     made = List<List<Long>>()
     var left = resident_megabytes() - before
-    console.print("most of it went back:", left < 45)
-    console.print("the kept ones hold", sum_of(kept))
+    console.print("most of it went back:", left < _left_at_most)
+    var kept_sum = sum_of(kept)
+    console.print("the kept ones hold", kept_sum)
 }
 
 func filled_list(number: Integer): List<Long> {
@@ -43,7 +47,9 @@ func sum_of(lists: List<List<Long>>): Long {
     var index = 0
     while index < lists.count {
         var list = lists[index]
-        sum = sum + list.sum()
+        var list_sum = list.sum()
+        crash list_sum.class == Long
+        sum = sum + list_sum
         index = index + 1
     }
     return sum
@@ -51,9 +57,10 @@ func sum_of(lists: List<List<Long>>): Long {
 
 func resident_megabytes(): Integer {
     var file = File("/proc/self/statm")
-    var bytes = file.read_buffer_at(0, 200)
+    var bytes = file.read_buffer_at(0, _statistics_length)
     crash bytes
-    var text: String = bytes
+    var text: String? = bytes
+    crash text.class == String
     var fields = text.split(" ")
     var pages = fields[1]
     crash pages.class == String

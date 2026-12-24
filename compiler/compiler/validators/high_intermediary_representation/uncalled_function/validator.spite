@@ -22,6 +22,33 @@ func check_a_comparison(
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-function-read-without-its-call-is-not-its-answer
+func check_a_printed_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    value: Compiler.Value,
+    wanted: Model.Type,
+): Validators.Answer {
+    var language_names = Model.LanguageNames()
+    var shape = context.program.shape_keyed(wanted.name)
+    fallback shape and shape.name == language_names.printable
+    var read = function_read_by(context, value)
+    fallback read and read.declaration and read.parameters.is_empty
+    var library = Mapping.LibraryFile()
+    fallback library.holds(read.declaration.path)
+    return check_a_read(context, value)
+}
+
+func function_read_by(
+    context: HighIntermediaryRepresentation.Building.Context,
+    value: Compiler.Value,
+): Model.FunctionModel? {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return context.function_locals[value.name]
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Function.Value
+    return value.function
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-function-read-without-its-call-is-not-its-answer
 func check_a_read(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Value): Validators.Answer {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         var held = context.function_locals[value.name]
