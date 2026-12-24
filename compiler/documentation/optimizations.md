@@ -6865,6 +6865,31 @@ halts the program with the same message, but the frames it reports are those of 
 runs), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
 
+## A call through a type weighs what its heaviest class does
+
+A call on a value whose type is a `type` runs the function of whichever class fills it there. The
+[weight](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) of such a call is the heaviest of them
+(`weight_of_a_shape_call` in `proofs/work_weights.spite`), so this walk runs in bands though the loop names no class:
+
+```spite
+type Settling {
+    settled: Function<Integer, Integer>
+}
+
+func settled_by_all(seeds: List<Integer>): List<Integer> {
+    var answers = seeds.map(settled_by_one)
+    return answers
+}
+
+func settled_by_one(seed: Integer): Integer {
+    return settling.settled(seed)
+}
+```
+
+Which class it is stays unknown until the program runs, so the weight counts as a guess and
+[the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item): with a class that does little the
+walk stays on its own thread.
+
 ## A pass whose weight is a guess is measured on its first item
 
 The [weight of a pass](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) is a guess when a loop inside it ends at
