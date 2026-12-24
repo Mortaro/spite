@@ -4,11 +4,16 @@ var program = Model.ProgramModel()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var excluded = List<String>()
 var studied = List<String>()
+var known_studied = Dictionary<String, Boolean>()
 var pending = List<String>()
 var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
-var waiting_keys = List<String>()
-var system_keys = List<String>()
+var waiting_keys = Dictionary<String, Boolean>()
+var system_keys = Dictionary<String, Boolean>()
+var reaches_are_known = false
+var reaching_a_wait = Dictionary<String, Boolean>()
+var reaching_a_value = Dictionary<String, Boolean>()
+var reaching_the_system = Dictionary<String, Boolean>()
 var written = Dictionary<String, List<String>>()
 var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
@@ -31,6 +36,8 @@ var studied_everything = false
 var held_locals = List<String>()
 var moved_locals = List<String>()
 var singleton_writes = Dictionary<String, List<String>>()
+var singleton_writes_seen = Dictionary<String, Boolean>()
+var takes_a_callees_writes = false
 var library_names = Symbols.LibraryNames()
 var library = Mapping.LibraryFile()
 var attribute_slots = AttributeSlots()
@@ -66,8 +73,14 @@ func waits(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
-    var seen = List<String>()
-    return waits_through(key, seen)
+    settle_what_is_reached()
+    if reaching_a_wait.contains(key) {
+        return true
+    }
+    fallback not studied_everything and reaching_a_value.contains(key)
+    study_everything()
+    settle_what_is_reached()
+    return reaching_a_wait.contains(key)
 }
 
 # ../../../documentation/optimizations.md#a-function-value-waits-through-the-functions-that-reach-it
@@ -90,26 +103,19 @@ func is_a_waiting_call(key: String): Boolean {
     return key == library_names.sleep or library_names.waits.contains(key) or touches_a_file
 }
 
-func waits_through(key: String, seen: List<String>): Boolean {
-    if waiting_keys.contains(key) {
-        return true
-    }
-    fallback not seen.contains(key)
-    seen.append(key)
-    if key.starts_with("$value") {
-        study_everything()
-    }
-    var called = waits_callees[key]
-    fallback called.class == List<String>
-    var index = 0
-    while index < called.count {
-        var callee = called[index]
-        if waits_through(callee, seen) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+# ../../../documentation/proofs.md#whether-a-function-waits
+func settle_what_is_reached() {
+    fallback not reaches_are_known
+    reaches_are_known = true
+    var waited = Reaching(waits_callees)
+    var waiting = waiting_keys.keys()
+    reaching_a_wait = waited.functions_reaching(waiting)
+    var values = waited.called_keys.filter(is_a_value_key)
+    reaching_a_value = waited.functions_reaching(values)
+    var called = Reaching(studied_callees)
+    called.left_out = reports_a_stop
+    var calling = system_keys.keys()
+    reaching_the_system = called.functions_reaching(calling)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -117,26 +123,17 @@ func calls_the_system(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
-    var seen = Dictionary<String, Boolean>()
-    var waiting = List<String>()
-    waiting.append(key)
-    while not waiting.is_empty {
-        var next = waiting.remove_last()
-        crash next.class == String
-        if system_keys.contains(next) {
-            return true
-        }
-        if not seen.contains(next) and not reports_a_stop(next) {
-            seen[next] = true
-            add_the_callees(waiting, studied_callees[next])
-        }
-    }
-    return false
+    settle_what_is_reached()
+    return reaching_the_system.contains(key)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func reports_a_stop(key: String): Boolean {
     return key.starts_with("Fault.") or key.starts_with("Spite.Fault.")
+}
+
+func is_a_value_key(key: String): Boolean {
+    return key.starts_with("$value")
 }
 
 # ../../../documentation/proofs.md#whether-a-class-keeps-state
@@ -145,8 +142,7 @@ func writes_a_singleton(function: Model.FunctionModel): Boolean {
     var key = function.key()
     asked.append(key)
     study(asked)
-    var found = singleton_writes[key]
-    if found.class == List<String> and not found.is_empty {
+    if singleton_writes_seen.contains(key) {
         return true
     }
     var through = slots_written_through_values(key)
@@ -427,8 +423,9 @@ func study(asked: List<String>) {
     while not pending.is_empty {
         var key = pending.remove_last()
         crash key.class == String
-        if not studied.contains(key) {
+        if not known_studied.contains(key) {
             studied.append(key)
+            known_studied[key] = true
             read_function(key)
             if bodies[key] and not excluded.contains(key) {
                 bodies_read = bodies_read + 1
@@ -436,6 +433,7 @@ func study(asked: List<String>) {
         }
     }
     fallback bodies_read > 0
+    reaches_are_known = false
     settle_from_what_changed()
     changed = true
     while changed {
@@ -447,20 +445,19 @@ func study(asked: List<String>) {
 
 # ../../../documentation/proofs.md#whether-a-function-waits
 func settle_from_what_changed() {
-    var callers = callers_of_the_studied()
+    var called = Reaching(studied_callees)
     var round = studied.copy()
     while not round.is_empty {
         var next = List<String>()
+        var known_next = Dictionary<String, Boolean>()
         var index = 0
         while index < round.count {
             var key = round[index]
             changed = false
             read_function(key)
             if changed {
-                var reaching = callers[key]
-                if reaching.class == List<String> {
-                    add_each_once(next, reaching)
-                }
+                var reaching = called.callers_of(key)
+                add_each_once(next, known_next, reaching)
             }
             index = index + 1
         }
@@ -468,37 +465,12 @@ func settle_from_what_changed() {
     }
 }
 
-func callers_of_the_studied(): Dictionary<String, List<String>> {
-    var callers = Dictionary<String, List<String>>()
-    var index = 0
-    while index < studied.count {
-        var caller = studied[index]
-        var called = studied_callees[caller]
-        if called.class == List<String> {
-            var called_index = 0
-            while called_index < called.count {
-                var callee = called[called_index]
-                if callers[callee].class != List<String> {
-                    callers[callee] = List<String>()
-                }
-                var known = callers[callee]
-                crash known.class == List<String>
-                if not known.contains(caller) {
-                    known.append(caller)
-                }
-                called_index = called_index + 1
-            }
-        }
-        index = index + 1
-    }
-    return callers
-}
-
-func add_each_once(into: List<String>, keys: List<String>) {
+func add_each_once(into: List<String>, known: Dictionary<String, Boolean>, keys: List<String>) {
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if not into.contains(key) {
+        if not known.contains(key) {
+            known[key] = true
             into.append(key)
         }
         index = index + 1
@@ -514,7 +486,7 @@ func study_everything() {
     var index = 0
     while index < known.count {
         var key = known[index]
-        if not studied.contains(key) and not excluded.contains(key) {
+        if not known_studied.contains(key) and not excluded.contains(key) {
             unread.append(key)
         }
         index = index + 1
@@ -717,7 +689,7 @@ func add_callee(key: String) {
     if not called.contains(key) {
         called.append(key)
     }
-    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
+    if not known_studied.contains(key) and bodies[key] and not excluded.contains(key) {
         pending.append(key)
     }
     fallback not starting
@@ -742,9 +714,7 @@ func add_a_called_key(key: String, owner: String) {
 
 func note_waiting() {
     fallback not starting
-    if not waiting_keys.contains(current_key) {
-        waiting_keys.append(current_key)
-    }
+    waiting_keys[current_key] = true
 }
 
 func mark(slots: List<String>) {
@@ -791,6 +761,9 @@ func note_the_place(slot: String) {
 
 func note_a_singleton_write(slot: String) {
     fallback slot.starts_with("s:")
+    if not takes_a_callees_writes {
+        note_a_seen_singleton_write()
+    }
     var listed = singleton_writes[current_key]
     if listed.class != List<String> {
         listed = List<String>()
@@ -800,6 +773,13 @@ func note_a_singleton_write(slot: String) {
     if not listed.contains(slot) {
         listed.append(slot)
     }
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func note_a_seen_singleton_write() {
+    fallback not singleton_writes_seen.contains(current_key)
+    singleton_writes_seen[current_key] = true
+    changed = true
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
@@ -1067,7 +1047,7 @@ func add_a_reached_key(key: String) {
     if not called.contains(key) {
         called.append(key)
     }
-    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
+    if not known_studied.contains(key) and bodies[key] and not excluded.contains(key) {
         pending.append(key)
     }
 }
@@ -1106,9 +1086,7 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func look_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
-    if not system_keys.contains(current_key) {
-        system_keys.append(current_key)
-    }
+    system_keys[current_key] = true
     call.arguments.each(look_a_foreign_argument)
 }
 
@@ -1162,7 +1140,12 @@ func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, ar
     var singletons = singleton_writes[key]
     if singletons.class == List<String> and key != current_key {
         var written_there = singletons.copy()
+        takes_a_callees_writes = true
         mark(written_there)
+        takes_a_callees_writes = false
+    }
+    if singleton_writes_seen.contains(key) and not reports_a_stop(key) {
+        note_a_seen_singleton_write()
     }
     map_the_writes_through_values(function, receiver, arguments)
 }
@@ -1371,7 +1354,7 @@ func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function
     if not listed.contains(key) {
         listed.append(key)
     }
-    if not studied.contains(key) and bodies[key] and not excluded.contains(key) {
+    if not known_studied.contains(key) and bodies[key] and not excluded.contains(key) {
         pending.append(key)
     }
 }

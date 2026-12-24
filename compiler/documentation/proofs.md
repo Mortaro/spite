@@ -1337,6 +1337,10 @@ long chain still reads each left side once, as below. The building itself reads 
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
+  Whether a function waits, and whether it calls the system, is worked out once for the whole study: from the
+  functions that wait themselves back through who calls whom (`building/reaching.spite`), and again only after new bodies
+  were read. A question is then one lookup. Walking down from each function asked about made the getters' proof, which
+  asks about every function, walk the same calls again for each of them.
 - **Falls back**: refused when the answer would decide itself, "whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...".
 - **Lives in**: the proof `proofs/compile_time_facts`, which answers every question asked while building and
@@ -1440,7 +1444,8 @@ same fact, with what the function writes, decides both rewrites, so no function 
 - **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
   `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
   does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
-  the report asks of the system is no effect a caller sees.
+  the report asks of the system, and the singletons it writes, are no effect a caller sees: `number.maximum(3)` makes a
+  buffer whose size a `crash` tests, and is pure.
 
 ### A cast to Boolean only reads
 

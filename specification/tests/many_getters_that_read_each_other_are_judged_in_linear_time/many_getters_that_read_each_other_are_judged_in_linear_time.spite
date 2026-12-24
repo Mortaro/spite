@@ -1,0 +1,72 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var _fewer = 200
+var _more = 1000
+var _most_times_longer = 5
+
+# ../../../compiler/documentation/proofs.md#whether-a-function-waits
+func ManyGettersThatReadEachOtherAreJudgedInLinearTime() {
+    var fewer = milliseconds_to_check("fewer", "Fewer", _fewer)
+    var more = milliseconds_to_check("more", "More", _more)
+    var is_linear = more < fewer * _most_times_longer
+    console.print("five times the getters in less than five times the time:", is_linear)
+    if not is_linear {
+        console.error("{_fewer} getters took {fewer} ms, {_more} took {more} ms")
+    }
+}
+
+func milliseconds_to_check(name: String, class_name: String, count: Integer): Long {
+    var folder = ".spite/{name}"
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if made.exists() {
+        crash made.remove_all()
+    }
+    crash made.create()
+    write_the_chain("{folder}/chain.spite", count)
+    var lines = ["var console = Console()", "", "var chain = Chain()", "", "func {class_name}() \{", "    console.print(chain.step_0)", "}", ""]
+    write_the_lines("{folder}/{name}.spite", lines)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var checking = Process(compiler, ["--validate-unreached"])
+    checking.working_directory = folder
+    checking.with_errors = true
+    var start = clock.elapsed()
+    var code = checking.run()
+    var spent = clock.elapsed() - start
+    var told = checking.read_output_as_string()
+    crash told.class == String
+    if code != 0 {
+        console.print(told)
+    }
+    return spent.total('milliseconds') + 1
+}
+
+func write_the_chain(path: String, count: Integer) {
+    var lines = ["var start = 1", ""]
+    var index = 0
+    while index < count {
+        var next = index + 1
+        lines.append("func get_step_{index}(): Integer \{")
+        lines.append("    return step_{next}.maximum(start)")
+        lines.append("}")
+        lines.append("")
+        index = next
+    }
+    lines.append("func get_step_{count}(): Integer \{")
+    lines.append("    return start * 2")
+    lines.append("}")
+    lines.append("")
+    write_the_lines(path, lines)
+}
+
+func write_the_lines(path: String, lines: List<String>) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string(joined)
+}
