@@ -584,7 +584,7 @@ long chain still reads each left side once, as below. The building itself reads 
   `Resource` in it), or a type that cannot be followed: a function value (it may hold its receiver), a `type`, a
   shape, a union of such members, or a class the compiler does not know. Numbers, enums, texts, handles and
   singletons hold none, and neither does the library's `Observer`: it only keeps the way to who subscribed, never the
-  object alive, so a list holds what its items hold and nothing more, and a function value that a function of the `Observer` works with lets go of nothing. The drops a call may run are those of every function it reaches, and of every `drop()` that
+  object alive, so a list holds what its items hold and nothing more, and what a function of the `Observer` works with, a function value or the value it tells, lets go of nothing. The drops a call may run are those of every function it reaches, and of every `drop()` that
   reaches in turn; at the read's own line, the values worked out there count too. Where nothing can be followed
   (`$unknown`), every `drop()` counts.
 - **Buys**: adding a class whose `drop()` appends to a list no longer undoes every proof of every list in the
