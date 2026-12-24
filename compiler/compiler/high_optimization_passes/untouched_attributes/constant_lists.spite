@@ -22,6 +22,7 @@ var reading_functions: List<String> = [
 var program: HighIntermediaryRepresentation.HighProgram
 
 var _most_bytes = 4096
+var _enum_bytes = 8
 
 func ConstantLists(starting_program: HighIntermediaryRepresentation.HighProgram) {
     program = starting_program
@@ -60,6 +61,9 @@ func item_size_of(list_key: String): Integer {
         var element = list_model.bound_types["$element_type"]
         if element and element.kind == 'scalar' and not element.is_nullable {
             return number_size_of(element.name)
+        }
+        if element and element.kind == 'enumeration' and not element.is_nullable {
+            return _enum_bytes
         }
     }
     return 0
@@ -107,7 +111,7 @@ func study() {
     while index < program.built_functions.count {
         var function = program.built_functions[index]
         current_function = function.function.key()
-        refuse_the_written(function.body)
+        rule_out_the_written(function.body)
         rewriting.rewrite_block(function.body)
         index = index + 1
     }
@@ -142,7 +146,7 @@ func note_the_parameters(function: HighIntermediaryRepresentation.HighFunction) 
     }
 }
 
-func refuse_the_written(block: HighIntermediaryRepresentation.Statements.Block?) {
+func rule_out_the_written(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var index = 0
     while index < block.statements.count {
@@ -152,25 +156,25 @@ func refuse_the_written(block: HighIntermediaryRepresentation.Statements.Block?)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Declare {
             refused["{current_function}|{statement.name}"] = true
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
-            refuse_the_written_in_an_if(statement)
+            rule_out_the_written_in_an_if(statement)
         } else if statement.class == HighIntermediaryRepresentation.Statements.While {
-            refuse_the_written(statement.body)
+            rule_out_the_written(statement.body)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
-            refuse_the_written(statement)
+            rule_out_the_written(statement)
         }
         index = index + 1
     }
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func refuse_the_written_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+func rule_out_the_written_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
-        refuse_the_written(current.then_branch)
+        rule_out_the_written(current.then_branch)
         link = current.else_if()
         if not link {
-            refuse_the_written(current.else_branch)
+            rule_out_the_written(current.else_branch)
         }
     }
 }

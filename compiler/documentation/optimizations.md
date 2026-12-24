@@ -489,7 +489,9 @@ A copy is worth making only if something tells it from the original: a write to 
 or a question about which object it is. Where the proof [a copy nothing changes is the
 original](proofs.md#a-copy-nothing-changes-is-the-original) holds, `var copies = orders.deep_copy()` (or `copy()`)
 makes nothing: the high pass `high_optimization_passes/shared_copies` declares `copies` from `orders` itself, so it
-is the original counted once more, let go at the end of its block like any name.
+is the original counted once more, let go at the end of its block like any name. The functions that would have made
+the copy then go with [what only a replaced call reached](#a-function-only-a-replaced-call-reached-is-not-compiled),
+so a list whose objects nothing else hands out still holds them [inside its storage](#a-lists-objects-sit-inside-its-storage).
 
 **When it applies:** the copy is the whole value of a `var` of the copied class, made from a local, `this` or an
 attribute read from one of them, by a `copy()` or `deep_copy()` the compiler writes or the library's `List` or
@@ -2240,7 +2242,12 @@ and makes the default where the attribute is read, when that cannot be told apar
 
 - a number, a `Boolean` or an enum: the read is the default itself, a constant when the default
   [comes to one number](#a-named-bound-proves-what-its-number-proves), or a call that computes it;
-- a text: the read builds the text, unless it is read inside a loop;
+- a text whose default is one literal that is [made once in the program's
+  data](#a-text-literal-is-made-once-in-the-programs-data): the read is the literal's address, inside a loop and in a
+  singleton too, and its length is a number known while compiling (`known_headers`). So with a private `_alphabet` of 64
+  letters, `_alphabet.byte_at(place)` after `var place = value.bits_and(_lowest_six)` tests nothing
+  (tests/a_text_an_attribute_keeps_is_read_in_place);
+- any other text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
   that way, and none of those reads is inside a loop.
@@ -2297,7 +2304,8 @@ executable's data, laid out like [a text literal](#a-text-literal-is-made-once-i
 address. In a Slop crowd scene every one of 9,243 `Deflate`s held five such tables and every `Sha256` two.
 
 **When it applies:** to an attribute of a class whose default is a list literal of whole numbers (`Integer`, `Long`,
-`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers), that nothing writes outside its default,
+`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers) or of an enum's values, written out or as
+`Kind.values` (mortaro/spite#71), that nothing writes outside its default,
 read only through the holder itself (`this`), where every read of it in the program is
 
 - the receiver of a `List` function that only reads: `count`, `is_empty`, `list[index]`, `first`, `last`,
@@ -2540,7 +2548,9 @@ by nothing: the pass `high_optimization_passes/unread_fills` (after `unread_fiel
 `unreached_functions`) walks every function
 that is not a fill for the class objects it reads (a class object written in it, and each class a `.class` may
 answer), then the fills of those, and hands each fill nothing reached to `unreached_functions`, which drops it with
-what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-it-is-read)).
+what only it called ([proofs.md](proofs.md#a-class-object-is-filled-only-where-it-is-read)). The functions that make
+the lists of a declaration's `.reads` and `.writes` (`Context.reach_fillers`) are called by fills alone, so the
+classes they name count only when such a fill is reached.
 
 ```spite
 enum Part {
@@ -2697,7 +2707,8 @@ The code that reports a failed `crash` (every value it shows, the `spite: the pr
 frames) runs only once, as the program halts, so the compiler moves it out of the function before inlining: every
 run of blocks that can only end the program, eight instructions or more, becomes a function of its own
 (`<function>$cold<n>`) that takes the values it reads, and the guard calls it. The passing path is unchanged, and
-the function holding the guard is as small as it was without it, so it is inlined again.
+the function holding the guard is as small as it was without it, so it is inlined again. Decimal steps move like every
+other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps_are_judged_by_what_they_do`).
 
     func checked_half(value: Integer): Integer {
         crash value >= 0
@@ -3014,8 +3025,8 @@ func apply_all(scorer: Scorer, count: Integer): Long {
 ## A call that returns at once on a test is tested in place
 
 A call inside a loop to a function too large to inline, whose first block only reads and compares (loads,
-constants, copies, comparisons, unchecked arithmetic, at most twelve instructions, none writing a parameter) and then
-returns nothing on one side of its branch, makes that test in the caller: the call runs only on the other side. A
+constants, copies, comparisons, unchecked arithmetic, whole or decimal, at most twelve instructions, none writing a
+parameter) and then returns nothing on one side of its branch, makes that test in the caller: the call runs only on the other side. A
 list's `reserve()` called by every `append` is a compare with the capacity, and the call is made only when the list
 grows. The function is called as before when it runs, and reads its test again. A call tested in place stays
 marked so when the function holding it is inlined, since its test is copied in front of it, so it is never tested twice.
@@ -5047,8 +5058,8 @@ once earlier in the same block (with no read of `t` in between), is removed by r
 is a copy whose every read is later in its own block, with nothing writing `s` before the last of them, whatever
 writes `s` elsewhere: `r5 = angle; r9 = r5 + step` reads `angle` itself. Copy propagation runs once more after
 [attributes are put in registers](#an-attribute-a-loop-updates-lives-in-a-register-until-the-loop-ends), whose reads
-are such copies, and [copy coalescing](#a-value-computed-only-to-be-copied-is-computed-in-place) also moves decimal maths and
-conversions into the register they are copied to.
+are such copies, and [copy coalescing](#a-value-computed-only-to-be-copied-is-computed-in-place) also moves decimal maths,
+comparisons and conversions into the register they are copied to.
 
 ## A value nobody reads is not computed
 
@@ -6051,7 +6062,27 @@ first is checked and halts on the same divisor first). `var digit = rest % base`
 `rest = rest / base` is one division too (SpiteSpec `tests/divisions_apart`). Measured on
 `a_proven_divisor_is_not_checked` (`amount / parts + amount % parts`): 56.9 ms to 29.0 ms, against 29.9 ms for naive C.
 
-**Not built:** a pair in two blocks.
+### A pair in two blocks is one division too
+
+When the first of the pair stands in a block that every way to the second passes through, and each of the two numbers is
+written once in the function, both work on the same values (mortaro/spite#149):
+
+```spite
+func shown(seconds: Integer): String {
+    var minutes = seconds / 60
+    if minutes < 60 {
+        var rest = seconds % 60
+        return "{minutes}:{rest}"
+    }
+    return "long"
+}
+```
+
+`rest` is `seconds - minutes * 60`: a multiplication and a subtraction instead of a second division. It works for
+any divisor when the division comes first, since that division has halted already for a divisor that is 0. When the
+remainder comes first, only for a constant one: it is worked out from its quotient anyway, which the block below then
+reads. A constant power of two is left alone, since its remainder is one mask
+(`low_optimization_passes/paired_divisions/blocks_apart.spite`, tests/a_division_and_its_rest_in_two_blocks).
 
 ## A remainder by a constant after its division is a multiplication back
 
@@ -7018,7 +7049,8 @@ spite.frame	jobs/jobs.spite:13	Jobs	Jobs
 
 - **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
   calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in
-  `diagnostics/made_functions.spite`).
+  `diagnostics/made_functions.spite`). `jobs.each_run()` calls the library's own walk in bands (`_each_range_run$bands`), and that call
+  keeps the line the program wrote.
 - **Callers.** Before a band is handed to the pool, the splitting function notes where its own stack stands
   (`stack_noted`: the stack pointer, the frame pointer and the place in the code), with the note of the band it runs in itself.
   The band's thread keeps that note in a thread slot (`starter.slot`) while the band runs. When the report reaches the end of
@@ -7127,6 +7159,14 @@ Every class that walk would visit is read before any walk is built, so a loop wh
 attribute it cannot walk (a union, a function value, or a back reference that holds no count) runs in order instead.
 A pass that [reads what another pass writes](proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order)
 runs in order too.
+
+### A list still empty is held by its owner alone
+
+A list never given an item holds the one [shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count
+says that everybody holds it. Nothing writes into it: the first item appended makes the list its own `Buffer` first.
+So the check asks of a `Buffer` whether it is held once or is the shared one, and a loop that fills each item's
+empty list runs in bands as it does when the lists already hold something (mortaro/spite#1332). A list two items
+share is still held twice itself, and runs the loop in order. Checked by tests/each_items_empty_list_is_filled_in_bands.
 
 ### A check asks what its own loop writes
 
@@ -7479,7 +7519,8 @@ A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-
 call reached built. The high pass `high_optimization_passes/unreached_functions` drops each such function nothing
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
 shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
-template's copy or of the same class, under the same test, so the executable carries only code the program can run.
+template's copy, of the same class, or the same step of a written function in another class (the copy of a list calls
+the copy of its item), under the same test, so the executable carries only code the program can run.
 
 ```spite
 var lamps = List<Lamp>()

@@ -1,0 +1,82 @@
+var console = Console()
+var program = Program()
+
+var _holder_count = 4000
+
+# ../../../compiler/documentation/optimizations.md#a-list-still-empty-is-held-by-its-owner-alone
+func EachItemsEmptyListIsFilledInBands() {
+    var holders = made_holders()
+    fill(holders)
+    tell("each its own list", holders)
+    var sharing = made_holders()
+    share_one_list(sharing)
+    fill(sharing)
+    tell("two share a list", sharing)
+    var functions = _low_ir().split("\nfunction ")
+    var checks = functions.filter(_is_the_check_of_a_list)
+    crash checks.first
+    var asks_for_the_shared_room = checks.first.contains("bits_or")
+    console.print("the check takes the room every empty list shares:", asks_for_the_shared_room)
+}
+
+func made_holders(): List<Holder> {
+    var holders = List<Holder>()
+    var index = 0
+    while index < _holder_count {
+        var holder = Holder()
+        holders.append(holder)
+        index = index + 1
+    }
+    return holders
+}
+
+func share_one_list(holders: List<Holder>) {
+    var first = holders.first
+    crash first and holders.last
+    holders.last.numbers = first.numbers
+}
+
+func fill(holders: List<Holder>) {
+    var index = 0
+    while index < holders.count {
+        var holder = holders[index]
+        holder.fill(index)
+        index = index + 1
+    }
+}
+
+func tell(case_name: String, holders: List<Holder>) {
+    var total = 0
+    var most = 0
+    var index = 0
+    while index < holders.count {
+        var numbers = holders[index].numbers
+        crash numbers.sum.class == Integer
+        total = total + numbers.sum
+        if numbers.count > most {
+            most = numbers.count
+        }
+        index = index + 1
+    }
+    crash holders.last
+    crash holders.last.numbers.first.class == Integer
+    console.print(case_name, total, "longest", most, "first number of the last", holders.last.numbers.first)
+}
+
+func _is_the_check_of_a_list(function: String): Boolean {
+    return function.starts_with("List_of_Integer.$held_alone")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

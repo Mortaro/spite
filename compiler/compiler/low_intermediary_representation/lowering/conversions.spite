@@ -541,15 +541,7 @@ func call_the_fillers(
 ) {
     var lowering = FunctionLowering(state)
     var two_words = TwoWordValues(state)
-    var class_id = lowering.new_register()
-    if receiver.holds_a_class {
-        var carried_class = two_words.class_of(receiver)
-        var copied_class = LowIntermediaryRepresentation.Instructions.Copy(class_id, carried_class)
-        lowering.emit(copied_class)
-    } else {
-        var loaded = state.program.class_word_read(class_id, receiver.value)
-        lowering.emit(loaded)
-    }
+    var class_id = two_words.class_of_a_receiver(receiver)
     var after = lowering.new_block()
     var fillers = state.layout.reached_fillers(call.shape.key)
     var index = 0
@@ -687,6 +679,13 @@ func call_a_filler(
     member_name = answered_as_a_value(filling_class, call, member_name)
     var key = "{filler.name}.{member_name}"
     var answer_type = filling_answer(filling_class, member_name)
+    var is_put_into_a_union = lowering.carries_its_class(call.value_type)
+    if is_put_into_a_union and answer_type and not lowering.carries_its_class(answer_type) {
+        call_into_a_union(key, passed, answer_type, target, presence)
+        lowering.jump_to(after)
+        lowering.switch_to(next)
+        return
+    }
     if answer_type and presence < 0 and is_boxed_when_read(answer_type, call.value_type) {
         call_and_box(key, passed, answer_type, call.value_type, target)
         lowering.jump_to(after)
@@ -730,6 +729,33 @@ func filling_answer(filling_class: Model.ClassModel?, member_name: String): Mode
 # ../../../../documentation/values_and_types.md#what-fits-a-type
 func call_and_box(key: String, passed: List<Integer>, answer_type: Model.Type, read: Model.Type, target: Integer) {
     var lowering = FunctionLowering(state)
+    var two_words = TwoWordValues(state)
+    var answer = answer_of_a_filler(key, passed, answer_type)
+    var made = two_words.in_its_form(answer, answer_type)
+    var boxed = boxed_answer(made, answer_type, read)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(target, boxed.value)
+    lowering.emit(copied)
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func call_into_a_union(
+    key: String,
+    passed: List<Integer>,
+    answer_type: Model.Type,
+    target: Integer,
+    presence: Integer,
+) {
+    var lowering = FunctionLowering(state)
+    var answer = answer_of_a_filler(key, passed, answer_type)
+    var united = into_a_union_of_two_words(answer, answer_type)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(target, united.value)
+    lowering.emit(copied)
+    var copied_class = LowIntermediaryRepresentation.Instructions.Copy(presence, united.presence)
+    lowering.emit(copied_class)
+}
+
+func answer_of_a_filler(key: String, passed: List<Integer>, answer_type: Model.Type): Lowered {
+    var lowering = FunctionLowering(state)
     var answered = lowering.new_register()
     var answered_presence = -1
     if lowering.travels_as_two_words(answer_type) {
@@ -742,13 +768,9 @@ func call_and_box(key: String, passed: List<Integer>, answer_type: Model.Type, r
         var called = LowIntermediaryRepresentation.Instructions.Call(answered, key, passed, answered_presence, false)
         lowering.emit(called)
     }
-    var two_words = TwoWordValues(state)
     var answer = Lowered(answered, answered_presence)
     answer.owned = lowering.counts_an_answer(answer_type)
-    var made = two_words.in_its_form(answer, answer_type)
-    var boxed = boxed_answer(made, answer_type, read)
-    var copied = LowIntermediaryRepresentation.Instructions.Copy(target, boxed.value)
-    lowering.emit(copied)
+    return answer
 }
 
 func boxed_answer(made: Lowered, answer_type: Model.Type, read: Model.Type): Lowered {

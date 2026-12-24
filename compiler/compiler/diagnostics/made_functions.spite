@@ -37,6 +37,7 @@ var left_out = [
     "_live_stop_"
     "_live_settle_"
     "_live_wake"
+    "_live_waiting"
     "_live_watching_"
     "_live_heard_"
     "_live_held_heard_"
@@ -171,11 +172,34 @@ func is_an_accessor(name: String): Boolean {
 
 # ../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
 func goes_on_in(function: Model.FunctionModel): Boolean {
-    if function.written_name().contains(band_mark) {
+    var name = function.written_name()
+    if is_cut_from_a_loop(name) {
         return true
     }
     fallback function.declaration and generated_lines.is_written_after_the_file(function.declaration)
     return function.name == assembling
+}
+
+# ../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
+func is_cut_from_a_loop(name: String): Boolean {
+    fallback name.contains(band_mark)
+    var parts = name.split(band_mark)
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        if begins_with_a_digit(part) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func begins_with_a_digit(part: String): Boolean {
+    var first = part.slice(0, 1)
+    fallback first.class == String
+    var number: Integer? = first
+    return number.class == Integer
 }
 
 # ../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order

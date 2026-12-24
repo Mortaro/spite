@@ -1,12 +1,13 @@
 var console = Console()
 var program = Program()
 
-var folder = ".spite/held"
+var folder = ".spite/beyond_its_words/held"
 var joined = "remove 'String', 'Integer' and add 'StringInteger'"
 
 # ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
 func AFixBeyondItsWordsIsNotWritten() {
-    make_the_folder()
+    make_a_folder(".spite/beyond_its_words")
+    make_a_folder(folder)
     var read_fix = program_text("String, Integer", "count += 1", "\"calm\"")
     var broken_read_fix = program_text("StringInteger", "count = count + 1", "\"calm\"")
     try("a fix made while reading", read_fix, broken_read_fix, joined, "Spite has no '+='")
@@ -28,7 +29,7 @@ func try(what: String, written: String, broken: String, change: String, fix: Str
     write_text(".spite/broken_words.txt", broken)
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler.class == String
-    var arguments = ["--check", "--release"]
+    var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
     checking.working_directory = folder
     checking.keeps_errors_apart = true
@@ -48,8 +49,8 @@ func try(what: String, written: String, broken: String, change: String, fix: Str
     console.print(what, "checked", checked_code, "faulted", is_told, "as it was", is_as_written)
 }
 
-func make_the_folder() {
-    var made_path: Path? = folder
+func make_a_folder(path: String) {
+    var made_path: Path? = path
     crash made_path
     var made = Directory(made_path)
     if not made.exists() {

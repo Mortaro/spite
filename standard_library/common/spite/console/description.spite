@@ -27,15 +27,11 @@ func _of_a_value(value: Console.Shown): String {
     if value.class.satisfies_type(Console.Printable) and value.class.is_enum {
         return "'{value}'"
     }
-    var name = value.class.name
-    if name == "Function" {
-        return "Function \{}"
-    }
     if value.class.satisfies_type(Keyed) {
-        return _of_an_object(value)
+        return _of_a_collection(value)
     }
     if value.class.satisfies_type(Listed) {
-        return _of_an_object(value)
+        return _of_a_collection(value)
     }
     if value.class.satisfies_type(Console.Printable) {
         return value
@@ -49,24 +45,37 @@ func _of_an_object(value: Console.Shown): String {
         return "{name} \{...}"
     }
     _seen.append(value)
-    var items = _items_of(value)
-    var outer = _pieces
-    _pieces = List<String>()
-    value.attributes.each(_add_attribute)
-    var shown = _pieces
-    _pieces = outer
+    var joined = _attributes_of(value)
     crash _seen.remove_last()
-    var joined = shown.join(", ")
-    if items.class == String and shown.is_empty {
-        return items
-    }
-    if items.class == String {
-        return "{items} \{ {joined} }"
-    }
-    if shown.is_empty {
+    if joined.is_empty {
         return "{name} \{}"
     }
     return "{name} \{ {joined} }"
+}
+
+func _of_a_collection(value: Console.Shown): String {
+    var name = value.class.name
+    if _was_seen(value) {
+        return "{name} \{...}"
+    }
+    _seen.append(value)
+    var items = _items_of(value)
+    var joined = _attributes_of(value)
+    crash _seen.remove_last()
+    crash items.class == String
+    if joined.is_empty {
+        return items
+    }
+    return "{items} \{ {joined} }"
+}
+
+func _attributes_of(value: Console.Shown): String {
+    var outer = _pieces
+    _pieces = List<String>()
+    value.attributes.each(_add_attribute)
+    var joined = _pieces.join(", ")
+    _pieces = outer
+    return joined
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md

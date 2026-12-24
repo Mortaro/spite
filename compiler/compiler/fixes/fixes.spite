@@ -17,6 +17,10 @@ var most_fix_passes = 8
 var edit_name = "SPITE_EDIT_BEFORE_WRITING"
 var break_words_name = "SPITE_BREAK_THE_WORDS"
 var report_words_name = "SPITE_REPORT_THE_WORDS"
+var instead_name = "SPITE_WRITE_INSTEAD_OF_A_FIX"
+var dropped_name = "SPITE_DROP_WHILE_READING"
+var before_the_fixes = TextsBeforeTheFixes()
+var was_accepted = false
 var read_texts = Dictionary<String, String>()
 var left_paths = List<String>()
 var reads_a_left_file_again = true
@@ -41,7 +45,7 @@ var unmade_problems = Dictionary<Diagnostics.Problem, Boolean>()
 var goes_on = false
 var restart_cause = ""
 var fixed_files: FixedFiles = WholeProgram()
-var saved_paths = List<String>()
+var wrote_after_reading = false
 var read_backs = Dictionary<String, ReadBack>()
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -693,6 +697,15 @@ func wrote_what_was_found(): Boolean {
         if words_answer.is_a_mistake {
             every_one_reads_back = false
         }
+        var read = read_texts[tree.path]
+        if read.class == String {
+            var read_again = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, read)
+            var printed_tokens = tokens_written_again(read_again)
+            var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+            var answer = safety.check_nothing_was_dropped(tree.path, read_again.tokens, printed_tokens)
+            answer.tell()
+            fallback answer.mistakes.is_empty
+        }
         texts.append(text)
         paths.append(tree.path)
         index = index + 1
@@ -707,11 +720,18 @@ func wrote_what_was_found(): Boolean {
     } else {
         follow_the_moves(paths, texts)
     }
+    before_the_fixes.forget_an_earlier_command()
+    var is_kept = was_accepted and later_moves.is_empty
     index = 0
     while index < paths.count {
         var path = paths[index]
         var text = texts[index]
         crash text.class == String
+        text = text_to_write(text)
+        var before = read_texts[path]
+        if is_kept and before.class == String {
+            before_the_fixes.keep(path, before, text, problems)
+        }
         save(path, text)
         index = index + 1
     }
@@ -719,6 +739,7 @@ func wrote_what_was_found(): Boolean {
     built_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
     kept_as_written = List<Compiler.Declaration>()
     move_the_paths()
+    wrote_after_reading = true
     tell(problems)
     fallback not goes_on
     crash problems.first
@@ -787,6 +808,31 @@ func text_before_the_moves(path: String): String? {
         read_texts[path] = text
     }
     return read_texts[path]
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func the_program_was_accepted() {
+    was_accepted = true
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func take_back_what_was_refused(refused: List<Diagnostics.Problem>) {
+    before_the_fixes.take_back(refused)
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func text_to_write(text: String): String {
+    var instead_path = program.environment(instead_name)
+    var restarts = Restarts()
+    if instead_path.class != String or restarts.so_far() > 0 {
+        return text
+    }
+    var source_path: Path? = instead_path
+    crash source_path
+    var source = File(source_path)
+    var instead = source.read_as_string()
+    crash instead.class == String
+    return instead
 }
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
@@ -957,6 +1003,12 @@ func write(
     words_answer.tell()
     fallback not words_answer.is_a_mistake
     fallback keeps_the_code(path, tree, reread, problems)
+    var read_again = reading.again(reading.text)
+    var printed_tokens = tokens_written_again(read_again)
+    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+    var answer = safety.check_a_format(path, read_again.tokens, printed_tokens)
+    answer.tell()
+    fallback answer.notes.is_empty
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
     return true
@@ -1090,6 +1142,23 @@ func keeps_the_code(
     return answer.mistakes.is_empty
 }
 
+# ../../../documentation/style.md#what-the-formatter-rewrites
+func tokens_written_again(reading: Compiler.AbstractSyntaxTree): List<AbstractSyntaxTree.Tokens.Token> {
+    var tree = reading.run()
+    var printer = Printers.Spite.Printer(tree)
+    var printed = printer.text()
+    var dropped = program.environment(dropped_name)
+    if dropped.class == String {
+        printed = printed.replace(dropped, "")
+    }
+    if printed == reading.text {
+        return reading.tokens
+    }
+    var first_line = 1
+    var lexer = AbstractSyntaxTree.Lexer(printed, first_line)
+    return lexer.tokens_of()
+}
+
 # ../../documentation/cache.md#the-file-entry
 func read_back_of(path: String): ReadBack {
     var read_back = read_backs[path]
@@ -1117,9 +1186,7 @@ func save(path: String, text: String) {
     var writable_answer = writable.check(writing)
     writable_answer.tell()
     read_texts[path] = text
-    if saved and not saved_paths.contains(path) {
-        saved_paths.append(path)
-    }
+    before_the_fixes.note_a_later_text(path, text)
 }
 
 # ../../documentation/hot_reload.md#a-failing-answer-never-ends-or-restarts-the-server

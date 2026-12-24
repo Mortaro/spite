@@ -60,6 +60,7 @@ Its attributes are its facts:
 | `imports`, `library_imports` | the system functions it can call, and where |
 | `class_keys` with `class_ids` and `layouts`, `enum_keys` with `enums` | so that objects and values keep their meaning |
 | `default_keys`, `defaults` | each default that is a literal, its bits and its size |
+| `held_classes` | the classes each `type` [was given](#a-type-keeps-every-class-the-running-program-gave-it), the type's key and the class's |
 | `unread` | the defaults that are [never made](#a-reload-makes-a-default-it-reads-again) |
 | `quick_calls` | the functions a line can [call without a compile](#a-line-that-only-calls-a-function) |
 | `file_paths`, `file_digests` | each file of the program and the digest of its bytes |
@@ -282,6 +283,9 @@ The server starts the ordinary compiler with the build's flags and `--reload-at`
 writes the library. If it fails, the program shows its error and the server keeps listening. If it succeeds, the server ends and a new one starts, which builds
 what the program runs now.
 
+The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
+server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.
+
 ### A question that ends the server is answered in full
 
 Before it answers, the server writes down which question it is working on, and removes the note when the answer and the checks after it are done. If it crashes, the note
@@ -290,7 +294,7 @@ stays. The program asks the next server again, which finds the note and lets the
 ### What an ended run leaves is not read again
 
 A server that is stopped by force leaves its files. A new run in the same folder asks about the same first address, so it would take the old note for its own. The program
-therefore removes that note, and what the last checks said (`compile_server_says`), before it asks anything. Its other files are either written anew by each start or
+therefore removes that note, what the last checks said (`compile_server_says`) and a manifest of code it never took (`reload_pending`), before it asks anything. Its other files are either written anew by each start or
 name one server.
 
 ### A failing answer never ends or restarts the server
@@ -421,6 +425,27 @@ called. The loop calls the members and holds none of their code, so a changed me
 A chain that is running when its member changes finishes with the new one. Since that may change the list, the loop takes the count once at its start and never goes past the
 present one.
 
+### A line brings along what it reaches
+
+A typed line runs once, at once, so its answer holds everything it needs, and nothing else. Two things decide what the
+server lowers and writes for it (`LineReach`), before anything new is studied:
+
+- **What nothing reaches is set aside.** A function that is copied per argument type is built as it was written too,
+  so its mistakes are found. In a whole build the pass for unreached functions drops it; in a line
+  the copy is the one that runs. The original, and what only the original reaches, is built and checked but neither
+  studied nor written, and while it is aside no later study reads it: `count + 1` writes the few functions that show an Integer, not all of `Console.Description`.
+  The server keeps what it set aside, and the checks after the swap still look at it. The first line or save that reaches such a function takes it out again, and
+  it is then studied and written like a function built that moment. A call the search did not see is answered `full`.
+- **What waits for its first call comes along.** In a development build a function the line reaches may still wait for
+  its first call ([development_builds.md](development_builds.md#what-waits-for-the-first-call)). Left waiting, each one
+  stops the line and asks the server for a library of its own. The answer writes all of them into the line's one
+  library. A save does not do this: its new code may never run.
+
+The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (their
+fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
+server counts both: `2 functions studied, 18 brought along, 61 left aside`.
+`tests/repl_line_brings_along_what_it_reaches`.
+
 ### A new private function is swapped in
 
 A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built. A
@@ -456,6 +481,16 @@ server gives such a class a layout and an id, and writes such a function too, wi
 The stages of the compiler learn about the running program through `ProgramModel.running`. In an ordinary build that is `NoRunningProgram`, whose manifest is
 empty, so [no stage asks](settings_and_plan.md#no-stage-tests-the-mode) whether a program runs.
 
+### A type keeps every class the running program gave it
+
+A typed line or a save may put an object of a class into a `type` that never held that class (`box.held = Link(box)`).
+The object stays there when the line is done, or when a later save takes that code out again, so every later reload
+must still call through the type for it, although its own code never makes a `Link`. The manifest therefore names, for
+each `type`, the classes the running program gave it (`held_classes`), and a reload that builds the whole
+program gives them back before it finishes (`Development.RunningClasses`). A class that is gone from the program, or
+no longer fits the type, is left out. The compile server's quick answers keep the program itself, and need no such
+line.
+
 ### A save of the same bytes is unchanged
 
 If no file differs from what the server knows and no file is new, the answer is `unchanged` and nothing is built.
@@ -466,7 +501,9 @@ A constructor doesn't make a default that it
 [replaces anyway](optimizations.md#defaults-the-constructor-replaces-are-never-made). Development builds do this too, although it is an optimisation, because
 without it the compiler's own objects would each make a whole resolver for nothing. Which defaults are left out depends on other classes, so the server asks
 again after every save. If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
-since only new code makes objects with it (`QuickReload.keys_the_running_code_makes_with`).
+since only new code makes objects with it (`QuickReload.keys_the_running_code_makes_with`). Neither does one whose
+left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
+files without the lines typed before. `tests/repl_line_describes_a_class_for_the_first_time`.
 
 ### A brace that reads more is compiled in full
 
@@ -529,18 +566,40 @@ one is missing, the line is tried again at each check point.
 If the session is the one that the server knows, and the line keeps no `var` and loads no file, only `typed_lines.spite` is read, and
 `run_line` is translated like a changed function, together with [a function you typed](#a-typed-function-is-swapped-in). All other lines go `full`.
 
+A line that declares a `var` goes `full`, and the server that starts after it builds the session before the program has told it the new `var`. So the manifest
+holds the session's `var`s with their types (`ReloadHost.session_variables`), and the server takes them from there. The next line that reads the `var` compiles only itself.
+
 The manifest takes the digest of that `typed_lines.spite` (`take_the_typed_digest`), so a `load` of a file nobody changed finds every file as the program runs it and answers
 `unchanged`.
 
 ### A typed line is checked on what it built
 
-Before the answer, the server proves only what the line itself added. The rest of the program is proven afterwards, as for a save, because on a big program that takes
+Before it lowers the line, the server proves only what the line itself added. The rest of the program is proven afterwards, as for a save, because on a big program that takes
 longer than the line.
 
 ### A mistake in a typed line is answered by the server
 
 If the first mistake is in the line, the server refuses it with the words of a full compile and listens on. For this, everything that builds a function can go on
 after a mistake, with a value that stands in for the missing one.
+
+### A refused line leaves nothing behind
+
+The server builds a typed line into the program it keeps, so a refused line has to leave it again: its functions, the
+copies and classes it asked for, the sites it recorded, its walk and its text. `BeforeTheLine` holds them before the
+line is built (`hold_the_text` before it is read, `hold_the_functions` and a `Building.Checkpoint` before it is built)
+and `refusal_of_the_typed_line` and every answer `full` put them back. What the line recorded is judged before it is
+lowered ([below](#a-typed-line-is-checked-on-what-it-built)), so a line the checks refuse writes no library and the
+server doesn't count its functions as code the program runs. The kept program then holds the last line that was taken, so the checks
+after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names
+builds them anew. A refused line that came while the checks after a swap were running starts them again, as every
+answer does. `tests/a_refused_line_leaves_nothing_behind`.
+
+### What a replaced function recorded goes with it
+
+The proofs judge the sites and the narrowed reads the builder recorded, and the checks after a swap judge all of them.
+A function that is built again records its own, so what its body before recorded is let go first
+(`Building.RebuiltSites`): a mistake that a save repaired is not found again, and a proof that rested on a body nobody
+runs is not asked for.
 
 ## Proofs and checks
 
@@ -595,7 +654,7 @@ goes on, since the next reload reads the file again.
 | the prompt | `standard_library/common/spite/read_evaluate_print_loop.spite` |
 | the server, its start and its end | `compiler/compiler/command_line/compile_server/` |
 | what a quick reload does | `compiler/compiler/command_line/compile_server/quick_reload.spite` |
-| what may have changed for the running code | `kept_cycles.spite`, `studied_writes.spite`, `differences.spite` and `grown_types.spite` beside it |
+| what may have changed for the running code | `compiler/compiler/command_line/compile_server/kept_cycles.spite`, `compiler/compiler/command_line/compile_server/studied_writes.spite`, `compiler/compiler/command_line/compile_server/differences.spite` and `compiler/compiler/command_line/compile_server/grown_types.spite` |
 | what a development build adds | `compiler/compiler/development/` |
 
 ---

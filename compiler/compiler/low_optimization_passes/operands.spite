@@ -312,7 +312,7 @@ func retarget(instruction: Compiler.Instruction, replaced: Integer, replacement:
         LowIntermediaryRepresentation.Instructions.CompareExchange: return false
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false
-        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return false
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return retarget_decimal_compare(instruction, replaced, replacement)
         LowIntermediaryRepresentation.Instructions.VectorLoop: return false
     }
 }
@@ -334,6 +334,16 @@ func retarget_decimal(
 ): Boolean {
     crash arithmetic.target == replaced
     arithmetic.target = replacement
+    return true
+}
+
+func retarget_decimal_compare(
+    compare: LowIntermediaryRepresentation.Instructions.Decimal.Compare,
+    replaced: Integer,
+    replacement: Integer,
+): Boolean {
+    crash compare.target == replaced
+    compare.target = replacement
     return true
 }
 

@@ -1,0 +1,35 @@
+var console = Console()
+
+# ../../../compiler/documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func ALinuxBuildKeepsAProofBesideALoadedLibrary() {
+    open_nothing()
+    var listener = Listener("ada", show)
+    var listeners = List<Listener>()
+    listeners.append(listener)
+    var names = ["bob", "ada"]
+    var last = last_of(names, listeners)
+    console.print("the last name:", last)
+    listener.heard("again")
+}
+
+func open_nothing() {
+    var library = DynamicLibrary()
+    if library.load_file("no_such_library.so") {
+        console.print("a library nobody has was opened")
+    }
+}
+
+func show(text: String) {
+    console.print("ada hears", text)
+}
+
+func last_of(names: List<String>, listeners: List<Listener>): String {
+    fallback names.last.class == String and has_one(listeners)
+    return names.last
+}
+
+func has_one(listeners: List<Listener>): Boolean {
+    var first = listeners[0]
+    crash first
+    return first.name != "bob"
+}

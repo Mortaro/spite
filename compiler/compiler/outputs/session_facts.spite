@@ -10,15 +10,7 @@ func SessionFacts(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 # ../../documentation/hot_reload.md#lines-typed-at-the-repl
 func told(): List<String> {
-    var index = 0
-    while index < high.built_functions.count {
-        var function = high.built_functions[index]
-        var is_the_line = function.function.owner == "Spite.Session" and function.function.name == "run_line"
-        if is_the_line {
-            function.body.statements.each(note_a_declaration)
-        }
-        index = index + 1
-    }
+    find_the_declarations()
     var lines = List<String>()
     var reads = HighIntermediaryRepresentation.LineReads(high)
     var read = reads.read_from("Spite.Session.run_line")
@@ -31,20 +23,47 @@ func told(): List<String> {
         var shown_value = shown_of(value)
         lines.append("session value\t{shown_value}")
     }
-    var name_index = 0
-    while name_index < high.session_variables.count {
-        var name = high.session_variables[name_index]
+    var typed = typed_variables()
+    var index = 0
+    while index < typed.count {
+        var entry = typed[index]
+        lines.append("session {entry}")
+        index = index + 1
+    }
+    return lines
+}
+
+# ../../documentation/hot_reload.md#lines-typed-at-the-repl
+func typed_variables(): List<String> {
+    find_the_declarations()
+    var entries = List<String>()
+    var index = 0
+    while index < high.session_variables.count {
+        var name = high.session_variables[index]
         var declared = found[name]
         if declared and is_kept(declared) {
             crash high.context
             var written = high.context.written_in_the_library(declared)
-            lines.append("session var\t{name}\t{written}")
+            entries.append("var\t{name}\t{written}")
         } else {
-            lines.append("session var\t{name}")
+            entries.append("var\t{name}")
         }
-        name_index = name_index + 1
+        index = index + 1
     }
-    return lines
+    return entries
+}
+
+func find_the_declarations() {
+    fallback found.is_empty
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var is_the_line = function.function.owner == "Spite.Session" and function.function.name == "run_line"
+        if is_the_line {
+            function.body.statements.each(note_a_declaration)
+        }
+        index = index + 1
+    }
 }
 
 func note_a_declaration(statement: Compiler.Statement) {

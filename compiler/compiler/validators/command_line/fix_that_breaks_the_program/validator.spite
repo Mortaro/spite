@@ -1,0 +1,15 @@
+# ../../../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func check(path: String, told_fixes: String, before: String, standing: String?): Validators.Answer {
+    var answer = Validators.Answer()
+    var end = "the file is as it was before the fix"
+    if standing != before {
+        end = "the file was changed since, so it is left as it is"
+    }
+    var problem = Diagnostics.Problem(
+        path,
+        0,
+        "the compiler accepted this file, then refused what its own fix wrote in it ({told_fixes}): this is an error of the compiler, not of the program, and {end}",
+    )
+    answer.mistakes.append(problem)
+    return answer
+}

@@ -1,10 +1,21 @@
 # ../../../../../documentation/collections.md#a-range-of-numbers
-func check(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Validators.Answer {
+func check(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    questions: Symbols.FileQuestions?,
+    from_namespace: String,
+): Validators.Answer {
     var answer = Validators.Answer()
-    if steps_by_one(call) and not call.is_a_range_literal {
+    if steps_by_one(call) and not call.is_a_range_literal and names_the_librarys_range(questions, from_namespace) {
         answer.fix = "the range literal"
     }
     return answer
+}
+
+# ../../../../../documentation/packages.md#the-spite-class-holds-the-library
+func names_the_librarys_range(questions: Symbols.FileQuestions?, from_namespace: String): Boolean {
+    fallback questions
+    var nearest = Symbols.NearestNames(questions)
+    return nearest.reaches_the_library("Range", from_namespace)
 }
 
 func steps_by_one(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {

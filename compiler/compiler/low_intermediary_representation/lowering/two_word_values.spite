@@ -209,6 +209,18 @@ func number_out_of_a_union(value: Lowered, number_type: Model.Type): Integer {
 }
 
 # ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
+func class_of_a_receiver(receiver: Lowered): Integer {
+    if receiver.holds_a_class {
+        return class_of(receiver)
+    }
+    var lowering = FunctionLowering(state)
+    var class_id = lowering.new_register()
+    var loaded = state.program.class_word_read(class_id, receiver.value)
+    lowering.emit(loaded)
+    return class_id
+}
+
+# ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
 func class_of(value: Lowered): Integer {
     var lowering = FunctionLowering(state)
     crash value.holds_a_class

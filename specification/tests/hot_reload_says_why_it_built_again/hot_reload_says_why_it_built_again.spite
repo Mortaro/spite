@@ -6,6 +6,8 @@ var compiler = ""
 var library = ""
 var child = ""
 
+var _most_waits = 200
+
 # ../../../documentation/repl.md#how-it-works
 func HotReloadSaysWhyItBuiltAgain() {
     var outside = "{build.program}/kept_runs"
@@ -31,9 +33,22 @@ func HotReloadSaysWhyItBuiltAgain() {
     var edited = source.replace("quick runs", "quick runs again")
     write_a_text("{child}/quick.spite", edited)
     run_once("after an edit")
+    wait_for_the_manifest(built)
     write_a_text("{built}/quick.build_host", "broken")
     run_once("after a damaged manifest")
     stop_the_compile_server(built)
+}
+
+func wait_for_the_manifest(built: String) {
+    var kept: Path? = "{built}/quick.development_start_kept"
+    crash kept
+    var file = File(kept)
+    var pause = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file.exists() and waited < _most_waits {
+        program.sleep(pause)
+        waited = waited + 1
+    }
 }
 
 func executable_name(): String {

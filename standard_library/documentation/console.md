@@ -52,6 +52,8 @@ func ShownShip() {
 Ship { crew: ["Bo", "Cy"], name: "Gull" } "1" 1
 ```
 
+A function value shows the name of its function, so a list holding `tell` shows `[tell]`.
+
 A line is never mixed with one that another thread writes at the same time. You never have to push it out: it is there when the line
 ends, before the program waits for input, and before it ends. A line ends with `\n` on every system. If nobody can receive it any
 more, it is lost and the program goes on.

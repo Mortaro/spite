@@ -1,21 +1,24 @@
 var console = Console()
 var program = Program()
 
-var folder = ".spite/saved"
+var folder = ".spite/newer_save/edited"
 
 # ../../../documentation/compiler.md#formatting
 func AFixNeverOverwritesANewerSave() {
-    compile_while_an_editor_saves("--validate-unreached")
-    compile_while_an_editor_saves("--build")
-    compile_while_an_editor_saves("--hot-reload")
+    compile_while_an_editor_saves("--validate-unreached", "Console()", "   ")
+    compile_while_an_editor_saves("--build", "Console()", "   ")
+    compile_while_an_editor_saves("--hot-reload", "Console()", "   ")
+    compile_while_an_editor_saves("--build", "Spite.Console()", "")
+    compile_while_an_editor_saves("--hot-reload", "Spite.Console()", "")
 }
 
-func compile_while_an_editor_saves(mode: String) {
+func compile_while_an_editor_saves(mode: String, console_made: String, trailing: String) {
     var here = program.working_directory()
     crash here.class == String
-    make_the_folder()
-    write_the_program("{folder}/saved.spite", "first", "   ")
-    write_the_program(".spite/saved_by_an_editor.txt", "second", "")
+    make_a_folder(".spite/newer_save")
+    make_a_folder(folder)
+    write_the_program("{folder}/edited.spite", console_made, "first", trailing)
+    write_the_program(".spite/saved_by_an_editor.txt", "Console()", "second", "")
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler.class == String
     var arguments = [mode]
@@ -32,9 +35,9 @@ func compile_while_an_editor_saves(mode: String) {
     crash compiled_code.class == Integer
     var errors = compiling.read_errors_as_string()
     crash errors.class == String
-    var noted = errors.contains("saved.spite: note: it changed while it was being compiled, so it is left as it is")
+    var noted = errors.contains("edited.spite: note: it changed while it was being compiled, so it is left as it is")
     var formatted = errors.contains("formatted ")
-    var entry_path: Path? = "{folder}/saved.spite"
+    var entry_path: Path? = "{folder}/edited.spite"
     crash entry_path
     var entry = File(entry_path)
     var text = entry.read_as_string()
@@ -53,8 +56,8 @@ func compile_while_an_editor_saves(mode: String) {
     )
 }
 
-func make_the_folder() {
-    var made_path: Path? = folder
+func make_a_folder(path: String) {
+    var made_path: Path? = path
     crash made_path
     var made = Directory(made_path)
     if not made.exists() {
@@ -62,11 +65,11 @@ func make_the_folder() {
     }
 }
 
-func write_the_program(path: String, word: String, trailing: String) {
+func write_the_program(path: String, console_made: String, word: String, trailing: String) {
     var lines = List<String>()
-    lines.append("var console = Console()")
+    lines.append("var console = {console_made}")
     lines.append("")
-    lines.append("func Saved() \{")
+    lines.append("func Edited() \{")
     lines.append("    console.print(\"{word}\"){trailing}")
     lines.append("}")
     lines.append("")

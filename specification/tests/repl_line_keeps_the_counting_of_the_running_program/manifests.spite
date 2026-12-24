@@ -18,14 +18,19 @@ func compared(prefix: String): String {
 
 func lowered_in(extension: String, prefix: String): List<String> {
     var text = text_beside(extension)
-    var lines = text.split("\n")
     var found = List<String>()
+    var manifest: Json? = text
+    fallback manifest.class == Json
+    var digests: Dictionary<String, String>? = manifest["lowered_digests"]
+    fallback digests.class == Dictionary<String, String>
+    var keys = digests.keys
     var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var parts = line.split("\t")
-        if parts.count > 2 and parts[0] == "lowered" and line.starts_with("lowered\t{prefix}") {
-            found.append(line)
+    while index < keys.count {
+        var key = keys[index]
+        if key.starts_with(prefix) {
+            var digest = digests[key]
+            crash digest.class == String
+            found.append("{key} {digest}")
         }
         index = index + 1
     }

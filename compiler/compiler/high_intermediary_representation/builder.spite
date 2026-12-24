@@ -56,12 +56,13 @@ func build(): HighProgram {
     var built = built_once()
     while not context.wrapped_late.is_empty {
         model_before.put_back()
-        context.program.renew_the_study()
         gathering.problems.truncate(problem_count)
         gathering.told_places.truncate(place_count)
         gathering.failed_checks.truncate(failed_count)
         gathering.raised = raised
         gathering.reading_broke = reading_broke
+        context.resolver.join_what_was_read()
+        context.program.renew_the_study()
         start_again()
         rounds = rounds + 1
         context.builds_whole = true
@@ -262,6 +263,7 @@ func find_the_wrapped_functions() {
     gathering.raised = raised
     gathering.reading_broke = reading_broke
     before.put_back()
+    context.resolver.join_what_was_read()
     context.program.renew_the_study()
     defaults_built = built_defaults
     wrapped.each(mark_a_wrapped_function)
@@ -295,7 +297,6 @@ func mark_a_wrapped_function(key: String) {
 func check_the_unreached() {
     var before = Building.Checkpoint(context, program)
     context.checks_the_unreached = true
-    make_one_of_each_library_template()
     var checked_classes = 0
     var keeps_going = true
     while keeps_going {
@@ -335,38 +336,9 @@ func keep_the_functions_of(key: String) {
     var model = context.program.class_named(key)
     crash model
     var library = Mapping.LibraryFile()
-    var checks_the_library = library.standard_library.is_the_program
-    fallback checks_the_library or not library.holds(model.file.path)
-    fallback checks_the_library or model.bound_types.is_empty
+    var is_checked = library.standard_library.is_the_program or not library.holds(model.file.path)
+    fallback model.bound_types.is_empty and is_checked
     model.declared_functions.each(keep_a_function)
-}
-
-# ../../../documentation/compiler.md#checking-the-standard-library
-func make_one_of_each_library_template() {
-    var library = Mapping.LibraryFile()
-    fallback library.standard_library.is_the_program
-    var symbols = context.resolver.state.symbols
-    var arbitrary = Model.Type('scalar', "Integer")
-    var every = symbols.map.every_class()
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var read = symbols.file_for(class_file.path)
-        if read and library.holds(class_file.path) {
-            make_one_if_a_template(class_file, read, arbitrary)
-        }
-        index = index + 1
-    }
-}
-
-func make_one_if_a_template(
-    class_file: Mapping.ClassFile,
-    read: AbstractSyntaxTree.Shapes.SourceFile,
-    arbitrary: Model.Type,
-) {
-    var monomorphiser = context.resolver.monomorphiser
-    fallback monomorphiser.is_a_template(read)
-    monomorphiser.make_one_of(class_file, read, arbitrary)
 }
 
 func keep_a_function(function: Model.FunctionModel) {

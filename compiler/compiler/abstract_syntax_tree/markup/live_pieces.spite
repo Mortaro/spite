@@ -4,6 +4,7 @@ var passed_sites = List<String>()
 var captured = List<String>()
 var tree_type = ""
 var watched = List<String>()
+var never_written = List<String>()
 var watched_types = List<String>()
 var written_setters = List<String>()
 var function_declarations = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
@@ -117,6 +118,9 @@ func learn_a_declaration(declaration: Compiler.Declaration) {
     var written = generated.setter_type_of(declaration)
     watched.append(declaration.name)
     watched_types.append(written)
+    if declaration.holds_a_singleton {
+        never_written.append(declaration.name)
+    }
 }
 
 # ../../../../documentation/markup.md#a-local-given-again
@@ -1475,7 +1479,7 @@ func add_the_setters(lines: List<String>) {
         var calls = setter_calls(name)
         var stays = settings.keeps_every_setter and not name.starts_with("_")
         var wanted = not calls_of(name).is_empty or stays
-        if wanted and not written_setters.contains(setter) {
+        if wanted and not never_written.contains(name) and not written_setters.contains(setter) {
             lines.append("func {setter}(value: {written}) \{")
             lines.append("    attributes[\"{name}\"].value = value")
             calls.each(lines.append)

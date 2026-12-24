@@ -505,6 +505,7 @@ func read_for_narrowings(high: HighProgram) {
     keeps_the_reads = true
     read_the_program(high)
     makes_a_fresh_object = false
+    fresh_locals.clear()
 }
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -941,10 +942,9 @@ func read_a_statement(statement: Compiler.Statement) {
 
 func read_a_declaration(declared: Statements.Declare) {
     read_a_value(declared.value)
-    var made = declared.value
-    var is_made_here = made.class == Values.MakeObject or takes_a_made_list(made)
+    var gives_a_made_object = declared.value.class == Values.MakeObject or takes_a_made_list(declared.value)
     hand_on(declared.value)
-    if skips_fresh_objects and is_made_here {
+    if skips_fresh_objects and gives_a_made_object {
         fresh_locals.append(declared.name)
     }
 }
@@ -1044,10 +1044,24 @@ func read_the_calls_on_what_it_made() {
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func writes_through_what_it_made(object: Compiler.Value?): Boolean {
-    fallback makes_a_fresh_object and object and object.class == Values.AttributeRead
-    fallback object.object and object.object.class == Values.ThisRead
-    fallback made_once
+    fallback object and object.class == Values.AttributeRead and object.object
+    fallback made_once and is_made_here(object.object)
     return made_once.holds_what_it_made(object.attribute)
+}
+
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func leaves_its_receiver(key: String): Boolean {
+    fallback kept
+    return kept.keeps_its_receiver(key)
+}
+
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func is_made_here(holder: Compiler.Value): Boolean {
+    if holder.class == Values.ThisRead {
+        return makes_a_fresh_object
+    }
+    fallback skips_fresh_objects and holder.class == Values.LocalRead
+    return fresh_locals.contains(holder.name)
 }
 
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
@@ -1205,7 +1219,7 @@ func read_a_call(call: Values.Call) {
     }
     hear_a_kept_list(call)
     read_a_value(call.receiver)
-    if not shrunk_lists.holds_items(call.function.owner) {
+    if not shrunk_lists.holds_items(call.function.owner) and not leaves_its_receiver(key) {
         hand_on(call.receiver)
     }
     call.arguments.each(read_a_present)

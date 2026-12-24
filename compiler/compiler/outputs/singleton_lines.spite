@@ -1,0 +1,108 @@
+var accessors = Model.AccessorNames()
+var members = Symbols.Written.Members()
+var model: Model.ClassModel
+
+func SingletonLines(starting_model: Model.ClassModel) {
+    model = starting_model
+}
+
+# ../../../documentation/compiler.md#inspect-merged-classes
+func left_out_of(built: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile {
+    var made = AbstractSyntaxTree.Shapes.SourceFile(built.path, built.namespace)
+    var index = 0
+    while index < built.declarations.count {
+        var declaration = built.declarations[index]
+        if not is_an_accessor_of_one(declaration) {
+            var kept = compared_without_them(declaration)
+            made.declarations.append(kept)
+        }
+        index = index + 1
+    }
+    return made
+}
+
+func is_an_accessor_of_one(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback members.is_a_written_member(declaration)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var getter = accessors.getter_of(attribute.name)
+        var setter = accessors.setter_of(attribute.name)
+        if attribute.only_binds_a_singleton and (declaration.name == getter or declaration.name == setter) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func compared_without_them(declaration: Compiler.Declaration): Compiler.Declaration {
+    if not is_a_written_equality(declaration) {
+        return declaration
+    }
+    var equality = declaration.deep_copy()
+    shorten(equality)
+    return equality
+}
+
+func is_a_written_equality(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return declaration.name == "equals" and members.is_a_written_member(declaration)
+}
+
+func shorten(equality: Compiler.Declaration) {
+    fallback equality.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and equality.body
+    equality.body.statements.each(shorten_an_answer)
+}
+
+func shorten_an_answer(answer: Compiler.WrittenStatement) {
+    fallback answer.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    fallback answer.value and answer.value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback answer.value.operator == 'or'
+    var kept = without_them(answer.value.right)
+    if kept {
+        answer.value.right = kept
+        return
+    }
+    var always = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
+    always.line = answer.line
+    answer.value = always
+}
+
+func without_them(compared: Compiler.Expression?): Compiler.Expression? {
+    fallback compared
+    if compared.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return compared
+    }
+    fallback compared.operator != 'equal_equal' or not reads_one(compared.left)
+    if compared.operator != 'and' {
+        return compared
+    }
+    var left = without_them(compared.left)
+    var right = without_them(compared.right)
+    if left and right {
+        compared.left = left
+        compared.right = right
+        return compared
+    }
+    if left {
+        return left
+    }
+    return right
+}
+
+func reads_one(value: Compiler.Expression?): Boolean {
+    fallback value
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var shown = printer.text()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if attribute.only_binds_a_singleton and shown == "attributes[\"{attribute.name}\"].value" {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

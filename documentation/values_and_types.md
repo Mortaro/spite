@@ -290,7 +290,7 @@ func BitwiseBasics() {
     var negative = -16
     var small: Byte = _upper_four_bits_set
     console.print("{negative.shifted_right(2)} {small.shifted_right(2)} {small.bits_inverted}")
-    console.print("{flags.shifted_left(32)} {negative.shifted_right(40)} {small.set_bit_count()}")
+    console.print("{flags.shifted_left(32)} {negative.shifted_right(40)} {small.one_bits}")
 }
 ```
 ```output
@@ -543,7 +543,8 @@ value.
 
 ### Values in text
 
-Any value can stand in the braces. A text that is nothing but one value, `"{clicks}"`, is the value itself, and the compiler writes `clicks`.
+Any value can stand in the braces, one in each pair: anything after it is an error that names what is left over, since the
+brace was most likely meant as text. A text that is nothing but one value, `"{clicks}"`, is the value itself, and the compiler writes `clicks`.
 If the value may be `null`, the braces stay, and `null` is shown as a text. With a call in it, the text can't be an argument, since a call never stands
 inside another:
 

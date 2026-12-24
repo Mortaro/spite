@@ -1118,14 +1118,19 @@ func FunctionWrappersDoc() {
 ```
 ```output
 before open for 7
+before get_opened for 7
+after get_opened answered 0
 before set_opened for 7
+before get_opened for 7
+after get_opened answered 2
 after open answered 2
-2 after 2 call
+2 after 4 call
 open is wrapped by logged
 ```
 
-The call of `set_opened` is there because `opened = opened + amount` runs the [setter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter)
-of the attribute.
+`opened = opened + amount` reads the attribute through its getter and writes it through its
+[setter](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter), and both are functions of the class, so `get_opened` and `set_opened` are there
+too. `return opened` reads it once more.
 
 There are no decorators or annotations. A package adds its wrappers with a walk, and a function nobody wraps is compiled as if wrappers didn't exist.
 

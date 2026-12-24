@@ -100,7 +100,7 @@ func is_written_or_given(declared: Model.FunctionModel): Boolean {
 
 func is_listed(declared: Model.FunctionModel): Boolean {
     fallback not declared.is_a_constructor() and not declared.is_a_member_template() and not declared.is_a_walk_copy
-    fallback not is_a_copy_the_compiler_made(declared)
+    fallback not is_a_copy_the_compiler_made(declared) and not is_a_conversion(declared)
     var watch_names = Model.WatchNames()
     fallback not watch_names.is_hidden(declared.name)
     var names = Model.LanguageNames()
@@ -109,6 +109,12 @@ func is_listed(declared: Model.FunctionModel): Boolean {
         return true
     }
     return is_written_in_its_class(declared)
+}
+
+# ../../../../documentation/reflection.md#what-the-compiler-leaves-out
+func is_a_conversion(declared: Model.FunctionModel): Boolean {
+    fallback declared.declared
+    return declared.declared.is_a_conversion
 }
 
 # ../../../../documentation/reflection.md#the-compilers-own-attributes-are-not-listed

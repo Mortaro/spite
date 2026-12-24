@@ -154,12 +154,13 @@ func is_loaded_again(path: String): Boolean {
 }
 
 func write_a_file(model: Model.ClassModel, written: AbstractSyntaxTree.Shapes.SourceFile, path: String) {
-    var model_file = written
+    var singleton_lines = SingletonLines(model)
+    var model_file = singleton_lines.left_out_of(written)
     if desugars {
         var desugaring = DesugaredFile(model, program_model)
-        model_file = desugaring.desugared(written)
+        model_file = desugaring.desugared(model_file)
     } else {
-        model_file = as_written(written)
+        model_file = as_written(model_file)
     }
     var place = folder_of(path)
     var links = Dictionary<String, String>()
