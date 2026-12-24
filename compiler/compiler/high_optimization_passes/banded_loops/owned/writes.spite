@@ -68,6 +68,7 @@ var deferred_scalars = [
     "Boolean"
 ]
 var program_mentions = Dictionary<String, Mentions>()
+var mentioning: MentioningFunctions? = null
 var answer_slot: Compiler.Value? = null
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 
@@ -240,7 +241,11 @@ func mentions_of(model: Model.ClassModel): Mentions {
         return known
     }
     var mentions = Mentions(high, model)
-    mentions.walk_the_program()
+    if mentioning {
+        mentions.walk_what_mentions_it(mentioning)
+    } else {
+        mentions.walk_the_program()
+    }
     program_mentions[model.key] = mentions
     return mentions
 }

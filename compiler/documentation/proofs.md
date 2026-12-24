@@ -4215,6 +4215,9 @@ everywhere, each for a reason:
   functions does.
 - **Missing**: a reader that always writes the attribute first and never reaches the loop.
 - **Falls back**: the loop runs in order, and the optimization report names the attribute.
+- **How**: which functions name which classes is read once from the whole program, then kept up to date with the
+  functions the pass changes or adds (`owned/mentioning_functions.spite`), so a question about one class walks only
+  the functions that name it, and those that call through a `type`, which may reach any class.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
   What the program reads and calls of a class is gathered once and kept until a loop changes the program
   (`Writes.mentions_of`), since many loops ask it of the same class.

@@ -1,0 +1,120 @@
+# ../../../../documentation/proofs.md#what-a-pass-may-leave-unwritten-is-read-only-by-the-passes
+
+var by_class = Dictionary<String, List<HighIntermediaryRepresentation.HighFunction>>()
+var reaching_any = List<HighIntermediaryRepresentation.HighFunction>()
+var noted = Dictionary<String, Boolean>()
+var read_count = 0
+var changed = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var read_key = ""
+var reaches_any = false
+var named_classes = List<String>()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var library_members = Symbols.LibraryMembers()
+var high: HighIntermediaryRepresentation.HighProgram
+
+func MentioningFunctions(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+func mentioning(class_key: String): List<HighIntermediaryRepresentation.HighFunction> {
+    read_what_is_new()
+    var found = reaching_any.copy()
+    var naming = by_class[class_key]
+    if naming.class == List<HighIntermediaryRepresentation.HighFunction> {
+        var index = 0
+        while index < naming.count {
+            var built = naming[index]
+            var key = built.function.key()
+            if not noted.contains(key) {
+                found.append(built)
+            }
+            index = index + 1
+        }
+    }
+    return found
+}
+
+func note_a_change(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key()
+    changed[key] = built
+}
+
+func read_what_is_new() {
+    changed.values.each(read_a_function)
+    changed.clear()
+    while read_count < high.built_functions.count {
+        var built = high.built_functions[read_count]
+        read_a_function(built)
+        read_count = read_count + 1
+    }
+}
+
+func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    read_key = built.function.key()
+    reaches_any = false
+    named_classes = List<String>()
+    var visiting = HighOptimizationPasses.Rewriting(this)
+    visiting.rewrite_block(built.body)
+    var statements = walk.statements_in(built.body)
+    reaches_any = reaches_any or statements.any(writes_through_a_type)
+    if reaches_any and not noted.contains(read_key) {
+        noted[read_key] = true
+        reaching_any.append(built)
+    }
+    var index = 0
+    while index < named_classes.count {
+        var class_key = named_classes[index]
+        note_a_class(class_key, built)
+        index = index + 1
+    }
+}
+
+func note_a_class(class_key: String, built: HighIntermediaryRepresentation.HighFunction) {
+    var place = "{read_key}|{class_key}"
+    fallback not noted.contains(place)
+    noted[place] = true
+    var naming = by_class[class_key]
+    if naming.class == List<HighIntermediaryRepresentation.HighFunction> {
+        naming.append(built)
+        return
+    }
+    by_class[class_key] = [built]
+}
+
+func writes_through_a_type(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        name_a_called_class(value.function)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        name_a_class(value.function.owner)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        reaches_any = true
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        name_a_class(value.value_type.name)
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        name_a_class(value.attribute.owner)
+    } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+        value.arguments.each(name_an_argument)
+    }
+    return value
+}
+
+func name_a_called_class(function: Model.FunctionModel) {
+    if function.owner == "Spite.Call" and function.name == library_members.call_call {
+        reaches_any = true
+    }
+    name_a_class(function.owner)
+}
+
+func name_an_argument(argument: Compiler.Value) {
+    name_a_class(argument.value_type.name)
+}
+
+func name_a_class(class_key: String) {
+    if not named_classes.contains(class_key) {
+        named_classes.append(class_key)
+    }
+}
