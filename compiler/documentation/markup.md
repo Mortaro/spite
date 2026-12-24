@@ -17,7 +17,7 @@ The code is in `compiler/compiler/abstract_syntax_tree/markup/`:
 | `site_regions.spite`, `kept_block.spite` | an `if`, `while` or `switch` with tags in it |
 | `taken_sites.spite` | taking back the objects of the last run |
 | `tree_placing.spite` | the place in the tree that a tag gives its object, and the children passed to a component |
-| `reload_members.spite`, `written_dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
+| `reload_members.spite`, `written/dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
 | `source_lines.spite` | which line of your file each generated statement belongs to |
 
 `compiler/compiler/symbols/desugaring.spite` runs this for every file. Once every class is read, `compiler/compiler/symbols/live/` adds what a class needs so that others can
@@ -67,6 +67,11 @@ What can't be followed makes the piece run on every write of the component, with
 
 An `if`, `while` or `switch` with tags becomes a function `_live_<n>()` as well. It knows where its tags stand among the children of their parent. When it
 runs again, it takes out the tags of its last run and puts the new ones in the same place.
+
+While it runs, `_live_placing` is true. A block of the same object that is told meanwhile only sets its `_live_waits_<n>`, and `_live_wake()` runs the
+waiting ones, in the order they are written, when the running one is done. A setter whose attribute a block reads calls `_live_told_<name>()`: it marks every block that
+reads the attribute as waiting and then runs those that still wait, so a block that ran in between doesn't run twice.
+A crash that leaves the program running can leave `_live_placing` true, so a reload sets it back (`_live_starts_over()`) before it runs the pieces.
 
 Among the children passed to another component, it changes its part of the list that was passed, `_live_passed_<tag>`, and hands over a copy of the whole.
 So the component's setter sees every change.
