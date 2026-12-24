@@ -139,7 +139,7 @@ func SharedLeaf() {
 true false changed shared
 ```
 
-Texts, numbers, enum values and singletons are shared by a copy, since a change can't show through them. If a class has its own `deep_copy()`, that one is
+Texts, numbers, enum values, singletons and classes held as a `Class` are shared by a copy, since a change can't show through them. If a class has its own `deep_copy()`, that one is
 used wherever a deep copy reaches such an object. An object with a [`ForeignCallback`](foreign_libraries.md#for-as-long-as-the-program-keeps-it-foreigncallback)
 can't be copied.
 
