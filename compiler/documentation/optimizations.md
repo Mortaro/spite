@@ -5159,6 +5159,13 @@ func ended(steps: Integer): Offset {
 The attributes of `position`, `velocity` and `moved` are decimal registers; their zero defaults and the copies
 between the three objects are gone, and the loop is three multiplications and three additions.
 
+### A register that stays inside one block is looked at there alone
+
+Most registers are written and read in one block only. So the search first finds the ones that cross a block: read
+before their block writes them, or named in more than one. Only those are carried between the blocks; the others are
+dead at both ends of their block by themselves, and cost nothing outside it. A function that was too large for the
+search because of its many short-lived registers is searched now too.
+
 ## A decimal is never masked to its own width
 
 `t = s bits_and 4294967295`, where every write of `s` is a `Float` operation, a conversion to `Float`, a 32-bit
