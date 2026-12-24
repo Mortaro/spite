@@ -44,3 +44,32 @@ func note_a_making(program: Model.ProgramModel, class_key: String, key: String) 
     fallback made and made.function_named(language_names.drop_name)
     note(key)
 }
+
+# ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+func is_met_from(key: String, callees: Dictionary<String, List<String>>): Boolean {
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(key)
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next.class == String
+        if keys.contains(next) {
+            return true
+        }
+        if not seen.contains(next) and not reports_a_stop(next) {
+            seen[next] = true
+            add_what_it_calls(waiting, callees[next])
+        }
+    }
+    return false
+}
+
+func add_what_it_calls(waiting: List<String>, called: List<String>?) {
+    fallback called.class == List<String>
+    called.each(waiting.append)
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func reports_a_stop(key: String): Boolean {
+    return key.starts_with("Fault.") or key.starts_with("Spite.Fault.")
+}

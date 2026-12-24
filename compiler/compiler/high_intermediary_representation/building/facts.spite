@@ -136,31 +136,12 @@ func does_more_than_answer(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
-    var seen = Dictionary<String, Boolean>()
-    var waiting = List<String>()
-    waiting.append(key)
-    while not waiting.is_empty {
-        var next = waiting.remove_last()
-        crash next.class == String
-        if more.keys.contains(next) {
-            return true
-        }
-        if not seen.contains(next) and not reports_a_stop(next) {
-            seen[next] = true
-            add_the_callees(waiting, studied_callees[next])
-        }
-    }
-    return false
-}
-
-# ../../../documentation/proofs.md#whether-a-function-is-pure
-func reports_a_stop(key: String): Boolean {
-    return key.starts_with("Fault.") or key.starts_with("Spite.Fault.")
+    return more.is_met_from(key, studied_callees)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func is_the_compilers_report(key: String): Boolean {
-    return reports_a_stop(key) or key.starts_with("Spite.Asserts.")
+    return more.reports_a_stop(key) or key.starts_with("Spite.Asserts.")
 }
 
 func is_a_value_key(key: String): Boolean {
