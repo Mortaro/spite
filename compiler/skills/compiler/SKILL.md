@@ -66,6 +66,21 @@ is changed there too.
   A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
   ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
+## Building with the cache
+
+An entry is found by what a file says, never by where it lies ([the cache](../../documentation/cache.md)). So a second
+checkout or a git worktree needs only the entries of the files that differ, if it uses the same folder:
+
+- By default each program keeps its own `.spite/cache`, so a new worktree starts empty. Give every worktree of one
+  machine the same `--cache-path=<folder>`. Builds may use it at the same moment.
+- Each compiler has a tree of its own inside, so a compiler you are trying out can't spoil another one's entries.
+- Three things need a folder of their own: each round of a build that compares a compiler with the one it built, a test
+  about the cache itself, and a measurement with an empty cache.
+- It keeps what reading a file gives. Names, types, proofs and machine code are worked out on every build, so a full
+  cache doesn't make a large build short.
+- Never delete the cache to make a fault go away. A result that changes with the cache is a bug: keep the folder and
+  file it.
+
 ## Changing what the cache keeps
 
 A wrong cache entry gives a wrong build with no message, so ([the cache](../../documentation/cache.md)):
@@ -78,7 +93,9 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
   not code written by hand.
 - A rule or fix of a file asks about another class or the file's place only through `Symbols.FileQuestions`.
 - A setting that changes what a cached stage answers goes into that stage's key.
-- Nothing kept may hold an absolute path.
+- Nothing kept may hold an absolute path, or name the program or the folder it was made for: a new kind of entry belongs to
+  a file, a class or a function, with the answers it asked for in its key. That is what lets a worktree add only its
+  difference.
 
 ## Optimisations
 
@@ -88,6 +105,8 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - They follow shapes, not names. One that knows `List.append` by name is a special case.
 - Plain code that is slow or uses too much memory is an issue for the compiler, never a reason to write the program, the
   library or the compiler differently.
+- How the compiler lays a class out in memory is its [secret shape](../../documentation/secret_shapes.md), what the file declares
+  its written shape. Reflection, crash reports and typed lines speak only of the written one.
 - A singleton that blocks parallel work is a compiler bug (D184).
 - Development builds do none of this: they translate plainly and quickly, and give the same results (D4530).
 
@@ -120,6 +139,11 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
    the change lands.** It fails there as well: it isn't yours, so name it in the report. Never change what a test expects to make
    it pass, unless a decision changed the answer.
 8. A new fault that only your build has is repaired with the change. It becomes an issue when the compiler in use has it.
+
+**Code that writes out again what the standard library already does is a finding too** (D5440), in any program you read: Slop,
+a test, the compiler itself. Report the code as it stands, the library's way, how often you saw it, and where the two would
+answer differently: that decides between a fix and an error. Don't build the fix along the way; each pattern becomes its own
+issue, as #1403 did for paths written as text.
 
 A build or test that stands still is a finding, not something to wait for: stop it, find out where it stands, and say so. Run
 one build of the compiler at a time on a machine with 16 GB or less. A test that depends on time runs alone, and more than once.
