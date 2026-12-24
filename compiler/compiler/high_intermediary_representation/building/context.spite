@@ -224,8 +224,8 @@ var known_foreign_files = Dictionary<String, String>()
 var known_foreign_declarations = Dictionary<String, String>()
 var desugared_written = List<Compiler.Expression>()
 var desugared_plain = List<Compiler.Expression>()
-var prebuilt_written: Compiler.Expression? = null
-var prebuilt_value: Compiler.Value? = null
+var prebuilt_written = List<Compiler.Expression>()
+var prebuilt_values = List<Compiler.Value>()
 var folded_functions = List<String>()
 var late_askers = List<Model.FunctionModel>()
 var settled_late_askers = List<String>()
@@ -297,6 +297,32 @@ func plain_form_of(written: Compiler.Expression): Compiler.Expression {
         index = index - 1
     }
     return written
+}
+
+# ../../../documentation/high_representation.md#the-typed-desugar
+func stand_for(written: Compiler.Expression, built: Compiler.Value) {
+    prebuilt_written.append(written)
+    prebuilt_values.append(built)
+}
+
+# ../../../documentation/high_representation.md#the-typed-desugar
+func prebuilt_value_of(written: Compiler.Expression?): Compiler.Value? {
+    fallback written
+    var index = prebuilt_written.count - 1
+    while index >= 0 {
+        var candidate = prebuilt_written[index]
+        if candidate === written {
+            return prebuilt_values[index]
+        }
+        index = index - 1
+    }
+    return null
+}
+
+# ../../../documentation/high_representation.md#the-typed-desugar
+func let_go_of_prebuilt_after(kept_count: Integer) {
+    prebuilt_written.truncate(kept_count)
+    prebuilt_values.truncate(kept_count)
 }
 
 # ../../../documentation/proofs.md#unused-is-an-error
