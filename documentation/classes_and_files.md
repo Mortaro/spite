@@ -67,8 +67,9 @@ When the compiler moves or renames a file, it also corrects every path that this
 
     game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
 
-It looks at the files of your program, and at the markdown pages in its folder and in the same repository, as long as git doesn't ignore
-them. Loaded packages and generated files are never changed.
+It looks at the files of your program, and at the markdown pages in its folder and in the same repository. In the rest of the repository
+it leaves out hidden folders, any folder with a `.git` of its own, and every file or folder that the repository's top `.gitignore` names
+plainly (`output`, `output/`, `/output/`; a pattern like `out*` isn't followed). Loaded packages and generated files are never changed.
 
 ## Capitals in a row are one word
 

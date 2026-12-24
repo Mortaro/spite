@@ -96,7 +96,8 @@ with `GIT_ALLOW_PROTOCOL=none`: a repository that says it lacks objects and name
 starts in the user's folder, so neither the settings of a repository around the program nor a `git.exe` or `git.cmd` in it is found. The record's
 seal covers the copy's own path, so a sealed record moved beside another copy isn't believed, and a link found where a copy belongs is removed,
 never followed. The program's own
-markdown pages are found by walking its repository's folders, not by asking git.
+markdown pages are found by walking its repository's folders, not by asking git (`mapping/markdown_pages.spite`). The walk enters no folder with a
+`.git` of its own, and nothing the top `.gitignore` names without a pattern.
 
 Only the folder a `load` names is written. Before a `load` or `preload` inside a copy is looked at, `bring` writes what it names too, and refuses one that leaves the
 copy. `copy_links.spite` adds the files that comments of the written files link to. Once any file outside the library reads
