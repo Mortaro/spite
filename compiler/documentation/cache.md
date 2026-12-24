@@ -128,7 +128,8 @@ the build reads the file itself and writes the entry again.
 
 The desugar of tags asks other classes four things: whether an attribute's class is a singleton, which class the
 children of a tag's class have, which list stands in a brace, and which names of the library a file takes for itself.
-The record keeps those questions with their answers.
+The record keeps those questions with their answers. The desugar that needs types is not in it
+([the typed desugar](high_representation.md#the-typed-desugar)).
 
 The entry also holds what the desugar tells on the side: which source line each generated line came from, so an error in
 one still points at the program, and the notes about a brace whose reads the compiler cannot follow, which a hit prints

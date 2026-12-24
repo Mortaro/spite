@@ -1456,18 +1456,16 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
     note_a_check_of_a_plain_value(statement.condition, "fallback")
     note_a_repeated_check(statement.condition, statement.line)
     note_a_proven_divisor(statement.condition, statement.line)
-    var parts = List<Compiler.Expression>()
-    crashes.gather_the_parts(statement.condition, parts)
-    var symbols = state.context.resolver.state.symbols
-    var path = state.context.path
-    if parts.count < 2 or symbols.is_library_path(path) {
+    var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
+    var guards = fallbacks.guards_of(statement)
+    if guards.count < 2 {
         var whole_holds = build_a_guard(statement, true)
         state.context.removes_a_plain_check = false
         fallback whole_holds
         return
     }
     state.context.removes_a_plain_check = false
-    crashes.build_each_part(statement, parts)
+    crashes.build_each_part(statement, guards)
 }
 
 func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement, is_whole: Boolean): Boolean {

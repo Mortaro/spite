@@ -12,32 +12,16 @@ func Crashes(starting_state: StatementsState) {
 }
 
 # ../../../documentation/optimizations.md#a-crashs-condition-lives-beside-the-executable
-func gather_the_parts(condition: Compiler.Expression?, parts: List<Compiler.Expression>) {
-    fallback condition
-    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and' {
-        gather_the_parts(condition.left, parts)
-        gather_the_parts(condition.right, parts)
-        return
-    }
-    parts.append(condition)
-}
-
 func build_each_part(
     statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
-    parts: List<Compiler.Expression>,
+    guards: List<AbstractSyntaxTree.Shapes.Statements.FallbackStatement>,
 ) {
     var statements = Statements(state)
     var build_reads_before = state.context.folded_build_reads
     var every_part_holds = true
     var index = 0
-    while index < parts.count and not state.rest_is_folded_away {
-        var part = parts[index]
-        var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(part)
-        guard.line = statement.line
-        guard.column = statement.column
-        if part.line == statement.line {
-            guard.column = part.column
-        }
+    while index < guards.count and not state.rest_is_folded_away {
+        var guard = guards[index]
         var holds = statements.build_a_guard(guard, false)
         every_part_holds = every_part_holds and holds
         index = index + 1
