@@ -13,7 +13,7 @@ var replacing_texts = List<String>()
 var met_inside = List<List<Integer>>()
 var met = List<Integer>()
 var met_earlier = List<Integer>()
-var met_before_the_file = List<Integer>()
+var met_while_looking = Dictionary<String, List<Integer>>()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func add(old: Compiler.Expression, new: Compiler.Expression) {
@@ -88,9 +88,19 @@ func replacement_of(expression: Compiler.Expression): Compiler.Expression? {
 }
 
 # ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
-func reach_a_file() {
-    start_a_file()
-    met_before_the_file = met_earlier.copy()
+func reach_a_file(path: String) {
+    met = List<Integer>()
+    met_earlier = List<Integer>()
+    var looked_at = met_while_looking[path]
+    if looked_at.class == List<Integer> {
+        met_earlier = looked_at.copy()
+    }
+}
+
+# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func look_at_a_file(path: String) {
+    met_while_looking[path] = met
+    met = List<Integer>()
 }
 
 # ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
@@ -109,13 +119,14 @@ func start_a_file() {
 # ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
 func end_a_file() {
     met = List<Integer>()
-    met_earlier = met_before_the_file.copy()
+    met_earlier = List<Integer>()
 }
 
 # ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
 func end_the_files() {
     met = List<Integer>()
     met_earlier = List<Integer>()
+    met_while_looking = Dictionary<String, List<Integer>>()
 }
 
 # ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
