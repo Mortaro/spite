@@ -1,0 +1,90 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/a_source_is_looked_at_again_at_every_build"
+
+func ASourceIsLookedAtAgainAtEveryBuild() {
+    write_the_app()
+    write_a_lamp("kit", "plain")
+    write_a_lamp("patches/kit", "patched")
+    show("as written")
+    write_a_loader("extra", "Extra")
+    show("a new file loads a patch")
+    remove("kit/extra.spite")
+    write_a_loader("later", "Later")
+    show("its name changes")
+    write_a_lamp("patches/kit", "mended")
+    show("the patch changes")
+    remove("kit/later.spite")
+    show("the file is gone")
+}
+
+func show(moment: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--development", "--hot-reload=false", "--cache-path=../cache"]
+    var running = Process(compiler, arguments)
+    running.working_directory = "{folder}/app"
+    var code = running.run()
+    crash code == 0
+    var shown = running.read_output_as_string()
+    crash shown.class == String
+    console.print("{moment}: {shown.trimmed}")
+}
+
+func write_the_app() {
+    var lines = [
+        "var console = Console()"
+        ""
+        "func App() \{"
+        "    load \"../kit\""
+        "    var lamp = Kit.Lamp()"
+        "    console.print(lamp.name)"
+        "}"
+    ]
+    write_lines("app", "app.spite", lines)
+}
+
+func write_a_lamp(inner_folder: String, name: String) {
+    var lines = ["func get_name(): String \{", "    return \"{name}\"", "}"]
+    write_lines(inner_folder, "lamp.spite", lines)
+}
+
+func write_a_loader(file_name: String, class_name: String) {
+    var lines = ["func {class_name}() \{", "    load \"../patches/kit\"", "}"]
+    write_lines("kit", "{file_name}.spite", lines)
+}
+
+func remove(place: String) {
+    var file_path: Path? = "{folder}/{place}"
+    crash file_path
+    var file = File(file_path)
+    crash file.remove()
+}
+
+func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
+    var parts = inner_folder.split("/")
+    var reached = folder
+    make(reached)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        reached = "{reached}/{part}"
+        make(reached)
+        index = index + 1
+    }
+    var file_path: Path? = "{folder}/{inner_folder}/{file_name}"
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string("{joined}\n")
+}
+
+func make(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
