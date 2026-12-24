@@ -24,7 +24,10 @@ func read_in_a_tree(target: Compiler.Value, name: String): Compiler.Value? {
 func children_place_of(target: Compiler.Value): Compiler.Value? {
     fallback target.value_type.kind == 'object'
     var owner = context.class_of(target.value_type)
-    fallback not owner.attribute_named(tree_names.children_place)
+    var attribute = owner.attribute_named(tree_names.children_place)
+    if attribute {
+        return HighIntermediaryRepresentation.Values.AttributeRead(target, attribute)
+    }
     var place_type = Model.Type('object', tree_names.place_class)
     var no_place = place_type.nullable()
     return HighIntermediaryRepresentation.Values.NullConstant(no_place)
