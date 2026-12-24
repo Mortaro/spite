@@ -40,7 +40,7 @@ func read_the_root(function: FunctionModel) {
     fallback function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     owner_class = function.owner
-    function_key = function.key()
+    function_key = function.key
     var index = 0
     while index < declaration.parameters.count {
         var parameter = declaration.parameters[index]
@@ -167,7 +167,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         var current = link
         read(current.condition)
         read_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_block(current.else_branch)
         }
@@ -546,7 +546,7 @@ func call_on_the_group(
         leaves = true
         return
     }
-    if function.is_a_constructor() {
+    if function.is_a_constructor {
         leaves = true
         return
     }
@@ -561,11 +561,11 @@ func walk_a_call(
     values: List<String>,
 ) {
     var is_written = function.is_synthetic or function.is_written_by_the_compiler
-    if is_written or function.is_a_member_template() or function.is_a_walk_copy {
+    if is_written or function.is_a_member_template or function.is_a_walk_copy {
         leaves = true
         return
     }
-    var key = function.key()
+    var key = function.key
     var site = "{function_key}|{call.line}:{call.column}"
     note_a_site(key, site)
     walked_names[key] = function.name
@@ -593,7 +593,7 @@ func walk_a_function(function: FunctionModel, receiver_class: String, values: Li
     }
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     var bound = values.join(",")
-    var function_name = function.key()
+    var function_name = function.key
     var key = "{function_name}|{receiver_class}|{bound}"
     fallback not followed.contains(key)
     followed.append(key)
@@ -608,7 +608,7 @@ func walk_a_function(function: FunctionModel, receiver_class: String, values: Li
     locals = List<String>()
     this_class = receiver_class
     owner_class = function.owner
-    function_key = function.key()
+    function_key = function.key
     is_the_root = false
     is_implicit = implicit
     bind_the_parameters(declaration, values)
@@ -674,7 +674,7 @@ func make(class_key: String, values: List<String>): String {
     var index = 0
     while index < model.declared_functions.count {
         var function = model.declared_functions[index]
-        if function.is_a_constructor() {
+        if function.is_a_constructor {
             walk_a_function(function, receiver, values, true)
         }
         index = index + 1

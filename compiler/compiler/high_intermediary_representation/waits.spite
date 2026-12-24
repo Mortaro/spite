@@ -522,7 +522,7 @@ func lock_the_atomics_a_loop_holds(high: HighProgram) {
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
-        var key = function.function.key()
+        var key = function.function.key
         if reached_in_parallel.contains(key) and not is_resumable(key) {
             coarse.owner = function.function.owner
             find_the_held_atomics(coarse, function.body)
@@ -567,7 +567,7 @@ func find_the_held_atomics_in_an_if(coarse: CoarseLoops, branch: Statements.If) 
     while link {
         var current = link
         find_the_held_atomics(coarse, current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             find_the_held_atomics(coarse, current.else_branch)
         }
@@ -622,7 +622,7 @@ func holds_through(key: String, holder: String, seen: List<String>): Boolean {
 }
 
 func note_a_deferred(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     deferred_keys.append(key)
 }
 
@@ -785,7 +785,7 @@ func reads_any(read: List<String>, changing: List<String>): Boolean {
 
 func read_a_function(function: HighFunction) {
     known_waits.clear()
-    current_key = function.function.key()
+    current_key = function.function.key
     current = List<String>()
     current_beyond_reports = List<String>()
     is_in_a_report = false
@@ -803,7 +803,7 @@ func read_a_function(function: HighFunction) {
     writes_through_a_shape = false
     loop_depth = 0
     read_a_block(function.body)
-    var key = function.function.key()
+    var key = function.function.key
     var is_a_leaf = current.is_empty and current_makes.is_empty
     if is_a_leaf and not is_unplain and not is_waiting and not is_starting {
         plain_leaves.append(key)
@@ -840,7 +840,7 @@ func read_a_function(function: HighFunction) {
 
 # ../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func keeps_its_answers_with(function: HighFunction): Boolean {
-    var key = function.function.key()
+    var key = function.function.key
     kept_answers_because = "{key} runs in parallel or is deferred"
     fallback not reached_in_parallel.contains(key) and not deferred_keys.contains(key)
     kept_answers_because = "started work reaches {key}"
@@ -1091,7 +1091,7 @@ func read_an_if(branch: Statements.If) {
         var current = link
         read_a_value(current.condition)
         read_a_then_branch(current)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_a_block(current.else_branch)
         }
@@ -1194,7 +1194,7 @@ func read_a_making(made: Values.MakeObject) {
     }
     made.arguments.each(read_a_present)
     fallback made.constructor
-    var constructor_key = made.constructor.key()
+    var constructor_key = made.constructor.key
     var made_model = model.class_named(class_key)
     crash made_model
     if not made_model.is_singleton {
@@ -1218,7 +1218,7 @@ func note_a_callback_root(made: Values.MakeObject) {
     }
     var handed = made.arguments[0]
     if handed.class == Values.Function.Value {
-        var key = handed.function.key()
+        var key = handed.function.key
         if not started_in_parallel.contains(key) {
             started_in_parallel.append(key)
         }
@@ -1350,7 +1350,7 @@ func note_a_callee(key: String) {
 }
 
 func read_a_call(call: Values.Call) {
-    var key = call.function.key()
+    var key = call.function.key
     if is_a_wait(key) {
         is_waiting = true
     }
@@ -1388,7 +1388,7 @@ func is_a_plain_leaf(key: String): Boolean {
 func read_a_taken_function(taken: Values.Function.Value) {
     values_taken_while_reading = values_taken_while_reading + 1
     is_unplain = true
-    var key = taken.function.key()
+    var key = taken.function.key
     if not taken_as_values.contains(key) {
         taken_as_values.append(key)
     }
@@ -1430,7 +1430,7 @@ func read_a_conversion(conversion: Values.Conversion) {
 
 func note_a_start(work: Compiler.Value?) {
     if work.class == Values.Call {
-        var key = work.function.key()
+        var key = work.function.key
         if starting_name == "Parallel" {
             started_in_parallel.append(key)
         } else {
@@ -1486,7 +1486,7 @@ func find_the_shared_loops(high: HighProgram, assignments: Assignments) {
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
-        var key = function.function.key()
+        var key = function.function.key
         if not is_resumable(key) {
             coarse.owner = function.function.owner
             find_the_shared_in(coarse, assignments, function.body)
@@ -1529,7 +1529,7 @@ func find_the_shared_in_an_if(coarse: CoarseLoops, assignments: Assignments, bra
     while link {
         var current = link
         find_the_shared_in(coarse, assignments, current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             find_the_shared_in(coarse, assignments, current.else_branch)
         }

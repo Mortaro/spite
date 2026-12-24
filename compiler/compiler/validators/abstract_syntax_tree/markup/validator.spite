@@ -10,7 +10,7 @@ var types = AbstractSyntaxTree.Markup.VisibleTypes()
 func check(file: AbstractSyntaxTree.Shapes.SourceFile): Validators.Answer {
     gathered = Validators.Answer()
     path = file.path
-    class_name = file.class_name()
+    class_name = file.class_name
     types = AbstractSyntaxTree.Markup.VisibleTypes()
     types.learn_the_file(file)
     file.declarations.each(check_a_declaration)
@@ -75,7 +75,7 @@ func check_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
     while link {
         var current = link
         check_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             check_a_block(current.else_branch)
         }
@@ -105,7 +105,7 @@ func check_a_standing_tag(statement: AbstractSyntaxTree.Shapes.Statements.Expres
 func check_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     fallback element
     check_the_attributes(element)
-    if element.calls_a_function() {
+    if element.calls_a_function {
         check_a_function_tag(element)
     } else {
         check_the_children_attribute(element)
@@ -145,7 +145,7 @@ func check_a_child(element: AbstractSyntaxTree.Shapes.Markup.Element, child: Abs
         return
     }
     fallback child.expression
-    fallback not element.calls_a_function()
+    fallback not element.calls_a_function
     var printer = Printers.Spite.ExpressionPrinter(child.expression)
     var written = printer.text()
     if types.is_a_boolean(child.expression) {
@@ -163,7 +163,7 @@ func check_a_child_statement(
     child: AbstractSyntaxTree.Shapes.Markup.Child,
 ) {
     crash child.statement
-    fallback not element.calls_a_function()
+    fallback not element.calls_a_function
     if assembling {
         check_a_statement(child.statement)
         return
@@ -197,8 +197,8 @@ func is_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
 }
 
 func check_a_text(element: AbstractSyntaxTree.Shapes.Markup.Element, child: AbstractSyntaxTree.Shapes.Markup.Child) {
-    fallback element.calls_a_function()
-    var called = element.function_name()
+    fallback element.calls_a_function
+    var called = element.function_name
     refuse(
         child.line,
         "'<{element.tag}>' holds text, and only a class's tag takes text, as its 'content': hand it to '{called}' as an attribute",
@@ -208,7 +208,7 @@ func check_a_text(element: AbstractSyntaxTree.Shapes.Markup.Element, child: Abst
 # ../../../../../documentation/markup.md#a-lowercase-tag-calls-a-function
 func check_a_function_tag(element: AbstractSyntaxTree.Shapes.Markup.Element) {
     var function = types.function_of(element)
-    var called = element.function_name()
+    var called = element.function_name
     if not function {
         refuse(
             element.line,
@@ -246,7 +246,7 @@ func check_a_function_tag(element: AbstractSyntaxTree.Shapes.Markup.Element) {
 func check_a_parameter(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
     var given = element.written_attributes.find_by_name(name)
     fallback not given
-    var called = element.function_name()
+    var called = element.function_name
     refuse(
         element.line,
         "'<{element.tag}>' leaves out '{name}', a parameter of '{called}': set it on the tag, as in '{name}=\{value}'",

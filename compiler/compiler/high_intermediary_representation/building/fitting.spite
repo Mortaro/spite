@@ -513,9 +513,9 @@ func reflected_function(described: Model.FunctionModel): Compiler.Value {
     var local = HighIntermediaryRepresentation.Values.LocalRead(found.value_type, name)
     var there = HighIntermediaryRepresentation.Values.PresenceTest(local)
     var missing = HighIntermediaryRepresentation.Values.Negation(there)
-    var file_path = context.path()
+    var file_path = context.path
     var function = context.current_function
-    var function_name = context.shown_function_name()
+    var function_name = context.shown_function_name
     var message = "spite: '{described.owner}.{described.name}' has no Spite.FunctionDeclaration to describe it, at {file_path}:{context.line} in {function.shown_owner}.{function_name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
@@ -558,7 +558,7 @@ func is_answered_by_null(wanted: Model.Type): Boolean {
     fallback wanted.kind == 'shape'
     var shape = context.program.shape_keyed(wanted.name)
     fallback shape
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     return shape.is_answered_by_null(null_class)
 }
 
@@ -1302,7 +1302,7 @@ func has_the_shape_members(found: Model.Type, needed: Model.Type): Boolean {
     if not shape {
         return true
     }
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     fallback not found.is_nullable or needed.is_nullable or shape.is_answered_by_null(null_class)
     if found.kind == 'union' {
         var united = union_model_of(found)
@@ -1624,7 +1624,7 @@ func fill_with_null(wanted: Model.Type) {
     var absent_type = absent_stand_in()
     var shape = context.program.shape_keyed(wanted.name)
     crash shape
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     if shape.is_answered_by_null(null_class) {
         absent_answers(shape)
         filled_shape(absent_type, wanted)
@@ -1689,7 +1689,7 @@ func answer_null(absent: Model.ClassModel, name: String) {
 # ../../../../documentation/values_and_types.md#null-is-the-one-null
 func null_answer(name: String): Compiler.Value {
     var names = Model.LanguageNames()
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     if not null_class {
         null_class = context.resolver.monomorphiser.class_model_named(names.null_class)
     }

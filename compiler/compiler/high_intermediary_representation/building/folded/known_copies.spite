@@ -286,8 +286,8 @@ func takes_a_class(taken: Model.Type): Boolean {
 }
 
 func takes_knowns(function: Model.FunctionModel): Boolean {
-    var is_plain = not function.is_a_constructor() and not function.is_a_member_template() and not function.is_synthetic
-    var is_a_template = function.template_index() >= 0 or function.reflects_its_answer()
+    var is_plain = not function.is_a_constructor and not function.is_a_member_template and not function.is_synthetic
+    var is_a_template = function.template_index >= 0 or function.reflects_its_answer
     fallback is_plain and not is_a_template and not function.is_written_by_the_compiler
     fallback not function.parameters.is_empty and function.declaration
     crash function.parameters.last
@@ -356,13 +356,13 @@ func copy_knowing(
     var key = identity_of(function, knowns)
     var known = context.known_copies[key]
     if known {
-        var known_key = known.key()
+        var known_key = known.key
         context.body_reads.note("known copy", key, known_key)
         return known
     }
     var digest = Model.Digest()
     digest.add_text(key)
-    var named_by = digest.digest_text()
+    var named_by = digest.digest_text
     var name = "{function.name}_known_{named_by}"
     var knowing = Model.WalkCopy(null, "", false, knowns)
     var made = Model.FunctionModel(
@@ -382,7 +382,7 @@ func copy_knowing(
     made.parameters = kept_parameters
     holder.declared_functions.append(made)
     context.known_copies[key] = made
-    var made_key = made.key()
+    var made_key = made.key
     context.body_reads.note("known copy", key, made_key)
     return made
 }
@@ -395,12 +395,12 @@ func identity_of(function: Model.FunctionModel, knowns: Dictionary<String, Model
         var name = names[index]
         var known = knowns[name]
         crash known
-        var shown = known.identity()
+        var shown = known.identity
         parts.append("{name}={shown}")
         index = index + 1
     }
     var joined = parts.join("|")
-    var key = function.key()
+    var key = function.key
     return "{key}|{joined}"
 }
 
@@ -524,7 +524,7 @@ func read_as_an_argument(
     var called = context.current_class.function_named(called_name)
     fallback called and called.parameters.count == call.arguments.count
     fallback called.declaration
-    var called_key = called.key()
+    var called_key = called.key
     var reads = 0
     var index = 0
     while index < call.arguments.count {

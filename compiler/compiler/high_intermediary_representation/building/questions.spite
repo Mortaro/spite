@@ -34,7 +34,7 @@ func member_class_has_function(
     var binding = function.binding_or_empty()
     fallback target.name == "class" and binding.member_type
     var described = target.target
-    if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and described.name == function.bound_parameter() {
+    if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and described.name == function.bound_parameter {
         return has_function_answer(binding.member_type, call)
     }
     return null
@@ -265,7 +265,7 @@ func walked_class_asked(asked: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     var described = asked.target
     var names_the_walked = false
     if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        names_the_walked = asked.name == "class" and described.name == function.bound_parameter()
+        names_the_walked = asked.name == "class" and described.name == function.bound_parameter
     }
     fallback names_the_walked
     return binding.member_type
@@ -279,11 +279,11 @@ func pattern_argument_count(
     var function = context.current_function
     var binding = function.binding_or_empty()
     var bound_pattern = binding.pattern_or_empty()
-    fallback callee.name == library_members.class_argument_count and call.arguments.is_empty and not function.bound_parameter().is_empty
+    fallback callee.name == library_members.class_argument_count and call.arguments.is_empty and not function.bound_parameter.is_empty
     var asked = callee.target
     var names_the_walked = false
     if asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        names_the_walked = asked.name == function.bound_parameter()
+        names_the_walked = asked.name == function.bound_parameter
     }
     fallback names_the_walked
     var walked_argument_count = Validators.HighIntermediaryRepresentation.WalkedArgumentCount.Validator()
@@ -454,7 +454,7 @@ func constant_class_named(name: String, arguments: List<AbstractSyntaxTree.Shape
     var function = context.current_function
     var binding = function.binding_or_empty()
     var walk_copy = function.walk_copy_or_empty()
-    if walk_copy.binds_a_class and name == function.bound_parameter() {
+    if walk_copy.binds_a_class and name == function.bound_parameter {
         crash binding.member_type
         return binding.member_type.name
     }
@@ -484,7 +484,7 @@ func constant_class_of_a_member(member: AbstractSyntaxTree.Shapes.Expressions.Me
     var target = member.target
     var names_the_walked = false
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        names_the_walked = target.name == function.bound_parameter() and not function.bound_parameter().is_empty
+        names_the_walked = target.name == function.bound_parameter and not function.bound_parameter.is_empty
     }
     if names_the_walked and member.name == "class" {
         fallback binding.member_type
@@ -753,7 +753,7 @@ func walked_place_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpress
     var asked = member.target
     var names_the_walked = false
     if asked.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        names_the_walked = asked.name == function.bound_parameter() and member.name == library_members.written(library_members.declaration_get_index)
+        names_the_walked = asked.name == function.bound_parameter and member.name == library_members.written(library_members.declaration_get_index)
     }
     if not names_the_walked or binding.member.is_empty {
         return -1
@@ -767,11 +767,11 @@ func asked_fact(
 ): HighIntermediaryRepresentation.Values.Function.Fact {
     var boolean = context.boolean()
     var is_asked_in_code = true
-    var asking_key = context.current_function.key()
-    var path = context.path()
+    var asking_key = context.current_function.key
+    var path = context.path
     var line = context.line
     var owner_shown = base_name_of(context.current_class.shown)
-    var function_name = context.current_function.written_name()
+    var function_name = context.current_function.written_name
     var made = HighIntermediaryRepresentation.Values.Function.Fact(
         boolean,
         question,

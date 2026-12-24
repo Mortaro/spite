@@ -12,7 +12,7 @@ var walked: Model.FunctionModel? = null
 func check(high_program: HighIntermediaryRepresentation.HighProgram) {
     high = high_program
     high.steady_class_object_values = Dictionary<String, Compiler.Value>()
-    fallback high.is_optimized()
+    fallback high.is_optimized
     crash high.context
     var context = high.context
     context.fills.each(note_a_kind)
@@ -47,7 +47,7 @@ func note_a_shape_member(member: Model.FunctionModel) {
 
 func note_the_writes(function: HighIntermediaryRepresentation.HighFunction) {
     walked = function.function
-    var is_a_kinds_constructor = function.function.is_a_constructor() and kinds.contains(function.function.owner)
+    var is_a_kinds_constructor = function.function.is_a_constructor and kinds.contains(function.function.owner)
     note_a_block(function.body, is_a_kinds_constructor)
 }
 
@@ -81,7 +81,7 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         note_a_block(current.then_branch, false)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             note_a_block(current.else_branch, false)
         }
@@ -90,7 +90,7 @@ func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 
 func note_a_name_write(written: HighIntermediaryRepresentation.Statements.Assign) {
     crash walked
-    fallback walked.is_a_constructor() and kinds.contains(walked.owner)
+    fallback walked.is_a_constructor and kinds.contains(walked.owner)
     reassigned["{walked.owner}:{written.name}"] = true
 }
 
@@ -100,7 +100,7 @@ func note_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
     var owner = written.attribute.owner
     fallback kinds.contains(owner)
     var key = "{owner}.{written.attribute.name}"
-    var is_its_constructor = walked.is_a_constructor() and walked.owner == owner
+    var is_its_constructor = walked.is_a_constructor and walked.owner == owner
     if is_its_constructor and is_the_top and not given_from.contains(key) {
         var parameter = parameter_written(written)
         if not parameter.is_empty {
@@ -168,7 +168,7 @@ func constructor_call_in(statement: Compiler.Statement, kind: String): HighInter
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     var is_on_itself = statement.value.receiver and statement.value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
-    fallback is_on_itself and statement.value.function.is_a_constructor() and statement.value.function.owner == kind
+    fallback is_on_itself and statement.value.function.is_a_constructor and statement.value.function.owner == kind
     return statement.value
 }
 

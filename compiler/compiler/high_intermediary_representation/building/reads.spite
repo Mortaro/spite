@@ -133,7 +133,7 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
         return function_value(own_setter)
     }
     var walking = context.current_function
-    var names_the_walked = identifier.name == walking.bound_parameter() and not walking.bound_parameter().is_empty
+    var names_the_walked = identifier.name == walking.bound_parameter and not walking.bound_parameter.is_empty
     if names_the_walked {
         return walked_name_value(walking)
     }
@@ -264,7 +264,7 @@ func walked_reflection_object(walking: Model.FunctionModel): Compiler.Value? {
         return member_declaration(bound_pattern.class_key, "functions", bound_pattern.function)
     }
     fallback written == "Spite.AttributeDeclaration"
-    var class_key = walking.walked_class()
+    var class_key = walking.walked_class
     if class_key.is_empty {
         return shape_member_declaration(walking)
     }
@@ -333,7 +333,7 @@ func walked_value_type(walking: Model.FunctionModel, attribute: Model.AttributeM
 
 # ../../../../documentation/reflection.md#spiteattribute
 func attribute_value_type_of(described: Model.Type, otherwise: Model.Type): Model.Type {
-    if not described.is_a_bound_attribute() {
+    if not described.is_a_bound_attribute {
         return otherwise
     }
     var model = context.class_of(described)
@@ -801,7 +801,7 @@ func judge_a_read_of_the_walked(
 
 func bound_parameter_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Value? {
     var function = context.current_function
-    fallback not function.bound_parameter().is_empty
+    fallback not function.bound_parameter.is_empty
     var target = member.target
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return described_by_the_parameter(target, member.name, function)
@@ -825,7 +825,7 @@ func described_through_the_declaration(
     var target = declared.target
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         fallback asked != "value" and asked != "instance"
-        if asked == "source_file" and target.name == function.bound_parameter() {
+        if asked == "source_file" and target.name == function.bound_parameter {
             return read_through_the_declaration(function, asked)
         }
         return described_by_the_parameter(target, asked, function)
@@ -842,7 +842,7 @@ func described_by_the_parameter(
     var binding = function.binding_or_empty()
     var bound_pattern = binding.pattern_or_empty()
     var walk_copy = function.walk_copy_or_empty()
-    fallback target.name == function.bound_parameter()
+    fallback target.name == function.bound_parameter
     if bound_pattern.binds_a_function_declaration {
         return described_function_declaration(asked, function)
     }
@@ -876,7 +876,7 @@ func walked_declaration(function: Model.FunctionModel): Compiler.Value? {
 
 func read_through_the_declaration(function: Model.FunctionModel, asked: String): Compiler.Value? {
     var calls = Calls(context, values)
-    var class_key = function.walked_class()
+    var class_key = function.walked_class
     fallback not class_key.is_empty
     var binding = function.binding_or_empty()
     var listing = "attributes"
@@ -1022,7 +1022,7 @@ func names_the_walked_attribute(described: Compiler.Expression?, function: Model
         return names_the_walked_attribute(described.target, function)
     }
     if described.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return described.name == function.bound_parameter()
+        return described.name == function.bound_parameter
     }
     return false
 }
@@ -1057,7 +1057,7 @@ func folded_class_flag(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
         holds = reflection.fills.is_fixed_size(model)
     }
     if member.name == "is_made_plainly" {
-        holds = model.is_made_plainly()
+        holds = model.is_made_plainly
     }
     if member.name == "is_stateful" {
         var reflection = Reflection(context, values)
@@ -1296,7 +1296,7 @@ func indexes_the_bound_member(index: AbstractSyntaxTree.Shapes.Expressions.Index
     var key = index.index
     var names_the_member = false
     if key.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        names_the_member = key.name == function.bound_parameter()
+        names_the_member = key.name == function.bound_parameter
     }
     fallback names_the_member
     var listed = index.target

@@ -42,7 +42,7 @@ func Freeing(
 }
 
 func note_built(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     built.append(key)
 }
 
@@ -411,7 +411,7 @@ func let_the_singleton_go(model: Model.ClassModel, object: Integer) {
     var language_names = Model.LanguageNames()
     var dropping = model.function_named(language_names.drop_name)
     if dropping {
-        var drop_key = dropping.key()
+        var drop_key = dropping.key
         if built.contains(drop_key) {
             var arguments = List<Integer>()
             arguments.append(object)
@@ -612,7 +612,7 @@ func lower_a_free(key: String) {
     if key == "Spite.FunctionValueHoldingItsOwnerBack" {
         let_the_owner_go_back(object)
     }
-    var is_whole = layout.holds_texts_whole() and (key == "String" or key == "Buffer")
+    var is_whole = layout.holds_texts_whole and (key == "String" or key == "Buffer")
     if is_whole and key == "String" {
         note_the_short_text_form()
         free_a_whole_text(object)
@@ -622,7 +622,7 @@ func lower_a_free(key: String) {
         free_the_parts(model, object)
     }
     if is_whole and key == "Buffer" {
-        program.buffer_inside_flag = layout.embedded_flag_offset()
+        program.buffer_inside_flag = layout.embedded_flag_offset
         free_a_buffer_of_a_text(object)
     } else if layout.is_back_held(key) {
         var slot = layout.back_offset_of(key)
@@ -640,10 +640,10 @@ func lower_a_free(key: String) {
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
 func note_the_short_text_form() {
     program.text_class_id = layout.class_id_of("String")
-    program.text_flag = layout.text_flag_offset()
+    program.text_flag = layout.text_flag_offset
     program.text_buffer_slot = text_attribute_offset("_buffer")
     var text_size = layout.size_of("String")
-    program.short_text_block = text_size + layout.inline_offset() + layout.inline_room
+    program.short_text_block = text_size + layout.inline_offset + layout.inline_room
 }
 
 func free_a_whole_text(object: Integer) {
@@ -661,7 +661,7 @@ func free_a_whole_text(object: Integer) {
     lowering.emit(loaded)
     var buffer_type = Model.Type('object', "Buffer")
     var zero = lowering.constant(0)
-    var flag_offset = layout.text_flag_offset()
+    var flag_offset = layout.text_flag_offset
     var flag = lowering.new_register()
     var loaded_flag = LowIntermediaryRepresentation.Instructions.Load(
         flag,
@@ -723,7 +723,7 @@ func free_a_whole_text(object: Integer) {
     lowering.emit(held_test)
     lowering.switch_to(orphaning)
     var one = lowering.constant(1)
-    var orphan_offset = layout.orphan_flag_offset()
+    var orphan_offset = layout.orphan_flag_offset
     var orphaned = LowIntermediaryRepresentation.Instructions.Store(inside, orphan_offset, one, 'bits_8', "", false)
     lowering.emit(orphaned)
     lowering.jump_to(done)
@@ -750,7 +750,7 @@ func free_a_whole_text(object: Integer) {
 
 func free_a_buffer_of_a_text(object: Integer) {
     var zero = lowering.constant(0)
-    var embedded_offset = layout.embedded_flag_offset()
+    var embedded_offset = layout.embedded_flag_offset
     var embedded = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(
         embedded,
@@ -776,7 +776,7 @@ func free_a_buffer_of_a_text(object: Integer) {
     lowering.emit(freed)
     lowering.jump_to(done)
     lowering.switch_to(inside_a_text)
-    var orphan_offset = layout.orphan_flag_offset()
+    var orphan_offset = layout.orphan_flag_offset
     var orphan = lowering.new_register()
     var loaded_orphan = LowIntermediaryRepresentation.Instructions.Load(
         orphan,
@@ -919,7 +919,7 @@ func attribute_site(attribute: Model.AttributeModel, reason: String): LowInterme
 }
 
 func call_the_drop(dropping: Model.FunctionModel, object: Integer) {
-    var key = dropping.key()
+    var key = dropping.key
     fallback built.contains(key)
     var one = lowering.constant(1)
     var counted = LowIntermediaryRepresentation.Instructions.Store(object, 8, one, 'bits_64', "", false)
@@ -1231,7 +1231,7 @@ func free_the_storage(object: Integer) {
     lowering.emit(test)
     lowering.switch_to(outside)
     leave_foreign_memory_alone(object, after)
-    var offset = lowering.state.layout.inline_offset()
+    var offset = lowering.state.layout.inline_offset
     var inline_offset = lowering.constant(offset)
     var inside = lowering.address_plus(object, inline_offset)
     var is_inside = lowering.new_register()

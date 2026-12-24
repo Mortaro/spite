@@ -19,7 +19,7 @@ func lowered(
     var statements = Statements(state)
     var singletons = Singletons(state)
     state.path = shown_paths.shown(starting_path)
-    var key = high.function.key()
+    var key = high.function.key
     if state.resumable_mode {
         key = "{key}$step"
     }
@@ -31,7 +31,7 @@ func lowered(
     }
     state.lowering_owner = high.function.owner
     state.lowering_name = high.function.name
-    state.lowering_key = high.function.key()
+    state.lowering_key = high.function.key
     state.lowered_from = high.function
     state.counts_the_answer = true
     if high.function.answer {
@@ -84,13 +84,13 @@ func lowered(
     }
     hold_the_parameters(high.function)
     var owner_key = high.function.owner
-    if state.program.singletons_in_exit_circles.contains(owner_key) and not high.function.is_a_constructor() {
+    if state.program.singletons_in_exit_circles.contains(owner_key) and not high.function.is_a_constructor {
         singletons.halt_once_let_go(owner_key, high.function.name)
     }
-    var guarded = state.waits and not high.function.is_a_constructor() and not state.skips_the_lock
-    if guarded and is_locked_here() and not runs_under_its_starters_lock() {
+    var guarded = state.waits and not high.function.is_a_constructor and not state.skips_the_lock
+    if guarded and is_locked_here and not runs_under_its_starters_lock {
         state.locked_class = owner_key
-        if reads_first_here() {
+        if reads_first_here {
             singletons.read_first(this_register)
         } else {
             state.locks_its_singleton = true
@@ -167,7 +167,7 @@ func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
     var call_frames = LowIntermediaryRepresentation.CallFrames()
     var owner_model = state.layout.program.class_named(model.owner)
     var owner_shown = model.owner
-    var written_name = model.written_name()
+    var written_name = model.written_name
     var reported = written_name
     if owner_model {
         owner_shown = owner_model.shown
@@ -244,7 +244,7 @@ func blocks(key: String): Boolean {
 # ../../../../documentation/repl.md#remote---repl-port
 func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback state.waits
-    var called_key = call.function.key()
+    var called_key = call.function.key
     fallback state.waits.reaches_a_wait(called_key)
     var owner = state.layout.program.class_named(call.function.owner)
     fallback owner
@@ -326,7 +326,7 @@ func note_an_integer_parameter(register: Integer, of_type: Model.Type) {
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func hold_the_parameters(model: Model.FunctionModel) {
-    var key = model.key()
+    var key = model.key
     var index = 0
     while index < model.parameters.count {
         var parameter = model.parameters[index]
@@ -358,8 +358,8 @@ func hold_a_taken_parameter(parameter: Model.ParameterModel) {
 
 func note_the_fresh_attributes(model: Model.FunctionModel) {
     state.fresh_attributes = List<String>()
-    fallback not state.resumable_mode and model.is_a_constructor()
-    var found = state.fresh_by_constructor[model.key()]
+    fallback not state.resumable_mode and model.is_a_constructor
+    var found = state.fresh_by_constructor[model.key]
     fallback found.class == List<String>
     var index = 0
     while index < found.count {

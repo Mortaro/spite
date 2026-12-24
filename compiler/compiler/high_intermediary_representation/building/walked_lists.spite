@@ -64,7 +64,7 @@ func walked_listing(
     fallback lists_values
     var walker = owner.function_named(walker_name)
     fallback walker
-    fallback walker.template_index() < 0 and walker.parameters.count == 1
+    fallback walker.template_index < 0 and walker.parameters.count == 1
     var path = values.tested_class_path_of(listed.target)
     fallback not path.is_empty
     if listed.name == "values" {
@@ -196,14 +196,14 @@ func walked_own_attributes(
     var argument = call.arguments[0]
     var walker = walker_written_as(argument)
     fallback walker
-    fallback walker.parameters.count == 1 and walker.template_index() < 0
+    fallback walker.parameters.count == 1 and walker.template_index < 0
     var parameter = walker.parameters[0]
     var described = parameter.parameter_type
-    var is_described = described.is_a_bound_attribute() or described.name == "Spite.AttributeDeclaration"
+    var is_described = described.is_a_bound_attribute or described.name == "Spite.AttributeDeclaration"
     fallback is_described and not described.is_nullable
     var own = literals.this_value()
     fallback own.value_type.kind == 'object'
-    if not described.is_a_bound_attribute() {
+    if not described.is_a_bound_attribute {
         return walked_over_the_attributes(walker, own.value_type, null)
     }
     return walked_over_the_attributes(walker, own.value_type, own)
@@ -226,10 +226,10 @@ func walked_by(
     var operators = Operators(context, values)
     var walker = walker_written_as(argument)
     fallback walker
-    fallback walker.parameters.count == 1 and walker.template_index() < 0
+    fallback walker.parameters.count == 1 and walker.template_index < 0
     var parameter = walker.parameters[0]
     var described = parameter.parameter_type
-    var is_described = described.is_a_bound_attribute() or described.name == "Spite.AttributeDeclaration"
+    var is_described = described.is_a_bound_attribute or described.name == "Spite.AttributeDeclaration"
     fallback is_described and described.kind == 'object' and not described.is_nullable
     var class_path = values.tested_class_path_of(listed.target)
     if not class_path.is_empty {
@@ -248,7 +248,7 @@ func walked_by(
         }
         return walked_over_the_attributes(walker, described_class, null)
     }
-    if not described.is_a_bound_attribute() {
+    if not described.is_a_bound_attribute {
         return walked_declarations_of_an_instance(walker, listed.target)
     }
     var object = values.value_of(listed.target, null)
@@ -541,10 +541,10 @@ func note_the_passed_parameters(
             var attribute_index = 0
             while attribute_index < filling.declared_attributes.count {
                 var attribute = filling.declared_attributes[attribute_index]
-                var is_walked = attribute.is_listed() and every_other_class_has(template, attribute.name)
+                var is_walked = attribute.is_listed and every_other_class_has(template, attribute.name)
                 if is_walked {
                     var copy = templates.declaration_copy_for(template, holder, filling, attribute)
-                    var key = template.key()
+                    var key = template.key
                     context.declaration_walk_parameters[key] = copy.parameters
                     return true
                 }
@@ -576,7 +576,7 @@ func tell_a_walk_of_nothing(template: Model.FunctionModel) {
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
     var first = template.narrowed_classes[0]
     var second = template.narrowed_classes[1]
-    var parameter = declaration.parameters[template.template_index()]
+    var parameter = declaration.parameters[template.template_index]
     var owner = context.program.class_named(template.owner)
     crash first and second and parameter and owner
     var types = context.resolver.types
@@ -599,13 +599,13 @@ func tell_a_walk_of_nothing(template: Model.FunctionModel) {
 
 # ../../../../documentation/metaprogramming.md#a-walk-over-a-value-held-as-a-type
 func passed_parameters_of(template: Model.FunctionModel): List<Model.ParameterModel> {
-    var key = template.key()
+    var key = template.key
     var resolved = context.declaration_walk_parameters[key]
     if resolved.class == List<Compiler.Model.ParameterModel> {
         return resolved
     }
     var passed = List<Model.ParameterModel>()
-    var bound_place = template.template_index()
+    var bound_place = template.template_index
     var index = 0
     while index < template.parameters.count {
         var parameter = template.parameters[index]
@@ -709,7 +709,7 @@ func walk_the_declarations(
     var index = 0
     while index < filler.declared_attributes.count {
         var attribute = filler.declared_attributes[index]
-        var is_walked = attribute.is_listed() and every_other_class_has(template, attribute.name)
+        var is_walked = attribute.is_listed and every_other_class_has(template, attribute.name)
         if is_walked {
             var copy = templates.declaration_copy_for(template, holder, filler, attribute)
             var arguments = List<Compiler.Value>()
@@ -751,7 +751,7 @@ func every_other_class_has(template: Model.FunctionModel, name: String): Boolean
 }
 
 func type_walk_name(walker: Model.FunctionModel, holder: Model.ClassModel): String {
-    var key = walker.key()
+    var key = walker.key
     var walker_key = "{holder.key}|{key}"
     var names = context.type_walkers.keys()
     var index = 0
@@ -761,7 +761,7 @@ func type_walk_name(walker: Model.FunctionModel, holder: Model.ClassModel): Stri
         var known_holder = context.type_walk_holders[name]
         crash known
         crash known_holder
-        var known_key = known.key()
+        var known_key = known.key
         if "{known_holder.key}|{known_key}" == walker_key {
             return name
         }
@@ -769,7 +769,7 @@ func type_walk_name(walker: Model.FunctionModel, holder: Model.ClassModel): Stri
     }
     var digest = Model.Digest()
     digest.add_text(walker_key)
-    var named_by = digest.digest_text()
+    var named_by = digest.digest_text
     var made_name = "_walked_by_{walker.name}_{named_by}"
     context.type_walkers[made_name] = walker
     context.type_walk_holders[made_name] = holder
@@ -897,13 +897,13 @@ func walked_value_of(walker: Model.FunctionModel, attribute: Model.AttributeMode
 
 # ../../../../documentation/reflection.md#spiteattribute
 func takes_the_attribute(walker: Model.FunctionModel, attribute: Model.AttributeModel): Boolean {
-    fallback attribute.is_listed()
+    fallback attribute.is_listed
     var fitting = Fitting(context, values)
     var reads = Reads(context, values)
     var parameter = walker.parameters[0]
     crash parameter
     var described = parameter.parameter_type
-    if not described.is_a_bound_attribute() {
+    if not described.is_a_bound_attribute {
         return true
     }
     var written = attribute.attribute_type

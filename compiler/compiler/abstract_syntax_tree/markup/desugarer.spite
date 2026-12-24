@@ -55,7 +55,7 @@ func run() {
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func receive_the_children() {
     var placing = TreePlacing(file)
-    var attribute = placing.children_attribute()
+    var attribute = placing.children_attribute
     fallback attribute and not placing.children_braces().is_empty
     var generated = GeneratedMembers(file)
     var text = "var {tree_names.children_place}: {tree_names.place_class}? = null"
@@ -74,7 +74,7 @@ func lower_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
     holes.mark_the_block(function.body)
     tags_named = Dictionary<String, Integer>()
     function_name = function.name.lower_case
-    var class_name = file.class_name()
+    var class_name = file.class_name
     in_a_constructor = function.is_a_constructor_of(class_name)
     in_an_assembly = in_a_constructor and function.parameters.is_empty
     reassembling = in_an_assembly and live_settings.assembles_again and only_assembles(function.body)
@@ -186,7 +186,7 @@ func shape_of(body: AbstractSyntaxTree.Shapes.Statements.Block?): Integer {
 # ../../../../documentation/markup.md#a-reload-that-changes-the-tags
 func move_the_assembly() {
     fallback live.reassembles
-    var class_name = file.class_name()
+    var class_name = file.class_name
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
@@ -310,7 +310,7 @@ func lower_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
         var current = link
         last = current
         lower_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link {
             opened.append(current)
             outers.append(held)
@@ -602,7 +602,7 @@ func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatem
     }
     statement.markup = null
     file.held_markup = true
-    if stands_alone(element) and not element.calls_a_function() {
+    if stands_alone(element) and not element.calls_a_function {
         file.note_a_tree_tag(element.tag, element.line)
     }
     if stands_alone(element) and takes_back(element) {
@@ -627,7 +627,7 @@ func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatem
 # ../../../../documentation/markup.md#where-a-tag-stands
 func stands_alone(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
     fallback element.children.is_empty
-    return element.calls_a_function() or element.written_attributes.is_empty
+    return element.calls_a_function or element.written_attributes.is_empty
 }
 
 # ../../../../documentation/markup.md#generated-names
@@ -679,12 +679,12 @@ func path_name(parent: String, base: String, count: Integer): String {
 func built(element: AbstractSyntaxTree.Shapes.Markup.Element, owner: String): String {
     var above = place_above(owner)
     var base = element.tag
-    if not element.calls_a_function() {
-        var last = element.last_segment()
+    if not element.calls_a_function {
+        var last = element.last_segment
         base = last.snake_case
     }
     var name = tag_name(base, element.line)
-    if live_region >= 0 and not element.calls_a_function() {
+    if live_region >= 0 and not element.calls_a_function {
         take(element, name, above)
         fill_on_its_path(element, name)
         return name
@@ -706,7 +706,7 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element, owner: String): St
     }
     var made = made_value(element, above)
     var is_assembled = assembling and live.depth == 0
-    var is_taken_again = reassembling and is_assembled and not element.calls_a_function()
+    var is_taken_again = reassembling and is_assembled and not element.calls_a_function
     if is_taken_again {
         made = parsed_value("_live_again_{name}({above})", element.line)
     }
@@ -714,7 +714,7 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element, owner: String): St
     var declared = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, no_type, made)
     declared.line = element.line
     place(declared)
-    if assembling and not element.calls_a_function() {
+    if assembling and not element.calls_a_function {
         live.learn_a_site(name, element.tag, element.line)
     }
     if is_taken_again {
@@ -787,13 +787,13 @@ func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, 
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func takes_back(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
-    fallback not element.calls_a_function()
+    fallback not element.calls_a_function
     return not in_a_constructor or live_region >= 0
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func take_back(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
-    var last = element.last_segment()
+    var last = element.last_segment
     var base = last.snake_case
     var named_site = tag_name(base, element.line)
     var site = taking_site(named_site)
@@ -857,7 +857,7 @@ func place_of(owner: String): String {
 
 # ../../../../documentation/markup.md#what-a-tag-becomes
 func made_value(element: AbstractSyntaxTree.Shapes.Markup.Element, above: String): Compiler.Expression {
-    if element.calls_a_function() {
+    if element.calls_a_function {
         return called(element)
     }
     return written_by_the_compiler("{element.tag}({above})", element.line)
@@ -875,7 +875,7 @@ func written_by_the_compiler(text: String, line: Integer): Compiler.Expression {
 }
 
 func fill(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
-    fallback not element.calls_a_function()
+    fallback not element.calls_a_function
     file.note_a_tree_tag(element.tag, element.line)
     var index = 0
     while index < element.written_attributes.count {
@@ -886,7 +886,7 @@ func fill(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
     }
     fallback not element.children.is_empty
     var filling = Children(element.children)
-    if filling.is_only_text() {
+    if filling.is_only_text {
         hand_the_text(element, name, filling)
         return
     }
@@ -1067,7 +1067,7 @@ func called(element: AbstractSyntaxTree.Shapes.Markup.Element): Compiler.Express
         arguments.append(argument)
         index = index + 1
     }
-    var function_name = element.function_name()
+    var function_name = element.function_name
     var callee = named(function_name, element.line)
     var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, arguments)

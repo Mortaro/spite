@@ -239,7 +239,7 @@ func needs_its_own(held: Model.Type): Boolean {
     }
     fallback held.kind == 'object' and held.name != "String"
     var model = context.class_of(held)
-    return not model.is_always_shared()
+    return not model.is_always_shared
 }
 
 func copy_deeply(copied: Compiler.Value, attribute: Model.AttributeModel, read: Compiler.Value) {
@@ -410,7 +410,7 @@ func classes_reached_from(held: Model.Type): List<String> {
     while index < found.count {
         var key = found[index]
         var model = context.program.class_named(key)
-        if model and not model.is_always_shared() and not reached.contains(key) {
+        if model and not model.is_always_shared and not reached.contains(key) {
             reached.append(key)
             var further = copied_keys_of(model)
             add_the_new(found, further)
@@ -475,7 +475,7 @@ func walks_into_a_cycle(current: Model.ClassModel, walking: List<String>, finish
             return true
         }
         var reached = context.program.class_named(key)
-        if reached and not finished.contains(key) and not reached.is_always_shared() and walks_into_a_cycle(reached, walking, finished) {
+        if reached and not finished.contains(key) and not reached.is_always_shared and walks_into_a_cycle(reached, walking, finished) {
             return true
         }
         index = index + 1

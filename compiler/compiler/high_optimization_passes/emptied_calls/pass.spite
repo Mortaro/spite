@@ -16,7 +16,7 @@ var kept_names: List<String> = [
 var found = false
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized()
+    fallback high.is_optimized
     program = high
     high.built_functions.each(note_a_body)
     high.built_functions.each(judge)
@@ -32,7 +32,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
-    var key = built.function.key()
+    var key = built.function.key
     bodies[key] = built
 }
 
@@ -45,7 +45,7 @@ func judge(built: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func does_nothing(function: Model.FunctionModel): Boolean {
-    var key = function.key()
+    var key = function.key
     if judged.contains(key) {
         return judged[key] == true
     }
@@ -59,9 +59,9 @@ func does_nothing(function: Model.FunctionModel): Boolean {
 }
 
 func can_be_left_out(function: Model.FunctionModel): Boolean {
-    fallback not function.is_a_constructor() and not kept_names.contains(function.name)
-    fallback not program.entry or program.entry.key() != function.key()
-    return function.has_a_body()
+    fallback not function.is_a_constructor and not kept_names.contains(function.name)
+    fallback not program.entry or program.entry.key != function.key
+    return function.has_a_body
 }
 
 func is_an_empty_block(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
@@ -209,7 +209,7 @@ func leave_out_in_an_if(branch: HighIntermediaryRepresentation.Statements.If, ke
     while link {
         var current = link
         leave_out_in(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             leave_out_in(current.else_branch)
         }
@@ -237,7 +237,7 @@ func answered(value: Compiler.Value?, line: Integer, kept: List<Compiler.Stateme
 }
 
 func answer_in_place_of(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
-    var key = call.function.key()
+    var key = call.function.key
     var built = bodies[key]
     crash built
     var answer = answer_of(built.body)
@@ -263,7 +263,7 @@ func keep_the_work(part: Compiler.Value?, line: Integer, kept: List<Compiler.Sta
 }
 
 func offer(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     fallback not offered.contains(key)
     offered[key] = true
     program.replaced_functions.append(function)

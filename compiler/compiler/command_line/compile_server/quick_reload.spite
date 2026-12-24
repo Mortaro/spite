@@ -130,7 +130,7 @@ func fuse_the_chains(rebuilt: List<HighIntermediaryRepresentation.HighFunction>)
     var index = 0
     while index < fused_now.count {
         var function = fused_now[index]
-        var key = function.function.key()
+        var key = function.function.key
         if kept_step_by_step.contains(key) {
             chained_anew.append(key)
         }
@@ -152,7 +152,7 @@ func changed_once_built(
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
-        var key = built.function.key()
+        var key = built.function.key
         var before = built_texts.plain_texts[key]
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
         var now = built_texts.text_as_built(built)
@@ -219,7 +219,7 @@ func answered(address: String): List<String> {
     }
     var keys = file_digests.keys()
     keys.each(note_a_change)
-    if line_meets_a_changed_file() {
+    if line_meets_a_changed_file {
         return full(
             "a file changed since the program loaded it, and a typed line is compiled against the files as the program loaded them",
         )
@@ -841,11 +841,11 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         var swapped = new_declaration_of(built)
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
         if is_changed_defaults {
-            var defaults_key = built.function.key()
+            var defaults_key = built.function.key
             rebuilt_keys.append(defaults_key)
             replaced_functions.append(built.function)
         } else if swapped {
-            var key = built.function.key()
+            var key = built.function.key
             if not built_texts.raw_texts.contains(key) {
                 mismatch = "the server holds no text of '{key}'"
                 return nothing_built
@@ -934,7 +934,7 @@ func describe_what_is_new(
 ) {
     crash high.context
     var context = high.context
-    var has_more = builder.has_more_to_build() or context.fillers_added != fillers_before
+    var has_more = builder.has_more_to_build or context.fillers_added != fillers_before
     fallback has_more
     kept_rewritten_texts = Dictionary<String, String>()
     var rewritten = rewritten_functions(context)
@@ -943,7 +943,7 @@ func describe_what_is_new(
         var needed = builder.build_the_needed()
         needed.each(rebuilt.append)
         builder.fill_the_reflection()
-        has_more = builder.has_more_to_build()
+        has_more = builder.has_more_to_build
     }
     context.fills.each(take_a_fill)
     rewritten.each(take_a_rewritten)
@@ -963,13 +963,13 @@ func rewritten_functions(
 }
 
 func keep_a_rewritten_text(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     kept_rewritten_texts[key] = built_texts.plain_text(function)
 }
 
 # ../../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
 func take_a_rewritten(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     var now = built_texts.plain_text(function)
     fallback kept_rewritten_texts[key] != now
     refilled.append(function)
@@ -977,7 +977,7 @@ func take_a_rewritten(function: HighIntermediaryRepresentation.HighFunction) {
 
 # ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
 func take_a_fill(filled: HighIntermediaryRepresentation.HighFunction) {
-    var key = filled.function.key()
+    var key = filled.function.key
     var now = built_texts.plain_text(filled)
     fallback built_texts.kept_fill_texts[key] != now
     var is_new = built_texts.kept_fill_texts[key].class != String
@@ -985,7 +985,7 @@ func take_a_fill(filled: HighIntermediaryRepresentation.HighFunction) {
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        if built.function.key() == key {
+        if built.function.key == key {
             high.built_functions[index] = filled
         }
         index = index + 1
@@ -1030,7 +1030,7 @@ func describes_a_change(known: String, changed_calls: List<String>): Boolean {
 func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation.HighFunction) {
     fallback built.function.declaration and not changed_default_names.is_empty
     fallback not new_declaration_of(built)
-    var text = built_texts.raw_texts[built.function.key()]
+    var text = built_texts.raw_texts[built.function.key]
     fallback text.class == String
     var index = 0
     while index < changed_default_names.count {
@@ -1070,7 +1070,7 @@ func keeps_every_reach(rebuilt: List<HighIntermediaryRepresentation.HighFunction
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
-        var key = built.function.key()
+        var key = built.function.key
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
         var before = built_texts.raw_texts[key]
         if is_changed_defaults {
@@ -1183,7 +1183,7 @@ func built_named(
     var index = 0
     while index < built.count {
         var function = built[index]
-        if function.function.key() == key {
+        if function.function.key == key {
             return function
         }
         index = index + 1
@@ -1195,7 +1195,7 @@ func lower_too(
     function: HighIntermediaryRepresentation.HighFunction,
     changed: List<HighIntermediaryRepresentation.HighFunction>,
 ) {
-    var key = function.function.key()
+    var key = function.function.key
     fallback not lowered_keys.contains(key)
     changed.append(function)
     lowered_keys.append(key)
@@ -1221,7 +1221,7 @@ func reads_the_live_memory(rebuilt: List<HighIntermediaryRepresentation.HighFunc
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
-        var key = built.function.key()
+        var key = built.function.key
         if key == "Program.{library_members.program_live_allocations}" or key == "Program.{library_members.program_live_bytes}" {
             return true
         }
@@ -1403,7 +1403,7 @@ func keeps_what_waits(
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
-        var key = built.function.key()
+        var key = built.function.key
         var written = assignments.written_directly_by(key)
         studies_spent = "{key} writes a singleton's attribute itself"
         fallback not written.any(names_a_singleton)

@@ -20,14 +20,14 @@ var side_bodies = List<HighIntermediaryRepresentation.HighFunction>()
 
 # ../../../documentation/optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized()
+    fallback high.is_optimized
     crash high.context
     reach_from(high.context, high.built_functions, high.entry)
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        var key = built.function.key()
+        var key = built.function.key
         if reached.contains(key) {
             var decided = decided_function(built)
             kept.append(decided)
@@ -80,7 +80,7 @@ func decided_copy(built: HighIntermediaryRepresentation.HighFunction): HighInter
 
 func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     var function = built.function
-    var key = function.key()
+    var key = function.key
     by_key[key] = built
     known.note_a_body(key)
     if waits_for_its_class(function) {
@@ -101,9 +101,9 @@ func reach_a_root(built: HighIntermediaryRepresentation.HighFunction) {
     var function = built.function
     var is_the_entry = false
     if entry {
-        is_the_entry = entry.key() == function.key()
+        is_the_entry = entry.key == function.key
     }
-    var is_called_unseen = known.is_open(function) and not function.is_a_constructor()
+    var is_called_unseen = known.is_open(function) and not function.is_a_constructor
     if is_called_unseen and waits_for_its_class(function) {
         is_called_unseen = false
     }
@@ -111,7 +111,7 @@ func reach_a_root(built: HighIntermediaryRepresentation.HighFunction) {
         is_called_unseen = false
     }
     if is_the_entry or is_called_unseen {
-        var reached_key = function.key()
+        var reached_key = function.key
         reach(reached_key)
     }
 }
@@ -132,7 +132,7 @@ func reach_the_side_functions(context: HighIntermediaryRepresentation.Building.C
 }
 
 func reach_a_side_function(built: HighIntermediaryRepresentation.HighFunction) {
-    var key = built.function.key()
+    var key = built.function.key
     if not by_key.contains(key) {
         by_key[key] = built
         side_bodies.append(built)
@@ -147,7 +147,7 @@ func reach(key: String) {
     reached[key] = true
     wait_for(key)
     var built = by_key[key]
-    if built and built.function.is_a_constructor() {
+    if built and built.function.is_a_constructor {
         note_a_made_class(built.function.owner)
     }
 }
@@ -291,7 +291,7 @@ func walked_an_if_and_left(branch: HighIntermediaryRepresentation.Statements.If)
             is_replaced = false
         }
         if outcome == "else" or outcome == "both" {
-            link = current.else_if()
+            link = current.else_if
             if not link {
                 var else_left = walked_and_left(current.else_branch)
                 left = is_replaced and else_left
@@ -333,7 +333,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
         reach_a_constructor(value.constructor)
         note_a_made_class(value.value_type.name)
     } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        var reached_key = value.function.key()
+        var reached_key = value.function.key
         reach(reached_key)
     } else if value.class == HighIntermediaryRepresentation.Values.Function.Fact {
         value.asked_functions.each(reach_a_function)
@@ -346,7 +346,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func reach_a_constructor(constructor: Model.FunctionModel?) {
     fallback constructor
-    var reached_key = constructor.key()
+    var reached_key = constructor.key
     reach(reached_key)
 }
 
@@ -355,13 +355,13 @@ func waits_for_its_class(function: Model.FunctionModel): Boolean {
     fallback roots.is_named_by_the_compiler(function.name)
     fallback not roots.is_machinery(function.owner)
     fallback not opening.open_classes.contains(function.owner)
-    var key = function.key()
+    var key = function.key
     fallback not opening.open_functions.contains(key)
     return not opening.shape_members.contains(function.name)
 }
 
 func note_one_named_for_its_class(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     var named = named_for_their_class[function.owner]
     if named.class == List<String> {
         named.append(key)
@@ -380,7 +380,7 @@ func note_a_made_class(class_key: String) {
 }
 
 func reach_a_function(function: Model.FunctionModel) {
-    var reached_key = function.key()
+    var reached_key = function.key
     reach(reached_key)
 }
 
@@ -391,7 +391,7 @@ func reach_each(keys: List<String>?) {
 
 # ../../../documentation/proofs.md#a-parameter-every-call-passes-the-same-constant-is-that-constant
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var key = call.function.key()
+    var key = call.function.key
     var built = by_key[key]
     fallback built
     reach(key)

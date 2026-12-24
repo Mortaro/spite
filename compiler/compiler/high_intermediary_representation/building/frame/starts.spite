@@ -267,7 +267,7 @@ func is_a_made_piece(site: Site, rests: Rests): Boolean {
 }
 
 func note_a_body(high: HighIntermediaryRepresentation.HighFunction) {
-    var key = high.function.key()
+    var key = high.function.key
     bodies[key] = high
 }
 
@@ -294,7 +294,7 @@ func study_what_is_reached(
     reach: HighOptimizationPasses.PassedConstants.Pass,
     reached: Dictionary<String, Boolean>,
 ) {
-    var key = high.function.key()
+    var key = high.function.key
     if reached.contains(key) {
         var decided = reach.decided_copy(high)
         studied.append(decided)
@@ -310,7 +310,7 @@ func study_every_function() {
     var index = 0
     while index < studied.count {
         var high = studied[index]
-        var key = high.function.key()
+        var key = high.function.key
         keys.append(key)
         index = index + 1
     }
@@ -333,7 +333,7 @@ func find_frame_loops(high: HighIntermediaryRepresentation.HighFunction) {
     fallback owner
     var is_generic = owner.bound_types.count > 0
     fallback not is_generic and not library.holds(owner.file.path)
-    current_key = high.function.key()
+    current_key = high.function.key
     bodies[current_key] = high
     current_owner = owner.key
     find_loops_in(high.body)
@@ -365,7 +365,7 @@ func find_loops_in_branches(branch: HighIntermediaryRepresentation.Statements.If
     while link {
         var current = link
         find_loops_in(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             find_loops_in(current.else_branch)
         }
@@ -395,7 +395,7 @@ func block_sleeps(block: HighIntermediaryRepresentation.Statements.Block): Boole
     var index = 0
     while index < found_calls.calls.count {
         var call = found_calls.calls[index]
-        if call.function.key() == "Program.{library_members.program_sleep}" or sleeps_through(call) {
+        if call.function.key == "Program.{library_members.program_sleep}" or sleeps_through(call) {
             return true
         }
         index = index + 1
@@ -405,7 +405,7 @@ func block_sleeps(block: HighIntermediaryRepresentation.Statements.Block): Boole
 
 func sleeps_through(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback is_an_own_call(call)
-    var key = call.function.key()
+    var key = call.function.key
     if not settled_functions.contains(key) {
         settle_the_functions_reached_from(key)
     }
@@ -446,7 +446,7 @@ func note_the_calls_of(key: String) {
         var index = 0
         while index < found_calls.calls.count {
             var call = found_calls.calls[index]
-            var called = call.function.key()
+            var called = call.function.key
             if called == "Program.{library_members.program_sleep}" {
                 sleeping_functions[key] = true
             } else if is_an_own_call(call) {
@@ -496,7 +496,7 @@ func calls_a_sleeper(key: String): Boolean {
 
 func is_an_own_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     var on_itself = call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
-    return on_itself and call.function.owner == current_owner and not call.function.is_a_constructor()
+    return on_itself and call.function.owner == current_owner and not call.function.is_a_constructor
 }
 
 func gather_the_candidates(owner_key: String) {
@@ -534,7 +534,7 @@ func note_frame_functions(block: HighIntermediaryRepresentation.Statements.Block
     var index = 0
     while index < found_calls.calls.count {
         var call = found_calls.calls[index]
-        var key = call.function.key()
+        var key = call.function.key
         var is_new = not frame_functions.contains(key) and bodies.contains(key)
         if is_an_own_call(call) and is_new {
             frame_functions.append(key)
@@ -591,7 +591,7 @@ func collect_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         collect_in(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             collect_in(current.else_branch)
         }
@@ -620,11 +620,11 @@ func is_a_started_value(value: Compiler.Value?): Boolean {
 }
 
 func is_a_started_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    var shaped = call.arguments.is_empty and call.value_type.is_nothing and not call.function.is_a_constructor()
+    var shaped = call.arguments.is_empty and call.value_type.is_nothing and not call.function.is_a_constructor
     fallback shaped and is_a_frame_path(call.receiver)
     crash call.receiver
     var waiting = mentions()
-    var key = call.function.key()
+    var key = call.function.key
     fallback is_a_started_class(call.receiver.value_type)
     return ignores_the_waits or waiting.waits_by_key(key)
 }
@@ -745,7 +745,7 @@ func start(candidate: HighIntermediaryRepresentation.Statements.Evaluate) {
 func started_side_reason(value: Compiler.Value?): String {
     var keys = List<String>()
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        var key = value.function.key()
+        var key = value.function.key
         keys.append(key)
     }
     if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
@@ -852,7 +852,7 @@ func add_branch_callees(branch: HighIntermediaryRepresentation.Statements.If, in
         found_calls.gather(current.condition)
         add_the_reached(found_calls, into)
         add_frame_callees(current.then_branch, into)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             add_frame_callees(current.else_branch, into)
         }
@@ -920,7 +920,7 @@ func summarise_the_returns() {
     var index = 0
     while index < built.count {
         var high = built[index]
-        var key = high.function.key()
+        var key = high.function.key
         var waiting = mentions()
         if is_a_built_function(key) and waiting.waits_inside_by_key(key) {
             look_for_a_write(key)
@@ -988,7 +988,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         if not current.only_reports_a_crash {
             walk_block(current.then_branch)
         }
-        link = current.else_if()
+        link = current.else_if
         if not link {
             walk_block(current.else_branch)
         }
@@ -1080,7 +1080,7 @@ func answered_source(seen: Mentions): String {
     var index = 0
     while index < seen.calls.count {
         var call = seen.calls[index]
-        var called_key = call.function.key()
+        var called_key = call.function.key
         var source = returns_carried[called_key]
         if source.class == String {
             var answered = passed_source(call, source)
@@ -1233,7 +1233,7 @@ func check_a_passing(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func check_a_handed_value(call: HighIntermediaryRepresentation.Values.Call, seen: Mentions) {
-    var key = call.function.key()
+    var key = call.function.key
     var written = parameter_writes[key]
     fallback written.class == List<String>
     var handed = handed_sources(seen)
@@ -1282,7 +1282,7 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
         note_a_list_change(call)
         return
     }
-    var key = call.function.key()
+    var key = call.function.key
     var here = gathered_of(current_key)
     var place = here.place_of(call.receiver)
     var is_made = is_made_here(current_key, place, false)

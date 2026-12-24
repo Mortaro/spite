@@ -37,8 +37,8 @@ func Parser(starting_path: String, starting_namespace: String, starting_tokens: 
 func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
     var file = AbstractSyntaxTree.Shapes.SourceFile(path, namespace)
     comment_index = 0
-    while not finished() {
-        var first = current()
+    while not finished {
+        var first = current
         var first_index = position
         var previous_line = 0
         if position > 0 {
@@ -63,7 +63,7 @@ func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
 func name_the_constructor(file: AbstractSyntaxTree.Shapes.SourceFile, written: Compiler.Declaration) {
     fallback written.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
     fallback names.has_two_capitals_in_a_row(written.name)
-    var class_name = file.class_name()
+    var class_name = file.class_name
     if names.with_capitals_as_words(written.name) == class_name {
         written.name = class_name
     }
@@ -202,7 +202,7 @@ func comments_before(previous_line: Integer, first_line: Integer): List<Abstract
 }
 
 func declaration(): Compiler.Declaration {
-    var kind = current().kind
+    var kind = current.kind
     switch kind {
         'keyword_singleton': return singleton_declaration()
         'keyword_generic': return generic_declaration()
@@ -273,7 +273,7 @@ func singleton_declaration(): AbstractSyntaxTree.Shapes.Declarations.SingletonDe
 
 func generic_declaration(): AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
     var start = advance()
-    var token = current()
+    var token = current
     if token.kind != 'generic_name' {
         keep_unfit('generic_value')
         return empty_generic(start.line)
@@ -307,13 +307,13 @@ func enum_declaration(): AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration 
     }
     var written = AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration(name, values)
     written.line = start.line
-    written.end_line = line_before()
+    written.end_line = line_before
     return written
 }
 
 func read_enum_values(values: List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>) {
-    while not finished() and not check('close_brace') and not lost {
-        var token = current()
+    while not finished and not check('close_brace') and not lost {
+        var token = current
         if token.kind != 'symbol_literal' {
             keep_unfit('enum_value')
             return
@@ -353,7 +353,7 @@ func union_declaration(): AbstractSyntaxTree.Shapes.Declarations.UnionDeclaratio
     var written = AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration(name, members, lines)
     written.member_types = types
     written.line = start.line
-    written.end_line = line_before()
+    written.end_line = line_before
     return written
 }
 
@@ -362,8 +362,8 @@ func read_union_members(
     lines: List<Integer>,
     types: List<AbstractSyntaxTree.Shapes.Types.NamedType>,
 ) {
-    while not finished() and not check('close_brace') and not lost {
-        var token = current()
+    while not finished and not check('close_brace') and not lost {
+        var token = current
         if token.kind != 'class_name' {
             keep_unfit('union_member')
             return
@@ -389,11 +389,11 @@ func read_union_members(
 
 func generic_text_of_a_member(): String {
     fallback check('less')
-    var opening = current()
+    var opening = current
     var written = ""
     var depth = 0
     var keep_going = true
-    while keep_going and not finished() and current().line == opening.line {
+    while keep_going and not finished and current.line == opening.line {
         var token = advance()
         written = "{written}{token.text}"
         if token.kind == 'comma' {
@@ -416,7 +416,7 @@ func dotted_name(): String {
     var keep_going = true
     while keep_going and check('dot') {
         step()
-        var next_token = current()
+        var next_token = current
         if next_token.kind != 'class_name' {
             keep_unfit('path_name')
             keep_going = false
@@ -445,12 +445,12 @@ func type_declaration(): Compiler.Declaration {
     }
     var written = AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration(name, members)
     written.line = start.line
-    written.end_line = line_before()
+    written.end_line = line_before
     return written
 }
 
 func read_type_members(members: List<AbstractSyntaxTree.Shapes.Types.TypeMember>) {
-    while not finished() and not check('close_brace') and not lost {
+    while not finished and not check('close_brace') and not lost {
         var member = type_member()
         members.append(member)
     }
@@ -464,7 +464,7 @@ func empty_type(line: Integer): AbstractSyntaxTree.Shapes.Declarations.TypeDecla
 }
 
 func type_member(): AbstractSyntaxTree.Shapes.Types.TypeMember {
-    var token = current()
+    var token = current
     if token.kind != 'name' {
         keep_unfit('type_member')
         return empty_type_member()
@@ -538,7 +538,7 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
 }
 
 func function_name(): String {
-    var token = current()
+    var token = current
     if token.kind == 'name' or token.kind == 'class_name' {
         return advance().text
     }
@@ -547,7 +547,7 @@ func function_name(): String {
 }
 
 func read_parameters(parameters: List<AbstractSyntaxTree.Shapes.Declarations.Parameter>) {
-    while not finished() and not check('close_parenthesis') and not lost {
+    while not finished and not check('close_parenthesis') and not lost {
         var taken = parameter()
         parameters.append(taken)
         if check('comma') {
@@ -565,7 +565,7 @@ func parameter(): AbstractSyntaxTree.Shapes.Declarations.Parameter {
 }
 
 func named_parameter(is_variadic: Boolean): AbstractSyntaxTree.Shapes.Declarations.Parameter {
-    var token = current()
+    var token = current
     if not is_a_name(token) {
         keep_unfit('parameter_name')
         return empty_parameter(is_variadic)
@@ -590,7 +590,7 @@ func is_a_name(token: AbstractSyntaxTree.Tokens.Token): Boolean {
 }
 
 func name_expected(): String {
-    var token = current()
+    var token = current
     if not is_a_name(token) {
         keep_unfit('variable_name')
         return ""
@@ -599,7 +599,7 @@ func name_expected(): String {
 }
 
 func class_name_expected(place: AbstractSyntaxTree.Shapes.Unfit.Place): String {
-    var token = current()
+    var token = current
     if token.kind != 'class_name' {
         keep_unfit(place)
         return ""
@@ -633,7 +633,7 @@ func closing_parenthesis_expected(place: AbstractSyntaxTree.Shapes.Unfit.Place) 
 }
 
 func statement(): Compiler.WrittenStatement {
-    var start = current()
+    var start = current
     if markup_here("<") {
         return markup_statement()
     }
@@ -726,7 +726,7 @@ func variable_statement(): Compiler.WrittenStatement {
 
 # ../../../../documentation/markup.md#a-constructor-assembles-its-tags
 func markup_statement(): Compiler.WrittenStatement {
-    var start = current()
+    var start = current
     var placeholder = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("")
     var built = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(placeholder)
     built.markup = markup_element()
@@ -744,7 +744,7 @@ func return_statement(): Compiler.WrittenStatement {
         built.line = start.line
         return built
     }
-    if not at_end_of_statement() {
+    if not at_end_of_statement {
         value = expression()
     }
     var written = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(value)
@@ -844,7 +844,7 @@ func switch_statement(): Compiler.WrittenStatement {
 }
 
 func read_cases(cases: List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>) {
-    while not finished() and not check('close_brace') and not lost {
+    while not finished and not check('close_brace') and not lost {
         var written = switch_case()
         cases.append(written)
     }
@@ -852,7 +852,7 @@ func read_cases(cases: List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>) {
 }
 
 func switch_case(): AbstractSyntaxTree.Shapes.Statements.SwitchCase {
-    var start = current()
+    var start = current
     var value = expression()
     if not check('colon') {
         keep_unfit('case_colon')
@@ -876,7 +876,7 @@ func case_body(): AbstractSyntaxTree.Shapes.Statements.Block {
         return block()
     }
     var statements = List<Compiler.WrittenStatement>()
-    if not finished() {
+    if not finished {
         var inner = statement()
         statements.append(inner)
     }
@@ -902,7 +902,7 @@ func crash_statement(line: Integer): Compiler.WrittenStatement {
 }
 
 func crash_condition(): Compiler.Expression {
-    if at_end_of_statement() {
+    if at_end_of_statement {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
     } else {
         return expression()
@@ -933,7 +933,7 @@ func simple_statement(line: Integer): Compiler.WrittenStatement {
 }
 
 func block(): AbstractSyntaxTree.Shapes.Statements.Block {
-    var start = current()
+    var start = current
     if not goes_deeper() {
         comes_back()
         var cut = AbstractSyntaxTree.Shapes.Statements.Block(no_statements)
@@ -952,7 +952,7 @@ func block_inside(start: AbstractSyntaxTree.Tokens.Token): AbstractSyntaxTree.Sh
         return broken
     }
     var statements = List<Compiler.WrittenStatement>()
-    while not finished() and not check('close_brace') {
+    while not finished and not check('close_brace') {
         var first_index = position
         var inner = statement()
         statements.append(inner)
@@ -961,7 +961,7 @@ func block_inside(start: AbstractSyntaxTree.Tokens.Token): AbstractSyntaxTree.Sh
             read_on_after(first_index, true)
         }
     }
-    var closing = current()
+    var closing = current
     closing_brace_expected()
     var written = AbstractSyntaxTree.Shapes.Statements.Block(statements)
     written.line = start.line
@@ -976,7 +976,7 @@ func not_a_declaration(): Compiler.Declaration {
 
 func end_of_statement() {
     fallback not lost
-    var token = current()
+    var token = current
     var kind = token.kind
     var is_end = kind == 'end_of_file' or kind == 'close_brace'
     var last = tokens[position - 1]
@@ -987,7 +987,7 @@ func end_of_statement() {
 }
 
 func get_at_end_of_statement(): Boolean {
-    var token = current()
+    var token = current
     var kind = token.kind
     var keyword = tokens[position - 1]
     crash keyword
@@ -1090,7 +1090,7 @@ func comparison_expression(): Compiler.Expression {
     var value = range_expression()
     var keep_going = true
     while keep_going {
-        var operator = comparison_operator()
+        var operator = comparison_operator
         if operator == 'end_of_file' {
             keep_going = false
         } else {
@@ -1103,7 +1103,7 @@ func comparison_expression(): Compiler.Expression {
 }
 
 func get_comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
-    var token = current()
+    var token = current
     if token.is_markup {
         return 'end_of_file'
     }
@@ -1205,9 +1205,9 @@ func sum_expression(): Compiler.Expression {
     var value = product_expression()
     var keep_going = true
     while keep_going {
-        var kind = current().kind
+        var kind = current.kind
         var adds = kind == 'plus' or kind == 'minus'
-        if adds and starts_a_line() {
+        if adds and starts_a_line {
             adds = false
         }
         if adds {
@@ -1225,7 +1225,7 @@ func product_expression(): Compiler.Expression {
     var value = negated_expression()
     var keep_going = true
     while keep_going {
-        var kind = current().kind
+        var kind = current.kind
         if kind == 'star' or kind == 'slash' or kind == 'percent' {
             step()
             var right = negated_expression()
@@ -1267,7 +1267,7 @@ func postfix_expression(): Compiler.Expression {
 }
 
 func after_primary(before: Compiler.Expression): Compiler.Expression? {
-    var kind = current().kind
+    var kind = current.kind
     switch kind {
         'dot': return member_after(before)
         'open_bracket': return index_on_the_same_line(before)
@@ -1331,7 +1331,7 @@ func after_primary(before: Compiler.Expression): Compiler.Expression? {
 
 func member_after(before: Compiler.Expression): Compiler.Expression {
     step()
-    var token = current()
+    var token = current
     var kind = token.kind
     if kind != 'name' and kind != 'class_name' and kind != 'generic_name' {
         keep_unfit('member_name')
@@ -1350,18 +1350,18 @@ func member_after(before: Compiler.Expression): Compiler.Expression {
 # ../../../../standard_library/documentation/list.md
 # ../../../../documentation/collections.md#a-range-of-numbers
 func call_on_the_same_line(before: Compiler.Expression): Compiler.Expression? {
-    fallback continues_the_line()
+    fallback continues_the_line
     return call_after(before, no_arguments)
 }
 
 func index_on_the_same_line(before: Compiler.Expression): Compiler.Expression? {
-    fallback continues_the_line()
+    fallback continues_the_line
     return index_after(before)
 }
 
 # ../../../../documentation/markup.md#where-a-tag-stands
 func generic_call_on_the_same_line(before: Compiler.Expression): Compiler.Expression? {
-    fallback continues_the_line()
+    fallback continues_the_line
     return generic_call_after(before)
 }
 
@@ -1369,7 +1369,7 @@ func get_continues_the_line(): Boolean {
     fallback position > 0
     var previous = tokens[position - 1]
     crash previous
-    return previous.line == current().line
+    return previous.line == current.line
 }
 
 func index_after(before: Compiler.Expression): Compiler.Expression {
@@ -1468,7 +1468,7 @@ func class_name_with(
 }
 
 func quiet_generic_argument(): AbstractSyntaxTree.Shapes.Types.GenericArgument? {
-    var token = current()
+    var token = current
     var kind = token.kind
     var is_number = kind == 'integer_literal' or kind == 'decimal_literal'
     var is_written = kind == 'text_literal' or kind == 'symbol_literal'
@@ -1515,7 +1515,7 @@ func quiet_generic_arguments(): List<AbstractSyntaxTree.Shapes.Types.GenericArgu
 }
 
 func primary_expression(): Compiler.Expression {
-    var token = current()
+    var token = current
     var kind = token.kind
     switch kind {
         'integer_literal': return literal_after(token)
@@ -1687,7 +1687,7 @@ func type_at(place: AbstractSyntaxTree.Shapes.Unfit.Place): AbstractSyntaxTree.S
 }
 
 func quiet_type(): AbstractSyntaxTree.Shapes.Types.NamedType? {
-    var token = current()
+    var token = current
     var kind = token.kind
     if kind == 'class_name' or kind == 'generic_name' or kind == 'name' {
         return named_type_after()
@@ -1749,7 +1749,7 @@ func read_a_generic_key(path: List<String>) {
     var last = path.last
     fallback last == "generics"
     step()
-    var key = current()
+    var key = current
     if key.kind != 'text_literal' {
         keep_unfit('closing_bracket')
         return
@@ -1767,7 +1767,7 @@ func read_a_generic_key(path: List<String>) {
 func read_type_path(path: List<String>) {
     while check('dot') {
         step()
-        var next_token = current()
+        var next_token = current
         if next_token.kind != 'class_name' and next_token.kind != 'name' and next_token.kind != 'generic_name' {
             keep_unfit('path_name')
             return
@@ -1812,7 +1812,7 @@ func read_escape_piece() {
 }
 
 func read_hole_piece() {
-    var end = end_of_hole()
+    var end = end_of_hole
     var inner = raw.slice(cursor + 1, end)
     crash inner.class == String
     var hole = hole_between(inner)
@@ -1916,7 +1916,7 @@ func hole_between(inner: String): Compiler.Expression? {
 # ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
 func expression_of_a_hole(): Compiler.Expression {
     var value = expression()
-    var after = current()
+    var after = current
     if unfit.is_empty and after.kind != 'end_of_file' {
         keep_unfit('hole_end')
     }
@@ -1929,7 +1929,7 @@ func keep_a_hole(hole: Hole) {
 
 func get_starts_a_line(): Boolean {
     crash position > 0
-    var token = current()
+    var token = current
     var last = tokens[position - 1]
     crash last
     return token.line > last.line
@@ -1952,7 +1952,7 @@ func get_line_before(): Integer {
 }
 
 func advance(): AbstractSyntaxTree.Tokens.Token {
-    var token = current()
+    var token = current
     step()
     return token
 }
@@ -1964,7 +1964,7 @@ func step() {
 }
 
 func check(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
-    return current().kind == kind
+    return current.kind == kind
 }
 
 func get_at_end(): Boolean {
@@ -2040,13 +2040,13 @@ func misplaced_markup(): Compiler.Expression {
 }
 
 func markup_here(lexeme: String): Boolean {
-    var token = current()
+    var token = current
     return token.is_markup and token.lexeme == lexeme
 }
 
 # ../../../../documentation/markup.md
 func markup_element(): AbstractSyntaxTree.Shapes.Markup.Element {
-    var opening = current()
+    var opening = current
     if not goes_deeper() {
         comes_back()
         var cut = AbstractSyntaxTree.Shapes.Markup.Element("")
@@ -2090,7 +2090,7 @@ func markup_element_inside(): AbstractSyntaxTree.Shapes.Markup.Element {
 }
 
 func markup_tag_name(): String {
-    var first = current()
+    var first = current
     if not names_a_tag(first) {
         keep_unfit('markup_tag')
         return ""
@@ -2099,7 +2099,7 @@ func markup_tag_name(): String {
     var tag = first.text
     while check('dot') and not lost {
         step()
-        var segment = current()
+        var segment = current
         if names_a_tag(segment) {
             tag = "{tag}.{segment.text}"
             step()
@@ -2146,7 +2146,7 @@ func mark_a_prop_number(value: Compiler.Expression?) {
 }
 
 func markup_attribute_value(): Compiler.Expression {
-    var token = current()
+    var token = current
     if token.kind == 'open_brace' {
         return markup_braced()
     }
@@ -2175,14 +2175,14 @@ func opens_a_child_statement(token: AbstractSyntaxTree.Tokens.Token): Boolean {
 }
 
 func read_markup_children(element: AbstractSyntaxTree.Shapes.Markup.Element) {
-    while not lost and not finished() and not markup_here("</") {
+    while not lost and not finished and not markup_here("</") {
         var child = markup_child()
         element.children.append(child)
     }
 }
 
 func markup_child(): AbstractSyntaxTree.Shapes.Markup.Child {
-    var token = current()
+    var token = current
     if token.is_markup and token.kind == 'text_literal' {
         step()
         var text = AbstractSyntaxTree.Shapes.Markup.Child('text')

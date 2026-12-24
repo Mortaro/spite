@@ -202,17 +202,17 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var counting = Counting(state)
     var statements = Statements(state)
     var intrinsic = Intrinsics(lowering)
-    var is_an_intrinsic = not call.function.has_a_body() and not call.function.is_written_by_the_compiler
+    var is_an_intrinsic = not call.function.has_a_body and not call.function.is_written_by_the_compiler
     if is_an_intrinsic {
         return intrinsic.lowered(call)
     }
-    if call.compares_constant_texts and state.layout.holds_texts_whole() {
+    if call.compares_constant_texts and state.layout.holds_texts_whole {
         return compared_constant_texts(call)
     }
-    if call.compares_constant_keys and state.layout.holds_texts_whole() {
+    if call.compares_constant_keys and state.layout.holds_texts_whole {
         return compared_constant_keys(call)
     }
-    if call.hashes_constant_texts and state.layout.holds_texts_whole() {
+    if call.hashes_constant_texts and state.layout.holds_texts_whole {
         return hashed_by_address(call)
     }
     var reads = ListReads(lowering)
@@ -226,7 +226,7 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     if joins.is_an_append(call) {
         return joins.appended(call)
     }
-    var called_key = call.function.key()
+    var called_key = call.function.key
     var working = Working(lowering)
     if state.resumable_mode and lowering.is_resumable(called_key) {
         return working.waiting_call(call)
@@ -234,10 +234,10 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     if state.resumable_mode and called_key == "Program.{library_members.program_sleep}" {
         return working.waiting_sleep(call)
     }
-    if state.makes_work and lowering.blocks(called_key) and not lowering.is_locked_here() {
+    if state.makes_work and lowering.blocks(called_key) and not lowering.is_locked_here {
         return working.helped(call)
     }
-    if state.makes_work and called_key == "Program.{library_members.program_sleep}" and not lowering.is_locked_here() {
+    if state.makes_work and called_key == "Program.{library_members.program_sleep}" and not lowering.is_locked_here {
         return working.plain_sleep(call)
     }
     if called_key == "Program.{library_members.program_sleep}" {
@@ -247,7 +247,7 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         }
     }
     var add_a_check_point = false
-    if statements.checks_points() and not lowering.is_locked_here() and lowering.waits_in_the_library(call) {
+    if statements.checks_points and not lowering.is_locked_here and lowering.waits_in_the_library(call) {
         add_a_check_point = true
         statements.write_a_check_point()
     }
@@ -291,7 +291,7 @@ func sleep_answering_the_prompt(call: HighIntermediaryRepresentation.Values.Call
     arguments.append(milliseconds)
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, "_prompt_sleep", arguments, -1, false)
     lowering.emit(called)
-    if statements.checks_points() and not lowering.is_locked_here() {
+    if statements.checks_points and not lowering.is_locked_here {
         statements.write_a_check_point()
     }
     return Lowered(-1, -1)
@@ -479,7 +479,7 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
     if not call.value_type.is_nothing {
         target = lowering.new_register()
     }
-    var written_key = call.function.key()
+    var written_key = call.function.key
     var function_key = unguarded_in_a_coarse_loop(written_key)
     var presence = -1
     if lowering.travels_as_two_words(call.value_type) {
@@ -525,7 +525,7 @@ func lower_function_value(made: HighIntermediaryRepresentation.Values.Function.V
     if not lowering.is_a_pointer(made.receiver.value_type) {
         value_class = "Spite.FunctionValueOfANumber"
     }
-    var key = made.function.key()
+    var key = made.function.key
     var held_entry = HeldOwnerEntries(lowering)
     var holds_back = held_entry.holds_back(made) and not made.holds_back_only_a_held_owner
     if holds_back {

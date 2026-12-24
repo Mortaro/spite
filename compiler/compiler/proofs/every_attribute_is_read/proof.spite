@@ -35,13 +35,13 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        sets.function_reads[built.function.key()] = reads_of(built)
+        sets.function_reads[built.function.key] = reads_of(built)
         index = index + 1
     }
     index = 0
     while index < high.checked_functions.count {
         var checked = high.checked_functions[index]
-        sets.function_reads["checked|{checked.function.key()}"] = reads_of(checked)
+        sets.function_reads["checked|{checked.function.key}"] = reads_of(checked)
         index = index + 1
     }
     count_every_walk(sets)
@@ -84,7 +84,7 @@ func note_the_rebuilt(
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
-        session.pending[built.function.key()] = reads_of(built)
+        session.pending[built.function.key] = reads_of(built)
         index = index + 1
     }
 }
@@ -294,7 +294,7 @@ func reads_of(function: HighIntermediaryRepresentation.HighFunction): FunctionRe
 }
 
 func note_what_is_compiled(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     if folded_functions.contains(key) and function.declaration {
         gathered.folded = "{function.declaration.path}|{function.declaration.name}"
     }
@@ -372,7 +372,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         walk_both(current.condition, current.decided_condition)
         walk_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             walk_a_block(current.else_branch)
         }
@@ -603,7 +603,7 @@ func written_name_of(written: Compiler.Expression): String {
     fallback named.pieces.count == 1
     var piece = named.pieces[0]
     fallback piece and not piece.hole
-    return piece.value()
+    return piece.value
 }
 
 func lists_the_attributes(listed: Compiler.Expression?): Boolean {
@@ -713,7 +713,7 @@ func note_the_receiver_classes(walk: AbstractSyntaxTree.Walk) {
             note_a_receiver_class("", declaration.name, declaration.declared_type, declaration.value)
         }
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
-            var function_name = declaration.declared_key()
+            var function_name = declaration.declared_key
             var parameter_index = 0
             while parameter_index < declaration.parameters.count {
                 var parameter = declaration.parameters[parameter_index]
@@ -860,7 +860,7 @@ func check_an_attribute(
     entry_path: String,
     loaded_folder: String,
 ) {
-    fallback attribute.declaration and not attribute.is_made_by_the_compiler()
+    fallback attribute.declaration and not attribute.is_made_by_the_compiler
     fallback model.key != "Spite.Session"
     var name = attribute.name
     var namespace = model.file.namespace

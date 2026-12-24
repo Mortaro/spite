@@ -286,7 +286,7 @@ func note_a_writer(attribute_key: String, index: Integer) {
 
 func read_a_function(function: HighFunction) {
     var language_names = Model.LanguageNames()
-    current_function_key = function.function.key()
+    current_function_key = function.function.key
     current_calls = List<String>()
     current_writes = List<String>()
     current_reads = List<Model.AttributeModel>()
@@ -294,7 +294,7 @@ func read_a_function(function: HighFunction) {
     answer_makings.make_nothing_yet()
     is_in_the_library = is_library_code(function.function)
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
-    var makes_its_object = function.function.is_a_constructor() or function.function.name == "_attribute_defaults"
+    var makes_its_object = function.function.is_a_constructor or function.function.name == "_attribute_defaults"
     makes_a_fresh_object = skips_fresh_objects and (makes_its_object or reads_on_what_it_made)
     fresh_locals = List<String>()
     fresh_writes = List<Statements.Assign.Attribute>()
@@ -307,11 +307,11 @@ func read_a_function(function: HighFunction) {
         parameter_calls.each(current_calls.append)
         parameter_calls.each(note_a_function_value)
     }
-    var key = function.function.key()
+    var key = function.function.key
     if reads_on_what_it_made {
         key = "{key}@made"
     }
-    var function_key = function.function.key()
+    var function_key = function.function.key
     if untold_observers.contains(function_key) {
         current_calls = List<String>()
     }
@@ -353,7 +353,7 @@ func read_again(functions: List<HighFunction>) {
 }
 
 func read_a_function_again(function: HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     var old_index = indices[key]
     read_a_function(function)
     fallback old_index.class == Integer
@@ -888,7 +888,7 @@ func gather_from_an_if(branch: Statements.If) {
     while link {
         var current = link
         gather_from_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             gather_from_a_block(current.else_branch)
         }
@@ -1078,7 +1078,7 @@ func read_an_if(branch: Statements.If) {
         if not current.only_reports_a_crash {
             read_a_block(current.then_branch)
         }
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_a_block(current.else_branch)
         }
@@ -1175,7 +1175,7 @@ func read_both(first: Compiler.Value?, second: Compiler.Value?) {
 
 func read_a_call(call: Values.Call) {
     var library_members = Symbols.LibraryMembers()
-    var key = call.function.key()
+    var key = call.function.key
     fallback key != "Spite.Asserts.{library_members.asserts_failed}"
     if waits_write and waiting.contains(key) {
         note_a_wait()
@@ -1247,7 +1247,7 @@ func note_a_moved_item(call: Values.Call) {
     fallback skips_fresh_objects and not is_in_the_library
     var owner = call.function.owner
     fallback shrunk_lists.holds_items(owner) and shrunk_lists.may_move_an_item(call.function.name)
-    last_move = call.function.written_name()
+    last_move = call.function.written_name
     note_a_changed_list(call, "[~]")
     fallback shrunk_lists.is_shrinking(call.function.name)
     last_shrink = last_move
@@ -1512,7 +1512,7 @@ func step_shown_in_a_chain(key: String): String {
             fallback not library.holds(owner_class.file.path)
             return made_functions.shown_as_a_step(body.function, owner_class.file, owner_class.shown)
         }
-        var written = body.function.written_name()
+        var written = body.function.written_name
         return "'{body.function.owner}.{written}'"
     }
     return "'{key}'"
@@ -1551,7 +1551,7 @@ func call_shown(key: String): String {
         if owner_class {
             return made_functions.shown_as_a_call(body.function, owner_class.file)
         }
-        var written = body.function.written_name()
+        var written = body.function.written_name
         return "'{written}(...)'"
     }
     var parts = key.split(".")
@@ -1658,7 +1658,7 @@ func read_a_foreign_call(call: Values.ForeignCall) {
 }
 
 func read_a_taken_function(taken: Values.Function.Value) {
-    var key = taken.function.key()
+    var key = taken.function.key
     if not taken_as_values.contains(key) {
         taken_as_values.append(key)
     }
@@ -1764,7 +1764,7 @@ func may_be_called_where_handed(callees: List<String>, index: Integer): Boolean 
 func pass_a_value(argument: Compiler.Value) {
     hand_on(argument)
     if argument.class == Values.Function.Value {
-        var key = argument.function.key()
+        var key = argument.function.key
         current_calls.append(key)
         note_a_function_value(key)
     }
@@ -1792,13 +1792,13 @@ func read_a_making(made: Values.MakeObject) {
     current_calls.append("{class_key}._attribute_defaults")
     answer_makings.note(class_key)
     if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         current_calls.append(constructor_key)
     }
     made.arguments.each(read_a_present)
     fallback skips_fresh_objects
     if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         var callees = [constructor_key]
         pass_the_values_to(callees, made.arguments)
     } else {
@@ -1811,7 +1811,7 @@ func note_a_callback(made: Values.MakeObject) {
     var called_back = "$value"
     var handed = made.arguments[0]
     if handed and handed.class == Values.Function.Value {
-        called_back = handed.function.key()
+        called_back = handed.function.key
     }
     if not callbacks.contains(called_back) {
         callbacks.append(called_back)

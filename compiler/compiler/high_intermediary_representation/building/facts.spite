@@ -62,7 +62,7 @@ func Facts(
     var index = 0
     while index < built.count {
         var high = built[index]
-        var key = high.function.key()
+        var key = high.function.key
         bodies[key] = high
         index = index + 1
     }
@@ -142,7 +142,7 @@ func is_a_value_key(key: String): Boolean {
 # ../../../documentation/proofs.md#whether-a-class-keeps-state
 func writes_a_singleton(function: Model.FunctionModel): Boolean {
     var asked = List<String>()
-    var key = function.key()
+    var key = function.key
     asked.append(key)
     study(asked)
     if singleton_writes_seen.contains(key) {
@@ -155,7 +155,7 @@ func writes_a_singleton(function: Model.FunctionModel): Boolean {
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func notes_a_fallback(function: Model.FunctionModel): Boolean {
     var asked = List<String>()
-    var key = function.key()
+    var key = function.key
     asked.append(key)
     study(asked)
     var noted = singleton_writes[key]
@@ -168,7 +168,7 @@ func is_a_singleton_slot(slot: String): Boolean {
 
 func writes(function: Model.FunctionModel, slot: String): Boolean {
     var asked = List<String>()
-    var key = function.key()
+    var key = function.key
     asked.append(key)
     study(asked)
     if callee_writes(function, slot) {
@@ -617,7 +617,7 @@ func declared_path_or(
 }
 
 func place_of_a_write(function: Model.FunctionModel, slot: String): String {
-    var key = function.key()
+    var key = function.key
     var paths = write_paths[key]
     var lines = write_lines[key]
     fallback paths.class == Dictionary<String, String> and lines.class == Dictionary<String, Integer>
@@ -631,7 +631,7 @@ func place_of_a_write(function: Model.FunctionModel, slot: String): String {
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func source_of_a_write(function: Model.FunctionModel, slot: String): String {
-    var key = function.key()
+    var key = function.key
     var lines = write_lines[key]
     crash lines.class == Dictionary<String, Integer>
     var line = lines[slot]
@@ -683,12 +683,12 @@ func ensure_lists(key: String) {
 }
 
 func callee_writes(function: Model.FunctionModel, slot: String): Boolean {
-    var key = function.key()
+    var key = function.key
     fallback not excluded.contains(key)
     if bodies[key] {
         return lists_a_write(key, slot)
     }
-    if function.has_a_body() {
+    if function.has_a_body {
         return true
     }
     return supplied_writes(function, slot)
@@ -715,10 +715,10 @@ func callee_stores(function: Model.FunctionModel, key: String): List<String> {
     }
     var found = List<String>()
     var is_unread = not bodies[key] and not excluded.contains(key)
-    if is_unread and function.has_a_body() {
+    if is_unread and function.has_a_body {
         found.append("this")
     }
-    if is_unread and (function.has_a_body() or function.name == library_members.list_write_value) {
+    if is_unread and (function.has_a_body or function.name == library_members.list_write_value) {
         var index = 0
         while index < function.parameters.count {
             var parameter = function.parameters[index]
@@ -997,7 +997,7 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         read_block(current.then_branch)
         after_thens.append(aliases)
         aliases = before
-        link = current.else_if()
+        link = current.else_if
         if link {
             current_line = link.line
         } else if current.else_branch {
@@ -1165,7 +1165,7 @@ func look_a_foreign_argument(argument: Compiler.Value) {
 func look_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     look(call.receiver)
     call.arguments.each(look_present)
-    var key = call.function.key()
+    var key = call.function.key
     follow_the_handed(call.arguments, key)
     fallback not untold_observers.contains(key)
     note_a_cleared_holder(call)
@@ -1193,7 +1193,7 @@ func note_a_cleared_holder(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 func map_the_writes(function: Model.FunctionModel, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
-    var key = function.key()
+    var key = function.key
     var listed = written[key]
     var is_a_report = is_the_compilers_report(key)
     takes_a_callees_writes = is_a_report
@@ -1284,7 +1284,7 @@ func map_the_writes_through_values(
     receiver: Compiler.Value?,
     arguments: List<Compiler.Value>,
 ) {
-    var key = function.key()
+    var key = function.key
     var by_parameter = written_through_values[key]
     fallback by_parameter.class == Dictionary<String, List<List<String>>>
     var index = 0
@@ -1388,7 +1388,7 @@ func argument_named(function: Model.FunctionModel, arguments: List<Compiler.Valu
 
 func look_a_taken_function(taken: HighIntermediaryRepresentation.Values.Function.Value) {
     look(taken.receiver)
-    var key = taken.function.key()
+    var key = taken.function.key
     if follows_attributes {
         var followed = FollowedFunctions(this)
         followed.note_what_it_was_taken_from(key, taken.receiver)
@@ -1513,7 +1513,7 @@ func look_a_known_value_call(
     called: HighIntermediaryRepresentation.Values.Function.Value,
     arguments: List<Compiler.Value>,
 ) {
-    var key = called.function.key()
+    var key = called.function.key
     add_callee(key)
     map_the_writes(called.function, called.receiver, arguments)
 }
@@ -1556,14 +1556,14 @@ func dispatch_to(filler: Model.Type, call: HighIntermediaryRepresentation.Values
         note_a_filler_attribute(attribute_reads, model, call.member.name)
     }
     fallback reached
-    var key = reached.key()
+    var key = reached.key
     add_a_called_key(key, reached.owner)
     map_the_writes(reached, call.receiver, call.arguments)
     var names = Model.AccessorNames()
     var name_of_the_answer = names.answered_through(call.member.name, call.shape.key)
     var through = model.function_named(name_of_the_answer)
     if through {
-        var called_key = through.key()
+        var called_key = through.key
         add_a_called_key(called_key, through.owner)
     }
     return true
@@ -1579,7 +1579,7 @@ func look_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
         return
     }
     var constructor: Model.FunctionModel = made.constructor
-    var key = constructor.key()
+    var key = constructor.key
     add_callee(key)
     follow_the_handed(made.arguments, key)
     map_the_writes(constructor, null, made.arguments)
@@ -1592,7 +1592,7 @@ func write_through_a_filler(filler: Model.Type, member: String) {
     fallback model
     var setter = model.setter_of(member)
     if setter {
-        var key = setter.key()
+        var key = setter.key
         add_a_reached_key(key)
         return
     }
@@ -1676,7 +1676,7 @@ func roots_of_a_known_call(call: HighIntermediaryRepresentation.Values.Call): Li
     var function = call.function
     var receiver = call.receiver
     var arguments = call.arguments
-    var key = function.key()
+    var key = function.key
     var body = bodies[key]
     if not body or excluded.contains(key) {
         return roots_of_a_call(receiver, arguments)

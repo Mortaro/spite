@@ -16,7 +16,7 @@ func check_a_walk(
     function: Model.FunctionModel,
 ) {
     var binding = function.binding_or_empty()
-    fallback not binding.member.is_empty and function.template_index() >= 0
+    fallback not binding.member.is_empty and function.template_index >= 0
     fallback binding.member_is_a_function
     fallback binding.member_type and function.declaration
     var answer = binding.member_type
@@ -27,7 +27,7 @@ func check_a_walk(
 
 func drops_each_answer(owner: Model.ClassModel, function: Model.FunctionModel): Boolean {
     fallback function.declaration
-    var index = function.template_index()
+    var index = function.template_index
     var passed = List<String>()
     return drops_its_member(owner, function.declaration, index, passed)
 }
@@ -95,7 +95,7 @@ func drops_in_an_if(
         if drops_in_block(owner, current.then_branch, member, passed) {
             return true
         }
-        link = current.else_if()
+        link = current.else_if
         if not link {
             return drops_in_block(owner, current.else_branch, member, passed)
         }
@@ -140,11 +140,11 @@ func drops_when_passed_to(
     var index = 0
     while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
-        var is_the_callee = template.name == called_name and template.is_a_member_template()
-        var position = template.template_index()
+        var is_the_callee = template.name == called_name and template.is_a_member_template
+        var position = template.template_index
         if is_the_callee and template.declaration and position < arguments.count {
             var handed = arguments[position]
-            var place = template.key()
+            var place = template.key
             if names(handed, member) {
                 fallback not passed.contains(place)
                 return drops_in_the_template(owner, template.declaration, position, passed, place)

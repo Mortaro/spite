@@ -135,7 +135,7 @@ func emit_the_start(entry: String): Integer {
     start_stack_label = zeroed_label(8)
     state.program.name_state(start_stack_label, "start.stack")
     encoder.align_to(16)
-    var start = encoder.position()
+    var start = encoder.position
     code("31 ED")
     at_label("48 89 25", start_stack_label)
     code("48 83 E4 F0")
@@ -263,7 +263,7 @@ func emit_the_carried_functions() {
     while index < carried_names.count {
         var name = carried_names[index]
         encoder.align_to(16)
-        var carried_at = encoder.position()
+        var carried_at = encoder.position
         carried_offsets.append(carried_at)
         emit_a_carried_body(name, bodies)
         var name_bytes: Buffer = name
@@ -272,7 +272,7 @@ func emit_the_carried_functions() {
         carried_name_labels.append(label)
         index = index + 1
     }
-    var comparing = encoder.position()
+    var comparing = encoder.position
     comparing_routine = comparing
     code("8A 07 3A 06")
     var differ = encoder.jump_if(_jump_if_not_equal)
@@ -339,7 +339,7 @@ func emit_the_function_finding() {
         call_at(comparing_routine)
         var other = encoder.jump_if(_jump_if_not_equal)
         code("48 8D 05")
-        var at = encoder.position()
+        var at = encoder.position
         encoder.dword(0)
         encoder.patch_dword(at, offset - (at + 4))
         var found = encoder.jump()
@@ -360,7 +360,7 @@ func emit_the_table_finding(found_jumps: List<Integer>) {
     code("48 85 C9")
     var no_table = encoder.jump_if(_jump_if_equal)
     code("4C 8B 01 4C 8D 49 20")
-    var looking = encoder.position()
+    var looking = encoder.position
     code("4D 85 C0")
     var not_there = encoder.jump_if(_jump_if_equal)
     code("49 8B 39 48 89 D6")
@@ -443,7 +443,7 @@ func written_routines(): List<String> {
 
 func emit_a_routine(name: String) {
     encoder.align_to(16)
-    routine_offsets[name] = encoder.position()
+    routine_offsets[name] = encoder.position
     code(_keeping)
     emit_the_body(name)
     code(_giving_back)
@@ -668,7 +668,7 @@ func emit_the_ended_threads_block(): Integer {
     var adopted = adopted_blocks()
     code("B8 27 00 00 00 0F 05 49 89 C2")
     at_label("4C 8B 05", adopted)
-    var walking = encoder.position()
+    var walking = encoder.position
     code("4D 85 C0")
     var none_ended = encoder.jump_if(_jump_if_equal)
     code("4C 89 D7 49 8B 70 48 31 D2 B8 EA 00 00 00 0F 05 48 83 F8 {_no_such_thread}")
@@ -685,7 +685,7 @@ func emit_the_ended_threads_block(): Integer {
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_adopted_block_kept() {
     var adopted = adopted_blocks()
-    var pushing = encoder.position()
+    var pushing = encoder.position
     at_label("48 8B 05", adopted)
     code("49 89 80 {adopted_link}")
     at_label("F0 4C 0F B1 05", adopted)
@@ -780,9 +780,9 @@ func emit_the_fault_listening() {
     )
     code("48 89 E7 31 F6 B8 83 00 00 00 0F 05 48 83 C4 20 48 83 EC 20")
     var over = encoder.jump()
-    var handler = encoder.position()
+    var handler = encoder.position
     emit_the_signal_handler()
-    var restorer = encoder.position()
+    var restorer = encoder.position
     code("B8 0F 00 00 00 0F 05")
     land(over)
     code("48 8D 05")
@@ -823,14 +823,14 @@ func emit_the_signal_handler() {
 }
 
 func refer_to(target: Integer) {
-    var at = encoder.position()
+    var at = encoder.position
     encoder.dword(0)
     encoder.patch_dword(at, target - (at + 4))
 }
 
 func emit_the_writing() {
     code("48 89 CF 48 89 D6 44 89 C2")
-    var writing = encoder.position()
+    var writing = encoder.position
     code("48 85 D2")
     var written = encoder.jump_if(_jump_if_equal)
     code("B8 01 00 00 00 0F 05 48 85 C0")
@@ -848,25 +848,25 @@ func emit_the_writing() {
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func emit_the_heaps_own_routines(names: List<String>) {
     fallback names.any(is_of_the_heap)
-    heap_room_routine = encoder.position()
+    heap_room_routine = encoder.position
     find_the_room_of_a_class()
-    heap_page_routine = encoder.position()
+    heap_page_routine = encoder.position
     find_the_first_page_of_a_block()
-    heap_going_routine = encoder.position()
+    heap_going_routine = encoder.position
     let_a_block_go_for_good()
-    heap_chunk_routine = encoder.position()
+    heap_chunk_routine = encoder.position
     map_a_heap_chunk()
-    heap_sweeping_routine = encoder.position()
+    heap_sweeping_routine = encoder.position
     keep_the_registers_of_the_sweep()
     count_what_each_page_has_free()
     take_out_the_blocks_of_free_pages()
     forget_what_the_pages_had_free()
     give_back_the_free_pages_and_chunks()
-    heap_taking_routine = encoder.position()
+    heap_taking_routine = encoder.position
     take_a_heap_block()
-    heap_giving_routine = encoder.position()
+    heap_giving_routine = encoder.position
     give_a_heap_block_back()
-    heap_growing_routine = encoder.position()
+    heap_growing_routine = encoder.position
     resize_a_heap_block()
 }
 
@@ -921,7 +921,7 @@ func let_a_block_go_for_good() {
     code("48 8B 47 28 48 83 C8 01 48 89 86 08 10 00 00 48 89 77 28")
     land(looked_at_already)
     call_at(heap_page_routine)
-    var each_page_it_leaves = encoder.position()
+    var each_page_it_leaves = encoder.position
     code("49 39 D0 49 0F 42 D0 66 01 14 4E 48 FF C1 49 29 D0 BA 00 10 00 00")
     encoder.jump_if_to(_jump_if_not_equal, each_page_it_leaves)
     code("C3")
@@ -961,14 +961,14 @@ func keep_the_registers_of_the_sweep() {
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func count_what_each_page_has_free() {
     code("45 31 FF")
-    var count_a_class = encoder.position()
+    var count_a_class = encoder.position
     call_at(heap_room_routine)
     code("4A 8B 5C FF 30")
-    var count_a_block = encoder.position()
+    var count_a_block = encoder.position
     code("48 85 DB")
     var counted = encoder.jump_if(_jump_if_equal)
     call_at(heap_page_routine)
-    var each_page_counted = encoder.position()
+    var each_page_counted = encoder.position
     code("49 39 D0 49 0F 42 D0 66 01 94 4E 00 08 00 00 48 FF C1 49 29 D0 BA 00 10 00 00")
     encoder.jump_if_to(_jump_if_not_equal, each_page_counted)
     code("48 8B 1B")
@@ -981,15 +981,15 @@ func count_what_each_page_has_free() {
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func take_out_the_blocks_of_free_pages() {
     code("45 31 FF")
-    var judge_a_class = encoder.position()
+    var judge_a_class = encoder.position
     call_at(heap_room_routine)
     code("4E 8D 64 FF 30 49 8B 1C 24")
-    var judge_a_block = encoder.position()
+    var judge_a_block = encoder.position
     code("48 85 DB")
     var judged = encoder.jump_if(_jump_if_equal)
     code("4C 8B 2B")
     call_at(heap_page_routine)
-    var each_page_judged = encoder.position()
+    var each_page_judged = encoder.position
     code("0F B7 04 4E 66 03 84 4E 00 08 00 00 3D 00 10 00 00")
     var goes = encoder.jump_if(_jump_if_equal)
     code("48 FF C1 49 39 D0")
@@ -1002,7 +1002,7 @@ func take_out_the_blocks_of_free_pages() {
     land(goes)
     call_at(heap_going_routine)
     call_at(heap_page_routine)
-    var each_page_moved = encoder.position()
+    var each_page_moved = encoder.position
     code("49 39 D0 49 0F 42 D0 66 29 94 4E 00 08 00 00 48 FF C1 49 29 D0 BA 00 10 00 00")
     encoder.jump_if_to(_jump_if_not_equal, each_page_moved)
     code("4C 89 EB")
@@ -1015,14 +1015,14 @@ func take_out_the_blocks_of_free_pages() {
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func forget_what_the_pages_had_free() {
     code("45 31 FF")
-    var forget_a_class = encoder.position()
+    var forget_a_class = encoder.position
     call_at(heap_room_routine)
     code("4A 8B 5C FF 30")
-    var forget_a_block = encoder.position()
+    var forget_a_block = encoder.position
     code("48 85 DB")
     var forgotten = encoder.jump_if(_jump_if_equal)
     call_at(heap_page_routine)
-    var each_page_forgotten = encoder.position()
+    var each_page_forgotten = encoder.position
     code("66 C7 84 4E 00 08 00 00 00 00 48 FF C1 49 39 D0")
     var last_page_forgotten = encoder.jump_if(_jump_if_below_or_equal)
     code("49 29 D0 BA 00 10 00 00")
@@ -1038,7 +1038,7 @@ func forget_what_the_pages_had_free() {
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
 func give_back_the_free_pages_and_chunks() {
     code("49 89 FC 49 8B 5C 24 28 49 C7 44 24 28 00 00 00 00")
-    var look_at_a_chunk = encoder.position()
+    var look_at_a_chunk = encoder.position
     code("48 83 E3 FE")
     var looked = encoder.jump_if(_jump_if_equal)
     code("4C 8B AB 08 10 00 00 48 C7 83 08 10 00 00 00 00 00 00 48 81 BB 00 10 00 00 00 E0 3F 00")
@@ -1047,7 +1047,7 @@ func give_back_the_free_pages_and_chunks() {
     var next_chunk = encoder.jump()
     land(give_its_pages)
     code("BD 02 00 00 00")
-    var find_a_run = encoder.position()
+    var find_a_run = encoder.position
     code("81 FD 00 04 00 00")
     var next_chunk_too = encoder.jump_if(_jump_if_above_or_equal)
     code("66 81 3C 6B 00 10")
@@ -1056,7 +1056,7 @@ func give_back_the_free_pages_and_chunks() {
     encoder.jump_to(find_a_run)
     land(run_starts)
     code("41 89 EE")
-    var each_page_of_the_run = encoder.position()
+    var each_page_of_the_run = encoder.position
     code("66 C7 04 6B FF FF FF C5 81 FD 00 04 00 00")
     var run_ends = encoder.jump_if(_jump_if_above_or_equal)
     code("66 81 3C 6B 00 10")
@@ -1148,7 +1148,7 @@ func resize_a_heap_block() {
 }
 
 func take_the_heap_lock() {
-    var spinning = encoder.position()
+    var spinning = encoder.position
     code("B8 01 00 00 00 48 87 07 48 85 C0")
     var held = encoder.jump_if(_jump_if_equal)
     code("F3 90")
@@ -1205,7 +1205,7 @@ func emit_the_slot_counting() {
 
 func emit_the_text_length() {
     code(_answer_zero)
-    var counting = encoder.position()
+    var counting = encoder.position
     code("80 3C 01 00")
     var ended = encoder.jump_if(_jump_if_equal)
     code("48 FF C0")
@@ -1221,11 +1221,11 @@ func emit_the_command_line() {
     var made = encoder.jump_if(_jump_if_not_equal)
     at_label("48 8B 35", start_stack_label)
     code("48 8B 0E 4C 8D 46 08 BA 02 00 00 00 45 31 C9")
-    var measuring = encoder.position()
+    var measuring = encoder.position
     code("49 39 C9")
     var measured = encoder.jump_if(_jump_if_above_or_equal)
     code("4B 8B 3C C8")
-    var each_byte = encoder.position()
+    var each_byte = encoder.position
     code("80 3F 00")
     var argument_measured = encoder.jump_if(_jump_if_equal)
     code("48 83 C2 04 48 FF C7")
@@ -1241,7 +1241,7 @@ func emit_the_command_line() {
     var failed = encoder.jump_if(_jump_if_above)
     at_label("48 89 05", command_line_label)
     code("48 89 C7 45 31 C9")
-    var writing = encoder.position()
+    var writing = encoder.position
     code("49 39 C9")
     var written = encoder.jump_if(_jump_if_above_or_equal)
     code("4D 85 C9")
@@ -1249,7 +1249,7 @@ func emit_the_command_line() {
     code("66 C7 07 20 00 48 83 C7 02")
     land(first)
     code("66 C7 07 22 00 48 83 C7 02 4B 8B 34 C8")
-    var copying = encoder.position()
+    var copying = encoder.position
     code("0F B6 06 85 C0")
     var copied = encoder.jump_if(_jump_if_equal)
     code("3C 5C")
@@ -1346,7 +1346,7 @@ func append_a_dword(room: Buffer, value: Integer) {
 # ../../../documentation/architecture.md#the-linux-target
 func write_the_backslashes(copying: Integer) {
     code("49 89 F2")
-    var counting = encoder.position()
+    var counting = encoder.position
     code("41 80 3A 5C")
     var counted = encoder.jump_if(_jump_if_not_equal)
     code("49 FF C2")
@@ -1361,7 +1361,7 @@ func write_the_backslashes(copying: Integer) {
     land(before_a_quote)
     code("4D 01 DB")
     land(as_they_are)
-    var writing = encoder.position()
+    var writing = encoder.position
     code("4D 85 DB")
     var wrote = encoder.jump_if(_jump_if_equal)
     code("66 C7 07 5C 00 48 83 C7 02 49 FF CB")
@@ -1438,13 +1438,13 @@ func digit_of(character: Integer): Integer {
 
 func at_label(text: String, label: Integer) {
     code(text)
-    var at = encoder.position()
+    var at = encoder.position
     encoder.dword(0)
     var fixup = Generators.X64.Fixup(at, "", label)
     state.data_fixups.append(fixup)
 }
 
 func land(at: Integer) {
-    var here = encoder.position()
+    var here = encoder.position
     encoder.patch_dword(at, here - (at + 4))
 }
