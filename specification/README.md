@@ -238,9 +238,11 @@ It builds the tests here for Linux, copies them over, runs them there and prints
 On Linux itself, with a compiler built for Linux:
 
     sh runner/suite_on_linux.sh <compiler>
-    sh runner/suite_on_linux.sh <compiler> tests/sum
+    sh runner/suite_on_linux.sh <compiler> tests/sum conformance/a_buffer_has_no_json_form
 
-It builds and runs `SPITE_JOBS` tests at once, four when that is not set. This folder must be part of a git clone, since some tests
+It builds and runs `SPITE_JOBS` tests at once, four when that is not set. A test named there is the only one it runs. The
+`conformance/` programs go first, through `runner/conformance_on_linux.sh`, which compares what the compiler reports the way the
+runner does. This folder must be part of a git clone, since some tests
 load code from an older commit.
 
 A program the compiler can't build for Linux, because it uses something only Windows has, is counted apart and doesn't

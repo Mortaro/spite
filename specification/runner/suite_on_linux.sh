@@ -1,6 +1,6 @@
 #!/bin/sh
-# suite_on_linux.sh COMPILER [TEST_FOLDER...]: on Linux, from specification/, builds every test (or the tests/<name> folders
-# given) with COMPILER, a compiler built for Linux, as the Windows runner does (a fresh copy in .copies/<name>, the
+# suite_on_linux.sh COMPILER [TEST_FOLDER...]: on Linux, from specification/, builds every test (or the tests/<name> and
+# conformance/<name> folders given; the latter go to conformance_on_linux.sh) with COMPILER, a compiler built for Linux, as the Windows runner does (a fresh copy in .copies/<name>, the
 # test's flags.txt, ../standard_library unless the flags name a library; a Linux refusal is counted, not failed),
 # SPITE_JOBS at a time (default 4), copies each build back into tests/<name>, and runs them from here with
 # run_on_linux.sh, the copies kept until the run ends, so a test reads its compile's files at Build.program and the
@@ -31,6 +31,9 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   [ -f "$copy/$name/$name.spite" ] && project=$copy/$name
   flags=""
   [ -f "$folder/flags.txt" ] && flags=$(tr -d '\r\n' < "$folder/flags.txt" | sed 's/--target-operating-system=linux//g')
+  # ../README.md#which-build-a-test-is
+  release_flag="--release"
+  case "$flags" in *--development*|*--hot-reload*|*--repl*|*--release*) release_flag="" ;; esac
   library_flag="--standard-library-path=$library"
   case "$flags" in *--standard-library-path*) library_flag="" ;; esac
   # ../README.md#one-cache-for-every-test
@@ -38,7 +41,7 @@ if [ "${SUITE_ON_LINUX_ONE:-}" = 1 ]; then
   case "$flags" in *--cache-path*) cache_flag="" ;; esac
   case "$name" in the_cache_folder_is_a_setting|a_broken_cache_entry_is_read_again|a_formatted_file_is_cached_as_written|a_markup_file_is_lowered_again_when_an_answer_changes) cache_flag="" ;; esac
   # shellcheck disable=SC2086
-  errors=$(cd "$project" && "$compiler" $library_flag $cache_flag $flags --target-operating-system=linux --build 2>&1 1>/dev/null)
+  errors=$(cd "$project" && "$compiler" $library_flag $release_flag $cache_flag $flags --target-operating-system=linux --build 2>&1 1>/dev/null)
   if [ $? != 0 ]; then
     refusal=$(printf '%s\n' "$errors" | grep -m1 -E '_built_for_linux|a Linux build|for another system than this compiler')
     if [ -n "$refusal" ]; then echo "REFUSED $folder: $refusal"; exit 0; fi
@@ -67,11 +70,25 @@ whole=0
 failed_file=$here/.suite_failed_on_linux.txt
 if [ $# = 0 ]; then
   whole=1
-  for wanted in tests/*/expected_exit_code.txt; do dirname "$wanted"; done > .spite/suite_every_test.txt
-  changed=$( (git diff --name-only master -- tests; git ls-files --others --exclude-standard -- tests) 2>/dev/null | awk -F/ 'NF > 2 { print $1 "/" $2 }')
+  for wanted in tests/*/expected_exit_code.txt conformance/*/expected_errors.txt; do dirname "$wanted"; done > .spite/suite_every_test.txt
+  changed=$( (git diff --name-only master -- tests conformance; git ls-files --others --exclude-standard -- tests conformance) 2>/dev/null | awk -F/ 'NF > 2 { print $1 "/" $2 }')
   # shellcheck disable=SC2046
   set -- $( { [ -f "$failed_file" ] && cat "$failed_file"; printf '%s\n' "$changed"; cat .spite/suite_every_test.txt; } |
     awk 'NR == FNR { known[$0] = 1; next } known[$0] && !seen[$0]++' .spite/suite_every_test.txt -)
+fi
+printf '%s\n' "$@" | grep '^conformance/' > .spite/suite_rules.txt
+rules_failed=0
+: > .spite/suite_rules_told.txt
+if [ -s .spite/suite_rules.txt ]; then
+  # shellcheck disable=SC2046
+  { sh runner/conformance_on_linux.sh "$compiler" $(cat .spite/suite_rules.txt); echo $? > .spite/suite_rules_ran.txt; } | tee .spite/suite_rules_told.txt
+  rules_failed=$(cat .spite/suite_rules_ran.txt)
+  # shellcheck disable=SC2046
+  set -- $(printf '%s\n' "$@" | grep -v '^conformance/')
+  if [ $# = 0 ]; then
+    rm -rf -- "${copies:?}"
+    exit "$rules_failed"
+  fi
 fi
 started=$(date +%s)
 printf '%s\n' "$@" | SUITE_ON_LINUX_ONE=1 xargs -P "$jobs" -n 1 sh "$0" "$compiler" | tee .spite/suite_built.txt | grep --line-buffered -E '^(FAIL|REFUSED)'
@@ -93,7 +110,7 @@ fi
 { SPITE_COMPILER=$compiler RUN_ON_LINUX_ASKED=$asked sh runner/run_on_linux.sh .; echo $? > .spite/suite_ran.txt; } | tee .spite/suite_run.txt
 ran=$(cat .spite/suite_ran.txt)
 if [ "$whole" = 1 ]; then
-  sed -n 's/^FAIL \([^:]*\):.*/\1/p' .spite/suite_built.txt .spite/suite_run.txt > "$failed_file"
+  sed -n 's/^FAIL \([^:]*\):.*/\1/p' .spite/suite_rules_told.txt .spite/suite_built.txt .spite/suite_run.txt > "$failed_file"
 fi
 rm -rf -- "${copies:?}"
-[ "$build_failed" = 0 ] && [ "$ran" = 0 ]
+[ "$build_failed" = 0 ] && [ "$ran" = 0 ] && [ "$rules_failed" = 0 ]
