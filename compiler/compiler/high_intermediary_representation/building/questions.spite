@@ -63,7 +63,9 @@ func has_function_answer(
     var answer = 0
     if context.has_a_class(bound) {
         var model = context.class_of(bound)
-        if model.function_named(function_name) {
+        var found = model.function_named(function_name)
+        if found {
+            context.note_a_function_used_by_name(found)
             answer = 1
         }
     }
@@ -325,6 +327,7 @@ func reflection_question(
     }
     var bound_pattern = pattern_of_the_walk(pattern)
     var matching = values.matching_functions(model, bound_pattern)
+    matching.each(context.note_a_function_used_by_name)
     var has_one = not matching.is_empty
     if question == "has_function" {
         return values.boolean_constant(has_one)

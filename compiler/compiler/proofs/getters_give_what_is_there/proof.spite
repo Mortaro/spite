@@ -141,11 +141,19 @@ func is_kept_as_a_function(
     if values_taken.contains(copies.place) or tags.names.contains(copies.declaration.name) {
         return true
     }
+    if is_a_test(copies.declaration.name) {
+        return true
+    }
     var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
     if replaced.one_keeps_its_name(copies.declaration) {
         return true
     }
     return rule.is_called_through_a_type(context, copies)
+}
+
+# ../../../../documentation/testing.md#a-test-program-runs-test
+func is_a_test(name: String): Boolean {
+    return name == "test" or name.starts_with("test_")
 }
 
 func enter(copies: HighIntermediaryRepresentation.Building.DeclaredCopies) {

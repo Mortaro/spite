@@ -1750,8 +1750,9 @@ are new. A getter read through a type is trusted, since every class that fills t
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
 
 A function that is used as a value stays a function: one that is handed on, that a wrapper wraps, that a walk calls
-through its declaration (`door.route()`), or that is looked up by its name (`troll.functions["alive"]`). A rename there
-would change what the program finds and prints, and a lookup by a name that is gone answers `null` in silence.
+through its declaration (`door.route()`), that is looked up by its name (`troll.functions["alive"]`), or that a question
+names (`part.has_function("render")`). A rename there would change what the program finds and prints, and a lookup by a name
+that is gone answers `null` in silence. A test (`test`, `test_<name>`) is found by its name and stays a function too.
 
 A function that another file of its class replaces has one name in all of them, so they are renamed together. When one of
 them stands in a file that the compiler doesn't write, the name stays in all.
