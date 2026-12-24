@@ -2728,7 +2728,8 @@ other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps
 
 is inlined into its caller as a compare, a branch to `checked_half$cold0(value)` and the division. The report reads
 the same: the cold function's calls carry no frame line of their own, and the call to it carries the guard's line,
-so `spite.frame` lines name the guard's function and its callers as before.
+so `spite.frame` lines name the guard's function and its callers as before. In the
+[function map](architecture.md#what-the-compiler-writes-itself) its row says `-`, as for all code the compiler wrote for itself.
 
 Every register the moved blocks write is renamed in one step, past the values passed in, so a call that answers a
 value and its presence (`Boolean?`) keeps the two apart: renamed one at a time, the value's new number was the
@@ -3238,13 +3239,14 @@ func squares(count: Integer): List<Integer> {
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
 
-### A room that cannot double grows to what is asked
+### A room that cannot double grows to the largest there is
 
 Twice a room past 1 GiB (1073741823) does not fit in an `Integer`, so `_reserve` doubles only a room at most that
-large and otherwise grows to exactly what is wanted. A text or a buffer filled piece by piece past 1 GiB then keeps
-growing instead of stopping at a doubling that does not fit (mortaro/spite#1324). A list doubles without asking: its
-`_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its own
-in the heap.
+large. A larger one grows once, to the 2147483647 bytes an `Integer` can count: at most twice what it held, as below
+1 GiB. A text or a buffer filled piece by piece past 1 GiB then keeps growing instead of stopping at a doubling that
+does not fit (mortaro/spite#1324), and copies its bytes once more, not at every append. A list doubles without asking:
+its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
+own in the heap. Checked by: tests/a_buffer_grows_past_one_gibibyte, tests/a_buffer_past_one_gibibyte_has_room_for_more.
 
 ## A buffer carries room inside only when it is made for a few bytes
 
@@ -4586,7 +4588,9 @@ attributes it reads itself, the values its report shows: the text it builds is i
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). So a `crash` after a started call's
 answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or writes, when one side changes files (writes,
 appends, removes, moves, locks, or makes a folder: `LibraryNames.changes_files`) and the other uses files, or when both
-use the console. Two sides that only read files never hold each other. `Program.sleep` reaches nothing either side counts: it waits for a while and
+use the console. Two sides that only read files never hold each other. What Linux keeps
+in files and Windows in the system (the program's arguments and environment, the machine's name tables, the libraries it
+opens) is read by `Linux.Kernel._whole_file`, not through `File`, so it counts as no file on either system. `Program.sleep` reaches nothing either side counts: it waits for a while and
 touches only what it makes for the system, which on Linux is the two `Buffer`s it hands to `nanosleep`, so a frame's
 own sleep after a piece never holds it (mortaro/spite#962). The frame loop's own functions keep the rule from before D4941 for memory: what they do
 after a call on another object sees its changes once its waits end. Files are held by no object, so such a site is

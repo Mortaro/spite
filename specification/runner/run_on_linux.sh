@@ -4,13 +4,17 @@
 # both streams with expected_exit_code.txt and expected_output.txt as the runner does (trimmed, `...` stands for any
 # text; `allocations: A frees: A`, or any `allocations: A frees: F` line with A equal to F, asks only that, as the system's own library objects differ;
 # arguments.txt is split with the shell's quoting; the copy's folder named in built_in.txt, beside the test or in its .spite
-# folder, reads as the test's). Prints FAIL per failing test and a count; exits 1 on a failure. ../README.md#the-suite-on-linux
-cd "${1:-.}" || exit 1
+# folder, reads as the test's). Runs SPITE_JOBS tests at once (default 4), then those with runs_alone.txt one at a time, and
+# prints in that order FAIL per failing test, a count every 50 tests and one at the end; exits 1 on a failure. With
+# RUN_ON_LINUX_ASKED naming a file of test folders (suite_on_linux.sh given some), it runs and counts only those.
+# ../README.md#the-suite-on-linux
+script=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
+[ "${RUN_ON_LINUX_ONE:-}" = 1 ] || { cd "${1:-.}" || exit 1; }
 mkdir -p .spite
 shared_cache=$(pwd)/.suite_cache
+results=$(pwd)/.spite/run_results
 limit=${SPITE_TIME_LIMIT:-120}
-failed=0
-passed=0
+jobs=${SPITE_JOBS:-4}
 compare='
 function trimmed(text) { gsub(/\r/, "", text); sub(/^[ \t\n]+/, "", text); sub(/[ \t\n]+$/, "", text); return text }
 function balanced(line,   parts) {
@@ -45,18 +49,12 @@ END {
   if (got_count != wanted_count) exit 1
   for (line = 1; line <= wanted_count; line++) if (!line_matches(got_lines[line], wanted_lines[line])) exit 1
 }'
-for wanted_file in tests/*/expected_exit_code.txt; do
-  folder=$(dirname "$wanted_file")
+run_test() {
+  folder=$1
   name=$(basename "$folder")
   project=$folder
   [ -d "$folder/$name/.spite" ] && project=$folder/$name
   executable=$project/.spite/build/$name
-  if [ ! -f "$executable" ]; then
-    if [ -f "$folder/runs_on.txt" ] && [ "$(tr -d '\r\n' < "$folder/runs_on.txt")" = linux ]; then
-      echo "FAIL $folder: $executable was not built (run the runner for Linux on Windows first)"; failed=$((failed + 1))
-    fi
-    continue
-  fi
   input=/dev/null
   [ -f "$folder/input.txt" ] && input=$folder/input.txt
   arguments=""
@@ -79,15 +77,15 @@ for wanted_file in tests/*/expected_exit_code.txt; do
       { for (place = 1; place <= count; place++) while ((at = index($0, places[place])) > 0)
           $0 = substr($0, 1, at - 1) folder substr($0, at + length(places[place])); print }' "$built_in" -)
   fi
-  written=$(tr -d '\r\n' < "$wanted_file")
+  written=$(tr -d '\r\n' < "$folder/expected_exit_code.txt")
   wanted=$(( (written % 256 + 256) % 256 ))
   if [ "$code" = 124 ] && [ "$wanted" != 124 ]; then
-    echo "FAIL $folder: stopped after $limit seconds, the program did not finish"; failed=$((failed + 1)); continue
+    echo "FAIL $folder: stopped after $limit seconds, the program did not finish"; return 1
   fi
   if [ "$code" != "$wanted" ]; then
     echo "FAIL $folder: it answered $code, and $written was expected (its last 8 bits, $wanted, on Linux)"
     printf '%s\n' "$output" | head -5 | sed 's/^/  /'
-    failed=$((failed + 1)); continue
+    return 1
   fi
   expected=$folder/expected_output.txt
   [ -f "$folder/expected_output_on_linux.txt" ] && expected=$folder/expected_output_on_linux.txt
@@ -96,10 +94,60 @@ for wanted_file in tests/*/expected_exit_code.txt; do
       echo "FAIL $folder: the output differs"
       printf '  expected: %s\n' "$(tr -d '\r' < "$expected")"
       printf '  got:      %s\n' "$output"
-      failed=$((failed + 1)); continue
+      return 1
     fi
   fi
-  passed=$((passed + 1))
+  return 0
+}
+if [ "${RUN_ON_LINUX_ONE:-}" = 1 ]; then
+  name=$(basename "$1")
+  run_test "$1" > "$results/.$name.said"
+  { echo $?; cat "$results/.$name.said"; } > "$results/.$name.told" && mv "$results/.$name.told" "$results/$name"
+  rm -f "$results/.$name.said"
+  exit 0
+fi
+rm -rf -- "${results:?}"
+mkdir -p "$results"
+: > .spite/run_together.txt
+: > .spite/run_alone.txt
+: > .spite/run_order.txt
+for wanted_file in tests/*/expected_exit_code.txt; do
+  folder=$(dirname "$wanted_file")
+  [ -n "${RUN_ON_LINUX_ASKED:-}" ] && ! grep -qxF "$folder" "$RUN_ON_LINUX_ASKED" && continue
+  name=$(basename "$folder")
+  project=$folder
+  [ -d "$folder/$name/.spite" ] && project=$folder/$name
+  executable=$project/.spite/build/$name
+  if [ ! -f "$executable" ]; then
+    if [ -f "$folder/runs_on.txt" ] && [ "$(tr -d '\r\n' < "$folder/runs_on.txt")" = linux ]; then
+      printf '1\nFAIL %s: %s was not built (run the runner for Linux on Windows first)\n' "$folder" "$executable" > "$results/$name"
+      echo "$folder" >> .spite/run_order.txt
+    fi
+  elif [ -f "$folder/runs_alone.txt" ]; then
+    echo "$folder" >> .spite/run_alone.txt
+  else
+    echo "$folder" >> .spite/run_together.txt
+    echo "$folder" >> .spite/run_order.txt
+  fi
 done
+cat .spite/run_alone.txt >> .spite/run_order.txt
+{
+  RUN_ON_LINUX_ONE=1 xargs -r -P "$jobs" -n 1 sh "$script" < .spite/run_together.txt
+  RUN_ON_LINUX_ONE=1 xargs -r -n 1 sh "$script" < .spite/run_alone.txt
+} < /dev/null &
+running=$!
+total=$(wc -l < .spite/run_order.txt)
+failed=0
+passed=0
+while read -r folder; do
+  name=$(basename "$folder")
+  while [ ! -f "$results/$name" ] && kill -0 "$running" 2>/dev/null; do sleep 1; done
+  [ -f "$results/$name" ] || printf '1\nFAIL %s: it ended and never said whether it passed\n' "$folder" > "$results/$name"
+  if [ "$(head -1 "$results/$name")" = 0 ]; then passed=$((passed + 1)); else failed=$((failed + 1)); fi
+  tail -n +2 "$results/$name"
+  told=$((passed + failed))
+  if [ $((told % 50)) = 0 ] && [ "$told" != "$total" ]; then echo "$told of $total run: $passed passed, $failed failed"; fi
+done < .spite/run_order.txt
+wait "$running"
 echo "$passed passed, $failed failed"
 [ "$failed" = 0 ]

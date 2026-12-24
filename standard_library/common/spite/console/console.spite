@@ -19,6 +19,8 @@ var _output_file = 1
 var _error_file = 2
 var _newline = 10
 var _carriage_return = 13
+var _waiting = Buffer(0)
+var _waiting_at = 0
 
 func print(...values: List<Printable>) {
     _write_values('output', "\n", values)
@@ -49,6 +51,34 @@ func debug(...values: List<Shown?>) {
         index = index + 1
     }
     _write_to("{line}\n", 1)
+}
+
+func read_line(): String? {
+    var line = Buffer(0)
+    var read_anything = false
+    var ended = false
+    while not ended {
+        if _waiting_at < _waiting.filled_bytes {
+            read_anything = true
+            ended = _take_through_the_newline(line)
+        } else {
+            ended = not _read_more()
+        }
+    }
+    fallback read_anything
+    var length = line.filled_bytes
+    if _ends_with_byte(line, _newline) {
+        length = length - 1
+        line.truncate(length)
+        if _ends_with_byte(line, _carriage_return) {
+            length = length - 1
+            line.truncate(length)
+        }
+    }
+    if _ends_with_byte(line, _carriage_return) {
+        length = length - 1
+    }
+    return line.read_string_at(0, length)
 }
 
 func _write_values(stream: Stream, end: String, values: List<Printable>) {
@@ -173,6 +203,23 @@ func _write_to(text: String, stream: Integer) {
     var length = text.length
     _write(stream, text, length)
 }
+
+func _take_through_the_newline(line: Buffer): Boolean {
+    var start = _waiting_at
+    var end = _waiting.filled_bytes
+    var index = start
+    var found = false
+    while index < end and not found {
+        var code: Integer = _waiting._read_byte_at(index)
+        found = code == _newline
+        index = index + 1
+    }
+    line.append_buffer(_waiting, start, index - start)
+    _waiting_at = index
+    return found
+}
+
+func _read_more(): Boolean
 
 func _ends_with_byte(bytes: Buffer, wanted: Integer): Boolean {
     var count = bytes.filled_bytes
