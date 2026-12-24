@@ -7,6 +7,10 @@ func Statements(starting_state: FunctionLoweringState) {
 func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var counting = Counting(state)
     crash block
+    var lowered_the_defaults = state.lowers_the_defaults
+    if state.high_function and state.high_function.is_its_defaults(block) {
+        state.lowers_the_defaults = true
+    }
     var held = List<Integer>()
     state.scopes.append(held)
     var outer_statements = state.block_statements
@@ -33,6 +37,7 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     }
     var last = state.scopes.count - 1
     state.scopes.remove_at(last)
+    state.lowers_the_defaults = lowered_the_defaults
 }
 
 func is_a_plain_statement(statement: Compiler.Statement): Boolean {
@@ -629,8 +634,7 @@ func lowered_or_shared(assign: HighIntermediaryRepresentation.Statements.Assign.
 func is_an_empty_list_room(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     var library_members = Symbols.LibraryMembers()
     fallback state.program.settings.shares_the_empty_room and assign.attribute.name == library_members.buffer
-    var name = state.lowering_name
-    fallback name == "_attribute_defaults" or name.ends_with("$defaults")
+    fallback state.lowers_the_defaults
     var list_key = assign.attribute.owner
     fallback not state.layout.columnar.contains(list_key) and not state.layout.is_back_held(list_key)
     var owner = state.layout.program.class_named(list_key)
@@ -654,7 +658,7 @@ func store_a_lent_item(
     var offset = state.layout.offset_of(assign.attribute)
     var given = assign.value
     var stored_value = 0
-    if state.lowering_name == "_attribute_defaults" {
+    if state.lowers_the_defaults {
         stored_value = lowering.constant(0)
     } else if given.class == HighIntermediaryRepresentation.Values.Conversion {
         var reads = ListReads(lowering)
@@ -804,7 +808,7 @@ func store_a_back_reference(object: Integer, attribute: Model.AttributeModel, va
 func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: Lowered): Integer {
     var lowering = FunctionLowering(state)
     var old = lowering.new_register()
-    var is_made_here = state.lowering_name == "_attribute_defaults" or state.lowering_name.ends_with("$defaults")
+    var is_made_here = state.lowers_the_defaults
     if state.layout.keeps_a_parent(attribute) and not is_made_here {
         var arguments = List<Integer>()
         arguments.append(object)
@@ -1253,7 +1257,7 @@ func lower_a_reported_stop(stop: HighIntermediaryRepresentation.Statements.Stop)
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func closes_a_cycle(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
-    fallback state.program.collects_cycles and state.lowering_name != "_attribute_defaults"
+    fallback state.program.collects_cycles and not state.lowers_the_defaults
     fallback not assign.closes_no_cycle
     var lowering = FunctionLowering(state)
     fallback lowering.may_point(assign.attribute.attribute_type)
