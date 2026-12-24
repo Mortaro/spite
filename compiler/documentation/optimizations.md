@@ -3203,13 +3203,14 @@ func squares(count: Integer): List<Integer> {
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
 
-### A room that cannot double grows to what is asked
+### A room that cannot double grows to the largest there is
 
 Twice a room past 1 GiB (1073741823) does not fit in an `Integer`, so `_reserve` doubles only a room at most that
-large and otherwise grows to exactly what is wanted. A text or a buffer filled piece by piece past 1 GiB then keeps
-growing instead of stopping at a doubling that does not fit (mortaro/spite#1324). A list doubles without asking: its
-`_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its own
-in the heap.
+large. A larger one grows once, to the 2147483647 bytes an `Integer` can count: at most twice what it held, as below
+1 GiB. A text or a buffer filled piece by piece past 1 GiB then keeps growing instead of stopping at a doubling that
+does not fit (mortaro/spite#1324), and copies its bytes once more, not at every append. A list doubles without asking:
+its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
+own in the heap. Checked by: tests/a_buffer_grows_past_one_gibibyte, tests/a_buffer_past_one_gibibyte_has_room_for_more.
 
 ## A buffer carries room inside only when it is made for a few bytes
 
