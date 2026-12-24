@@ -155,7 +155,8 @@ and read it from the next file; the next start judges it as a release build does
 and the values there: open that line, and do not add logging. The REPL is in
 [documentation/repl.md](https://github.com/mortaro/spite/blob/master/documentation/repl.md).
 
-Write the plain, readable version first. Do not hand-optimise: the compiler fuses chains, specialises generics,
+Write the plain, readable version first, also where another language would need the fast one: here the plain version is the one the
+compiler makes fast. Never write a thread, a lock, a pool or an allocator, and narrow a `T?` only once. Do not hand-optimise: the compiler fuses chains, specialises generics,
 places memory, removes what is unused (a branch only a constant no call passes would run included) and gives freed
 memory back to the system on its own (never pool or reuse objects by hand to save memory; an empty `List()` costs
 only the list until its first item, so make lists freely;

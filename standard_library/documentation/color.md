@@ -1,6 +1,7 @@
 # `Color`
 
-A colour is how much red, green and blue it has, and how solid it is. Usually you write one the way web pages do.
+A colour is how much red, green and blue it has, and how solid it is. Usually you write one the way web pages do, as a text: a colour is a
+[pseudo literal](../../documentation/values_and_types.md#pseudo-literals).
 
 ```gdscript title=tomato_color/tomato_color.spite entry
 var console = Console()

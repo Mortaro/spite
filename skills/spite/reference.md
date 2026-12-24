@@ -430,7 +430,10 @@ its read is the error everywhere.
   run (asks the system, prints, a singleton) or past the step budget for the program's own literals stays a `T?` (only
   literals the program wrote spend it, so the answer never depends on where its folder sits; the library's literals
   and the paths the compiler writes, such as `source_files`, are always worked out on their own); a local holding a
-  literal is not one. A conversion is never
+  literal is not one. `Color` and `Path` are the pseudo literals: write one as its text wherever the class is wanted
+  (`var tomato: Color = "#ff6347"`, `saves.joined("notes/today.txt")`, a default, a `return`, an item of a `List<Color>`), and a text that
+  arrives while running into a `Color?` or `Path?`
+  ([Pseudo literals](https://github.com/mortaro/spite/blob/master/documentation/values_and_types.md#pseudo-literals)). A conversion is never
   called by name (`Color("#ff8000")`, `Integer(text)` and `Float(count)` are errors: write the value where the class is
   wanted), and a class with no such conversion is an error naming it (`IpAddress declares no
   'IpAddress(from: Point)'`). A class is built three ways: its constructor, a conversion (`func X(from: Y): X?`, always its class's `?`, which the compiler writes when it is missing, after `: X` or with no answer on a function that returns values; `func X(from: Y) {` returning nothing is an error at its own line, since a constructor names its parameter otherwise; one with no `null` path needs no narrowing; `String`, `Boolean` and `Buffer` conversions may answer plainly, since a value's text, truth and bytes always exist) and a
