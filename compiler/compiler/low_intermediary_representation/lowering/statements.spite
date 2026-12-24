@@ -598,6 +598,11 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         counting.discard(object, assign.object.value_type)
         return
     }
+    if state.layout.links_to_its_maker(assign.attribute) {
+        store_a_link_to_its_maker(object.value, assign, region)
+        counting.discard(object, assign.object.value_type)
+        return
+    }
     if state.layout.is_lent(assign.attribute) {
         store_a_lent_item(object.value, assign, region)
         counting.discard(object, assign.object.value_type)
@@ -685,6 +690,26 @@ func store_a_lent_item(
         false,
     )
     lowering.emit(stored)
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func store_a_link_to_its_maker(
+    object: Integer,
+    assign: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    region: String,
+) {
+    crash assign.value
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var two_words = TwoWordValues(state)
+    var value_type = assign.value.value_type
+    var given = lowering.lower_value(assign.value)
+    var maker = two_words.class_word_for_a_place(given, assign.attribute, value_type)
+    var offset = state.layout.offset_of(assign.attribute)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, maker.value, 'bits_64', region, false)
+    lowering.emit(stored)
+    two_words.store_the_class_word(object, assign.attribute, maker, region)
+    counting.discard(given, value_type)
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted

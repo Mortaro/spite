@@ -2880,6 +2880,49 @@ every build.
 - **Checked by**: tests/back_reference_without_null_freed, tests/back_reference_without_null_leaving,
   tests/a_walk_over_attributes_costs_only_the_class_it_walks, tests/a_child_kept_by_a_walk_holds_its_parent.
 
+### A helper its maker keeps holds its maker without a count
+
+- **Status**: built (mortaro/spite#1365).
+- **Rule**: an object that makes a helper with itself (`var walk = Rewriting(this)`) and keeps it in an attribute
+  (`walking = walk`) forms a ring of two. The helper's link back (`rule`) holds no count when every helper of that class,
+  anywhere in the program, is made by an object handing over itself, and stays with that object: in a local, a
+  parameter, or an attribute of the very object that made it. The maker is then freed when its last holder lets go of
+  it, its `drop()` first, then the helper's, with no search for rings. The link may be a class, a class that can be
+  null, or a `type`, whichever classes the makers are of.
+- **Why nothing is freed early**: whoever holds a helper got it in one of three ways, and in each the maker stays longer
+  than the helper is used. It made the helper, so the maker is its own `this`, which its caller holds. It was handed the
+  helper, so its caller has it. Or it read the helper from the maker's attribute, and then the maker is `this`, a
+  parameter that is never assigned, or a local declared once at the top of the function and never assigned: each is
+  held until the function returns. For the same reason a local that holds a maker never hands its count on at its last
+  use (`Counting.moved_register`): the maker could go there while a helper still works.
+- **How**: the proof reads every function on the high representation, as late as it can be read, right before the
+  parameters a function takes over are chosen. It counts each place a value of the helper's class is written, and each
+  place where one may stand: given to a local, handed to a function the build made (none of a generic class), called,
+  read for an attribute, tested, compared, narrowed, shown by a crash, given as the function an `each` of the library
+  walks with, or stored by its maker into its own attribute right where it was made. The two counts must be equal, so a
+  use nobody thought of keeps the link counted. A place where a helper comes from is judged too: only the maker's
+  attribute, as above, and a making that hands over `this`.
+- **What rules a link out**: a store of it outside a constructor of the helper, or of anything but a parameter that is
+  never assigned; a store of its name through a `type`; a making that hands over something else; a `drop()` of the helper
+  that reads it; a `drop()` of a maker or a helper that uses `this` for more than its attributes. A helper handed to a
+  [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) keeps every link of its class
+  counted, since that call may outlive the function that started it. So does a helper or a maker that is a singleton,
+  generic, or the program's entry, and a helper that makes helpers of its own class.
+- **Buys**: the ring needs no closing store, no suspect and no walk, and the constructor and the freeing of a helper
+  count one time less each. Unlike [a back reference](#a-back-reference-is-picked-from-how-the-program-links-its-objects)
+  the link needs no word in the maker and its read asks nothing: the lowering treats it as a lent attribute.
+- **Missing**: a helper kept in a list of its maker (the proof
+  [above](#children-that-never-outlive-their-owner-point-back-without-a-count) covers one shape of it), or in an
+  object between the two; a helper answered by a function, a getter included; a development, prompt or `--hot-reload`
+  build, where a later line may keep the helper elsewhere.
+- **Falls back**: counted; the ring is [found by the search](optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it).
+- **Lives in**: `proofs/helpers_stay_with_their_maker` (`proof.spite`, `helper.spite`, `steady_names.spite`), read by
+  `high_intermediary_representation/layout/layout.spite` (`links_to_its_maker`) and
+  `low_intermediary_representation/lowering/statements.spite` (`store_a_link_to_its_maker`).
+- **Checked by**: tests/a_helper_its_maker_keeps_is_freed_with_it,
+  tests/a_helper_that_leaves_its_maker_keeps_it, tests/a_maker_let_go_while_its_helper_works_stays,
+  tests/a_drop_that_reaches_its_helper_keeps_the_count.
+
 ### A listing of attributes reads only the class it lists
 
 - **Status**: built (mortaro/spite#1144, #1151, D5220, D5221).
