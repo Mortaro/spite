@@ -96,8 +96,12 @@ func Shop() {
 ```
 
 What has one right answer is repaired in your file, with a line that says what was changed. What has more than one is an error, and you
-decide. Nobody formats, nobody argues about style, and you learn the language from your own code
-([the self-healing compiler](documentation/self_healing.md)).
+decide.
+
+- **Everything ends up looking one way.** There is no style to choose, no formatter to set up and nothing to argue about in a review.
+- **It's rules, not AI.** The same code always heals into the same result. Nothing is guessed, and your code is sent nowhere.
+
+You learn the language from your own code ([the self-healing compiler](documentation/self_healing.md)).
 
 ## Why Spite
 

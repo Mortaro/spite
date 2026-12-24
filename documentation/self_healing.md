@@ -47,8 +47,7 @@ func Shop() {
 }
 ```
 
-You don't have to know every rule before your first program works. You learn them by reading what became of your own code. And however many people work on a
-program, its files look as if one of them wrote everything.
+You don't have to know every rule before your first program works. You learn them by reading what became of your own code.
 
 Each repair prints one line with its place, what was wrong and what was written, so nothing changes behind your back:
 
@@ -57,6 +56,18 @@ shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outs
 ```
 
 There is nothing to switch on. It happens each time you compile, also while a program runs and you save a file.
+
+## Everything ends up looking one way
+
+Spite has one way to write each thing, and healing brings your code there. So there is no style to decide on: no formatter to set up, no rules to agree
+on with your team, no comments about quotes or semicolons in a review. However many people work on a program, its files look as if one of them wrote
+everything, and once you can read one Spite program, you can read them all.
+
+## It's rules, not AI
+
+No AI touches your code. Every repair is a fixed rule inside the compiler, so the same file always heals into the same result, on every machine. Nothing
+is guessed, your code is sent nowhere, and healing a healed file changes nothing. Where a rule can't be sure what you meant, it leaves the line alone and
+shows you an error.
 
 ## What it heals
 
