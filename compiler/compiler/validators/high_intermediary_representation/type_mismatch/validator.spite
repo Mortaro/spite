@@ -29,17 +29,11 @@ func told_apart(
     if shown_given != shown_wanted {
         return mismatched(context, shown_given, shown_wanted)
     }
-    if given.name != wanted.name {
-        var given_name = whole_name_of(given)
-        var wanted_name = whole_name_of(wanted)
-        return mismatched(context, given_name, wanted_name)
-    }
-    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
-    var article = every_rule.article_of(shown_given)
-    return mistake(
-        context,
-        "{article} {shown_given} cannot be used where {article} {shown_wanted} is needed: the compiler typed the first as '{given.kind}' and the second as '{wanted.kind}', which is a fault of the compiler, not of the program",
-    )
+    var differs_only_in_its_kind = given.name == wanted.name
+    crash not differs_only_in_its_kind
+    var given_name = whole_name_of(given)
+    var wanted_name = whole_name_of(wanted)
+    return mismatched(context, given_name, wanted_name)
 }
 
 func whole_name_of(of_type: Model.Type): String {

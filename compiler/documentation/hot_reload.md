@@ -651,7 +651,7 @@ goes on, since the next reload reads the file again.
 | the prompt | `standard_library/common/spite/read_evaluate_print_loop.spite` |
 | the server, its start and its end | `compiler/compiler/command_line/compile_server/` |
 | what a quick reload does | `compiler/compiler/command_line/compile_server/quick_reload.spite` |
-| what may have changed for the running code | `kept_cycles.spite`, `studied_writes.spite`, `differences.spite` and `grown_types.spite` beside it |
+| what may have changed for the running code | `compiler/compiler/command_line/compile_server/kept_cycles.spite`, `compiler/compiler/command_line/compile_server/studied_writes.spite`, `compiler/compiler/command_line/compile_server/differences.spite` and `compiler/compiler/command_line/compile_server/grown_types.spite` |
 | what a development build adds | `compiler/compiler/development/` |
 
 ---

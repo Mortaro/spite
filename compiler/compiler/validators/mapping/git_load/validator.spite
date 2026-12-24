@@ -76,13 +76,13 @@ func check_an_unclonable_url(fetching: Mapping.GitRun, url: String): Validators.
     return mistake(message)
 }
 
-func check_a_changed_file(file: String, listed: String, now: String?, copy: String): Validators.Answer {
+func check_a_changed_file(name: String, listed: String, now: String?, copy: String): Validators.Answer {
     fallback now != listed
-    return changed_copy_mistake(file, copy)
+    return changed_copy_mistake("{copy}/{name}", copy)
 }
 
-func check_an_added_file(name: String, is_listed: Boolean, copy: String): Validators.Answer {
-    fallback not is_listed
+func check_an_added_file(name: String, listed: String?, copy: String): Validators.Answer {
+    fallback listed.class != String
     return changed_copy_mistake("{copy}/{name}", copy)
 }
 
@@ -113,8 +113,8 @@ func check_a_path_in_a_fetched_copy(origin: String): Validators.Answer {
 }
 
 # ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
-func check_a_load_from_a_copy(stays_inside: Boolean): Validators.Answer {
-    fallback not stays_inside and not written.contains("@")
+func check_a_load_from_a_copy(bringing: CommandLine.Attempt): Validators.Answer {
+    fallback not bringing.is_done and not written.contains("@")
     return mistake(
         "'{keyword} \"{written}\"' leaves the repository this file was pinned from, and nothing outside it is there: pin the other repository with its commit",
     )

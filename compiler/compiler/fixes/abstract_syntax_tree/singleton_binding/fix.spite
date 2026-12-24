@@ -48,7 +48,7 @@ func fix_a_binding(
     var written = printer.text()
     var removed = code.of_a_statement(local)
     remove_the_local(statement_found.holder.statements, local)
-    var is_bound_here = bound_at_the_top(local.name, made, local.line)
+    var binding = bound_at_the_top(local.name, made, local.line)
     var problem = Diagnostics.Problem(
         walked.file.path,
         local.line,
@@ -58,7 +58,7 @@ func fix_a_binding(
     problem.function_name = statement_found.function_name
     problem.is_fix = true
     problem.removes(removed)
-    if is_bound_here {
+    if binding {
         problem.adds("{local.name} {written}")
     }
     found.append(problem)
@@ -101,7 +101,7 @@ func fix_a_call(
     named.line = made.line
     named.column = made.column
     replacements.add(made, named)
-    var is_bound_here = bound_at_the_top(bound, made, expression_found.line)
+    var binding = bound_at_the_top(bound, made, expression_found.line)
     var problem = Diagnostics.Problem(
         walked.file.path,
         expression_found.line,
@@ -110,19 +110,19 @@ func fix_a_call(
     problem.class_name = class_name
     problem.function_name = expression_found.function_name
     problem.is_fix = true
-    if is_bound_here {
+    if binding {
         problem.adds("{bound} {written}")
     }
     found.append(problem)
 }
 
-func bound_at_the_top(name: String, made: Compiler.Expression, line: Integer): Boolean {
+func bound_at_the_top(name: String, made: Compiler.Expression, line: Integer): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
     var copy = copied_call(made)
     var top = Fixes.SingletonLine(walked.file)
     var binding = top.bound(name, copy, line)
     fallback binding
     walked.attribute_declarations.append(binding)
-    return true
+    return binding
 }
 
 func copied_call(made: Compiler.Expression): Compiler.Expression {
