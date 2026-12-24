@@ -53,6 +53,42 @@ func check_nothing_was_dropped(
     printed: List<AbstractSyntaxTree.Tokens.Token>,
 ): Validators.Answer {
     var answer = Validators.Answer()
+    var dropped = first_dropped(read, printed)
+    if dropped {
+        var problem = Diagnostics.Problem(
+            checked_path,
+            dropped.line,
+            "the compiler read this line without '{dropped.lexeme}', so it writes nothing into the file: this is an error of the compiler, not of the program",
+        )
+        answer.mistakes.append(problem)
+    }
+    return answer
+}
+
+# ../../../../../documentation/style.md#what-the-formatter-rewrites
+func check_a_format(
+    checked_path: String,
+    read: List<AbstractSyntaxTree.Tokens.Token>,
+    printed: List<AbstractSyntaxTree.Tokens.Token>,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    var dropped = first_dropped(read, printed)
+    if dropped {
+        var problem = Diagnostics.Problem(
+            checked_path,
+            dropped.line,
+            "the file is left as it is written: formatting it would lose '{dropped.lexeme}' of this line, an error of the compiler, not of the program",
+        )
+        problem.is_note = true
+        answer.notes.append(problem)
+    }
+    return answer
+}
+
+func first_dropped(
+    read: List<AbstractSyntaxTree.Tokens.Token>,
+    printed: List<AbstractSyntaxTree.Tokens.Token>,
+): AbstractSyntaxTree.Tokens.Token? {
     var left = printed_spellings(printed)
     var index = 0
     while index < read.count {
@@ -61,20 +97,14 @@ func check_nothing_was_dropped(
         var count = left[spelling]
         var may_be_missing = may_be_left_out(read, index)
         if not may_be_missing and (count.class != Integer or count == 0) {
-            var problem = Diagnostics.Problem(
-                checked_path,
-                token.line,
-                "the compiler read this line without '{token.lexeme}', so it writes nothing into the file: this is an error of the compiler, not of the program",
-            )
-            answer.mistakes.append(problem)
-            return answer
+            return token
         }
         if count.class == Integer and not may_be_missing {
             left[spelling] = count - 1
         }
         index = index + 1
     }
-    return answer
+    return null
 }
 
 func printed_spellings(printed: List<AbstractSyntaxTree.Tokens.Token>): Dictionary<String, Integer> {

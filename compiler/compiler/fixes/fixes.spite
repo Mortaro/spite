@@ -625,7 +625,11 @@ func wrote_what_was_found(): Boolean {
         var read = read_texts[tree.path]
         if read.class == String {
             var read_again = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, read)
-            fallback read_the_whole_text(read_again)
+            var printed_tokens = tokens_written_again(read_again)
+            var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+            var answer = safety.check_nothing_was_dropped(tree.path, read_again.tokens, printed_tokens)
+            answer.tell()
+            fallback answer.mistakes.is_empty
         }
         texts.append(text)
         paths.append(tree.path)
@@ -842,7 +846,11 @@ func write(
     check_it_reads_back(path, tree, text, reread)
     fallback keeps_the_code(path, tree, reread, problems)
     var read_again = reading.again(reading.text)
-    fallback read_the_whole_text(read_again)
+    var printed_tokens = tokens_written_again(read_again)
+    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+    var answer = safety.check_a_format(path, read_again.tokens, printed_tokens)
+    answer.tell()
+    fallback answer.notes.is_empty
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
     return true
@@ -921,7 +929,7 @@ func keeps_the_code(
 }
 
 # ../../../documentation/style.md#what-the-formatter-rewrites
-func read_the_whole_text(reading: Compiler.AbstractSyntaxTree): Boolean {
+func tokens_written_again(reading: Compiler.AbstractSyntaxTree): List<AbstractSyntaxTree.Tokens.Token> {
     var tree = reading.run()
     var printer = Printers.Spite.Printer(tree)
     var printed = printer.text()
@@ -930,15 +938,11 @@ func read_the_whole_text(reading: Compiler.AbstractSyntaxTree): Boolean {
         printed = printed.replace(dropped, "")
     }
     if printed == reading.text {
-        return true
+        return reading.tokens
     }
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(printed, first_line)
-    var printed_tokens = lexer.tokens_of()
-    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
-    var answer = safety.check_nothing_was_dropped(reading.path, reading.tokens, printed_tokens)
-    answer.tell()
-    return answer.mistakes.is_empty
+    return lexer.tokens_of()
 }
 
 # ../cache/contract.md#the-file-entry
