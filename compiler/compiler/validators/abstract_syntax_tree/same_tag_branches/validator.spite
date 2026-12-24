@@ -361,6 +361,14 @@ func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
             var written = written_type_of(declaration)
             fallback written
             fallback reads_alike(written, class_file.namespace)
+            if not declaration.declared_type and declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+                var whole_types = Symbols.WholeTypes(symbols)
+                var whole_text = whole_types.type_of_an_attribute(declaration, tree)
+                fallback not whole_text.is_empty
+                if whole_text.contains("<") {
+                    return whole_text
+                }
+            }
             if not declaration.declared_type {
                 var questions = Symbols.FileQuestions(symbols, file.path)
                 var nearest = Symbols.NearestNames(questions)

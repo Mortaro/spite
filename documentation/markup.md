@@ -466,7 +466,8 @@ func get_box_background(): Color {
 with `fixed: the branches made the same 'Ui.Box', differing only in 'background'; wrote one tag whose 'background'
 reads 'box_background', computed by 'get_box_background': 'box_background' is only made up from the tag and the prop,
 so give it a name that says what it is`. The name is the tag's class and the prop; rename it to what it means. The
-getter's answer is the type the class declares for the prop, and one getter is written for each prop that differs.
+getter's answer is the type the class declares for the prop, whole (`Vector3<Float>` for a prop whose default is
+`Vector3(0.0, 0.0, 0.0)`), and one getter is written for each prop that differs.
 
 A `switch` whose every case is one such tag is written the same way, and its getter switches on the same value:
 
