@@ -1761,7 +1761,8 @@ same fact, with what the function writes, decides both rewrites, so no function 
   function handed on as a value counts as called where it is taken, so `numbers.each(show)` asks of the system what
   `show` asks. It does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
   the report asks of the system, and the singletons it writes, are no effect a caller sees: `number.maximum(3)` makes a
-  buffer whose size a `crash` tests, and is pure. Nor does it follow into `Spite.Asserts`, where a `fallback` that
+  buffer whose size a `crash` tests, and is pure. Who listens to a list is left out as well: a list the function makes
+  has no listeners, and appending to one it doesn't make is a write by itself. Nor does it follow into `Spite.Asserts`, where a `fallback` that
   stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to
   the question whether a function keeps state, since two threads may not note at once.
 

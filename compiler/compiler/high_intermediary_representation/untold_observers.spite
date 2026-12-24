@@ -22,8 +22,7 @@ func of(built_functions: List<HighFunction>, model: Model.ProgramModel): List<St
     var class_index = 0
     while class_index < model.order.count {
         var observer = model.order[class_index]
-        var is_an_observer = observer.shown.starts_with("Observer<") and observer.bound_types.contains("$value")
-        if is_an_observer and library.holds(observer.file.path) and not subscribed.contains(observer.key) {
+        if is_an_observer(observer) and not subscribed.contains(observer.key) {
             untold.append(observer.key)
         }
         class_index = class_index + 1
@@ -31,6 +30,25 @@ func of(built_functions: List<HighFunction>, model: Model.ProgramModel): List<St
     built_functions.each(note_a_hearing)
     built_functions.each(note_a_telling)
     return untold
+}
+
+# ../../documentation/proofs.md#whether-a-function-is-pure
+func every_observer(model: Model.ProgramModel): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < model.order.count {
+        var observer = model.order[index]
+        if is_an_observer(observer) {
+            found.append(observer.key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func is_an_observer(observer: Model.ClassModel): Boolean {
+    fallback observer.shown.starts_with("Observer<") and observer.bound_types.contains("$value")
+    return library.holds(observer.file.path)
 }
 
 # ../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
