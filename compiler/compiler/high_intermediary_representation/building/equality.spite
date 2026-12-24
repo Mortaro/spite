@@ -94,6 +94,13 @@ func make_the_body(model: Model.ClassModel, made: Model.FunctionModel, own_type:
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var other = HighIntermediaryRepresentation.Values.LocalRead(own_type, "other")
     var same = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', own, other, null)
+    var language_names = Model.LanguageNames()
+    if language_names.is_a_class_object(model.key) {
+        var answered = HighIntermediaryRepresentation.Statements.Return(same, 0)
+        statements.append(answered)
+        finish_equals(made)
+        return
+    }
     answer_true_when(same)
     var held_items = held_items_function(model)
     if not held_items.is_empty {
@@ -231,7 +238,7 @@ func reaches_itself(model: Model.ClassModel): Boolean {
             if reached.key == model.key {
                 return true
             }
-            if not seen.contains(reached.key) and not reached.is_singleton {
+            if not seen.contains(reached.key) and not reached.is_always_shared() {
                 seen.append(reached.key)
                 add_the_attributes(reached, waiting)
             }

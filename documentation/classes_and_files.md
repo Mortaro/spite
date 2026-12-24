@@ -791,6 +791,7 @@ used as a value or assigns the parameter, or another class has a function of the
 
 A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a `$name`. Write one of these when other
 classes should fit as well. A conversion, `X(from: Y)`, may name a singleton, because the class of the value picks it.
+A written setter, `set_console(value: Console)` beside `var console = Console()`, takes the type of its attribute, as every setter does.
 
 ## Classes are references
 

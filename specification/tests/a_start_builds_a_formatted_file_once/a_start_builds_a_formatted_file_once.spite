@@ -16,17 +16,18 @@ func AStartBuildsAFormattedFileOnce() {
 
 func tell_a_start(name: String, class_name: String, written: List<String>) {
     var folder = ".spite/{name}"
-    make_a_folder(folder)
+    make_a_fresh_folder(folder)
     var entry_path = "{folder}/{name}.spite"
     write_the_program(entry_path, class_name, written)
     var before = text_of(entry_path)
-    remove_a_file("{folder}/.spite/build/{name}.compile_server.log")
+    var written_by_the_first_build = "{folder}/.spite/build/{name}.development_start"
+    remove_a_file(written_by_the_first_build)
     var errors = errors_of_a_start(folder)
     var text = text_of(entry_path)
     var is_rewritten = text != before
-    var log = text_of("{folder}/.spite/build/{name}.compile_server.log")
+    var ready = text_of(written_by_the_first_build)
     var builds = 2
-    if log.contains("wrote the start") {
+    if ready.starts_with("ready ") {
         builds = 1
     }
     var crash_line = line_of_the_crash(text)
@@ -92,13 +93,14 @@ func text_of(path: String): String {
     return text
 }
 
-func make_a_folder(path: String) {
+func make_a_fresh_folder(path: String) {
     var made_path: Path? = path
     crash made_path
     var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
+    if made.exists() {
+        crash made.remove_all()
     }
+    crash made.create()
 }
 
 func remove_a_file(path: String) {

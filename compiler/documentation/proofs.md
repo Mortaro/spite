@@ -317,7 +317,10 @@ long chain still reads each left side once, as below. The building itself reads 
   the loop if the body hands it on), are not writes to anything a proof reads (`Assignments.hand_on`, which marks the write `is_to_a_fresh_object`);
   nor, for what a call reaches, is a constructor's write through an attribute of its own object that nothing but its
   default ever gives a value, and that default a new object (`var workshop = Workshop()`, then `workshop.hero = this`):
-  that object is made by the same construction, after any proof the caller holds (`MadeOnce`, `Assignments.writes_through_what_it_made`; mortaro/spite#848). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
+  that object is made by the same construction, after any proof the caller holds (`MadeOnce`, `Assignments.writes_through_what_it_made`; mortaro/spite#848).
+  The same holds for such an attribute of an object made in the same function and not handed on yet: in
+  `var system = DynamicLibrary()`, `system.declarations["unmap"] = ...` fills a dictionary made there, so the library's
+  own `drop()` on Linux undoes no proof of another list (mortaro/spite#1272). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
   `Parallel`, and in one that does it reaches the work the compiler started (every call it starts, through what
   that call reaches), which may run while it waits, so what that work writes counts and nothing else does
   (`Assignments.note_a_wait`, `note_the_started`, shown as "work the compiler started"; a started call on an
@@ -684,7 +687,8 @@ long chain still reads each left side once, as below. The building itself reads 
   assign, is refused after the assignment as after a call, the refusal naming "the assignment, letting go of what it
   overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
   (`Context.let_go_points`, `NarrowedRead.lets_go_at`), so it counts where the value is assigned, after that value
-  is worked out. An assignment of a number, an enum or a text lets go of nothing.
+  is worked out. An assignment of a number, an enum or a text lets go of nothing,
+  nor does one of a list of those, such as the list that `console.print(label, count)` is handed.
   A block's end lets go of its locals too. A branch of an `if` (its else-if links and class-test copies included)
   hands its proofs on past the `if` ([A proof made on every way holds after the `if`](../../documentation/proofs.md#a-proof-made-on-every-way-holds-after-the-if)),
   so before it does, its end is logged like an assignment when one of its locals may hold an object (the same
@@ -1214,10 +1218,13 @@ long chain still reads each left side once, as below. The building itself reads 
   wrapping. Only a signed test proves it, since a count below zero would be above every index of an unsigned one. The
   subtraction then fits by itself (its count is at least 1), so it goes with its overflow check.
 - **Buys**: `while index < buffer.filled_bytes { total = total + buffer[index] ... }` costs a load per byte.
-- **Missing**: a width of more than one byte (`index <= count - 4`).
+- **Missing**: a width of more than one byte (`index <= count - 4`); in a loop that writes the buffer the test stays,
+  since the write could change the count; and where the subtraction is made in another block than the test, its
+  overflow check stays, once a round.
 - **Falls back**: the read keeps its test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests` (`decide_the_lowered_bound`), beside [a counted
-  loop's](#a-counted-loop-reads-its-items-unchecked).
+  loop's](#a-counted-loop-reads-its-items-unchecked). The loop's count and the read's count become one register only
+  after the last copies are merged, so the bounds are settled once more there (`LowPassList.register_the_settled_bounds`).
 - **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing.
 
 ### A test a dominating test already made is answered
@@ -1450,7 +1457,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: a register with no bounds keeps every check and every test, and its divisions round toward zero
   with the sign correction.
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
-  right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it.
+  right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
+  are merged, since a function with facts left on it is never folded.
 - **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers.
 
 ### A wider operand is written first
@@ -2645,7 +2653,9 @@ every build.
   therefore follows each child of another parent it finds, over the marked children of kept parents, and a parent
   that would be reached again is not kept. One look visits each kept parent once and at most 1,000 of them; past that
   the parent goes as if it had been reached, so a let-go never walks the whole program. A ring closes only when a child is marked, which happens in a look, or
-  when a marked child is stored, which takes the mark off, so no ring of marks ever exists. With three classes in a
+  when a marked child is stored, which takes the mark off, so no ring of marks ever exists. A child stored at the end
+  of a list stands past the list's length until the list has counted it, and taking its mark off may bring its parent
+  to the question in between: the list carries a second flag for that time, and a look reads one item more. With three classes in a
   chain a ring could pass through a parent that is held plainly by its own parent, where no look sees it, so the
   upper of the two pairs stays without a count.
 - **Costs**: one compare where a child is written into a list of its class or an attribute of its parent, one where
@@ -3874,7 +3884,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything (no attribute, no list,
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program asks a copied class which object it is (`===`, `!==` or another comparison of addresses, such as a dictionary
-  with that class as its key, if the program makes one or reaches a function of it; the
+  with that class as its key, if the program makes one or reaches a function of it other than its count and `is_empty`; the
   `equals` a class is given compares attributes and is not read for this); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).

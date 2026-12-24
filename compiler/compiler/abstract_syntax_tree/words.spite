@@ -1,9 +1,13 @@
+var names = Mapping.Names()
+
 var known = List<String>()
 var counts = Dictionary<String, Integer>()
 var lines = Dictionary<String, Integer>()
 var holes = List<String>()
 var reads_the_file = true
 var is_in_a_closing_tag = false
+var sign_before = ""
+var sign_before_that = ""
 var lexer = Lexer("", 1)
 
 var _backslash_code = 92
@@ -45,6 +49,21 @@ func read_the_holes() {
 }
 
 func take_a_token(token: Tokens.Token) {
+    var says_nothing = is_the_answer_of_nothing(token)
+    sign_before_that = sign_before
+    sign_before = token.lexeme
+    if not says_nothing {
+        take_what_it_says(token)
+    }
+}
+
+# ../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+func is_the_answer_of_nothing(token: Tokens.Token): Boolean {
+    var follows_the_parameters = sign_before == ":" and sign_before_that == ")"
+    return follows_the_parameters and token.lexeme == "Nothing"
+}
+
+func take_what_it_says(token: Tokens.Token) {
     if token.lexeme == "</" {
         is_in_a_closing_tag = true
     }
@@ -67,6 +86,11 @@ func take_a_token(token: Tokens.Token) {
     var is_a_name = token.kind == 'name' or token.kind == 'class_name' or token.kind == 'generic_name'
     var is_a_number = token.kind == 'integer_literal' or token.kind == 'decimal_literal'
     fallback is_a_name or is_a_number
+    if token.kind == 'class_name' {
+        var spelled = names.with_capitals_as_words(token.text)
+        take(spelled, token.line)
+        return
+    }
     take(token.text, token.line)
 }
 

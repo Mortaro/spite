@@ -11,11 +11,16 @@ func Resolver(starting_symbols: Symbols.SymbolTable) {
 
 func resolve(entry: Mapping.ClassFile): Model.ProgramModel {
     state.program.entry = entry.namespace
-    var paths = state.symbols.read_paths()
-    paths.each(monomorphiser.add_a_plain_class)
-    monomorphiser.fill_the_waiting()
+    join_what_was_read()
     reading.check_the_unions_of_the_templates()
     state.templates_are_checked = true
     monomorphiser.fill_the_waiting()
     return state.program
+}
+
+# ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
+func join_what_was_read() {
+    var paths = state.symbols.read_paths()
+    paths.each(monomorphiser.add_a_plain_class)
+    monomorphiser.fill_the_waiting()
 }

@@ -91,10 +91,6 @@ func note_a_written_file(name: String) {
     keep(name, line)
 }
 
-func holds(name: String): Boolean {
-    return lines.contains(name)
-}
-
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
 func line_of(name: String): String? {
     var file_path: Path? = "{copy}/{name}"
@@ -109,7 +105,7 @@ func line_of(name: String): String? {
 
 func check_a_listed_file(name: String, line: String) {
     var now = line_of(name)
-    var pins_answer = pins.check_a_changed_file("{copy}/{name}", line, now, copy)
+    var pins_answer = pins.check_a_changed_file(name, line, now, copy)
     pins_answer.tell()
 }
 
@@ -133,8 +129,8 @@ func check_an_entry(entry: Entry, prefix: String) {
 
 func check_an_added_file(name: String) {
     fallback name.ends_with(".spite")
-    var is_listed = holds(name)
-    var pins_answer = pins.check_an_added_file(name, is_listed, copy)
+    var listed = lines[name]
+    var pins_answer = pins.check_an_added_file(name, listed, copy)
     pins_answer.tell()
 }
 

@@ -15,12 +15,12 @@ var replacements = Printers.Spite.Replacements()
 var most_restarts = 8
 var most_fix_passes = 8
 var edit_name = "SPITE_EDIT_BEFORE_WRITING"
+var break_words_name = "SPITE_BREAK_THE_WORDS"
+var report_words_name = "SPITE_REPORT_THE_WORDS"
 var instead_name = "SPITE_WRITE_INSTEAD_OF_A_FIX"
 var dropped_name = "SPITE_DROP_WHILE_READING"
 var before_the_fixes = TextsBeforeTheFixes()
 var was_accepted = false
-var break_words_name = "SPITE_BREAK_THE_WORDS"
-var report_words_name = "SPITE_REPORT_THE_WORDS"
 var read_texts = Dictionary<String, String>()
 var left_paths = List<String>()
 var reads_a_left_file_again = true
@@ -700,9 +700,11 @@ func wrote_what_was_found(): Boolean {
         var read = read_texts[tree.path]
         if read.class == String {
             var read_again = Compiler.AbstractSyntaxTree(tree.path, tree.namespace, read)
-            if not read_the_whole_text(read_again) {
-                every_one_reads_back = false
-            }
+            var printed_tokens = tokens_written_again(read_again)
+            var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+            var answer = safety.check_nothing_was_dropped(tree.path, read_again.tokens, printed_tokens)
+            answer.tell()
+            fallback answer.mistakes.is_empty
         }
         texts.append(text)
         paths.append(tree.path)
@@ -743,31 +745,6 @@ func wrote_what_was_found(): Boolean {
     crash problems.first
     restart_cause = problems.first.text
     return true
-}
-
-# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
-func the_program_was_accepted() {
-    was_accepted = true
-}
-
-# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
-func take_back_what_was_refused(refused: List<Diagnostics.Problem>) {
-    before_the_fixes.take_back(refused)
-}
-
-# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
-func text_to_write(text: String): String {
-    var instead_path = program.environment(instead_name)
-    var restarts = Restarts()
-    if instead_path.class != String or restarts.so_far() > 0 {
-        return text
-    }
-    var source_path: Path? = instead_path
-    crash source_path
-    var source = File(source_path)
-    var instead = source.read_as_string()
-    crash instead.class == String
-    return instead
 }
 
 # ../../../documentation/style.md#nothing-unused
@@ -831,6 +808,31 @@ func text_before_the_moves(path: String): String? {
         read_texts[path] = text
     }
     return read_texts[path]
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func the_program_was_accepted() {
+    was_accepted = true
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func take_back_what_was_refused(refused: List<Diagnostics.Problem>) {
+    before_the_fixes.take_back(refused)
+}
+
+# ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back
+func text_to_write(text: String): String {
+    var instead_path = program.environment(instead_name)
+    var restarts = Restarts()
+    if instead_path.class != String or restarts.so_far() > 0 {
+        return text
+    }
+    var source_path: Path? = instead_path
+    crash source_path
+    var source = File(source_path)
+    var instead = source.read_as_string()
+    crash instead.class == String
+    return instead
 }
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
@@ -1002,7 +1004,11 @@ func write(
     fallback not words_answer.is_a_mistake
     fallback keeps_the_code(path, tree, reread, problems)
     var read_again = reading.again(reading.text)
-    fallback read_the_whole_text(read_again)
+    var printed_tokens = tokens_written_again(read_again)
+    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
+    var answer = safety.check_a_format(path, read_again.tokens, printed_tokens)
+    answer.tell()
+    fallback answer.notes.is_empty
     read_backs[path] = ReadBack(again, reread, is_clean)
     save(path, text)
     return true
@@ -1137,7 +1143,7 @@ func keeps_the_code(
 }
 
 # ../../../documentation/style.md#what-the-formatter-rewrites
-func read_the_whole_text(reading: Compiler.AbstractSyntaxTree): Boolean {
+func tokens_written_again(reading: Compiler.AbstractSyntaxTree): List<AbstractSyntaxTree.Tokens.Token> {
     var tree = reading.run()
     var printer = Printers.Spite.Printer(tree)
     var printed = printer.text()
@@ -1146,15 +1152,11 @@ func read_the_whole_text(reading: Compiler.AbstractSyntaxTree): Boolean {
         printed = printed.replace(dropped, "")
     }
     if printed == reading.text {
-        return true
+        return reading.tokens
     }
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(printed, first_line)
-    var printed_tokens = lexer.tokens_of()
-    var safety = Validators.AbstractSyntaxTree.Formatting.Validator()
-    var answer = safety.check_nothing_was_dropped(reading.path, reading.tokens, printed_tokens)
-    answer.tell()
-    return answer.mistakes.is_empty
+    return lexer.tokens_of()
 }
 
 # ../../documentation/cache.md#the-file-entry

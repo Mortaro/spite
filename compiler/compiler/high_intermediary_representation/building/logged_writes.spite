@@ -1,3 +1,4 @@
+var library = Mapping.LibraryFile()
 var state = StatementsState()
 
 func LoggedWrites(starting_state: StatementsState) {
@@ -81,5 +82,16 @@ func note_the_point() {
 
 func may_hold_an_object(held: Model.Type): Boolean {
     fallback held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
-    return held.kind != 'object' or held.name != "String"
+    if held.kind != 'object' {
+        return true
+    }
+    fallback held.name != "String"
+    var element = item_of_a_list(held)
+    return not element or may_hold_an_object(element)
+}
+
+func item_of_a_list(held: Model.Type): Model.Type? {
+    var list = state.context.program.class_named(held.name)
+    fallback list and list.shown.starts_with("List<") and library.holds(list.file.path)
+    return list.bound_types["$element_type"]
 }

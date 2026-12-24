@@ -15,6 +15,8 @@ var changed_now = List<String>()
 
 var _first_port = 47300
 var _ports_tried = 40
+var _looks_for_the_code = 250
+var _between_looks = 20
 var _space = 32
 var _tab = 9
 var _request_version = "HTTP/"
@@ -58,32 +60,56 @@ func serve() {
     command_line.reloads = true
     command_line.decide_the_plan()
     if not plan.writes_the_start {
-        holds_the_program = quick.runs_the_files_on_disk()
-    }
-    if holds_the_program and not plan.writes_the_start {
-        var kept = kept_program(outputs, quick)
-        fallback kept
-        var lowering = LowIntermediaryRepresentation(kept)
-        var whole = lowering.run()
-        quick.keep_the_routines(whole)
-        var low_passes = command_line.plan.low_passes()
-        var low = low_passes.run(whole)
-        var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
-        unchanged.note_the_digests()
-        first_calls.note_the_calls(low)
-    }
-    if not plan.writes_the_start {
+        wait_until_the_code_is_taken()
+        fallback build_what_runs(outputs, quick)
         launch.write_the_port(port, id)
     }
     var keeps_serving = true
     while keeps_serving and not launch.is_stopped(id) {
         var connection = server.accept()
         if connection {
-            keeps_serving = answers(connection, quick)
+            keeps_serving = answers(connection, outputs, quick)
         }
     }
     server.close()
     launch.forget_the_port(id)
+}
+
+# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func is_the_code_waiting(): Boolean {
+    var pending: Path? = command_line.beside_the_executable("reload_pending")
+    crash pending
+    var manifest = File(pending)
+    return manifest.exists()
+}
+
+# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func wait_until_the_code_is_taken() {
+    var looked = 0
+    while looked < _looks_for_the_code and is_the_code_waiting() {
+        var pause = Duration(_between_looks, 'milliseconds')
+        program.sleep(pause)
+        looked = looked + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func build_what_runs(outputs: Outputs, quick: QuickReload): Boolean {
+    holds_the_program = quick.runs_the_files_on_disk()
+    if not holds_the_program {
+        return true
+    }
+    var kept = kept_program(outputs, quick)
+    fallback kept
+    var lowering = LowIntermediaryRepresentation(kept)
+    var whole = lowering.run()
+    quick.keep_the_routines(whole)
+    var low_passes = command_line.plan.low_passes()
+    var low = low_passes.run(whole)
+    var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
+    unchanged.note_the_digests()
+    first_calls.note_the_calls(low)
+    return true
 }
 
 # ../../../documentation/development_builds.md#how-a-start-runs
@@ -204,7 +230,7 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
-func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
+func answers(connection: Tcp.Connection, outputs: Outputs, quick: QuickReload): Boolean {
     var asked = connection.read_line()
     var launch = Launch(command_line)
     var asked_path = command_line.beside_the_executable("compile_server_asks")
@@ -226,6 +252,9 @@ func answers(connection: Tcp.Connection, quick: QuickReload): Boolean {
     var asking = words[0]
     told_errors.a_line_waits = words.contains("line")
     first_calls.put_backs.notice()
+    if not holds_the_program and not is_the_code_waiting() {
+        fallback build_what_runs(outputs, quick)
+    }
     if asking == "first" {
         return answered_a_first_call(connection, quick, words)
     }
@@ -495,7 +524,9 @@ func write_every_line(connection: Tcp.Connection, lines: List<String>) {
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 func tell_the_checks_after_the_swap(quick: QuickReload, launch: Launch, log_path: String) {
     var started = clock.now()
+    quick.line_reach.put_beside(quick.high)
     var refusals = quick.checks.checked_after_the_swap(quick.high)
+    quick.line_reach.take_out(quick.high, quick.line_reach.kept_aside)
     var finished = clock.now()
     var spent = finished - started
     var took = spent.total('milliseconds')

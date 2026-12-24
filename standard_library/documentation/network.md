@@ -250,6 +250,7 @@ Once connected, both have what a [`Tcp.Connection`](#read-and-write) has, and it
 | `client.write_line("hello")`, `client.write_string("hello")`, `client.write_buffer(bytes)` | whether it could be sent. An empty text sends nothing and is `true` |
 | `client.closed`, `client.remote_address`, `client.remote_port` | whether it ended, and who is at the other end |
 | `client.close()` | nothing. It ends the connection |
+| `client.idle_limit = Duration(5, 'seconds')` | nothing. It sets how long [the other side may be silent](#a-silent-client) |
 
 An end that somebody in between forced looks like any other end. So let the other side say when it is done, in a last line for
 example, if a cut-off answer would be bad.

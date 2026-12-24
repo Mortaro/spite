@@ -35,6 +35,9 @@ var _no_longer_visited: Long = -1152921504606846976
 var _most_families = 1000
 var _flag: Long = 4503599627370496
 var _no_flag: Long = -4503599627370496
+var _growing: Long = 18014398509481984
+var _no_longer_growing: Long = -18014398509481984
+var _all_but_growing: Long = -18014398509481985
 var _counts_own = 1
 var _judges = 2
 var _opens = 3
@@ -428,7 +431,9 @@ func walk_a_collection(holder: Integer, attribute: Model.AttributeModel, child: 
     var is_passing = machine.compared_to('less', count, layout.immortal_count)
     var walking = machine.opened_when(is_passing)
     if walk == 'asks' {
-        var is_shared = machine.compared_to('not_equal', count, 1)
+        var mask = machine.constant_of(_all_but_growing)
+        var holds = machine.both(count, mask)
+        var is_shared = machine.compared_to('not_equal', holds, 1)
         answer_when(is_shared, 0)
     }
     walk_what_it_holds(collection, attribute.attribute_type.name, child)
@@ -456,7 +461,12 @@ func walk_what_it_holds(collection: Integer, class_key: String, child: String) {
 
 func walk_the_items(list: Integer, model: Model.ClassModel, child: String) {
     var storage = storage_of(list, model)
-    var length = length_of(list, model)
+    var written_length = length_of(list, model)
+    var length = machine.kept(written_length)
+    var is_growing = has_the_bit(list, _count, _growing)
+    var growing = machine.opened_when(is_growing)
+    machine.step_by(length, 1)
+    machine.closed(growing)
     var position = machine.variable(0)
     var top = machine.loop_top()
     var more = machine.compared('less', position, length)
@@ -482,18 +492,22 @@ func length_of(list: Integer, model: Model.ClassModel): Integer {
     var length_attribute = model.attribute_named("_length")
     crash length_attribute
     var length_offset = layout.offset_of(length_attribute)
-    var length = machine.writing.new_register()
-    var loaded_length = LowIntermediaryRepresentation.Instructions.Load(
-        length,
-        list,
-        length_offset,
+    return small_number_at(list, length_offset)
+}
+
+func small_number_at(object: Integer, offset: Integer): Integer {
+    var number = machine.writing.new_register()
+    var loaded_number = LowIntermediaryRepresentation.Instructions.Load(
+        number,
+        object,
+        offset,
         'bits_32',
         true,
         "",
         false,
     )
-    machine.writing.emit(loaded_length)
-    return length
+    machine.writing.emit(loaded_number)
+    return number
 }
 
 func look_at_a_child(register: Integer, child: String) {
@@ -908,18 +922,82 @@ func write_the_adding(child: String) {
     machine.answered_nothing()
     machine.closed(staying)
     add_number(0, _count, 1)
-    unmark_and_leave(child, parent, -1)
+    unmark_and_leave(child, parent)
     machine.closed(placing)
-    unmark_and_leave(child, parent, 0)
+    var is_new_at_the_end = machine.variable(0)
+    mark_a_growing_list(child, is_new_at_the_end)
+    var unmarked = machine.one_listed(0)
+    machine.called_for_nothing("_family_unmark_{child}", unmarked)
+    unlock()
+    let_go_of(parent)
+    var grown = machine.opened_when(is_new_at_the_end)
+    add_number(1, _count, _no_longer_growing)
+    machine.closed(grown)
+    machine.answered_nothing()
     machine.finish()
 }
 
-func unmark_and_leave(child: String, parent: Integer, amount: Long) {
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func mark_a_growing_list(child: String, is_new_at_the_end: Integer) {
+    var model = list_class_of(child)
+    fallback model
+    var capacity_attribute = model.attribute_named("_capacity")
+    crash capacity_attribute
+    var capacity_offset = layout.offset_of(capacity_attribute)
+    var is_kept = has_the_bit(1, _count, _flag)
+    var looking = machine.opened_when(is_kept)
+    var is_growing = has_the_bit(1, _count, _growing)
+    var asking = machine.opened_unless(is_growing)
+    var length = length_of(1, model)
+    var capacity = small_number_at(1, capacity_offset)
+    var has_room = machine.compared('less', length, capacity)
+    var reading = machine.opened_when(has_room)
+    var storage = storage_of(1, model)
+    var eight = machine.constant_of(8)
+    var scaled = machine.product_of(length, eight)
+    var address = machine.sum_of(storage, scaled)
+    var last = machine.loaded(address, 0)
+    var is_it = machine.compared('equal', last, 0)
+    var growing = machine.opened_when(is_it)
+    add_number(1, _count, _growing)
+    var one = machine.constant_of(1)
+    machine.copied(is_new_at_the_end, one)
+    machine.closed(growing)
+    machine.closed(reading)
+    machine.closed(asking)
+    machine.closed(looking)
+}
+
+func list_class_of(child: String): Model.ClassModel? {
+    var link = layout.link_to_the_kept_parent(child)
+    var owner = layout.program.class_named(link.attribute_type.name)
+    crash owner
+    var index = 0
+    while index < owner.declared_attributes.count {
+        var attribute = owner.declared_attributes[index]
+        var is_a_place = layout.program.kept_parents.is_a_place_of(layout.program, attribute.attribute_type, child)
+        if is_a_place and attribute.attribute_type.name != child {
+            return list_class_in(attribute.attribute_type.name)
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func list_class_in(class_key: String): Model.ClassModel? {
+    var model = layout.program.class_named(class_key)
+    fallback model
+    var values = model.attribute_named("_values")
+    if values {
+        return layout.program.class_named(values.attribute_type.name)
+    }
+    return model
+}
+
+func unmark_and_leave(child: String, parent: Integer) {
     var passed = machine.one_listed(0)
     machine.called_for_nothing("_family_unmark_{child}", passed)
-    if amount != 0 {
-        add_number(0, _count, amount)
-    }
+    add_number(0, _count, -1)
     unlock()
     let_go_of(parent)
     machine.answered_nothing()

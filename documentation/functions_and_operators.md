@@ -585,7 +585,7 @@ two lists of equal points.
 - Values of different classes are never equal, and `null` is equal only to `null`.
 - Objects that point back at each other are fine. A tree and its `deep_copy()` are equal. A branch copied alone has no parent, so it
   differs from the branch it was copied from.
-- A singleton is one object, and an enum is compared by its value.
+- A singleton is one object, and so is a class held as a `Class`. An enum is compared by its value.
 - Who listens to an object is not compared. Write your own `equals` if it should be.
 
 If you write your own, it takes the class itself: `func equals(other: Money): Boolean`, and in a generic class `other: Holder`. A class with its own `equals` can't be the key of a

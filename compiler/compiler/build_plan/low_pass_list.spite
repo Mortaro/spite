@@ -61,12 +61,35 @@ func register_every_pass() {
     passes.register(packing)
     var reliving = LowOptimizationPasses.LiveValues()
     passes.register(reliving)
+    register_the_settled_bounds()
     var leaving_out = LowOptimizationPasses.UnreachedFunctions()
     passes.register(leaving_out)
     var folding_identical = LowOptimizationPasses.IdenticalFunctions()
     passes.register(folding_identical)
     var setting_apart = LowOptimizationPasses.RareBlocks()
     passes.register(setting_apart)
+}
+
+# ../../documentation/proofs.md#an-index-below-a-count-is-at-most-one-less
+func register_the_settled_bounds() {
+    var sharing = LowOptimizationPasses.CommonSubexpressions()
+    passes.register(sharing)
+    var propagating = LowOptimizationPasses.CopyPropagation()
+    passes.register(propagating)
+    var signed_tests = Proofs.BoundsProvenBySignedTests.Proof()
+    var proving_bounds = LowOptimizationPasses.Proving(signed_tests)
+    passes.register(proving_bounds)
+    var bounding = LowOptimizationPasses.ProvenBounds()
+    passes.register(bounding)
+    var register_ranges = Proofs.RegisterRanges.Proof()
+    var proving_ranges = LowOptimizationPasses.Proving(register_ranges)
+    passes.register(proving_ranges)
+    var ranging = LowOptimizationPasses.CheckedRanges.SettledRanges()
+    passes.register(ranging)
+    var cleaning = LowOptimizationPasses.DeadCode()
+    passes.register(cleaning)
+    var living = LowOptimizationPasses.LiveValues()
+    passes.register(living)
 }
 
 # ../../documentation/optimizations.md#the-class-of-an-object-made-in-the-function-is-known

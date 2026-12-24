@@ -24,8 +24,6 @@ var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var callee_lists = Dictionary<String, List<String>>()
 var gathered_effects = Dictionary<String, Mentions>()
-var synthetic_bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
-var synthetics_noted = 0
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
 var parameter_writes_grew = false
@@ -68,6 +66,7 @@ func Starts(
 
 func start_the_calls() {
     built.each(note_a_body)
+    context.synthetic_functions.each(note_a_body)
     built.each(find_frame_loops)
     fallback not owners.is_empty
     value_targets.follow(built, context.program)
@@ -279,14 +278,28 @@ func leave_out_what_cannot_run() {
     var index = 0
     while index < built.count {
         var high = built[index]
-        var key = high.function.key()
-        if reached.contains(key) {
-            var decided = reach.decided_copy(high)
-            studied.append(decided)
-        } else {
-            unreached.append(key)
-        }
+        study_what_is_reached(high, reach, reached)
         index = index + 1
+    }
+    index = context.synthetics_in_the_program
+    while index < context.synthetic_functions.count {
+        var made = context.synthetic_functions[index]
+        study_what_is_reached(made, reach, reached)
+        index = index + 1
+    }
+}
+
+func study_what_is_reached(
+    high: HighIntermediaryRepresentation.HighFunction,
+    reach: HighOptimizationPasses.PassedConstants.Pass,
+    reached: Dictionary<String, Boolean>,
+) {
+    var key = high.function.key()
+    if reached.contains(key) {
+        var decided = reach.decided_copy(high)
+        studied.append(decided)
+    } else {
+        unreached.append(key)
     }
 }
 
@@ -1367,7 +1380,7 @@ func is_answered_by_its_maker(effects: Mentions, name: String, open: List<String
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
 func answers_its_own(key: String, open: List<String>): Boolean {
-    fallback body_of(key)
+    fallback bodies[key]
     var effects = gathered_of(key)
     fallback not effects.returned_names.is_empty
     var index = 0
@@ -1417,7 +1430,7 @@ func keeps(key: String, name: String, visited: List<String>): Boolean {
     var visit = "{key} {name}"
     fallback not visited.contains(visit)
     visited.append(visit)
-    if not body_of(key) {
+    if not bodies[key] {
         return true
     }
     var effects = gathered_of(key)
@@ -1427,27 +1440,12 @@ func keeps(key: String, name: String, visited: List<String>): Boolean {
     return is_handed_to_a_keeper(effects, name, visited)
 }
 
-# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func body_of(key: String): HighIntermediaryRepresentation.HighFunction? {
-    var known = bodies[key]
-    if known {
-        return known
-    }
-    while synthetics_noted < context.synthetic_functions.count {
-        var synthetic = context.synthetic_functions[synthetics_noted]
-        var synthetic_key = synthetic.function.key()
-        synthetic_bodies[synthetic_key] = synthetic
-        synthetics_noted = synthetics_noted + 1
-    }
-    return synthetic_bodies[key]
-}
-
 func gathered_of(key: String): Mentions {
     var known = gathered_effects[key]
     if known {
         return known
     }
-    var high = body_of(key)
+    var high = bodies[key]
     crash high
     var effects = mentions_in(key)
     effects.gather_block(high.body)

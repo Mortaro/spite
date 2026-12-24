@@ -1,17 +1,21 @@
 var writer = Fixes()
 
 var rule = Validators.Mapping.PassedSingleton.Validator()
+var fixable = List<Symbols.PassedSingletons.Group>()
 
 # ../../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
 func fixed(groups: List<Symbols.PassedSingletons.Group>) {
-    var fixable = groups.filter(is_to_be_fixed)
+    fixable = List<Symbols.PassedSingletons.Group>()
+    groups.each(keep_a_fixable)
     fixable.each(drop_the_arguments)
     fixable.each(drop_the_parameters)
 }
 
-func is_to_be_fixed(group: Symbols.PassedSingletons.Group): Boolean {
+func keep_a_fixable(group: Symbols.PassedSingletons.Group) {
     var answer = rule.check(group)
-    return answer.is_fixable
+    if answer.is_fixable {
+        fixable.append(group)
+    }
 }
 
 func drop_the_arguments(group: Symbols.PassedSingletons.Group) {
@@ -79,7 +83,7 @@ func drop_a_parameter(
     crash parameter
     var name = parameter.name
     var shown = Printers.Spite.TypePrinter(written).text()
-    var is_read = is_read_in(taker, name)
+    var is_read = taker.reads(name)
     taker.function.parameters.remove_at(place)
     var text = "'{taker.function.name}' took the singleton '{shown}' as '{name}', which every class reaches itself; removed the parameter"
     if is_read {
@@ -94,13 +98,6 @@ func drop_a_parameter(
         read_the_binding(taker, problem, name, binding, written)
     }
     writer.found_later(taker.tree, problem)
-}
-
-func is_read_in(taker: Symbols.PassedSingletons.Taker, name: String): Boolean {
-    var holder = AbstractSyntaxTree.Shapes.SourceFile(taker.tree.path, taker.tree.namespace)
-    holder.declarations.append(taker.function)
-    var walk = AbstractSyntaxTree.Walk(holder)
-    return walk.names(name)
 }
 
 func read_the_binding(

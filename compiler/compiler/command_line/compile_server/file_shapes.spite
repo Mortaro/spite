@@ -14,34 +14,6 @@ func shape_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
     return lines.join("\n")
 }
 
-# ../../../documentation/hot_reload.md#a-typed-function-is-swapped-in
-func only_adds_functions(
-    kept: AbstractSyntaxTree.Shapes.SourceFile,
-    typed: AbstractSyntaxTree.Shapes.SourceFile,
-): Boolean {
-    var kept_lines = List<String>()
-    var index = 0
-    while index < kept.declarations.count {
-        var kept_declaration = kept.declarations[index]
-        var kept_line = shape_line(kept_declaration)
-        kept_lines.append(kept_line)
-        index = index + 1
-    }
-    index = 0
-    while index < typed.declarations.count {
-        var declaration = typed.declarations[index]
-        var line = shape_line(declaration)
-        var place = kept_lines.index_of(line)
-        if place.class == Integer {
-            kept_lines.remove_at(place)
-        } else {
-            fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
-        }
-        index = index + 1
-    }
-    return kept_lines.is_empty
-}
-
 func shape_line(declaration: Compiler.Declaration): String {
     if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
         return signature_line(declaration)

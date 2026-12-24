@@ -1,6 +1,7 @@
 # ../../documentation/optimizations.md#a-function-only-a-replaced-call-reached-is-not-compiled
 
 var keys = List<String>()
+var follows_what_an_object_needs = false
 
 func of(function: HighIntermediaryRepresentation.HighFunction): List<String> {
     keys = List<String>()
@@ -17,7 +18,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 func note_what_it_reaches(value: Compiler.Value) {
     switch value {
         HighIntermediaryRepresentation.Values.Call: note_a_function(value.function)
-        HighIntermediaryRepresentation.Values.MakeObject: note_a_constructor(value.constructor)
+        HighIntermediaryRepresentation.Values.MakeObject: note_a_made_object(value)
         HighIntermediaryRepresentation.Values.ShapeCall: note_a_shape_call(value)
         HighIntermediaryRepresentation.Values.Function.Value: note_a_function(value.function)
         HighIntermediaryRepresentation.Values.Function.Fact: value.asked_functions.each(note_a_function)
@@ -36,8 +37,8 @@ func note_what_it_reaches(value: Compiler.Value) {
         HighIntermediaryRepresentation.Values.Conversion: return
         HighIntermediaryRepresentation.Values.Function.ValueCall: return
         HighIntermediaryRepresentation.Values.NumberRoom: return
-        HighIntermediaryRepresentation.Values.Class.Object: return
-        HighIntermediaryRepresentation.Values.Class.OfValue: return
+        HighIntermediaryRepresentation.Values.Class.Object: note_a_described_class(value.value_type.name, value.described)
+        HighIntermediaryRepresentation.Values.Class.OfValue: note_the_described_classes(value)
     }
 }
 
@@ -50,6 +51,28 @@ func note_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
         note_a_key("shape {filling_name}")
         index = index + 1
     }
+}
+
+# ../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
+func note_a_made_object(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    note_a_constructor(made.constructor)
+    fallback follows_what_an_object_needs
+    note_a_key("{made.value_type.name}._attribute_defaults")
+    note_a_key("{made.value_type.name}.drop")
+}
+
+func note_the_described_classes(asked: HighIntermediaryRepresentation.Values.Class.OfValue) {
+    var index = 0
+    while index < asked.candidates.count {
+        var candidate = asked.candidates[index]
+        note_a_described_class(asked.value_type.name, candidate)
+        index = index + 1
+    }
+}
+
+func note_a_described_class(kind: String, described: String) {
+    fallback follows_what_an_object_needs
+    note_a_key("{kind}._fill_{described}")
 }
 
 func note_a_constructor(constructor: Model.FunctionModel?) {

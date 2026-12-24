@@ -82,10 +82,6 @@ If a class of the library misses something that you need, [add it in your progra
 
 The library has a folder `common` for every system and one for each system, with what is different there
 ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
-So the command never holds text from outside the program, such as a name someone typed or a line of a downloaded file:
-in the command that text could start anything. It goes in `arguments`, where it is only ever text.
-
-A function value shows the name of its function, so a list holding `tell` shows `[tell]`.
 
 ---
 

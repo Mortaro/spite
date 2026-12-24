@@ -57,12 +57,13 @@ func build(): HighProgram {
     var built = built_once()
     while not context.wrapped_late.is_empty {
         model_before.put_back()
-        context.program.renew_the_study()
         gathering.problems.truncate(problem_count)
         gathering.told_places.truncate(place_count)
         gathering.failed_checks.truncate(failed_count)
         gathering.raised = raised
         gathering.reading_broke = reading_broke
+        context.resolver.join_what_was_read()
+        context.program.renew_the_study()
         start_again()
         rounds = rounds + 1
         context.builds_whole = true
@@ -362,8 +363,16 @@ func keep_the_functions_of(key: String) {
     var library = Mapping.LibraryFile()
     var checks_the_library = library.standard_library.is_the_program
     fallback checks_the_library or not library.holds(model.file.path)
-    fallback checks_the_library or model.bound_types.is_empty
+    if not model.bound_types.is_empty {
+        var given = model.bound_types.values
+        fallback checks_the_library and given.all(is_the_stand_in)
+    }
     model.declared_functions.each(keep_a_function)
+}
+
+# ../../../documentation/compiler.md#checking-the-standard-library
+func is_the_stand_in(given: Model.Type): Boolean {
+    return given.kind == 'scalar' and given.name == "Integer" and not given.is_nullable
 }
 
 # ../../../documentation/compiler.md#checking-the-standard-library

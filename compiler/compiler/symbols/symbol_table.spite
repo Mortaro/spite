@@ -633,6 +633,7 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
     var libraries = Mapping.LibraryFile()
     var pins = pins_of(loaded, written, class_file)
     var stays_inside = pinned_copies.bring(pins, folder, class_file.path)
+    var bringing = CommandLine.Attempt(folder, stays_inside)
     var exists = false
     var folder_path: Path? = folder
     if folder_path {
@@ -642,7 +643,7 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
     var finding = CommandLine.Attempt(folder, exists)
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
     pins_answer.tell()
-    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
+    pins_answer = pins.check_a_load_from_a_copy(bringing)
     pins_answer.tell()
     var place = load_reader.place_of(written)
     switch place {
@@ -675,11 +676,12 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     var written_place = "{loading_folder}/{written}"
     var pins = pins_of(loaded, written, class_file)
     var stays_inside = pinned_copies.bring(pins, written_place, class_file.path)
+    var bringing = CommandLine.Attempt(written_place, stays_inside)
     var written_exists = is_on_the_disk(written_place)
     var finding = CommandLine.Attempt(written_place, written_exists)
     var pins_answer = pins.check(written, finding, class_file.path, loaded.line)
     pins_answer.tell()
-    pins_answer = pins.check_a_load_from_a_copy(stays_inside)
+    pins_answer = pins.check_a_load_from_a_copy(bringing)
     pins_answer.tell()
     var disk_place = preloaded_place(written, pins, class_file)
     var exists = is_on_the_disk(disk_place)
@@ -1834,7 +1836,10 @@ func converts_a_value(class_file: Mapping.ClassFile): Boolean {
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_conversion() {
-            return true
+            var makes_the_class = declaration.name == class_file.simple_name
+            if makes_the_class {
+                return true
+            }
         }
         index = index + 1
     }

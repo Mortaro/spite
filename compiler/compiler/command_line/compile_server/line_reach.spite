@@ -1,0 +1,314 @@
+# ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
+
+var takes_a_line = false
+var built = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var running = Dictionary<String, Boolean>()
+var waiting = Dictionary<String, Boolean>()
+var fresh = List<HighIntermediaryRepresentation.HighFunction>()
+var fresh_keys = Dictionary<String, Boolean>()
+var fresh_by_name = Dictionary<String, List<String>>()
+var called_keys = Dictionary<String, List<String>>()
+var rebuilt = List<HighIntermediaryRepresentation.HighFunction>()
+var refilled = List<HighIntermediaryRepresentation.HighFunction>()
+var brought = List<HighIntermediaryRepresentation.HighFunction>()
+var also_written = List<HighIntermediaryRepresentation.HighFunction>()
+var returned_keys = List<String>()
+var left_keys = List<String>()
+var taken_out = List<HighIntermediaryRepresentation.HighFunction>()
+var kept_aside = List<String>()
+var aside_functions = List<HighIntermediaryRepresentation.HighFunction>()
+
+var _fill_prefix = "_fill_"
+var _shape_prefix = "shape "
+
+func forget_everything() {
+    kept_aside = List<String>()
+    aside_functions = List<HighIntermediaryRepresentation.HighFunction>()
+}
+
+# ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
+func put_beside(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback not aside_functions.is_empty
+    var held = Dictionary<String, Boolean>()
+    var together = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key()
+        held[key] = true
+        together.append(function)
+        index = index + 1
+    }
+    index = 0
+    while index < aside_functions.count {
+        var function = aside_functions[index]
+        var key = function.function.key()
+        if not held.contains(key) {
+            together.append(function)
+        }
+        index = index + 1
+    }
+    high.built_functions = together
+}
+
+# ../../../documentation/hot_reload.md#a-line-brings-along-what-it-reaches
+func take_out(high: HighIntermediaryRepresentation.HighProgram, keys: List<String>) {
+    fallback not keys.is_empty
+    var leaving = Dictionary<String, Boolean>()
+    var key_index = 0
+    while key_index < keys.count {
+        var key = keys[key_index]
+        leaving[key] = true
+        key_index = key_index + 1
+    }
+    var staying = List<HighIntermediaryRepresentation.HighFunction>()
+    var taken = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key()
+        if leaving.contains(key) {
+            taken.append(function)
+        } else {
+            staying.append(function)
+        }
+        index = index + 1
+    }
+    high.built_functions = staying
+    taken_out = taken
+}
+
+func settle(
+    high: HighIntermediaryRepresentation.HighProgram,
+    host: Model.ReloadHost,
+    all_rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+    all_refilled: List<HighIntermediaryRepresentation.HighFunction>,
+    dispatchers: List<HighIntermediaryRepresentation.HighFunction>,
+    originals: List<Model.FunctionModel>,
+) {
+    rebuilt = all_rebuilt
+    refilled = all_refilled
+    brought = List<HighIntermediaryRepresentation.HighFunction>()
+    returned_keys = List<String>()
+    left_keys = kept_aside
+    taken_out = aside_functions
+    called_keys = Dictionary<String, List<String>>()
+    also_written = dispatchers.copy()
+    var asks_for_something = takes_a_line or not kept_aside.is_empty or not originals.is_empty
+    fallback asks_for_something
+    note_what_runs(high, host)
+    note_what_is_fresh(all_rebuilt, all_refilled)
+    var asides = List<String>()
+    var index = 0
+    while index < originals.count {
+        var original = originals[index]
+        var key = original.key()
+        if fresh_keys.contains(key) and not running.contains(key) {
+            asides.append(key)
+        }
+        index = index + 1
+    }
+    kept_aside.each(asides.append)
+    var only_fresh = Dictionary<String, Boolean>()
+    var beside = reached_from(asides, only_fresh, false)
+    var roots = List<String>()
+    index = 0
+    while index < fresh.count {
+        var function = fresh[index]
+        var key = function.function.key()
+        if running.contains(key) or not beside.contains(key) {
+            roots.append(key)
+        }
+        index = index + 1
+    }
+    also_written = List<HighIntermediaryRepresentation.HighFunction>()
+    index = 0
+    while index < dispatchers.count {
+        var dispatcher = dispatchers[index]
+        var key = dispatcher.function.key()
+        built[key] = dispatcher
+        if not kept_aside.contains(key) {
+            also_written.append(dispatcher)
+            roots.append(key)
+        }
+        index = index + 1
+    }
+    var reached = reached_from(roots, waiting, true)
+    share_out(reached)
+    if rebuilt.is_empty {
+        rebuilt = all_rebuilt
+        refilled = all_refilled
+        returned_keys = List<String>()
+        left_keys = kept_aside
+    }
+    take_out(high, left_keys)
+}
+
+func keep_what_was_left() {
+    kept_aside = left_keys
+    aside_functions = taken_out
+}
+
+func note_what_runs(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost) {
+    built = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+    running = Dictionary<String, Boolean>()
+    waiting = Dictionary<String, Boolean>()
+    host.function_keys.each(note_a_running)
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key()
+        built[key] = function
+        if takes_a_line and host.waits_for_its_first_call(key) {
+            waiting[key] = true
+        }
+        index = index + 1
+    }
+}
+
+func note_a_running(key: String) {
+    running[key] = true
+}
+
+func note_what_is_fresh(
+    all_rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+    all_refilled: List<HighIntermediaryRepresentation.HighFunction>,
+) {
+    fresh = List<HighIntermediaryRepresentation.HighFunction>()
+    fresh_keys = Dictionary<String, Boolean>()
+    fresh_by_name = Dictionary<String, List<String>>()
+    all_rebuilt.each(note_a_fresh)
+    all_refilled.each(note_a_fresh)
+    var index = 0
+    while index < kept_aside.count {
+        var key = kept_aside[index]
+        var function = built[key]
+        if function {
+            note_a_fresh(function)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_fresh(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key()
+    built[key] = function
+    fallback not fresh_keys.contains(key)
+    fresh.append(function)
+    fresh_keys[key] = true
+    var name = function.function.name
+    var named = fresh_by_name[name]
+    if named.class == List<String> {
+        named.append(key)
+        return
+    }
+    fresh_by_name[name] = [key]
+}
+
+func reached_from(
+    roots: List<String>,
+    also_followed: Dictionary<String, Boolean>,
+    follows_roots_that_run: Boolean,
+): Dictionary<String, Boolean> {
+    var reached = Dictionary<String, Boolean>()
+    var open = roots.copy()
+    var index = 0
+    while index < roots.count {
+        var root = roots[index]
+        reached[root] = true
+        index = index + 1
+    }
+    index = 0
+    while index < open.count {
+        var key = open[index]
+        if follows_roots_that_run or not running.contains(key) {
+            var called = called_by(key)
+            var called_index = 0
+            while called_index < called.count {
+                var called_key = called[called_index]
+                var is_followed = fresh_keys.contains(called_key) or also_followed.contains(called_key)
+                if is_followed and not reached.contains(called_key) {
+                    reached[called_key] = true
+                    open.append(called_key)
+                }
+                called_index = called_index + 1
+            }
+        }
+        index = index + 1
+    }
+    return reached
+}
+
+func called_by(key: String): List<String> {
+    var known = called_keys[key]
+    if known.class == List<String> {
+        return known
+    }
+    var called = List<String>()
+    var function = built[key]
+    if function {
+        var references = HighOptimizationPasses.References()
+        references.follows_what_an_object_needs = true
+        var named = references.of(function)
+        var index = 0
+        while index < named.count {
+            var name = named[index]
+            if name.starts_with(_shape_prefix) {
+                var member = name.replace(_shape_prefix, "")
+                var answering = fresh_by_name[member]
+                if answering.class == List<String> {
+                    answering.each(called.append)
+                }
+            } else {
+                called.append(name)
+            }
+            index = index + 1
+        }
+    }
+    called_keys[key] = called
+    return called
+}
+
+func share_out(reached: Dictionary<String, Boolean>) {
+    var kept_rebuilt = List<HighIntermediaryRepresentation.HighFunction>()
+    var kept_refilled = List<HighIntermediaryRepresentation.HighFunction>()
+    var was_aside = Dictionary<String, Boolean>()
+    var left = List<String>()
+    var index = 0
+    while index < kept_aside.count {
+        var key = kept_aside[index]
+        was_aside[key] = true
+        index = index + 1
+    }
+    index = 0
+    while index < fresh.count {
+        var function = fresh[index]
+        var key = function.function.key()
+        var is_a_fill = function.function.name.starts_with(_fill_prefix)
+        if not reached.contains(key) {
+            left.append(key)
+        } else if is_a_fill {
+            kept_refilled.append(function)
+        } else {
+            kept_rebuilt.append(function)
+        }
+        if reached.contains(key) and was_aside.contains(key) {
+            returned_keys.append(key)
+        }
+        index = index + 1
+    }
+    var waiting_keys = waiting.keys
+    index = 0
+    while index < waiting_keys.count {
+        var key = waiting_keys[index]
+        var function = built[key]
+        if function and reached.contains(key) and not fresh_keys.contains(key) {
+            brought.append(function)
+            also_written.append(function)
+        }
+        index = index + 1
+    }
+    rebuilt = kept_rebuilt
+    refilled = kept_refilled
+    left_keys = left
+}

@@ -78,7 +78,7 @@ When you want a number to start over at the other end instead of stopping the pr
 | `a.bits_inverted` | each bit turned around |
 | `a.shifted_left(3)` | the bits moved up by three places, with zeros coming in. A negative count **stops the program** |
 | `a.shifted_right(3)` | the bits moved down by three places. A negative number stays negative. A negative count **stops the program** |
-| `a.set_bit_count()` | how many bits are 1 |
+| `a.one_bits` | how many bits are 1 |
 | `a.leading_zero_count` | how many zeros stand before the highest 1 |
 | `a.trailing_zero_count` | how many zeros stand after the lowest 1 |
 

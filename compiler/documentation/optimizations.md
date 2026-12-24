@@ -6355,7 +6355,8 @@ No system's function name appears in the low representation for them, nor in the
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
 its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
 they need around them, the process heap and the flags; Linux answers with its system routines, named after the
-primitives). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
+primitives, and refuses a program that needs one it doesn't have, except for the four marked "the same on both",
+which the shared generator writes in place). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
 `rax`. [What each system primitive answers](architecture.md#what-each-system-primitive-answers) lists them, with what
 each answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
 when it cannot grow, 0 from `written` when the stream takes no more, `no_thread_slot_left` from `thread_slot` when the
@@ -6989,7 +6990,8 @@ spite.frame	jobs/jobs.spite:13	Jobs	Jobs
 
 - **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
   calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in
-  `diagnostics/made_functions.spite`).
+  `diagnostics/made_functions.spite`). `jobs.each_run()` calls the library's own walk in bands (`_each_range_run$bands`), and that call
+  keeps the line the program wrote.
 - **Callers.** Before a band is handed to the pool, the splitting function notes where its own stack stands
   (`stack_noted`: the stack pointer, the frame pointer and the place in the code), with the note of the band it runs in itself.
   The band's thread keeps that note in a thread slot (`starter.slot`) while the band runs. When the report reaches the end of

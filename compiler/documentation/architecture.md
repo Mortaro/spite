@@ -801,8 +801,9 @@ that wraps nothing. A setter is the same: only one with a wrapper is called wher
 
 A wrapper that first pass did not see (one added from a function that waits for late answers, say) is never skipped:
 when `Wrappings.add` meets an accessor without `has_a_wrapper`, it marks it and the build stops, puts the program model
-back as it was before the build (`Building.ModelCheckpoint`), and builds again with a fresh context, at most
-`most_wrapping_rounds` times; each round marks at least one more accessor. In the last round, and in a build that
+back as it was before the build (`Building.ModelCheckpoint`), joins the classes whose files the stopped build read
+late (`Resolver.join_what_was_read`), and builds again with a fresh context, at most `most_wrapping_rounds` times;
+each round marks at least one more accessor. In the last round, and in a build that
 continues another (a reload, a pass that builds more functions), such a wrapper is the error `compiler fault: the
 wrapper added here to '<function>' was found after code that may read or write its attribute in place was built`. A
 build that continues another asks this of every accessor, in a program that wrapped nothing before too, so a save that
@@ -1210,7 +1211,8 @@ lowering is the writing's answer too (`reads_the_sources`): the two that write a
 
 A build that swaps code adds the reloader (`Spite.ReloadPoint`) to the program once the builder is quiet, through the
 `Development.Reloading` the plan picks (`BuildPlan.reloading()`: `development/added_reloader.spite`, or
-`development/no_reloader.spite`, which adds nothing); the builder does not ask whether the build swaps. Whether the
+`development/no_reloader.spite`, which adds nothing; `development/running_classes.spite` gives each `type` the classes
+back that the [running program gave it](hot_reload.md#a-type-keeps-every-class-the-running-program-gave-it)); the builder does not ask whether the build swaps. Whether the
 program also takes lines at a console or a port is a `Development.SessionWiring` (`development/development.spite`)
 the plan hands the builder (`BuildPlan.session()`, D4531, mortaro/spite#864). `development/session.spite` writes the
 typed session and its typed lines, holds the program in `start`, starts the loop on the console or on a port (the one
@@ -1621,22 +1623,6 @@ restarts.
 
 A `fixed:` line names the line the mistake was on in the file that run read.
 
-### A fix that breaks the program is taken back
-
-A fix is read back before it is written, but only as text. When the proofs ended without an error and the compile
-starts over only for its fixes, the compiler had accepted the whole program, so an error the next compile finds in a
-file it fixed is the fix's doing. `Fixes.TextsBeforeTheFixes` therefore keeps what each such file held, what the fixes
-wrote and what they said, in `.spite/before_the_fixes`. A next compile that refuses one of those files writes every one
-of them back and says so once per file, naming the fix, as an error of the compiler (`FixThatBreaksTheProgram`), and
-the command ends there: a fix taken back is not tried again.
-
-- A file that no longer holds what the compiler wrote was changed by its author, so it is left as it is.
-- A later round of fixes of an accepted program replaces what was kept: the program before it was accepted too.
-- Fixes written while a file is read, or beside an error, are not kept: the program was not accepted yet, so an error
-  after them may be the author's. Neither are fixes that move a file.
-
-Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
-
 ### Fixes that meet in one place
 
 A fix never changes what another one already rewrote in the same pass (`AbstractSyntaxTree.Walk.Rewrites`). It waits, and the
@@ -1667,6 +1653,35 @@ other difference.
 Two settings are for tests. `SPITE_BREAK_THE_WORDS` names a file whose text takes the place of the printed one, like a fix that loses a word. `SPITE_REPORT_THE_WORDS` names a
 file to which each such mistake is added while the compile goes on, to try the check on many programs. What the author of a program sees is in
 [style.md](../../documentation/style.md#a-fix-changes-only-the-words-it-says).
+
+### A file is never written without what it held
+
+Before any file is written, by a fix or by the formatter alone, the text it held is read once more and printed without a
+fix (`Fixes.tokens_written_again`), and every token that was read must stand in what is printed. So a fault of the reader can never
+delete an author's code. A file read before the build stays as it is written and a note says so (`check_a_format`), since the
+program still builds. A fix after the build is an error then (`check_nothing_was_dropped`). Not compared are what the formatter
+leaves out itself: commas, parentheses, braces, an empty `else`, a closing tag, the `false` of `crash false` and the `: Nothing` of
+a function that answers nothing. A file already in the one style prints as it was, and nothing is compared; a file nobody writes
+costs nothing. `SPITE_DROP_WHILE_READING` names a word the reader is taken to have dropped, for
+`tests/a_file_is_never_written_without_what_it_held`.
+
+### A fix that breaks the program is taken back
+
+A fix is read back before it is written, but only as text. When the proofs ended without an error and the compile
+starts over only for its fixes, the compiler had accepted the whole program, so an error the next compile finds in a
+file it fixed is the fix's doing. `Fixes.TextsBeforeTheFixes` therefore keeps what each such file held, what the fixes
+wrote and what they said, in `.spite/before_the_fixes`. A next compile that refuses one of those files writes every one
+of them back and says so once per file, naming the fix, as an error of the compiler (`FixThatBreaksTheProgram`), and
+the command ends there: a fix taken back is not tried again.
+
+- A file that no longer holds what the compiler wrote was changed by its author, so it is left as it is.
+- A later round of fixes of an accepted program replaces what was kept: the program before it was accepted too.
+- An error that leaves the program right as written (`Problem.runs_as_written`, a function that only answers a member:
+  `conformance/template_walk`) refuses no fix: the fix stays, and the author removes the function.
+- Fixes written while a file is read, or beside an error, are not kept: the program was not accepted yet, so an error
+  after them may be the author's. Neither are fixes that move a file.
+
+Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 
 ### One compiler runs the restarts
 
