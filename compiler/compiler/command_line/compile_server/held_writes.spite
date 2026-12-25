@@ -1,9 +1,9 @@
 # ../../../documentation/hot_reload.md#a-write-no-running-function-can-hold-changes-nothing
 
 var no_model = Model.ProgramModel()
+var rebuilt_keys = List<String>()
 var high: HighIntermediaryRepresentation.HighProgram
 var assignments: HighIntermediaryRepresentation.Assignments
-var rebuilt_keys = List<String>()
 
 var _study: HighIntermediaryRepresentation.Assignments? = null
 
@@ -39,18 +39,13 @@ func study_of_the_program(): HighIntermediaryRepresentation.Assignments {
     return made
 }
 
-func is_held_around_a_call(
-    study: HighIntermediaryRepresentation.Assignments,
-    key: String,
-    written: String,
-): Boolean {
+func is_held_around_a_call(study: HighIntermediaryRepresentation.Assignments, key: String, written: String): Boolean {
     var called_index = assignments.indices[key]
     crash called_index.class == Integer
     var giving = functions_giving(study, written)
     var index = 0
     while index < study.keys.count {
         var holder = study.keys[index]
-        crash holder.class == String
         if holds(study, holder, written, giving) and reaches(holder, called_index) {
             return true
         }
@@ -92,7 +87,6 @@ func add_the_functions_giving(
     var index = 0
     while index < study.keys.count {
         var key = study.keys[index]
-        crash key.class == String
         var body = study.bodies[key]
         if body and body.function.answer and holds(study, key, written, giving) {
             giving[key] = true
