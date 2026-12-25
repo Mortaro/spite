@@ -1272,12 +1272,11 @@ Everything else, the low IR's translation to x64, the generator, the emitter, th
 rescues, the first-call stub, the data layout and the executable's bytes, the spans and prologues the unwind data
 describes, the hot-reload manifest and reload library, lives in `generators/x64` and is written once.
 
-`compiler/scripts/one_copy_per_system.py` keeps it that way: it fails when a file of `windows_x64` and one of
-`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more)
-than the most it keeps, and it checks the standard library's `windows/` and `linux/` the same way. The commit hook
-(`compiler/scripts/hooks/pre-commit`) runs it before every commit: past the most, the commit is refused with every shared
-run named by file and line; below it, the lower count is written back into the script and goes into the commit, so the
-most only goes down.
+The test `code_is_written_once_for_every_system` keeps it that way. It fails when a file of `windows_x64` and one of
+`linux_x64` are the same or nearly so, or when the two folders write more lines the same (in runs of four or more) than the
+number it keeps, and it names every shared run by file and line. It checks the standard library's `windows/` and `linux/` the
+same way. When a change makes a number lower, the test says to lower the one it keeps, so it only goes down. The commit hook
+(`compiler/scripts/hooks/pre-commit`) runs it before a commit that changes one of these folders.
 
 ### What each system primitive answers
 
@@ -1713,7 +1712,7 @@ preloads (carried in the executable as `spite_standard_library://`, or `--standa
 rule the programs of the [specification](../../specification/README.md) check holds in it.
 Nothing else is needed: no link, no copied file, no chain of older compilers. Two compilers matter, the installed
 one and the one it builds, which becomes the installed one (D1887: "we just need the installed, and the new one we
-generate which becomes the installed, if you need history go to git"). `bash scripts/bootstrap.sh` does it:
+generate which becomes the installed, if you need history go to git"). [The workbench](workbench.md#build-the-compiler-with-itself) does it:
 
 1. **The installed compiler** is `.spite/spite.exe` with its `.functions` file: the latest release's, in a fresh
    clone.

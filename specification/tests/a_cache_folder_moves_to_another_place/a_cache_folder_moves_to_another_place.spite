@@ -1,0 +1,32 @@
+var console = Console()
+var program = Program()
+
+var here = ".spite/cache_here"
+var there = ".spite/cache_there"
+
+# ../../../compiler/documentation/cache.md#where-it-lives
+func ACacheFolderMovesToAnotherPlace() {
+    var working = program.working_directory()
+    crash working.class == String
+    var first = CachedProgram(working, here)
+    first.clear()
+    first.write()
+    var answer = first.checked()
+    var kept = first.entries()
+    var second = CachedProgram(working, there)
+    second.clear()
+    second.write()
+    second.take_the_cache_of(first)
+    var answer_after = second.checked()
+    var kept_after = second.entries()
+    console.print("the first check keeps entries:", kept.count > 0)
+    console.print("the moved cache gives the same answer:", answer_after == answer, answer)
+    console.print("and gets no entry added:", kept_after == kept)
+    var naming = second.cache_files_naming(first.place)
+    console.print("no file of it names the first place:", naming.is_empty)
+    naming.each(tell)
+}
+
+func tell(path: String) {
+    console.print(path)
+}

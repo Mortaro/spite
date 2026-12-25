@@ -1,0 +1,140 @@
+var console = Console()
+var program = Program()
+var environment = Environment()
+var disk = Disk()
+var checkout = Checkout()
+var telling = Telling()
+var leftovers = Leftovers()
+
+var _work = ""
+var _settle = 30
+var _rounds = 2
+var _most_told = 10
+var _never = Duration(9999, 'seconds')
+var _allowed_beside = Duration(5, 'seconds')
+var _is_good = true
+
+# ../../documentation/workbench.md#hold-a-start-to-an-older-compiler
+func run(): Boolean {
+    if environment.source.is_empty or environment.old_compiler.is_empty {
+        telling.fail(
+            "name --old-compiler=<path>, --source=<the folder to copy> and --folder=<the program's folder in it>",
+        )
+    }
+    var old = checkout.absolute(environment.old_compiler)
+    var new = checkout.installed
+    if not environment.new_compiler.is_empty {
+        new = checkout.absolute(environment.new_compiler)
+    }
+    _work = "{temporary_folder()}/spite_start_comparison"
+    disk.clear_folder("{_work}/results")
+    leftovers.end_with_this_one()
+    var rounds = _rounds
+    if environment.rounds > 0 {
+        rounds = environment.rounds
+    }
+    var old_best = _never
+    var new_best = _never
+    var round = 1
+    while round <= rounds {
+        var old_taken = first_output_of(old, "old", round)
+        var new_taken = first_output_of(new, "new", round)
+        old_best = shorter(old_best, old_taken)
+        new_best = shorter(new_best, new_taken)
+        compare_the_lines(round)
+        round = round + 1
+    }
+    var old_shown = shown(old_best)
+    var new_shown = shown(new_best)
+    console.print("best first output: old {old_shown}, new {new_shown}")
+    var old_nanoseconds = old_best.total('nanoseconds')
+    var allowed = old_best + Duration(old_nanoseconds / 100 * environment.slower, 'nanoseconds') + _allowed_beside
+    if new_best > allowed {
+        console.print(
+            "the new compiler's cold start is slower than the old one's by more than {environment.slower}% and 5 s",
+        )
+        _is_good = false
+    }
+    disk.remove_folder(_work)
+    return _is_good
+}
+
+# ../../documentation/workbench.md#folders-it-makes
+func temporary_folder(): String {
+    var names = ["TMPDIR", "TEMP", "TMP"]
+    var index = 0
+    while index < names.count {
+        var named = program.environment(names[index])
+        if named.class == String and not named.is_empty {
+            return checkout.absolute(named)
+        }
+        index = index + 1
+    }
+    return "/tmp"
+}
+
+func shown(best: Duration): String {
+    if best == _never {
+        return "-"
+    }
+    return telling.seconds(best)
+}
+
+func shorter(first: Duration, second: Duration): Duration {
+    if second < first {
+        return second
+    }
+    return first
+}
+
+func first_output_of(compiler: String, name: String, round: Integer): Duration {
+    var copy = "{_work}/copy"
+    var source = checkout.absolute(environment.source)
+    disk.copy_fresh(source, copy)
+    var settle = _settle
+    if environment.settle > 0 {
+        settle = environment.settle
+    }
+    var timed = StartRun(compiler, "{copy}/{environment.folder}")
+    timed.run(1, 0, [], settle)
+    leftovers.end_what_was_started()
+    disk.copy_file(timed.output_path, "{_work}/results/{name}_{round}.txt")
+    if not timed.first_output or timed.is_silent {
+        console.print("round {round} {name}: it printed nothing. {timed.stopped}")
+        if name == "new" {
+            _is_good = false
+        }
+        return _never
+    }
+    var taken = telling.seconds(timed.first_output)
+    console.print("round {round} {name}: first output {taken} ({timed.first_line})")
+    return timed.first_output
+}
+
+# ../../documentation/workbench.md#hold-a-start-to-an-older-compiler
+func compare_the_lines(round: Integer) {
+    var old_lines = whole_lines("{_work}/results/old_{round}.txt")
+    var new_lines = whole_lines("{_work}/results/new_{round}.txt")
+    var told = 0
+    var index = 0
+    while index < old_lines.count and index < new_lines.count {
+        if old_lines[index] != new_lines[index] {
+            told = told + 1
+            if told <= _most_told {
+                console.print(
+                    "  round {round}, line {index + 1}: the old one printed '{old_lines[index]}', the new one '{new_lines[index]}'",
+                )
+            }
+        }
+        index = index + 1
+    }
+    fallback told > 0
+    _is_good = false
+}
+
+func whole_lines(path: String): List<String> {
+    var lines = disk.text_of(path).lines()
+    var last = lines.count - 1
+    lines.truncate(last)
+    return lines
+}

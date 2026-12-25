@@ -1,0 +1,54 @@
+singleton
+
+var _first = "0.0.1"
+
+# ../../documentation/workbench.md#the-version-of-a-release
+func problem_of(version: String, tags: List<String>): String {
+    var asked = read(version)
+    if not asked {
+        return "'{version}' is no version: write three numbers, like {_first}"
+    }
+    if tags.contains("v{version}") {
+        return "the tag v{version} is there already"
+    }
+    var last = last_of(tags)
+    if not last {
+        fallback version != _first
+        return "there is no release yet, so the first is {_first} and not {version}"
+    }
+    var next = last.next()
+    fallback not next.contains(version)
+    return "the last release is {last.text}, so the next is {next[0]}, {next[1]} or {next[2]} and not {version}"
+}
+
+func last_of(tags: List<String>): ReleaseVersion? {
+    var last: ReleaseVersion? = null
+    var index = 0
+    while index < tags.count {
+        var version = version_of_a_tag(tags[index])
+        if version and (not last or version.is_after(last)) {
+            last = version
+        }
+        index = index + 1
+    }
+    return last
+}
+
+func version_of_a_tag(tag: String): ReleaseVersion? {
+    fallback tag.starts_with("v")
+    var text = tag.slice(1, tag.length)
+    fallback text.class == String
+    return read(text)
+}
+
+func read(text: String): ReleaseVersion? {
+    var parts = text.split(".")
+    fallback parts.count == 3
+    var major: Integer? = parts[0]
+    var minor: Integer? = parts[1]
+    var patch: Integer? = parts[2]
+    fallback major.class == Integer and minor.class == Integer and patch.class == Integer
+    var version = ReleaseVersion(major, minor, patch)
+    fallback version.text == text and major >= 0 and minor >= 0 and patch >= 0
+    return version
+}
