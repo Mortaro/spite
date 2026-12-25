@@ -12,6 +12,7 @@ var checks = Section("Overflow checks kept")
 var waits = Section("Waits that hold the frame")
 var chains = Section("Chains run step by step")
 var literals = Section("Text literals made on each evaluation")
+var unset_rooms = Section("Loops whose room grows as they fill")
 var ordered_loops = Section("Loops run in order")
 var singletons = Section("Singletons other threads reach")
 var fixpoint_loops = Section("Fixed-point loops that run every pass")
@@ -63,6 +64,7 @@ func text(): String {
     add_the_held_waits()
     add_the_kept_chains()
     add_the_fresh_literals()
+    add_the_unset_rooms()
     add_the_ordered_loops()
     add_the_singleton_forms()
     add_the_fixpoint_loops()
@@ -82,6 +84,7 @@ func text(): String {
     add_a_section(written, waits)
     add_a_section(written, chains)
     add_a_section(written, literals)
+    add_a_section(written, unset_rooms)
     add_a_section(written, ordered_loops)
     add_a_section(written, singletons)
     add_a_section(written, fixpoint_loops)
@@ -867,6 +870,24 @@ func add_the_held_waits() {
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
             waits.add(shown, line, held_text)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func add_the_unset_rooms() {
+    var index = 0
+    while index < high.unset_room_texts.count {
+        var kept_text = high.unset_room_texts[index]
+        var path = high.unset_room_paths[index]
+        var line = high.unset_room_lines[index]
+        crash path.class == String
+        crash line.class == Integer
+        if not symbols.is_library_path(path) {
+            var forward = path.replace("\\", "/")
+            var shown = resolved(forward)
+            unset_rooms.add(shown, line, kept_text)
         }
         index = index + 1
     }

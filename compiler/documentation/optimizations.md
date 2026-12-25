@@ -3248,6 +3248,59 @@ does not fit (mortaro/spite#1324), and copies its bytes once more, not at every 
 its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
 own in the heap. Checked by: tests/a_buffer_grows_past_one_gibibyte, tests/a_buffer_past_one_gibibyte_has_room_for_more.
 
+## A loop that fills sets its room aside once
+
+A loop that counts up says before it starts how often it runs, so a `Buffer` or a `List` it adds to on every pass gets
+its room once, before the loop, instead of growing by doubling on the way (D5427, mortaro/spite#85).
+
+```spite
+func filled(size: Integer): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < size {
+        bytes.append(7)
+        index = index + 1
+    }
+    return bytes
+}
+```
+
+For a `size` of 100,000 the buffer ends with 100,000 bytes of room, where it ended with 131,072, and its bytes were never
+copied. `high_optimization_passes/filled_rooms` runs last among the high passes and writes two statements before the loop:
+the count wanted in all, `filled_bytes + amount * (size - index)` worked out as a `Long`, and, when that many items fit
+the 2147483647 bytes an `Integer` can count, a call of [`_reserve`](#a-buffer-grows-where-its-count-does), which does
+nothing when there is room already. A count of zero or below, and one that does not fit, are therefore as before.
+`_reserve` still at least doubles, so a function that adds three items and is called a thousand times copies each item a
+constant number of times.
+
+**What an append is.** No name is asked for: a call adds `n` items when the function it calls first reserves the room for
+`count + n` of its own object (`rooms_asked.spite`), which is what the compiler writes into every function that raises a
+count by a number: `append`, `append_integer_little_endian` and the rest. Several in one pass add up.
+
+**When it applies:** in a build that sees the whole program, to a `while` with `index < bound`, whose last statement is
+`index = index + 1` and the only one to assign `index`, when
+
+- the append is a statement of the loop's own body, on a local, on `this`, or on an attribute read from one of them that
+  nothing in the loop assigns;
+- nothing in the body returns;
+- the bound is a number written in the program, a local the loop does not assign, or an attribute or the count of a list,
+  a `Buffer` or a text that nothing in the loop assigns or shrinks;
+- and, unless the bound is a written number or such a count, the body surely runs to its end every time: it has no
+  `crash`, no loop, no arithmetic that may not fit, and calls nothing that may halt. A size read from a file or the
+  network can so never claim memory the loop doesn't fill. A count needs no such care: that many items are already in
+  memory.
+
+A call of a function that does nothing but such a walk over its own list, handing each item to a function (`each`), is
+the same loop: `items.each(made.append)` sets aside `items.count`. `map` and the other functions of the library that
+fill a list in a `while` of their own are read like any other.
+
+**When it does not apply,** the room grows as before, and the optimisation report says why under "Loops whose room grows
+as they fill". A text that grows by pieces (`text = "{text}a"`) is not read yet, and neither is a run of bytes
+(`append_buffer`). Each append still compares the count with the room.
+
+**What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
+Checked by: tests/a_loop_that_fills_sets_its_room_aside_once, tests/a_loop_that_may_end_early_sets_no_room_aside.
+
 ## A buffer carries room inside only when it is made for a few bytes
 
 A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more

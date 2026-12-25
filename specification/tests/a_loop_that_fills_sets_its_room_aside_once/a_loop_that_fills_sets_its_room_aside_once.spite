@@ -1,0 +1,54 @@
+var console = Console()
+var program = Program()
+
+var filling = Filling()
+
+var _asked_bytes = 100000
+var _asked_numbers = 5000
+var _item_count = 10000
+var _most_bytes_of_the_items: Long = 41000
+var _rounds = 1000
+
+# ../../../compiler/documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func ALoopThatFillsSetsItsRoomAsideOnce() {
+    var asked = filling.up_to(_asked_bytes)
+    console.print("a size at run time:", asked.filled_bytes, asked.reserved_bytes)
+    var written = filling.up_to_a_written_number()
+    console.print("a written number:", written.filled_bytes, written.reserved_bytes)
+    filling.into_what_is_kept(_asked_numbers)
+    console.print("an attribute:", filling.kept.filled_bytes, filling.kept.reserved_bytes)
+    var nothing = filling.up_to(0)
+    var below = filling.up_to(-5)
+    var untouched = Buffer()
+    var is_untouched = nothing.reserved_bytes == untouched.reserved_bytes and below.reserved_bytes == untouched.reserved_bytes
+    console.print("none, and below none:", nothing.filled_bytes, below.filled_bytes, is_untouched)
+    show_the_walks()
+    show_the_small_steps()
+}
+
+func show_the_walks() {
+    var items = List<Integer>()
+    var index = 0
+    while index < _item_count {
+        items.append(index)
+        index = index + 1
+    }
+    var before = program.live_bytes()
+    var doubled = filling.doubled(items)
+    var held = program.live_bytes() - before
+    var is_exact = held < _most_bytes_of_the_items
+    console.print("the count of a list:", doubled.count, doubled[_item_count - 1], is_exact)
+    var walked = filling.walked(items)
+    console.print("each:", walked.filled_bytes, walked.reserved_bytes)
+}
+
+func show_the_small_steps() {
+    var bytes = Buffer()
+    var round = 0
+    while round < _rounds {
+        filling.three_more(bytes)
+        round = round + 1
+    }
+    var still_doubles = bytes.reserved_bytes >= bytes.filled_bytes and bytes.reserved_bytes <= bytes.filled_bytes * 2
+    console.print("three at a time:", bytes.filled_bytes, still_doubles)
+}

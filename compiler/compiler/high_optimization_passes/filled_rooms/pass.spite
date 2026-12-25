@@ -1,0 +1,555 @@
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var asked = RoomsAsked(program)
+var quiet = HighIntermediaryRepresentation.QuietValues(program)
+var assignments = HighIntermediaryRepresentation.Assignments(program)
+var lists = HighIntermediaryRepresentation.Building.ShrunkLists()
+var room_forms: HighIntermediaryRepresentation.Building.RoomForms? = null
+var integer = Model.Type('scalar', "Integer")
+var wide = Model.Type('scalar', "Long")
+var boolean = Model.Type('scalar', "Boolean")
+var has_read_the_program = false
+var walking: Model.FunctionModel? = null
+var nullable_names = List<String>()
+var rooms_made = 0
+var fills = List<Compiler.Statement>()
+var targets = List<Compiler.Value>()
+var rooms = List<AddedRoom>()
+var is_memory_counted = false
+var most_bytes: Long = 2147483647
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized and high.collections_are_the_librarys
+    crash high.context
+    program = high
+    asked = RoomsAsked(high)
+    quiet = HighIntermediaryRepresentation.QuietValues(high)
+    room_forms = HighIntermediaryRepresentation.Building.RoomForms(high.context)
+    has_read_the_program = false
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        fill_in(built)
+        index = index + 1
+    }
+}
+
+func fill_in(built: HighIntermediaryRepresentation.HighFunction) {
+    walking = built.function
+    rooms_made = 0
+    nullable_names = List<String>()
+    built.function.parameters.each(note_a_parameter)
+    note_the_locals(built.body)
+    walk_a_block(built.body)
+}
+
+func note_a_parameter(parameter: Model.ParameterModel) {
+    if parameter.parameter_type.is_nullable {
+        nullable_names.append(parameter.name)
+    }
+}
+
+func note_the_locals(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            if statement.declared_type.is_nullable {
+                nullable_names.append(statement.name)
+            }
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            note_the_branches(statement)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            note_the_locals(statement.body)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            note_the_locals(statement)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_locals(current.then_branch)
+        link = current.else_if
+        if not link {
+            note_the_locals(current.else_branch)
+        }
+    }
+}
+
+func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var setting_aside = List<Compiler.Statement>()
+        if statement.class == HighIntermediaryRepresentation.Statements.While {
+            walk_a_block(statement.body)
+            rooms_before_a_loop(statement, setting_aside)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+            rooms_before_a_walk(statement, setting_aside)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            walk_the_branches(statement)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            walk_a_block(statement)
+        }
+        var added = 0
+        while added < setting_aside.count {
+            var before = setting_aside[added]
+            block.statements.insert(index, before)
+            index = index + 1
+            added = added + 1
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func walk_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        walk_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            walk_a_block(current.else_branch)
+        }
+    }
+}
+
+func rooms_before_a_loop(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    setting_aside: List<Compiler.Statement>,
+) {
+    gather_the_fills(loop.body)
+    if fills.is_empty {
+        if adds_sometimes(loop.body) {
+            note_why_not(loop.line, "it adds only on some passes")
+        }
+        return
+    }
+    var body = LoopBody(quiet, loop.body, fills)
+    keep_the_fills_from_outside(body)
+    fallback not fills.is_empty
+    var condition = loop.condition
+    var counter = counter_of(condition, loop.body)
+    if counter.is_empty or names_more_than_once(body, counter) {
+        note_why_not(loop.line, "it does not count up by one to a value it is compared with by `<`")
+        return
+    }
+    crash condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    if body.may_leave {
+        note_why_not(loop.line, "it may leave before its end")
+        return
+    }
+    is_memory_counted = false
+    if not is_a_steady_bound(condition.right, body) {
+        note_why_not(loop.line, "what it counts to may change while it runs")
+        return
+    }
+    if not is_memory_counted and not body.runs_through {
+        note_why_not(
+            loop.line,
+            "it may halt before its end, and what it counts to is no number written in the program and no count of a list",
+        )
+        return
+    }
+    var start = HighIntermediaryRepresentation.Values.LocalRead(integer, counter)
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        var room = rooms[index]
+        if is_first_of_its_target(index) and is_steady(target, body) {
+            crash condition.right
+            var amount = amount_added_to(index)
+            set_aside(setting_aside, target, room, amount, condition.right, start, loop.line)
+        }
+        index = index + 1
+    }
+}
+
+func gather_the_fills(body: HighIntermediaryRepresentation.Statements.Block) {
+    fills = List<Compiler.Statement>()
+    targets = List<Compiler.Value>()
+    rooms = List<AddedRoom>()
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        note_a_fill(statement)
+        index = index + 1
+    }
+}
+
+func note_a_fill(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call and statement.value.receiver
+    var room = asked.room_added_by(statement.value.function)
+    fallback room and is_a_place(statement.value.receiver)
+    fills.append(statement)
+    targets.append(statement.value.receiver)
+    rooms.append(room)
+}
+
+func is_a_place(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not value.value_type.is_nullable and not nullable_names.contains(value.name)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return not value.attribute.attribute_type.is_nullable and is_a_place(value.object)
+}
+
+func adds_sometimes(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.If and adds_in_a_branch(statement) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func adds_in_a_branch(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    gather_the_fills(branch.then_branch)
+    var in_the_branch = LoopBody(quiet, branch.then_branch, fills)
+    keep_the_fills_from_outside(in_the_branch)
+    return not fills.is_empty or adds_sometimes(branch.then_branch)
+}
+
+func keep_the_fills_from_outside(body: LoopBody) {
+    var index = targets.count - 1
+    while index >= 0 {
+        var target = targets[index]
+        crash target
+        if starts_at_one_of(target, body.written_names) {
+            fills.remove_at(index)
+            targets.remove_at(index)
+            rooms.remove_at(index)
+        }
+        index = index - 1
+    }
+}
+
+func starts_at_one_of(place: Compiler.Value?, names: List<String>): Boolean {
+    if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return starts_at_one_of(place.object, names)
+    }
+    fallback place.class == HighIntermediaryRepresentation.Values.LocalRead
+    return names.contains(place.name)
+}
+
+func counter_of(condition: Compiler.Value?, body: HighIntermediaryRepresentation.Statements.Block): String {
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation and condition.operator == 'less'
+    var counted = condition.left
+    fallback counted.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback counted.value_type.name == "Integer" and not counted.value_type.is_nullable
+    fallback condition.right.value_type.name == "Integer" and not condition.right.value_type.is_nullable
+    fallback asked.steps_by_one(body, counted.name)
+    return counted.name
+}
+
+func names_more_than_once(body: LoopBody, name: String): Boolean {
+    var written = 0
+    var index = 0
+    while index < body.written_names.count {
+        if body.written_names[index] == name {
+            written = written + 1
+        }
+        index = index + 1
+    }
+    return written != 1
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func is_a_steady_bound(bound: Compiler.Value?, body: LoopBody): Boolean {
+    if bound.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        is_memory_counted = true
+        return true
+    }
+    if bound.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not body.written_names.contains(bound.name)
+    }
+    if bound.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        if program.numbers_nothing_writes.contains("{bound.attribute.owner}.{bound.attribute.name}") {
+            is_memory_counted = true
+            return true
+        }
+        return is_a_steady_count(bound.object, bound.attribute, body)
+    }
+    fallback bound.class == HighIntermediaryRepresentation.Values.Call and bound.arguments.is_empty
+    var counted = asked.count_read_by(bound.function)
+    fallback counted
+    return is_a_steady_count(bound.receiver, counted, body)
+}
+
+func is_a_steady_count(place: Compiler.Value?, counted: Model.AttributeModel, body: LoopBody): Boolean {
+    fallback place and is_a_place(place) and is_steady(place, body) and not is_a_target(place)
+    fallback not counted.attribute_type.is_nullable
+    if lists.holds_items(counted.owner) and counts_what_is_held(counted) {
+        is_memory_counted = true
+        return not may_shrink(place, counted.owner, body)
+    }
+    is_memory_counted = counts_what_is_held(counted)
+    if is_memory_counted and counted.owner == "String" {
+        return true
+    }
+    return not may_be_assigned(counted, body)
+}
+
+func counts_what_is_held(counted: Model.AttributeModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    if counted.owner == "Buffer" {
+        return counted.name == library_members.buffer_filled_bytes
+    }
+    fallback lists.holds_items(counted.owner) or counted.owner == "String"
+    return counted.name == library_members.length
+}
+
+func is_a_target(place: Compiler.Value): Boolean {
+    var shown = shown_place(place)
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        if shown_place(target) == shown {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func shown_place(place: Compiler.Value?): String {
+    if place.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return "this"
+    }
+    if place.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return place.name
+    }
+    fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var holder = shown_place(place.object)
+    return "{holder}.{place.attribute.name}"
+}
+
+func is_steady(place: Compiler.Value?, body: LoopBody): Boolean {
+    if place.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if place.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not body.written_names.contains(place.name)
+    }
+    fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return is_steady(place.object, body) and not may_be_assigned(place.attribute, body)
+}
+
+func read_the_program() {
+    fallback not has_read_the_program
+    assignments.read_for_narrowings(program)
+    has_read_the_program = true
+}
+
+func may_be_assigned(attribute: Model.AttributeModel, body: LoopBody): Boolean {
+    if body.written_attributes.contains(attribute.name) {
+        return true
+    }
+    read_the_program()
+    var index = 0
+    while index < body.values.count {
+        var value = body.values[index]
+        if assignments.value_may_assign(value, attribute) {
+            return true
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < body.let_go.count {
+        var overwritten = body.let_go[index]
+        if assignments.let_go_may_assign(overwritten, attribute) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func may_shrink(place: Compiler.Value, list_key: String, body: LoopBody): Boolean {
+    read_the_program()
+    var asking = Model.FunctionModel("", list_key, null, null, null, null, null, null, false, false, false, false)
+    var no_arguments = List<Compiler.Value>()
+    var read = HighIntermediaryRepresentation.Values.Call(asking, place, no_arguments, "", "")
+    var watched = lists.keys_watching(read)
+    var index = 0
+    while index < body.values.count {
+        var value = body.values[index]
+        if assignments.value_may_shrink(value, watched) {
+            return true
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < body.let_go.count {
+        var overwritten = body.let_go[index]
+        if assignments.let_go_may_shrink(overwritten, watched) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_first_of_its_target(at: Integer): Boolean {
+    var target = targets[at]
+    var shown = shown_place(target)
+    var index = 0
+    while index < at {
+        var earlier = targets[index]
+        fallback shown_place(earlier) != shown
+        index = index + 1
+    }
+    return true
+}
+
+func amount_added_to(at: Integer): Long {
+    var target = targets[at]
+    var shown = shown_place(target)
+    var amount: Long = 0
+    var index = 0
+    while index < targets.count {
+        var other = targets[index]
+        var room = rooms[index]
+        crash room
+        if shown_place(other) == shown {
+            amount = amount + room.amount
+        }
+        index = index + 1
+    }
+    return amount
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func rooms_before_a_walk(
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+    setting_aside: List<Compiler.Statement>,
+) {
+    fallback evaluated.value.class == HighIntermediaryRepresentation.Values.Call and evaluated.value.arguments.count == 1
+    var handed = evaluated.value.arguments[0]
+    fallback handed.class == HighIntermediaryRepresentation.Values.Function.Value
+    var room = asked.room_added_by(handed.function)
+    fallback room and is_a_place(handed.receiver) and is_a_place(evaluated.value.receiver)
+    var counted = asked.count_walked_by(evaluated.value.function)
+    fallback counted and counts_what_is_held(counted)
+    var walked = shown_place(evaluated.value.receiver)
+    fallback walked != shown_place(handed.receiver)
+    var walked_list = again(evaluated.value.receiver)
+    var bound = HighIntermediaryRepresentation.Values.AttributeRead(walked_list, counted)
+    var start = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    crash handed.receiver
+    set_aside(setting_aside, handed.receiver, room, room.amount, bound, start, evaluated.line)
+}
+
+func again(value: Compiler.Value?): Compiler.Value {
+    crash room_forms and value
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var object_again = again(value.object)
+        var read = value.copy()
+        read.object = object_again
+        return read
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        var receiver_again = again(value.receiver)
+        var no_arguments = List<Compiler.Value>()
+        return HighIntermediaryRepresentation.Values.Call(value.function, receiver_again, no_arguments, "", "")
+    }
+    var made = room_forms.again(value)
+    crash made
+    return made
+}
+
+func widened(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return HighIntermediaryRepresentation.Values.WholeNumber(wide, value.number, false)
+    }
+    return HighIntermediaryRepresentation.Values.Conversion(wide, 'widen', value, "")
+}
+
+func set_aside(
+    setting_aside: List<Compiler.Statement>,
+    target: Compiler.Value,
+    room: AddedRoom,
+    amount: Long,
+    bound: Compiler.Value,
+    start: Compiler.Value,
+    line: Integer,
+) {
+    var bound_again = again(bound)
+    var last = widened(bound_again)
+    var start_again = again(start)
+    var first = widened(start_again)
+    var passes: Compiler.Value = HighIntermediaryRepresentation.Values.MachineOperation(
+        wide,
+        'subtract',
+        last,
+        first,
+        null,
+    )
+    if amount != 1 {
+        var each_pass = HighIntermediaryRepresentation.Values.WholeNumber(wide, amount, false)
+        passes = HighIntermediaryRepresentation.Values.MachineOperation(wide, 'multiply', passes, each_pass, null)
+    }
+    var held_in = again(target)
+    var held = HighIntermediaryRepresentation.Values.AttributeRead(held_in, room.count)
+    var held_wide = widened(held)
+    var wanted = HighIntermediaryRepresentation.Values.MachineOperation(wide, 'add', held_wide, passes, null)
+    rooms_made = rooms_made + 1
+    var name = "___room_{rooms_made}"
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, wide, wanted, line, "")
+    setting_aside.append(declared)
+    var bytes = bytes_of(name, target, room)
+    var most = HighIntermediaryRepresentation.Values.WholeNumber(wide, most_bytes, false)
+    var fits = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less_or_equal', bytes, most, null)
+    var reserving = HighIntermediaryRepresentation.Statements.Block(0)
+    var wanted_again = HighIntermediaryRepresentation.Values.LocalRead(wide, name)
+    var narrowed = HighIntermediaryRepresentation.Values.Conversion(integer, 'narrow', wanted_again, "")
+    var arguments = List<Compiler.Value>()
+    arguments.append(narrowed)
+    var filled = again(target)
+    var reserved = HighIntermediaryRepresentation.Values.Call(room.reserving, filled, arguments, "", "")
+    var calling = HighIntermediaryRepresentation.Statements.Evaluate(reserved, line)
+    reserving.statements.append(calling)
+    var testing = HighIntermediaryRepresentation.Statements.If(fits, reserving, null, line, "")
+    setting_aside.append(testing)
+}
+
+func bytes_of(name: String, target: Compiler.Value, room: AddedRoom): Compiler.Value {
+    var wanted = HighIntermediaryRepresentation.Values.LocalRead(wide, name)
+    var owner = program.model.class_named(room.count.owner)
+    crash owner
+    var sizing = owner.function_named("_item_size")
+    if not sizing {
+        return wanted
+    }
+    var listed = again(target)
+    var no_arguments = List<Compiler.Value>()
+    var size = HighIntermediaryRepresentation.Values.Call(sizing, listed, no_arguments, "", "")
+    var wide_size = widened(size)
+    return HighIntermediaryRepresentation.Values.MachineOperation(wide, 'multiply', wanted, wide_size, null)
+}
+
+func note_why_not(line: Integer, reason: String) {
+    crash walking
+    fallback walking.declaration
+    program.unset_room_paths.append(walking.declaration.path)
+    program.unset_room_lines.append(line)
+    program.unset_room_texts.append("a loop adds to a list or a buffer, and its room grows as it is filled: {reason}")
+}
