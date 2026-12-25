@@ -3,10 +3,12 @@ var program = Program()
 
 var _passed = 0
 var _failed = 0
+var _skipped = 0
 var _leaves_out_what_ran = false
 var _has_run = "has run"
 var _is_unwanted = "unwanted"
 var _is_not_named = "not named"
+var _is_skipped = "skip "
 var _tested: Spite.Class?
 var _chosen: String?
 
@@ -33,16 +35,20 @@ func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_t
         console.print(without_tests)
         program.exit(1)
     }
-    if is_the_first or _passed + _failed > 0 {
+    if is_the_first or _passed + _failed + _skipped > 0 {
         _tell_the_count()
     }
 }
 
 func _tell_the_count() {
     fallback _runs_them_all()
-    var total = _passed + _failed
+    var total = _passed + _failed + _skipped
     fallback total > 0 or not _is_a_test_run()
-    console.print(total, "tests,", _passed, "passed,", _failed, "failed")
+    var counted = "{total} tests, {_passed} passed, {_failed} failed"
+    if _skipped > 0 {
+        counted = "{counted}, {_skipped} skipped"
+    }
+    console.print(counted)
     if _failed > 0 {
         program.exit(1)
     }
@@ -113,7 +119,19 @@ func _is_left_out(named: String): Boolean {
     }
     var has_run = note == _has_run
     notes[named] = _has_run
+    if note.class == String and note.starts_with(_is_skipped) {
+        _tell_a_skip(named, note)
+        return true
+    }
     return has_run and _leaves_out_what_ran
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#every-way-through-a-test-reaches-a-crash
+func _tell_a_skip(named: String, note: String) {
+    _skipped = _skipped + 1
+    fallback _runs_them_all()
+    var place = note.replace(_is_skipped, "")
+    console.print("skip", named, "({place})")
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-some-of-the-tests

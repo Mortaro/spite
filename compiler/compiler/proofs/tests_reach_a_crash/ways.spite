@@ -1,0 +1,151 @@
+# ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
+
+var sees_a_crash = false
+var has_a_way_out = false
+var way_out = 0
+var skipped_at = 0
+
+var _values = Proofs.FixpointLoops.ValueWalk()
+var _is_open = true
+var _is_checked = false
+var _undecided = 0
+var _line = 0
+var _proof: Proof
+
+func Ways(starting_proof: Proof) {
+    _proof = starting_proof
+}
+
+# ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
+func follow(built: HighIntermediaryRepresentation.HighFunction) {
+    follow_a_block(built.body)
+    if _is_open and not _is_checked {
+        leave(0)
+    }
+}
+
+func leave(line: Integer) {
+    _is_open = false
+    fallback not has_a_way_out
+    has_a_way_out = true
+    way_out = line
+}
+
+func follow_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    if block.is_a_decided_fallback and _undecided == 0 {
+        skipped_at = block.line
+        _is_open = false
+        return
+    }
+    if block.is_a_decided_fallback {
+        _line = block.line
+    }
+    var index = 0
+    while _is_open and not _is_checked and index < block.statements.count {
+        var statement = block.statements[index]
+        follow_a_statement(statement)
+        index = index + 1
+    }
+}
+
+func follow_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: evaluate(statement.value, statement.line)
+        HighIntermediaryRepresentation.Statements.Assign: evaluate(statement.value, statement.line)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: evaluate(statement.value, statement.line)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: evaluate(statement.value, statement.line)
+        HighIntermediaryRepresentation.Statements.Evaluate: evaluate(statement.value, statement.line)
+        HighIntermediaryRepresentation.Statements.Return: follow_a_return(statement)
+        HighIntermediaryRepresentation.Statements.If: follow_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: follow_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Block: follow_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Stop: reach_a_stop()
+    }
+}
+
+func reach_a_stop() {
+    sees_a_crash = true
+    _is_open = false
+}
+
+func follow_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
+    evaluate(returned.value, returned.line)
+    fallback not _is_checked
+    leave(_line)
+}
+
+func evaluate(value: Compiler.Value?, line: Integer) {
+    if line > 0 {
+        _line = line
+    }
+    fallback value
+    _is_checked = _is_checked or always_checks(value)
+}
+
+# ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
+func always_checks(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Call and _proof.always_reaches_a_crash(value.function) {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject and (value.constructor and _proof.always_reaches_a_crash(value.constructor)) {
+        return true
+    }
+    var inner = _values.inner_values_of(value)
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        var may_leave_out_the_right = value.operator == 'and' or value.operator == 'or'
+        if may_leave_out_the_right {
+            inner.truncate(1)
+        }
+    }
+    return inner.any(always_checks)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var some_side_goes_on = false
+    var every_side_is_checked = true
+    _undecided = _undecided + 1
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var test = link
+        link = null
+        evaluate(test.condition, test.line)
+        if not test.crashes_unless.is_empty {
+            sees_a_crash = true
+            _is_checked = true
+        }
+        if not _is_checked {
+            follow_a_block(test.then_branch)
+            some_side_goes_on = some_side_goes_on or _is_open
+            every_side_is_checked = every_side_is_checked and (_is_checked or not _is_open)
+            _is_open = true
+            _is_checked = false
+            link = test.else_if
+            if not link {
+                follow_a_block(test.else_branch)
+            }
+        }
+    }
+    _undecided = _undecided - 1
+    some_side_goes_on = some_side_goes_on or _is_open
+    every_side_is_checked = every_side_is_checked and (_is_checked or not _is_open)
+    _is_open = some_side_goes_on
+    _is_checked = some_side_goes_on and every_side_is_checked
+}
+
+# ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
+func follow_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    evaluate(loop.condition, loop.line)
+    fallback not _is_checked
+    _undecided = _undecided + 1
+    follow_a_block(loop.body)
+    _undecided = _undecided - 1
+    _is_checked = false
+    _is_open = not always_holds(loop.condition)
+}
+
+func always_holds(condition: Compiler.Value?): Boolean {
+    fallback condition.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return condition.number != 0
+}

@@ -182,6 +182,40 @@ The test says `pieces.count == 2` and the report says `pieces.count=3`. The prog
 
 To look around while a test program runs, [send it lines](repl.md#remote---repl-port).
 
+## Every way through a test reaches a `crash`
+
+A test that ends without a `crash` passes and has checked nothing. So that is an error:
+
+```gdscript
+func test_the_price_is_kept() {
+    var price = prices["apple"]
+    fallback price
+    crash price > 0
+}
+```
+
+If there is no apple, the `fallback` lets the test end, and nobody hears that the price is missing. Write `crash price` there. A `crash` counts wherever the
+test always comes by: also in a function that the test always calls, but not in a loop that may run zero times, unless there is another one outside of it.
+
+**To skip a test on some systems**, start it with a `fallback` that is decided while compiling:
+
+```gdscript
+var build = Build()
+
+func test_only_on_linux() {
+    fallback build.target_operating_system == "linux"
+    var lines = read_the_mounted_folders()
+    crash not lines.is_empty
+}
+```
+
+On Windows the test isn't started, and it counts as skipped, not as passed:
+
+```
+skip Tests.SystemTests.test_only_on_linux (system_tests.spite:4)
+5 tests, 4 passed, 0 failed, 1 skipped
+```
+
 ## A number a test expects
 
 A number elsewhere in your code [needs a name](style.md#a-number-gets-a-name). In the `crash` of a test it doesn't, since it is the answer that you expect:

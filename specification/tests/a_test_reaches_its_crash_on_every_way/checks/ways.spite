@@ -1,0 +1,55 @@
+var amounts = [3, 4]
+
+func test_in_what_it_calls() {
+    check_the_sum(7)
+}
+
+func check_the_sum(expected: Integer) {
+    var sum = amounts.sum()
+    crash sum == expected
+}
+
+func test_in_both_branches() {
+    if amounts.count > 1 {
+        crash amounts.first == 3
+    } else {
+        crash amounts.is_empty
+    }
+}
+
+func test_in_a_loop_and_after_it() {
+    var index = 0
+    while index < amounts.count {
+        crash amounts[index] > 2
+        index = index + 1
+    }
+    crash index == 2
+}
+
+func test_ends_early_after_a_crash() {
+    crash amounts.count == 2
+    fallback amounts.first
+    crash amounts.first == 3
+}
+
+func test_in_every_branch_of_a_chain() {
+    var count = amounts.count
+    if count > 3 {
+        crash amounts.is_empty
+    } else if count == 2 {
+        crash amounts.last == 4
+    } else {
+        crash count == 0
+    }
+}
+
+func test_in_a_condition() {
+    if holds_two() {
+        amounts.clear()
+    }
+}
+
+func holds_two(): Boolean {
+    crash amounts.count == 2
+    return true
+}
