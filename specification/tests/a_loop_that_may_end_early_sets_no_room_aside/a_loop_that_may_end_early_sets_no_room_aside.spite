@@ -1,0 +1,61 @@
+var console = Console()
+var program = Program()
+
+var filling = Filling()
+
+var _claimed = 100000
+var _few = 600
+
+# ../../../compiler/documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func ALoopThatMayEndEarlySetsNoRoomAside() {
+    var early = filling.left_early(_claimed)
+    show("it leaves early", early)
+    var some = filling.on_some_passes(_claimed)
+    show("on some passes", some)
+    var halting = filling.that_may_halt(_few)
+    show("it may halt", halting)
+    var closer = filling.to_what_comes_closer(_claimed)
+    show("its bound moves", closer)
+    var items = List<Integer>()
+    var index = 0
+    while index < _claimed {
+        items.append(5)
+        index = index + 1
+    }
+    var shrinking = filling.from_what_shrinks(items)
+    show("its list shrinks", shrinking)
+    var lines = _report().replace("\r", "").split("\n")
+    var reasons = lines.filter(_is_a_reason)
+    reasons.each(_show_a_reason)
+}
+
+func show(what: String, bytes: Buffer) {
+    var grew_as_before = bytes.reserved_bytes <= bytes.filled_bytes * 2 or bytes.reserved_bytes < 100
+    console.print("{what}:", bytes.filled_bytes, grew_as_before)
+}
+
+func _is_a_reason(line: String): Boolean {
+    return line.contains("filling.spite:") and line.contains("its room grows as it is filled")
+}
+
+func _show_a_reason(line: String) {
+    var at = line.index_of("a loop adds")
+    crash at.class == Integer
+    var line_end = line.length
+    var reason = line.slice(at, line_end)
+    crash reason.class == String
+    console.print(reason)
+}
+
+func _report(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var parts = path.replace("\\", "/").split("/")
+    parts.truncate(parts.count - 1)
+    var folder = parts.join("/")
+    var report_path: Path? = "{folder}/report.md"
+    crash report_path
+    var text = File(report_path).read_as_string()
+    crash text.class == String
+    return text
+}

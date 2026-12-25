@@ -1,0 +1,96 @@
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+
+var declared = Dictionary<String, Integer>()
+var assigned = Dictionary<String, Boolean>()
+var steady = Dictionary<String, Boolean>()
+var made_here = Dictionary<String, Boolean>()
+var written_otherwise = Dictionary<String, Boolean>()
+
+func read(found: HighIntermediaryRepresentation.HighFunction) {
+    read_a_block(found.body)
+    found.function.parameters.each(note_a_parameter)
+    found.body.statements.each(note_a_name_at_the_top)
+}
+
+func is_steady(name: String): Boolean {
+    return steady.contains(name)
+}
+
+func is_only_made_here(name: String): Boolean {
+    return made_here.contains(name) and not written_otherwise.contains(name)
+}
+
+func note_a_parameter(parameter: Model.ParameterModel) {
+    written_otherwise[parameter.name] = true
+    fallback not assigned.contains(parameter.name) and not declared.contains(parameter.name)
+    steady[parameter.name] = true
+}
+
+func note_a_name_at_the_top(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback declared[statement.name] == 1 and not assigned.contains(statement.name)
+    steady[statement.name] = true
+}
+
+func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: note_a_declaration(statement)
+        HighIntermediaryRepresentation.Statements.Assign: note_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.If: read_the_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: read_a_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func read_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        read_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            read_a_block(current.else_branch)
+        }
+    }
+}
+
+func note_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
+    var count = 1
+    var known = declared[declaration.name]
+    if known.class == Integer {
+        count = known + 1
+    }
+    declared[declaration.name] = count
+    note_what_is_written(declaration.name, declaration.value)
+}
+
+func note_an_assignment(assignment: HighIntermediaryRepresentation.Statements.Assign) {
+    assigned[assignment.name] = true
+    note_what_is_written(assignment.name, assignment.value)
+}
+
+func note_what_is_written(name: String, value: Compiler.Value?) {
+    if is_a_making(value) {
+        made_here[name] = true
+    } else {
+        written_otherwise[name] = true
+    }
+}
+
+func is_a_making(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'nullable' {
+        return is_a_making(value.converted)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.MakeObject
+}

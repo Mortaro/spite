@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
 
+var places = LowIntermediaryRepresentation.Regions()
+
 var _waiting = List<Boolean>()
 var _readers = Dictionary<String, List<Integer>>()
 
@@ -23,7 +25,7 @@ func note_what_is_read(function: LowIntermediaryRepresentation.LowFunction, func
         var place = 0
         while place < block.instructions.count {
             var instruction = block.instructions[place]
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and not instruction.region.is_empty {
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and places.is_one_owners_place(instruction.region) {
                 note_a_reader(instruction.region, function_index)
             }
             place = place + 1
