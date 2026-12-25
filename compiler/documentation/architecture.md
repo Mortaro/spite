@@ -212,8 +212,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
 1. `setup_list_calls`: each recorded loop over a setup's list is one direct call per item, to the function of the
    item's class. This is what makes a stage's `run` direct calls in order.
-2. `fused_chains`: a `List` template called on the answer of `filter_` and `map_` steps is one call to
-   a function written from the last template's body, with the steps inside its loop.
+2. `fused_chains`: a `List` function called on the list another one gathers is one call to
+   a function that holds both loops as one ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
    pass by `member_walks.spite`; a counted loop of one such call runs its count inside each band), and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.

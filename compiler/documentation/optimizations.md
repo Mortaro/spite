@@ -7480,33 +7480,40 @@ its slot never changes, so the loop reads the slot once. This is not done in a `
 a singleton a loop that never runs would have made counts one more allocation (`singletons_made_on_first_use_never_counted`
 went from 15.5 ms to 13.9 ms).
 
-## A chain of `filter_` steps runs as one loop
+## A chain of loops over lists runs as one loop
 
-`lamps.filter_is_lit().sum_brightness()` makes no list in between: when a `List`'s member template is called on
-the answer of a `filter_` template (or of a chain of them), the compiler writes one function on the first list's
-class, `_fused_is_lit_then_sum_brightness`, from the last template's body with its loop's step wrapped in an `if`
-per `filter_`, and calls that on the first list (the high pass `high_optimization_passes/fused_chains`).
-The last step may be `filter_`, `count_`, `any_`, `all_`, `sum_`, `map_` or `find_by_`. A `map_` may
-stand in the middle too: `items.filter_is_active().map_owners().filter_is_adult().sum_age()` is one loop over
-`items`, `_fused_is_active_to_owner_is_adult_then_sum_age`, that names each item's owner in the loop
-(`var item = fused_item_0.owner`) and filters and sums it there, with no list of owners made. After a `map_` the
-last step is `count_`, `any_`, `all_`, `sum_` or `map_` (a `filter_` or `find_by_` there answers the mapped
-class, so it runs on its own list). A program sees only the order: each element's members run before the next
-element's.
+`lamps.filter_is_lit().sum_brightness()` makes no list in between: the high pass
+`high_optimization_passes/fused_chains` writes one function on the first list's class,
+`_fused_filter_is_lit_then_sum_brightness`, and calls it on the first list. The function is the first step's body with
+the next step's loop body standing where the first step appends, and so on down the chain. A program sees only the
+order: each element's members run before the next element's.
 
-A walk that answers nothing, `each_` or one of the program's own, is no step of a chain: it runs on the list the steps
-before it made, so what it writes changes no answer of theirs, and it may run in bands
-(`tests/a_walk_without_an_answer_waits_for_the_chain`).
+The pass knows no function by its name and no shape of a body, such as a filter. It works on the high representation,
+after names and types are resolved, and asks `Step` (`fused_chains/step.spite`) two questions about each function:
 
-The pass knows no template by its name (mortaro/spite#1143): `ListLoop` (`fused_chains/list_loop.spite`) reads what
-the template's body does. It is one walk when it answers something and its only loop at the top starts at 0, runs while the position is below
-the list's count, reads the item first (`_read_value(index)` or `get_at(index)`, with a `crash item` after it), steps
-on by one last, and nothing else in it names the list, the position or a member of the list; inside the loop it calls
-only `append` on a list it made itself. A walk that appends the item when the member holds and answers that list is a
-`filter_` step, one that appends each member's value is a `map_` step, and any walk may be the last step, after a
-`map_` only when it names no `$element_type`. So a template a program adds to `List` in its own `spite/list.spite`
-joins a chain as the library's do, in the middle and at the end (`tests/own_chains_run_as_one_loop`), and one that
-divides by the list's `count` at its end runs on its own list.
+| Question | It holds when |
+| --- | --- |
+| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position. Before the loop it only names constants and new library objects |
+| Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it |
+
+A step in the middle answers yes to both, the first step too, and the last one only to the first. The functions are
+`List`'s own or those a program adds to `List`, with a member bound (`filter_is_lit`), a function passed (`filter(f)`)
+or neither (`copy()`). How the parts are put together:
+
+- **The item.** Where the step before appends a local, the next step reads that same local. Where it appends a value it
+  works out, as a `map_` does, the value gets a local of its own, which lets go of it at the end of each pass.
+- **A `return` in the loop**, as in `find`, ends the whole chain. Only the last step may have one.
+- **The position.** A step that names its position elsewhere (`map_with_index`, `find_index_by_`) keeps a counter of its
+  own, which counts the items that reach it.
+- **A step with no loop** that only reads its list's count (`filter(f).count`) is a counter as well.
+- **`values()` and `keys()`** of a `Dictionary` answer a copy of a list the object holds. A function that is one such
+  answer is opened where it is called, so the copy is the chain's first step and the loop walks the held list.
+- **Names.** The parameters and locals of the second step end in `$step1`, those of the third in `$step2`.
+
+`Step` reads a body no other pass has changed: `FunctionBuilding.need_a_plain_body` builds the function a second time and
+hands it to the pass alone, `BodyCopy` copies it, and the merged function goes the way of every new function (observers,
+ranges). A crash in it shows the place and the function of the last step a program wrote, or of the last step when the library has
+them all.
 
 ```spite
 var total = lamps.filter_is_lit().sum_brightness()
@@ -7515,25 +7522,32 @@ var total = lamps.filter_is_lit().sum_brightness()
 calls `is_lit` then `brightness` on the first lamp, then on the second (`tests/list_chain_order`), and allocates no
 list for the filtered lamps.
 
-Measured on `template_chains_run_as_one_loop`: 102 ms before the `map_` joined the loop, 35 ms after.
-
 The steps the fused call replaced are not compiled when nothing else calls them
 ([below](#a-function-only-a-replaced-call-reached-is-not-compiled)).
 
-The fused loop reads the first list in place, so a chain is fused only when no member its steps run can change
-that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). A member that may
+The fused loop reads the first list in place, so a chain is fused only when nothing its steps run can change
+that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). One that may
 append to it, remove from it or write its items keeps the chain step by step, each step on its own copy as written,
 and the optimisation report lists it under "Chains run step by step" (`tests/fused_chain_changes_its_list`).
 
 Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
 speed-up (`tests/fused_order`, `tests/fused_order_hot_reload`, `tests/fused_order_crash`). The loop holds no member's
-body, only a call of it, so a reload swaps a member alone and the loop calls the new one, and in such a build the
+body and no passed function's, only a call of it, so a reload swaps that one alone and the loop calls the new one, and in such a build the
 loop never goes past the count the list had when it started
 ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 
-**Not built:** a step in the middle that tests more than its member (`if item.attributes[member].value > 2`), a
-`filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
-`Dictionary`'s values.
+**Where a chain ends:**
+
+- The arguments of a later step are evaluated before the first loop. Nobody can tell when each is a constant, a local,
+  an attribute no step writes, or a function by its name. A call or a sum as an argument ends the chain there.
+- A walk that answers nothing, `each(f)`, `each_` or one of the program's own, runs on the list the steps before it made,
+  so what it writes changes no answer of theirs, and it may run in bands
+  (`tests/a_walk_without_an_answer_waits_for_the_chain`).
+- `sum()`, `sort_by`, `reverse` and a program's step that divides by the list's `count` at its end ask their list for
+  more than each item.
+
+**Not built:** a loop a program writes in a class of its own that fills a list and answers it. Its order is what the program
+wrote, so it may join only when a changed order cannot be noticed, and there is no proof for that yet.
 
 ## A parameter every call passes the same constant is that constant
 
@@ -7580,7 +7594,7 @@ nothing else.
 
 ## A function only a replaced call reached is not compiled
 
-A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-as-one-loop),
+A high pass that replaces a call ([fused chains](#a-chain-of-loops-over-lists-runs-as-one-loop),
 [bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands),
 [folded dictionaries](#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded)) leaves the function that
 call reached built. The high pass `high_optimization_passes/unreached_functions` drops each such function nothing
@@ -7598,7 +7612,7 @@ func total(): Integer {
 }
 ```
 
-compiles `_fused_is_lit_then_sum_brightness` and not `filter_is_lit`, which nothing else calls.
+compiles `_fused_filter_is_lit_then_sum_brightness` and not `filter_is_lit`, which nothing else calls.
 
 **When it does not apply:** a constructor, `drop`, a value's text and the functions the lowering calls by
 name (`_read_value`, `_settled`, `_attribute_defaults`) are kept, and so is a function another class's function

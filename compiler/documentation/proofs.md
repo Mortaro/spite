@@ -4080,20 +4080,25 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### A fused chain leaves its first list
 
 - **Status**: built.
-- **Rule**: no member a chain's steps run (a `filter_`, `map_` or `find_by_` step, or the last step) reaches, through
-  everything it calls, a write of the chained list's class: its slots (`_write_value`, `_forget_value`), its growth or
-  any of its attributes (`_length` among them). The writes are those `HighIntermediaryRepresentation.Assignments`
-  gathers, keyed by class, so a member that writes any list of that class counts. A member read as an attribute writes
+- **Rule**: nothing a chain's steps do for an item (the code in their loops, the members it calls and the functions
+  passed at this call) reaches, through everything it calls and every `drop()` it may run, a write of the chained list's class: its slots
+  (`_write_value`, `_forget_value`), its growth or any of its attributes (`_length` among them), nor a write of an
+  attribute that an argument of a later step reads. The writes are those `HighIntermediaryRepresentation.Assignments`
+  gathers, keyed by class, so a member that writes any list of that class counts. An append to a list the step made
+  itself does not count, since no step can hold the first list under that name. A passed function that is only known
+  while running may be any function the program passes. A step that only reads attributes writes
   nothing (mortaro/spite#240).
 - **Buys**: the chain runs as one loop over the first list read in place
-  ([optimizations.md](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop)).
+  ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
 - **Falls back**: each step on its own copy, as written, and the optimisation report lists the chain under "Chains run
-  step by step" naming the member. Nothing is an error, and the output is the step-by-step output.
-- **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each chain it would fuse;
-  it reads the program's assignments itself, the first time a chain has a member function, since `call_assignments`
+  step by step" naming the member or the function. Nothing is an error, and the output is the step-by-step output.
+- **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each step of a chain it would
+  fuse, with the step's loop as `AskedCopy` writes it out for this call;
+  it reads the program's assignments itself, the first time a step calls something, since `call_assignments`
   runs later. A compile server asks it again from the assignments it keeps
   ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
-- **Checked by**: tests/fused_chain_changes_its_list, tests/hot_reload_changes_a_fused_member.
+- **Checked by**: tests/fused_chain_changes_its_list, tests/a_chain_of_passed_functions_changes_its_list,
+  tests/hot_reload_changes_a_fused_member.
 
 ### What still switches an optimisation off for the whole program
 

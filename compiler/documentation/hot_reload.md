@@ -417,8 +417,8 @@ a default are settled again only in a class with a default that changed.
 
 ### A reload asks again which chains are one loop
 
-[A chain of `filter_` steps is one loop](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop) in every build, since that decides the order in which its members are
-called. The loop calls the members and holds none of their code, so a changed member is swapped alone. Two things depend on what a member does:
+[A chain of loops over lists is one loop](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop) in every build, since that decides the order in which its members are
+called. The loop calls the members and the passed functions and holds none of their code, so a changed member is swapped alone. Two things depend on what a member does:
 
 - If it now changes the list, the chain has to run step by step, and the answer is `full`.
 - If it no longer does, the functions with such chains, noted as `keys_keeping_a_chain`, are asked again and swapped in as one loop.

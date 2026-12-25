@@ -1,0 +1,154 @@
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+
+var first_count_name = "fused_count"
+var function: Model.FunctionModel
+var placed_as: Model.FunctionModel
+var steps: List<Step>
+var owner: Model.ClassModel
+var keeps_to_its_first_items: Boolean
+
+var _copies = List<StepCopy>()
+
+func MergedLoop(
+    starting_steps: List<Step>,
+    starting_owner: Model.ClassModel,
+    starting_keeps_to_its_first_items: Boolean,
+) {
+    steps = starting_steps
+    owner = starting_owner
+    keeps_to_its_first_items = starting_keeps_to_its_first_items
+    var place = place_shown
+    placed_as = place.function
+    function = empty_function()
+    copy_the_steps(place)
+}
+
+func get_name(): String {
+    var names = steps.map(name_of_a_step)
+    var last = names.remove_last()
+    crash last
+    var before = names.join("_then_")
+    return "_fused_{before}_then_{last}"
+}
+
+func name_of_a_step(step: Step): String {
+    return step.function.name
+}
+
+func get_place_shown(): Step {
+    var index = steps.count - 1
+    while index >= 0 {
+        var step = steps[index]
+        if not step.is_the_librarys {
+            return step
+        }
+        index = index - 1
+    }
+    crash steps.last
+    return steps.last
+}
+
+func empty_function(): Model.FunctionModel {
+    crash steps.last
+    var is_synthetic = true
+    var made_name = name
+    return Model.FunctionModel(
+        made_name,
+        owner.key,
+        steps.last.function.answer,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+}
+
+func copy_the_steps(place: Step) {
+    var index = 0
+    while index < steps.count {
+        var step = steps[index]
+        var keeps_its_lines = step.path == place.path
+        var line = place.line
+        if keeps_its_lines {
+            line = step.line
+        }
+        var copy = StepCopy(step, index, line, keeps_its_lines)
+        if _copies.last {
+            _copies.last.next = copy
+        }
+        _copies.append(copy)
+        copy.parameters().each(function.parameters.append)
+        index = index + 1
+    }
+}
+
+func written(): HighIntermediaryRepresentation.HighFunction {
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < _copies.count {
+        var copy = _copies[index]
+        copy.started().each(body.statements.append)
+        index = index + 1
+    }
+    var first = _copies.first
+    var last = _copies.last
+    crash first and last
+    var loop = first.looped()
+    if keeps_to_its_first_items {
+        keep_to_the_first_items(body, loop)
+    }
+    body.statements.append(loop)
+    last.ended().each(body.statements.append)
+    var made = HighIntermediaryRepresentation.HighFunction(function, body)
+    made.is_from_the_source = true
+    made.placed_as = placed_as
+    var step_index = 0
+    while step_index < steps.count {
+        steps[step_index].dropped_reads.each(made.dropped_reads.append)
+        step_index = step_index + 1
+    }
+    return made
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func keep_to_the_first_items(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    loop: HighIntermediaryRepresentation.Statements.While,
+) {
+    var walking = loop.condition
+    crash walking.class == HighIntermediaryRepresentation.Values.MachineOperation
+    crash walking.left and walking.right
+    var counted_type = walking.left.value_type
+    crash _copies.first
+    var again = _copies.first.looped().condition
+    crash again.class == HighIntermediaryRepresentation.Values.MachineOperation
+    crash again.left and again.right
+    var counted = HighIntermediaryRepresentation.Statements.Declare(
+        first_count_name,
+        counted_type,
+        again.right,
+        loop.line,
+        "",
+    )
+    body.statements.append(counted)
+    var first_count = HighIntermediaryRepresentation.Values.LocalRead(counted_type, first_count_name)
+    var was_there = HighIntermediaryRepresentation.Values.MachineOperation(
+        walking.value_type,
+        'less',
+        again.left,
+        first_count,
+        null,
+    )
+    loop.condition = HighIntermediaryRepresentation.Values.MachineOperation(
+        walking.value_type,
+        'and',
+        walking,
+        was_there,
+        null,
+    )
+}
