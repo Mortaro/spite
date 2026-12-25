@@ -956,14 +956,49 @@ func read_memory(loaded: LowIntermediaryRepresentation.Instructions.Load, frame:
     }
     if is_data(tag) {
         var label = label_of(tag)
+        if program.shared_empty_lists.contains(label) {
+            return load_from_a_shared_list(loaded, frame, label, at, size)
+        }
         return load_from_data(loaded, frame, label, at, size)
     }
     return failure()
 }
 
+# ../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func load_from_a_shared_list(
+    loaded: LowIntermediaryRepresentation.Instructions.Load,
+    frame: Frame,
+    label: Integer,
+    at: Long,
+    size: Integer,
+): Integer {
+    var bytes = program.data[label]
+    crash bytes.class == Buffer
+    var pointers = known_program.pointers_in(label)
+    var index = 0
+    while index < pointers.count {
+        var pointer = pointers[index]
+        var place = program.pointer_places[pointer]
+        var pointed = program.pointer_targets[pointer]
+        var pointed_label = program.pointer_target_labels[pointer]
+        crash place.class == Integer and pointed.class == Integer and pointed_label.class == Integer
+        if at == place {
+            var pointed_tag = data_tag(pointed_label)
+            frame.set(loaded.target, pointed, pointed_tag)
+            return 0
+        }
+        index = index + 1
+    }
+    if at < 16 or at > bytes.filled_bytes - size {
+        return failure()
+    }
+    frame.set(loaded.target, 0, -1)
+    return 0
+}
+
 # ../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func is_the_shared_room(label: Integer): Boolean {
-    return label >= 0 and label == program.empty_room
+    return program.is_a_shared_empty(label)
 }
 
 # ../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own

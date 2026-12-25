@@ -79,6 +79,8 @@ var static_class_objects = List<String>()
 var whole_class_objects = List<String>()
 var whole_class_object_fills = List<String>()
 var static_objects = Dictionary<String, Integer>()
+var shared_empty_lists = List<Integer>()
+var own_list_makers = List<String>()
 var counts_every_class_atomically = true
 var counts_alone_outside_the_work = false
 var quiet_singletons = List<Integer>()
@@ -185,6 +187,19 @@ func note_a_pointer(label: Integer, place: Integer, target: Integer) {
     note_a_pointer_to(label, place, label, target)
 }
 
+# ../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func keep_a_static(name: String, label: Integer) {
+    static_objects[name] = label
+    if name.starts_with("empty ") {
+        shared_empty_lists.append(label)
+    }
+}
+
+func is_a_shared_empty(label: Integer): Boolean {
+    fallback label >= 0
+    return label == empty_room or shared_empty_lists.contains(label)
+}
+
 # ../../documentation/optimizations.md#a-class-object-is-static-data
 func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, target: Integer) {
     pointer_labels.append(label)
@@ -195,6 +210,9 @@ func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, ta
 
 # ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func has_made(key: String, kind: String): Boolean {
+    if kind == "own_list" {
+        return own_list_makers.contains(key)
+    }
     if kind == "maker" {
         return singleton_makers.contains(key)
     }
@@ -208,6 +226,9 @@ func has_made(key: String, kind: String): Boolean {
 }
 
 func note_made_once(key: String, kind: String) {
+    if kind == "own_list" {
+        own_list_makers.append(key)
+    }
     if kind == "maker" {
         singleton_makers.append(key)
     }

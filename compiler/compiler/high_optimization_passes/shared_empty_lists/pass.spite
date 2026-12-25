@@ -15,7 +15,7 @@ var looks = List<Look>()
 var reads = Dictionary<String, Integer>()
 var makers = Dictionary<String, List<String>>()
 var function_key = ""
-var run = List<String>()
+var run = List<Model.FunctionModel>()
 var stays_simple = true
 
 # ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
@@ -194,8 +194,8 @@ func note_a_look(call: HighIntermediaryRepresentation.Values.Call, handed: Compi
     fallback handed.class == HighIntermediaryRepresentation.Values.AttributeRead
     var key = key_of(handed.attribute)
     fallback candidates.contains(key) and only_looks(call.function, place)
-    run = List<String>()
-    run.append(call.function.key)
+    run = List<Model.FunctionModel>()
+    run.append(call.function)
     stays_simple = true
     follow(call.receiver)
     call.arguments.each(follow_an_argument)
@@ -207,7 +207,7 @@ func note_a_look(call: HighIntermediaryRepresentation.Values.Call, handed: Compi
 # ../../../documentation/proofs.md#a-function-only-looks-at-an-empty-list
 func only_looks(function: Model.FunctionModel, place: Integer): Boolean {
     var compared = function
-    if function.is_synthetic and function.name == language_names.equals_name {
+    if not function.is_the_authors_own and function.name == language_names.equals_name {
         var owner = high.model.class_named(function.owner)
         fallback owner
         var of_the_items = owner.function_named(library_members.list_has_equal_items)
@@ -265,7 +265,7 @@ func follow_an_operation(operation: HighIntermediaryRepresentation.Values.Machin
 }
 
 func follow_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    run.append(call.function.key)
+    run.append(call.function)
     follow(call.receiver)
     call.arguments.each(follow_an_argument)
 }
@@ -289,11 +289,10 @@ func leave_out_what_is_handed_on() {
 }
 
 func may_make(look: Look): Boolean {
-    crash high.assignments
     var index = 0
     while index < look.run.count {
-        var key = look.run[index]
-        if not high.assignments.indices.contains(key) or reaches_a_maker(key, look.attribute_key) {
+        var function = look.run[index]
+        if reaches_a_maker(function, look.attribute_key) {
             return true
         }
         index = index + 1
@@ -302,10 +301,13 @@ func may_make(look: Look): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-function-only-looks-at-an-empty-list
-func reaches_a_maker(key: String, attribute_key: String): Boolean {
+func reaches_a_maker(function: Model.FunctionModel, attribute_key: String): Boolean {
     crash high.assignments
     var assignments = high.assignments
-    var reached = assignments.reach_of(key)
+    if not assignments.indices.contains(function.key) {
+        return function.has_a_body or function.parameters.any(takes_a_function)
+    }
+    var reached = assignments.reach_of(function.key)
     if assignments.any_written(reached, assignments.anything) {
         return true
     }
@@ -324,6 +326,11 @@ func reaches_a_maker(key: String, attribute_key: String): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-function-only-looks-at-an-empty-list
+func takes_a_function(parameter: Model.ParameterModel): Boolean {
+    var kind = parameter.parameter_type.kind
+    return kind != 'scalar' and kind != 'object' and kind != 'enumeration'
+}
+
 func is_read_beside(look: Look): Boolean {
     reads = Dictionary<String, Integer>()
     var before = looks.count
