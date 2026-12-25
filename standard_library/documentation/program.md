@@ -60,7 +60,8 @@ func ChosenPort() {
 port 9000 verbose false
 ```
 
-This one was started with `--port-number=9000`. Where else a setting can come from, which types it can have and what happens with a
+This one was started with `--port-number=9000`. That is a text, and it is cast to the type of the setting: `port_number` is an `Integer`, so
+you can calculate with it right away. A setting can also be a value of an enum, or of any class a text is cast to. Where else a setting can come from, which types it can have and what happens with a
 wrong one is in [programs.md](../../documentation/programs.md#run-time-settings-environment).
 
 | Write | It does |
@@ -70,8 +71,10 @@ wrong one is in [programs.md](../../documentation/programs.md#run-time-settings-
 # `Build`
 
 The settings that are chosen when the program is compiled. They are fixed in the finished program, so a part behind
-`if build.debug_memory { }` isn't in it at all when that is `false`. You declare your own in `spite/build.spite`
-([programs.md](../../documentation/programs.md#compile-time-settings-build)).
+`if build.debug_memory { }` isn't in it at all when that is `false`. You declare your own in `spite/build.spite`, beside
+`environment.spite`, with a default each, and give them to the compiler: `spite --serve=true`. They are cast to their type too
+([programs.md](../../documentation/programs.md#compile-time-settings-build)). Which of the two a setting belongs in is in
+[Two kinds of settings](../../documentation/programs.md#two-kinds-of-settings-environment-and-build).
 
 ```gdscript title=which_system/which_system.spite entry
 var console = Console()
@@ -88,6 +91,10 @@ func WhichSystem() {
 ```output
 1 false
 ```
+
+Your own fields go into `spite/build.spite`: a `Boolean`, a number, a `String`, one value of an enum
+(`var mood: Mood = 'calm'`, given as `--mood=angry`) or a class a text converts to (`var paint: Color = "#ffffff"`). See
+[programs.md](../../documentation/programs.md#compile-time-settings-build).
 
 These are always there. They are the compiler's own options, and [compiler.md](../../documentation/compiler.md#build-options) says what
 each one does.

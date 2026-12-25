@@ -97,7 +97,9 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
             var boxed = HighIntermediaryRepresentation.Values.LocalRead(declared_type, internal_name)
             return HighIntermediaryRepresentation.Values.Conversion(local_type, 'unbox', boxed, "")
         }
-        return HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
+        var local_read = HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
+        context.note_an_unproven_read(local_read, internal_name)
+        return local_read
     }
     var attribute = context.current_class.attribute_named(identifier.name)
     if attribute {
@@ -228,6 +230,7 @@ func getter_read(getter: Model.FunctionModel, target: Compiler.Value, path: Stri
         note_a_getter_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
     }
+    context.note_an_unproven_read(read, path)
     return read
 }
 
@@ -449,6 +452,7 @@ func narrowed(value: Compiler.Value, path: String): Compiler.Value {
         }
         return HighIntermediaryRepresentation.Values.Conversion(narrowed_type, 'present', value, "")
     }
+    context.note_an_unproven_read(value, path)
     return value
 }
 
@@ -625,13 +629,11 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if kept_value {
         return kept_value
     }
-    if member.name == "class" {
-        var unknown_name = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
-        var class_answer = unknown_name.check_the_class_of(context, member.target)
-        context.tell(class_answer)
-        if class_answer.is_a_mistake {
-            return values.unbuilt()
-        }
+    var class_of_a_class = Validators.HighIntermediaryRepresentation.ClassOfAClass.Validator()
+    var class_answer = class_of_a_class.check(context, member)
+    context.tell(class_answer)
+    if class_answer.is_a_mistake {
+        return values.unbuilt()
     }
     context.declared_value = null
     var written_target = values.value_of(member.target, null)
@@ -667,6 +669,14 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         return target
     }
     if member.name == "class" and not values.has_its_own_class(target) {
+        if target.value_type.kind == 'nothing' {
+            if target.class != HighIntermediaryRepresentation.Values.NullConstant {
+                var no_members = Validators.HighIntermediaryRepresentation.NoMembers.Validator()
+                var no_members_answer = no_members.check(context, target)
+                context.tell(no_members_answer)
+            }
+            return values.unbuilt()
+        }
         var reflection = Reflection(context, values)
         if target.value_type.kind == 'enumeration' {
             var operators = Operators(context, values)

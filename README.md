@@ -13,6 +13,9 @@ looks single-threaded: no threads, no locks, no `async`, no memory to manage. Un
 proves that it is safe, spreads it over your processor's cores and lays out memory for them, as an expert would do by hand in a
 low-level language ([how fast is it?](documentation/WHY.md#questions)).
 
+**And you change it while it runs.** Save a file, and the running program has the new code and still everything it held. No restart, no
+setup, from your first program on ([see it](#save-and-the-running-program-changes)).
+
 A file is a class named after it, and a program is a folder: `battle/battle.spite` is the entry, and its constructor
 runs the program.
 
@@ -60,6 +63,39 @@ one for `name` and one for `health`. `monsters.last` may find nothing, so it is 
 says an empty list here is a bug: after it, `troll` is a `Monster`. Nothing is looked up while the program runs, and
 whatever it does not call is not in the executable ([collections.md](documentation/collections.md),
 [metaprogramming.md](documentation/metaprogramming.md)).
+
+## Save, and the running program changes
+
+With most languages that compile to machine code, you stop the program, build it, start it, and find your way back to where you were. Many
+work on making that wait shorter. In Spite you don't stop.
+
+```text
+$ spite
+health 495 gold 1
+health 490 gold 2
+
+# in hero.spite, a fight now costs 1 health instead of 5. Save.
+spite: rebuilt Arena.Hero
+health 489 gold 3
+
+# from another terminal, straight into the running program
+$ spite --connect --command="hero.health = 1000"
+health 999 gold 4
+```
+
+It's the same hero, in the same fight, with the gold it had.
+
+- **You see an idea while you still have it.** Tune a jump, a price or a colour while you look at it.
+- **A mistake stops nothing.** The error says what to write, and the program goes on with the code it had until you save it right.
+- **You can reach into it.** Any line of Spite runs inside the living program: read a value, change it, call a function.
+- **Agents work the same way.** An agent saves, sends one line, and the answer is one line of JSON that also says whether the save compiled. It
+  doesn't have to start the program, wait and search a log to learn what its change did.
+
+What you ship carries none of this: `spite --release` builds only your program, as fast as it can be.
+
+Spite's author spent years changing games in memory, without ever seeing their source. Whoever has felt a running world answer at once
+doesn't want to go back to waiting for a build. So this isn't a tool added later: the language was built around it. [Try it in five
+steps](documentation/getting_started.md#change-it-while-it-runs).
 
 ## A compiler that heals your code
 
@@ -125,7 +161,11 @@ author included. It is said with affection, and the language is built so a moron
 ## Try it
 
 [Getting started](documentation/getting_started.md) walks through a first program, and says how to get the compiler, which
-runs on Windows on x64 and needs no C toolchain. Then put `monster.spite` and `battle.spite` from above in a `battle` folder and run `spite` inside it.
+runs on Windows and on Linux (x64) and needs no C toolchain. Then put `monster.spite` and `battle.spite` from above in a `battle` folder and run
+`spite` inside it.
+
+Your system or processor is missing? What differs per system is one small folder of the compiler, so
+[adding one](CONTRIBUTING.md#add-a-system-or-a-processor) is a good first contribution.
 
 Writing Spite with an AI? Give it the skill in [skills/spite/](skills/spite/SKILL.md), with the whole language on one
 page in [reference.md](skills/spite/reference.md).

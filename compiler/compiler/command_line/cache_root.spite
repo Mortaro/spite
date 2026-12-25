@@ -3,14 +3,32 @@
 var environment = Environment()
 var settings_file = SettingsFile()
 
+var is_keyed = false
+var checks_the_links = false
 var setting_name = "cache_path"
 
 # ../../documentation/cache.md#where-it-lives
 func folder(program_folder: String): String {
     var given = written
     if given.is_empty {
+        is_keyed = true
+        checks_the_links = true
         return "{program_folder}/.spite/cache"
     }
+    if environment.cache_path.is_empty {
+        check_the_place(program_folder, given)
+    }
+    var named = place_of(given, program_folder)
+    var paths = Outputs.RelativePaths(program_folder)
+    var link = paths.link(program_folder, named)
+    var link_path: Path? = link
+    var is_outside = link.starts_with("..") or link_path.class == Path and link_path.is_rooted
+    var in_the_file = settings_file.value_of_a_setting(setting_name)
+    is_keyed = not is_outside or in_the_file == given
+    return named
+}
+
+func place_of(given: String, program_folder: String): String {
     var forward = given.replace("\\", "/")
     var written_path: Path? = forward
     fallback written_path
@@ -18,6 +36,19 @@ func folder(program_folder: String): String {
         return forward
     }
     return "{program_folder}/{forward}"
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func check_the_place(program_folder: String, given: String) {
+    var place = WrittenPlace(program_folder, given)
+    var line = settings_file.line_of_a_setting(setting_name)
+    var rule = Validators.CommandLine.OutsidePlace.Validator()
+    var answer = rule.check(setting_name.upper_case, settings_file.name, line, place)
+    answer.tell()
+    var named = place_of(given, program_folder)
+    var linked = LinkedPlaces(program_folder)
+    linked.check([named])
+    checks_the_links = true
 }
 
 # ../../../documentation/compiler.md#the-content-cache

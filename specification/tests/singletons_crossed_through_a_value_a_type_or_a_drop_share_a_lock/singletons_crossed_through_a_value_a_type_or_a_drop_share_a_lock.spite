@@ -1,0 +1,58 @@
+# ../../../compiler/documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+
+var console = Console()
+var build = Build()
+var value_first = ValueFirst()
+var type_first = TypeFirst()
+var drop_first = DropFirst()
+
+var starter = Starter()
+var kernel = Kernel()
+
+func SingletonsCrossedThroughAValueATypeOrADropShareALock() {
+    var watching = ForeignCallback(starter.watch, 'context_first')
+    kernel.start(watching.address, watching.context)
+    var by_value = ForeignCallback(starter.cross_by_value, 'context_first')
+    kernel.start(by_value.address, by_value.context)
+    var value_visits = value_first.enter()
+    wait_for(1)
+    console.print("through a function value:", value_visits >= 1)
+    var by_type = ForeignCallback(starter.cross_by_type, 'context_first')
+    kernel.start(by_type.address, by_type.context)
+    var type_visits = type_first.enter()
+    wait_for(2)
+    console.print("through a type:", type_visits >= 1)
+    var by_drop = ForeignCallback(starter.cross_by_drop, 'context_first')
+    kernel.start(by_drop.address, by_drop.context)
+    var drop_visits = drop_first.enter()
+    wait_for(3)
+    console.print("through a drop:", drop_visits >= 1)
+    print_who_shares("ValueFirst", "ValueSecond")
+    print_who_shares("TypeFirst", "TypeSecond")
+    print_who_shares("DropFirst", "DropSecond")
+}
+
+func wait_for(crossings: Integer) {
+    while starter.crossed < crossings {
+        kernel.sleep(1)
+    }
+}
+
+func print_who_shares(first: String, second: String) {
+    var report_path: Path? = "{build.program}/.spite/reports/singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var shares = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split("it is one lock with")
+        if parts.count == 2 and parts[0].contains(".{first}`") and parts[1].contains(".{second}`") {
+            shares = true
+        }
+        index = index + 1
+    }
+    console.print("the report says", first, "and", second, "share one lock:", shares)
+}

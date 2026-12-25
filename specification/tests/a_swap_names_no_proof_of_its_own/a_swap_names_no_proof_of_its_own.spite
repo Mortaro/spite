@@ -1,0 +1,46 @@
+var console = Console()
+
+# ../../../compiler/documentation/architecture.md#proofs
+func ASwapNamesNoProofOfItsOwn() {
+    var checks = lines_of("command_line/compile_server/swap_checks.spite")
+    var named = checks.filter(names_a_proof)
+    console.print("proofs the checks after a swap name:", named.count)
+    named.each(show)
+    var plan = lines_of("build_plan/proof_list.spite")
+    var registered = plan.filter(registers_a_proof)
+    var for_a_line = plan.filter(registers_for_a_typed_line)
+    var is_registered = registered.count > for_a_line.count
+    console.print("the plan registers them:", is_registered)
+    console.print("those a typed line runs again:", for_a_line.count)
+    var runs = checks.filter(asks_for_a_run)
+    runs.each(show)
+}
+
+func lines_of(path: String): List<String> {
+    var file_path: Path? = "../compiler/compiler/{path}"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    crash text.class == String
+    return text.lines()
+}
+
+func names_a_proof(line: String): Boolean {
+    return line.contains(".Proof()")
+}
+
+func registers_a_proof(line: String): Boolean {
+    return line.contains(".register(") or registers_for_a_typed_line(line)
+}
+
+func registers_for_a_typed_line(line: String): Boolean {
+    return line.contains(".register_for_a_typed_line_too(")
+}
+
+func asks_for_a_run(line: String): Boolean {
+    return line.contains("proofs.run")
+}
+
+func show(line: String) {
+    var shown = line.trimmed
+    console.print(shown)
+}

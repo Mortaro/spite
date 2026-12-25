@@ -1190,6 +1190,7 @@ func built_up_to_its_else_if(
     if not statement.else_branch and state.endings.always_leaves(then_branch) {
         go_on_with_the_opposite(
             statement.condition,
+            statement.line,
             "the 'if {written_condition}' on line {statement.line}, which leaves",
         )
     }
@@ -1197,7 +1198,8 @@ func built_up_to_its_else_if(
 }
 
 # ../../../documentation/proofs.md#an-if-that-leaves-proves-the-rest
-func go_on_with_the_opposite(condition: Compiler.Expression?, check: String) {
+func go_on_with_the_opposite(condition: Compiler.Expression?, line: Integer, check: String) {
+    state.context.line = line
     read_what_is_denied(condition)
     narrow_all(state.facts_paths, state.facts_types)
     stamp_the_facts_before_a_call()
@@ -1484,11 +1486,15 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var written_condition = statement.condition
     statement.condition = condition_links.with_its_links(statement.condition)
     var build_reads_before = state.context.folded_build_reads
-    var notes_the_orders = crashes.started_noting_the_orders(statement, is_whole)
+    var notes_the_orders = crashes.started_noting_the_orders(written_condition, is_whole)
     var condition = operators.condition_of(statement.condition)
     state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     if notes_the_orders {
-        crashes.judge_a_negated_order(statement, condition)
+        crash written_condition
+        var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(written_condition)
+        guard.line = statement.line
+        guard.column = statement.column
+        crashes.judge_a_negated_order(guard, condition)
     }
     if is_whole {
         note_a_check_that_always_holds(condition, "fallback", written_condition)
@@ -1647,7 +1653,7 @@ func read_a_fact(condition: Compiler.Expression?) {
         return
     }
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-        read_a_not_empty(condition)
+        read_what_a_not_proves(condition)
         return
     }
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -1754,12 +1760,10 @@ func class_tested_expression(written: Compiler.Expression?): Compiler.Expression
     return written
 }
 
-func read_a_not_empty(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
+# ../../../documentation/proofs.md#a-not-in-front-of-brackets-is-its-plain-form
+func read_what_a_not_proves(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
     fallback unary.operator == 'not'
-    if Written.Reads().is_a_read(unary.operand) {
-        crash unary.operand
-        read_an_empty_question(unary.operand)
-    }
+    read_a_negated_fact(unary.operand)
 }
 
 func read_an_empty_question(asked: Compiler.Expression) {

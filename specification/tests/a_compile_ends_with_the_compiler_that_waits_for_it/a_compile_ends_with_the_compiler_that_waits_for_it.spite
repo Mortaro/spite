@@ -1,0 +1,126 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _parts = 10
+var _steps = 300
+
+# ../../../compiler/documentation/architecture.md#a-compile-nobody-waits-for-ends
+func ACompileEndsWithTheCompilerThatWaitsForIt() {
+    var outside = "{build.program}/killed_compiler"
+    var child = "{outside}/large"
+    remove_the_folder(outside)
+    make_a_folder(outside)
+    make_a_folder(child)
+    write_the_parts(child)
+    var large = large_text("Large", "var console = Console()\n", "    console.print(sum)\n")
+    write_a_text("{child}/large.spite", large)
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var library = "{here}/../standard_library"
+    var running = killing(outside, compiler, library, child)
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+}
+
+func killing(outside: String, compiler: String, library: String, child: String): Process {
+    if build.target_operating_system != "windows" {
+        copy_a_text("kill_sh.txt", "{outside}/kill.sh")
+        return Process("sh", ["{outside}/kill.sh", compiler, library, child])
+    }
+    copy_a_text("kill_ps1.txt", "{outside}/kill.ps1")
+    var arguments = [
+        "-NoProfile"
+        "-ExecutionPolicy"
+        "Bypass"
+        "-File"
+        "{outside}/kill.ps1".replace("/", "\\")
+        "-compiler"
+        compiler
+        "-library"
+        library.replace("/", "\\")
+        "-folder"
+        child.replace("/", "\\")
+    ]
+    return Process("powershell.exe", arguments)
+}
+
+func write_the_parts(child: String) {
+    var part = 0
+    while part < _parts {
+        var functions = List<String>()
+        functions.append("var _most = 7\n")
+        var step = 0
+        while step < _steps {
+            var next = "step_{step + 1}(value)"
+            if step == _steps - 1 {
+                next = "value"
+            }
+            functions.append(
+                "func step_{step}(value: Integer): Integer \{\n    if value > _most \{\n        return value\n    \}\n    return {next}\n\}\n",
+            )
+            step = step + 1
+        }
+        var text = functions.join("\n")
+        write_a_text("{child}/part{part}.spite", text)
+        part = part + 1
+    }
+}
+
+func large_text(name: String, opening: String, ending: String): String {
+    var lines = [opening]
+    var calls = List<String>()
+    var part = 0
+    while part < _parts {
+        lines.append("var part_{part} = Part{part}()")
+        calls.append("    sum = part_{part}.step_0(sum)")
+        part = part + 1
+    }
+    var declared = lines.join("\n")
+    var called = calls.join("\n")
+    return "{declared}\n\nfunc {name}() \{\n    var sum = 1\n{called}\n{ending}\}\n"
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    write_a_text(to, text)
+}
+
+func write_a_text(to: String, text: String) {
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func remove_the_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}

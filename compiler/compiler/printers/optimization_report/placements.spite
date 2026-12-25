@@ -1,0 +1,57 @@
+# ../../../documentation/architecture.md#a-made-object-carries-its-declaration
+
+var is_lowered = false
+
+var _on_the_heap = Dictionary<String, Boolean>()
+var _in_the_frame = Dictionary<String, Boolean>()
+
+func read(low: LowIntermediaryRepresentation.LoweredProgram) {
+    is_lowered = true
+    low.lowered_functions.each(read_a_function)
+    var index = 0
+    while index < low.left_out_functions.count {
+        var function = low.left_out_functions[index]
+        if low.folded_into.contains(function.key) {
+            read_a_function(function)
+        }
+        index = index + 1
+    }
+}
+
+func is_on_the_heap(key: String): Boolean {
+    return _on_the_heap.contains(key)
+}
+
+func is_in_the_frame(key: String): Boolean {
+    return _in_the_frame.contains(key)
+}
+
+func read_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    function.blocks.each(read_a_block)
+    function.framed_sites.each(note_in_the_frame)
+}
+
+func read_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(read_an_instruction)
+}
+
+func read_an_instruction(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and instruction.making {
+        note_on_the_heap(instruction.making)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.making {
+        note_on_the_heap(instruction.making)
+    }
+}
+
+func note_on_the_heap(site: LowIntermediaryRepresentation.MadeSite) {
+    _on_the_heap[site.key] = true
+    fallback site.answers_to
+    note_on_the_heap(site.answers_to)
+}
+
+func note_in_the_frame(site: LowIntermediaryRepresentation.MadeSite) {
+    _in_the_frame[site.key] = true
+    fallback site.answers_to
+    note_in_the_frame(site.answers_to)
+}

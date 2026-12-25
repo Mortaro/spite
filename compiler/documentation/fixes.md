@@ -31,8 +31,9 @@ markdown pages. The line about the move counts them:
 
     game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
 
-It looks at the files of the program, and at the markdown pages in its folder and in the same repository, as long as git doesn't ignore them. Loaded packages
-and generated files are never changed.
+It looks at the files of the program, and at the markdown pages in its folder and in the same repository. In the rest of the repository it leaves
+out hidden folders, any folder with a `.git` of its own, and every file or folder that the repository's top `.gitignore` names plainly (`output`, `output/`,
+`/output/`; a pattern like `out*` isn't followed). Loaded packages and generated files are never changed.
 
 ### A file of the program's repository is grouped by its compile
 
@@ -164,7 +165,7 @@ that nobody reads. A loop that writes tags stays.
 
 ## Where to look
 
-| To change | Look in `compiler/compiler/` at |
+| What | In `compiler/compiler/` |
 |---|---|
 | who writes the files and starts the compile again | `fixes/fixes.spite` |
 | a word or mark from another language | `fixes/tokens/` |

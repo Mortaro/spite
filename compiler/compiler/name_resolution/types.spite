@@ -95,10 +95,17 @@ func function_named_by(path: List<String>): AbstractSyntaxTree.Shapes.Declaratio
     var file = state.symbols.file_for(owner.path)
     fallback file
     crash path.last.class == String
+    return function_declared_in(file, path.last)
+}
+
+func function_declared_in(
+    file: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == path.last {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
             return declaration
         }
         index = index + 1
@@ -950,17 +957,14 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
 
 # ../../../documentation/compiler.md#every-function-is-checked
 func read_every_class_of_the_program() {
-    var root = state.symbols.map.roots.first
-    fallback root
-    var library = Mapping.LibraryFile()
+    fallback state.symbols.map.roots.first
+    var sources = Symbols.Sources(state.symbols)
     var every = state.symbols.map.every_class()
     var index = 0
     while index < every.count {
         var class_file = every[index]
-        var is_the_programs = state.symbols.is_inside_the_root(class_file.path, root.path)
-        var is_a_package_file = not library.holds(class_file.path)
-        var is_left_out = state.symbols.is_unchosen(class_file.path)
-        if (is_the_programs or is_a_package_file) and not is_left_out and not state.symbols.file_for(class_file.path) {
+        var is_the_programs = sources.is_of(class_file, 'program')
+        if state.symbols.is_unread(class_file) and (is_the_programs or sources.is_of(class_file, 'package')) {
             monomorphiser.read_later_class(class_file)
         }
         index = index + 1

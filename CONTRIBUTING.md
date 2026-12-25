@@ -46,9 +46,21 @@ What you find here counts for more than one program:
   compare what each does function by function, apply one difference at a time and time it. Then name the optimisation, and what the compiler would have to prove to
   make it on its own.
 - **Take an open question** from the [optimisation issues](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Aoptimisation).
-- **Port the compiler.** It writes machine code itself, for Windows and Linux on x64. Another operating system or processor is a backend of the same shape, and
-  [the specification](specification/README.md) says what it must pass.
+- **Bring Spite to another system or processor**, as [described below](#add-a-system-or-a-processor).
 - **Improve a page**, as [described below](#changing-a-page).
+
+## Add a system or a processor
+
+Spite runs on Windows and Linux on x64. The compiler writes machine code itself, and nearly all of it is shared: every optimisation works on a form of the
+program that knows no system. So a new one gets every optimisation for free.
+
+- **Another system on x64**, such as macOS, is one folder like
+  [`linux_x64`](compiler/compiler/generators/linux_x64): how the system calls functions, its system calls, the form of its
+  executables, and what happens at a crash. [What a target's folder holds](compiler/documentation/architecture.md#what-a-targets-folder-holds) lists each file. The library
+  has a folder for each system too, such as [`standard_library/linux`](standard_library/linux).
+- **Another processor**, such as ARM64, also needs its own instructions, in a folder like [`x64`](compiler/compiler/generators/x64). That is the larger piece of work.
+
+You are done when [the specification](specification/README.md) passes: the same programs, with the same output, as on Windows and Linux.
 
 ## How a change is judged
 

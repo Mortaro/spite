@@ -111,42 +111,13 @@ func _tell(handle: Long): Long {
     return _system.seek(handle - 1, 0, _from_here)
 }
 
-func _read_bytes(count: Long, handle: Long): Buffer? {
-    var counted: Integer? = count
-    fallback counted.class == Integer
-    var file: Integer? = handle - 1
-    crash file.class == Integer
-    var whole = Buffer(counted)
-    var first = _read_into(file, whole, count)
-    fallback first >= 0
-    var got: Integer? = first
-    crash got.class == Integer
-    whole._take_written(got)
-    var ended = false
-    while got < counted and not ended {
-        var wanted = counted - got
-        var chunk = Buffer(wanted)
-        var wanted_long: Long = wanted
-        var more = _read_into(file, chunk, wanted_long)
-        fallback more >= 0
-        if more == 0 {
-            ended = true
-        } else {
-            var more_count: Integer? = more
-            crash more_count.class == Integer
-            chunk._take_written(more_count)
-            whole.append_buffer(chunk, 0, more_count)
-            got = got + more_count
-        }
-    }
-    return whole
-}
-
-func _read_into(file: Integer, room: Buffer, size: Long): Long {
-    var got = _system.read(file, room, size)
+func _read_into(handle: Long, room: Buffer, size: Integer): Integer? {
+    var wanted: Long = size
+    var got = _system.read(handle - 1, room, wanted)
     while got == _interrupted {
-        got = _system.read(file, room, size)
+        got = _system.read(handle - 1, room, wanted)
     }
+    fallback got >= 0
     return got
 }
 

@@ -4,6 +4,8 @@ type LowOptimizationPass {
     optimized: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
 }
 
+var awaited = Diagnostics.Awaited()
+
 var passes = List<LowOptimizationPass>()
 var running = false
 
@@ -15,11 +17,22 @@ func register(pass: LowOptimizationPass) {
 # ../../documentation/architecture.md#the-low-passes-in-order
 func run(low: LowIntermediaryRepresentation.LoweredProgram): LowIntermediaryRepresentation.LoweredProgram {
     running = true
+    if passes.is_empty {
+        return low
+    }
+    low.lowered_functions.each(count_the_registers)
     var index = 0
     while index < passes.count {
         var pass = passes[index]
         pass.optimized(low)
+        awaited.look()
         index = index + 1
     }
     return low
+}
+
+# ../../documentation/architecture.md#a-pass-that-adds-a-register-counts-it
+func count_the_registers(function: LowIntermediaryRepresentation.LowFunction) {
+    var operands = Operands()
+    function.register_count = operands.most_register_of(function)
 }

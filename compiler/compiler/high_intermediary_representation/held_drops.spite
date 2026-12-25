@@ -2,6 +2,7 @@
 
 var model = Model.ProgramModel()
 var observers = LibraryObservers()
+var shrunk_lists = Building.ShrunkLists()
 var holders_of = Dictionary<String, List<String>>()
 var held_now = List<Model.Type>()
 var held_names_now = List<String>()
@@ -13,10 +14,11 @@ var class_of_drop = Dictionary<String, String>()
 var drops_run_by = Dictionary<String, List<String>>()
 var drops_reached_from = Dictionary<String, List<String>>()
 var drops_run_from = Dictionary<String, List<String>>()
-var drop_runners = List<Integer>()
+var drop_runners = List<List<Integer>>()
 var drop_runners_are_known = false
 var is_in_an_observer = false
 var kept_value: Compiler.Value? = null
+var carried_value: Compiler.Value? = null
 var has_looped = false
 var makes_defaults = false
 var makes_its_object = false
@@ -52,8 +54,25 @@ func may_hold_an_object(held: Model.Type): Boolean {
 func note_a_value(value: Compiler.Value) {
     fallback value.class != Values.LocalRead and value.class != Values.ThisRead and value.class != Values.AttributeRead
     touch(value.value_type)
-    fallback value !== kept_value
+    if value === kept_value or value === carried_value {
+        keep_what_it_carries(value)
+        return
+    }
+    fallback not only_carries(value) and not shrunk_lists.hands_out_an_item(value)
     note(value.value_type)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func keep_what_it_carries(value: Compiler.Value) {
+    fallback value.class == Values.Conversion and only_carries(value)
+    carried_value = value.converted
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func only_carries(value: Compiler.Value): Boolean {
+    fallback value.class == Values.Conversion
+    var carries_presence = value.kind == 'nullable' or value.kind == 'present' or value.kind == 'proven'
+    return carries_presence or value.kind == 'into_union' or value.kind == 'out_of_union'
 }
 
 func hold_nothing_yet() {
@@ -62,6 +81,7 @@ func hold_nothing_yet() {
     touched_now = List<Model.Type>()
     touched_names_now = List<String>()
     is_in_an_observer = false
+    carried_value = null
     has_looped = false
     makes_defaults = false
     makes_its_object = false
@@ -97,6 +117,14 @@ func begin_a_function(function: Model.FunctionModel) {
     var owning = model.class_named(function.owner)
     fallback owning
     is_in_an_observer = observers.is_one(owning)
+    var bound = owning.bound_types.values()
+    bound.each(touch)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note_the_items_of(owner: String) {
+    var owning = model.class_named(owner)
+    fallback owning
     var bound = owning.bound_types.values()
     bound.each(note)
 }
@@ -266,22 +294,35 @@ func add_the_drops_among(reached: List<String>, among: List<String>, found: List
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func functions_that_run_drops(keys: List<String>, drops: List<String>): List<Integer> {
-    if drop_runners_are_known {
-        return drop_runners
-    }
-    drop_runners = List<Integer>()
+func find_the_drop_runners(keys: List<String>, drops: List<String>) {
+    fallback not drop_runners_are_known
+    drop_runners_are_known = true
+    drop_runners = drops.map(no_runners)
     var index = 0
     while index < keys.count {
         var key = keys[index]
         var run = drops_run_in(key, drops)
-        if not run.is_empty {
-            drop_runners.append(index)
+        note_a_runner(index, run, drops)
+        index = index + 1
+    }
+}
+
+func no_runners(_drop_key: String): List<Integer> {
+    return List<Integer>()
+}
+
+func note_a_runner(runner: Integer, run: List<String>, drops: List<String>) {
+    fallback not run.is_empty
+    var index = 0
+    while index < drops.count {
+        var drop_key = drops[index]
+        if run.contains(drop_key) {
+            var runners = drop_runners[index]
+            crash runners.class == List<Integer>
+            runners.append(runner)
         }
         index = index + 1
     }
-    drop_runners_are_known = true
-    return drop_runners
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
@@ -291,21 +332,32 @@ func drops_run_in_the_reach(
     keys: List<String>,
     drops: List<String>,
 ): List<String> {
+    find_the_drop_runners(keys, drops)
     var found = List<String>()
-    var runners = functions_that_run_drops(keys, drops)
     var index = 0
-    while index < runners.count {
-        var runner = runners[index]
-        if reached[runner] == true {
-            var reached_key = keys[runner]
-            crash reached_key.class == String
-            var run = drops_run_in(reached_key, drops)
-            add_the_new_drops(run, found)
+    while index < drops.count {
+        var drop_key = drops[index]
+        var runners = drop_runners[index]
+        crash runners.class == List<Integer>
+        if reaches_one_of(reached, runners) {
+            found.append(drop_key)
         }
         index = index + 1
     }
     drops_run_from[key] = found
     return found
+}
+
+func reaches_one_of(reached: List<Boolean>, runners: List<Integer>): Boolean {
+    var index = 0
+    while index < runners.count {
+        var runner = runners[index]
+        if reached[runner] == true {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func add_the_new_drops(run: List<String>, found: List<String>) {

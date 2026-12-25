@@ -2,7 +2,8 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var _first_address = "6442450944"
+var _first_address_on_windows = "6442450944"
+var _first_address_on_linux = "1073741824"
 
 # ../../../compiler/documentation/hot_reload.md#what-an-ended-run-leaves-is-not-read-again
 func HotReloadStartForgetsAnOldMark() {
@@ -17,7 +18,12 @@ func HotReloadStartForgetsAnOldMark() {
     copy_a_text("greeter.txt", "{child}/greeter.spite")
     make_a_folder("{child}/.spite")
     make_a_folder("{child}/.spite/build")
-    write_a_text("{child}/.spite/build/parlour.compile_server_answering", _first_address)
+    var first_address = _first_address_on_windows
+    if build.target_operating_system == "linux" {
+        first_address = _first_address_on_linux
+    }
+    write_a_text("{child}/first_address.txt", first_address)
+    write_a_text("{child}/.spite/build/parlour.compile_server_answering", first_address)
     write_a_text("{child}/.spite/build/parlour.compile_server_says", "what an earlier run was told")
     var here = program.working_directory()
     crash here.class == String

@@ -1,6 +1,11 @@
 var found = List<String>()
 var noted = Dictionary<String, Boolean>()
+var ignored = Dictionary<String, Boolean>()
+var repository = ""
+var linked_pages = LinkedSources()
 var map: FolderMap
+
+var _marks_of_a_pattern = ["*", "?", "[", "\\", "#"]
 
 # ../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func MarkdownPages(starting_map: FolderMap) {
@@ -10,15 +15,22 @@ func MarkdownPages(starting_map: FolderMap) {
 # ../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func paths(): List<String> {
     crash map.roots.first
+    linked_pages.note_a_root(map.roots.first.path)
     read_a_folder(map.roots.first.path)
-    var repository = map.programs_repository()
-    if not repository.is_empty {
-        read_a_repository(repository)
+    var around = map.programs_repository()
+    if not around.is_empty {
+        read_a_repository(around)
     }
-    return found
+    return found.filter(is_the_programs)
+}
+
+# ../../documentation/reading.md#a-source-file-that-is-a-link
+func is_the_programs(path: String): Boolean {
+    return not linked_pages.holds(path)
 }
 
 func read_a_folder(folder: String) {
+    linked_pages.note(folder)
     var folder_path: Path? = folder
     crash folder_path
     var directory = Directory(folder_path)
@@ -28,44 +40,83 @@ func read_a_folder(folder: String) {
     var index = 0
     while index < file_names.count {
         var file_name = file_names[index]
-        note_a_page("{folder}/{file_name}")
+        if not is_ignored(folder, file_name) {
+            note_a_page("{folder}/{file_name}")
+        }
         index = index + 1
     }
     var folder_names = entries.filter_directories().map_folder_names()
     index = 0
     while index < folder_names.count {
         var folder_name = folder_names[index]
-        if not map.is_hidden(folder_name) {
+        if not map.is_hidden(folder_name) and not is_left_out(folder, folder_name) {
             read_a_folder("{folder}/{folder_name}")
         }
         index = index + 1
     }
 }
 
-func read_a_repository(repository: String) {
-    var arguments = [
-        "-C"
-        repository
-        "-c"
-        "core.quotepath=off"
-        "ls-files"
-        "--cached"
-        "--others"
-        "--exclude-standard"
-        "--"
-        "*.md"
-    ]
-    var listing = Process("git", arguments)
-    var code = listing.run()
-    var listed = listing.read_output_as_string()
-    fallback code == 0 and listed.class == String
-    var lines = listed.lines()
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        note_a_page("{repository}/{line}")
-        index = index + 1
+# ../../documentation/fixes.md#what-a-moved-file-names-follows-it
+func read_a_repository(around: String) {
+    repository = around
+    read_what_is_ignored()
+    read_a_folder(repository)
+}
+
+func read_what_is_ignored() {
+    var list_path: Path? = "{repository}/.gitignore"
+    crash list_path
+    var list = File(list_path)
+    var written = list.read_as_string()
+    fallback written.class == String
+    written.lines().each(note_an_ignored_name)
+}
+
+func note_an_ignored_name(line: String) {
+    var name = line.trimmed
+    var is_kept = name.starts_with("!")
+    if is_kept {
+        name = after_the_first(name)
     }
+    if name.ends_with("/") {
+        var shorter = name.slice(0, name.length - 1)
+        crash shorter.class == String
+        name = shorter
+    }
+    var plain = name
+    if name.starts_with("/") {
+        plain = after_the_first(name)
+    }
+    fallback not plain.is_empty and not plain.contains("/") and not _marks_of_a_pattern.any(plain.contains)
+    if is_kept {
+        ignored.remove_at(name)
+        return
+    }
+    ignored[name] = true
+}
+
+func after_the_first(text: String): String {
+    var rest = text.slice(1, text.length)
+    crash rest.class == String
+    return rest
+}
+
+# ../../documentation/fixes.md#what-a-moved-file-names-follows-it
+func is_left_out(folder: String, name: String): Boolean {
+    fallback not repository.is_empty
+    if is_ignored(folder, name) {
+        return true
+    }
+    var own_path: Path? = "{folder}/{name}/.git"
+    crash own_path
+    var own_folder = Directory(own_path)
+    var own_file = File(own_path)
+    return own_folder.exists() or own_file.exists()
+}
+
+func is_ignored(folder: String, name: String): Boolean {
+    var is_at_the_top = folder == repository and ignored.contains("/{name}")
+    return is_at_the_top or ignored.contains(name)
 }
 
 func note_a_page(path: String) {
@@ -74,5 +125,6 @@ func note_a_page(path: String) {
     var place = resolved_path.lower_case
     fallback not noted.contains(place)
     noted[place] = true
+    linked_pages.note(path)
     found.append(path)
 }

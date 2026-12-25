@@ -663,6 +663,14 @@ func Kernel32() {
         ],
         DynamicLibrary.CPointer,
     )
+    _library.declarations["system_directory"] = DynamicLibrary.FunctionDeclaration(
+        "GetSystemDirectoryW",
+        [
+            DynamicLibrary.Argument("room", DynamicLibrary.CWideBuffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["system_time"] = DynamicLibrary.FunctionDeclaration(
         "GetSystemTimeAsFileTime",
         [
@@ -1465,6 +1473,13 @@ func sleep(milliseconds: Long) {
 func standard_handle(kind: Integer): Long {
     var call = DynamicLibrary.Call(_library.declarations["standard_handle"])
     call.arguments["kind"] = kind
+    return call.call()
+}
+
+func _system_directory(room: DynamicLibrary.CWideBuffer, size: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["system_directory"])
+    call.arguments["room"] = room
+    call.arguments["size"] = size
     return call.call()
 }
 
