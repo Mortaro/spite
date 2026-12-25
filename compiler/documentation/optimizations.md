@@ -5011,7 +5011,7 @@ as written. `TreeNode` keeps no index (no lookup table by class or key), so ther
 ## A setter's calls run once after a loop of writes
 
 A setter that stores its value and then calls functions of its object (a live piece's setter, mortaro/spite#483:
-`set_level` storing `level` and calling `_live_0()`) runs those calls on every write. In a loop whose body is only
+`set_level` storing `level` and calling `_live_0()`) runs those calls on every write of another value. In a loop whose body is only
 such writes and locals, `folded_runs` stores in the loop and runs each call once after it, guarded by a flag the
 loop sets, when every call is silent: it only stores into attributes, through plain stores or through setters of the
 same kind, values that cannot stop the program (a constant, a local, an attribute read, a presence-tested read, a
@@ -5049,7 +5049,8 @@ A brace reading through a `type` makes every class of the program with that `typ
 ([markup.md](../../documentation/markup.md#an-object-held-as-a-type)), and which of them are given to the `type` is known
 once the program is built. A class whose `jsx_watch_writes` no reached function calls has nobody in its hidden
 `_jsx_writes`, so `HighIntermediaryRepresentation.UntoldObservers` lists its `_jsx_tell` beside the observers nothing
-subscribes to, and `unsubscribed_observers` leaves out each call of it, then the attribute `_jsx_writes` with its default.
+subscribes to, and `unsubscribed_observers` leaves out each call of it, with the `if` around it and the comparison only that `if` read
+(mortaro/spite#1462), then the attribute `_jsx_writes` with its default.
 A write to such a class is the plain store again and its objects are as large as before (mortaro/spite#1195). What runs
 before the pass (`Assignments`, `Building.Facts`) reads such a call as reaching nothing, so it undoes no proof and
 makes nobody wait. A build that inspects the running program keeps it, as it keeps every observer.

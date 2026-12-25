@@ -105,16 +105,31 @@ func leave_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
-        if is_a_told_change(statement) or is_a_copied_observer(statement) {
-            left_out = left_out + 1
+        if is_left_out(statement) {
             note_what_it_read(statement)
         } else {
-            leave_out_inside(statement)
             kept.append(statement)
         }
         index = index + 1
     }
     block.statements = kept
+}
+
+func is_left_out(statement: Compiler.Statement): Boolean {
+    if is_a_told_change(statement) or is_a_copied_observer(statement) {
+        left_out = left_out + 1
+        return true
+    }
+    var before = left_out
+    leave_out_inside(statement)
+    return left_out > before and has_nothing_left(statement)
+}
+
+# ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func has_nothing_left(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    fallback statement.then_branch.statements.is_empty and not statement.else_branch
+    return is_none_or_effect_free(statement.condition)
 }
 
 func leave_out_inside(statement: Compiler.Statement) {
@@ -204,12 +219,12 @@ func is_effect_free(value: Compiler.Value): Boolean {
         HighIntermediaryRepresentation.Values.AttributeRead: return is_none_or_effect_free(value.object)
         HighIntermediaryRepresentation.Values.Conversion: return is_a_plain_conversion(value)
         HighIntermediaryRepresentation.Values.MakeObject: return is_a_quiet_making(value)
-        HighIntermediaryRepresentation.Values.Call: return is_an_item_read(value)
-        HighIntermediaryRepresentation.Values.MachineOperation: return false
-        HighIntermediaryRepresentation.Values.Negation: return false
+        HighIntermediaryRepresentation.Values.Call: return is_an_item_read(value) or is_a_text_comparison(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: return is_a_comparison(value)
+        HighIntermediaryRepresentation.Values.Negation: return is_none_or_effect_free(value.negated)
         HighIntermediaryRepresentation.Values.ForeignCall: return false
         HighIntermediaryRepresentation.Values.Class.Membership: return false
-        HighIntermediaryRepresentation.Values.PresenceTest: return false
+        HighIntermediaryRepresentation.Values.PresenceTest: return is_none_or_effect_free(value.tested)
         HighIntermediaryRepresentation.Values.Function.Value: return false
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
@@ -232,6 +247,20 @@ func is_a_quiet_making(made: HighIntermediaryRepresentation.Values.MakeObject): 
     }
     var no_bound = Dictionary<String, Long>()
     return quiet.is_quiet(made, no_bound)
+}
+
+# ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
+func is_a_comparison(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var operator = operation.operator
+    fallback operator == 'equal' or operator == 'and' or operator == 'or'
+    return is_none_or_effect_free(operation.left) and is_none_or_effect_free(operation.right)
+}
+
+func is_a_text_comparison(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var language_names = Model.LanguageNames()
+    fallback call.function.key == "String.{language_names.equals_name}"
+    fallback is_none_or_effect_free(call.receiver)
+    return are_effect_free(call.arguments)
 }
 
 func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean {
