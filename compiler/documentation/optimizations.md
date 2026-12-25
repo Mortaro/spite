@@ -5961,7 +5961,8 @@ jump to a place already written. A jump ahead, to a place not yet written, keeps
 An allocation of a known size and a free are [written in place](#small-blocks-come-from-the-compilers-own-free-lists): a few instructions when the class's list has a block, or
 when the freed block is small and the thread's own. The other half, the call to the shared routine, is written after the
 function and jumps back, so the usual half ends where the next instruction starts, with no jump over a call. Its
-address names the line of the allocation it belongs to.
+address names the line of the allocation it belongs to. Only the routine can come back without memory, so the test for it, and the
+stop that says so, are written there too: a block taken from the class's list is there.
 
 **When it does not apply:** development builds, and builds that count their memory, which call the routine every time.
 **What a program can observe:** nothing but time.

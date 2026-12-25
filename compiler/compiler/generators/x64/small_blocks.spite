@@ -1126,7 +1126,12 @@ func call_the_slow_half(jumps: List<Integer>, size: Long) {
 
 func write_a_slow_half(half: SlowHalf) {
     call_the_slow_half(half.jumps, half.size)
-    encoder.jump_to(half.going_on)
+    if half.allocates {
+        encoder.test_rax()
+        encoder.jump_if_to(_jump_if_not_equal_opcode, half.going_on)
+    } else {
+        encoder.jump_to(half.going_on)
+    }
 }
 
 # ../../../documentation/optimizations.md#small-blocks-come-from-the-compilers-own-free-lists
