@@ -1,0 +1,56 @@
+var console = Console()
+
+func TreesHoldingEachOthersNodesAreFreed() {
+    link_two_trees()
+    link_a_tree_to_one_held()
+    ring_with_a_held_leaf()
+    console.print("end")
+}
+
+func link_two_trees() {
+    var first = Panel("first")
+    var second = Panel("second")
+    var first_leaf = first.grow("first leaf")
+    var second_leaf = second.grow("second leaf")
+    first.wear(second_leaf)
+    second.wear(first_leaf)
+    var path = first.worn_path
+    console.print("each holds a node of the other:", path)
+}
+
+func link_a_tree_to_one_held() {
+    var leaf = a_leaf_of_two_trees()
+    var path = leaf.path
+    console.print("one leaf holds both:", path)
+}
+
+func a_leaf_of_two_trees(): Panel {
+    var first = Panel("first")
+    var second = Panel("second")
+    var first_leaf = first.grow("first leaf")
+    var second_leaf = second.grow("second leaf")
+    first.wear(second_leaf)
+    second.wear(first_leaf)
+    return first_leaf
+}
+
+func ring_with_a_held_leaf() {
+    var leaf = a_leaf_below_a_ring()
+    var others = List<Panel>()
+    var index = 0
+    while index < 100 {
+        var other = Panel("other {index}")
+        other.wear(other)
+        others.append(other)
+        index = index + 1
+    }
+    others.clear()
+    var path = leaf.path
+    console.print("a leaf below a ring:", path)
+}
+
+func a_leaf_below_a_ring(): Panel {
+    var root = Panel("ringed")
+    root.wear(root)
+    return root.grow("ringed leaf")
+}

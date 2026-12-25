@@ -1,0 +1,57 @@
+var console = Console()
+
+var _trees = 400
+var _branches = 6
+var _moves = 60
+var _all_steps = 0
+var _whole = 0
+
+func HoldsThatMoveBesideThreadsKeepTheirTrees() {
+    var seeds = List<Integer>()
+    var index = 0
+    while index < _trees {
+        seeds.append(index)
+        index = index + 1
+    }
+    var steps = seeds.map(steps_after_moving)
+    steps.each(add_the_steps)
+    console.print("moved on threads:", _all_steps, "steps up,", _whole, "trees whole")
+}
+
+func add_the_steps(steps: Integer) {
+    _all_steps = _all_steps + steps
+    if steps == 2 {
+        _whole = _whole + 1
+    }
+}
+
+func steps_after_moving(seed: Integer): Integer {
+    var held = a_leaf()
+    var moves = 0
+    while moves < _moves {
+        held = one_in_another_branch(held, seed + moves)
+        moves = moves + 1
+    }
+    return held.steps_up
+}
+
+func a_leaf(): Panel {
+    var root = Panel()
+    var last = root
+    var index = 0
+    while index < _branches {
+        var branch = root.grow()
+        last = branch.grow()
+        index = index + 1
+    }
+    return last
+}
+
+func one_in_another_branch(leaf: Panel, place: Integer): Panel {
+    crash leaf.parent and leaf.parent.parent
+    var branches = leaf.parent.parent.children
+    var branch = branches[place % branches.count]
+    crash branch
+    crash branch.children.last
+    return branch.children.last
+}

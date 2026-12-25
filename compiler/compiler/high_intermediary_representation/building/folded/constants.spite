@@ -8,6 +8,7 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var described_names = DescribedNames()
 var answered_depth = 0
+var unknown_links = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
 var filtered_items = Dictionary<String, Model.KnownValue>()
 
 func Constants(starting_context: Context, starting_values: Values) {
@@ -17,6 +18,8 @@ func Constants(starting_context: Context, starting_values: Values) {
 
 # ../../../../../documentation/reflection.md#known-while-compiling
 func folded(expression: Compiler.Expression): Compiler.Value? {
+    fallback not is_a_link_found_unknown(expression)
+    unknown_links.clear()
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return read_of_a_known_name(expression)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return folded_answer(expression)
@@ -30,6 +33,22 @@ func folded(expression: Compiler.Expression): Compiler.Value? {
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return null
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
     }
+}
+
+# ../../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+func is_a_link_found_unknown(expression: Compiler.Expression): Boolean {
+    fallback unknown_links.last
+    fallback expression === unknown_links.last
+    var found = unknown_links.remove_last()
+    return expression === found
+}
+
+# ../../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+func note_an_unknown_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback left.operator == 'and' or left.operator == 'or'
+    unknown_links.append(left)
 }
 
 func read_of_a_known_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Value? {
@@ -399,6 +418,10 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if listed_name {
         return listed_name
     }
+    var argument_name = known_argument_name(member)
+    if argument_name {
+        return argument_name
+    }
     var asked_of_a_member = known_asked_of_a_named_member(member)
     if asked_of_a_member {
         return asked_of_a_member
@@ -466,6 +489,16 @@ func known_listed_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpre
     fallback parts.count == 2
     var function_name = parts[1]
     return reflected('text', function_name)
+}
+
+# ../../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func known_argument_name(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
+    var library_members = Symbols.LibraryMembers()
+    fallback member.name == library_members.written(library_members.declaration_get_name)
+    var arguments = PickedArguments(context, values)
+    var parameter = arguments.proven_parameter(member.target)
+    fallback parameter
+    return reflected('text', parameter.name)
 }
 
 # ../../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
@@ -1143,7 +1176,7 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "returns"
     var target = asked.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(target.name).class != String
+    fallback names_what_was_handed_in(target.name)
     var compared = compared_function(target.name)
     fallback compared
     var named = binary.right
@@ -1159,7 +1192,7 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 func known_arguments_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
     var target = member.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(target.name).class != String
+    fallback names_what_was_handed_in(target.name)
     var compared = compared_function(target.name)
     fallback compared
     var listed = reflected('list', "Spite.Argument")
@@ -1174,11 +1207,27 @@ func known_arguments_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling
+func names_what_was_handed_in(name: String): Boolean {
+    var internal_name = context.scope.internal_name_of(name)
+    if internal_name.class != String {
+        return true
+    }
+    var reads = Reads(values.context, values)
+    return internal_name == name and not reads.is_assigned_again(name)
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
 func compared_function(name: String): Model.FunctionModel? {
     var function = context.current_function
     if function.wrapping and name == function.wrapping.wrapped_name {
         return function.wrapping.wrapped
     }
+    return walked_function(name)
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func walked_function(name: String): Model.FunctionModel? {
+    var function = context.current_function
     var binding = function.binding_or_empty()
     var pattern = binding.pattern_or_empty()
     if name == function.bound_parameter and pattern.binds_a_function_declaration {
@@ -1198,7 +1247,7 @@ func compared_function(name: String): Model.FunctionModel? {
 func function_of(owner_key: String, name: String): Model.FunctionModel? {
     var owner = context.program.class_named(owner_key)
     fallback owner
-    return owner.function_named(name)
+    return ListedFunctions(context, values).named(owner, name)
 }
 
 func answers_the_named(
@@ -1218,7 +1267,10 @@ func answers_the_named(
 
 func known_and(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
     var left = known_test(binary.left)
-    fallback left
+    if not left {
+        note_an_unknown_left(binary)
+        return null
+    }
     if left.is_false {
         return left
     }
@@ -1231,7 +1283,10 @@ func known_and(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): 
 
 func known_or(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
     var left = known_test(binary.left)
-    fallback left
+    if not left {
+        note_an_unknown_left(binary)
+        return null
+    }
     if left.is_true {
         return left
     }

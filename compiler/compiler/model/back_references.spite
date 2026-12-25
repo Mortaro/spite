@@ -71,10 +71,10 @@ var folded_by_ends = Dictionary<String, List<BackReferenceStore>>()
 var stores_by_ends = Dictionary<String, List<BackReferenceStore>>()
 var left_out_holders = List<String>()
 var left_out_values = List<String>()
+var given_a_new_object = List<String>()
 var callers = Dictionary<String, List<String>>()
 var cycles: CallCycles? = null
-var callers_grew = false
-var changed_names = List<String>()
+var waiting = Dictionary<String, Boolean>()
 var summarized_functions = Dictionary<String, FunctionModel>()
 var summarizing_name = ""
 var reading_key = ""
@@ -91,7 +91,7 @@ var held_back_without_null = List<String>()
 var _any_class = "*"
 
 func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     if back_keys.contains(key) {
         return true
     }
@@ -117,61 +117,46 @@ func learn(program: ProgramModel) {
     is_summarizing = true
     program.order.each(summarize_the_class)
     expands_while_summarizing = true
-    cycles = CallCycles(callers)
-    var summarized_keys = summarized_functions.keys()
-    var waiting = callees_first(summarized_keys)
+    var linking = summaries.keys()
+    linking.each(let_the_callers_wait)
     while not waiting.is_empty {
-        changed_names = List<String>()
-        callers_grew = false
-        waiting.each(summarize_a_named_function)
-        if callers_grew {
-            cycles = CallCycles(callers)
-        }
-        var calling = callers_of_the_changed()
-        waiting = callees_first(calling)
+        var found = CallCycles(callers)
+        cycles = found
+        var names = summarized_functions.keys()
+        found.callees_first(names).each(settle_a_cycle)
     }
     is_summarizing = false
     program.order.each(read_the_class)
 }
 
-# ../../documentation/proofs.md#the-back-reference-study-ends
-func callees_first(names: List<String>): List<String> {
-    crash cycles
-    return cycles.callees_first(names)
-}
-
-# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func callers_of_the_changed(): List<String> {
-    var waiting = List<String>()
-    var waits = Dictionary<String, Boolean>()
-    var index = 0
-    while index < changed_names.count {
-        var changed = changed_names[index]
-        var calling = callers[changed]
-        if calling.class == List<String> {
-            add_the_new(waiting, waits, calling)
-        }
-        index = index + 1
-    }
-    return waiting
-}
-
-func add_the_new(waiting: List<String>, waits: Dictionary<String, Boolean>, calling: List<String>) {
-    var index = 0
-    while index < calling.count {
-        var name = calling[index]
-        if not waits.contains(name) {
-            waits[name] = true
-            waiting.append(name)
-        }
-        index = index + 1
+# ../../documentation/proofs.md#the-back-reference-study-reads-callees-first
+func settle_a_cycle(names: List<String>) {
+    var reading = names.filter(waits_for_a_reading)
+    while not reading.is_empty {
+        reading.each(read_a_waiting_function)
+        reading = names.filter(waits_for_a_reading)
     }
 }
 
-func summarize_a_named_function(name: String) {
+func waits_for_a_reading(name: String): Boolean {
+    return waiting.contains(name)
+}
+
+func read_a_waiting_function(name: String) {
+    waiting.remove_at(name)
     var function = summarized_functions[name]
     fallback function
     summarize_a_function(function)
+}
+
+func let_the_callers_wait(name: String) {
+    var calling = callers[name]
+    fallback calling.class == List<String>
+    calling.each(let_wait)
+}
+
+func let_wait(name: String) {
+    waiting[name] = true
 }
 
 # ../../documentation/proofs.md#the-back-reference-study-ends
@@ -185,7 +170,6 @@ func note_a_caller(name: String) {
     }
     fallback not calling.contains(summarizing_name)
     calling.append(summarizing_name)
-    callers_grew = true
 }
 
 func note_the_unique_constructors() {
@@ -238,20 +222,17 @@ func summarize_a_function(function: FunctionModel) {
     }
     var summary = List<BackReferenceStore>()
     var summary_by_ends = Dictionary<String, List<BackReferenceStore>>()
+    keep_the_summarized(summary, summary_by_ends, stores, names)
+    keep_the_summarized(summary, summary_by_ends, folded_stores, names)
     var known_count = 0
     var known = summaries[summary_key]
     if known.class == List<BackReferenceStore> {
         known_count = known.count
         keep_what_was_known(summary, summary_by_ends, known)
     }
-    keep_the_summarized(summary, summary_by_ends, stores, names)
-    keep_the_summarized(summary, summary_by_ends, folded_stores, names)
-    if summary.count != known_count {
-        changed_names.append(summary_key)
-    }
-    if not summary.is_empty {
-        summaries[summary_key] = summary
-    }
+    fallback summary.count != known_count
+    summaries[summary_key] = summary
+    let_the_callers_wait(summary_key)
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
@@ -753,7 +734,18 @@ func read_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentS
     crash statement.target
     crash statement.value
     var key = key_of(statement.value)
+    var stored_before = stores.count
     assign_to(statement.target, key)
+    var makes_it_here = statement.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    if makes_it_here and key.starts_with("#") and stores.count > stored_before {
+        note_what_holds_a_new_object()
+    }
+}
+
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+func note_what_holds_a_new_object() {
+    crash stores.last
+    add_once(given_a_new_object, stores.last.slot)
 }
 
 func assign_to(target: Compiler.Expression, key: String) {
@@ -990,12 +982,12 @@ func points_back(program: ProgramModel, attribute: AttributeModel): Boolean {
         learn(program)
         return is_held_back_by_every_class(program, attribute, holder)
     }
-    return held_back_without_null.contains("{attribute.owner}.{attribute.name}")
+    return held_back_without_null.contains(attribute.key)
 }
 
 # ../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func hold_back_without_null(attribute: AttributeModel) {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     fallback not counted_keys.contains(key) and not held_back_without_null.contains(key)
     held_back_without_null.append(key)
 }
@@ -1081,6 +1073,7 @@ func is_owned_across(
     holder: ClassModel,
     owning: AttributeModel,
 ): Boolean {
+    fallback not is_a_slot_of(given_a_new_object, attribute)
     var is_itself = owning.owner == attribute.owner and owning.name == attribute.name
     fallback not is_itself and is_a_link_of(linked, attribute, owning)
     fallback holds_the_class(program, owning.attribute_type, holder.key)
@@ -1187,9 +1180,9 @@ func key_of_a_plain_path(expression: Compiler.Expression): String {
 
 # ../../documentation/proofs.md#a-link-is-known-by-its-class-and-its-attribute
 func is_a_link_of(found: List<String>, attribute: AttributeModel, other: AttributeModel): Boolean {
-    var own = "{attribute.owner}.{attribute.name}"
+    var own = attribute.key
     var any = "{_any_class}.{attribute.name}"
-    var other_own = "{other.owner}.{other.name}"
+    var other_own = other.key
     var other_any = "{_any_class}.{other.name}"
     if found.contains("{own}|{other_own}") or found.contains("{any}|{other_any}") {
         return true
@@ -1198,7 +1191,7 @@ func is_a_link_of(found: List<String>, attribute: AttributeModel, other: Attribu
 }
 
 func is_a_slot_of(found: List<String>, attribute: AttributeModel): Boolean {
-    return found.contains("{attribute.owner}.{attribute.name}") or found.contains("{_any_class}.{attribute.name}")
+    return found.contains(attribute.key) or found.contains("{_any_class}.{attribute.name}")
 }
 
 func holds_the_class(program: ProgramModel, held: Type, key: String): Boolean {
@@ -1401,7 +1394,7 @@ func is_linked_side_by_side(attribute: AttributeModel, owning: AttributeModel): 
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_stored_apart(attribute: AttributeModel): Boolean {
-    var attribute_key = "{attribute.owner}.{attribute.name}"
+    var attribute_key = attribute.key
     if is_stored_apart_in(attribute_key, attribute_key) {
         return true
     }

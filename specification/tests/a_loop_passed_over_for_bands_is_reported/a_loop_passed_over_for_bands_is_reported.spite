@@ -1,0 +1,62 @@
+type Voice {
+    sing: Function<Integer>
+}
+
+var console = Console()
+var build = Build()
+
+# ../../../compiler/documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
+func ALoopPassedOverForBandsIsReported() {
+    var voices = List<Voice>()
+    var low = Low()
+    voices.append(low)
+    var high = High()
+    voices.append(high)
+    var middle = Middle()
+    voices.append(middle)
+    var sung = sung_by(voices)
+    console.print("sung:", sung)
+    var lows = [low, Low()]
+    var total = total_of(lows)
+    console.print("the low ones:", total)
+    print_report()
+}
+
+func sung_by(voices: List<Voice>): Integer {
+    var total = 0
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        total = total + voice.sing()
+        index = index + 1
+    }
+    return total
+}
+
+func total_of(lows: List<Low>): Integer {
+    var total = 0
+    var index = 0
+    while index < lows.count {
+        total = total + lows[index].sing() * (index + 1)
+        index = index + 1
+    }
+    return total
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n").filter(tells_of_a_loop)
+    lines.each(show)
+}
+
+func tells_of_a_loop(line: String): Boolean {
+    return line.contains("ALoopPassedOverForBandsIsReported") and line.contains("over the positions")
+}
+
+func show(line: String) {
+    var told = line.split("): ").last
+    console.print(told)
+}

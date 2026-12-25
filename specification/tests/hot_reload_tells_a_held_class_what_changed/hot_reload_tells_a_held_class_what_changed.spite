@@ -1,0 +1,67 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var gear = Gear()
+
+var _most_waits = 1200
+
+# ../../../compiler/documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
+func HotReloadTellsAHeldClassWhatChanged() {
+    var held: Class = Gear
+    var other: Class = Axle
+    console.print("teeth", gear.teeth)
+    describe(held)
+    describe(other)
+    save_the_gear_from("changed.txt")
+    wait_for_the_function(held, "shout", true)
+    describe(held)
+    describe(other)
+    save_the_gear_from("smaller.txt")
+    wait_for_the_function(held, "shout", false)
+    describe(held)
+    console.print("the same class", held == Gear, gear.class == held)
+}
+
+func describe(described: Class) {
+    console.print(described.name)
+    described.attributes.each(show_attribute)
+    described.functions.each(show_function)
+}
+
+func show_attribute(attribute: AttributeDeclaration) {
+    var held = attribute.class
+    console.print("  attribute", attribute.name, held.name)
+}
+
+func show_function(function: FunctionDeclaration) {
+    fallback function.source_line > 1
+    console.print("  function", function.name, function.owner_class.name, function.source_line)
+    function.arguments.each(show_argument)
+}
+
+func show_argument(argument: Argument) {
+    var held = argument.class
+    console.print("    argument", argument.name, held.name)
+}
+
+func wait_for_the_function(described: Class, name: String, wanted: Boolean) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while described.functions.contains(name) != wanted and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func save_the_gear_from(name: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = "{build.program}/gear.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}

@@ -5,12 +5,12 @@ var thread_slots = ThreadSlots()
 var emitter_state = Generators.X64.EmitterState()
 var system_libraries = List<String>()
 var system_imports = List<List<String>>()
-var system_fixups = List<Generators.X64.Fixup>()
 var fault_unblocking = List<Integer>()
 var imports_share_one_table = false
 var unwinds_by_tables = true
 
 var _flags_none = "31 D2"
+var _from_the_system_folder = "31 D2 41 B8 00 08 00 00"
 var _flags_zeroed = "BA 08 00 00 00"
 var _rcx_kept = "51 48 83 EC 28"
 var _rcx_back_into_r8 = "48 83 C4 28 41 58"
@@ -123,6 +123,9 @@ func call_a_primitive(name: String) {
         routine_code.code(_heap_into_rcx)
         routine_code.code(_flags_none)
         fixups.call_import("HeapFree")
+    } else if name == "system_library_opened" {
+        routine_code.code(_from_the_system_folder)
+        fixups.call_import("LoadLibraryExA")
     } else if name == "pages" {
         routine_code.code("48 89 CA 31 C9 41 B8 00 30 00 00 41 B9 04 00 00 00")
         fixups.call_import("VirtualAlloc")
@@ -329,7 +332,7 @@ func imports_from_the_system(
     } else {
         fixup.index = system_library_index(file_name)
         note_a_system_import(fixup.index, found.name)
-        system_fixups.append(fixup)
+        state.system_fixups.append(fixup)
     }
     return true
 }

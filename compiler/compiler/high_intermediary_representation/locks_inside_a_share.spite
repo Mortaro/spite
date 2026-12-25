@@ -1,0 +1,35 @@
+# ../../documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
+
+var waits: Waits
+var read_without_a_lock: List<String>?
+
+func LocksInsideAShare(starting_waits: Waits, starting_read_without_a_lock: List<String>?) {
+    waits = starting_waits
+    read_without_a_lock = starting_read_without_a_lock
+}
+
+func are_asked_for_by(key: String): Boolean {
+    fallback read_without_a_lock.class == List<String>
+    var touched = waits.touched_from_outside[key]
+    fallback touched.class == List<String>
+    var own = waits.owner_of(key)
+    var index = 0
+    while index < touched.count {
+        var attribute_key = touched[index]
+        var owner_key = waits.owner_of(attribute_key)
+        var writes_it = owner_key != own and waits.is_a_locked_class(owner_key) and waits.writes(key, owner_key)
+        if writes_it or are_asked_for_to_read(attribute_key, own) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func are_asked_for_to_read(attribute_key: String, reader: String): Boolean {
+    fallback read_without_a_lock.class == List<String>
+    var owner_key = waits.owner_of(attribute_key)
+    fallback owner_key != reader and waits.is_a_locked_class(owner_key)
+    fallback waits.attributes_assigned_after_making.contains(attribute_key)
+    return not read_without_a_lock.contains(attribute_key)
+}

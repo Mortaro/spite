@@ -98,7 +98,8 @@ func note_the_removed() {
     while index < host.function_keys.count {
         var key = host.function_keys[index]
         var is_machinery = key.starts_with("Spite.")
-        var is_shown = not key.starts_with("_") and not key.contains("$") and not is_machinery
+        var is_untouched = is_of_the_library(key)
+        var is_shown = not key.starts_with("_") and not key.contains("$") and not is_machinery and not is_untouched
         var found = spans.span_of(key)
         var is_still_declared = known_names.declared_keys.contains(key)
         var still_runs = emitter.state.program.running_keys.contains(key)
@@ -113,6 +114,13 @@ func note_the_removed() {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/hot_reload.md#a-save-names-only-what-you-wrote
+func is_of_the_library(key: String): Boolean {
+    var owner = host.owners[key]
+    fallback owner.class == String
+    return host.holds_a_standard_class(owner)
 }
 
 # ../../../../documentation/repl.md#what-a-reload-can-change
@@ -656,7 +664,6 @@ func update_the_host() {
         crash digest.class == String
         var owner = spans.owner_of(key)
         host.written_at_last(key)
-        note_who_wrote(key)
         if changed_keys.contains(key) {
             var stub = host.stubs[key]
             var slot = host.slots[key]
@@ -676,15 +683,6 @@ func update_the_host() {
         crash placed.class == Integer
         host.add_a_state(name, address + placed)
         index = index + 1
-    }
-}
-
-# ../../../documentation/hot_reload.md#a-whole-compile-writes-again-what-an-answer-wrote
-func note_who_wrote(key: String) {
-    if emitter.state.program.answers_alone {
-        host.add_an_answered(key)
-    } else {
-        host.written_by_a_whole_compile(key)
     }
 }
 
@@ -708,11 +706,8 @@ func name_the_rebuilt() {
         var key = copied_keys[index]
         var owner = spans.owner_of(key)
         var is_machinery = owner.starts_with("Spite.")
-        var has_changed = changed_keys.contains(key)
-        var is_first_reached = known_names.is_first_reached(owner, has_changed)
-        var was_answered = host.was_answered(key) and not emitter.state.program.answers_alone
-        var is_written_again = was_answered and known_names.is_an_unchanged_library_class(owner)
-        var is_shown = not owner.is_empty and not is_machinery and not is_first_reached and not is_written_again
+        var is_untouched = known_names.is_an_unchanged_library_class(owner)
+        var is_shown = not owner.is_empty and not is_machinery and not is_untouched
         if is_shown and not owners.contains(owner) {
             owners.append(owner)
         }

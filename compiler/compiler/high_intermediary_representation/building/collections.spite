@@ -274,7 +274,7 @@ func item_value_of(written: Compiler.Expression?, wanted: Model.Type): Compiler.
         }
         return json_holding_the_value(given, wanted)
     }
-    var json_or_null = Json.OrNull(context, values)
+    var json_or_null = HighIntermediaryRepresentation.Desugaring.Json.OrNull(context, values)
     var or_null = json_or_null.held_or_null(value, wanted)
     if or_null {
         return or_null
@@ -1292,6 +1292,11 @@ func proven_by_its_path(
     if narrowed_type and path != context.rechecked_path {
         note_an_item_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
+    }
+    var windows = Windows(context, values)
+    var held_in_an_area = windows.item_of_an_area(index)
+    if held_in_an_area and read.value_type.is_nullable {
+        return values.proven_read(read, held_in_an_area, path)
     }
     return read
 }

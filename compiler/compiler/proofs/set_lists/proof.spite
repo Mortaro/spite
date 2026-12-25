@@ -7,6 +7,9 @@ var threads = HighIntermediaryRepresentation.RunAtOnce()
 var beside_the_bands = HighIntermediaryRepresentation.RunAtOnce()
 var built_keys = List<String>()
 var walked_key = ""
+var walked_path = ""
+var walked_line = 0
+var uses_at_once = List<UseAtOnce>()
 var marking = false
 var at_once = false
 var in_bands_alone = false
@@ -119,7 +122,9 @@ func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
     marking = false
     high.built_functions.each(walk_a_function)
     marking = true
+    settle_the_band_searches()
     high.built_functions.each(walk_a_function)
+    note_the_forms_code_run_at_once_keeps_from()
 }
 
 func note_a_built_key(function: HighIntermediaryRepresentation.HighFunction) {
@@ -131,6 +136,11 @@ func walk_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var owner = function.function.owner
     fallback not is_a_collection(owner)
     walked_key = function.function.key
+    walked_path = ""
+    var model = high.model.class_named(owner)
+    if model {
+        walked_path = model.file.path
+    }
     at_once = threads.runs_at_once(walked_key)
     in_bands_alone = at_once and not beside_the_bands.runs_at_once(walked_key)
     walk_a_block(function.body)
@@ -178,6 +188,7 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
             crash before
             note_a_search_loop(before, statement)
         }
+        walked_line = statement.line
         walk_a_statement(statement)
         index = index + 1
     }
@@ -192,13 +203,13 @@ func note_a_search_loop(start: Compiler.Statement, loop: Compiler.Statement) {
     crash search.list
     var place = place_of(search.list)
     if not marking {
-        places.note_a_search(place)
-        note_a_use_at_once(place)
+        note_a_search(place, search.list, null, not at_once)
         return
     }
     fallback loop.class == HighIntermediaryRepresentation.Statements.While
     fallback places.is_a_set(place) and holds_keys(search.list.value_type)
     loop.searches_a_set = true
+    loop.only_asks_the_index = at_once
 }
 
 func holds_keys(list_type: Model.Type): Boolean {
@@ -255,7 +266,7 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
     walk(written.object)
     var place = optional_place_of(written.value)
     var attribute = written.attribute
-    join_the_given("{attribute.owner}.{attribute.name}", place, written.value)
+    join_the_given(attribute.key, place, written.value)
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -444,7 +455,7 @@ func place_of_an_attribute(read: HighIntermediaryRepresentation.Values.Attribute
     walk(read.object)
     fallback is_held_in_a_collection(read.value_type)
     var attribute = read.attribute
-    return "{attribute.owner}.{attribute.name}"
+    return attribute.key
 }
 
 func place_of_a_conversion(converted: HighIntermediaryRepresentation.Values.Conversion): String {
@@ -627,6 +638,22 @@ func keeps_a_part(function: Model.FunctionModel): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
+func only_asks_who_holds(function: Model.FunctionModel): Boolean {
+    if function.name == "_is_held_once$made" {
+        return true
+    }
+    fallback function.name.starts_with("$held_alone")
+    var key = function.key
+    var asking = threads.built_by_key[key]
+    fallback asking
+    return not asking.body.statements.any(is_a_loop)
+}
+
+func is_a_loop(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.While
+}
+
+# ../../../documentation/proofs.md#a-list-used-only-as-a-set
 func only_compares(function: Model.FunctionModel): Boolean {
     return function.name == "_same_object$made" and not function.has_a_body
 }
@@ -665,6 +692,7 @@ func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>) {
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
 func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list: String): String {
+    fallback not only_asks_who_holds(call.function)
     var arguments = places_of(call.arguments)
     var name = call.function.name
     mark_a_set_call(call, list)
@@ -672,9 +700,9 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
     mark_a_queue_call(call, list)
     note_a_smallest_use(call, list)
     mark_a_smallest_call(call, list)
-    var writes_the_index = set_names.contains(name) or name == shortening_name
-    if writes_the_index and not is_made_by_its_band(call) {
-        note_a_use_at_once(list)
+    var may_build_the_index = not at_once or is_its_passes_alone(call)
+    if name == library_members.list_append and not is_its_passes_alone(call) {
+        note_a_use_at_once(list, call.receiver)
     }
     if name == shortening_name {
         mark_a_shortening(call, list)
@@ -682,7 +710,7 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
     }
     if kept_names.contains(name) {
         if name == language_names.contains_name or name == library_members.list_index_of {
-            note_a_search(list)
+            note_a_search(list, call.receiver, call, may_build_the_index)
         }
         return ""
     }
@@ -725,20 +753,111 @@ func copied_list(of_type: Model.Type, items: String): String {
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
-func note_a_use_at_once(list: String) {
+func note_a_use_at_once(list: String, used: Compiler.Value?) {
     fallback not marking and at_once
     places.note_a_use_at_once(list)
+    keep_a_use_at_once(list, used, null)
+}
+
+func keep_a_use_at_once(list: String, used: Compiler.Value?, searching: HighIntermediaryRepresentation.Values.Call?) {
+    fallback not list.is_empty
+    var name = name_of(used)
+    var use = UseAtOnce(list, name, walked_key, walked_path, walked_line)
+    use.searching = searching
+    uses_at_once.append(use)
+}
+
+func name_of(used: Compiler.Value?): String {
+    fallback used
+    if used.class == HighIntermediaryRepresentation.Values.Conversion {
+        return name_of(used.converted)
+    }
+    if used.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return "`{used.attribute.name}`"
+    }
+    if used.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return "`{used.name}`"
+    }
+    return ""
+}
+
+# ../../../../documentation/compiler.md#read-what-was-not-optimised
+func note_the_forms_code_run_at_once_keeps_from() {
+    var noted = List<String>()
+    var index = 0
+    while index < uses_at_once.count {
+        var use = uses_at_once[index]
+        var forms = places.forms_kept_from(use.place)
+        if not forms.is_empty and not use.path.is_empty {
+            var text = kept_form_text(use, forms)
+            var at = "{use.path}:{use.line}:{text}"
+            if not noted.contains(at) {
+                noted.append(at)
+                high.list_form_paths.append(use.path)
+                high.list_form_lines.append(use.line)
+                high.list_form_texts.append(text)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func kept_form_text(use: UseAtOnce, forms: List<String>): String {
+    var name = use.name
+    if name.is_empty {
+        name = "a list"
+    }
+    var used_in = shown_function(use.function_key)
+    var started = threads.start_of(use.function_key)
+    var reached = what_starts(started)
+    var kept = forms.join(" or ")
+    return "{name} is kept as written, not as {kept}: code run at once uses it here, in `{used_in}`, {reached}"
+}
+
+func what_starts(started: String): String {
+    var name = shown_function(started)
+    var parts = name.split("$band")
+    if parts.count > 1 {
+        crash parts.first.class == String
+        return "reached from the bands of a loop in `{parts.first}`"
+    }
+    var starter = threads.starter_of(started)
+    if starter.is_empty {
+        return "reached from `{name}`, which runs at once with other code"
+    }
+    var shown_starter = shown_function(starter)
+    return "reached from `{name}`, which `{shown_starter}` starts"
+}
+
+func shown_function(key: String): String {
+    var built = threads.built_by_key[key]
+    fallback built
+    var function = built.function
+    var model = high.model.class_named(function.owner)
+    fallback model
+    return "{model.shown}.{function.name}"
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
-func is_made_by_its_band(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+func is_its_passes_alone(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback in_bands_alone
-    return call.receiver_made_in_a_band and not call.receiver_not_made_in_a_band
+    return call.receiver_reached_by_its_pass_alone and not call.receiver_reached_by_other_passes
 }
 
-func note_a_search(list: String) {
+# ../../../documentation/proofs.md#a-list-used-only-as-a-set
+func note_a_search(
+    list: String,
+    searched: Compiler.Value?,
+    searching: HighIntermediaryRepresentation.Values.Call?,
+    may_build_the_index: Boolean,
+) {
     fallback not marking
-    places.note_a_search(list)
+    if may_build_the_index {
+        places.note_a_search(list)
+        return
+    }
+    places.note_a_search_at_once(list)
+    keep_a_use_at_once(list, searched, searching)
 }
 
 func mark_a_set_call(call: HighIntermediaryRepresentation.Values.Call, list: String) {
@@ -746,6 +865,86 @@ func mark_a_set_call(call: HighIntermediaryRepresentation.Values.Call, list: Str
     fallback set_names.contains(call.function.name)
     fallback places.is_a_set(list) and takes_a_key(call.function)
     call.is_on_a_set = true
+    if call.function.name != library_members.list_append {
+        call.only_asks_the_index = at_once and not is_its_passes_alone(call)
+    }
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func settle_the_band_searches() {
+    var roots_by_loop = List<List<String>>()
+    var loop_number = 0
+    while loop_number < high.band_searches.count {
+        var search = high.band_searches[loop_number]
+        var handed = roots_handed_to(search)
+        var roots = searched_roots_in(loop_number, handed)
+        roots.each(places.note_a_search)
+        roots_by_loop.append(roots)
+        loop_number = loop_number + 1
+    }
+    loop_number = 0
+    while loop_number < high.band_searches.count {
+        var search = high.band_searches[loop_number]
+        crash roots_by_loop[loop_number].class == List<String>
+        var roots = roots_by_loop[loop_number]
+        ready_the_sets(search, roots)
+        loop_number = loop_number + 1
+    }
+}
+
+func roots_handed_to(search: HighIntermediaryRepresentation.BandSearch): List<String> {
+    walked_key = search.function_key
+    var roots = List<String>()
+    if threads.runs_at_once(search.function_key) {
+        return roots
+    }
+    var index = 0
+    while index < search.lists.count {
+        var handed = search.lists[index]
+        var place = place_of(handed)
+        if not place.is_empty {
+            var root = places.root_of(place)
+            roots.append(root)
+        }
+        index = index + 1
+    }
+    return roots
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func searched_roots_in(loop_number: Integer, handed: List<String>): List<String> {
+    var roots = List<String>()
+    var index = 0
+    while index < uses_at_once.count {
+        var use = uses_at_once[index]
+        var root = places.root_of(use.place)
+        var is_here = use.searching and use.searching.searched_in_bands_of.contains(loop_number)
+        if is_here and handed.contains(root) and not roots.contains(root) {
+            roots.append(root)
+        }
+        index = index + 1
+    }
+    return roots
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func ready_the_sets(search: HighIntermediaryRepresentation.BandSearch, searched_roots: List<String>) {
+    fallback not searched_roots.is_empty
+    walked_key = search.function_key
+    var readied_roots = List<String>()
+    var index = 0
+    while index < search.lists.count {
+        var handed = search.lists[index]
+        var place = place_of(handed)
+        if places.is_a_set(place) {
+            var root = places.root_of(place)
+            if searched_roots.contains(root) and not readied_roots.contains(root) {
+                readied_roots.append(root)
+                search.readied.append(handed)
+            }
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
@@ -766,8 +965,8 @@ func note_a_queue_use(call: HighIntermediaryRepresentation.Values.Call, list: St
     if name == library_members.list_remove_first {
         places.note_a_take_from_the_front(list)
     }
-    if queue_writing_names.contains(name) and not is_made_by_its_band(call) {
-        note_a_use_at_once(list)
+    if queue_writing_names.contains(name) and not is_its_passes_alone(call) {
+        note_a_use_at_once(list, call.receiver)
     }
 }
 
@@ -840,8 +1039,8 @@ func note_a_smallest_entry_use(call: HighIntermediaryRepresentation.Values.Call,
         return
     }
     var writes = name == language_names.set_at_name or name == language_names.clear_name or name == library_members.remove_at
-    if writes and not is_made_by_its_band(call) {
-        note_a_use_at_once(dictionary)
+    if writes and not is_its_passes_alone(call) {
+        note_a_use_at_once(dictionary, call.receiver)
     }
 }
 
@@ -878,8 +1077,8 @@ func note_a_smallest_use(call: HighIntermediaryRepresentation.Values.Call, list:
         return
     }
     var writes = name == library_members.list_append or name == language_names.clear_name or name == library_members.remove_at
-    if writes and not is_made_by_its_band(call) {
-        note_a_use_at_once(list)
+    if writes and not is_its_passes_alone(call) {
+        note_a_use_at_once(list, call.receiver)
     }
 }
 

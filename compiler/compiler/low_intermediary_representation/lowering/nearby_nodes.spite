@@ -1,0 +1,203 @@
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+
+var trees: OneClassFamilies
+var family: FamilyWriting
+var machine: MachineWriting
+var layout: HighIntermediaryRepresentation.Layout
+var tree: String
+var model: Model.ClassModel
+
+var _word = 8
+var _lasting: Long = 288230376151711744
+var _own: Long = 4294967296
+var _own_counts: Long = 72057589742960640
+var _marked: Long = 144115188075855872
+var _last_place = 368
+
+func NearbyNodes(starting_trees: OneClassFamilies) {
+    trees = starting_trees
+    family = starting_trees.family
+    machine = starting_trees.machine
+    layout = starting_trees.layout
+    tree = starting_trees.tree
+    var found = layout.program.class_named(tree)
+    crash found
+    model = found
+}
+
+func write_the_search() {
+    write_the_places()
+    write_the_test()
+    machine.begin("_tree_nearby_{tree}", 1)
+    model.declared_attributes.each(search_an_attribute)
+    family.answer_number(0)
+    machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_places() {
+    machine.begin("_tree_places_{tree}", 2)
+    var places = machine.variable(0)
+    count_the_attributes(places)
+    if has_a_collection() {
+        var is_in_none = machine.is_zero(places)
+        machine.answered(is_in_none)
+    } else {
+        machine.answered(places)
+    }
+    machine.finish()
+}
+
+func has_a_collection(): Boolean {
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if is_a_place(attribute) and attribute.attribute_type.name != tree {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func write_the_test() {
+    machine.begin("_tree_is_held_{tree}", 3)
+    var missing = machine.is_zero(0)
+    family.answer_when(missing, 0)
+    var parent = machine.loaded(0, trees.link_offset)
+    var is_elsewhere = machine.compared('not_equal', parent, 1)
+    family.answer_when(is_elsewhere, 0)
+    var held = trees.holds_on(0)
+    var is_lasting = machine.compared_to('greater_or_equal', held, _lasting)
+    family.answer_when(is_lasting, 0)
+    var is_marked = trees.is_noted(0, _marked)
+    family.answer_when(is_marked, 0)
+    var places = machine.kept(2)
+    count_the_attributes(places)
+    var known = trees.own_holds_on(0)
+    var knows_more = machine.compared('greater', known, places)
+    var learning = machine.opened_when(knows_more)
+    machine.copied(places, known)
+    machine.closed(learning)
+    var is_free = machine.compared('less_or_equal', held, places)
+    family.answer_when(is_free, 0)
+    keep_it(places)
+    family.answer_number(1)
+    machine.finish()
+}
+
+func count_the_attributes(places: Integer) {
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if is_a_place(attribute) and attribute.attribute_type.name == tree {
+            var offset = layout.offset_of(attribute)
+            var held = machine.loaded(1, offset)
+            var is_it = machine.compared('equal', held, 0)
+            var counted = machine.sum_of(places, is_it)
+            machine.copied(places, counted)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_place(attribute: Model.AttributeModel): Boolean {
+    fallback trees.links.releases_an_attribute(attribute)
+    return layout.program.kept_parents.is_a_place_of(layout.program, attribute.attribute_type, tree)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func keep_it(places: Integer) {
+    trees.take_off(0, _own_counts)
+    var one = machine.constant_of(_own)
+    var own = machine.product_of(places, one)
+    trees.raise_by(0, trees.back, own)
+    trees.note_a_way_elsewhere()
+    trees.call_on("_tree_mark", 0)
+}
+
+func search_an_attribute(attribute: Model.AttributeModel) {
+    fallback is_a_place(attribute)
+    var offset = layout.offset_of(attribute)
+    var held = machine.loaded(0, offset)
+    if attribute.attribute_type.name == tree {
+        var in_an_attribute = machine.constant_of(0)
+        answer_when_held(held, in_an_attribute)
+        return
+    }
+    search_a_collection(held, attribute.attribute_type.name)
+}
+
+func answer_when_held(node: Integer, is_listed: Integer) {
+    var is_held = tested(node, is_listed)
+    family.answer_when(is_held, 1)
+}
+
+func tested(node: Integer, is_listed: Integer): Integer {
+    var passed = machine.three_listed(node, 0, is_listed)
+    return machine.called("_tree_is_held_{tree}", passed)
+}
+
+func search_a_collection(collection: Integer, class_key: String) {
+    var collection_model = layout.program.class_named(class_key)
+    crash collection_model
+    var missing = machine.is_zero(collection)
+    var present = machine.opened_unless(missing)
+    var held = trees.holds_on(collection)
+    var is_its_own = machine.compared_to('equal', held, 1)
+    var searching = machine.opened_when(is_its_own)
+    var values = collection_model.attribute_named("_values")
+    if values {
+        var values_offset = layout.offset_of(values)
+        var listed = machine.loaded(collection, values_offset)
+        search_a_collection(listed, values.attribute_type.name)
+    } else {
+        search_the_items(collection, collection_model)
+    }
+    machine.closed(searching)
+    machine.closed(present)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func search_the_items(list: Integer, list_model: Model.ClassModel) {
+    var base = trees.record()
+    var storage = family.storage_of(list, list_model)
+    var length = family.length_of(list, list_model)
+    var last = machine.loaded(base, _last_place)
+    var before = machine.kept(last)
+    var is_past = machine.compared('greater_or_equal', before, length)
+    var clamping = machine.opened_when(is_past)
+    var end = machine.plus_number(length, -1)
+    machine.copied(before, end)
+    machine.closed(clamping)
+    var following = machine.plus_number(before, 1)
+    var after = machine.kept(following)
+    var top = machine.loop_top()
+    var has_more = machine.compared('less', after, length)
+    var has_less = machine.compared_to('greater_or_equal', before, 0)
+    var goes_on = machine.either(has_more, has_less)
+    var done = machine.loop_while(goes_on)
+    var reading_on = machine.opened_when(has_more)
+    test_an_item(base, storage, after)
+    machine.step_by(after, 1)
+    machine.closed(reading_on)
+    var reading_back = machine.opened_when(has_less)
+    test_an_item(base, storage, before)
+    machine.step_by(before, -1)
+    machine.closed(reading_back)
+    machine.loop_back(top, done)
+}
+
+func test_an_item(base: Integer, storage: Integer, position: Integer) {
+    var word = machine.constant_of(_word)
+    var scaled = machine.product_of(position, word)
+    var address = machine.sum_of(storage, scaled)
+    var item = machine.loaded(address, 0)
+    var is_listed = machine.constant_of(1)
+    var is_held = tested(item, is_listed)
+    var finding = machine.opened_when(is_held)
+    machine.stored(base, _last_place, position)
+    family.answer_number(1)
+    machine.closed(finding)
+}

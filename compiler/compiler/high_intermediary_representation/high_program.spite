@@ -26,6 +26,9 @@ var in_flight_sites = 0
 var frame_hold_paths = List<String>()
 var frame_hold_lines = List<Integer>()
 var frame_hold_texts = List<String>()
+var frame_start_paths = List<String>()
+var frame_start_lines = List<Integer>()
+var frame_start_texts = List<String>()
 var unfused_chain_paths = List<String>()
 var unfused_chain_lines = List<Integer>()
 var unfused_chain_texts = List<String>()
@@ -33,9 +36,16 @@ var keys_keeping_a_chain = List<String>()
 var fresh_literal_paths = List<String>()
 var fresh_literal_lines = List<Integer>()
 var fresh_literal_texts = List<String>()
+var unset_room_paths = List<String>()
+var unset_room_lines = List<Integer>()
+var unset_room_texts = List<String>()
 var ordered_loop_paths = List<String>()
 var ordered_loop_lines = List<Integer>()
 var ordered_loop_texts = List<String>()
+var list_form_paths = List<String>()
+var list_form_lines = List<Integer>()
+var list_form_texts = List<String>()
+var band_searches = List<BandSearch>()
 var fixpoint_loop_paths = List<String>()
 var fixpoint_loop_lines = List<Integer>()
 var fixpoint_loop_texts = List<String>()
@@ -49,6 +59,7 @@ var writes_walks_ask_about = List<String>()
 var band_held_types = Dictionary<String, List<Model.Type>>()
 var band_ending_blocks = List<Statements.Block>()
 var deferred_functions = List<Model.FunctionModel>()
+var shares_its_texts = false
 var confined_deferrals = List<String>()
 var deferred_reads = Dictionary<String, List<String>>()
 var unconfined_deferrals = List<String>()
@@ -65,12 +76,15 @@ var absent_attributes = Dictionary<String, Boolean>()
 var attributes_through_shapes = List<String>()
 var makes_observers_at_first_use = false
 var empty_slots = Dictionary<String, List<String>>()
+var observers_made_with_their_holder = List<String>()
 var unsubscribed_observers = List<String>()
 var shared_members = List<String>()
 var quiet_singletons = List<String>()
 var packs_layouts = false
 var had_callers = Dictionary<String, Boolean>()
 var rebuilt_attributes = Dictionary<String, Model.FunctionModel>()
+var constant_tables = Dictionary<String, ConstantTable>()
+var hashed_by_content = List<String>()
 var folded_attributes = Dictionary<String, Compiler.Value>()
 var numbers_nothing_writes = Dictionary<String, Compiler.Value>()
 var narrowed_reads = List<NarrowedRead>()
@@ -96,6 +110,9 @@ var taken_parameters: Ownership.TakenParameters? = null
 var embedding_live = List<String>()
 var thread_counted_classes = List<String>()
 var lone_atomic_attributes = List<String>()
+var links_to_a_maker = List<String>()
+var helper_classes = List<String>()
+var maker_classes = List<String>()
 var steady_singleton_attributes = List<String>()
 var steady_class_object_values = Dictionary<String, Compiler.Value>()
 var split_parameter_keys = List<String>()
@@ -104,6 +121,7 @@ var static_singletons = List<String>()
 var static_class_objects = List<String>()
 var counts_every_class_atomically = true
 var counts_alone_outside_the_work = false
+var counts_alone_beside_callbacks = false
 
 func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model
@@ -138,6 +156,19 @@ func get_collections_are_the_librarys(): Boolean {
     return not replaced_library_classes.any(collections.contains)
 }
 
+func take_out_a_function(key: String): HighFunction? {
+    var index = 0
+    while index < built_functions.count {
+        var function = built_functions[index]
+        if function.function.key == key {
+            built_functions.remove_at(index)
+            return function
+        }
+        index = index + 1
+    }
+    return null
+}
+
 # ../../../documentation/compiler.md#read-what-was-not-optimised
 func get_is_optimized(): Boolean {
     crash context
@@ -152,6 +183,20 @@ func is_an_ordinary_class(class_key: String): Boolean {
     fallback found and not found.is_singleton
     fallback not entry or entry.owner != class_key
     return not class_key.starts_with("Spite.")
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func defaults_blocks_of(class_key: String): List<Statements.Block> {
+    var found = List<Statements.Block>()
+    var index = 0
+    while index < built_functions.count {
+        var built = built_functions[index]
+        if built.function.owner == class_key and built.defaults {
+            found.append(built.defaults)
+        }
+        index = index + 1
+    }
+    return found
 }
 
 # ../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join

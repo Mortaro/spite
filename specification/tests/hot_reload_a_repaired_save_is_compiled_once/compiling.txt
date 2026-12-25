@@ -1,0 +1,78 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 2400
+var _most_rounds = 9000
+
+func Compiling() {
+    var first = greeter.greeting
+    console.print(first)
+    wait_for_the_server()
+    console.print("the compile server listens")
+    write_a_greeter_the_compiler_repairs()
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var rounds = 0
+    var now = greeter.greeting
+    while now == first and rounds < _most_rounds {
+        program.sleep(ten_milliseconds)
+        now = greeter.greeting
+        rounds = rounds + 1
+    }
+    console.print("the new code runs: {now.starts_with("goodbye")}")
+    var greeter_text = text_at("{build.program}/greeter.spite")
+    console.print("the compiler repaired the saved file: {greeter_text.contains("func get_farewell()")}")
+    var log = text_at("{build.program}/.spite/build/compiling.compile_server.log")
+    var parts = log.split("compiled by the server's own compiler")
+    console.print("full compiles of the save: {parts.count - 1}")
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = "{build.program}/.spite/build/compiling.{extension}"
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func text_at(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write_a_greeter_the_compiler_repairs() {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var lines = [
+        "var count: Long = 2"
+        ""
+        "func get_greeting(): String \{"
+        "    return farewell()"
+        "}"
+        ""
+        "func farewell(): String \{"
+        "    return \"goodbye \{count}\""
+        "}"
+        ""
+    ]
+    var text = lines.join("\n")
+    var written = file.write_string(text)
+    if not written {
+        console.print("greeter.spite could not be written")
+    }
+}

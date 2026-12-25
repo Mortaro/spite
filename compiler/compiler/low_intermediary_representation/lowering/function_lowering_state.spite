@@ -1,5 +1,6 @@
 var scalars = Model.ScalarAnswers()
 
+var call_frames = LowIntermediaryRepresentation.CallFrames()
 var no_program = Model.ProgramModel()
 var no_placing = HighIntermediaryRepresentation.Layout.Packed()
 var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
@@ -40,6 +41,8 @@ var open_frame_loops = 0
 var rescues_this_check_point = false
 var resume_blocks = List<Integer>()
 var locks_its_singleton = false
+var exclusive_hold = -1
+var is_inside_a_loop = false
 var read_first = Dictionary<String, Integer>()
 var locked_class = ""
 var lowering_owner = ""
@@ -65,14 +68,17 @@ var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var borrowed_sources = List<Compiler.Value>()
 var fresh_by_constructor = Dictionary<String, List<String>>()
 var fresh_attributes = List<String>()
-var lowering_name = ""
+var lowers_the_defaults = false
 var lowering_key = ""
 var lowered_from: Model.FunctionModel? = null
+var high_function: HighIntermediaryRepresentation.HighFunction? = null
 var closing_slots = Dictionary<Integer, Model.AttributeModel>()
 var closing_names = Dictionary<Integer, String>()
 var nested_back_statements = List<Compiler.Statement>()
+var trail_before = -1
 var nested_back_index = -1
 var counts_alone = false
+var counts_alone_beside_callbacks = false
 var register_names = Dictionary<Integer, String>()
 var drop_owner = ""
 var making: LowIntermediaryRepresentation.MadeSite? = null
@@ -142,6 +148,14 @@ func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, ta
         return
     }
     program.note_a_pointer_to(label, place, target_label, target)
+}
+
+func note_a_table_count(label: Integer, place: Integer) {
+    if unit {
+        unit.note_a_table_count(label, place)
+        return
+    }
+    program.note_a_table_count(label, place)
 }
 
 func name_state(label: Integer, name: String) {

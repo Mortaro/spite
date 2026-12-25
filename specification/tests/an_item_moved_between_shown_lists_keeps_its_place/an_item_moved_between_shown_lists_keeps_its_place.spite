@@ -1,0 +1,51 @@
+type Piece {
+    tree_node: TreeNode<AnItemMovedBetweenShownListsKeepsItsPlace.Piece>
+}
+
+var console = Console()
+
+var shelf = Shelf()
+
+# ../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func AnItemMovedBetweenShownListsKeepsItsPlace() {
+    var moved = lamp("a")
+    shelf.first.append(moved)
+    var before = lamp("b")
+    var after = lamp("c")
+    shelf.second.append(before)
+    shelf.second.append(after)
+    show("start")
+    shelf.second.insert(1, moved)
+    show("moved to the second list")
+    var last = lamp("d")
+    shelf.second.append(last)
+    show("append")
+    shelf.second.remove_at(2)
+    show("c is removed")
+    shelf.second.append(moved)
+    show("a twice in the list")
+    shelf.second.remove_at(1)
+    show("a once again")
+    var stranger = lamp("x")
+    shelf.tree_node.insert_child(stranger, 2)
+    show("a stranger in between")
+    var late = lamp("e")
+    shelf.second.append(late)
+    stranger.tree_node.remove_from_parent()
+    var later = lamp("f")
+    shelf.second.append(later)
+    show("the stranger left")
+}
+
+func lamp(name: String): Lamp {
+    var made = Lamp()
+    made.name = name
+    return made
+}
+
+func show(moment: String) {
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    var names = placed.map_names()
+    var shown = names.join(" ")
+    console.print("{moment}: {shown}")
+}

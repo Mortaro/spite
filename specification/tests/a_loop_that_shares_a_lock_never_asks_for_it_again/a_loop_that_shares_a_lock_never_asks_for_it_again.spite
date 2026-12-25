@@ -1,0 +1,32 @@
+var console = Console()
+var shelf = Shelf()
+
+var _item_count = 2000
+
+# ../../../compiler/documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
+func ALoopThatSharesALockNeverAsksForItAgain() {
+    shelf.prepare(_item_count)
+    var items = List<Item>()
+    while items.count < _item_count {
+        var item = Item(items.count)
+        items.append(item)
+    }
+    items.each_read_in_the_condition()
+    show("read in the condition:", items)
+    items.each_read_in_an_argument()
+    show("read in an argument:", items)
+    items.each_read_in_a_helper()
+    show("read in a helper:", items)
+    items.each_read_in_a_made_object()
+    show("read by an object made on the way:", items)
+}
+
+func show(title: String, items: List<Item>) {
+    var total: Long = 0
+    var index = 0
+    while index < items.count {
+        total = total + items[index].sum
+        index = index + 1
+    }
+    console.print(title, total)
+}

@@ -29,13 +29,17 @@ func build_watching(folder: String) {
 
 func run_it(folder: String) {
     var arguments = List<String>()
-    var running = Process("{folder}/.spite/build/handed.exe", arguments)
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var running = Process("{folder}/.spite/build/handed{ending}", arguments)
     running.with_errors = true
     var code = running.run()
     crash code.class == Integer
     var printed = running.read_output_as_string()
     crash printed
-    var trimmed = printed.trim()
+    var trimmed = printed.trimmed
     console.print(trimmed)
     console.print("ended well: {code == 0}")
 }

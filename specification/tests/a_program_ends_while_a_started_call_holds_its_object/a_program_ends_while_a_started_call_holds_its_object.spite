@@ -1,0 +1,31 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-holds-the-object-it-is-called-on
+
+var console = Console()
+var program = Program()
+
+var frames = 0
+var others = 0
+
+func AProgramEndsWhileAStartedCallHoldsItsObject() {
+    while frames < 5 {
+        frames = frames + 1
+        if frames == 1 {
+            var request = Request("too late")
+            request.wait_long()
+        }
+        take_its_place()
+        var pause = Duration(1, 'milliseconds')
+        program.sleep(pause)
+    }
+    console.print("the program ends:", others > 0)
+    program.exit(0)
+}
+
+func take_its_place() {
+    var index = 0
+    while index < 20 {
+        index = index + 1
+        var other = Filler("a longer text that takes its place {frames} {index}")
+        others = others + other.words.length
+    }
+}

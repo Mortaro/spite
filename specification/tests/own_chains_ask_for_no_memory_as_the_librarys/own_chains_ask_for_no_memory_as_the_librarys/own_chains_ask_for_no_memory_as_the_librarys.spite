@@ -1,0 +1,98 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var teams = List<Team>()
+
+# ../../../../compiler/documentation/optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop
+func OwnChainsAskForNoMemoryAsTheLibrarys() {
+    load "../spite"
+    var index = 0
+    while index < 9 {
+        var team = Team(index % 3 != 0, index)
+        teams.append(team)
+        index = index + 1
+    }
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var filtered = the_librarys_filter(depth)
+    var kept = a_filter_by_hand(depth)
+    console.print("filtered and added up:", filtered, kept)
+    var mapped = the_librarys_map(depth)
+    var picked = a_map_by_hand(depth)
+    console.print("mapped and added up:", mapped, picked)
+    show_what_asks_for_memory()
+    show_what_the_report_says()
+}
+
+func the_librarys_filter(depth: Integer): Integer {
+    if depth > 0 {
+        return the_librarys_filter(depth - 1)
+    }
+    return teams.filter_active().sum_size()
+}
+
+func a_filter_by_hand(depth: Integer): Integer {
+    if depth > 0 {
+        return a_filter_by_hand(depth - 1)
+    }
+    return teams.keep_active().add_up_size()
+}
+
+func the_librarys_map(depth: Integer): Integer {
+    if depth > 0 {
+        return the_librarys_map(depth - 1)
+    }
+    return teams.filter_active().map_leads().sum_score()
+}
+
+func a_map_by_hand(depth: Integer): Integer {
+    if depth > 0 {
+        return a_map_by_hand(depth - 1)
+    }
+    return teams.keep_active().pick_leads().add_up_score()
+}
+
+func show_what_asks_for_memory() {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 1
+    while index < functions.count {
+        var function = functions[index]
+        var heading = function.split(": ").first
+        crash heading.class == String
+        if heading.contains("._fused_") and not heading.contains("$") {
+            var name = heading.split(".").last
+            crash name.class == String
+            var asks = function.contains(" = allocate ")
+            console.print(name, "asks for memory:", asks)
+        }
+        index = index + 1
+    }
+}
+
+func show_what_the_report_says() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        if lines[index].starts_with("## Chains run step by step") {
+            console.print(lines[index])
+        }
+        index = index + 1
+    }
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

@@ -1,0 +1,259 @@
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+
+var scalars = Model.ScalarAnswers()
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var uses = HighIntermediaryRepresentation.AttributeUses()
+var handed = HandedLists(program)
+var rebuilding = HighOptimizationPasses.RebuiltDefaults(program)
+var library_members = Symbols.LibraryMembers()
+var language_names = Model.LanguageNames()
+var items = List<Compiler.Value>()
+var tables = Dictionary<String, List<Compiler.Statement>>()
+var shareable = Dictionary<String, HighIntermediaryRepresentation.ConstantTable>()
+var filling_names: List<String> = [library_members.list_append, language_names.set_at_name]
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized and high.collections_are_the_librarys
+    program = high
+    uses.read_the_program(high)
+    handed = HandedLists(high)
+    rebuilding = HighOptimizationPasses.RebuiltDefaults(high)
+    high.model.order.each(note_the_tables_of)
+    fallback not tables.is_empty
+    if not shareable.is_empty {
+        var asked = shareable.keys()
+        uses.judge_the_receivers_of(asked)
+    }
+    high.model.order.each(take_out_the_tables_of)
+}
+
+func note_the_tables_of(model: Model.ClassModel) {
+    fallback not uses.keeps_its_declared_layout(model)
+    var defaults = uses.defaults[model.key]
+    fallback defaults
+    fallback model.declared_attributes.any(may_hold_a_table)
+    var spans = uses.spans_of(model, defaults.body)
+    fallback spans.count == model.declared_attributes.count
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var span = spans[index]
+        crash span.class == List<Compiler.Statement>
+        if may_hold_a_table(attribute) and is_a_written_table(span) {
+            var key = attribute.key
+            tables[key] = span
+            note_a_shareable_table(attribute, span)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+func may_hold_a_table(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    return held.kind == 'object' and not held.is_nullable and uses.is_never_written(attribute)
+}
+
+func is_a_written_table(span: List<Compiler.Statement>): Boolean {
+    items = List<Compiler.Value>()
+    fallback span.count >= 3
+    var making = span.first
+    fallback making.class == HighIntermediaryRepresentation.Statements.Declare
+    var made = making.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback made.arguments.is_empty and not made.constructor
+    fallback is_a_collection(made.value_type.name)
+    var last = span.count - 1
+    var index = 1
+    while index < last {
+        var statement = span[index]
+        fallback is_filled_with_constants(making.name, statement)
+        index = index + 1
+    }
+    var keeping = span[last]
+    fallback keeping.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return is_the_name(keeping.value, making.name)
+}
+
+func is_a_collection(class_key: String): Boolean {
+    return class_key.starts_with("List_of_") or class_key.starts_with("Dictionary_of_")
+}
+
+func is_filled_with_constants(name: String, statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    var call = statement.value
+    fallback call.class == HighIntermediaryRepresentation.Values.Call
+    fallback filling_names.contains(call.function.name) and is_the_name(call.receiver, name)
+    fallback call.arguments.all(is_a_constant)
+    call.arguments.each(items.append)
+    return true
+}
+
+func is_the_name(value: Compiler.Value?, name: String): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name == name
+    }
+    return false
+}
+
+func is_a_constant(value: Compiler.Value): Boolean {
+    var is_text = value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return is_text or value.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func note_a_shareable_table(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
+    var key = attribute.key
+    fallback uses.read_keys.contains(key)
+    fallback not uses.through_shapes.contains(key) and not uses.unplain.contains(key)
+    var is_a_dictionary = items.count > span.count - 2
+    var class_key = attribute.attribute_type.name
+    var table = HighIntermediaryRepresentation.ConstantTable(items, class_key, is_a_dictionary)
+    if is_a_dictionary {
+        fallback is_a_quiet_dictionary(class_key) and names_each_key_once(table)
+    } else {
+        fallback is_a_quiet_list(class_key)
+    }
+    shareable[key] = table
+}
+
+# ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
+func is_a_quiet_list(class_key: String): Boolean {
+    crash program.context
+    var model = program.model.class_named(class_key)
+    fallback model
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(program.context)
+    fallback forms.is_a_list(model) and holds_plain_items(model)
+    return model.declared_attributes.all(starts_empty)
+}
+
+func is_a_quiet_dictionary(class_key: String): Boolean {
+    var model = program.model.class_named(class_key)
+    fallback model and class_key.starts_with("Dictionary_of_")
+    return model.declared_attributes.all(starts_without_entries)
+}
+
+func starts_without_entries(attribute: Model.AttributeModel): Boolean {
+    var name = attribute.name
+    if name == library_members.dictionary_keys or name == library_members.dictionary_held_values {
+        return is_a_quiet_list(attribute.attribute_type.name)
+    }
+    if name == library_members.dictionary_slots or attribute.attribute_type.kind == 'scalar' {
+        return true
+    }
+    return is_an_observer_nobody_hears(attribute)
+}
+
+func names_each_key_once(table: HighIntermediaryRepresentation.ConstantTable): Boolean {
+    var named = Dictionary<String, Boolean>()
+    var keys = table.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var name = ""
+        if key.class == HighIntermediaryRepresentation.Values.TextConstant {
+            name = key.text
+        } else if key.class == HighIntermediaryRepresentation.Values.WholeNumber {
+            name = key.number
+        }
+        fallback not named.contains(name)
+        named[name] = true
+        index = index + 1
+    }
+    return true
+}
+
+func holds_plain_items(model: Model.ClassModel): Boolean {
+    var element = model.bound_types["$element_type"]
+    fallback element and not element.is_nullable
+    if element.kind == 'enumeration' {
+        return true
+    }
+    if element.kind == 'object' {
+        return element.name == "String"
+    }
+    var scalar = scalars.of(element.name)
+    fallback scalar
+    return not scalar.is_decimal
+}
+
+func starts_empty(attribute: Model.AttributeModel): Boolean {
+    var name = attribute.name
+    var is_counted = name == library_members.length or name == library_members.list_capacity
+    if is_counted or name == library_members.buffer {
+        return true
+    }
+    return is_an_observer_nobody_hears(attribute)
+}
+
+func is_an_observer_nobody_hears(attribute: Model.AttributeModel): Boolean {
+    fallback attribute.attribute_type.kind == 'object'
+    return program.unsubscribed_observers.contains(attribute.attribute_type.name)
+}
+
+func take_out_the_tables_of(model: Model.ClassModel) {
+    var defaults = uses.defaults[model.key]
+    fallback defaults
+    var taken = List<Compiler.Statement>()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var key = attribute.key
+        var span = tables[key]
+        if span.class == List<Compiler.Statement> and leaves_the_defaults(model, attribute, span) {
+            span.each(taken.append)
+        }
+        index = index + 1
+    }
+    fallback not taken.is_empty
+    var kept = List<Compiler.Statement>()
+    var next = 0
+    index = 0
+    while index < defaults.body.statements.count {
+        var statement = defaults.body.statements[index]
+        var leaving = taken[next]
+        if leaving and leaving === statement {
+            next = next + 1
+        } else {
+            kept.append(statement)
+        }
+        index = index + 1
+    }
+    crash next == taken.count
+    defaults.body.statements = kept
+}
+
+func leaves_the_defaults(
+    model: Model.ClassModel,
+    attribute: Model.AttributeModel,
+    span: List<Compiler.Statement>,
+): Boolean {
+    var key = attribute.key
+    if not uses.read_keys.contains(key) {
+        program.absent_attributes[key] = true
+        return true
+    }
+    var shared = shared_table_of(key)
+    fallback shared or model.key == "String"
+    rebuilding.rebuild(model, attribute, span)
+    if shared {
+        note_a_shared_table(key, shared)
+    }
+    return true
+}
+
+func note_a_shared_table(key: String, shared: HighIntermediaryRepresentation.ConstantTable) {
+    var making = program.rebuilt_attributes[key]
+    crash making
+    var making_key = making.key
+    program.constant_tables[making_key] = shared
+}
+
+# ../../../documentation/proofs.md#a-list-of-constants-nothing-changes
+func shared_table_of(key: String): HighIntermediaryRepresentation.ConstantTable? {
+    var table = shareable[key]
+    fallback table
+    fallback not uses.spoiled.contains(key) or handed.is_only_read(key)
+    return table
+}

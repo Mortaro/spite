@@ -1,0 +1,139 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var saver = Saver()
+
+var _most_seconds = 120
+
+# ../../../compiler/documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func HotReloadLoadsASaveDuringTheStart() {
+    if saver.is_asked() {
+        saver.save_at_the_moment()
+        return
+    }
+    var kept = made_child("kept")
+    var started = clock.now()
+    var untouched = ran(kept, "1")
+    var took = clock.now() - started
+    console.print("saved never: {untouched}")
+    var milliseconds = took.total('milliseconds')
+    save_during_a_kept_start(kept)
+    save_during_a_first_start("a quarter", "{milliseconds / 4}")
+    save_during_a_first_start("a third", "{milliseconds / 3}")
+    save_during_a_first_start("the end of the compile", "ready")
+    save_twice_during_one_start("{milliseconds / 3}")
+}
+
+func save_during_a_first_start(named: String, moment: String) {
+    var child = made_child("first")
+    start_a_saver(child, moment, "2")
+    var told = ran(child, "2")
+    console.print("saved at {named}: {told}")
+}
+
+func save_twice_during_one_start(moment: String) {
+    var child = made_child("twice")
+    start_a_saver(child, moment, "2")
+    start_a_saver(child, "ready", "3")
+    var told = ran(child, "3")
+    console.print("saved twice: {told}")
+}
+
+func save_during_a_kept_start(child: String) {
+    start_a_saver(child, "kept", "2")
+    var told = ran(child, "2")
+    console.print("saved at a kept start: {told}")
+}
+
+func made_child(name: String): String {
+    var folder = "{saver.folder}/{name}"
+    var child = "{folder}/started"
+    make_a_folder(saver.folder)
+    remove_a_folder(folder)
+    make_a_folder(folder)
+    make_a_folder(child)
+    saver.write_a_text("{child}/started.spite", _started_text())
+    saver.save_the_number(child, "1")
+    return child
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    crash folder.exists() or folder.create()
+}
+
+func remove_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    crash not folder.exists() or folder.remove_all()
+}
+
+func start_a_saver(child: String, moment: String, number: String) {
+    var own = program.executable_path()
+    crash own.class == String
+    var no_arguments = List<String>()
+    var saving = Process(own, no_arguments)
+    saving.environment_variables[saver.request_name] = "{moment} {number} {child}"
+    crash saving.start()
+}
+
+func ran(child: String, wanted: String): String {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var words = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var starting = Process(compiler, words)
+    var child_path: Path? = child
+    crash child_path
+    starting.working_directory = child_path
+    starting.with_errors = true
+    starting.environment_variables["WANTED"] = "number {wanted}"
+    starting.time_limit = Duration(_most_seconds, 'seconds')
+    var code = starting.run()
+    var printed = starting.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.trimmed.split("\n")
+    var last = lines.last
+    if code == 0 and last {
+        return last.trimmed
+    }
+    return "ended with {code}: {printed}"
+}
+
+func _started_text(): String {
+    var lines = [
+        "var console = Console()"
+        "var program = Program()"
+        "var build = Build()"
+        ""
+        "var counter = Counter()"
+        ""
+        "var _most_looks = 2200"
+        ""
+        "func Started() \{"
+        "    var wanted = program.environment(\"WANTED\")"
+        "    crash wanted.class == String"
+        "    var pause = Duration(20, 'milliseconds')"
+        "    var looks = 0"
+        "    while looks < _most_looks and (not is_kept() or counter.numbered(\"number\") != wanted) \{"
+        "        program.sleep(pause)"
+        "        looks = looks + 1"
+        "    \}"
+        "    var number = counter.numbered(\"number\")"
+        "    console.print(\"the program runs \{number\}\")"
+        "\}"
+        ""
+        "func is_kept(): Boolean \{"
+        "    var seal_path: Path? = \"\{build.program\}/.spite/build/started.build_seal\""
+        "    crash seal_path"
+        "    var seal = File(seal_path)"
+        "    return seal.exists()"
+        "\}"
+        ""
+    ]
+    return lines.join("\n")
+}

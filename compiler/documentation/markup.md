@@ -52,6 +52,11 @@ the class gets
 - `_live_0()`, a function that makes `shown` again and assigns `title`,
 - a call of `_live_0()` at the end of `set_label` and `set_count`. A setter that the class doesn't have is written.
 
+These calls run only when the write changed something. The builder puts them in an `if` (`building/renewals.spite`), so the text of the setter, as
+`--final-classes` shows it, holds only the store and the calls. A setter the compiler wrote compares the attribute with the value before it stores it. One the
+class wrote may store something else, so there the value before is kept and compared with the one after; if the class also writes a getter that does more
+than answer the attribute, the calls always run.
+
 Every value that a brace reads has to be followed to the place where it is written:
 
 - **An attribute of another object.** The class of that object gets a private `_jsx_writes`, an `Observer<String>`, and its setters tell it the name of
@@ -72,6 +77,8 @@ runs again, it takes out the tags of its last run and puts the new ones in the s
 While it runs, `_live_placing` is true. A block of the same object that is told meanwhile only sets its `_live_waits_<n>`, and `_live_wake()` runs the
 waiting ones, in the order they are written, when the running one is done. A setter whose attribute a block reads calls `_live_told_<name>()`: it marks every block that
 reads the attribute as waiting and then runs those that still wait, so a block that ran in between doesn't run twice.
+Every run that `_live_wake()` starts stands inside the one before it, so `_live_runs_in_a_row` counts them. Only a block that is told while it runs asks for
+the count: at 1000 the program stops, right inside the write.
 A crash that leaves the program running can leave `_live_placing` true, so a reload sets it back (`_live_starts_over()`) before it runs the pieces.
 
 Among the children passed to another component, it changes its part of the list that was passed, `_live_passed_<tag>`, and hands over a copy of the whole.
@@ -101,6 +108,14 @@ be. `validators/high_intermediary_representation/tree_placement` refuses what is
 
 That each such lookup as `find_first_parent(Camera)` finds something is proven in `compiler/compiler/proofs/placed_lookups`
 ([proofs.md](proofs.md)).
+
+### A change of a list places only what it changed
+
+A brace that shows a list as it is (`{items}`, `{shelf.items}`) keeps the change its list tells in `_live_moved_<n>` while it runs, and
+`Spite.Tree.Gathering._follow()` puts in or takes out that one entry. Its place is counted from the end of the children, so nothing before it is
+looked at. It only does so while the tree still shows the list as the last run left it. The place above keeps that in `_mirrored`: how many entries stand for
+the brace. It is forgotten when anything else is put among the children or takes one of them out, and never kept when an object stands
+twice in the list. Then, and for every other change, the brace runs whole.
 
 ## Builds with hot reload
 

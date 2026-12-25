@@ -21,6 +21,7 @@ var held_stamps = List<List<Dictionary<String, Integer>>>()
 var standing = Dictionary<String, StandingProof>()
 var held_standing = List<Dictionary<String, StandingProof>>()
 var entered = 0
+var open_blocks = List<Integer>()
 var unproven = List<Dictionary<String, UnprovenWay>>()
 var assigned_lines = Dictionary<String, Integer>()
 
@@ -28,6 +29,7 @@ var _lowercase_z_code = 122
 
 func enter() {
     entered = entered + 1
+    open_blocks.append(entered)
     var own_names = Dictionary<String, String>()
     names.append(own_names)
     var own_narrowed = Dictionary<String, Model.Type>()
@@ -41,6 +43,7 @@ func enter() {
 }
 
 func leave() {
+    crash open_blocks.remove_last()
     crash names.remove_last().class == Dictionary<String, String>
     crash narrowed.remove_last().class == Dictionary<String, Compiler.Model.Type>
     crash stamps.remove_last().class == Dictionary<String, Integer>
@@ -49,6 +52,7 @@ func leave() {
 }
 
 func clear() {
+    open_blocks = List<Integer>()
     names = List<Dictionary<String, String>>()
     types = Dictionary<String, Model.Type>()
     narrowed = List<Dictionary<String, Model.Type>>()
@@ -429,6 +433,7 @@ func root_of(path: String): String {
     return root
 }
 
+# ../../../documentation/high_representation.md#a-made-up-local-answers-for-no-written-name
 func declare(name: String, declared_type: Model.Type): String {
     var internal_name = name
     var count = 1
@@ -438,13 +443,11 @@ func declare(name: String, declared_type: Model.Type): String {
     }
     used_names.append(internal_name)
     types[internal_name] = declared_type
-    crash names.last.class == Dictionary<String, String>
-    names.last[name] = internal_name
     return internal_name
 }
 
-# ../../../../documentation/failure.md#comparing-needs-no-narrowing
-func name_again(name: String, internal_name: String) {
+# ../../../documentation/high_representation.md#a-made-up-local-answers-for-no-written-name
+func give_the_name(name: String, internal_name: String) {
     crash names.last.class == Dictionary<String, String>
     names.last[name] = internal_name
 }
@@ -457,6 +460,7 @@ func declare_written(name: String, declared_type: Model.Type): String {
 
 func add_written(name: String, declared_type: Model.Type) {
     var internal_name = declare(name, declared_type)
+    give_the_name(name, internal_name)
     written_names.append(name)
     written_internal_names.append(internal_name)
 }

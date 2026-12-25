@@ -1,0 +1,32 @@
+var console = Console()
+var program = Program()
+
+var refused = 0
+
+var _tries = 1000
+
+# ../../../compiler/documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func ATakenFallbackIsNotedWithoutALock() {
+    (0.._tries).each(refuse)
+    console.print("refused:", refused)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    var asks = lines.any(asks_the_library)
+    console.print("the loop asks the library:", asks)
+}
+
+func refuse(value: Integer) {
+    refused = refused + 1
+    fallback value > _tries
+    console.print("never printed", value)
+}
+
+func asks_the_library(line: String): Boolean {
+    return line.contains("Spite.Asserts.failed") and line.contains("refuse]")
+}

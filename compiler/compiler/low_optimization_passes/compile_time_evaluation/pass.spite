@@ -15,6 +15,8 @@ var kept = List<Compiler.Instruction>()
 var next_register = 0
 var seeded = List<Boolean>()
 var seed_values = List<Long>()
+var seeded_addresses = Dictionary<Integer, LowIntermediaryRepresentation.Instructions.DataAddress>()
+var seeded_copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
 var entries = List<Integer>()
 var followed = List<Boolean>()
 
@@ -101,6 +103,11 @@ func note_a_callee(key: String, called: List<String>) {
     }
 }
 
+func is_a_changing_place(label: Integer): Boolean {
+    fallback not known_program.is_constant(label) and not known_program.is_a_constant_table(label)
+    return not machine.is_the_shared_room(label)
+}
+
 func is_impure(instruction: Compiler.Instruction): Boolean {
     switch instruction {
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return true
@@ -113,7 +120,7 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Exit: return true
         LowIntermediaryRepresentation.Instructions.ImportCall: return true
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: return true
-        LowIntermediaryRepresentation.Instructions.DataAddress: return not known_program.is_constant(instruction.label) and not machine.is_the_shared_room(instruction.label)
+        LowIntermediaryRepresentation.Instructions.DataAddress: return is_a_changing_place(instruction.label)
         LowIntermediaryRepresentation.Instructions.Return: return instruction.is_a_suspension
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
@@ -303,6 +310,8 @@ func note_the_seeds(total: Integer) {
     var definitions = List<Integer>()
     seeded = List<Boolean>()
     seed_values = List<Long>()
+    seeded_addresses = Dictionary<Integer, LowIntermediaryRepresentation.Instructions.DataAddress>()
+    seeded_copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
     var index = 0
     while index < total {
         definitions.append(0)
@@ -327,6 +336,16 @@ func note_the_seeds(total: Integer) {
         crash count.class == Integer
         if count != 1 or index < function.parameter_count {
             seeded[index] = false
+            seeded_addresses.remove_at(index)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < seeded_copies.count {
+        var copy = seeded_copies[index]
+        var address = seeded_addresses[copy.source]
+        if address and definitions[copy.target] == 1 and copy.target >= function.parameter_count {
+            seeded_addresses[copy.target] = address
         }
         index = index + 1
     }
@@ -341,6 +360,14 @@ func note_a_seed(instruction: Compiler.Instruction, definitions: List<Integer>) 
         crash count.class == Integer
         definitions[register] = count + 1
         index = index + 1
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
+        seeded_addresses[instruction.target] = instruction
+        return
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        seeded_copies.append(instruction)
+        return
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
     seeded[instruction.target] = true
@@ -409,7 +436,30 @@ func evaluate_the_instruction(instruction: Compiler.Instruction) {
 func can_run(instruction: Compiler.Instruction): Boolean {
     fallback remaining_steps > 0 and is_simulated(instruction)
     operands.read(instruction)
-    return operands.uses.all(frame.holds)
+    return operands.uses.all(is_known_here)
+}
+
+# ../../../documentation/optimizations.md#calls-on-constants-are-run-while-compiling
+func is_known_here(register: Integer): Boolean {
+    if frame.holds(register) {
+        return true
+    }
+    var address = seeded_addresses[register]
+    fallback address
+    if not frame.holds(address.target) {
+        machine.failed = false
+        machine.steps = 0
+        machine.step_limit = 1
+        var outcome = machine.executed(address, frame)
+        machine.failed = false
+        fallback outcome >= 0
+    }
+    if register != address.target {
+        var value = frame.value_of(address.target)
+        var tag = frame.tag_of(address.target)
+        frame.set(register, value, tag)
+    }
+    return frame.holds(register)
 }
 
 func is_simulated(instruction: Compiler.Instruction): Boolean {
@@ -450,7 +500,7 @@ func is_simulated(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Stop: return false
         LowIntermediaryRepresentation.Instructions.Exit: return false
         LowIntermediaryRepresentation.Instructions.VectorLoop: return false
-        LowIntermediaryRepresentation.Instructions.Select: return false
+        LowIntermediaryRepresentation.Instructions.Select: return true
     }
 }
 
@@ -525,7 +575,7 @@ func folded(instruction: Compiler.Instruction): Compiler.Instruction {
         LowIntermediaryRepresentation.Instructions.Stop: target = -1
         LowIntermediaryRepresentation.Instructions.Exit: target = -1
         LowIntermediaryRepresentation.Instructions.VectorLoop: target = -1
-        LowIntermediaryRepresentation.Instructions.Select: target = -1
+        LowIntermediaryRepresentation.Instructions.Select: target = instruction.target
     }
     if target < 0 or not frame.holds(target) or frame.tag_of(target) != -1 {
         return instruction

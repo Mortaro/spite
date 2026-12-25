@@ -51,13 +51,13 @@ One fact on each line, with tabs between the fields:
 | `function <key> <start> <slot> <digest> <class>` | each function: where it starts, its slot, the digest of its machine code and its class |
 | `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
 | `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
-| `answered <key>` | a function the [server wrote](#a-whole-compile-writes-again-what-an-answer-wrote) and no full compile since |
+| `standard <class>` | a class that only the library writes: [a save doesn't name it](#a-save-names-only-what-you-wrote) |
 | `made <key>` | a function the compiler made out of your code: a reload that drops one doesn't say `removed` |
 | `removed <key>` | a function a save took away and an answer named: later saves don't name it again, until one brings it back |
 | `state <name> <address>` | a singleton, a static object, a counter |
 | `import <name> <address>`, `library <name> <address>` | the system functions it can call |
 | `class <key> <id> <layout>`, `enum <key> <values>` | so that objects and values keep their meaning |
-| `default <attribute> <bits> <bytes>` | a default that is a literal |
+| `default <attribute> <bits> <bytes>` | a default that is a literal, or [how a setting of `Build` is written](#a-changed-setting-of-build-is-made-again) |
 | `held <type> <class>` | a class the `type` [was given](#a-type-keeps-every-class-the-running-program-gave-it) |
 | `unread <attribute>` | a default that is [never made](#a-reload-makes-a-default-it-reads-again) |
 | `quick <name> <kinds> <answer>` | a function that a line can [call without a compile](#a-line-that-only-calls-a-function) |
@@ -74,7 +74,8 @@ and a typed line took 118 ms instead of 72.
 the same code has the same digest wherever it lies. The number of a foreign call, which a fault report turns into a name and a line, is worked out from its text for the
 same reason. Each library brings the table of all of them, the program's and its own.
 
-**State is found by name.** Every piece of data that lowering makes for state gets a name there. If changed code reaches data that has neither a name nor a constant
+**State is found by name.** Every piece of data that lowering makes for state gets a name there. State that the generators' routines and a development build add gets
+its name on the line after it is made, and `tests/compiler_names_every_state_it_writes` reads the source for one that doesn't. If changed code reaches data that has neither a name nor a constant
 value, the reload is refused.
 
 **Classes keep their ids**, since every object carries one. A new class gets the next free id. A literal object, which has no name, is known by the function that
@@ -107,7 +108,7 @@ The program then keeps all of its code.
 ### System functions a reload adds
 
 New code may call a function of the system that the program never imported. The library has an empty cell for each such function. Before any slot changes, the
-program fills the cells with `LoadLibraryA` and `GetProcAddress`. If the system lacks the function, the reload is refused. On Linux, a build that swaps code
+program fills the cells with `LoadLibraryExW`, which looks only in the system's folder, and `GetProcAddress`. If the system lacks the function, the reload is refused. On Linux, a build that swaps code
 [already has all of them](architecture.md#the-linux-target).
 
 ### Crash reports inside reloaded code
@@ -182,10 +183,32 @@ tags. It also gets a number that is worked out from its text.
 
 After a reload, `_live_reloaded` compares the number with the one that the component was assembled with. If they differ, it takes the children out and runs
 `_live_assemble()` again. Each tag asks `_live_again_<name>()` for its object, which answers the one that it made before. So a tag that is still there keeps its
-object and its state, a new tag makes one, and an object that no tag asks for stays out of the tree. Tags are named by their path, such as
+object and its state, a new tag makes one, and an object that no tag asks for stays out of the tree. Such an object still lives and hears the
+same reload, after the component if it was made later. A wrapper would take its children back then, though the save took them out of it. So the component marks what
+no longer stands under it (`Spite.Tree.Place.leave_out`), and a marked object leaves out its pieces on a reload, until something places it again. Tags are named by their path, such as
 `panel_tag_2_caption_1`, so that adding one somewhere else doesn't change the others.
 
 The children that a wrapper is handed are taken back in the same way, for the place under which they stood.
+
+### A tag that moved is found again
+
+A component holds each tag's object in an attribute, `_live_site_<name>`, and [a reload keeps an attribute by its name](#a-reload-moves-objects-to-new-attributes). So the
+name says which tag is which (`TagNames`):
+
+| Tag | Name |
+|---|---|
+| the second `Row` in the first `Panel` | `panel_tag_1_row_2` |
+| `<Row key="b" />` in it | `panel_tag_1_row_keyed_kb`. It isn't counted, so its place doesn't matter (mortaro/spite#1442) |
+
+The key is taken as it is written: its text, or the text of the expression. A sign that a name can't hold becomes its number, such as `x32x` for a space. The `k`
+before it tells it from the count of a class named `Keyed`.
+
+A tag that a save wraps in another one gets another path, and so another name. Before the class is laid out anew, `MovedTags` compares the tags that are gone with those
+that are new, and a new one takes the place of one that is gone, if the class is the same (mortaro/spite#1443). It looks first for the same key, then for two without
+a key, in the order they are written, and last for a tag that got its key with this save or lost it. Two different keys never fit. All this happens while compiling, in
+`Layout.running_places`, so whoever asks what a class held gets the same answer.
+
+Tags in an `if` or a `while` aren't named this way. They are matched [at every run](markup.md).
 
 This works only if everything after the first tag is tags. A constructor that does other work there would do it twice, so a change of its tags is refused.
 
@@ -218,8 +241,9 @@ A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard
 
 ### A compile server translates a changed body alone
 
-The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on the first
-free port from 47300, and writes the port and its own id into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
+The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on a
+free port that the system chooses, so it never takes one your program wants (`Tcp.Server.listen_at_a_free_port`, which only the compiler has), and writes the port and its own id
+into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
 
 It answers a save itself (`QuickReload`) when
 
@@ -234,7 +258,7 @@ It then builds the functions of the changed files again, lowers those that came 
 A public attribute with a new default also has every function that names it built again.
 
 The functions it builds get the same rewrite as the first build that makes a list's observer only when something first
-subscribes ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)), so a
+subscribes ([optimizations.md](optimizations.md#a-list-makes-its-observer-at-its-first-subscription)), so a
 `subscribe` the save calls for the first time finds the list's observer missing and makes it.
 
 ### A web page cannot ask
@@ -244,7 +268,9 @@ reaches too (mortaro/spite#1280). A browser always sends its request line first,
 handshake included, and a TLS handshake or any other binary start holds control bytes before its first newline. So a
 connection whose first line ends in a word starting `HTTP/`, or holds a control byte other than a tab, is closed at
 once: the compile server answers nothing of it, and the REPL closes it before any line of it is run, however the bytes
-arrive. Every other program on the machine can still reach both ports.
+arrive. The REPL also drops a client that has not sent a whole first line ten seconds after it took it, so one that
+never ends its line cannot keep the port from the next one. Every other program on the machine can still reach both
+ports.
 
 ### The program asks the compile server itself
 
@@ -263,6 +289,8 @@ references slower everywhere.
 
 - **A newer save makes the answer old.** The program lets the old answer come in, drops it, and asks again. So it never swaps in code that is older than the last save. Of
   ten quick saves, at most one is being answered and one waits, for the newest files.
+- **What the compiler repaired is no newer save.** A full compile may write a repaired source file back, and the program sees that like a save. The answer then holds it already:
+  [the content decides](#the-content-decides-whether-a-save-is-newer).
 - **An answer is made for one address.** If a typed line took that room meanwhile, the program asks again for the next one.
 - **A typed line waits for the save** that is being answered, and is asked after it.
 - **A full compile is announced once.** The server first answers `compiles in full`, and the program prints that it goes on with the code it has.
@@ -291,6 +319,31 @@ A tool built as a development build, such as the compiler itself, carries the re
 watches only when it is the one being worked on (`_is_the_program_worked_on`): when its working directory is the folder it was built from, or one below or above it. A typed line still
 reaches it.
 
+### A save during a start is loaded after it
+
+A first start compiles for seconds, and a file may be saved meanwhile. The program's watcher runs only from the program's start, so it never hears of that save
+(mortaro/spite#1461). So the server tells it:
+
+1. The program watches its folders, and only then marks itself as running (`<program>.running_<id>`).
+2. Once that mark is there, the server looks once whether [a save is newer](#the-content-decides-whether-a-save-is-newer) than what runs (`tell_a_save_during_the_start`). A save
+   before the mark shows in that comparison, a later one reaches the watcher.
+3. If one is, the server writes a line into `<program>.compile_server_says`, which the program looks at anyway. The program then asks for the new code,
+   as after any save.
+
+An unchanged start is told nothing and asks nothing. A program that has already asked for a save leaves the line alone, since the answer to that question came from the same files.
+A start from the kept build does the same.
+
+### The content decides whether a save is newer
+
+Whether the files on the disk are newer than a build is decided in one place, `QuickReload.meets_a_save`: by what the compiler read, and not by the time of the save. The manifest
+of a build holds the digest of the bytes that were **first** read from each file (`ReadDigests.note_the_first`), or of the text that a repair wrote. A later step of the same
+compile may read a file again, and what it finds then isn't what the build was made from. A file that differs from its digest, or that the manifest doesn't know, is a newer save.
+
+- **After a start** the server compares the files with the manifest of the program that runs, and tells the program about a save that its watcher missed.
+- **After a full compile** it compares them with the manifest of the new code. If nothing is newer, the answer ends with `holds every save before <time>`. The program then takes the
+  answer, also when a file changed while it was compiled, unless it noticed that change after this time (`_holds_the_last_save`). Without this, a save that the compiler repairs
+  would be compiled in full twice.
+
 ### A program started alone starts its compile server
 
 When you start the executable by hand, or the specification's runner does, no run has started a server for it. The program then starts one itself the first time it
@@ -309,6 +362,15 @@ finds none, and its next question may come at once. If it succeeds, the server e
 
 The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
 server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.
+
+### Every compile of a session gets the same words
+
+A session compiles the program more than once: at the start, in the compile server, and for each full answer. Every one of these compilers gets the settings as you gave them,
+character for character ([`SettingKinds.flag_words`](settings_and_plan.md#a-setting-as-text)). A setting is part of the program, since `Build` holds it. When the
+backslashes of `--pattern=a\b` were turned on the way, the program got another value than in a release build, and the first load found `Build` changed.
+
+Only the key of the kept build compares the compiler's own paths as paths (`KeptBuild.as_a_path_is_compared`): on Windows `D:\library` and `D:/library` are one folder, so a run
+that names it the other way still starts the kept build.
 
 ### A question that ends the server is answered in full
 
@@ -335,7 +397,9 @@ many wait and which was the last. It prints this only on a terminal, so what a f
 
 The server keeps the errors that it told last (`ToldErrors`), by their place and their words. An answer names the changed files, then the places of told errors that are gone
 (`void:`), then the new errors in full, and last how many are left and where the old ones are. Whoever reads it needs nothing from before
-([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted.
+([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted. A broken file saved back
+to the code that runs is answered `unchanged`. That answer swaps nothing, but it still names what is void and ends `no errors`, so the program shows it. When a
+line waits for it, the console doesn't show it and the told errors stay for the next save.
 
 ### A waiting line is given every error
 
@@ -395,6 +459,13 @@ A program may end before its server has written the kept build. The watcher then
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
 not used.
 
+### A start whose folder is taken away ends
+
+`.spite` may be deleted or moved while a start is still being written. The files that would say how it went never come then, so nobody waits for them alone: the run
+that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
+stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
+folder again first, or the server would never be told (`tests/a_watcher_ends_when_its_folder_is_taken_away`, `tests/a_start_goes_on_when_its_folder_is_taken_away`).
+
 ## What a quick reload compiles
 
 ### A function built the same is not lowered again
@@ -408,9 +479,14 @@ These builds [don't optimise](#a-development-build-runs-no-optimisation-pass), s
 the manifest keeps. A reload, a full one as well, leaves out every function with the same digest. What a function that still waits does is on
 [its own page](development_builds.md#waiting-functions-and-reloads).
 
-The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name (two
-states that both start as zeroes differ only there), a constant that points nowhere but into itself (a text) by its bytes, and any other data by its number as well
-as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what the data is too (`_let_go_before_<slot>`),
+The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name alone (two
+states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
+into itself (a text) by its bytes, and any other data by its number as well as its bytes (`UnchangedFunctions.data_said`). The number of a place in the frame is
+left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
+is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
+circle, a typed line sees less of than a full compile does. A function the compiler writes without a place counts no lines either, and the classes a `type` may hold are
+asked in the order of their numbers, not in the order the build met them. `_start` always notes the program's thread for the cycles, since a later save may be the
+first to need it. A function the compiler writes for a piece of data is named after what the data is too (`_let_go_before_<slot>`),
 never after its number. What a call knows of its arguments (`Call.known_arguments`) isn't in it: the passes before have used that up, and the machine code
 doesn't show it.
 
@@ -420,9 +496,14 @@ text or a list of them: an object handed over as something printable makes the w
 ### A whole compile writes again what an answer wrote
 
 About a function it writes, the server knows less than a full compile: that nothing listens to a list, or that a number stays within its bounds. Its code is right and
-says more, so its digest differs from the one a full compile gives. The manifest marks a function that an answer wrote. A full compile writes it again in its better
-form and takes the mark away. It doesn't name the class as changed if that is a class of the library and no file of the program changed it
-(`tests/hot_reload_swaps_a_function`).
+says more, so its digest differs from the one a full compile gives. A full compile writes it again in its better form (`tests/hot_reload_swaps_a_function`).
+
+### A save names only what you wrote
+
+A save often writes functions of the library again, or drops some: a new tag is the first to use a part of `TreeNode`, a chain over your list is joined in another way. You
+didn't touch those classes, so the answer doesn't name them, neither as `rebuilt` nor as `removed` (mortaro/spite#1444). It names a class of the library only if a
+file of your program adds to that class and the save changed that file. The manifest keeps which classes are the library's own (`standard`), because a class that a save
+drops isn't in the new program any more.
 
 ### A reload keeps what the class releases
 
@@ -508,8 +589,19 @@ server counts both: `2 functions studied, 18 brought along, 61 left aside`.
 
 ### A new private function is swapped in
 
-A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built. A
-removed or retyped one goes `full`.
+A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built.
+
+### A removed private function is dropped
+
+A private function that a save removes leaves the kept class, and the kept program no longer builds it. The answer says `removed`, as a full compile's does. Its file's
+functions are built again without it. The answer is `full` in three cases (`RemovedFunctions`):
+
+- something the server kept still reaches the function,
+- the program reflects the class, whose `functions` would list one less,
+- the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
+  is studied over the whole program, so the server studies it again and compares every answer that the running program used.
+
+A private function with another signature is removed and added.
 
 ### A typed function is swapped in
 
@@ -586,8 +678,8 @@ file that isn't saved yet.
 So during a session nothing is removed. A public attribute that nobody reads is told as an error, but the save goes in. A private one is an error at once, since only its own file could
 read it.
 
-The judge is the one of a release build, `EveryAttributeIsRead`. The server keeps what each function and each file reads (`SessionReads`) and replaces that for what a save
-built again. It judges after the answer is sent, so an answer takes no longer. A program with `--repl` or `--repl-port` isn't judged, since a typed line may read any
+The judge is the one of a release build, `EveryAttributeIsRead`. The server keeps what each function and each file reads (`SessionReads`), from the start it writes itself on, and
+replaces that for what a save built again. The start is judged as a release build is. It judges after the answer is sent, so an answer takes no longer. A program with `--repl` or `--repl-port` isn't judged, since a typed line may read any
 attribute.
 
 ### A reload keeps making what the running program makes
@@ -600,6 +692,12 @@ out only a default that the running program left out as well (`ReloadHost.makes_
 A default that [nothing ever reads](optimizations.md#a-default-only-left-out-defaults-read-is-never-made) isn't made at all, and its place holds null. When a save or a line
 starts to read it, `_reload_settle` first makes it in every object of the class. For that, a quick answer also lowers `_attribute_defaults` of the class
 (`lower_the_defaults_read_again`), though nothing in it changed.
+
+### A changed setting of Build is made again
+
+A field of `Build` can hold an object, such as a `Color` made from a text. There is no old value to compare with then, but none is needed: a program can't write a field of
+`Build`, so it always holds its default. The manifest therefore keeps how such a default is written (`default Build.paint made "#ffffff"`). If the text differs after a save,
+the default is made again, as for [one that is read again](#a-reload-makes-a-default-it-reads-again) (mortaro/spite#1446). Whoever took the old object keeps it.
 
 ## Lines
 

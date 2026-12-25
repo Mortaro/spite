@@ -1,0 +1,279 @@
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+
+var library_members = Symbols.LibraryMembers()
+var set_index = HighIntermediaryRepresentation.SetIndex()
+var written_names: List<String> = [
+    library_members.length
+    library_members.list_capacity
+    library_members.buffer
+    library_members.dictionary_slots
+    library_members.dictionary_slot_count
+    library_members.dictionary_shift
+]
+var state: FunctionLoweringState
+
+var _word = 8
+
+func ConstantTables(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func keep_the_whole(given: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>) {
+    fallback state.layout.holds_texts_whole
+    var keys = given.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var table = given[key]
+        crash table
+        if table.is_held_in_the_data and is_written_whole(table.class_key) {
+            state.program.constant_tables[key] = table
+        }
+        index = index + 1
+    }
+}
+
+func is_written_whole(class_key: String): Boolean {
+    var layout = state.layout
+    fallback not layout.is_back_held(class_key) and not layout.columnar.contains(class_key)
+    fallback layout.inline_stride_of(class_key) == 0
+    var model = layout.program.class_named(class_key)
+    crash model
+    return model.declared_attributes.all(is_written_or_empty)
+}
+
+func is_written_or_empty(attribute: Model.AttributeModel): Boolean {
+    var name = attribute.name
+    if name == library_members.dictionary_keys or name == library_members.dictionary_held_values {
+        return is_written_whole(attribute.attribute_type.name)
+    }
+    if written_names.contains(name) or name.contains("$") {
+        return true
+    }
+    return not state.layout.has_slot_named("{attribute.owner}.{name}")
+}
+
+func is_shared(rebuilder: Model.FunctionModel?): Boolean {
+    fallback rebuilder
+    var key = rebuilder.key
+    return state.program.constant_tables.contains(key)
+}
+
+func read_of(rebuilder: Model.FunctionModel): Lowered? {
+    var key = rebuilder.key
+    var table = state.program.constant_tables[key]
+    fallback table
+    var label = label_of(table)
+    var lowering = FunctionLowering(state)
+    var held = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(held, label)
+    lowering.emit(addressed)
+    return lowering.single(held)
+}
+
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func label_of(table: HighIntermediaryRepresentation.ConstantTable): Integer {
+    var static_key = table.written_name
+    var known = state.known_static(static_key)
+    if known.class == Integer {
+        return known
+    }
+    var bytes = Buffer()
+    var label = state.data_label(bytes)
+    var place = room_for(label, table.class_key)
+    if table.is_a_dictionary {
+        var keys = table.keys()
+        var values = table.values()
+        write_a_dictionary(label, place, table.class_key, keys, values)
+    } else {
+        write_a_list(label, place, table.class_key, table.items)
+        write_the_index(label, place, table)
+    }
+    state.keep_a_static(static_key, label)
+    return label
+}
+
+# ../../../documentation/optimizations.md#a-list-used-as-a-set-keeps-a-hash-index
+func write_the_index(label: Integer, place: Integer, table: HighIntermediaryRepresentation.ConstantTable) {
+    var hashed = set_index.dictionary_of(state.layout.program, table)
+    fallback hashed
+    fallback state.layout.has_slot_named("{table.class_key}.{set_index.index_name}")
+    var keys = List<Compiler.Value>()
+    var places = List<Compiler.Value>()
+    var named = Dictionary<String, Boolean>()
+    var whole = Model.Type('scalar', "Integer")
+    var index = 0
+    while index < table.items.count {
+        var item = table.items[index]
+        var name = name_of(item)
+        if not named.contains(name) {
+            named[name] = true
+            var at = HighIntermediaryRepresentation.Values.WholeNumber(whole, index, false)
+            keys.append(item)
+            places.append(at)
+        }
+        index = index + 1
+    }
+    var index_at = part_of(label, place, table.class_key, set_index.index_name)
+    write_a_dictionary(label, index_at, hashed.key, keys, places)
+}
+
+func name_of(item: Compiler.Value): String {
+    if item.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return item.text
+    }
+    crash item.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return item.number
+}
+
+func write_a_dictionary(
+    label: Integer,
+    place: Integer,
+    class_key: String,
+    keys: List<Compiler.Value>,
+    values: List<Compiler.Value>,
+) {
+    write_the_head(label, place, class_key)
+    var keys_at = part_of(label, place, class_key, library_members.dictionary_keys)
+    var keys_type = type_of_the_part(class_key, library_members.dictionary_keys)
+    write_a_list(label, keys_at, keys_type, keys)
+    var values_at = part_of(label, place, class_key, library_members.dictionary_held_values)
+    var values_type = type_of_the_part(class_key, library_members.dictionary_held_values)
+    write_a_list(label, values_at, values_type, values)
+    var slots = StaticSlots(keys)
+    var slots_at = part_of(label, place, class_key, library_members.dictionary_slots)
+    var filled_at = write_a_buffer(label, slots_at, slots.byte_count)
+    var bytes = state.bytes_at(label)
+    crash bytes.class == Buffer
+    slots.write_into(bytes, filled_at)
+    write_a_count(label, place, class_key, library_members.dictionary_slot_count, slots.slot_count)
+    write_a_count(label, place, class_key, library_members.dictionary_shift, slots.shift)
+}
+
+func write_a_list(label: Integer, place: Integer, class_key: String, items: List<Compiler.Value>) {
+    write_the_head(label, place, class_key)
+    write_a_count(label, place, class_key, library_members.length, items.count)
+    write_a_count(label, place, class_key, library_members.list_capacity, items.count)
+    var model = state.layout.program.class_named(class_key)
+    crash model
+    var element = model.bound_types["$element_type"]
+    crash element
+    var meanings = Meanings()
+    var item_size = meanings.item_size_of(element)
+    var buffer_at = part_of(label, place, class_key, library_members.buffer)
+    var items_at = write_a_buffer(label, buffer_at, items.count * item_size)
+    write_the_items(label, items_at, items, item_size)
+}
+
+func write_a_buffer(label: Integer, place: Integer, filled: Integer): Integer {
+    write_the_head(label, place, "Buffer")
+    write_a_count(label, place, "Buffer", library_members.buffer_filled_bytes, filled)
+    write_a_count(label, place, "Buffer", library_members.buffer_reserved_bytes, filled)
+    var filled_at = room(label, filled)
+    state.note_a_pointer(label, place + state.layout.storage_offset, filled_at)
+    return filled_at
+}
+
+func attribute_of(class_key: String, name: String): Model.AttributeModel {
+    var model = state.layout.program.class_named(class_key)
+    crash model
+    var attribute = model.attribute_named(name)
+    crash attribute
+    return attribute
+}
+
+func type_of_the_part(class_key: String, name: String): String {
+    var attribute = attribute_of(class_key, name)
+    return attribute.attribute_type.name
+}
+
+func part_of(label: Integer, place: Integer, class_key: String, name: String): Integer {
+    var attribute = attribute_of(class_key, name)
+    var held_at = place + state.layout.offset_of(attribute)
+    var held_key = attribute.attribute_type.name
+    if state.layout.is_embedded(attribute) {
+        if held_key == "Buffer" {
+            mark_the_room_inside(label, held_at)
+        }
+        return held_at
+    }
+    var part = room_for(label, held_key)
+    state.note_a_pointer(label, held_at, part)
+    return part
+}
+
+func room_for(label: Integer, class_key: String): Integer {
+    var size = state.layout.made_size_of(class_key)
+    return room(label, size)
+}
+
+func room(label: Integer, size: Integer): Integer {
+    var bytes = state.bytes_at(label)
+    crash bytes.class == Buffer
+    var start = bytes.filled_bytes
+    var whole = (size + _word - 1) / _word * _word
+    var index = 0
+    while index < whole {
+        bytes.append(0)
+        index = index + 1
+    }
+    return start
+}
+
+func write_the_items(label: Integer, table_at: Integer, items: List<Compiler.Value>, item_size: Integer) {
+    var objects = StaticClassObjects(state)
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var place = table_at + index * item_size
+        if item.class == HighIntermediaryRepresentation.Values.TextConstant {
+            objects.point_at_a_text(label, place, item.text)
+        } else if item.class == HighIntermediaryRepresentation.Values.WholeNumber {
+            write_an_item(label, place, item_size, item.number)
+        }
+        index = index + 1
+    }
+}
+
+func write_an_item(label: Integer, place: Integer, item_size: Integer, number: Long) {
+    var bytes = state.bytes_at(label)
+    crash bytes.class == Buffer
+    var scratch = Buffer()
+    scratch.append_long_little_endian(number)
+    var index = 0
+    while index < item_size {
+        var code = scratch[index]
+        crash code.class == Byte
+        bytes[place + index] = code
+        index = index + 1
+    }
+}
+
+func mark_the_room_inside(label: Integer, buffer_at: Integer) {
+    var bytes = state.bytes_at(label)
+    crash bytes.class == Buffer
+    var flag_at = buffer_at + state.layout.embedded_flag_offset
+    bytes[flag_at] = 1
+}
+
+func write_the_head(label: Integer, place: Integer, class_key: String) {
+    var bytes = state.bytes_at(label)
+    crash bytes.class == Buffer
+    if state.layout.has_a_class_word(class_key) {
+        var class_id: Long = state.class_number(class_key)
+        bytes.write_long_little_endian_at(place, class_id)
+        state.note_a_class_word(label, place, class_key)
+    }
+    var count_at = place + 8
+    bytes.write_long_little_endian_at(count_at, state.layout.immortal_count)
+    state.note_a_table_count(label, count_at)
+}
+
+func write_a_count(label: Integer, place: Integer, class_key: String, name: String, count: Integer) {
+    fallback state.layout.has_slot_named("{class_key}.{name}")
+    var attribute = attribute_of(class_key, name)
+    var objects = StaticClassObjects(state)
+    var offset = place + state.layout.offset_of(attribute)
+    objects.write_a_number(label, offset, attribute.attribute_type, count)
+}

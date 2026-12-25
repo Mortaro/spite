@@ -1,0 +1,77 @@
+var console = Console()
+
+var _trees = 500
+var _leaves = 8
+var _depth = 5
+var _climbed_steps = 0
+
+func HeldNodesKeepTheirTreesBesideThreads() {
+    var holders = List<Holder>()
+    var index = 0
+    while index < _trees {
+        hold_the_leaves_of_a_tree(holders)
+        index = index + 1
+    }
+    var steps = total_of(holders)
+    console.print("the leaves stand", steps, "steps below nothing")
+    holders.each(let_go_of)
+    steps = total_of(holders)
+    console.print("let go:", steps)
+    var climbed = List<Integer>()
+    index = 0
+    while index < _trees {
+        var alone = steps_of_a_leaf(index)
+        climbed.append(alone)
+        index = index + 1
+    }
+    climbed.each(add_the_steps)
+    console.print("made at once:", _climbed_steps)
+}
+
+func total_of(holders: List<Holder>): Integer {
+    var steps = 0
+    var index = 0
+    while index < holders.count {
+        var holder = holders[index]
+        steps = steps + holder.steps_up
+        index = index + 1
+    }
+    return steps
+}
+
+func add_the_steps(steps: Integer) {
+    _climbed_steps = _climbed_steps + steps
+}
+
+func let_go_of(holder: Holder) {
+    holder.let_go()
+}
+
+func hold_the_leaves_of_a_tree(holders: List<Holder>) {
+    var lowest = the_lowest_of_a_tree()
+    var index = 0
+    while index < _leaves {
+        var leaf = lowest.grow("leaf {index}")
+        var holder = Holder(leaf)
+        holders.append(holder)
+        index = index + 1
+    }
+}
+
+func the_lowest_of_a_tree(): Panel {
+    var current = Panel("root")
+    var depth = 1
+    while depth < _depth {
+        current = current.grow("branch {depth}")
+        depth = depth + 1
+    }
+    return current
+}
+
+func steps_of_a_leaf(seed: Integer): Integer {
+    var lowest = the_lowest_of_a_tree()
+    var leaf = lowest.grow("leaf {seed}")
+    lowest = Panel("other")
+    var holder = Holder(leaf)
+    return holder.steps_up
+}

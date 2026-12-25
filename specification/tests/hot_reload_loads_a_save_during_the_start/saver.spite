@@ -1,0 +1,82 @@
+var build = Build()
+var program = Program()
+
+var request_name = "SAVES_DURING_A_START"
+
+var _most_looks = 30000
+
+func is_asked(): Boolean {
+    var asked = program.environment(request_name)
+    return asked.class == String and not asked.is_empty
+}
+
+func get_folder(): String {
+    return "{build.program}/started_programs"
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func save_at_the_moment() {
+    var asked = program.environment(request_name)
+    crash asked.class == String
+    var words = asked.split(" ")
+    var moment = words[0]
+    var number = words[1]
+    crash moment.class == String and number.class == String
+    var words_before = moment.length + number.length + 2
+    var child = asked.slice(words_before, asked.length)
+    crash child.class == String
+    var milliseconds: Integer? = moment
+    if milliseconds.class == Integer {
+        wait_for_a_file(child, "compile_server_watch_", "")
+        var pause = Duration(milliseconds, 'milliseconds')
+        program.sleep(pause)
+    } else if moment == "ready" {
+        wait_for_a_file(child, "development_start", "ready")
+    } else {
+        wait_for_a_file(child, "build_kept", "started the kept build")
+    }
+    save_the_number(child, number)
+}
+
+func save_the_number(child: String, number: String) {
+    write_a_text("{child}/counter.spite", "func numbered(word: String): String \{\n    return \"\{word\} {number}\"\n\}\n")
+}
+
+func wait_for_a_file(child: String, name: String, start: String) {
+    var pause = Duration(2, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not holds_a_file("{child}/.spite/build", name, start) {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+}
+
+func holds_a_file(folder: String, name: String, start: String): Boolean {
+    var folder_path: Path? = folder
+    crash folder_path
+    var directory = Directory(folder_path)
+    fallback directory.exists()
+    var entries = directory.entries()
+    fallback entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File and entry.path.contains("started.{name}") {
+            return start.is_empty or begins_with(entry, start)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func begins_with(file: File, start: String): Boolean {
+    var text = file.read_as_string()
+    return text.class == String and text.starts_with(start)
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

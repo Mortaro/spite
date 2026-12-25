@@ -5,6 +5,9 @@ var scalars = Scalars()
 var own_classes = ProgramClasses()
 var found = Dictionary<String, String>()
 var found_keys = List<String>()
+var made_prefix = "made\t"
+
+var _settings_class = "Build"
 
 # ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
 func of(program: ProgramModel): Dictionary<String, String> {
@@ -36,6 +39,9 @@ func read_the_attribute(program: ProgramModel, model: ClassModel, attribute: Att
     }
     if bits.is_empty {
         bits = text_of(attribute)
+    }
+    if bits.is_empty and model.key == _settings_class {
+        bits = written_of(attribute)
     }
     if not bits.is_empty {
         var key = "{model.key}.{attribute.name}"
@@ -123,6 +129,16 @@ func enum_bits_of(program: ProgramModel, attribute: AttributeModel): String {
     var number = made.numbers[place]
     fallback number.class == Long
     return "{number}\t4"
+}
+
+# ../../documentation/hot_reload.md#a-changed-setting-of-build-is-made-again
+func written_of(attribute: AttributeModel): String {
+    fallback attribute.declaration
+    fallback attribute.declaration.value
+    var printer = Printers.Spite.ExpressionPrinter(attribute.declaration.value)
+    var written = printer.text()
+    var on_one_line = written.replace("\n", " ").replace("\t", " ")
+    return "{made_prefix}{on_one_line}"
 }
 
 func decimal_bits(name: String, text: String, size: Integer): String {

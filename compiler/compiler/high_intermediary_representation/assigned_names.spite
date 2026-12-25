@@ -1,0 +1,46 @@
+var names = List<String>()
+
+func assigned_in(block: Statements.Block): List<String> {
+    names = List<String>()
+    gather_from_a_block(block)
+    return names
+}
+
+func gather_from_a_block(block: Statements.Block?) {
+    fallback block
+    block.statements.each(gather_from_a_statement)
+}
+
+func gather_from_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        Statements.Assign: names.append(statement.name)
+        Statements.Declare: gather_a_hidden(statement)
+        Statements.If: gather_from_an_if(statement)
+        Statements.While: gather_from_a_block(statement.body)
+        Statements.Block: gather_from_a_block(statement)
+        Statements.Assign.Attribute: return
+        Statements.Assign.ThroughShape: return
+        Statements.Evaluate: return
+        Statements.Return: return
+        Statements.Stop: return
+    }
+}
+
+func gather_a_hidden(declare: Statements.Declare) {
+    if declare.hides != "" {
+        names.append(declare.hides)
+    }
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func gather_from_an_if(branch: Statements.If) {
+    var link: Statements.If? = branch
+    while link {
+        var current = link
+        gather_from_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            gather_from_a_block(current.else_branch)
+        }
+    }
+}

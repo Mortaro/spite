@@ -4,7 +4,7 @@ var build = Build()
 
 var shop = ""
 
-var _planted_names = ["cmd.exe", "powershell.exe", "pwsh.exe", "git.exe"]
+var _planted_names = ["cmd.exe", "powershell.exe", "pwsh.exe", "git.exe", "sh", "git"]
 var _most_seconds = 60
 
 # ../../../compiler/documentation/hot_reload.md#the-parts
@@ -28,15 +28,19 @@ func HotReloadStartsNothingPlanted() {
     var compiler = program.environment("SPITE_COMPILER")
     crash here.class == String and compiler.class == String
     var flags = "--hot-reload \"--standard-library-path={here}/../standard_library\""
-    var lines = "@set NoDefaultCurrentDirectoryInExePath=\r\n@\"{compiler}\" {flags}\r\n"
-    write("{shop}/start.cmd", lines)
-    run_the_shop("the first start")
-    run_the_shop("the second start")
+    var start = "start.cmd"
+    if build.target_operating_system == "windows" {
+        write("{shop}/{start}", "@set NoDefaultCurrentDirectoryInExePath=\r\n@\"{compiler}\" {flags}\r\n")
+    } else {
+        start = "\"{compiler}\" {flags}"
+    }
+    run_the_shop(start, "the first start")
+    run_the_shop(start, "the second start")
 }
 
-func run_the_shop(said: String) {
+func run_the_shop(start: String, said: String) {
     copy("greeting.txt", "greeting.spite")
-    var starting = Process("start.cmd", [])
+    var starting = Process(start, [])
     starting.working_directory = shop
     starting.with_errors = true
     starting.time_limit = Duration(_most_seconds, 'seconds')
@@ -55,6 +59,7 @@ func plant(from: String, place: String) {
     crash bytes
     var planted = File(to_path)
     crash planted.write_buffer(bytes)
+    planted.is_executable = true
 }
 
 func copy(name: String, to: String) {

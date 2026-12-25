@@ -16,10 +16,23 @@ var refusal = ""
 var deferred = List<Model.FunctionModel>()
 var made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
 var shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
+var owned_searches = List<HighIntermediaryRepresentation.Values.Call>()
+var shared_searches = List<HighIntermediaryRepresentation.Values.Call>()
+var handed_lists = List<Compiler.Value>()
 var ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
-var set_names: List<String> = [language_names.contains_name, library_members.list_index_of, library_members.list_append]
+var kept_form_names: List<String> = [
+    language_names.contains_name
+    library_members.list_index_of
+    library_members.list_append
+    library_members.list_truncate
+    library_members.list_remove_first
+    language_names.clear_name
+    library_members.remove_at
+    language_names.set_at_name
+]
+var index_writing_names: List<String> = [language_names.contains_name, library_members.list_index_of]
 var studying_names = List<String>()
 var studying_the_programs = List<String>()
 var library = Mapping.LibraryFile()
@@ -43,6 +56,7 @@ var places_read_elsewhere = List<String>()
 var used_places = List<String>()
 var held_by_no_count = List<String>()
 var read_singletons = List<String>()
+var asked_memos = List<String>()
 var checking_deferred = List<String>()
 var confined_owner = ""
 var guards_made_singletons = false
@@ -52,12 +66,16 @@ var parted_lists = List<String>()
 var loose_lists = List<String>()
 var guarded_places = List<Compiler.Value>()
 var guarded_keys = List<String>()
-var touched_singletons = List<String>()
 var slot_list = ""
+var touched_singletons = List<String>()
 var walked_deferred = List<String>()
 var touches_any_singleton = false
 var replayed_elsewhere = List<Model.FunctionModel>()
-var most_deferred_arguments = 2
+var most_deferred_arguments = 8
+var most_plain_arguments = 2
+var handed_objects = List<String>()
+var places_written_after_making = List<String>()
+var makings = 0
 var deferred_scalars = [
     "Tiny"
     "Byte"
@@ -132,6 +150,9 @@ func proves_a_loop(
         followed_types = List<Model.Type>()
         made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
+        owned_searches = List<HighIntermediaryRepresentation.Values.Call>()
+        shared_searches = List<HighIntermediaryRepresentation.Values.Call>()
+        handed_lists = List<Compiler.Value>()
         ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
         var this_origin = shared
         if not own_class.is_empty {
@@ -149,6 +170,7 @@ func proves_a_loop(
             current.changed = false
             read_block(current, body)
         }
+        settle_the_owned_searches()
     }
     give_up_on_a_read_element_a_pass_writes()
     give_up_on_a_singleton_a_call_changes()
@@ -177,6 +199,9 @@ func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean 
 
 func note_a_write(place: String, origin: Integer) {
     note_a_use(place, origin)
+    if has(origin, fresh) {
+        add_once(places_written_after_making, place)
+    }
     if has(origin, owned) or has(origin, item) {
         add_once(written_places, place)
     }
@@ -391,6 +416,9 @@ func context_key(
         index = index + 1
     }
     var bound = bindings.shown
+    if makings > 0 {
+        return "{shown}|{bound}|making"
+    }
     return "{shown}|{bound}"
 }
 
@@ -421,6 +449,7 @@ func study(
         return shared
     }
     var current = Study(this_origin)
+    current.is_a_making = function.is_a_constructor or function.name == "_attribute_defaults"
     current.bindings = bindings
     var index = 0
     while index < function.parameters.count and index < argument_origins.count {
@@ -559,7 +588,7 @@ func edge_of(target: Compiler.Value?): String {
     }
     fallback target.class == HighIntermediaryRepresentation.Values.AttributeRead
     var attribute = target.attribute
-    return "{attribute.owner}.{attribute.name}"
+    return attribute.key
 }
 
 func add_once(names: List<String>, name: String) {
@@ -635,14 +664,24 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
         write_its_own(attribute, value_origin)
         return
     }
-    note_a_write("{attribute.owner}.{attribute.name}", object_origin)
+    if object_origin == fresh and gives_its_own_attribute(current, written.object) {
+        note_a_use(attribute.key, object_origin)
+    } else {
+        note_a_write(attribute.key, object_origin)
+    }
     write_through(object_origin, written.object, attribute.owner)
     if has(object_origin, owned) {
         follow(attribute.attribute_type)
     }
     if has(object_origin, fresh) or has(object_origin, owned) {
-        store("{attribute.owner}.{attribute.name}", value_origin)
+        store(attribute.key, value_origin)
     }
+}
+
+# ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func gives_its_own_attribute(current: Study, target: Compiler.Value?): Boolean {
+    fallback current.is_a_making and target
+    return target.class == HighIntermediaryRepresentation.Values.ThisRead
 }
 
 # ../../../../documentation/proofs.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
@@ -978,7 +1017,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
         give_up("it reads `{attribute.name}`, which its passes write, from an object that may not be its own copy")
         return shared
     }
-    var place = "{attribute.owner}.{attribute.name}"
+    var place = attribute.key
     note_a_read(place, object_origin)
     if has(object_origin, shared) and high.model.holds_no_count(attribute) {
         note_what_no_count_holds(attribute.attribute_type)
@@ -1115,6 +1154,7 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
     }
     var receiver_origin = origin_of(current, call.receiver)
     note_a_set_call(current, call, receiver_origin)
+    note_the_handed_lists(current, call.receiver, call.arguments)
     var argument_origins = origins_of(current, call.arguments)
     fallback not is_a_parted_append(current, call)
     var reading = FileReads()
@@ -1126,6 +1166,8 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
             give_up("it writes a number of its list and asks a singleton that remembers answers")
             return shared
         }
+        var asked_key = call.function.key
+        add_once(asked_memos, asked_key)
         add_once(read_singletons, call.function.owner)
         return checked(shared, call.function.answer)
     }
@@ -1194,15 +1236,51 @@ func is_a_deferred_call(current: Study, call: HighIntermediaryRepresentation.Val
     fallback built_by_key.contains(function_key)
     fallback call.arguments.count == function.parameters.count
     fallback call.arguments.count <= most_deferred_arguments
+    var held_back = HeldBackChanges(high, built_by_key)
+    fallback not held_back.is_the_librarys_own(function) or keeps_to_the_plain_forms(call)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        fallback is_a_deferred_argument(argument)
-        fallback reads(current, argument)
+        fallback is_a_deferred_argument(argument) or is_a_handed_object(argument.value_type)
+        var origin = origin_of(current, argument)
+        fallback is_known(origin)
+        if is_a_handed_object(argument.value_type) {
+            fallback makings == 0 and not has(origin, own_copy)
+        }
         index = index + 1
     }
     var confinement = DeferredConfinement(high, built_by_key)
-    return confinement.keeps_to_its_singleton(function, checking_deferred)
+    fallback confinement.keeps_to_its_singleton(function, checking_deferred)
+    if not keeps_to_the_plain_forms(call) {
+        var fallbacks = FallbackReach(built_by_key)
+        fallback not fallbacks.reaches(function)
+    }
+    if function.parameters.any(takes_an_object) {
+        add_once(handed_objects, function_key)
+    }
+    return true
+}
+
+# ../../../../documentation/proofs.md#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was
+func keeps_to_the_plain_forms(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return call.arguments.count <= most_plain_arguments and call.arguments.all(is_a_plain_argument)
+}
+
+func is_a_plain_argument(argument: Compiler.Value): Boolean {
+    return argument.class == HighIntermediaryRepresentation.Values.TextConstant or argument.value_type.kind != 'object'
+}
+
+func takes_an_object(parameter: Model.ParameterModel): Boolean {
+    return is_a_handed_object(parameter.parameter_type)
+}
+
+# ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func is_a_handed_object(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'object' and not of_type.is_nullable and of_type.name != "String"
+    fallback of_type.members.is_empty and not may_run_a_drop(of_type)
+    var model = high.model.class_named(of_type.name)
+    fallback model and not model.is_singleton
+    return not library.holds(model.file.path)
 }
 
 func keep_the_deferred() {
@@ -1232,29 +1310,114 @@ func is_a_call_on_another_singleton(call: HighIntermediaryRepresentation.Values.
 }
 
 # ../../../../documentation/proofs.md#a-list-used-only-as-a-set
+# ../../../../documentation/proofs.md#a-list-used-only-as-a-queue
 func note_a_set_call(current: Study, call: HighIntermediaryRepresentation.Values.Call, receiver_origin: Integer) {
-    fallback call.function.owner.starts_with("List_of_")
-    fallback set_names.contains(call.function.name)
-    if receiver_origin == fresh or is_a_parted_append(current, call) {
+    var owner = call.function.owner
+    var is_a_collection = owner.starts_with("List_of_") or owner.starts_with("Dictionary_of_")
+    fallback is_a_collection
+    var name = call.function.name
+    fallback kept_form_names.contains(name)
+    var is_its_own = is_the_passes_alone(receiver_origin)
+    if is_its_own and has(receiver_origin, owned) and index_writing_names.contains(name) {
+        owned_searches.append(call)
+    } else if is_its_own or is_a_parted_append(current, call) {
         made_set_calls.append(call)
     } else {
-        shared_set_calls.append(call)
+        note_a_shared_call(call)
+    }
+}
+
+# ../../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func note_a_shared_call(call: HighIntermediaryRepresentation.Values.Call) {
+    shared_set_calls.append(call)
+    var is_a_search = index_writing_names.contains(call.function.name)
+    if is_a_search and call.function.owner.starts_with("List_of_") {
+        shared_searches.append(call)
+    }
+}
+
+# ../../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func note_the_handed_lists(current: Study, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
+    fallback current.is_a_loop_body
+    note_a_handed_list(current, receiver)
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        note_a_handed_list(current, argument)
+        index = index + 1
+    }
+}
+
+func note_a_handed_list(current: Study, value: Compiler.Value?) {
+    fallback value
+    fallback value.value_type.kind == 'object' and not value.value_type.is_nullable
+    fallback value.value_type.name.starts_with("List_of_")
+    fallback is_read_before_the_loop(current, value)
+    handed_lists.append(value)
+}
+
+# ../../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func is_read_before_the_loop(current: Study, value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not current.declared_names.contains(value.name) and value.name != current.index_name
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object
+    return is_read_before_the_loop(current, value.object)
+}
+
+# ../../../../documentation/proofs.md#a-list-used-only-as-a-set
+func settle_the_owned_searches() {
+    var index = 0
+    while index < owned_searches.count {
+        var call = owned_searches[index]
+        if element_written {
+            write_through(owned, call.receiver, call.function.owner)
+            made_set_calls.append(call)
+        } else {
+            note_a_shared_call(call)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/proofs.md#a-list-used-only-as-a-queue
+func is_the_passes_alone(origin: Integer): Boolean {
+    var reaches_another = has(origin, shared) or has(origin, item) or has(origin, own_copy)
+    fallback not reaches_another
+    return has(origin, fresh) or has(origin, owned)
+}
+
+# ../../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func keep_the_shared_searches(search: HighIntermediaryRepresentation.BandSearch) {
+    var loop_number = high.band_searches.count
+    high.band_searches.append(search)
+    var index = 0
+    while index < shared_searches.count {
+        var call = shared_searches[index]
+        if not call.searched_in_bands_of.contains(loop_number) {
+            call.searched_in_bands_of.append(loop_number)
+        }
+        index = index + 1
     }
 }
 
 # ../../../../documentation/proofs.md#a-list-used-only-as-a-set
 func keep_the_set_calls() {
-    made_set_calls.each(note_a_made_receiver)
-    shared_set_calls.each(note_a_receiver_not_made)
+    made_set_calls.each(note_a_receiver_of_its_pass_alone)
+    shared_set_calls.each(note_a_receiver_other_passes_reach)
     ending_blocks.each(high.keep_a_band_ending)
 }
 
-func note_a_made_receiver(call: HighIntermediaryRepresentation.Values.Call) {
-    call.receiver_made_in_a_band = true
+func note_a_receiver_of_its_pass_alone(call: HighIntermediaryRepresentation.Values.Call) {
+    call.receiver_reached_by_its_pass_alone = true
 }
 
-func note_a_receiver_not_made(call: HighIntermediaryRepresentation.Values.Call) {
-    call.receiver_not_made_in_a_band = true
+func note_a_receiver_other_passes_reach(call: HighIntermediaryRepresentation.Values.Call) {
+    call.receiver_reached_by_other_passes = true
 }
 
 func is_a_deferred_argument(argument: Compiler.Value): Boolean {
@@ -1264,6 +1427,9 @@ func is_a_deferred_argument(argument: Compiler.Value): Boolean {
     var of_type = argument.value_type
     fallback not of_type.is_nullable
     if of_type.kind == 'enumeration' {
+        return true
+    }
+    if of_type.kind == 'object' and of_type.name == "String" {
         return true
     }
     return of_type.kind == 'scalar' and deferred_scalars.contains(of_type.name)
@@ -1320,6 +1486,7 @@ func origins_of(current: Study, values: List<Compiler.Value>): List<Integer> {
 }
 
 func origin_of_a_making(current: Study, made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
+    note_the_handed_lists(current, null, made.arguments)
     var argument_origins = origins_of(current, made.arguments)
     var class_key = made.value_type.name
     var model = high.model.class_named(class_key)
@@ -1470,6 +1637,9 @@ func give_up_on_a_write_a_call_reads() {
         var places = high.deferred_reads[key]
         if places.class == List<String> {
             var read = places.filter(is_written_by_a_pass)
+            if handed_objects.contains(key) {
+                places.filter(places_written_after_making.contains).each(read.append)
+            }
             var name = shown_name(function)
             if read.first.class == String {
                 give_up(
@@ -1534,6 +1704,12 @@ func note_a_touched_class(class_key: String) {
 }
 
 func study_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, argument_origins: List<Integer>) {
+    makings = makings + 1
+    study_what_makes(made, argument_origins)
+    makings = makings - 1
+}
+
+func study_what_makes(made: HighIntermediaryRepresentation.Values.MakeObject, argument_origins: List<Integer>) {
     var class_key = made.value_type.name
     if not made.skips_the_defaults {
         var defaults_key = "{class_key}._attribute_defaults"

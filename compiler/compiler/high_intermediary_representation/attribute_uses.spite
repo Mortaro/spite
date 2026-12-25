@@ -22,6 +22,7 @@ var looped = Dictionary<String, Boolean>()
 var unplain = Dictionary<String, Boolean>()
 var through_shapes = Dictionary<String, Boolean>()
 var shared = Dictionary<String, Boolean>()
+var left_out = Dictionary<String, Boolean>()
 var receiving_calls = List<Values.Call>()
 var receiving_keys = List<String>()
 var held_locals = Dictionary<String, String>()
@@ -48,18 +49,19 @@ func read_the_program(high: HighProgram) {
     crash high.context
     context = high.context
     built = high.built_functions.copy()
+    left_out = high.absent_attributes
     built.each(read_a_function)
 }
 
 # ../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
 func is_never_written(attribute: Model.AttributeModel): Boolean {
-    var key = key_of(attribute)
+    var key = attribute.key
     return is_never_given_another(attribute) and not copied_keys.contains(key)
 }
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func is_never_given_another(attribute: Model.AttributeModel): Boolean {
-    var key = key_of(attribute)
+    var key = attribute.key
     return not protected_names.contains(attribute.name) and not written.contains(key)
 }
 
@@ -100,7 +102,7 @@ func count_the_uncounted() {
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func note_a_copy_of_a_number(copy: Statements.Assign.Attribute) {
-    var key = key_of(copy.attribute)
+    var key = copy.attribute.key
     copy.gives_its_default = numbers.contains(key)
 }
 
@@ -200,7 +202,7 @@ func literal_number(
 }
 
 func keep_a_number(attribute: Model.AttributeModel, number: Compiler.Value) {
-    var key = key_of(attribute)
+    var key = attribute.key
     if was_proven_running(key, number) {
         numbers[key] = number
     }
@@ -239,6 +241,7 @@ func spans_of(model: Model.ClassModel, body: Statements.Block): List<List<Compil
         span.append(statement)
         var closed = closed_attribute(model, statement)
         if closed != "" {
+            pass_over_the_left_out(model, spans, closed)
             var position = spans.count
             if not is_the_next(model, position, closed) {
                 return unmatched
@@ -251,7 +254,19 @@ func spans_of(model: Model.ClassModel, body: Statements.Block): List<List<Compil
     if not span.is_empty {
         return unmatched
     }
+    pass_over_the_left_out(model, spans, "")
     return spans
+}
+
+# ../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func pass_over_the_left_out(model: Model.ClassModel, spans: List<List<Compiler.Statement>>, closed: String) {
+    while spans.count < model.declared_attributes.count {
+        var attribute = model.declared_attributes[spans.count]
+        var key = attribute.key
+        fallback attribute.name != closed and left_out.contains(key)
+        var nothing = List<Compiler.Statement>()
+        spans.append(nothing)
+    }
 }
 
 func is_the_next(model: Model.ClassModel, position: Integer, closed: String): Boolean {
@@ -284,11 +299,14 @@ func read_a_function(function: HighFunction) {
     if function.function.name == "_attribute_defaults" {
         defaults[function.function.owner] = function
     }
-    in_defaults = function.function.name == "_attribute_defaults"
     held_locals = Dictionary<String, String>()
     declared_names = List<String>()
     loop_depth = 0
-    read_a_block(function.body)
+    in_defaults = true
+    read_a_block(function.defaults)
+    in_defaults = false
+    var rest = function.rest_after_the_defaults()
+    read_a_block(rest)
 }
 
 func read_a_block(block: Statements.Block?) {
@@ -355,7 +373,7 @@ func read_a_declaration(name: String, value: Compiler.Value?) {
 }
 
 func hold_in_a_local(name: String, read: Values.AttributeRead) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     note_a_read(key, read)
     held_locals[name] = key
 }
@@ -381,7 +399,7 @@ func read_an_attribute_write(statement: Statements.Assign.Attribute) {
 }
 
 func note_a_write(statement: Statements.Assign.Attribute) {
-    var key = key_of(statement.attribute)
+    var key = statement.attribute.key
     if is_its_own_copy(statement) {
         own_copies.append(statement)
         add(copied_keys, key)
@@ -394,8 +412,8 @@ func note_a_write(statement: Statements.Assign.Attribute) {
 func is_its_own_copy(statement: Statements.Assign.Attribute): Boolean {
     var value = statement.value
     if value.class == Values.AttributeRead {
-        var key = key_of(statement.attribute)
-        var read_key = key_of(value.attribute)
+        var key = statement.attribute.key
+        var read_key = value.attribute.key
         return key == read_key and is_a_plain_object(statement.object) and is_a_plain_object(value.object)
     }
     return false
@@ -435,7 +453,7 @@ func note_a_filler(filler: Model.Type, member: String, is_a_write: Boolean) {
     fallback model
     var attribute = model.attribute_named(member)
     fallback attribute
-    var key = key_of(attribute)
+    var key = attribute.key
     add(through_shapes, key)
     add(read_keys, key)
     if is_a_write {
@@ -549,7 +567,7 @@ func note_a_held_field(member: Model.FunctionModel, waiting: List<String>) {
     var model = context.program.class_named(member.answer.name)
     fallback model
     fallback model.held_by_c
-    var key = key_of(model.held_by_c)
+    var key = model.held_by_c.key
     add(read_keys, key)
 }
 
@@ -606,7 +624,7 @@ func look_a_call(call: Values.Call) {
 }
 
 func receive_a_read(call: Values.Call, read: Values.AttributeRead) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     note_a_read(key, read)
     receiving_calls.append(call)
     receiving_keys.append(key)
@@ -637,13 +655,34 @@ func note_a_read(key: String, read: Values.AttributeRead) {
 }
 
 func look_an_attribute(read: Values.AttributeRead) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     note_a_read(key, read)
     add(spoiled, key)
 }
 
+# ../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func judge_the_receivers_of(asked: List<String>) {
+    var calls = receiving_calls
+    var keys = receiving_keys
+    receiving_calls = List<Values.Call>()
+    receiving_keys = List<String>()
+    var index = 0
+    while index < calls.count {
+        var call = calls[index]
+        var key = keys[index]
+        crash key.class == String
+        if asked.contains(key) {
+            receiving_calls.append(call)
+            receiving_keys.append(key)
+        }
+        index = index + 1
+    }
+    judge_the_receivers()
+}
+
 func judge_the_receivers() {
     facts = Building.Facts(context.program, built, no_exclusions)
+    facts.only_reading = library_members.dictionary_key_bits
     var asked = Dictionary<String, Boolean>()
     var index = 0
     while index < receiving_calls.count {
@@ -683,10 +722,6 @@ func leaves_its_receiver(call: Values.Call): Boolean {
         return true
     }
     return not facts.lists_a_return(key, "this")
-}
-
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
 }
 
 func add(noted: Dictionary<String, Boolean>, key: String) {

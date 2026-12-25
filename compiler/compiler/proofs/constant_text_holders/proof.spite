@@ -66,6 +66,18 @@ var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kin
 
 func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
     fallback starting_high.is_optimized and starting_high.collections_are_the_librarys
+    study(starting_high)
+    mark_the_comparisons()
+    mark_the_dictionaries()
+}
+
+# ../../../documentation/proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
+func hashing_addresses(starting_high: HighIntermediaryRepresentation.HighProgram): List<String> {
+    study(starting_high)
+    return owners_of_constant_keys()
+}
+
+func study(starting_high: HighIntermediaryRepresentation.HighProgram) {
     crash starting_high.context
     high = starting_high
     high.built_functions.each(note_a_built_key)
@@ -75,8 +87,6 @@ func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
         taint_a_function(high.entry)
     }
     places.settle()
-    mark_the_comparisons()
-    mark_the_dictionaries()
 }
 
 func note_a_built_key(function: HighIntermediaryRepresentation.HighFunction) {
@@ -118,8 +128,8 @@ func mark_the_comparisons() {
 }
 
 # ../../../documentation/proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
-func mark_the_dictionaries() {
-    var proven = Dictionary<String, Boolean>()
+func owners_of_constant_keys(): List<String> {
+    var proven = List<String>()
     var index = 0
     while index < dictionary_owners.count {
         var owner = dictionary_owners[index]
@@ -127,18 +137,28 @@ func mark_the_dictionaries() {
         crash family.class == String
         var keys = places.key_of(family)
         if places.holds_only_constants(keys) {
-            proven[owner] = true
+            proven.append(owner)
         } else {
             refused_dictionaries[owner] = true
         }
         index = index + 1
     }
+    return proven.filter(is_not_refused)
+}
+
+func is_not_refused(owner: String): Boolean {
+    return not refused_dictionaries.contains(owner) and not high.hashed_by_content.contains(owner)
+}
+
+# ../../../documentation/proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
+func mark_the_dictionaries() {
+    var proven = owners_of_constant_keys()
     var rewriting = HighOptimizationPasses.Rewriting(this)
-    index = 0
+    var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
         marked_owner = function.function.owner
-        var is_proven = proven.contains(marked_owner) and not refused_dictionaries.contains(marked_owner)
+        var is_proven = proven.contains(marked_owner)
         var name = function.function.name
         var hashes = name == library_members.dictionary_tag_of or name == library_members.dictionary_same_key
         if is_proven and hashes and has_text_keys(marked_owner) {
@@ -236,7 +256,7 @@ func hold_in_a_name(name: String, value: Compiler.Value?) {
 func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     walk(written.object)
     var attribute = written.attribute
-    give("{attribute.owner}.{attribute.name}", written.value)
+    give(attribute.key, written.value)
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -410,7 +430,7 @@ func place_of_an_attribute(read: HighIntermediaryRepresentation.Values.Attribute
     walk(read.object)
     fallback is_followed(read.value_type)
     var attribute = read.attribute
-    return "{attribute.owner}.{attribute.name}"
+    return attribute.key
 }
 
 func place_of_a_conversion(converted: HighIntermediaryRepresentation.Values.Conversion): String {

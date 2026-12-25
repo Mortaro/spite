@@ -1,0 +1,190 @@
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-a-table-in-the-data
+
+var parameters = List<Model.ParameterModel>()
+var leaves = List<Compiler.Value>()
+var fits = true
+var answer: Model.Type? = null
+var declared_name = ""
+var made: HighIntermediaryRepresentation.HighFunction? = null
+var state = FunctionLoweringState()
+
+var _lowest_word: Long = -2147483648
+var _highest_word: Long = 2147483647
+
+func FillStep(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+func read(statement: Compiler.Statement, fill: Model.FunctionModel) {
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        add_a_declared(statement, body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        add_an_evaluated(statement, body)
+    } else {
+        fits = false
+    }
+    fallback fits
+    var alike = function_of(fill, "_made_alike", body)
+    var printer = Printers.HighIntermediaryRepresentation.Printer(alike)
+    var digest = Model.Digest()
+    var shown = printer.text()
+    digest.add_text(shown)
+    made = function_of(fill, "_made_alike_{digest.digest_text}", body)
+}
+
+func function_of(
+    fill: Model.FunctionModel,
+    name: String,
+    body: HighIntermediaryRepresentation.Statements.Block,
+): HighIntermediaryRepresentation.HighFunction {
+    var function = Model.FunctionModel(
+        name,
+        fill.owner,
+        answer,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        false,
+        false,
+    )
+    function.parameters = parameters
+    return HighIntermediaryRepresentation.HighFunction(function, body)
+}
+
+func add_a_declared(
+    declare: HighIntermediaryRepresentation.Statements.Declare,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var is_plain = declare.hides.is_empty and declare.frame_items == 0
+    is_plain = is_plain and not declare.holds_only_frames and not declare.shares_the_original
+    is_plain = is_plain and declare.declared_type.kind == 'object' and not declare.declared_type.is_nullable
+    if not is_plain or not declare.value {
+        fits = false
+        return
+    }
+    answer = declare.declared_type
+    declared_name = declare.name
+    var value = with_parameters(declare.value)
+    var returned = HighIntermediaryRepresentation.Statements.Return(value, 0)
+    body.statements.append(returned)
+}
+
+func add_an_evaluated(
+    evaluate: HighIntermediaryRepresentation.Statements.Evaluate,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    if evaluate.waited or not evaluate.value {
+        fits = false
+        return
+    }
+    var value = with_parameters(evaluate.value)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    body.statements.append(evaluated)
+}
+
+func with_parameters(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return made_with_parameters(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return call_with_parameters(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return conversion_with_parameters(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return text_as_a_parameter(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return number_as_a_parameter(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return local_as_a_parameter(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Class.Object {
+        return as_a_parameter(value)
+    }
+    var stands_alone = value.class == HighIntermediaryRepresentation.Values.NullConstant or value.class == HighIntermediaryRepresentation.Values.ThisRead
+    if not stands_alone {
+        fits = false
+    }
+    return value
+}
+
+func made_with_parameters(made: HighIntermediaryRepresentation.Values.MakeObject): Compiler.Value {
+    if not made.foreign_place.is_empty {
+        fits = false
+    }
+    var copied = made.copy()
+    var arguments = made.arguments.map(with_parameters)
+    copied.arguments = arguments
+    return copied
+}
+
+func call_with_parameters(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
+    if call.known_arguments or call.literal_answer {
+        fits = false
+    }
+    var copied = call.copy()
+    if call.receiver {
+        copied.receiver = with_parameters(call.receiver)
+    }
+    var arguments = call.arguments.map(with_parameters)
+    copied.arguments = arguments
+    return copied
+}
+
+func conversion_with_parameters(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value {
+    if not conversion.converted {
+        fits = false
+        return conversion
+    }
+    var copied = conversion.copy()
+    copied.converted = with_parameters(conversion.converted)
+    return copied
+}
+
+func text_as_a_parameter(text: HighIntermediaryRepresentation.Values.TextConstant): Compiler.Value {
+    var is_plain = text.value_type.kind == 'object' and text.value_type.name == "String"
+    is_plain = is_plain and not text.value_type.is_nullable
+    if not is_plain or text.lives_in_data or text.is_a_setting {
+        fits = false
+    }
+    return as_a_parameter(text)
+}
+
+func local_as_a_parameter(local: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
+    if local.value_type.kind != 'object' or local.value_type.is_nullable {
+        fits = false
+    }
+    return as_a_parameter(local)
+}
+
+func number_as_a_parameter(number: HighIntermediaryRepresentation.Values.WholeNumber): Compiler.Value {
+    var lowering = FunctionLowering(state)
+    if lowering.travels_as_two_words(number.value_type) or lowering.is_a_decimal(number.value_type) {
+        return number
+    }
+    var fits_a_word = number.number >= _lowest_word and number.number <= _highest_word
+    if not fits_a_word and not is_two_words_long(number.value_type) {
+        return number
+    }
+    return as_a_parameter(number)
+}
+
+func is_two_words_long(of_type: Model.Type): Boolean {
+    return of_type.name == "Long" or of_type.name == "UnsignedLong"
+}
+
+func as_a_parameter(value: Compiler.Value): Compiler.Value {
+    var name = "handed_{parameters.count}"
+    var parameter = Model.ParameterModel(name, value.value_type, false)
+    parameters.append(parameter)
+    leaves.append(value)
+    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+}

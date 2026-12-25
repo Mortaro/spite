@@ -8,6 +8,9 @@ var locks_a_call = false
 var refused = false
 var steps = 0
 var held_calls = List<String>()
+var helpers = List<String>()
+var attributes_read = List<String>()
+var read_without_a_lock: List<String>? = null
 var waits: Waits?
 
 func CoarseLoops(starting_model: Model.ProgramModel, starting_waits: Waits?) {
@@ -20,12 +23,31 @@ func singleton_held_by(loop: Statements.While): String {
     fallback is_counted(loop)
     held = ""
     held_calls = List<String>()
+    helpers = List<String>()
+    attributes_read = List<String>()
     locks_a_call = false
     refused = false
     steps = 0
     read_a_block(loop.body)
     fallback not refused and not held.is_empty and locks_a_call and steps == 1
     fallback held != owner
+    read_a_value(loop.condition)
+    return held
+}
+
+# ../../documentation/optimizations.md#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs
+func singleton_held_while_alone(loop: Statements.While): String {
+    fallback waits and not resumable
+    counter = ""
+    held = ""
+    held_calls = List<String>()
+    locks_a_call = false
+    refused = false
+    steps = 0
+    read_a_value(loop.condition)
+    read_a_block(loop.body)
+    fallback not refused and not held.is_empty and locks_a_call
+    fallback held != owner and waits.skips_the_lock_while_idle(held)
     return held
 }
 
@@ -230,6 +252,7 @@ func read_a_value_left_link_of(operation: Values.MachineOperation): Values.Machi
 }
 
 func read_an_attribute(read: Values.AttributeRead) {
+    attributes_read.append("{read.attribute.owner}.{read.attribute.name}")
     var on_itself = read.object.class == Values.ThisRead
     fallback not on_itself
     if is_plain(read.value_type) {
@@ -279,6 +302,7 @@ func read_a_call(call: Values.Call) {
     }
     var answers_plainly = is_plain(call.value_type) or is_a_plain_object(call.value_type)
     if is_a_plain_helper(call, owner_model, answers_plainly) {
+        helpers.append(key)
         read_a_value(call.receiver)
         call.arguments.each(read_a_present)
         return
@@ -311,15 +335,25 @@ func read_a_call(call: Values.Call) {
     call.arguments.each(read_a_present)
 }
 
+# ../../documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
 func only_reads(assignments: Assignments): Boolean {
     crash waits
+    fallback not refused
+    var locks = LocksInsideAShare(waits, read_without_a_lock)
+    fallback not helpers.any(locks.are_asked_for_by)
+    var read = 0
+    while read < attributes_read.count {
+        var attribute_key = attributes_read[read]
+        fallback not locks.are_asked_for_to_read(attribute_key, owner)
+        read = read + 1
+    }
     var class_keys = List<String>()
     var names = List<String>()
     gather_the_state(held, class_keys, names)
     var index = 0
     while index < held_calls.count {
         var key = held_calls[index]
-        fallback assignments.writes_none_of(key, class_keys, names) and waits.locks_only_itself(key)
+        fallback assignments.writes_none_of(key, class_keys, names) and waits.locks_only_itself(key, locks)
         index = index + 1
     }
     return not held_calls.is_empty

@@ -14,6 +14,7 @@ var made_writes = Dictionary<String, String>()
 var callees = List<String>()
 var own_callees = List<String>()
 var made_callees = List<String>()
+var made_types = List<Model.Type>()
 var outer_callees = List<String>()
 var called = List<String>()
 var asked_by = Dictionary<String, String>()
@@ -38,6 +39,8 @@ var sleep_key = ""
 var function_key = ""
 var follows_its_parameters = false
 var walked_target = ""
+var uses_the_network = false
+var waits_for_a_client = false
 var program: Model.ProgramModel
 
 func Accesses(starting_program: Model.ProgramModel) {
@@ -62,6 +65,7 @@ func add(other: Accesses) {
     join_names(other.made_reads, made_reads)
     join_names(other.made_writes, made_writes)
     other.made_callees.each(made_callees.append)
+    other.made_types.each(made_types.append)
     other.outer_callees.each(outer_callees.append)
     other.called.each(called.append)
     note_who_asked(other)
@@ -92,6 +96,8 @@ func join_the_outside(other: Accesses) {
         file_writer = other.file_writer
     }
     uses_the_console = uses_the_console or other.uses_the_console
+    uses_the_network = uses_the_network or other.uses_the_network
+    waits_for_a_client = waits_for_a_client or other.waits_for_a_client
 }
 
 func join_names(from: Dictionary<String, String>, into: Dictionary<String, String>) {
@@ -319,7 +325,7 @@ func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return)
 }
 
 func gather_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
-    var name = "{write.attribute.owner}.{write.attribute.name}"
+    var name = write.attribute.key
     if is_a_made_local(write.object) {
         made_writes[name] = function_key
     } else if not is_its_own_fresh_object(write.object) {
@@ -516,6 +522,10 @@ func note_a_called_key(key: String) {
     if key.starts_with("File.") or key.starts_with("Directory.") {
         note_a_file_use(key)
     }
+    if key.starts_with("Tcp.") or key.starts_with("Udp.") {
+        uses_the_network = true
+        waits_for_a_client = waits_for_a_client or library_names.waits_for_a_client.contains(key)
+    }
     if key.starts_with("Console.") {
         uses_the_console = true
     }
@@ -531,7 +541,7 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
 }
 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
-    var name = "{read.attribute.owner}.{read.attribute.name}"
+    var name = read.attribute.key
     if is_a_made_local(read.object) {
         made_reads[name] = function_key
     } else if not is_its_own_fresh_object(read.object) {
@@ -612,6 +622,7 @@ func note_what_a_value_calls(call: HighIntermediaryRepresentation.Values.Functio
 
 func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     made.arguments.each(gather_present)
+    made_types.append(made.value_type)
     fallback made.constructor
     var key = made.constructor.key
     callees.append(key)

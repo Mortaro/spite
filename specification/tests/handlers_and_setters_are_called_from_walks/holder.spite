@@ -1,0 +1,35 @@
+generic $holder_type
+
+var _holder: $holder_type? = null
+var _heard: HandlersAndSettersAreCalledFromWalks.Keyed? = null
+var _wanted: Long = 0
+
+func call_handler(holder: HandlersAndSettersAreCalledFromWalks.Keyed, fingerprint: Long, heard: HandlersAndSettersAreCalledFromWalks.Keyed) {
+    crash holder.class == $holder_type
+    _holder = holder
+    _heard = heard
+    _wanted = fingerprint
+    $holder_type.functions.each(call_if_wanted)
+    _holder = null
+    _heard = null
+}
+
+func call_if_wanted(function: FunctionDeclaration) {
+    fallback is_handler(function)
+    fallback function.fingerprint == _wanted
+    var argument = function.arguments[0]
+    fallback argument and _holder and _heard
+    fallback argument.class.satisfies_type(HandlersAndSettersAreCalledFromWalks.Keyed)
+    fallback _heard.class == argument.class
+    var call = Call(function, _holder)
+    call.arguments[argument.name] = _heard
+    call.call()
+}
+
+func is_handler(function: FunctionDeclaration): Boolean {
+    fallback function.arguments.count == 1
+    fallback not function.name.starts_with("_")
+    fallback not function.name.starts_with("set_")
+    fallback not function.name.starts_with("get_")
+    return function.name != "equals"
+}

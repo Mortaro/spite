@@ -56,7 +56,7 @@ func plain_value_that_is_there(asked: Compiler.Expression?, value: Compiler.Valu
     var checked_type = value.value_type
     var is_plain = checked_type.kind == 'object' or checked_type.kind == 'union' or checked_type.kind == 'shape'
     fallback asked and is_plain and not checked_type.is_nullable and not context.removes_a_plain_check
-    fallback is_a_path(asked) and is_judged_where_it_is_written and not has_its_own_truth(checked_type)
+    fallback is_a_path(asked) and is_judged_where_it_is_written and not context.can_count_as_false(checked_type)
     var printer = Printers.Spite.ExpressionPrinter(asked)
     var quiet_conditions = QuietConditions()
     var site = CheckSite("plain value", context)
@@ -88,11 +88,4 @@ func get_is_judged_where_it_is_written(): Boolean {
     var library = Mapping.LibraryFile()
     var is_generated = library.is_written_by_the_compiler(path) or library.holds(path)
     return not is_a_walk and not is_generic and not is_generated and function.typed_copy.class == Null
-}
-
-func has_its_own_truth(checked_type: Model.Type): Boolean {
-    var truth = context.program.class_named("Boolean")
-    fallback truth
-    var cast = truth.conversion_from(checked_type)
-    return cast.class == Model.FunctionModel
 }

@@ -1,0 +1,56 @@
+# ../../../compiler/documentation/optimizations.md#what-the-earlier-call-still-reads-counts-too
+
+var console = Console()
+var program = Program()
+
+var greeting = Greeting()
+var server = Server()
+var told_server = Server()
+var host = Host()
+var frames = 0
+var changed_in = 0
+var seen = -1
+var seen_beside_it = -1
+
+func AServerThatOnlyReadsNeverHoldsWhoChangesIt() {
+    crash host.listen()
+    while frames < 90 {
+        frames = frames + 1
+        if frames == 1 {
+            server.serve_for_ever(greeting)
+            told_server.serve(greeting)
+            host.serve(greeting)
+            greeting.change()
+        }
+        if frames == 2 {
+            open_one_more()
+            seen = server.visitors
+            look_beside_it()
+        }
+        if changed_in == 0 and greeting.words == "good evening" {
+            changed_in = frames
+        }
+        if frames == 60 {
+            told_server.close()
+        }
+        rest()
+    }
+    console.print("the greeting changed beside the servers:", changed_in > 0 and changed_in < 50)
+    console.print("a line after a server that can't end ran:", seen >= 0, seen_beside_it >= 0)
+    console.print("they greet with:", server.last_greeting, "and", told_server.last_greeting)
+    program.exit(0)
+}
+
+func look_beside_it() {
+    server.serve_for_ever(greeting)
+    seen_beside_it = server.visitors
+}
+
+func open_one_more() {
+    server.serve_for_ever(greeting)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

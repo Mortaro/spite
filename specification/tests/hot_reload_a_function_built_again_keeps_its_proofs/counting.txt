@@ -1,0 +1,65 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var parcels = Parcels()
+
+var _most_waits = 1200
+var _checked = "checked after the swap"
+
+func Counting() {
+    var first = parcels.describe("1204")
+    console.print(first)
+    wait_for_the_server()
+    save_the_parcels("parcels_shown_otherwise.txt", 1)
+    var second = parcels.describe("77")
+    console.print(second)
+    save_the_parcels("parcels_counted_otherwise.txt", 2)
+    var third = parcels.describe("5")
+    console.print(third)
+    var is_refused = server_log().contains(" ms: refused")
+    console.print("refused by the checks after the swap: {is_refused}")
+}
+
+func save_the_parcels(name: String, checks: Integer) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var text = File(from_path).read_as_string()
+    crash text.class == String
+    var to_path: Path? = "{build.program}/parcels.spite"
+    crash to_path
+    crash File(to_path).write_string(text)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while checks_done() < checks and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    crash waited < _most_waits
+    program.sleep(fifty_milliseconds)
+}
+
+func checks_done(): Integer {
+    return server_log().split(_checked).count - 1
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not beside_the_program("compile_server").exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func server_log(): String {
+    var text = beside_the_program("compile_server.log").read_as_string()
+    fallback text.class == String
+    return text
+}
+
+func beside_the_program(ending: String): File {
+    var file_path: Path? = "{build.program}/.spite/build/counting.{ending}"
+    crash file_path
+    return File(file_path)
+}

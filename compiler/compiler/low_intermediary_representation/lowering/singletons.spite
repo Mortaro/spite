@@ -23,7 +23,7 @@ func reads_a_changing_attribute(attribute: Model.AttributeModel): Boolean {
 
 # ../../../documentation/proofs.md#read-only-and-atomic-singletons
 func reads_under_the_lock(attribute: Model.AttributeModel): Boolean {
-    fallback not state.program.lone_atomic_attributes.contains("{attribute.owner}.{attribute.name}")
+    fallback not state.program.lone_atomic_attributes.contains(attribute.key)
     return reads_a_changing_attribute(attribute)
 }
 
@@ -73,15 +73,7 @@ func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.Mak
         return key
     }
     if state.unit {
-        var wanted = LowIntermediaryRepresentation.WantedMaker(
-            key,
-            class_key,
-            made,
-            state.function.place,
-            state.path,
-            state.line,
-            state.function.placed_by_the_compiler,
-        )
+        var wanted = LowIntermediaryRepresentation.WantedMaker(key, class_key, made)
         state.unit.want_a_maker(wanted)
         return key
     }
@@ -94,10 +86,7 @@ func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.Mak
     maker.state.assignments = state.assignments
     maker.state.trimmed_keys = state.trimmed_keys
     maker.state.makes_work = state.makes_work
-    maker.state.path = state.path
-    maker.state.line = state.line
-    maker_singletons.write_the_maker(key, class_key, made, label, state.function.place)
-    maker.state.function.placed_by_the_compiler = state.function.placed_by_the_compiler
+    maker_singletons.write_the_maker(key, class_key, made, label)
     state.add_a_function(maker.state.function)
     state.end_once()
     return key
@@ -108,8 +97,7 @@ func make_the_wanted(wanted: LowIntermediaryRepresentation.WantedMaker) {
     state.begin_once(wanted.key, "maker")
     var slot_key = singleton_slot_key(wanted.class_key, wanted.made)
     var label = slot_label_of(slot_key)
-    write_the_maker(wanted.key, wanted.class_key, wanted.made, label, wanted.place)
-    state.function.placed_by_the_compiler = wanted.placed_by_the_compiler
+    write_the_maker(wanted.key, wanted.class_key, wanted.made, label)
     state.add_a_function(state.function)
     state.end_once()
 }
@@ -119,12 +107,13 @@ func write_the_maker(
     class_key: String,
     made: HighIntermediaryRepresentation.Values.MakeObject,
     label: Integer,
-    place: String,
 ) {
     var lowering = FunctionLowering(state)
     var values = Values(state)
+    var call_frames = LowIntermediaryRepresentation.CallFrames()
     lowering.start(key)
-    state.function.place = place
+    state.function.place = call_frames.no_place
+    state.function.placed_by_the_compiler = true
     var slot = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
     lowering.emit(addressed)
@@ -270,6 +259,88 @@ func lock_the_singleton() {
 }
 
 func lock_a_singleton(class_key: String) {
+    take_a_singleton(class_key)
+    if state.waits and state.waits.shares_the_lock(class_key) {
+        var label = lock_label_of(class_key)
+        var lowering = FunctionLowering(state)
+        var slot = lowering.new_register()
+        var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+        lowering.emit(addressed)
+        wait_for_the_readers(slot)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func lock_until_a_long_loop(class_key: String): Integer {
+    take_a_singleton(class_key)
+    var lowering = FunctionLowering(state)
+    return lowering.constant(1)
+}
+
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func share_before_a_long_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    var long_loops = HighIntermediaryRepresentation.LongLoops()
+    var end = long_loops.ends_at(loop)
+    fallback end and loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    crash loop.condition.left
+    var lowering = FunctionLowering(state)
+    var asking = lowering.new_block()
+    var counting = lowering.new_block()
+    var letting = lowering.new_block()
+    var after = lowering.new_block()
+    var alone_test = LowIntermediaryRepresentation.Instructions.Branch(state.exclusive_hold, asking, after)
+    lowering.emit(alone_test)
+    lowering.switch_to(asking)
+    var last = lowering.lower_value(end)
+    var first = lowering.lower_value(loop.condition.left)
+    var releasing = Counting(state)
+    releasing.release_the_pending()
+    var rounds = lowering.new_register()
+    var left = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        rounds,
+        'subtract',
+        last.value,
+        first.value,
+        'bits_64',
+        true,
+        true,
+    )
+    lowering.emit(left)
+    var worth = long_loops.rounds_worth_a_share(loop)
+    var enough = lowering.constant(worth)
+    var is_long = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_long, 'greater_or_equal', rounds, enough, true)
+    lowering.emit(compared)
+    var long_test = LowIntermediaryRepresentation.Instructions.Branch(is_long, counting, after)
+    lowering.emit(long_test)
+    lowering.switch_to(counting)
+    var label = lock_label_of(state.locked_class)
+    var slot = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+    lowering.emit(addressed)
+    var depth = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var one = lowering.constant(1)
+    var is_outermost = lowering.new_register()
+    var compared_depth = LowIntermediaryRepresentation.Instructions.Compare(is_outermost, 'equal', depth, one, true)
+    lowering.emit(compared_depth)
+    var depth_test = LowIntermediaryRepresentation.Instructions.Branch(is_outermost, letting, after)
+    lowering.emit(depth_test)
+    lowering.switch_to(letting)
+    var readers = lowering.new_register()
+    var entered = LowIntermediaryRepresentation.Instructions.AtomicAdd(readers, slot, 56, 1)
+    entered.is_a_share = true
+    state.program.shares_before_loops = true
+    lowering.emit(entered)
+    var held_shared = LowIntermediaryRepresentation.Instructions.Constant(state.exclusive_hold, 0)
+    lowering.emit(held_shared)
+    unlock_a_singleton(state.locked_class)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func take_a_singleton(class_key: String) {
     var lowering = FunctionLowering(state)
     var label = lock_label_of(class_key)
     var slot = lowering.new_register()
@@ -318,9 +389,6 @@ func lock_a_singleton(class_key: String) {
     leave_the_watched_wait(spins)
     lowering.jump_to(taken)
     lowering.switch_to(taken)
-    if state.waits and state.waits.shares_the_lock(class_key) {
-        wait_for_the_readers(slot)
-    }
     var depth = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
     lowering.emit(loaded)
@@ -435,6 +503,16 @@ func shown_class(class_key: String): String {
 
 func claim_while_idle(slot: Integer, thread: Integer, trying: Integer, taken: Integer) {
     var lowering = FunctionLowering(state)
+    var claiming = lowering.new_block()
+    branch_while_idle(claiming, trying)
+    lowering.switch_to(claiming)
+    var claimed = LowIntermediaryRepresentation.Instructions.Store(slot, 40, thread, 'bits_64', "", false)
+    lowering.emit(claimed)
+    lowering.jump_to(taken)
+}
+
+func branch_while_idle(when_idle: Integer, otherwise: Integer) {
+    var lowering = FunctionLowering(state)
     var tasks_label = record_label_of("$tasks")
     var tasks = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(tasks, tasks_label)
@@ -446,13 +524,8 @@ func claim_while_idle(slot: Integer, thread: Integer, trying: Integer, taken: In
     var idle = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(idle, 'equal', running, none_running, true)
     lowering.emit(compared)
-    var claiming = lowering.new_block()
-    var test = LowIntermediaryRepresentation.Instructions.Branch(idle, claiming, trying)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(idle, when_idle, otherwise)
     lowering.emit(test)
-    lowering.switch_to(claiming)
-    var claimed = LowIntermediaryRepresentation.Instructions.Store(slot, 40, thread, 'bits_64', "", false)
-    lowering.emit(claimed)
-    lowering.jump_to(taken)
 }
 
 func count_a_task(amount: Long) {
@@ -466,7 +539,31 @@ func count_a_task(amount: Long) {
     lowering.emit(counted)
 }
 
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func note_the_trail_here() {
+    fallback state.program.trail_slot >= 0
+    var lowering = FunctionLowering(state)
+    state.trail_before = lowering.new_register()
+    var nothing = List<Integer>()
+    var asked = LowIntermediaryRepresentation.Instructions.Call(state.trail_before, "_trail_here", nothing, -1, false)
+    lowering.emit(asked)
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func give_the_trail_back() {
+    fallback state.trail_before >= 0
+    var lowering = FunctionLowering(state)
+    var passed = List<Integer>()
+    passed.append(state.trail_before)
+    var given_back = LowIntermediaryRepresentation.Instructions.Call(-1, "_trail_given_back", passed, -1, false)
+    lowering.emit(given_back)
+}
+
 func unlock_the_singleton() {
+    if state.exclusive_hold >= 0 {
+        unshare_a_singleton(state.locked_class, state.exclusive_hold)
+        return
+    }
     unlock_a_singleton(state.locked_class)
 }
 
@@ -844,6 +941,7 @@ func unshare_a_singleton(class_key: String, exclusive: Integer) {
     lowering.emit(addressed)
     var left = lowering.new_register()
     var leaving = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, slot, 56, -1)
+    leaving.is_a_share = true
     lowering.emit(leaving)
     lowering.jump_to(after)
     lowering.switch_to(after)
