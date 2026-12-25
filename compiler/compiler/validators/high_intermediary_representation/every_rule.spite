@@ -12,8 +12,29 @@ func check_an_evaluation(
 }
 
 # ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
-func missing_text(subject: String, shown: String): String {
+func missing_text(context: HighIntermediaryRepresentation.Building.Context, subject: String, shown: String): String {
+    if answers_a_text_or_null(context, shown) {
+        return "{subject} has no text here, since String(from:) answers a String? for {shown}: declare 'var text: String? = ...' with the value first, and narrow it"
+    }
     return "{subject} shows as text through String(from: {shown}), and there is none; write it in a reopen of String, the 'spite/string.spite' beside the program"
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-shows-a-value-through-stringfrom
+func answers_a_text_or_null(context: HighIntermediaryRepresentation.Building.Context, shown: String): Boolean {
+    var texts = context.program.class_named("String")
+    fallback texts
+    var index = 0
+    while index < texts.declared_functions.count {
+        var function = texts.declared_functions[index]
+        if function.declared and function.declared.is_a_conversion and function.parameters.first and function.answer and function.answer.is_nullable {
+            var source = context.shown(function.parameters.first.parameter_type)
+            if source == shown {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/architecture.md#validators

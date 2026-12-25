@@ -1,4 +1,5 @@
 var value_targets = Frame.ValueTargets()
+var library_names = Symbols.LibraryNames()
 
 var program = Model.ProgramModel()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
@@ -7,10 +8,10 @@ var studied = Dictionary<String, Boolean>()
 var pending = List<String>()
 var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
+var more = MoreThanAnAnswer()
 var reaching_a_wait = Reaching()
 var reaching_a_value = Reaching()
 var reaching_the_system = Reaching()
-var more = MoreThanAnAnswer()
 var written = Dictionary<String, List<String>>()
 var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
@@ -35,7 +36,6 @@ var moved_locals = List<String>()
 var singleton_writes = Dictionary<String, List<String>>()
 var singleton_writes_seen = Dictionary<String, Boolean>()
 var takes_a_callees_writes = false
-var library_names = Symbols.LibraryNames()
 var library = Mapping.LibraryFile()
 var attribute_slots = AttributeSlots()
 var untold_observers = List<String>()
@@ -136,7 +136,7 @@ func does_more_than_answer(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
-    return more.is_met_from(key, studied_callees)
+    return more.reaching.found.contains(key)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -455,18 +455,24 @@ func study(asked: List<String>) {
         }
     }
     fallback not newly_read.is_empty
-    settle_from_what_changed(newly_read)
+    var callers = callers_among(newly_read)
+    var cycles = Model.CallCycles(callers)
+    var ordered = cycles.callees_first(newly_read)
+    settle_from_what_changed(ordered, callers, cycles)
     changed = true
     while changed {
         changed = false
-        newly_read.each(read_function)
+        ordered.each(read_function)
     }
     attribute_reaches = Dictionary<String, List<String>>()
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
-func settle_from_what_changed(newly_read: List<String>) {
-    var callers = callers_among(newly_read)
+func settle_from_what_changed(
+    newly_read: List<String>,
+    callers: Dictionary<String, List<String>>,
+    cycles: Model.CallCycles,
+) {
     var round = newly_read
     while not round.is_empty {
         var next = List<String>()
@@ -484,7 +490,7 @@ func settle_from_what_changed(newly_read: List<String>) {
             }
             index = index + 1
         }
-        round = next
+        round = cycles.callees_first(next)
     }
 }
 
@@ -763,6 +769,7 @@ func add_callee(key: String) {
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func note_a_system_call(key: String) {
+    more.note_a_call(current_key, key)
     fallback not is_the_compilers_report(current_key)
     reaching_the_system.note_a_call(current_key, key)
 }
@@ -1161,6 +1168,7 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func look_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
     reaching_the_system.start_from(current_key)
+    more.note(current_key)
     call.arguments.each(look_a_foreign_argument)
 }
 

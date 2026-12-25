@@ -1,0 +1,109 @@
+var names = Mapping.Names()
+var rule = Validators.Mapping.RepeatedDeclaration.Validator()
+var table: SymbolTable
+
+# ../../../documentation/markup.md#branches-that-make-the-same-tag-become-one
+func CarriedTypes(starting_table: SymbolTable) {
+    table = starting_table
+}
+
+# ../../../documentation/markup.md#branches-that-make-the-same-tag-become-one
+func carried(
+    written: AbstractSyntaxTree.Shapes.Types.NamedType,
+    from_namespace: String,
+    to_namespace: String,
+): AbstractSyntaxTree.Shapes.Types.NamedType? {
+    var path = path_there(written.path, from_namespace, to_namespace)
+    fallback not path.is_empty
+    var arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var index = 0
+    while index < written.arguments.count {
+        var argument = written.arguments[index]
+        var made_argument = argument
+        if argument.type_reference {
+            var inner = carried(argument.type_reference, from_namespace, to_namespace)
+            fallback inner
+            made_argument = AbstractSyntaxTree.Shapes.Types.GenericArgument(true, argument.text)
+            made_argument.type_reference = inner
+        }
+        arguments.append(made_argument)
+        index = index + 1
+    }
+    var made = AbstractSyntaxTree.Shapes.Types.NamedType(path, arguments)
+    made.is_nullable = written.is_nullable
+    return made
+}
+
+func path_there(path: List<String>, from_namespace: String, to_namespace: String): List<String> {
+    var nowhere = List<String>()
+    var name = path.join(".")
+    var there = table.find(name, from_namespace)
+    var here = table.find(name, to_namespace)
+    if there {
+        if here and here.path == there.path {
+            return path
+        }
+        return nowhere
+    }
+    if here {
+        return nowhere
+    }
+    var owner = owner_of(path, from_namespace)
+    if owner.is_empty or owner_of(path, to_namespace) == owner {
+        return path
+    }
+    crash path.last.class == String
+    var written = rule.written_from(table, to_namespace, owner, path.last)
+    if not written.contains(".") {
+        return nowhere
+    }
+    return written.split(".")
+}
+
+func owner_of(path: List<String>, namespace: String): String {
+    var last_name = path.last
+    crash last_name.class == String
+    if path.count > 1 {
+        var owner_path = path.copy()
+        crash owner_path.remove_last().class == String
+        var written_owner = owner_path.join(".")
+        var owner = table.find(written_owner, namespace)
+        fallback owner and declares(owner.namespace, last_name)
+        return owner.namespace
+    }
+    var searched = namespace
+    while not searched.is_empty {
+        if declares(searched, last_name) {
+            return searched
+        }
+        searched = names.enclosing(searched)
+    }
+    return ""
+}
+
+func declares(owner: String, name: String): Boolean {
+    var class_files = table.map.class_files_of(owner)
+    var index = 0
+    while index < class_files.count {
+        var class_file = class_files[index]
+        var tree = table.tree_read_or_asked(class_file)
+        if tree and declares_in(tree, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_in(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
+    var repeated = RepeatedDeclarations(table)
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if repeated.declares_a_type_named(declaration, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

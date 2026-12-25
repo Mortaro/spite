@@ -45,6 +45,7 @@ var of_one_build = 0
 var left_behind = 0
 
 var _refused_mark = "refused for Linux:"
+var _left_out_mark = "left out:"
 var _ran_mark = "exit code"
 var _most_removals = 500
 var _most_levels = 12
@@ -240,7 +241,8 @@ func finish_one(child: Child) {
     if printed.class == String {
         text = answers.cleaned(printed)
     }
-    if code == 0 and text.starts_with(_refused_mark) {
+    var is_left_out = text.starts_with(_refused_mark) or text.starts_with(_left_out_mark)
+    if code == 0 and is_left_out {
         refused_for_linux = refused_for_linux + 1
         return
     }
@@ -779,9 +781,15 @@ func without_trailing_spaces(text: String): String {
 func run_test(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
     fallback wanted.class == String
+    var written_flags = optional_text(folder, "flags.txt")
+    if runs_elsewhere(folder) and asks_for_a_reload(written_flags) {
+        refused_for_linux = refused_for_linux + 1
+        console.print("{_left_out_mark} {folder}: it reloads on another system only (runs_on.txt)")
+        return
+    }
     var copy = copy_of(folder)
     fallback copy.class == String
-    var flags = optional_text(folder, "flags.txt")
+    var flags = flags_for_its_system(folder, written_flags)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
     var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
@@ -1214,6 +1222,19 @@ func runs_elsewhere(folder: String): Boolean {
     return system != build.target_operating_system
 }
 
+func asks_for_a_reload(flags: String): Boolean {
+    return flags.contains("--hot-reload") and not flags.contains("--hot-reload=false")
+}
+
+# ../README.md#a-program-for-another-system-is-built-and-not-run
+func flags_for_its_system(folder: String, flags: String): String {
+    if flags.contains("--target-operating-system") or not runs_elsewhere(folder) {
+        return flags
+    }
+    var system = optional_text(folder, "runs_on.txt")
+    return "{flags} --target-operating-system={system}"
+}
+
 func built_for_another_system(folder: String, executable: String) {
     var forward = executable.replace("\\", "/")
     var built = file_at(forward)
@@ -1393,6 +1414,11 @@ func optional_text(folder: String, name: String): String {
 }
 
 func run_conformance(folder: String) {
+    if runs_elsewhere(folder) {
+        refused_for_linux = refused_for_linux + 1
+        console.print("{_left_out_mark} {folder}: it runs on another system only (runs_on.txt)")
+        return
+    }
     var wanted = expected_text(folder, "expected_errors.txt")
     fallback wanted.class == String
     var copy = copy_of(folder)

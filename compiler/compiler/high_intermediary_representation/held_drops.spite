@@ -14,7 +14,7 @@ var class_of_drop = Dictionary<String, String>()
 var drops_run_by = Dictionary<String, List<String>>()
 var drops_reached_from = Dictionary<String, List<String>>()
 var drops_run_from = Dictionary<String, List<String>>()
-var drop_runners = List<Integer>()
+var drop_runners = List<List<Integer>>()
 var drop_runners_are_known = false
 var is_in_an_observer = false
 var kept_value: Compiler.Value? = null
@@ -294,22 +294,35 @@ func add_the_drops_among(reached: List<String>, among: List<String>, found: List
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func functions_that_run_drops(keys: List<String>, drops: List<String>): List<Integer> {
-    if drop_runners_are_known {
-        return drop_runners
-    }
-    drop_runners = List<Integer>()
+func find_the_drop_runners(keys: List<String>, drops: List<String>) {
+    fallback not drop_runners_are_known
+    drop_runners_are_known = true
+    drop_runners = drops.map(no_runners)
     var index = 0
     while index < keys.count {
         var key = keys[index]
         var run = drops_run_in(key, drops)
-        if not run.is_empty {
-            drop_runners.append(index)
+        note_a_runner(index, run, drops)
+        index = index + 1
+    }
+}
+
+func no_runners(_drop_key: String): List<Integer> {
+    return List<Integer>()
+}
+
+func note_a_runner(runner: Integer, run: List<String>, drops: List<String>) {
+    fallback not run.is_empty
+    var index = 0
+    while index < drops.count {
+        var drop_key = drops[index]
+        if run.contains(drop_key) {
+            var runners = drop_runners[index]
+            crash runners.class == List<Integer>
+            runners.append(runner)
         }
         index = index + 1
     }
-    drop_runners_are_known = true
-    return drop_runners
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
@@ -319,21 +332,32 @@ func drops_run_in_the_reach(
     keys: List<String>,
     drops: List<String>,
 ): List<String> {
+    find_the_drop_runners(keys, drops)
     var found = List<String>()
-    var runners = functions_that_run_drops(keys, drops)
     var index = 0
-    while index < runners.count {
-        var runner = runners[index]
-        if reached[runner] == true {
-            var reached_key = keys[runner]
-            crash reached_key.class == String
-            var run = drops_run_in(reached_key, drops)
-            add_the_new_drops(run, found)
+    while index < drops.count {
+        var drop_key = drops[index]
+        var runners = drop_runners[index]
+        crash runners.class == List<Integer>
+        if reaches_one_of(reached, runners) {
+            found.append(drop_key)
         }
         index = index + 1
     }
     drops_run_from[key] = found
     return found
+}
+
+func reaches_one_of(reached: List<Boolean>, runners: List<Integer>): Boolean {
+    var index = 0
+    while index < runners.count {
+        var runner = runners[index]
+        if reached[runner] == true {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func add_the_new_drops(run: List<String>, found: List<String>) {

@@ -21,6 +21,7 @@ var loop_edge_sites = List<List<Integer>>()
 var loop_arities = List<List<Integer>>()
 var loop_waits = List<Boolean>()
 var loop_sites = List<List<Integer>>()
+var frame_loops = List<HighIntermediaryRepresentation.Statements.While>()
 var open_loops = List<Integer>()
 var current_edges = List<String>()
 var current_edge_sites = List<Integer>()
@@ -33,6 +34,7 @@ var current_sleeps = false
 var in_a_frame_loop = false
 var in_a_frame_function = false
 var collects = false
+var polling_calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var waiting = Dictionary<String, Boolean>()
 var sleeping = Dictionary<String, Boolean>()
 var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
@@ -322,6 +324,18 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     crash closed.class == Integer
 }
 
+func condition_of_the_loop(body: HighIntermediaryRepresentation.Statements.Block): Compiler.Value? {
+    var index = 0
+    while index < frame_loops.count {
+        var loop = frame_loops[index]
+        if loop.body === body {
+            return loop.condition
+        }
+        index = index + 1
+    }
+    return null
+}
+
 func is_a_frame_loop(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
     var index = 0
     while index < loop_bodies.count {
@@ -410,21 +424,27 @@ func add_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
         is_own = value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
         var key = value.function.key
         site.callees.append(key)
+        site.called.append(key)
         note_a_value(value.receiver)
         value.arguments.each(note_a_present)
+        note_what_is_handed(site, value.arguments)
     } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
         var fillers = program.fillers_of(value.shape.key)
         var index = 0
         while index < fillers.count {
             var filler = fillers[index]
-            site.callees.append("{filler.name}.{value.member.name}")
+            var filling = "{filler.name}.{value.member.name}"
+            site.callees.append(filling)
+            site.called.append(filling)
             index = index + 1
         }
         note_a_value(value.receiver)
         value.arguments.each(note_a_present)
+        note_what_is_handed(site, value.arguments)
     }
     var is_framed = in_a_frame_loop or in_a_frame_function
-    site.keeps_what_follows = is_own or not is_framed
+    var is_a_polling_piece = is_a_polling_call(evaluated)
+    site.keeps_what_follows = not is_a_polling_piece and (is_own or not is_framed)
     site.is_an_own_call_of_a_frame = is_own and frame_owners.contains(current_owner)
     sites.append(site)
     var callee_index = 0
@@ -444,12 +464,40 @@ func add_a_site(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
 }
 
 # ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
+func note_what_is_handed(site: Site, arguments: List<Compiler.Value>) {
+    var found = Accesses(program)
+    found.function_key = current_key
+    arguments.each(found.note_a_handed_function)
+    var index = 0
+    while index < found.callees.count {
+        var key = found.callees[index]
+        if not site.callees.contains(key) {
+            site.callees.append(key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func is_a_polling_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): Boolean {
+    var index = 0
+    while index < polling_calls.count {
+        var calling = polling_calls[index]
+        if calling === evaluated {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
 func drop_the_paces() {
     settle_the_sleeps()
     var index = 0
     while index < sites.count {
         var site = sites[index]
-        if site.is_an_own_call_of_a_frame and reaches_any(site.callees, sleeping) {
+        if site.is_an_own_call_of_a_frame and reaches_any(site.called, sleeping) {
             site.is_dropped = true
         }
         index = index + 1
@@ -738,13 +786,12 @@ func site_number_of(evaluated: HighIntermediaryRepresentation.Statements.Evaluat
     return -1
 }
 
-# ../../../../documentation/optimizations.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
-func synchronous_keys(): List<String> {
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func keys_outside_a_held_call(): List<String> {
     var kept = List<String>()
     var seen = Dictionary<String, Boolean>()
     var pending = List<String>()
-    var no_sites = List<Integer>()
-    add_the_synchronous(root_edges, root_edge_sites, pending, no_sites)
+    add_the_uncut(root_edges, root_edge_sites, pending)
     note_the_value_targets(root_arities, pending)
     while not pending.is_empty {
         var key = pending.remove_last()
@@ -752,28 +799,32 @@ func synchronous_keys(): List<String> {
         if not seen.contains(key) and is_reached.contains(key) {
             seen[key] = true
             kept.append(key)
-            follow_the_synchronous(key, pending, no_sites)
+            var called = edges[key]
+            var called_sites = edge_sites[key]
+            var counts = arities[key]
+            crash called.class == List<String> and called_sites.class == List<Integer> and counts.class == List<Integer>
+            add_the_uncut(called, called_sites, pending)
+            note_the_value_targets(counts, pending)
         }
     }
     return kept
 }
 
-func add_the_synchronous(
-    called: List<String>,
-    called_sites: List<Integer>,
-    pending: List<String>,
-    found: List<Integer>,
-) {
+func add_the_uncut(called: List<String>, called_sites: List<Integer>, pending: List<String>) {
     var edge = 0
     while edge < called.count {
         var callee = called[edge]
         var site = called_sites[edge]
         crash site.class == Integer
-        if site >= 0 and is_a_started_site(site) {
-            found.append(site)
-        } else {
+        if site < 0 or stays_open(site) {
             pending.append(callee)
         }
         edge = edge + 1
     }
+}
+
+func stays_open(number: Integer): Boolean {
+    var site = sites[number]
+    crash site
+    return not site.is_started and site.held.is_empty
 }

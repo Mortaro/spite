@@ -1,0 +1,49 @@
+var _library = DynamicLibrary()
+
+func Kernel() {
+    var opened = _library.load_file("libc.so.6")
+    crash opened
+    _library.declarations["start"] = DynamicLibrary.FunctionDeclaration(
+        "pthread_create",
+        [
+            DynamicLibrary.Argument("thread", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("routine", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Integer,
+    )
+    _library.declarations["sleep"] = DynamicLibrary.FunctionDeclaration(
+        "usleep",
+        [DynamicLibrary.Argument("microseconds", Integer)],
+        Nothing,
+    )
+    _library.declarations["leave"] = DynamicLibrary.FunctionDeclaration(
+        "_exit",
+        [DynamicLibrary.Argument("code", Integer)],
+        Nothing,
+    )
+}
+
+func start(routine: Long, context: Long) {
+    var thread = DynamicLibrary.CBuffer(8)
+    var call = DynamicLibrary.Call(_library.declarations["start"])
+    call.arguments["thread"] = thread
+    call.arguments["attributes"] = 0
+    call.arguments["routine"] = routine
+    call.arguments["context"] = context
+    var refusal: Integer = call.call()
+    crash refusal == 0
+}
+
+func sleep(milliseconds: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["sleep"])
+    call.arguments["microseconds"] = milliseconds * 1000
+    call.call()
+}
+
+func leave(code: Integer) {
+    var call = DynamicLibrary.Call(_library.declarations["leave"])
+    call.arguments["code"] = code
+    call.call()
+}

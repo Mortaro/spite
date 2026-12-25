@@ -359,13 +359,13 @@ func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == prop {
             var written = written_type_of(declaration)
             fallback written
-            fallback reads_alike(written, class_file.namespace)
             if not declaration.declared_type and declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
                 var whole_types = Symbols.WholeTypes(symbols)
                 var whole_text = whole_types.type_of_an_attribute(declaration, tree)
                 fallback not whole_text.is_empty
                 if whole_text.contains("<") {
-                    return whole_text
+                    var whole = type_read_from(whole_text)
+                    return type_text_here(whole, class_file)
                 }
             }
             if not declaration.declared_type {
@@ -373,12 +373,31 @@ func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
                 var nearest = Symbols.NearestNames(questions)
                 nearest.shorten(written, file.namespace)
             }
-            var printer = Printers.Spite.TypePrinter(written)
-            return printer.text()
+            return type_text_here(written, class_file)
         }
         index = index + 1
     }
     return ""
+}
+
+# ../../../../../documentation/markup.md#branches-that-make-the-same-tag-become-one
+func type_text_here(written: AbstractSyntaxTree.Shapes.Types.NamedType, class_file: Mapping.ClassFile): String {
+    var carried_types = Symbols.CarriedTypes(symbols)
+    var carried = carried_types.carried(written, class_file.namespace, file.namespace)
+    fallback carried
+    var printer = Printers.Spite.TypePrinter(carried)
+    return printer.text()
+}
+
+func type_read_from(text: String): AbstractSyntaxTree.Shapes.Types.NamedType {
+    var lexer = AbstractSyntaxTree.Lexer("var read: {text}", 1)
+    var made_tokens = lexer.tokens_of()
+    var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
+    var parsed = parser.parse_file()
+    var declaration = parsed.declarations.first
+    crash declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    crash declaration.declared_type
+    return declaration.declared_type
 }
 
 func written_type_of(
@@ -395,21 +414,6 @@ func written_type_of(
     var literal = inference.literal_type_of(attribute.value)
     fallback not literal.is_empty
     return inference.library_type(literal)
-}
-
-# ../../../../../documentation/markup.md#branches-that-make-the-same-tag-become-one
-func reads_alike(written: AbstractSyntaxTree.Shapes.Types.NamedType, namespace: String): Boolean {
-    var name = written.path.join(".")
-    var there = symbols.class_files_of(name, namespace)
-    var here = symbols.class_files_of(name, file.namespace)
-    if there.is_empty and here.is_empty {
-        return true
-    }
-    fallback there.count == here.count and not there.is_empty
-    var first_there = there[0]
-    var first_here = here[0]
-    crash first_here
-    return first_there.path == first_here.path
 }
 
 # ../../../../../documentation/markup.md#branches-that-make-the-same-tag-become-one

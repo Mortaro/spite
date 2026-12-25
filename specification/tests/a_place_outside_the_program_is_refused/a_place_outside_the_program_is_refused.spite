@@ -1,0 +1,197 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/places"
+var refusal = "names a place outside the program's folder"
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func APlaceOutsideTheProgramIsRefused() {
+    var here = program.working_directory()
+    crash here
+    var whole = "{here.replace("\\", "/")}/{root}"
+    reset()
+    write_a_program()
+    link_to("{root}/shop/link", "{whole}/outside")
+    show_a_refusal("a place above", "executable_path", "../outside/kept.txt")
+    show_a_refusal("a place above by way of a folder", "executable_path", "made/../../outside/kept.txt")
+    show_a_refusal("a whole path", "executable_path", "{whole}/outside/kept.txt")
+    show_a_refusal("a place through a link", "executable_path", "link/kept.txt")
+    show_a_refusal("the final classes", "final_classes", "../outside")
+    show_a_refusal("the final classes through a link", "final_classes", "link/classes")
+    show_a_refusal("the optimization report", "optimization_report", "link/kept.txt")
+    show_the_kept_file()
+    show_what_is_made("a place inside", "executable_path", "made/game.exe", "shop/made/game.exe")
+    show_what_is_made("a whole path inside", "executable_path", "{whole}/shop/made/whole.exe", "shop/made/whole.exe")
+    show_what_is_made("a report inside", "optimization_report", "made/report.md", "shop/made/report.md")
+    write_the_option("")
+    show_a_flag("executable-path", "../outside/by_flag.exe", "outside/by_flag.exe")
+    show_a_flag("executable-path", "link/through_a_link.exe", "outside/through_a_link.exe")
+    show_a_flag("optimization-report", "../outside/report.md", "outside/report.md")
+    show_a_flag("cache-path", "../outside/by_flag", "outside/by_flag")
+    show_a_variable("EXECUTABLE_PATH", "../outside/by_variable.exe", "outside/by_variable.exe")
+    show_a_variable("CACHE_PATH", "../outside/by_variable", "outside/by_variable")
+    show_the_settings_file()
+}
+
+func show_the_settings_file() {
+    write("{root}/shop/.env", "# settings\nCACHE_PATH=../outside/by_file\n")
+    var refused = compiling([])
+    refused.environment_variables["CACHE_PATH"] = ""
+    show_an_answer("the cache of .env", refused)
+    write("{root}/shop/.env", "CACHE_PATH=made/cache\n")
+    var allowed = compiling([])
+    allowed.environment_variables["CACHE_PATH"] = ""
+    show_an_answer("the cache of .env inside", allowed)
+    var is_made = is_there("shop/made/cache")
+    console.print("it is there:", is_made)
+}
+
+func show_a_refusal(said: String, option: String, place: String) {
+    write_the_option("var {option} = \"{place}\"\n")
+    var process = compiling([])
+    show_an_answer(said, process)
+}
+
+func show_what_is_made(said: String, option: String, place: String, made: String) {
+    write_the_option("var {option} = \"{place}\"\n")
+    var process = compiling([])
+    show_an_answer(said, process)
+    var is_made = is_there(made)
+    console.print("it is there:", is_made)
+}
+
+func show_a_flag(flag: String, place: String, made: String) {
+    var process = compiling(["--{flag}={place}"])
+    show_an_answer("--{flag}={place}", process)
+    var is_made = is_there(made)
+    console.print("it is there:", is_made)
+}
+
+func show_a_variable(variable: String, place: String, made: String) {
+    var process = compiling([])
+    process.environment_variables[variable] = place
+    show_an_answer("{variable}={place}", process)
+    var is_made = is_there(made)
+    console.print("it is there:", is_made)
+}
+
+func show_an_answer(said: String, process: Process) {
+    var code = process.run()
+    crash code.class == Integer
+    var output = process.read_output_as_string()
+    crash output.class == String
+    var line = line_of_the_refusal(output)
+    if code == 0 {
+        console.print("{said}: compiled")
+    } else if line {
+        console.print("{said}: refused at {line}")
+    } else {
+        console.print("{said}: failed", output)
+    }
+}
+
+func line_of_the_refusal(output: String): String? {
+    var lines = output.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(refusal) {
+            var before = line.split(": error:")
+            var place = before[0]
+            crash place.class == String
+            var folders = place.split("/")
+            return folders.last
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func compiling(flags: List<String>): Process {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--build", "--release"]
+    flags.each(arguments.append)
+    var process = Process(compiler, arguments)
+    process.working_directory = "{root}/shop"
+    process.with_errors = true
+    return process
+}
+
+func show_the_kept_file() {
+    var kept = file("{root}/outside/kept.txt")
+    var text = kept.read_as_string()
+    console.print("the file outside still says:", text == "kept")
+}
+
+func write_the_option(text: String) {
+    write("{root}/spite/build.spite", "var player_count = 2\n{text}")
+}
+
+func write_a_program() {
+    make("{root}/shop/made")
+    make("{root}/spite")
+    make("{root}/outside")
+    write("{root}/outside/kept.txt", "kept")
+    write(
+        "{root}/shop/shop.spite",
+        "var console = Console()\nvar build = Build()\n\nfunc Shop() \{\n    load \"../spite\"\n    console.print(build.player_count)\n}\n",
+    )
+}
+
+func reset() {
+    var before = folder(root)
+    if before.exists() {
+        crash before.remove_all()
+    }
+}
+
+func is_there(place: String): Boolean {
+    var as_a_file = file("{root}/{place}")
+    var as_a_folder = folder("{root}/{place}")
+    return as_a_file.exists() or as_a_folder.exists()
+}
+
+func make(place: String) {
+    var made = ""
+    var names = place.split("/")
+    var index = 0
+    while index < names.count {
+        made = "{made}{names[index]}/"
+        var part = folder(made)
+        crash part.create()
+        index = index + 1
+    }
+}
+
+func write(place: String, text: String) {
+    var written = file(place)
+    crash written.write_string(text)
+}
+
+func folder(place: String): Directory {
+    var folder_path: Path? = place
+    crash folder_path
+    return Directory(folder_path)
+}
+
+func file(place: String): File {
+    var file_path: Path? = place
+    crash file_path
+    return File(file_path)
+}
+
+func link_to(place: String, target: String) {
+    if build.target_operating_system == "windows" {
+        var windows_place = place.replace("/", "\\")
+        var windows_target = target.replace("/", "\\")
+        var junction = Process("cmd", ["/c", "mklink", "/J", windows_place, windows_target])
+        var made = junction.run()
+        crash made == 0
+        return
+    }
+    var symbolic_link = Process("ln", ["-s", target, place])
+    var linked = symbolic_link.run()
+    crash linked == 0
+}

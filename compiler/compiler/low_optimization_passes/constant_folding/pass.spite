@@ -6,7 +6,8 @@ var known = List<Boolean>()
 var values = List<Long>()
 var changed = false
 var no_program = LowIntermediaryRepresentation.LoweredProgram()
-var machine = LowOptimizationPasses.Machine(no_program)
+var nothing_known = LowOptimizationPasses.KnownProgram(no_program)
+var machine = LowOptimizationPasses.Machine(nothing_known)
 var frame = LowOptimizationPasses.Frame(0)
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
@@ -18,7 +19,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     if function.is_resumable {
         return function
     }
-    var register_total = operands.most_register_of(function)
+    var register_total = function.register_count
     var index = 0
     while index < register_total {
         definitions.append(0)

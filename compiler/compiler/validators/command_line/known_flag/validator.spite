@@ -11,6 +11,7 @@ func check(
     written_flags: List<String>,
     bare_flags: List<String>,
     build: Model.ClassModel?,
+    model: Model.ProgramModel,
 ): Validators.Answer {
     var seen = List<String>()
     var index = 0
@@ -31,7 +32,7 @@ func check(
         crash value.class == String
         var is_supplied = name == "program" and not written_flags.contains("program")
         if not is_supplied {
-            var flag_answer = check_one(name, value, bare_flags, build)
+            var flag_answer = check_one(name, value, bare_flags, build, model)
             if flag_answer.is_a_mistake {
                 return flag_answer
             }
@@ -180,7 +181,13 @@ func check_once(written: String, seen: List<String>): Validators.Answer {
     return mistake("'--{written}' is given twice: a flag or a setting is given once")
 }
 
-func check_one(name: String, value: String, bare_flags: List<String>, build: Model.ClassModel?): Validators.Answer {
+func check_one(
+    name: String,
+    value: String,
+    bare_flags: List<String>,
+    build: Model.ClassModel?,
+    model: Model.ProgramModel,
+): Validators.Answer {
     var flag = name.replace("_", "-")
     var is_bare = bare_flags.contains(name)
     if name == "operating_system" {
@@ -214,7 +221,10 @@ func check_one(name: String, value: String, bare_flags: List<String>, build: Mod
     if not attribute {
         return unknown_mistake(name, flag, build)
     }
-    var value_answer = check_the_value(attribute, flag, value, bare_flags)
+    var value_answer = check_the_value(model, attribute, value)
+    if is_bare {
+        value_answer = check_a_bare_flag(model, attribute, flag)
+    }
     if value_answer.is_a_mistake {
         return value_answer
     }
@@ -256,46 +266,28 @@ func mistake_without_a_library(name: String, flag: String): Validators.Answer {
     )
 }
 
-func check_the_value(
-    attribute: Model.AttributeModel,
-    flag: String,
-    value: String,
-    bare_flags: List<String>,
-): Validators.Answer {
-    var kind = attribute.attribute_type.name
-    var is_bare = bare_flags.contains(attribute.name)
-    if kind == "String" and is_bare {
-        return mistake("'--{flag}' was given to the compiler, but 'Build.{attribute.name}' is a String: --{flag}=text")
-    }
-    if kind == "Boolean" and value != "true" and value != "false" {
-        return mistake(
-            "'--{flag}={value}' was given to the compiler, but 'Build.{attribute.name}' is a Boolean: --{flag}, --{flag}=true or --{flag}=false",
-        )
-    }
-    fallback kind == "Integer"
-    var number: Long? = value
-    fallback number.class != Long
-    return mistake(
-        "'--{flag}={value}' was given to the compiler, but 'Build.{attribute.name}' is an Integer: a whole number, like --{flag}=3",
-    )
+# ../../../../../documentation/programs.md#compile-time-settings-build
+func check_the_value(model: Model.ProgramModel, attribute: Model.AttributeModel, value: String): Validators.Answer {
+    var setting = Model.SettingText(model, attribute, value)
+    fallback not setting.converts()
+    return mistake_of_a_value(setting, value)
 }
 
-# ../../../../../documentation/compiler.md#pass-settings-to-the-program
-func check_the_variable(
-    attribute: Model.AttributeModel,
-    variable: String,
-    value: String,
-    place: String,
-): Validators.Answer {
-    var kind = attribute.attribute_type.name
-    var given = "'{variable}={value}' in {place} sets 'Build.{attribute.name}'"
-    if kind == "Boolean" and value != "true" and value != "false" {
-        return mistake("{given}, which is a Boolean: {variable}=true or {variable}=false")
-    }
-    fallback kind == "Integer"
-    var number: Long? = value
-    fallback number.class != Long
-    return mistake("{given}, which is an Integer: a whole number, like {variable}=3")
+func check_a_bare_flag(model: Model.ProgramModel, attribute: Model.AttributeModel, flag: String): Validators.Answer {
+    var setting = Model.SettingText(model, attribute, "--{flag}")
+    fallback not setting.is_a_boolean
+    return mistake_of_a_value(setting, setting.given)
+}
+
+# ../../../../../documentation/programs.md#compile-time-settings-build
+func mistake_of_a_value(setting: Model.SettingText, value: String): Validators.Answer {
+    var name = setting.attribute.name
+    var flag = name.replace("_", "-")
+    var variable = name.upper_case
+    var first = "the setting Build.{name} was given '{value}', which {setting.what_is_wrong()}"
+    return mistake(
+        "{first}: write --{flag}={setting.example()} on the command line, or {variable}={setting.example()} in the environment or a .env file",
+    )
 }
 
 func check_the_port(value: String): Validators.Answer {

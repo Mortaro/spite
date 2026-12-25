@@ -289,8 +289,8 @@ back the manifest of its build, `<program>.build_host`.
 ### A full answer is compiled by the server
 
 The server starts the ordinary compiler with the build's flags and `--reload-at`. That one compiles the program, compares every function with the manifest and
-writes the library. If it fails, the program shows its error and the server keeps listening. If it succeeds, the server ends and a new one starts, which builds
-what the program runs now.
+writes the library. If it fails, the program shows its error and the server keeps listening. It says so before it answers: a program started alone starts a server when it
+finds none, and its next question may come at once. If it succeeds, the server ends and a new one starts, which builds what the program runs now.
 
 The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
 server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.
@@ -352,10 +352,20 @@ advice to start the program again.
 
 ### A compile server ends with its program
 
-Nothing stays in memory when the program ends, however it ends. A small script, `<program>.compile_server_watch.ps1`, waits for the program's process. When it is
-gone, the script stops the server, the loop that restarts it, and itself.
+Nothing stays in memory when the program ends, however it ends. The run starts the compiler twice more beside the program, in the same way on every system:
 
-A program may end before its server has written the kept build. The script then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
+- the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again three seconds after each time it ends;
+- the **watcher** (`--watches-the-program=<id>`) waits for the program. The program holds the lock of `<program>.running_<id>.lock` while it runs, and the system
+  lets go of it when the program ends, killed included. The watcher then writes `<program>.compile_server_stop_<id>` and tells the server to stop, so the keeper
+  starts no other. A program that starts itself again hands the run's id on: the second one finds the run marked (`<program>.running_<id>`) and neither marks it nor
+  waits for the lock.
+
+A server that is busy finds that file itself, [between two steps of its work](architecture.md#a-compile-nobody-waits-for-ends). One that waits for a question
+hears it over its port, and someone who connects there and says nothing for five seconds is sent away, so no one keeps it from hearing.
+
+Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone.
+
+A program may end before its server has written the kept build. The watcher then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
 not used.
 

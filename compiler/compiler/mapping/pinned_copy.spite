@@ -1,6 +1,6 @@
-var console = Console()
 var program = Program()
 var machine = MachineSeal()
+var error_lines = Diagnostics.ErrorLines()
 
 var pins = Validators.Mapping.GitLoad.Validator()
 var record: CopyRecord? = null
@@ -60,7 +60,7 @@ func fetch() {
         full_commit = reading.full_commit
     } else {
         fetch_afresh()
-        console.error("fetched {repository}@{commit} into {copy_folder}")
+        error_lines.tell("fetched {repository}@{commit} into {copy_folder}")
     }
     held.unlock()
 }
@@ -403,7 +403,9 @@ func tell_unwritten(is_done: Boolean) {
 
 # ../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
 func local_place(): String {
-    var folder = "{loading_folder}/{repository}"
+    var joined: Path? = "{loading_folder}/{repository}"
+    crash joined
+    var folder: String = joined
     var folder_path: Path? = folder
     crash folder_path
     var directory = Directory(folder_path)

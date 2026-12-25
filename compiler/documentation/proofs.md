@@ -145,6 +145,21 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/links_of_a_while_end_with_a_write, conformance/links_of_a_while_prove_nothing_after_the_loop,
   conformance/a_denied_is_empty_behind_a_link_proves_no_item, conformance/a_link_before_a_test_for_null_is_still_asked.
 
+### A `not` in front of brackets is its plain form
+
+- **Status**: built (mortaro/spite#1399).
+- **Rule**: before anything is proven, a `not` in front of an `and` or an `or` goes into the brackets: `not (A or B)` is read
+  as `not A and not B`, `not (A and B)` as `not A or not B`, at every depth, and a side that is `not A` becomes `A`. A side that
+  compares keeps its `not`, since a decimal that is NaN fails both `a < b` and `a >= b`. What a `not` in front of a single
+  question proves is what the question [proves where it is false](#an-else-starts-with-the-opposite-of-its-condition).
+- **Buys**: `if not (not first or not second) { }` proves what `if first and second { }` does, in an `if`, an `else if`, a
+  `while`, a `fallback` and a `crash`.
+- **Falls back**: `not (A and B)` proves nothing where it holds, since either side may be the false one, and a read of it is
+  refused.
+- **Lives in**: `condition_links.spite` (`plain_with_its_links`, before the links are written out; the file and every message keep
+  what was written), `statements.spite` (`read_what_a_not_proves`).
+- **Checked by**: tests/a_not_in_front_of_brackets_is_the_plain_form; conformance/a_not_in_front_of_an_and_proves_nothing.
+
 ### Every side of an `and` narrows
 
 - **Status**: built, wider than the old rule.
@@ -291,6 +306,26 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/same_item_write_falls_through; conformance/narrowed_name_reassigned, conformance/path_narrow_assignment,
   conformance/path_narrow_loop, conformance/narrowed_path_undone_below, conformance/narrowed_local_undone_in_loop,
   conformance/assigned_start_undoes_narrowing, conformance/index_store_undoes_narrowing.
+
+### An error names the way that leaves a value unproven
+
+- **Status**: built.
+- **Rule**: where an `if` ends and a path is proven on one way through it and not on the other, the scope remembers a
+  way that leaves it unproven: the line that assigned the path on that way, or else the `if` and whether its condition
+  was true or false there. A "may be null" error about that path says it beside the type, "it is a String?, which line 12
+  leaves unproven" or "it is a String?, which the 'if' on line 9 leaves unproven when it is false". The words of one place
+  don't make it another mistake (`Problem.says_of_this_place`), so the next error is still
+  [one short line](../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line). A way that always leaves is never named, and a new
+  proof, an assignment after the `if` or a call that undoes the path forgets what was remembered.
+- **Buys**: the reader is told which way to repair, and gets no second error.
+- **Falls back**: with nothing remembered, the error is worded as without it: for a value no way proved, and for one a
+  loop, a `switch` or a call left unproven.
+- **Lives in**: `unproven_ways.spite` finds the ways when `Ifs.close_the_other_branch` joins the branches, `scope.spite`
+  keeps them for each frame (`note_an_unproven_way`, `lift_the_ways`, `drop_the_ways_between`), a read hands its way to
+  the `PresenceSite` (`Context.note_an_unproven_read`, `way_left_unproven`), and the validator `present_value` words it.
+- **Checked by**: conformance/an_error_names_the_way_that_leaves_a_value_unproven,
+  conformance/a_way_that_leaves_is_never_the_unproven_one, conformance/a_way_that_ends_unproven_leaves_a_maybe,
+  conformance/a_write_in_a_branch_undoes_what_was_proven_before_it.
 
 ### A call handed what holds a path may change it
 
@@ -615,6 +650,8 @@ long chain still reads each left side once, as below. The building itself reads 
   program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
 - **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming the call.
+- **How**: for every `drop()` the functions that may run it are listed once; a call's reach is then asked for each
+  `drop()` until one of its runners is found, not walked function by function.
 - **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
   and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
   `may_write_items`, `note_the_drops_reached`).
@@ -952,6 +989,19 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/class_test_never_true, conformance/known_fact_class_again,
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
   conformance/check_always_holds, conformance/check_of_a_returned_local, conformance/check_of_a_copied_local.
+
+### A value that is always there is taken out of a condition
+
+- **Status**: built (mortaro/spite#1413).
+- **Rule**: a side of an `and` that only asks whether an object, a union or a value of a `type` is there, when it can't be null, says
+  nothing. So does a side that an earlier line or an earlier side of the same condition already proved. The fixer leaves the
+  other side: `fallback is_on and lamp` becomes `fallback is_on`. In an `or`, or as the whole of an `if` or a `while`, the condition is
+  always true and is judged as [a condition known while compiling](#a-condition-known-while-compiling-is-an-error).
+- **How**: `ConditionTests.plain_value_that_is_there` answers `true` for such a value and records a `CheckSite` that holds the
+  expression. `Building.AnsweredTest` finds what is left of the condition, as for a class test the type answers.
+- **Falls back**: a value read through a getter stays and is an error, since the getter may do something. In a generic class, a walk and the
+  library nothing is recorded, since the type may differ per copy.
+- **Checked by**: conformance/a_side_that_is_always_there_goes, conformance/a_condition_that_is_always_there.
 
 ### A copy made to narrow is an error
 
@@ -1712,6 +1762,8 @@ long chain still reads each left side once, as below. The building itself reads 
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
+  Every pass reads a function after the functions it calls (`CallCycles.callees_first`), so a fact climbs a whole chain
+  of calls in one pass, not one level.
   Whether a function waits, and whether it calls the system, is known for every function read so far: a function that waits
   marks everyone who calls it, and a call noted later marks its caller when the callee is marked (`building/reaching.spite`).
   A question is one lookup.
@@ -1754,6 +1806,9 @@ value it is given, a call from what its function's answer comes from, and `null`
 nothing. An object made on any path, the answer of a function value, and a function that reaches itself in a circle
 are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
+
+What a function writes is known only once everything it reaches is studied. So a function that makes a new object, or whose
+own lines change its object or a singleton, is left out before that study: it stays a function whatever it calls.
 
 A function that is used as a value stays a function: one that is handed on, that a wrapper wraps, that a walk calls
 through its declaration (`door.route()`), that is looked up by its name (`troll.functions["alive"]`), or that a question
@@ -2065,11 +2120,13 @@ every build.
   that folds true is "Proving what is proven is an error"; a `crash` that folds false is the next section
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: no dead branch in the source.
+- **Kept**: a condition whose other side does something (`launch() or true`) isn't rewritten, since the call would go with it. The error says to move the
+  call to a line of its own.
 - **Falls back**: refused, "'if 2 > 1' is decided while compiling and is always true here, so it tells a reader
   nothing: remove the 'if' and keep the code it runs".
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`, from `build_if`, `build_while` and `build_assert`),
   judged by `proofs/proven_checks`; `reads.spite` counts each `Build` read it folds (`folded_build_read`).
-- **Checked by**: conformance/decided_if_true, conformance/decided_if_false, conformance/decided_while,
+- **Checked by**: conformance/decided_if_true, conformance/a_decided_condition_keeps_what_it_calls, conformance/decided_if_false, conformance/decided_while,
   conformance/decided_fallback_false; tests/decided_conditions_kept, tests/class_or_type_copies_keep_both_tests.
 
 ### A `crash` that folds false is a compile error
@@ -2331,6 +2388,7 @@ every build.
   What the callees keep is asked first, for every call of a function that makes something, and held in
   `parameter_answers.spite`. The studies of the functions then only read, so they run on every thread. The order of
   asking doesn't matter: a parameter handed on around a cycle of calls is kept, whichever call is asked about first.
+  Only an argument that may be an object, a text's buffer or an address made in the calling function is asked about.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 
@@ -2805,6 +2863,9 @@ every build.
   calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge
   found late can make one round deepen through it before the cycles are worked out again, and the program has
   finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
+- **Order**: a round reads a function after the functions it calls (the order in which the walk for the cycles finishes
+  them), so a store reaches the top of a chain of calls in one round. In the order of the program it climbs one
+  call per round, and every function on the way is read again each time.
 
 ### A held child keeps its parent
 
@@ -2854,7 +2915,8 @@ every build.
 - **Lives in**: `model/parent_pair_study.spite` and `model/parent_pairs.spite` (which pairs), `Layout.kept_children`,
   `low_intermediary_representation/lowering/family_writing.spite` (the functions `_family_*`) and
   `family_places.spite` (where a place is written) and `nearby_looks.spite` (the look that starts at the last place).
-- **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_child_held_in_two_places_of_its_parent_keeps_it,
+- **Checked by**: tests/a_held_child_keeps_its_parent, tests/a_held_child_keeps_its_parent_however_it_was_made,
+  tests/a_child_held_in_two_places_of_its_parent_keeps_it,
   tests/in_a_chain_a_held_child_keeps_the_nearest_parent, tests/a_kept_child_leaves_its_parent,
   tests/parents_holding_each_others_children_are_freed, tests/a_child_added_to_a_kept_parent_is_let_go_with_it,
   tests/a_child_held_beside_its_parents_list_stays_as_it_was,
@@ -4177,6 +4239,26 @@ everywhere, each for a reason:
 - **Lives in**: `high_intermediary_representation/waits.spite`, recorded by the high pass `singleton_locks`.
 - **Checked by**: tests/foreign_callbacks.
 
+### A drop runs on the thread that lets go
+
+- **Status**: built (mortaro/spite#1148).
+- **Rule**: an object is let go by whichever thread lets go of it last, and its `drop()` runs there. So a function that
+  another thread runs also reaches the `drop()` of every class whose objects it can let go of
+  ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)), with everything that
+  `drop()` reaches. This counts for [which singletons another thread reaches](#which-singletons-another-thread-reaches),
+  for [singletons whose locks cross](#singletons-whose-locks-cross-share-one-lock), for
+  [a band that would wait for a lock held while it runs](#a-band-never-waits-for-a-lock-held-while-it-runs) and for a
+  function that [only reads its singleton](#reading-functions-share-the-lock). A singleton's own `drop()` runs at the
+  end of the program and counts for none of them.
+- **Buys**: before it, a singleton that a second thread changed only through a `drop()` took no lock, and changes were
+  lost.
+- **Falls back**: a function that lets go of a value whose class can't be followed reaches every `drop()`, so a
+  singleton may take a lock it does not need.
+- **Lives in**: `high_intermediary_representation/waits.spite` (`drops_run_in`), which asks `held_drops.spite` through
+  the assignments the pass `call_assignments` leaves.
+- **Checked by**: tests/a_drop_on_another_thread_locks_the_singleton_it_changes,
+  tests/singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock.
+
 ### No other thread touches a singleton
 
 - **Status**: missing (the second walk over the tree-shaken program).
@@ -4299,6 +4381,9 @@ everywhere, each for a reason:
   functions does.
 - **Missing**: a reader that always writes the attribute first and never reaches the loop.
 - **Falls back**: the loop runs in order, and the optimization report names the attribute.
+- **How**: which functions name which classes is read once from the whole program, then kept up to date with the
+  functions the pass changes or adds (`owned/mentioning_functions.spite`), so a question about one class walks only
+  the functions that name it, and those that call through a `type`, which may reach any class.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
   What the program reads and calls of a class is gathered once and kept until a loop changes the program
   (`Writes.mentions_of`), since many loops ask it of the same class.
@@ -4536,8 +4621,8 @@ everywhere, each for a reason:
   order between them is left to get wrong, and a thread that takes it again, through any of them, only goes deeper,
   as it does for one singleton.
 - **Rule**: for each locked singleton, the compiler walks every function its locked functions reach while they hold
-  its lock, through calls, function values and attribute writes and reads of other singletons, and stops at a locked
-  function of another singleton, which it notes. Singletons that reach each other through those notes are a circle.
+  its lock, through calls, function values, the `drop()`s of what they let go of and attribute writes and reads of other
+  singletons, and stops at a locked function of another singleton, which it notes. Singletons that reach each other through those notes are a circle.
   Only singletons that are locked share: one reached by one thread only has no lock, so a program with one thread
   and no callbacks pays nothing, and a program without a circle keeps one lock per singleton. A circle's singletons
   never share their lock with readers ([below](#reading-functions-share-the-lock)), since a thread reading one of
@@ -4552,7 +4637,9 @@ everywhere, each for a reason:
   `locked_while_holding`, `lock_owner_of`), `low_intermediary_representation/lowering/singletons.spite`
   (`lock_label_of`).
 - **Checked by**: tests/singletons_crossed_by_another_thread_share_a_lock,
-  singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock).
+  singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock),
+  singletons_crossed_through_a_value_a_type_or_a_drop_share_a_lock. The optimisation report names, under "Singletons
+  other threads reach", the singletons a lock is shared with and why.
 
 ### Reading functions share the lock
 
@@ -4834,11 +4921,12 @@ everywhere, each for a reason:
 ### Build settings are constants
 
 - **Status**: built.
-- **Rule**: a flag's value has its field's type, an unknown flag is refused, and an `if` around a `load` is decided
+- **Rule**: a flag's value, a variable's and a `.env` line's has its field's type, a field's type is one a text becomes, an unknown flag is refused, and an `if` around a `load` is decided
   from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)).
-- **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
+- **Lives in**: `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
-- **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
+- **Checked by**: conformance/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
+  build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
   flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
 
 ### A value fits a `type`

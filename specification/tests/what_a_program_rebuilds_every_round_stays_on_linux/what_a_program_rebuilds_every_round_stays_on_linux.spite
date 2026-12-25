@@ -1,0 +1,104 @@
+var console = Console()
+
+var records = SystemRecords()
+
+var _rounds = 40
+var _lists = 20000
+var _items = 512
+var _depth = 18
+var _numbers = 300000
+var _few_rounds = 10
+var _room_of_the_lists = 60
+var _room_of_the_tree = 12
+
+func WhatAProgramRebuildsEveryRoundStaysOnLinux() {
+    var before = records.resident_megabytes()
+    var emptied = 0
+    var sum: Long = 0
+    var round = 0
+    while round < _rounds {
+        var round_sum = sum_of_the_lists(round)
+        sum = sum + round_sum
+        if records.resident_megabytes() - before < _room_of_the_lists {
+            emptied = emptied + 1
+        }
+        round = round + 1
+    }
+    console.print("lists:", sum)
+    console.print("the first rounds gave their memory back:", emptied > 0)
+    console.print("only a few rounds did:", emptied <= _few_rounds)
+    before = records.resident_megabytes()
+    emptied = 0
+    sum = 0
+    round = 0
+    while round < _rounds {
+        var round_sum = sum_of_a_tree(round)
+        sum = sum + round_sum
+        if records.resident_megabytes() - before < _room_of_the_tree {
+            emptied = emptied + 1
+        }
+        round = round + 1
+    }
+    console.print("trees:", sum)
+    console.print("only a few rounds gave the tree's memory back:", emptied <= _few_rounds)
+}
+
+func sum_of_the_lists(round: Integer): Long {
+    var made = List<List<Long>>()
+    var index = 0
+    while index < _lists {
+        var list = filled_list(index + round)
+        made.append(list)
+        index = index + 1
+    }
+    var sum: Long = 0
+    index = 0
+    while index < made.count {
+        var list = made[index]
+        crash list.last.class == Long
+        sum = sum + list.last
+        index = index + 1
+    }
+    return sum
+}
+
+func filled_list(number: Integer): List<Long> {
+    var list = List<Long>()
+    var index = 0
+    while index < _items {
+        var item: Long = number + index
+        list.append(item)
+        index = index + 1
+    }
+    return list
+}
+
+func sum_of_a_tree(round: Integer): Long {
+    var top = grown(_depth, round)
+    var numbers = List<Long>()
+    var index = 0
+    while index < _numbers {
+        var number: Long = index * round
+        numbers.append(number)
+        index = index + 1
+    }
+    crash numbers.last.class == Long
+    return weight_of(top) + numbers.last
+}
+
+func grown(depth: Integer, weight: Integer): Branch {
+    var branch = Branch(weight)
+    if depth > 0 {
+        branch.left = grown(depth - 1, weight + 1)
+        branch.right = grown(depth - 1, weight + 2)
+    }
+    return branch
+}
+
+func weight_of(branch: Branch?): Long {
+    fallback branch
+    var weight: Long = branch.weight
+    var left = weight_of(branch.left)
+    var right = weight_of(branch.right)
+    return weight + left + right
+}

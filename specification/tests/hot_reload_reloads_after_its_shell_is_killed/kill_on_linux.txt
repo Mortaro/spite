@@ -1,0 +1,50 @@
+script=$0
+compiler=$1
+library=$2
+folder=$3
+build="$folder/.spite/build"
+said="$folder/said.txt"
+own() {
+  for process in /proc/[0-9]*; do
+    line=$({ tr '\0' ' ' < "$process/cmdline"; } 2> /dev/null)
+    case "$line" in *"$script"*) continue ;; esac
+    case "$line" in *"$folder"*) ;; *) continue ;; esac
+    case "$line" in *"$1"*) echo "${process#/proc/}" ;; esac
+  done
+}
+program() {
+  for process in /proc/[0-9]*; do
+    [ "$(readlink "$process/exe" 2> /dev/null)" = "$(realpath "$build/lasting")" ] && echo "${process#/proc/}"
+  done
+}
+children() {
+  grep -l "^PPid:[[:space:]]*$1\$" /proc/[0-9]*/status 2> /dev/null | cut -d/ -f3
+}
+said() {
+  [ -f "$said" ] && tr -d '\r\n' < "$said"
+}
+wait_until_said() {
+  waited=0
+  while [ "$(said)" != "$1" ] && [ "$waited" -lt 1200 ]; do sleep 0.25; waited=$((waited + 1)); done
+  [ "$(said)" = "$1" ]
+}
+(cd "$folder" && exec sh -c '"$0" --hot-reload "--standard-library-path=$1"; true' "$compiler" "$library" > /dev/null 2>&1) &
+shell=$!
+waited=0
+while [ ! -f "$build/lasting.compile_server" ] && [ "$waited" -lt 1200 ]; do sleep 0.25; waited=$((waited + 1)); done
+[ -f "$build/lasting.compile_server" ] || { echo 'the compile server never listened'; exit 0; }
+echo 'the compile server listens'
+wait_until_said hello || echo 'the program never said hello'
+for process in $(children "$shell"); do kill -9 "$process" 2> /dev/null; done
+kill -9 "$shell" 2> /dev/null
+wait "$shell" 2> /dev/null
+echo 'the shell and the run are killed'
+cp "$folder/goodbye.txt" "$folder/greeter.spite"
+if wait_until_said goodbye; then echo 'a body edit reloads: goodbye'; else echo "a body edit did not reload: $(said)"; fi
+cp "$folder/twice.txt" "$folder/greeter.spite"
+if wait_until_said 'goodbye 2'; then echo 'a new attribute reloads: goodbye 2'; else echo "a new attribute did not reload: $(said)"; fi
+for process in $(program); do kill -9 "$process" 2> /dev/null; done
+echo 'the program is stopped'
+waited=0
+while [ -n "$(own compile-server=)" ] && [ "$waited" -lt 1200 ]; do sleep 0.25; waited=$((waited + 1)); done
+[ -z "$(own compile-server=)" ] && echo 'the compile server is gone' || echo 'the compile server still runs'

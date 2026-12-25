@@ -1,0 +1,41 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var _role = "BACKGROUND_ROLE"
+var _rest_seconds = 8
+var _soon_seconds = 5
+
+# ../../../standard_library/documentation/processes.md#run-it
+func AProcessStartedInTheBackgroundKeepsNoOutputOpen() {
+    var role = program.environment(_role)
+    if role == "rests" {
+        var rest = Duration(_rest_seconds, 'seconds')
+        program.sleep(rest)
+        return
+    }
+    if role == "starts" {
+        var resting = as_a("rests")
+        var is_started = resting.start()
+        console.print("started:", is_started)
+        return
+    }
+    var before = clock.now()
+    var starting = as_a("starts")
+    var code = starting.run()
+    var took = clock.now() - before
+    var said = starting.read_output_as_string()
+    crash said.class == String
+    console.print(said.trimmed)
+    var seconds = took.total('seconds')
+    console.print("it answered {code} before the one in the background ended:", seconds < _soon_seconds)
+}
+
+func as_a(role: String): Process {
+    var executable = program.executable_path()
+    crash executable.class == String
+    var no_arguments = List<String>()
+    var process = Process(executable, no_arguments)
+    process.environment_variables[_role] = role
+    return process
+}

@@ -32,39 +32,14 @@ func _write_a_slot(slot: Long, value: Long) {
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#system-functions-a-reload-adds
-func _imports_answered(bytes: Buffer, start: Integer): String {
-    var import_count = bytes.read_integer_little_endian_at(start)
-    crash import_count.class == Integer
-    var at = start + 4
-    var index = 0
-    while index < import_count {
-        var cell = bytes.read_long_little_endian_at(at)
-        crash cell.class == Long
-        at = at + 8
-        var library_length = bytes.read_integer_little_endian_at(at)
-        crash library_length.class == Integer
-        var library = bytes.read_string_at(at + 4, library_length)
-        crash library.class == String
-        at = at + 4 + library_length
-        var name_length = bytes.read_integer_little_endian_at(at)
-        crash name_length.class == Integer
-        var name = bytes.read_string_at(at + 4, name_length)
-        crash name.class == String
-        at = at + 4 + name_length
-        var handle = _load_library(library)
-        var found: Long = 0
-        if handle != 0 {
-            found = _procedure_address(handle, name)
-        }
-        if found == 0 {
-            return "the new code calls '{name}' of the system, which '{library}' does not have"
-        }
-        var room = Buffer(8)
-        room.append_long_little_endian(found)
-        _move_memory(cell, room, 8)
-        index = index + 1
-    }
-    return ""
+func _address_of_an_import(library: String, name: String): Long {
+    var handle = _load_library(library)
+    fallback handle != 0
+    return _procedure_address(handle, name)
+}
+
+func _missing_import_told(library: String, name: String): String {
+    return "the new code calls '{name}' of the system, which '{library}' does not have"
 }
 
 func _virtual_allocate(address: Long, size: Long, allocation: Integer, protection: Integer): Long {

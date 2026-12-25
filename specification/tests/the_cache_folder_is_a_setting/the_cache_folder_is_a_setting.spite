@@ -26,27 +26,20 @@ func TheCacheFolderIsASetting() {
         "{second}/cached_second.spite",
         "var console = Console()\n\nfunc CachedSecond() \{\n    console.print(\"second\")\n}\n",
     )
-    write_a_file("{second}/.env", "CACHE_PATH=../shared_cache\n")
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler.class == String
     var no_flags = List<String>()
-    checked(compiler, first, no_flags)
+    checked(compiler, first, no_flags, "")
     var own = entries_in("{first}/.spite/cache")
     console.print("a program keeps its cache in its own .spite/cache:", own > 0)
     var flagged = ["--cache-path={here}/{shared}"]
-    checked(compiler, first, flagged)
+    checked(compiler, first, flagged, "")
     var after_the_first = entries_in(shared)
     console.print("--cache-path names the folder:", after_the_first == own)
-    write_a_file("{first}/.env", "CACHE_PATH=../shared_cache\n")
-    checked(compiler, first, no_flags)
-    var named_by_the_first = entries_in(shared)
-    checked(compiler, second, no_flags)
+    checked(compiler, second, no_flags, "../shared_cache")
     var after_the_second = entries_in(shared)
-    var added = after_the_second - named_by_the_first
-    console.print(
-        "a program whose .env names the same folder shares it:",
-        added > 0 and added < named_by_the_first - after_the_first,
-    )
+    var added = after_the_second - after_the_first
+    console.print("a program told the same folder by CACHE_PATH shares it:", added > 0 and added < after_the_first)
     var kept: Path? = stray
     crash kept
     var stray_folder = Directory(kept)
@@ -54,12 +47,13 @@ func TheCacheFolderIsASetting() {
     console.print("a folder that is no compiler's stays:", stays)
 }
 
-func checked(compiler: String, path: String, flags: List<String>) {
+func checked(compiler: String, path: String, flags: List<String>, cache_path: String) {
     var arguments = ["--validate-unreached"]
     flags.each(arguments.append)
     var checking = Process(compiler, arguments)
     checking.working_directory = path
     checking.with_errors = true
+    checking.environment_variables["CACHE_PATH"] = cache_path
     var code = checking.run()
     crash code.class == Integer
 }

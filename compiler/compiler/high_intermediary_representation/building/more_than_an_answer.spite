@@ -1,12 +1,17 @@
 # ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
 
-var keys = Dictionary<String, Boolean>()
+var reaching = Reaching()
 var quiet_note = ""
 var library = Mapping.LibraryFile()
 var language_names = Model.LanguageNames()
 
 func note(key: String) {
-    keys[key] = true
+    reaching.start_from(key)
+}
+
+func note_a_call(caller: String, callee: String) {
+    fallback not reports_a_stop(caller)
+    reaching.note_a_call(caller, callee)
 }
 
 func passes_over(key: String): Boolean {
@@ -43,30 +48,6 @@ func note_a_making(program: Model.ProgramModel, class_key: String, key: String) 
     var made = program.class_named(class_key)
     fallback made and made.function_named(language_names.drop_name)
     note(key)
-}
-
-# ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
-func is_met_from(key: String, callees: Dictionary<String, List<String>>): Boolean {
-    var seen = Dictionary<String, Boolean>()
-    var waiting = List<String>()
-    waiting.append(key)
-    while not waiting.is_empty {
-        var next = waiting.remove_last()
-        crash next.class == String
-        if keys.contains(next) {
-            return true
-        }
-        if not seen.contains(next) and not reports_a_stop(next) {
-            seen[next] = true
-            add_what_it_calls(waiting, callees[next])
-        }
-    }
-    return false
-}
-
-func add_what_it_calls(waiting: List<String>, called: List<String>?) {
-    fallback called.class == List<String>
-    called.each(waiting.append)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
