@@ -62,8 +62,8 @@ more, it is lost and the program goes on.
 
 | Write | You get |
 |---|---|
-| `console.read_line()` | the next line that is typed, without its end. It waits for it. `null` when the input is over, and for a line that isn't text |
-| `console.is_a_terminal('output')` | whether that stream goes to a person's terminal. `false` for a file and for another program |
+| `console.read_line()` | the next line that is typed, without its end. It waits for it. `null` when the input is over, and for a line that isn't text. On Windows a file or another program's output is also over at a byte 26 (Ctrl+Z), and Linux reads on |
+| `console.is_a_terminal('output')` | whether that stream goes to a person's terminal. `false` for a file and for another program. Windows says `true` for `nul`, which throws everything away, and Linux `false` for `/dev/null` |
 
 ```gdscript title=no_terminal/no_terminal.spite entry
 var console = Console()
