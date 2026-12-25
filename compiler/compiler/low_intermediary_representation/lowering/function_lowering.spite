@@ -46,8 +46,11 @@ func lowered(
         state.function.answers_an_integer = meanings.fits_an_integer(high.function.answer)
     }
     var runs_in_bands = state.copies_for_the_bands
-    state.counts_alone = high.runs_alone and not state.resumable_mode and not state.skips_the_lock and not runs_in_bands
+    var is_a_copy = state.resumable_mode or state.skips_the_lock or runs_in_bands
+    state.counts_alone = high.runs_alone and not is_a_copy
     state.function.counts_alone = state.counts_alone
+    state.counts_alone_beside_callbacks = high.runs_alone_beside_callbacks and not is_a_copy
+    state.function.counts_alone_beside_callbacks = state.counts_alone_beside_callbacks
     frame_lists.note_the_frame_lists()
     state.column_items = Dictionary<String, String>()
     state.column_storages = Dictionary<String, Integer>()
@@ -306,6 +309,7 @@ func is_a_singleton_type(of_type: Model.Type): Boolean {
 func start(key: String) {
     state.function = LowIntermediaryRepresentation.LowFunction(key, 0)
     state.counts_alone = false
+    state.counts_alone_beside_callbacks = false
     state.locals = Dictionary<String, Integer>()
     state.register_names = Dictionary<Integer, String>()
     state.drop_owner = ""

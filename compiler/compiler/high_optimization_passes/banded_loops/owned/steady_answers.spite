@@ -11,6 +11,10 @@ var current_key = ""
 var shaped_name = ""
 var is_steady = true
 var has_stored = false
+var is_a_list = false
+var given_shape = ""
+var fills = CacheFills()
+var library_members = Symbols.LibraryMembers()
 var model: Model.ClassModel
 var attribute: Model.AttributeModel
 
@@ -26,7 +30,7 @@ func SteadyAnswers(
 
 # ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
 func answers_by_its_key(): Boolean {
-    fallback attribute.attribute_type.name.starts_with("Dictionary_of_")
+    is_a_list = attribute.attribute_type.name.starts_with("List_of_")
     high.built_functions.each(note_a_keeper)
     fallback is_steady and not keepers.is_empty
     high.built_functions.each(note_who_asks)
@@ -36,18 +40,130 @@ func answers_by_its_key(): Boolean {
     crash place.class == Integer
     var asked = keepers[place]
     crash asked
-    fallback asked.function.parameters.count == 1
+    var key_name = key_names[place]
+    crash key_name.class == String
+    if is_a_list {
+        fallback keepers.count == 1 and makes_room_before_it_stores(asked, key_name)
+    }
+    if asked.function.parameters.count > 1 {
+        fallback gives_what_follows_from_the_key(asked, key_name)
+    }
     return answers_what_it_keeps(asked)
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func gives_what_follows_from_the_key(asked: HighIntermediaryRepresentation.HighFunction, key_name: String): Boolean {
+    given_shape = ""
+    var asked_key = asked.function.key
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        var values = walk.values_in(built.body)
+        var value_index = 0
+        while value_index < values.count {
+            var value = values[value_index]
+            if value.class == HighIntermediaryRepresentation.Values.Call and value.function.key == asked_key {
+                fallback gives_the_same_shape(asked.function, value.arguments, key_name)
+            }
+            value_index = value_index + 1
+        }
+        index = index + 1
+    }
+    return not given_shape.is_empty
+}
+
+func gives_the_same_shape(asked: Model.FunctionModel, arguments: List<Compiler.Value>, key_name: String): Boolean {
+    fallback arguments.count == asked.parameters.count
+    var names = asked.parameters.map(name_of)
+    var place = names.index_of(key_name)
+    fallback place.class == Integer
+    var key = written_out(arguments[place], "")
+    fallback not key.is_empty
+    var shape = ""
+    var index = 0
+    while index < arguments.count {
+        if index != place {
+            var argument = arguments[index]
+            var written = written_out(argument, key)
+            fallback not written.is_empty
+            shape = "{shape},{written}"
+        }
+        index = index + 1
+    }
+    if given_shape.is_empty {
+        given_shape = shape
+    }
+    return given_shape == shape
+}
+
+func name_of(parameter: Model.ParameterModel): String {
+    return parameter.name
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func written_out(value: Compiler.Value?, key: String): String {
+    fallback value
+    if not key.is_empty and plainly_written_out(value, "") == key {
+        return "key"
+    }
+    var written = plainly_written_out(value, key)
+    fallback not written.is_empty
+    var is_a_place = value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback key.is_empty or not is_a_place
+    return written
+}
+
+func plainly_written_out(value: Compiler.Value, key: String): String {
+    var type_name = value.value_type.name
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return "{type_name} {value.number}"
+    }
+    if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        return "{type_name} {value.written}"
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return "local {value.name}"
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return attribute_written_out(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        var converted = written_out(value.converted, key)
+        fallback not converted.is_empty
+        return "({value.kind} {type_name} {converted})"
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var left = written_out(value.left, key)
+    var right = written_out(value.right, key)
+    fallback not left.is_empty and not right.is_empty
+    return "({left} {value.operator} {type_name} {right})"
+}
+
+func attribute_written_out(read: HighIntermediaryRepresentation.Values.AttributeRead): String {
+    var name = "{read.attribute.owner}.{read.attribute.name}"
+    if read.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return "this {name}"
+    }
+    if read.object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return "local {read.object.name} {name}"
+    }
+    fallback read.object.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var holder = attribute_written_out(read.object)
+    fallback not holder.is_empty
+    return "{holder} {name}"
 }
 
 func note_a_keeper(built: HighIntermediaryRepresentation.HighFunction) {
     fallback is_steady
     var key_name = ""
+    var filling = 0
     var values = walk.values_in(built.body)
     var index = 0
     while index < values.count {
         var value = values[index]
-        if value.class == HighIntermediaryRepresentation.Values.Call and is_the_cache(value.receiver) {
+        if is_a_list and is_a_part_of_a_fill(value) {
+            filling = filling + 1
+        } else if value.class == HighIntermediaryRepresentation.Values.Call and is_the_cache(value.receiver) {
             var key = value.arguments.first
             var name = local_name(key)
             if name.is_empty or not key_name.is_empty and name != key_name {
@@ -57,6 +173,11 @@ func note_a_keeper(built: HighIntermediaryRepresentation.HighFunction) {
             key_name = name
         }
         index = index + 1
+    }
+    var uses_of_a_fill = 2
+    if filling != count_the_fills(built.body, key_name) * uses_of_a_fill {
+        is_steady = false
+        return
     }
     if makes_the_cache_again(built) {
         is_steady = false
@@ -71,6 +192,51 @@ func note_a_keeper(built: HighIntermediaryRepresentation.HighFunction) {
     keepers.append(built)
     keeper_keys.append(key)
     key_names.append(key_name)
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func is_a_part_of_a_fill(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and is_the_cache(value.receiver)
+    var name = value.function.name
+    return name == library_members.list_count or name == library_members.list_append
+}
+
+func count_the_fills(block: HighIntermediaryRepresentation.Statements.Block, key_name: String): Integer {
+    var statements = walk.statements_in(block)
+    var filled = 0
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if fills_up_to(statement, key_name) {
+            filled = filled + 1
+        }
+        index = index + 1
+    }
+    return filled
+}
+
+func fills_up_to(statement: Compiler.Statement, key_name: String): Boolean {
+    var filled = fills.filled_by(statement)
+    fallback filled and fills.name_filled_to(statement) == key_name
+    return is_the_cache(filled)
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func makes_room_before_it_stores(asked: HighIntermediaryRepresentation.HighFunction, key_name: String): Boolean {
+    var all_fills = count_the_fills(asked.body, key_name)
+    if all_fills == 0 {
+        return true
+    }
+    var index = 0
+    while index < asked.body.statements.count {
+        var statement = asked.body.statements[index]
+        if fills_up_to(statement, key_name) {
+            return true
+        }
+        fallback not stores(statement)
+        index = index + 1
+    }
+    return false
 }
 
 func makes_the_cache_again(built: HighIntermediaryRepresentation.HighFunction): Boolean {
@@ -158,7 +324,7 @@ func answers_what_it_keeps(asked: HighIntermediaryRepresentation.HighFunction): 
     var index = 0
     while index < statements.count {
         var statement = statements[index]
-        if touches(statement) {
+        if touches(statement) and not is_a_fill(statement) {
             var checked = after_the_check(statements, index)
             fallback checked.class == Integer
             has_stored = false
@@ -167,6 +333,12 @@ func answers_what_it_keeps(asked: HighIntermediaryRepresentation.HighFunction): 
         index = index + 1
     }
     return false
+}
+
+func is_a_fill(statement: Compiler.Statement): Boolean {
+    var filled = fills.filled_by(statement)
+    fallback filled
+    return is_the_cache(filled)
 }
 
 func after_the_check(statements: List<Compiler.Statement>, index: Integer): Integer? {

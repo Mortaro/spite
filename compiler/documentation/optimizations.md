@@ -7255,8 +7255,9 @@ func settle() {
 written under its lock by every band (a third of a banded self-build's processor time spun on that lock, #435).
 
 **Which calls.** A call whose receiver is a singleton (made with no arguments), whose function answers nothing and
-is not a constructor, and whose arguments, at most two, are each a text written in the source, a whole number, a
-`Boolean` or an enum. The band proof ([a call that only changes a singleton waits for the join](proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
+is not a constructor, and whose arguments, at most eight, are each a text, a whole number, a `Boolean`, an enum or a
+plain object [no pass changes afterwards](proofs.md#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was).
+The band proof ([a call that only changes a singleton waits for the join](proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
 accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes.
 A `fallback` is such a call as well, on the fallback ring. The functions are listed in `HighProgram.deferred_functions`.
 
@@ -7267,12 +7268,13 @@ keeps a log per round, so the replay goes round by round as the loop as written 
 log goes to a band copy of the pass (`<key>$logged`): every function a band reaches that can reach such a call, read
 from the lowered calls (a call through a function value counts as reaching every function taken as a value), is
 lowered a second time with its calls to those functions renamed to their copies, and the call itself becomes
-`<key>$logged`, which appends the call (its number, the singleton and two words) to the thread's log; a call equal
+`<key>$logged`, which appends the call (its number, the singleton and its arguments, as many words as the program's
+longest such call has, two at least) to the thread's log; a call equal
 to the last one only adds one to its count. Code outside bands calls the functions as written, with no test added,
 and band code records with no test (`lowering/band_copies.spite`). After the split returns, the driver replays the
 table in chunk order (`_log_replay$made`), calling the real function, which takes the singleton's lock if anything else
 needs it, and frees the logs. A chunk that makes no such call allocates nothing. Logs are blocks of 4096 bytes; the
-routines are written by `lowering/deferred_writing.spite`. The log holds a count of each text it writes down and lets
+routines are written by `lowering/deferred_writing.spite`. The log holds a count of each text and object it writes down and lets
 go of it after the replayed call: a program that writes a text another place may hold makes its literals on each
 evaluation, so the text would be gone before the join otherwise. A text in the program's data is not counted
 (tests/a_held_back_call_keeps_the_text_it_was_given).
@@ -7288,6 +7290,12 @@ Before, two places taking turns in a loop's passes held 40 bytes for each time u
 2,000 steps each held 170 MB (#1376, tests/band_fallbacks_taking_turns). Every line is kept with `--trace-fallbacks`,
 which prints them all, and where another call that waits may itself reach a `fallback`, whose place among the others
 would be lost (`Lowering.note_the_ring`).
+
+So that this stays rare, a call with a text made at run time, an object or more than two arguments is held back only
+when its function reaches no `fallback`, and calls no function value and nothing through a `type`, which could
+(`owned/fallback_reach.spite`). A loop with such a call runs in order. Otherwise one such call anywhere would make every loop
+of the program keep all its unmet fallbacks: the compiler building itself then held 7.9 GB instead of 6.1
+(tests/a_held_back_call_with_a_fallback_leaves_the_log_short).
 
 **Nested bands and the lock.** A replay made inside another band's chunk goes through the copy of the replay
 (`_deferred_replay$logged`) and is itself written to that chunk's log, so the order still holds. Since a band never runs the function, the walk of [which singletons another thread
@@ -7397,6 +7405,25 @@ Which class it is stays unknown until the program runs, so the weight counts as 
 [the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item): with a class that does little the
 walk stays on its own thread.
 
+## A pass that mostly asks a cache runs in order
+
+A singleton that remembers answers is asked [under its lock](proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock),
+one pass at a time. What a pass does beside asking is all that bands can do at once, and handing the lock from one thread to the next costs more than
+asking alone. So a loop whose passes weigh less than 512 without the cache's function runs in order, and the report lists it.
+
+```spite
+func ask() {
+    answer = answer + sizes.size_of(name)
+}
+```
+
+Asking a full cache in 8 million such passes took 0.24 seconds on one thread and 0.79 on four. With 50 steps of
+arithmetic in each pass, bands take two thirds of the time running in order takes, and with 200 steps less than half.
+
+**When it does not apply:** a pass whose own weight is a guess, which is [measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
+
+**What a program can observe:** the time.
+
 ## A pass whose weight is a guess is measured on its first item
 
 The [weight of a pass](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) is a guess when a loop inside it ends at
@@ -7476,7 +7503,9 @@ hundred particles and a great deal over a million. So a pass that writes its own
 never refused for being light. What the compiler works out is how many items make one band worth starting, 100,000
 units of weight divided by what one pass weighs, and the driver cuts the list into that many bands when the loop
 starts: the count divided by the items of a band, and never more than the processors. A list too short for two bands
-runs in order, as written, after one comparison. In a counted loop of one such pass the rounds count
+runs in order, as written, after one comparison: the driver calls the band's function once, for the whole list, and
+asks for no table and no log, so the call can be put back in place of the loop, where the count is known to bound it
+(tests/a_short_list_of_numbers_runs_its_loop_directly). In a counted loop of one such pass the rounds count
 too, since each band runs them all.
 
 ```spite
@@ -7503,6 +7532,8 @@ more by a guess gets a band for every processor above the count the guess asks f
 [is measured on its first item](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item) below it.
 
 **The rule asks** that the passes write nothing but their own item, or only the item's own slot in a list of numbers.
+A loop over a list of numbers needn't read its item first: `speeds[index] = speeds[index] + pulls[index] * step` is such a
+pass, as long as it reads [no other slot of the list it writes](proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list).
 A loop over positions also needs a weight that is not a guess. A pass that also writes what its item points at, its own
 object, a singleton or a list it appends to keeps the limit of 256. So does one that reads or writes a link to an item of the same
 class (`body.leader.height`); a class that only has such a link, which the pass never reads, is no obstacle, and one that puts another object in the item's slot.
@@ -7559,8 +7590,6 @@ spite.frame	jobs/jobs.spite:38	Jobs	run_or_stop
 spite.frame	jobs/jobs.spite:73	Jobs	run_all
 spite.frame	jobs/jobs.spite:13	Jobs	Jobs
 ```
-A loop over a list of numbers needn't read its item first: `speeds[index] = speeds[index] + pulls[index] * step` is such a
-pass, as long as it reads [no other slot of the list it writes](proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list).
 
 - **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
   calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in

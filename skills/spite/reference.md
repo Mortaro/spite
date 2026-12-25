@@ -1644,19 +1644,22 @@ A program never says what runs at once: call the function itself. The compiler r
 whose functions only compute a number; blocking IO runs on the pool's helper threads),
 an `each_<member>()` walk in bands when it proves each pass
 touches only its own element and what it made, and a `while index < list.count` loop that takes `list[index]`
-first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
+first (a list of numbers needn't, but a pass that writes its number may read no other position of that list) and
+steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
 made and its own slot (checked held once when it runs); a pass that adds to or takes from the walked list runs as written, new items included; `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order (each of these walks, `each_<member>()` too, is known by its loop, so a `List` or `Range` reopening that writes
 the same loop under its own name bands too); a pass may take `fallback`s and call a singleton's
-function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
-calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
-order); a `while` pass may also write attributes of the
+function that answers nothing with at most eight numbers, enums, texts or plain objects of the program (a band writes
+those calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
+order, and so does one that changes such an object, prints a text it made, or hands more than two arguments, an object
+or a made text to a function that may take a `fallback`); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
 last position writes them back; one a pass may skip must be read only by the passes); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
-the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
-lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
+the loop starts; the getters of the singleton whose locked function holds the loop count as reads), call a singleton
+that remembers answers by key in a list or dictionary only it uses (under its lock; further arguments must follow from
+the key the same way at every call; passes that do little beside asking run in order), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
 its own, joined in order after the loop); a short list whose items hide their work from the compiler (an inner loop to `parts.count`)
 runs its first item alone and measures it, so a few heavy items run in bands too, in a loop, an `each(f)` or an `each_<member>()`; a light pass
 that touches only its item runs in as many bands as its items pay for, so a hundred particles run in order and a million on every processor; bands take small chunks of the list in turn, so uneven

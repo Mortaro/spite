@@ -4353,14 +4353,15 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: every class counts atomically and every free lock is claimed with a compare-exchange when the
   callback's function is not a plain function value, when its code meets a union or a shape whose members are not known,
   and in a build that runs no proofs.
-- **Missing**: [a function only one thread runs](#a-function-only-one-thread-runs-counts-plainly) still asks for a
-  program with no callback. That mark says every count in the function is plain, of any class, and its copies and the
-  functions it frees through count plainly with it. With a callback it would need the mark to say which classes: a
-  count is plain when no band runs beside the function and the callback doesn't count the class, decided at each count
-  and each release instead of once for the function.
+- **Beside a function only one thread runs**: with a callback, a function that no band, no started call and no callback
+  reaches is marked `runs_alone_beside_callbacks`. In it a count of an object of a known class is plain when the callback doesn't
+  count that class, decided at each count and each release, also for a class the bands count with a lock. A union, a
+  shape and a class the callback counts keep their lock there.
+- **Missing**: the `<key>$alone` copies of [a function only one thread runs](#a-function-only-one-thread-runs-counts-plainly),
+  which count every class plainly, are made only in a program with no callback.
 - **Lives in**: `proofs/no_thread_counts` (`beside_the_program`, `ThreadReach.runs_beside_the_program`), which records
   `Waits.classes_callbacks_count`; `Waits.skips_the_lock_while_idle`.
-- **Checked by**: tests/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
+- **Checked by**: tests/a_window_leaves_the_counts_its_callback_never_makes_plain, tests/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
   list, a singleton, a stored function value, a band the callback starts, a `drop()`, a singleton's constructor, a
   dictionary, a union and a function value an object holds, each still locked, beside one class only the program's
   thread counts; read from the low representation), tests/foreign_callbacks_count_references_atomically.
@@ -4377,7 +4378,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   block that made it, and the join waits for the work and everything it let go, so what the bands counted is
   settled before the function goes on. So every count it takes or lets go, of any class, a union, a shape or a
   value whose class is not known, is plain. It holds for the whole program only when nothing else can run beside
-  it: no `ForeignCallback` (C may call it on a thread of its own), no start whose join is not in its own block (the
+  it: no `ForeignCallback` (C may call it on a thread of its own; then only
+  [the classes it doesn't count](#a-callback-counts-only-the-classes-it-reaches) are plain), no start whose join is not in its own block (the
   work may outlive the function that started it), and no interactive build (the prompt and the reloader start
   threads of their own).
   The lowering then checks the rule against what it wrote: from every function that does not run alone (the
@@ -4465,9 +4467,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 One thing somewhere in a program should cost only what it can reach (mortaro/spite#1144). These still give up
 everywhere, each for a reason:
 
-- [A function only one thread runs](#a-function-only-one-thread-runs-counts-plainly): a `ForeignCallback`, or started
-  work nothing joins. C's thread runs beside the program's thread at any moment, so no function is known to run
-  alone; the counts of the classes the callback never reaches are plain all the same.
+- [A function only one thread runs](#a-function-only-one-thread-runs-counts-plainly): started work nothing joins, and a
+  `ForeignCallback` whose function can't be followed. Beside a callback that can be, such a function keeps the lock only
+  on counts of [the classes the callback counts](#a-callback-counts-only-the-classes-it-reaches), of unions and of shapes.
 - [A copy nothing changes](#a-copy-nothing-changes-is-the-original): a call that waits and is started, since a join
   anywhere may let it run on; and a `===` on a union or a shape, or a `Dictionary` keyed by one, since it may ask
   which object any member is.
@@ -4723,21 +4725,28 @@ everywhere, each for a reason:
 
 - **Status**: built for the band proof (mortaro/spite#788).
 - **Rule**: bands ask a cache in an order that changes from run to run, so a cache is one only when no answer tells who
-  asked first. One function answers from it: it takes one parameter, which is the key of every use, and only it may
+  asked first. One function answers from it: one of its parameters is the key of every use, and only it may
   call the other functions that use the cache, handing the key on unchanged; none of them assigns the key again, is
   taken as a value or is called through a shape, and nothing makes the cache again once its class has its defaults. So
   everything that function works out follows from the key. The first thing it does with the cache is to look the key up
   and answer what it finds, storing nothing on that path. After that check, an answer given once something may have
   been stored is what the cache holds, or the local just stored in it, so the first asker hears what every later one
   does.
+  Its other parameters must follow from the key: at every call in the program each is the same arithmetic on the key
+  and written numbers (`area_of(side, side * 2 + 1)`).
+- **A list as a cache**: a `List` of values that may be missing, asked by its position, is a cache under the same rule when one
+  function uses it. That function may also make room, with `while known.count <= number` around nothing but
+  `known.append(null)`, in its own block and before it stores. Any other use of the list's `count` or `append` would tell who
+  asked first.
 - **Example that must not run in bands**: `first_of(name, number)`, which stores `number` under a new `name`: with one
   thread the first item of each name decides, in bands whichever came first. The same for `is_new(name)`, which answers
   true the first time only, and for a second function that looks into the cache without filling it.
-- **Missing**: a function of several parameters whose others follow from the key; a list used as a cache; two caches
-  one function fills.
+- **Missing**: two caches one function fills; a list filled beforehand with a number that stands for "not known yet";
+  a parameter that follows from the key through a call.
 - **Falls back**: the attribute is shared as any other, so the write into it refuses the band.
-- **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`.
-- **Checked by**: tests/band_asking_who_came_first_runs_in_order, tests/band_passes_ask_a_memo_and_read_files.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`, `owned/cache_fills.spite`.
+- **Checked by**: tests/band_asking_who_came_first_runs_in_order, tests/band_passes_ask_a_memo_and_read_files,
+  tests/band_passes_ask_a_list_and_a_cache_of_several_parameters.
 
 ### A list the function made is appended to by chunks
 
@@ -4769,8 +4778,8 @@ everywhere, each for a reason:
 
 - **Status**: built for calls from bands (mortaro/spite#441, D2210, D2211).
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a singleton
-  made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most two)
-  is a text written in the source, a whole number, a `Boolean` or an enum, and everything the function writes, through
+  made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most
+  eight) is a text, a whole number, a `Boolean`, an enum or [an object](#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was), and everything the function writes, through
   what it calls, is the singleton's own attributes or a list or dictionary of numbers, enums or texts that the singleton
   alone holds: every write of that attribute makes a new one in the singleton's own functions, and every read of it
   there calls a function on it that answers no object but a text (D4907). Such a function is studied as a pass on a
@@ -4795,8 +4804,8 @@ everywhere, each for a reason:
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
   is walked whole.
-- **Missing**: calls from overlapped work (they keep the lock); arguments other than numbers and
-  texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
+- **Missing**: calls from overlapped work (they keep the lock); arguments that are decimal numbers,
+  lists, dictionaries, values that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`, `give_up_on_a_write_a_call_reads`), `owned/deferred_confinement.spite`,
@@ -4805,6 +4814,24 @@ everywhere, each for a reason:
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
   tests/band_deferred_singleton_read_back_runs_in_order, tests/a_held_back_call_reads_what_earlier_passes_left.
+
+### What a call that waits for the join is handed stays as it was
+
+- **Status**: built (mortaro/spite#1298).
+- **Rule**: the log keeps a count of each text and object it is handed until the call is made after the join, so nothing
+  it holds is let go of early. A text never changes: appending to one that something else holds makes a new one. An
+  object may change between the call and the join, so the loop runs in order when the function reads an attribute,
+  or the items of a list class, that a pass writes: on what the pass owns, or on an object the pass made, after it was made. What
+  a constructor and the defaults give their own object is not such a write, and an object is not handed on while it is
+  being made. An object is a plain one of the program's own classes, whose end runs no `drop`.
+  A function of the library itself, which is written down whatever it reaches, takes only the plain forms: at most two arguments,
+  no object and no text but one written in the source. So `console.print("sold {name}")` in a pass keeps the loop in
+  order, and what it prints is there when a later pass crashes.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
+  `give_up_on_a_write_a_call_reads`), `lowering/deferred_writing.spite` (`keep_what_the_log_holds`).
+- **Checked by**: tests/a_held_back_call_takes_texts_objects_and_more_arguments,
+  tests/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/a_pass_that_prints_what_it_made_prints_it_before_a_crash.
 
 ### A call that meets the passes does not wait for the join
 
@@ -4933,6 +4960,10 @@ everywhere, each for a reason:
   holds it until the join, so every other thread still waits. The pieces may read any attribute, a list or an object
   included: the band proof refuses a pass that writes into an object it does not own, and the functions that fill a
   cache under the lock are calls, which take it and so make the loop run in order.
+  A getter of the singleton the pieces call straight (or a getter such a getter calls) runs under the starter's lock
+  too: the call goes to the getter's `$unguarded` body when nothing the getter reaches writes what the singleton
+  holds, it starts no wait, and the call isn't through a `type`. Any other call to a function of the singleton takes
+  the lock, and so orders the loop.
   Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order
   (a function of the locked singleton, or one of another class that uses an attribute of it something assigns after
   it is made, which [takes the lock for that use](#no-attribute-is-read-past-the-lock)):
@@ -4944,6 +4975,7 @@ everywhere, each for a reason:
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
   take are judged the same way: a band waits for it at most while another thread finishes a call that never waits
   for the band.
+- **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
 - **Falls back**: the loop runs in order, listed under "Loops run in order".
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
@@ -4956,7 +4988,9 @@ everywhere, each for a reason:
   reaches the band only through another singleton's function),
   band_reading_a_held_singleton_from_outside_runs_in_order (a pass reads the held singleton's attribute from another
   class), band_in_a_fixer_names_who_holds_the_lock (the report names the
-  function whose loop runs its bands under the lock it holds), and each shape a band is made in, inside a locked
+  function whose loop runs its bands under the lock it holds), a_band_asks_the_getters_of_its_locked_singleton (a
+  getter, a getter that asks another, one with a failing `fallback`, and a function that fills a cache, which orders
+  its loop), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
   band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,
   band_appending_in_a_singleton_ends, band_summing_in_a_singleton_ends.

@@ -1799,10 +1799,11 @@ func settle() {
 }
 ```
 
-A band never makes a call that only changes a singleton (one that answers nothing, given at most two numbers,
-`Boolean`s, enums or texts written in the source): it writes the call down, and after the loop the program's own
+A band never makes a call that only changes a singleton (one that answers nothing, given at most eight numbers,
+`Boolean`s, enums, texts or plain objects of the program): it writes the call down, and after the loop the program's own
 thread makes every band's calls in the order of the list's positions. Every taken `fallback` is such a call: it
-notes its site in the ring of the last 32 fallbacks a crash report prints. So `shapes.each_settle()` runs in bands
+notes its site in the ring of the last 32 fallbacks a crash report prints. A call with more than two arguments, an
+object or a text made in the pass waits only if its function takes no `fallback` itself; otherwise the loop runs in order. So `shapes.each_settle()` runs in bands
 although `settle` may fall back, and `Journal` and the ring end exactly as running in order leaves them. A
 singleton only bands call this way takes no lock at all. The bands run copies of the functions they reach that
 write such calls down, so the same functions called anywhere else run as written, with nothing tested.
@@ -1848,6 +1849,9 @@ first. Bands reach the singleton, so it takes its lock, and two bands never run 
 also read files (`read_as_string`, `read_as_buffer`, `read_buffer_at`, `byte_count`, `exists`, `last_written`):
 nothing in the bands writes them, and a band waits on a read as on any other wait. A pass that writes, removes or
 moves a file, or whose remembered answer has another effect, runs in order.
+
+`length_of` may take more than its key, as in `area_of(side, side * 2)`, when every call works the others out of the key in
+the same way. Passes that do little beside asking run in order: they would only wait for each other.
 
 A loop whose passes name a singleton runs in bands only when that singleton is already made as the loop starts;
 otherwise it runs in order, so the bands never make one.

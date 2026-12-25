@@ -1,0 +1,38 @@
+# ../../../compiler/documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+
+var console = Console()
+var program = Program()
+
+var _shortest = 1
+var _longest = 1000000
+var _factor = 10
+
+func AShortListOfNumbersRunsItsLoopDirectly() {
+    var count = _shortest
+    while count <= _longest {
+        var marks = Marks(count)
+        marks.mark_all()
+        marks.unmark(count / 2)
+        console.print("{count} marks, set: {marks.set_count}")
+        count = count * _factor
+    }
+    var is_direct = calls_the_band_directly()
+    console.print("a short list needs no table and no log:", is_direct)
+}
+
+func calls_the_band_directly(): Boolean {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var lines = written.split("\n")
+    return lines.any(is_a_direct_call)
+}
+
+func is_a_direct_call(line: String): Boolean {
+    fallback not line.contains("String.contains")
+    return line.contains("mark_all$band1(this;") and line.contains("index$length")
+}
