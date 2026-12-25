@@ -45,6 +45,10 @@ func made_from(
 }
 
 func declaration_named_by(written: Compiler.Expression?): Model.FunctionModel? {
+    var walked = walked_declaration_named_by(written)
+    if walked {
+        return walked
+    }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return context.known_declarations[written.name]
     }
@@ -52,6 +56,25 @@ func declaration_named_by(written: Compiler.Expression?): Model.FunctionModel? {
         return declaration_listed_at(written)
     }
     return null
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func walked_declaration_named_by(written: Compiler.Expression?): Model.FunctionModel? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback written.name == "declaration"
+        return walked_declaration_named(written.target)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var wrappings = Wrappings(context, values)
+    fallback not wrappings.walks_function_values(written.name)
+    return walked_declaration_named(written)
+}
+
+func walked_declaration_named(written: Compiler.Expression?): Model.FunctionModel? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback context.scope.internal_name_of(written.name).class != String
+    var constants = values.known_constants()
+    return constants.walked_function(written.name)
 }
 
 func declaration_listed_at(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.FunctionModel? {
@@ -318,6 +341,9 @@ func forget_a_declaration(name: String) {
     if known_attribute_name.class == String {
         context.known_attribute_names.remove_at(name)
     }
+    if context.picked_arguments[name] {
+        context.picked_arguments.remove_at(name)
+    }
     fallback context.known_declarations[name]
     context.known_declarations.remove_at(name)
 }
@@ -389,7 +415,7 @@ func fill_named(
     var fitting = Fitting(values.context, values)
     var declared = context.known_calls[call_name]
     fallback declared
-    var argument_name = values.key_name_of(index.index)
+    var argument_name = values.known_key_name_of(index.index)
     var rule_answer = rule.check_an_argument_name(context, argument_name, call_name)
     context.tell(rule_answer)
     if argument_name.class != String {

@@ -686,6 +686,12 @@ func bound_class_test(
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares and left.name == "class"
     var target = left.target
+    var arguments = PickedArguments(context, values)
+    var asked = arguments.proven_parameter(target)
+    if asked {
+        judge_a_type_compared(binary)
+        return decided_class_test(binary, asked.parameter_type)
+    }
     var reflected = reflection_bound_to(function, target)
     if reflected {
         judge_a_type_compared(binary)
@@ -1972,6 +1978,9 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     var looked_up = lookups.decided_presence(expression)
     if looked_up {
         return looked_up
+    }
+    if PickedArguments(context, values).is_known_there(expression) {
+        return values.boolean_constant(true)
     }
     var written_value = values.value_of(expression, null)
     var is_a_maybe_handle = written_value.value_type.kind == 'handle' and written_value.value_type.is_nullable

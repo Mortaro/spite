@@ -292,6 +292,11 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
         statements.note_a_check_that_always_holds(always_true, "crash", statement.condition)
         return
     }
+    if PickedArguments(state.context, state.values).is_known_there(statement.condition) {
+        crash statement.condition
+        statements.prove_a_known_argument(statement.condition, "crash", statement.line)
+        return
+    }
     statements.note_a_proven_check(statement.condition)
     note_a_question_for_absence(statement.condition)
     statements.note_a_proven_read_check(statement.condition, "crash")

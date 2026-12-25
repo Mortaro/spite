@@ -1,0 +1,266 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var library_members = Symbols.LibraryMembers()
+
+func PickedArguments(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func declared_by(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
+    var reads = Reads(context, values)
+    forget(statement.name)
+    var known = argument_written(statement.value)
+    fallback known and not statement.declared_type
+    fallback not reads.is_assigned_again(statement.name)
+    var fills_a_call = context.builds_one_of_many_copies or runs_the_owner(statement.value)
+    fallback fills_a_call
+    if not known.parameter {
+        fallback context.builds_one_of_many_copies
+        declare_an_absent(statement)
+        return true
+    }
+    context.picked_arguments[statement.name] = known
+    fallback is_asked_only_what_is_known(statement.name)
+    known.is_built = false
+    var declared_type = argument_type().nullable()
+    context.scope.add_written(statement.name, declared_type)
+    return true
+}
+
+func forget(name: String) {
+    fallback context.picked_arguments[name]
+    context.picked_arguments.remove_at(name)
+}
+
+func argument_type(): Model.Type {
+    var reflection = Reflection(context, values)
+    return reflection.writing.reflection_type("Spite.Argument")
+}
+
+func declare_an_absent(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
+    var maybe = argument_type().nullable()
+    var nothing = HighIntermediaryRepresentation.Values.NullConstant(maybe)
+    var name = context.scope.declare_written(statement.name, maybe)
+    context.null_locals.append(name)
+    var made = HighIntermediaryRepresentation.Statements.Declare(name, maybe, nothing, statement.line, "")
+    context.pending.append(made)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func argument_written(written: Compiler.Expression?): PickedArgument? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return argument_at(written)
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return argument_at_an_end(written)
+    }
+    return null
+}
+
+func argument_at(written: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): PickedArgument? {
+    var owner = owner_of_the_arguments(written.target)
+    fallback owner
+    var name = values.known_key_name_of(written.index)
+    if name.class == String {
+        var named = owner.parameters.find_by_name(name)
+        return PickedArgument(named)
+    }
+    var place = written.index
+    fallback place.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    var position = values.literal_place_of(place)
+    fallback position >= 0
+    return PickedArgument(owner.parameters[position])
+}
+
+func argument_at_an_end(written: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): PickedArgument? {
+    fallback written.name == "first" or written.name == "last"
+    var owner = owner_of_the_arguments(written.target)
+    fallback owner
+    if written.name == "first" {
+        return PickedArgument(owner.parameters.first)
+    }
+    return PickedArgument(owner.parameters.last)
+}
+
+func owner_of_the_arguments(listed: Compiler.Expression?): Model.FunctionModel? {
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback listed.name == library_members.written(library_members.declaration_get_arguments)
+    fallback listed.target
+    var known = KnownCalls(context, values)
+    var walked = known.walked_declaration_named_by(listed.target)
+    if walked {
+        return walked
+    }
+    fallback is_proven(listed.target)
+    return known.declaration_named_by(listed.target)
+}
+
+func is_proven(written: Compiler.Expression): Boolean {
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    var path = printer.text()
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        var internal_name = context.scope.internal_name_of(written.name)
+        if internal_name.class == String {
+            path = internal_name
+        }
+    }
+    if context.scope.narrowed_type_of(path) {
+        return true
+    }
+    return false
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func proven_parameter(written: Compiler.Expression?): Model.ParameterModel? {
+    fallback written
+    var known = argument_written(written)
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        known = context.picked_arguments[written.name]
+    }
+    fallback known
+    fallback is_proven(written)
+    return known.parameter
+}
+
+func proven_parameter_asked_its_class(written: Compiler.Expression?): Model.ParameterModel? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "class"
+    return proven_parameter(written.target)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func is_known_there(written: Compiler.Expression?): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var known = context.picked_arguments[written.name]
+    fallback known
+    fallback context.scope.internal_name_of(written.name).class == String
+    return not known.is_built or context.builds_one_of_many_copies
+}
+
+func runs_the_owner(written: Compiler.Expression?): Boolean {
+    var owner = named_owner_of(written)
+    fallback not owner.is_empty and context.current_function.declaration
+    var known = KnownCalls(context, values)
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(context.current_function.declaration)
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if known.is_a_call_through(found.expression, owner) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func named_owner_of(written: Compiler.Expression?): String {
+    var listed = written
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        listed = written.target
+    } else if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        listed = written.target
+    }
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var owner = listed.target
+    fallback owner.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return owner.name
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func is_asked_only_what_is_known(name: String): Boolean {
+    fallback context.current_function.declaration
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(context.current_function.declaration)
+    var named = 0
+    var known_uses = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if walk.is_the_name(found.expression, name) {
+            named = named + 1
+        }
+        known_uses = known_uses + known_questions_in(found.expression, name)
+        index = index + 1
+    }
+    var statement_index = 0
+    while statement_index < walk.statements.count {
+        var found_statement = walk.statements[statement_index]
+        known_uses = known_uses + presence_asked_in(found_statement.statement, name)
+        statement_index = statement_index + 1
+    }
+    return named == known_uses
+}
+
+func known_questions_in(written: Compiler.Expression?, name: String): Integer {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        if written.name == library_members.written(library_members.declaration_get_name) and names_it(written.target, name) {
+            return 1
+        }
+        return 0
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return classes_compared_in(written, name)
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return types_asked_in(written, name)
+    }
+    return 0
+}
+
+func classes_compared_in(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, name: String): Integer {
+    fallback binary.operator == 'equal_equal' or binary.operator == 'not_equal'
+    if asks_its_class(binary.right, name) {
+        var left = binary.left
+        fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.name == "class"
+        return 1
+    }
+    fallback asks_its_class(binary.left, name)
+    var compared = values.tested_class_path_of(binary.right)
+    fallback not compared.is_empty
+    return 1
+}
+
+func types_asked_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Integer {
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback callee.name == library_members.class_satisfies_type and asks_its_class(callee.target, name)
+    return 1
+}
+
+func asks_its_class(written: Compiler.Expression?, name: String): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.name == "class"
+    return names_it(written.target, name)
+}
+
+func names_it(written: Compiler.Expression?, name: String): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return written.name == name
+}
+
+func presence_asked_in(statement: Compiler.WrittenStatement?, name: String): Integer {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        return presence_asked_by(statement.condition, name)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        return presence_asked_by(statement.condition, name)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement and names_it(statement.condition, name) {
+        return 1
+    }
+    return 0
+}
+
+func presence_asked_by(condition: Compiler.Expression?, name: String): Integer {
+    if names_it(condition, name) {
+        return 1
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and'
+    return presence_asked_by(condition.left, name) + presence_asked_by(condition.right, name)
+}

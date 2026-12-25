@@ -505,6 +505,96 @@ compiler writes, as a lookup by a name known only while running does, so a class
 A hole that reads a value known only while running leaves the lookup to run time, as above: a `Call` through
 it fills no arguments.
 
+### A call filled in each copy of a walk
+
+A walk over the functions of a class named in the code makes one copy of the walker per function when the walker fills a
+`Call` built from the function it is handed. In each copy the declaration is known, so a call is filled as if the
+declaration and the name were written out. What a function's arguments are called and which class each one is are known
+there too, so nothing has to be looked up:
+
+```gdscript title=filled_in_a_walk/monster.spite
+var health = 10
+
+func hurt(amount: Integer) {
+    health = health - amount
+}
+
+func heal(points: Integer) {
+    health = health + points
+}
+
+func rename(name: String) {
+    health = name.length
+}
+```
+```gdscript title=filled_in_a_walk/filled_in_a_walk.spite entry
+var console = Console()
+var troll = Monster()
+
+func FilledInAWalk() {
+    Monster.functions.each(call_with_three)
+}
+
+func call_with_three(function: FunctionDeclaration) {
+    fallback function.arguments.count == 1
+    fallback not function.name.starts_with("set_")
+    var parameter = function.arguments[0]
+    fallback parameter and parameter.class == Integer
+    var call = Call(function, troll)
+    call.arguments[parameter.name] = 3
+    call.call()
+    console.print(function.name, troll.health)
+}
+```
+```output
+hurt 7
+heal 10
+```
+
+The copy for `hurt` is the plain call `troll.hurt(3)`, and the one for `heal` is `troll.heal(3)`. The value is checked
+against the argument's type in each copy. `rename` takes a `String`, so a copy that passed it `3` would be a compile
+error naming `rename`; here the `fallback` before it leaves the call out of that copy, as it does for every function
+that takes no argument or more than one.
+
+The argument's name is written (`call.arguments["amount"]`), read off the argument (`call.arguments[parameter.name]`)
+or put together from texts known while compiling. `parameter` is a `var` holding one of the function's arguments, picked
+by its place or its name and never assigned again. The same holds for a declaration looked up by a known name, such as a
+setter in a walk over attributes:
+
+```gdscript title=filled_through_setters/lamp.spite
+var brightness = 1
+var warmth = 1
+
+func set_brightness(level: Integer) {
+    attributes["brightness"].value = level * 10
+}
+```
+```gdscript title=filled_through_setters/filled_through_setters.spite entry
+var console = Console()
+var lamp = Lamp()
+
+func FilledThroughSetters() {
+    Lamp.attributes.each(set_to_five)
+    console.print(lamp.brightness, lamp.warmth)
+}
+
+func set_to_five(attribute: AttributeDeclaration) {
+    var setter = Lamp.functions["set_{attribute.name}"]
+    crash setter
+    var parameter = setter.arguments[0]
+    crash parameter
+    var call = Call(setter, lamp)
+    call.arguments[parameter.name] = 5
+    call.call()
+}
+```
+```output
+50 5
+```
+
+A name known only while running fills nothing, since the compiler can't tell which argument's type to check the value
+against.
+
 ## Reaching a reflection object
 
 | Written | Answers |
