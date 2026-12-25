@@ -4459,6 +4459,29 @@ closure too, so the call through it stayed a call through a pointer and no copy 
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),
 mortaro/spite#813).
 
+### An object made in a loop is another one in each pass
+
+The evaluation walks a loop until nothing it knows changes, and an object the loop makes is a new one in each walk. Where the
+walks meet, neither is known any more, and the address of one or the other is an address of no known object. It is kept as
+that, not as an address that may point at any known object: with such a one, the first call the evaluation can't see forgot
+every object. That was the end of a function value made one line above it: in the loop below each pass made one for
+`items.each(add)`, since inside the copy of `each` the call of `add` hands on the shelf, and the shelf was such an address. Now
+[the copy is made](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee) and nothing is left to allocate for the walk
+(`tests/a_walk_in_a_loop_makes_no_function_value`).
+
+```spite
+while round < 100 {
+    var shelf = Shelf()
+    var items = [round, 7]
+    shelf.append_every(items)
+    round = round + 1
+}
+```
+
+For this a register that is given a new object, and one that is a copy of it or a word read from it, is kept for each block
+apart (`keep_what_comes_from_the_fresh_apart`); the others keep one value for the whole function. An address that may be one
+of two objects of which at least one is still known forgets as much as before.
+
 When it does not apply: a function that waits; one of more than 20 000 instructions, or whose registers times
 blocks pass 600 000; and a function whose walk passes 20 000 instructions plus 40 for each of its own is left as
 it was. A call is run on at most 100 000 instructions, with 300 000 for each function and 20 000 000 for the
@@ -4466,8 +4489,8 @@ program; past them it is left as written. Nothing is guessed: what is not known 
 
 How it works (`low_optimization_passes/compile_time_evaluation/known/`): `flow.spite` walks the blocks in reverse
 postorder, sweeping until nothing changes; a register written once in the function keeps one value for the whole
-function (its reads are walked again when it changes), and only registers written more than once, and those an
-allocation or a call writes, are kept per block (`registers.spite`); `state.spite` holds a block's registers and
+function (its reads are walked again when it changes), and only registers written more than once, those an
+allocation or a call writes, and those that come from such a one, are kept per block (`registers.spite`); `state.spite` holds a block's registers and
 its objects, sharing each object's words with the states it was copied from until one of them writes it. The
 lowered program's interpreter (`machine.spite`) computes every instruction with the machine's own semantics.
 

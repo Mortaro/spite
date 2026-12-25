@@ -406,6 +406,13 @@ func add_the_pointees(object: Integer, waiting: List<Integer>) {
     }
 }
 
+# ../../../../documentation/optimizations.md#an-object-made-in-a-loop-is-another-one-in-each-pass
+func is_forgotten_beside(other: State, kind: Integer, tag: Integer): Boolean {
+    var object = shared.base_of_value(kind, tag)
+    fallback object >= 0
+    return not is_tracked(object) or not other.is_tracked(object)
+}
+
 func join_a_slot(slot: Integer, other: State): Boolean {
     var kind = kinds[slot]
     var value = values[slot]
@@ -419,8 +426,18 @@ func join_a_slot(slot: Integer, other: State): Boolean {
     crash other_kind.class == Integer
     crash other_value.class == Long
     crash other_tag.class == Integer
+    if is_forgotten_beside(other, kind, tag) {
+        kind = 2
+        value = 0
+        tag = -1
+    }
+    if is_forgotten_beside(other, other_kind, other_tag) {
+        other_kind = 2
+        other_value = 0
+        other_tag = -1
+    }
     shared.merge(kind, value, tag, other_kind, other_value, other_tag)
-    var same = shared.merged_kind == kind and shared.merged_value == value and shared.merged_tag == tag
+    var same = shared.merged_kind == kinds[slot] and shared.merged_value == values[slot] and shared.merged_tag == tags[slot]
     fallback not same
     kinds[slot] = shared.merged_kind
     values[slot] = shared.merged_value
