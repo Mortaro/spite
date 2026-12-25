@@ -1114,8 +1114,8 @@ func names_any(key: String, registers: List<Integer>): Boolean {
 }
 ```
 
-`words` is never made: each `words.contains(...)` scans `key`. This is `common_subexpressions`' `names_any`, which
-was 7.8% of a self-build.
+`words` is never made: each `words.contains(...)` scans `key`. This was how `common_subexpressions`
+looked for a register in a key, 7.8% of a self-build then.
 
 **When it applies:** to `text.split(separator).contains(piece)` written in one piece, and to a local holding a split
 that nothing reads but `.contains(...)`, whose text and separator are literals, `this` or names nothing assigns
@@ -5407,6 +5407,9 @@ The following runs until it settles ([every loop after lowering settles](#every-
 A block is visited after one that leads to it. A function copied in has its blocks behind the ones it leads to, and
 in the order they are written a block would be read before anything about the ways into it is known. It would then
 note an address or a load of its own as the first one, and the earlier one would be lost for every block after it.
+Before it follows anything, the pass gives each computation a number and writes down, block by block, which numbers
+a block makes and which it forgets. So the rounds compare numbers, never texts, a block is followed again only when a
+block that leads to it leaves something else, and a function that makes no computation twice is not followed at all.
 `list.count` read before a loop and again in the loop's bound test is one load when the loop writes nothing.
 The sharing runs again after [what a loop does not change is computed before
 it](#what-a-loop-does-not-change-is-computed-before-it), so two loads of one singleton's slot moved out of a loop

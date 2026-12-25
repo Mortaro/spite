@@ -1,0 +1,147 @@
+# ../../../documentation/optimizations.md#common-subexpressions-across-blocks
+
+enum Kind {
+    'share'
+    'offer'
+    'forget_every_load'
+    'forget_the_counts'
+    'forget_a_region'
+    'forget_a_register'
+}
+
+var kinds = List<Kind>()
+var numbers = List<Integer>()
+var targets = List<Integer>()
+var places = List<Integer>()
+var first_of_block = List<Integer>()
+var lefts = List<Integer>()
+var rights = List<Integer>()
+var regions = List<Integer>()
+var counts = List<Boolean>()
+var has_a_repeat = false
+
+var _key_numbers = Dictionary<String, Integer>()
+var _region_numbers = Dictionary<String, Integer>()
+var _is_named = List<Boolean>()
+var _no_load = -1
+var _any_region = 0
+var _count_offset = 8
+
+func Steps(register_total: Integer) {
+    _region_numbers[""] = _any_region
+    var index = 0
+    while index < register_total {
+        _is_named.append(false)
+        index = index + 1
+    }
+}
+
+func start_a_block() {
+    first_of_block.append(kinds.count)
+}
+
+func share(key: String, target: Integer, uses: List<Integer>, place: Integer) {
+    var left = -1
+    var right = -1
+    if uses.count > 0 {
+        var first = uses[0]
+        left = first
+    }
+    if uses.count > 1 {
+        var second = uses[1]
+        right = second
+    }
+    var number = _number_of(key, left, right)
+    _add('share', number, target, place)
+}
+
+func offer(key: String, address: Integer, source: Integer) {
+    var number = _number_of(key, address, -1)
+    _is_named[source] = true
+    _add('offer', number, source, -1)
+}
+
+func note_a_load(region: String, offset: Integer) {
+    var number = numbers[numbers.count - 1]
+    crash number.class == Integer
+    regions[number] = _region_number(region)
+    counts[number] = offset == _count_offset
+}
+
+func forget_a_region(region: String) {
+    var number = _region_number(region)
+    _add('forget_a_region', number, -1, -1)
+}
+
+func forget_a_register(register: Integer) {
+    _add('forget_a_register', register, -1, -1)
+}
+
+func forget_the_loads(only_counts: Boolean) {
+    if only_counts {
+        _add('forget_the_counts', -1, -1, -1)
+    } else {
+        _add('forget_every_load', -1, -1, -1)
+    }
+}
+
+# ../../../documentation/optimizations.md#common-subexpressions-across-blocks
+func loses(step: Integer, key: Integer, target: Integer): Boolean {
+    var kind = kinds[step]
+    var number = numbers[step]
+    var region = regions[key]
+    crash kind.class == Kind and number.class == Integer and region.class == Integer
+    switch kind {
+        'share': return false
+        'offer': return false
+        'forget_every_load': return region != _no_load
+        'forget_the_counts': return region != _no_load and counts[key] == true
+        'forget_a_region': return region == number or region == _any_region
+        'forget_a_register': return target == number or lefts[key] == number or rights[key] == number
+    }
+}
+
+func does_nothing(step: Integer): Boolean {
+    fallback kinds[step] == 'forget_a_register'
+    var register = numbers[step]
+    crash register.class == Integer
+    return _is_named[register] != true
+}
+
+func _add(kind: Kind, number: Integer, target: Integer, place: Integer) {
+    kinds.append(kind)
+    numbers.append(number)
+    targets.append(target)
+    places.append(place)
+}
+
+func _number_of(key: String, left: Integer, right: Integer): Integer {
+    var known = _key_numbers[key]
+    if known.class == Integer {
+        has_a_repeat = true
+        return known
+    }
+    var number = lefts.count
+    _key_numbers[key] = number
+    lefts.append(left)
+    rights.append(right)
+    regions.append(_no_load)
+    counts.append(false)
+    if left >= 0 {
+        _is_named[left] = true
+    }
+    if right >= 0 {
+        _is_named[right] = true
+    }
+    return number
+}
+
+func _region_number(region: String): Integer {
+    var known = _region_numbers[region]
+    if known.class == Integer {
+        return known
+    }
+    var number = _region_numbers.count
+    _region_numbers[region] = number
+    return number
+}

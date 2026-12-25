@@ -12,11 +12,15 @@ var most_kept = 64
 var flow = LowOptimizationPasses.Flow()
 var ways = LowOptimizationPasses.Dominance()
 var definitions = List<Integer>()
-var leaving_keys = List<List<String>>()
+var steps = Steps(0)
+var waits = List<Boolean>()
+var leaving_keys = List<List<Integer>>()
 var leaving_targets = List<List<Integer>>()
 var visited = List<Boolean>()
-var flowing_keys = List<String>()
+var flowing_keys = List<Integer>()
 var flowing_targets = List<Integer>()
+var flowing_places = List<Integer>()
+var places_there = List<Integer>()
 var most_flowing = 128
 var largest_function = 400
 var defining = List<Compiler.Instruction?>()
@@ -43,31 +47,111 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
 
 # ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
 func share_across_blocks() {
+    steps = Steps(function.register_count)
+    function.blocks.each(note_the_steps)
+    steps.start_a_block()
+    fallback steps.has_a_repeat
     flow.find_the_edges(function)
-    var count = function.blocks.count
     var index = 0
-    while index < count {
-        var no_keys = List<String>()
+    while index < function.blocks.count {
+        var no_keys = List<Integer>()
         var no_targets = List<Integer>()
         leaving_keys.append(no_keys)
         leaving_targets.append(no_targets)
         visited.append(false)
+        waits.append(true)
+        index = index + 1
+    }
+    index = 0
+    while index < steps.lefts.count {
+        flowing_places.append(-1)
+        places_there.append(-1)
         index = index + 1
     }
     ways.read_the_edges(flow.successors, flow.predecessors)
     var changed = true
     while changed {
-        changed = false
-        index = 0
-        while index < ways.order.count {
-            var block_index = ways.order[index]
-            if flow_through(block_index, false) {
-                changed = true
-            }
-            index = index + 1
-        }
+        changed = visit_the_waiting()
     }
     ways.order.each(rewrite_the_block)
+}
+
+func visit_the_waiting(): Boolean {
+    var changed = false
+    var index = 0
+    while index < ways.order.count {
+        var block_index = ways.order[index]
+        if waits[block_index] == true {
+            waits[block_index] = false
+            if flow_through(block_index, false) {
+                changed = true
+                wake_what_follows(block_index)
+            }
+        }
+        index = index + 1
+    }
+    return changed
+}
+
+func wake_what_follows(block_index: Integer) {
+    var following = flow.successors[block_index]
+    crash following.class == List<Integer>
+    var index = 0
+    while index < following.count {
+        var follower = following[index]
+        waits[follower] = true
+        index = index + 1
+    }
+}
+
+func note_the_steps(block: LowIntermediaryRepresentation.LowBlock) {
+    steps.start_a_block()
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        var is_checked = checks.is_checked_at(block.instructions, index)
+        var key = stable_key_of(instruction, is_checked)
+        operands.read(instruction)
+        if key.is_empty {
+            note_the_lost_loads(instruction)
+            operands.defines.each(steps.forget_a_register)
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+                note_a_stored_value(instruction)
+            }
+        } else {
+            var target = operands.defines[0]
+            crash target.class == Integer
+            steps.share(key, target, operands.uses, index)
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and not instruction.is_invariant {
+                steps.note_a_load(instruction.region, instruction.offset)
+            }
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-write-to-one-attribute-keeps-what-was-read-from-another
+func note_the_lost_loads(instruction: Compiler.Instruction) {
+    var only_counts = instruction.class == LowIntermediaryRepresentation.Instructions.Retain
+    fallback only_counts or writes_memory(instruction)
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store and not instruction.region.is_empty {
+        steps.forget_a_region(instruction.region)
+        return
+    }
+    steps.forget_the_loads(only_counts)
+}
+
+func note_a_stored_value(stored: LowIntermediaryRepresentation.Instructions.Store) {
+    fallback is_stable(stored.address) and is_stable(stored.source)
+    note_a_stored_sign(stored, true)
+    note_a_stored_sign(stored, false)
+}
+
+func note_a_stored_sign(stored: LowIntermediaryRepresentation.Instructions.Store, signed: Boolean) {
+    var key = forwarded_key(stored, signed)
+    fallback not key.is_empty
+    steps.offer(key, stored.address, stored.source)
+    steps.note_a_load(stored.region, stored.offset)
 }
 
 func count_the_definitions() {
@@ -119,29 +203,15 @@ func rewrite_the_block(block_index: Integer) {
 
 func flow_through(block_index: Integer, rewrites: Boolean): Boolean {
     enter_the_block(block_index)
-    var block = function.blocks[block_index]
-    crash block
-    var index = 0
-    while index < block.instructions.count {
-        var instruction = block.instructions[index]
-        var is_checked = checks.is_checked_at(block.instructions, index)
-        var key = stable_key_of(instruction, is_checked)
-        if key.is_empty {
-            forget_the_flowing_writes(instruction)
-            forget_the_redefined(instruction)
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-                flow_a_stored_value(instruction)
-            }
-        } else {
-            var shared = shared_from_before(instruction, key)
-            if rewrites and shared {
-                block.instructions[index] = shared
-            }
-        }
-        index = index + 1
+    var step = steps.first_of_block[block_index]
+    var behind = steps.first_of_block[block_index + 1]
+    crash step.class == Integer and behind.class == Integer
+    while step < behind {
+        take_the_step(step, block_index, rewrites)
+        step = step + 1
     }
     if visited[block_index] == true {
-        meet_with(block_index, false)
+        meet_with(block_index)
     }
     var changed = visited[block_index] != true or not same_keys(block_index)
     visited[block_index] = true
@@ -150,35 +220,76 @@ func flow_through(block_index: Integer, rewrites: Boolean): Boolean {
     return changed
 }
 
-func shared_from_before(instruction: Compiler.Instruction, key: String): Compiler.Instruction? {
-    operands.read(instruction)
-    var target = operands.defines[0]
-    crash target.class == Integer
-    var found = flowing_index(key)
+func take_the_step(step: Integer, block_index: Integer, rewrites: Boolean) {
+    var kind = steps.kinds[step]
+    var key = steps.numbers[step]
+    var target = steps.targets[step]
+    crash key.class == Integer and target.class == Integer
+    if kind != 'share' and kind != 'offer' {
+        if not flowing_keys.is_empty and not steps.does_nothing(step) {
+            forget_what_is_lost(step)
+        }
+        return
+    }
+    var found = flowing_places[key]
+    crash found.class == Integer
     if found < 0 {
         if flowing_keys.count < most_flowing {
-            flowing_keys.append(key)
-            flowing_targets.append(target)
+            add_to_the_flowing(key, target)
         }
-        return null
+        return
     }
+    fallback rewrites and kind == 'share'
     var earlier = flowing_targets[found]
     crash earlier.class == Integer
-    fallback earlier != target
-    return LowIntermediaryRepresentation.Instructions.Copy(target, earlier)
+    if earlier != target {
+        rewrite_the_step(step, block_index, earlier)
+    }
 }
 
-func flow_a_stored_value(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    fallback is_stable(stored.address) and is_stable(stored.source)
-    flow_a_stored_sign(stored, true)
-    flow_a_stored_sign(stored, false)
+func rewrite_the_step(step: Integer, block_index: Integer, earlier: Integer) {
+    var block = function.blocks[block_index]
+    var place = steps.places[step]
+    var target = steps.targets[step]
+    crash block and place.class == Integer and target.class == Integer
+    block.instructions[place] = LowIntermediaryRepresentation.Instructions.Copy(target, earlier)
 }
 
-func flow_a_stored_sign(stored: LowIntermediaryRepresentation.Instructions.Store, signed: Boolean) {
-    var key = forwarded_key(stored, signed)
-    if not key.is_empty and flowing_keys.count < most_flowing and flowing_index(key) < 0 {
-        flowing_keys.append(key)
-        flowing_targets.append(stored.source)
+func add_to_the_flowing(key: Integer, target: Integer) {
+    flowing_places[key] = flowing_keys.count
+    flowing_keys.append(key)
+    flowing_targets.append(target)
+}
+
+func forget_what_is_lost(step: Integer) {
+    var kept = 0
+    var index = 0
+    while index < flowing_keys.count {
+        var key = flowing_keys[index]
+        var target = flowing_targets[index]
+        crash target.class == Integer
+        if steps.loses(step, key, target) {
+            flowing_places[key] = -1
+        } else {
+            keep_flowing(key, target, index, kept)
+            kept = kept + 1
+        }
+        index = index + 1
+    }
+    leave_only(kept)
+}
+
+func keep_flowing(key: Integer, target: Integer, index: Integer, kept: Integer) {
+    fallback kept != index
+    flowing_keys[kept] = key
+    flowing_targets[kept] = target
+    flowing_places[key] = kept
+}
+
+func leave_only(kept: Integer) {
+    if kept < flowing_keys.count {
+        flowing_keys.truncate(kept)
+        flowing_targets.truncate(kept)
     }
 }
 
@@ -262,33 +373,22 @@ func fits_from_a_constant(constant: LowIntermediaryRepresentation.Instructions.C
     return constant.number >= 0 and constant.number <= _largest_unsigned_integer
 }
 
-func flowing_index(key: String): Integer {
-    var index = 0
-    while index < flowing_keys.count {
-        var known = flowing_keys[index]
-        if known == key {
-            return index
-        }
-        index = index + 1
-    }
-    return -1
-}
-
 func same_keys(block_index: Integer): Boolean {
     var before = leaving_keys[block_index]
-    crash before.class == List<String>
+    crash before.class == List<Integer>
     fallback before.count == flowing_keys.count
     var index = 0
     while index < before.count {
         var key = before[index]
-        fallback flowing_keys.contains(key)
+        fallback flowing_places[key] != -1
         index = index + 1
     }
     return true
 }
 
 func enter_the_block(block_index: Integer) {
-    flowing_keys = List<String>()
+    flowing_keys.each(forget_the_place)
+    flowing_keys = List<Integer>()
     flowing_targets = List<Integer>()
     fallback block_index != 0
     var coming = flow.predecessors_of(block_index)
@@ -297,132 +397,65 @@ func enter_the_block(block_index: Integer) {
     while index < coming.count {
         var predecessor = coming[index]
         if visited[predecessor] == true {
-            meet_with(predecessor, first)
+            if first {
+                start_with(predecessor)
+            } else {
+                meet_with(predecessor)
+            }
             first = false
         }
         index = index + 1
     }
 }
 
-func meet_with(predecessor: Integer, first: Boolean) {
+func forget_the_place(key: Integer) {
+    flowing_places[key] = -1
+}
+
+func start_with(predecessor: Integer) {
     var keys_there = leaving_keys[predecessor]
     var targets_there = leaving_targets[predecessor]
-    crash keys_there.class == List<String>
-    crash targets_there.class == List<Integer>
-    if first {
-        var index = 0
-        while index < keys_there.count {
-            var key = keys_there[index]
-            var target = targets_there[index]
-            crash target.class == Integer
-            flowing_keys.append(key)
-            flowing_targets.append(target)
-            index = index + 1
-        }
-        return
+    crash keys_there.class == List<Integer> and targets_there.class == List<Integer>
+    var index = 0
+    while index < keys_there.count {
+        var key = keys_there[index]
+        var target = targets_there[index]
+        crash target.class == Integer
+        add_to_the_flowing(key, target)
+        index = index + 1
     }
-    var kept_keys = List<String>()
-    var kept_targets = List<Integer>()
+}
+
+func meet_with(predecessor: Integer) {
+    var keys_there = leaving_keys[predecessor]
+    var targets_there = leaving_targets[predecessor]
+    crash keys_there.class == List<Integer> and targets_there.class == List<Integer>
+    keys_there.each_with_index(note_the_place_there)
+    var kept = 0
     var index = 0
     while index < flowing_keys.count {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
-        crash target.class == Integer
-        var there = keys_there.index_of(key)
-        if there.class == Integer {
-            var other = targets_there[there]
-            if other == target {
-                kept_keys.append(key)
-                kept_targets.append(target)
-            }
+        var there = places_there[key]
+        crash target.class == Integer and there.class == Integer
+        if there >= 0 and targets_there[there] == target {
+            keep_flowing(key, target, index, kept)
+            kept = kept + 1
+        } else {
+            flowing_places[key] = -1
         }
         index = index + 1
     }
-    flowing_keys = kept_keys
-    flowing_targets = kept_targets
+    leave_only(kept)
+    keys_there.each(forget_the_place_there)
 }
 
-func forget_the_flowing_writes(instruction: Compiler.Instruction) {
-    var only_counts = instruction.class == LowIntermediaryRepresentation.Instructions.Retain
-    fallback only_counts or writes_memory(instruction)
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Store and not instruction.region.is_empty {
-        forget_the_flowing_loads_in(instruction.region)
-        return
-    }
-    var kept_keys = List<String>()
-    var kept_targets = List<Integer>()
-    var index = 0
-    while index < flowing_keys.count {
-        var key = flowing_keys[index]
-        var target = flowing_targets[index]
-        crash target.class == Integer
-        var is_a_load = key.starts_with("load ")
-        var counted = key.ends_with(" 8")
-        if not is_a_load or only_counts and not counted {
-            kept_keys.append(key)
-            kept_targets.append(target)
-        }
-        index = index + 1
-    }
-    flowing_keys = kept_keys
-    flowing_targets = kept_targets
+func note_the_place_there(key: Integer, place: Integer) {
+    places_there[key] = place
 }
 
-# ../../../documentation/optimizations.md#common-subexpressions-across-blocks
-func forget_the_redefined(instruction: Compiler.Instruction) {
-    operands.read(instruction)
-    var defined = operands.defines.copy()
-    fallback not defined.is_empty
-    var kept_keys = List<String>()
-    var kept_targets = List<Integer>()
-    var index = 0
-    while index < flowing_keys.count {
-        var key = flowing_keys[index]
-        var target = flowing_targets[index]
-        crash target.class == Integer
-        if not defined.contains(target) and not names_any(key, defined) {
-            kept_keys.append(key)
-            kept_targets.append(target)
-        }
-        index = index + 1
-    }
-    flowing_keys = kept_keys
-    flowing_targets = kept_targets
-}
-
-func names_any(key: String, registers: List<Integer>): Boolean {
-    var words = key.split(" ")
-    var index = 0
-    while index < registers.count {
-        var register = registers[index]
-        if words.contains("r{register}") {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../../documentation/optimizations.md#a-write-to-one-attribute-keeps-what-was-read-from-another
-func forget_the_flowing_loads_in(region: String) {
-    var kept_keys = List<String>()
-    var kept_targets = List<Integer>()
-    var same = " in {region} r"
-    var index = 0
-    while index < flowing_keys.count {
-        var key = flowing_keys[index]
-        var target = flowing_targets[index]
-        crash target.class == Integer
-        var is_a_load = key.starts_with("load ")
-        var touched = key.contains(same) or key.contains(" in  r")
-        if not is_a_load or not touched {
-            kept_keys.append(key)
-            kept_targets.append(target)
-        }
-        index = index + 1
-    }
-    flowing_keys = kept_keys
-    flowing_targets = kept_targets
+func forget_the_place_there(key: Integer) {
+    places_there[key] = -1
 }
 
 func stable_key_of(instruction: Compiler.Instruction, is_checked: Boolean): String {
