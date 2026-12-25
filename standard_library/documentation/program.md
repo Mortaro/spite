@@ -21,13 +21,13 @@ waited, and the variable is null
 | Write | It does |
 |---|---|
 | `program.sleep(duration)` | waits for a [`Duration`](time.md), in whole milliseconds. Functions that run at the same time go on. 0 or less only lets those have their turn |
-| `program.exit(1)` | ends the program at once. 0 says that all went well, any other number that it didn't. A program that reaches its end leaves 0 by itself |
+| `program.exit(1)` | ends the program at once. 0 says that all went well, any other number that it didn't. A program that reaches its end leaves 0 by itself. Linux only passes on 0 to 255: 300 arrives as 44 |
 
 | Write | You get |
 |---|---|
 | `program.environment("HOME")` | a variable of the environment, or `null` if it isn't set. On Linux it is `null` too if its bytes aren't text. For settings of your own, [`Environment`](#environment) is easier |
-| `program.working_directory()` | the folder it was started in, where a path such as `levels/forest.txt` begins |
-| `program.executable_path()` | the file it was started from |
+| `program.working_directory()` | the folder it was started in, where a path such as `levels/forest.txt` begins, or `null` |
+| `program.executable_path()` | the file it was started from, or `null` |
 | `program.command_line()` | everything it was started with, in one text. Again, [`Environment`](#environment) is easier |
 | `program.live_allocations()` | how many pieces of memory are in use |
 | `program.live_bytes()` | how many bytes those are |

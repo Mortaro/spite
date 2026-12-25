@@ -78,7 +78,7 @@ func start_the_batch(writes_the_start: Boolean) {
     if writes_the_start {
         words.append("--writes-the-start")
     }
-    var watching_path = command_line.beside_the_executable("compile_server_watch")
+    var watching_path = watching_path_of(id)
     write_a_file(watching_path, id)
     var watching = words.copy()
     watching.append("--watches-the-program={id}")
@@ -246,6 +246,11 @@ func stop_path_of(id: String): String {
     return command_line.beside_the_executable("compile_server_stop_{id}")
 }
 
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func watching_path_of(id: String): String {
+    return command_line.beside_the_executable("compile_server_watch_{id}")
+}
+
 func running_path_of(id: String): String {
     return command_line.beside_the_executable("running_{id}")
 }
@@ -332,9 +337,8 @@ func tell_the_console(text: String) {
 
 # ../../../documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
 func watch_the_program_for(id: String) {
-    var watching_path = command_line.beside_the_executable("compile_server_watch")
-    var watched = text_of(watching_path)
-    fallback watched != id
+    var watching_path = watching_path_of(id)
+    fallback not is_a_file(watching_path)
     var words = argument_words()
     var executable = executable_text()
     words.append("--executable-path={executable}")
