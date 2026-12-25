@@ -349,7 +349,8 @@ Nothing stays in memory when the program ends, however it ends. The run starts t
 - the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again three seconds after each time it ends;
 - the **watcher** (`--watches-the-program=<id>`) waits for the program. The program holds the lock of `<program>.running_<id>.lock` while it runs, and the system
   lets go of it when the program ends, killed included. The watcher then writes `<program>.compile_server_stop_<id>` and tells the server to stop, so the keeper
-  starts no other.
+  starts no other. A program that starts itself again hands the run's id on: the second one finds the run marked (`<program>.running_<id>`) and neither marks it nor
+  waits for the lock.
 
 A server that is busy finds that file itself, [between two steps of its work](architecture.md#a-compile-nobody-waits-for-ends). One that waits for a question
 hears it over its port, and someone who connects there and says nothing for five seconds is sent away, so no one keeps it from hearing.
