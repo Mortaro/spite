@@ -41,6 +41,7 @@ var untold_observers = List<String>()
 var follows_attributes = false
 var follows_values = false
 var asks_what_a_caller_sees = false
+var knows_a_key_is_only_read = false
 var parameter_callees = Dictionary<String, List<String>>()
 var attribute_reads = Dictionary<String, List<String>>()
 var attribute_writes = Dictionary<String, List<String>>()
@@ -699,7 +700,8 @@ func supplied_writes(function: Model.FunctionModel, slot: String): Boolean {
     var library_members = Symbols.LibraryMembers()
     var name = function.name
     fallback function.owner != "Buffer" or not slot.starts_with("h:")
-    fallback not name.starts_with("_read") and name != "_item_size" and name != library_members.dictionary_key_bits
+    fallback not name.starts_with("_read") and name != "_item_size"
+    fallback not knows_a_key_is_only_read or name != library_members.dictionary_key_bits
     if name.starts_with("_forget") or name.starts_with("_resize") or name == library_members.list_write_value {
         return slot == "this"
     }
