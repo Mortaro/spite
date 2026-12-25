@@ -621,8 +621,10 @@ button in row in window
 ```
 
 When the last held node is let go, the whole tree is freed at once. A loop that walks such a tree and holds only the
-node it stands on is fine: going to a parent, a child or a neighbour costs a few steps. A jump to a node far away makes
-the root look through its tree, so hold the root during a loop that jumps.
+node it stands on is fine: `held = other` costs the steps between the two nodes, whatever the size of the tree. Only a hold
+that is let go in a step of its own, such as `held.append(other)` followed by `held.remove_at(0)`, makes the root look
+through its tree when nothing else holds a node of it: 24 µs a time with 1,000 nodes, 2.2 ms with 100,000. Hold the root
+during a loop that does this.
 
 Between two classes, the compiler does this when it knows every place where the parent holds the child: attributes, `List`s and
 `Dictionary`s of the parent itself, as many as you like. In these cases a back reference still reads `null` once its

@@ -1,0 +1,153 @@
+var console = Console()
+
+func AHoldThatMovesKeepsItsTree() {
+    move_to_another_branch()
+    move_up_and_down()
+    move_beside_a_hold_that_stays()
+    move_to_what_a_call_answers()
+    move_to_another_tree()
+    move_to_one_alone()
+    move_to_the_same()
+    move_to_nothing()
+    move_an_attribute()
+    console.print("end")
+}
+
+func leaf_of(name: String): Panel {
+    var root = Panel(name)
+    var left = root.grow("left")
+    var right = root.grow("right")
+    left.plant("first")
+    left.plant("second")
+    right.plant("third")
+    crash left.children.first
+    return left.children.first
+}
+
+func across_from(leaf: Panel): Panel {
+    crash leaf.parent and leaf.parent.parent
+    var branches = leaf.parent.parent.children
+    crash branches.first and branches.last
+    var other = branches.last
+    if leaf.parent.name == other.name {
+        other = branches.first
+    }
+    crash other.children.first
+    return other.children.first
+}
+
+func across_after_letting_go(leaf: Panel): Panel {
+    var held = across_from(leaf)
+    held = across_from(held)
+    held = across_from(held)
+    return held
+}
+
+func tell(title: String, panel: Panel) {
+    console.print("{title}:", panel.path)
+}
+
+func tell_whether_one(title: String, panel: Panel?) {
+    if panel {
+        tell(title, panel)
+    } else {
+        console.print("{title}: none")
+    }
+}
+
+func move_to_another_branch() {
+    var held = leaf_of("root")
+    var steps = 0
+    while steps < 5 {
+        held = across_from(held)
+        steps = steps + 1
+    }
+    tell("another branch", held)
+}
+
+func move_up_and_down() {
+    var held = leaf_of("root")
+    var steps = 0
+    while steps < 3 {
+        crash held.parent
+        held = held.parent
+        crash held.children.last
+        held = held.children.last
+        steps = steps + 1
+    }
+    tell("up and down", held)
+    crash held.parent and held.parent.parent
+    held = held.parent.parent
+    crash held.children.first and held.children.first.children.first
+    held = across_from(held.children.first.children.first)
+    tell("up two and across", held)
+}
+
+func move_beside_a_hold_that_stays() {
+    var stays = leaf_of("root")
+    move_away_from(stays)
+    tell("stayed", stays)
+}
+
+func move_away_from(leaf: Panel) {
+    var held = leaf
+    held = across_from(held)
+    tell("moved", held)
+    held = Panel("alone")
+    tell("moved away", held)
+}
+
+func move_to_what_a_call_answers() {
+    var held = leaf_of("root")
+    held = across_after_letting_go(held)
+    tell("what a call answers", held)
+}
+
+func move_to_another_tree() {
+    var held = leaf_of("here")
+    var other = leaf_of("there")
+    held = other
+    tell("another tree", held)
+}
+
+func move_to_one_alone() {
+    var held = leaf_of("root")
+    held = Panel("alone")
+    tell("one alone", held)
+}
+
+func move_to_the_same() {
+    var held = leaf_of("root")
+    var again = held
+    held = again
+    again = held
+    tell("the same", again)
+}
+
+func move_to_nothing() {
+    var held: Panel? = leaf_of("root")
+    if held {
+        tell("before nothing", held)
+    }
+    held = null
+    tell_whether_one("nothing", held)
+}
+
+func chosen_leaf(): Chosen {
+    var leaf = leaf_of("chosen")
+    return Chosen(leaf)
+}
+
+func move_an_attribute() {
+    var chosen = chosen_leaf()
+    var steps = 0
+    while steps < 3 {
+        crash chosen.panel
+        var other = across_from(chosen.panel)
+        chosen.choose(other)
+        steps = steps + 1
+    }
+    console.print("an attribute:", chosen.path)
+    chosen.choose(null)
+    tell_whether_one("chosen nothing", chosen.panel)
+}
