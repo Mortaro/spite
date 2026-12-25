@@ -120,7 +120,7 @@ needs no cache.
 
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
 same source, so a later round would take what an earlier one worked out and prove nothing. [The
-workbench](workbench.md#each-round-has-its-own-cache) and `release.sh` give each round a cache of its own.
+workbench](workbench.md#each-round-has-its-own-cache) gives each round a cache of its own.
 
 ## The file entry
 

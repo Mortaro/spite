@@ -22,6 +22,7 @@ On Linux the executable is `.spite/build/workbench`. It leaves 0 when the task c
 | `time_a_start` | [times a development start](#time-a-development-start) and tells how much memory it takes |
 | `compare_starts` | [holds the first start of a big program to an older compiler](#hold-a-start-to-an-older-compiler) |
 | `time_the_naive_compiler` | [shows that a development build of the compiler stays quick](#time-the-naive-compiler) |
+| `release` | tells what [a release](#release-the-compiler) would do. Only Mortaro lets it do that |
 
 `build_a_share` and `note_the_memory` are tasks the program gives to copies of itself.
 
@@ -48,6 +49,8 @@ A path is seen from the folder you are in.
 | `--memory-limit=8000` | `time_a_start`, `compare_starts` | stops a start whose processes hold more MB than this together |
 | `--slower=10` | `compare_starts` | how many percent slower the new compiler may be |
 | `--naive-limit=50` | `time_the_naive_compiler` | how many seconds the test may take |
+| `--version=0.0.1` | `release` | the version to release |
+| `--really-release` | `release` | does it, instead of telling what it would do |
 
 ## Build the compiler with itself
 
@@ -141,6 +144,32 @@ turn starts the program from a fresh copy of the source folder, so every start i
 It builds the compiler as a development build, in which every function is compiled on its own, and lets that one compile the test
 `console_error`. This may take 50 seconds. It also looks into the build for two classes whose constructors replace their defaults: when a
 development build makes those defaults all the same, it is five times slower.
+
+## Release the compiler
+
+    workbench --task=release --version=0.0.1
+
+It checks that [the version](#the-version-of-a-release) is the next one, that the checkout is `master`, has no changes and is what
+GitHub has, and that a compiler is installed. Then it prints every step a release takes and does none of them. It leaves 0 when
+nothing stands in the way.
+
+With `--really-release` it asks for the version once more and does the steps. It builds the compiler to
+[its fixed point](#build-the-compiler-with-itself), runs every test of the specification with that compiler, tags the commit, pushes
+the tag and publishes `spite.exe` and `spite.functions`. It stops at the first step that fails, and before the tag nothing has left
+the computer. Release from Windows: the runner tests everything only there.
+
+Once there is a release, the newest one is the compiler to build this source with.
+
+### Who may release
+
+Only Mortaro (D1761: "i should have a command that makes me the one to relase so ai dont go release crazy"). With
+`--really-release` the program stops at once when an agent started it, or when it doesn't run in a terminal. No agent starts it with
+that setting.
+
+### The version of a release
+
+The first is `0.0.1`. After `1.4.2` comes `1.4.3`, `1.5.0` or `2.0.0`, and nothing else. The last release is the highest tag of the
+form `v1.4.2`.
 
 ## Folders it makes
 
