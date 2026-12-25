@@ -1,5 +1,11 @@
 # How cloud sessions work on Spite
 
+**Save unfinished work, 2026-12-25 02:30.** A session can end at any moment, when the account's limit is reached, and everything that isn't pushed is lost then. So:
+
+- Push at least every 30 minutes, and always before a build or a test run that takes longer than 10 minutes, also when the work isn't done. Unfinished commits begin with "🚧 " and say in one line what is missing. Nothing with a 🚧 is taken into a landing until a later commit finishes it.
+- Keep the pull request's text current: which issue you are in, what is found out, what comes next. Another session has to be able to go on from it.
+- Pick the small issues of your list first. Don't begin one that needs hours in one piece: split it into steps that are right on their own.
+
 **Small pull requests, merged often, 2026-12-25 02:25.** The owner: "do make sure work of agents get merged when correct tho we wanna keep updating the installed compiler and the one agents use so its always a up to date version as best as possible, instead of having cloud machines running forever adding more to their trains". So:
 
 - **A pull request holds at most five issues.** If yours has five or more, finish the issue you are in, push it, take away the draft mark, and stop. Don't begin another one from your list. If it has fewer, go on until it has five.
