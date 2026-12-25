@@ -3580,7 +3580,7 @@ refuses nothing (D1781).
   or a union keeps the lock, as those name no class to look for. A function a singleton holds (the observer of each of
   its lists holds one) changes nothing until it is called, and a call of a function value cannot be followed.
 - **Missing**: a program with a `ForeignCallback`, whose threads are not joined, and one where
-  [calls in a row](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once) run at once, keep the locks.
+  [calls in a row](../../documentation/optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once) run at once, keep the locks.
 - **Falls back**: [the cheapest safe form](optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form).
 - **Lives in**: `high_intermediary_representation/waits.spite` (`unlock_what_no_band_writes`), asked by the pass
   `singleton_locks` in a release build of the whole program.
