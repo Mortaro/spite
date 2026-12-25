@@ -6286,6 +6286,10 @@ jump that no longer reaches is noted, and the function is written once more with
 jump of the function is long, so the writing always ends. `NearJumps` (`generators/x64/near_jumps.spite`) holds the plan and
 `WritingMarks` what is taken back.
 
+The compiler built by itself held 596,000 jumps ahead that landed near in their long form; 5,000 are left, and its code is 1%
+smaller (122.0 MB to 120.8 MB). It takes no longer to build itself. The starts of functions and loops, which stand at fixed
+distances, take back about half of the bytes the jumps save.
+
 **When it does not apply:** a jump to another function or to a routine of the runtime, the runtime routines themselves, and a
 development build, whose code is written once.
 **What a program can observe:** a smaller executable, and nothing else
