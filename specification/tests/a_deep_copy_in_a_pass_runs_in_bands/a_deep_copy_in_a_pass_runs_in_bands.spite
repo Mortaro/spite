@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _sheet_count = 6000
+var _banded_pass = "function ADeepCopyInAPassRunsInBands.ADeepCopyInAPassRunsInBands$band1$band_split"
+
+# ../../../compiler/documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
+func ADeepCopyInAPassRunsInBands() {
+    var part = Part(5)
+    var sheets = List<Sheet>()
+    var index = 0
+    while index < _sheet_count {
+        var sheet = Sheet(index, part)
+        sheets.append(sheet)
+        index = index + 1
+    }
+    var changed = sheets.map(changed_copy)
+    var originals = sheets.sum_total()
+    var copies = changed.sum_total()
+    console.print("originals:", originals, "copies:", copies)
+    console.print("the part they share:", part.weight)
+    var kept = changed.filter(is_a_whole_copy)
+    console.print("copies with one part inside:", kept.count)
+    read_the_low_ir()
+    var is_banded = has_a_band()
+    console.print("the pass has bands:", is_banded)
+}
+
+func changed_copy(sheet: Sheet): Sheet {
+    var copied = sheet.deep_copy()
+    copied.change()
+    return copied
+}
+
+func is_a_whole_copy(sheet: Sheet): Boolean {
+    sheet.first.weight = sheet.first.weight + 1000
+    return sheet.second.weight == sheet.first.weight and sheet.cells.all(sheet.holds)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func has_a_band(): Boolean {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with(_banded_pass) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+

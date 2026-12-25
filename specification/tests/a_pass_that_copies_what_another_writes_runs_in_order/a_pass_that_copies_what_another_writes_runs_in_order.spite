@@ -1,0 +1,73 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _runner_count = 4000
+var _piece_count = 3000
+var _chosen_place = 1500
+
+# ../../../compiler/documentation/proofs.md#a-deep-copy-in-a-pass-has-a-table-of-its-own
+func APassThatCopiesWhatAnotherWritesRunsInOrder() {
+    hand_the_baton_on()
+    look_at_one_piece()
+    read_the_low_ir()
+    var is_banded = has_bands("look_at_the_board")
+    console.print("the pieces have bands:", is_banded)
+}
+
+func hand_the_baton_on() {
+    var runners = List<Runner>()
+    var before = Runner(1, null)
+    runners.append(before)
+    while runners.count < _runner_count {
+        var runner = Runner(runners.count, before)
+        runners.append(runner)
+        before = runner
+    }
+    runners.each_take_over()
+    var handed = runners.sum_total()
+    console.print("handed on:", handed, "last:", before.total)
+    runners.each_catch_up()
+    var caught_up = runners.sum_total()
+    console.print("caught up:", caught_up, "last:", before.total)
+}
+
+func look_at_one_piece() {
+    var board = Board()
+    var pieces = List<Piece>()
+    while pieces.count < _piece_count {
+        var piece = Piece(pieces.count, board)
+        pieces.append(piece)
+    }
+    board.chosen = pieces[_chosen_place]
+    pieces.each_look_at_the_board()
+    var looked = pieces.sum_value()
+    var last = pieces.last
+    crash last
+    console.print("looked:", looked, "last:", last.value)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func has_bands(name: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.contains("{name}") and line.contains("$band_split") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
