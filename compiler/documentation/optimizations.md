@@ -3338,6 +3338,9 @@ texts are held whole (the buffer's free function reads the mark). The object tha
 (the list in registers), so the placement runs a second time right after the first cleaning, when the buffer is
 handed only to its own functions and released.
 
+A buffer whose constructor ran while compiling is written out finished, with the address of its own room in it. That address
+is the buffer's own as long as it is only read through, compared, or stored into the buffer itself.
+
 **When it does not apply:** a buffer stored in an object that stays on the heap, answered, or passed to a call
 that keeps it.
 
