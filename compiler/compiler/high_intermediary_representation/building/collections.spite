@@ -170,6 +170,9 @@ func append_to(list: Compiler.Value, value: Compiler.Value) {
     var arguments = List<Compiler.Value>()
     arguments.append(value)
     var appended = calls.method_call(list, library_members.list_append, arguments)
+    if appended.class == HighIntermediaryRepresentation.Values.Call {
+        appended.is_written_by_the_compiler = true
+    }
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, context.line)
     context.pending.append(evaluated)
 }
@@ -1077,7 +1080,7 @@ func value_of_a_type(value: Compiler.Value, name: String): Compiler.Value? {
         return HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', value, "")
     }
     if value.value_type.is_nullable {
-        values.note_a_maybe_null_type(value.value_type)
+        values.note_a_maybe_null_type(value.value_type, value)
     }
     return value
 }

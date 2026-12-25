@@ -1,6 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 var _system = Linux.Kernel()
 var _folder_flags = 589824
+var _folder_and_no_link_flags = 720896
 var _new_folder_mode = 511
 var _current_directory = -100
 var _status_size = 256
@@ -35,6 +36,30 @@ func remove(): Boolean {
     }
     var removed = _system.remove_directory(path)
     return removed == 0
+}
+
+func _ends_with_a_separator(): Boolean {
+    return path.length > 1 and path.ends_with("/")
+}
+
+func _hold(): Long? {
+    var folder = _system.open(path, _folder_and_no_link_flags, 0)
+    fallback folder >= 0
+    return folder
+}
+
+func _path_while_held(held: Long): String {
+    var held_path = "/proc/self/fd/{held}"
+    if _is_a_folder_at(held_path) {
+        return held_path
+    }
+    return path
+}
+
+func _let_go(held: Long) {
+    var folder: Integer? = held
+    crash folder
+    _system.close(folder)
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#directory

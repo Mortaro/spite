@@ -663,8 +663,10 @@ func check_a_class(map: Mapping.FolderMap, model: Model.ClassModel, entry_path: 
     checked_paths.append(path)
     fallback model.key != "Environment" and model.key != "Build"
     var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
+    var own_classes = Model.ProgramClasses()
+    var attributes = own_classes.attributes_of(model)
+    while index < attributes.count {
+        var attribute = attributes[index]
         check_a_written_attribute(map, model, attribute, entry_path)
         index = index + 1
     }
@@ -677,12 +679,8 @@ func check_a_written_attribute(
     entry_path: String,
 ) {
     fallback attribute.declaration
-    var path = attribute.declaration.path
-    if path.is_empty {
-        path = model.file.path
-    }
-    var library = Mapping.LibraryFile()
-    fallback not library.holds(path)
+    var own_classes = Model.ProgramClasses()
+    var path = own_classes.path_of(model, attribute)
     var loaded_folder = loaded_folder_of(map, path)
     fallback not loaded_folder.is_empty or is_the_programs_own(map, path)
     check_an_attribute(model, attribute, path, entry_path, loaded_folder)

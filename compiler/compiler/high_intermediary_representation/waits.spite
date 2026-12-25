@@ -1,3 +1,5 @@
+var library_names = Symbols.LibraryNames()
+
 var callees = Dictionary<String, List<String>>()
 var callees_beyond_reports = Dictionary<String, List<String>>()
 var current_beyond_reports = List<String>()
@@ -15,7 +17,6 @@ var model = Model.ProgramModel()
 var held_work = HeldWork(model)
 var touches_itself = false
 var taken_as_values = List<String>()
-var reach: FunctionValueReach? = null
 var current_key = ""
 var touching = List<String>()
 var makes = Dictionary<String, List<String>>()
@@ -24,6 +25,8 @@ var constructors = Dictionary<String, List<String>>()
 var pending_keys = List<String>()
 var seen_keys = Dictionary<String, Boolean>()
 var found_singletons = List<String>()
+var follows_function_values = true
+var leaves_out_the_reports = false
 var steady_singletons = List<String>()
 var atomic_singletons = List<String>()
 var shared_singletons = List<String>()
@@ -41,8 +44,6 @@ var plain_leaves = List<String>()
 var is_unplain = false
 var is_starting = false
 var attributes_assigned_after_making = List<String>()
-var blocking = List<String>()
-var sleep = ""
 var deferred_keys = List<String>()
 var reached_owners = List<String>()
 var known_waits = Dictionary<String, Boolean>()
@@ -67,10 +68,14 @@ var current_shape_calls = List<String>()
 var lock_owners = Dictionary<String, String>()
 var waits_for_work = List<String>()
 var is_joining = false
+var reach: FunctionValueReach?
+var blocking: List<String>
+var sleep: String
+var assignments: Assignments?
 
 func Waits(high: HighProgram) {
-    var library_names = Symbols.LibraryNames()
-    blocking = library_names.all_waits()
+    assignments = high.assignments
+    blocking = library_names.every_wait
     sleep = library_names.sleep
     model = high.model
     held_work = HeldWork(model)
@@ -196,6 +201,8 @@ func add_the_callees_beyond_reports(key: String, waiting: List<String>) {
     var called = callees_beyond_reports[key]
     if called.class == List<String> {
         called.each(waiting.append)
+        var dropped = drops_run_in(key)
+        dropped.each(waiting.append)
     } else {
         add_the_callees(key, waiting)
     }
@@ -454,6 +461,22 @@ func lock_owner_of(class_key: String): String {
     return class_key
 }
 
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func sharers_of(class_key: String): List<String> {
+    var sharers = List<String>()
+    fallback lock_owners.contains(class_key)
+    var owner = lock_owner_of(class_key)
+    var index = 0
+    while index < locked.count {
+        var other = locked[index]
+        if other != class_key and lock_owner_of(other) == owner {
+            sharers.append(other)
+        }
+        index = index + 1
+    }
+    return sharers
+}
+
 func lock_once(class_key: String) {
     if not locked.contains(class_key) {
         locked.append(class_key)
@@ -524,6 +547,8 @@ func add_the_callees(key: String, waiting: List<String>) {
     var called = callees[key]
     fallback called.class == List<String>
     called.each(waiting.append)
+    var dropped = drops_run_in(key)
+    dropped.each(waiting.append)
 }
 
 func is_a_band(key: String): Boolean {
@@ -673,6 +698,8 @@ func reach_from_a_band(key: String) {
     var called = callees[key]
     fallback called.class == List<String>
     called.each(reach_from_a_band)
+    var dropped = drops_run_in(key)
+    dropped.each(reach_from_a_band)
 }
 
 # ../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -753,6 +780,29 @@ func reach_in_parallel(key: String) {
     var called = callees[key]
     fallback called.class == List<String>
     called.each(reach_in_parallel)
+    var dropped = drops_run_in(key)
+    dropped.each(reach_in_parallel)
+}
+
+# ../../documentation/proofs.md#a-drop-runs-on-the-thread-that-lets-go
+func drops_run_in(key: String): List<String> {
+    var found = List<String>()
+    if not assignments {
+        return found
+    }
+    var run = assignments.held_drops.drops_run_in(key, assignments.drops)
+    var index = 0
+    while index < run.count {
+        var drop_key = run[index]
+        var owner_key = owner_of(drop_key)
+        var owner = model.class_named(owner_key)
+        crash owner
+        if not owner.is_singleton {
+            found.append(drop_key)
+        }
+        index = index + 1
+    }
+    return found
 }
 
 func owner_of(key: String): String {
@@ -1300,13 +1350,17 @@ func circle_text(parts: List<String>): String {
     return text
 }
 
-# ../../../documentation/classes_and_files.md#singletons
-func singletons_reached_from(key: String): List<String> {
+# ../../documentation/architecture.md#the-list-let-go-at-exit
+func singletons_reached_from(key: String, function_values: Boolean): List<String> {
     pending_keys = List<String>()
     seen_keys = Dictionary<String, Boolean>()
     found_singletons = List<String>()
+    follows_function_values = function_values
+    leaves_out_the_reports = true
     pending_keys.append(key)
     follow_the_pending()
+    follows_function_values = true
+    leaves_out_the_reports = false
     return found_singletons
 }
 
@@ -1341,11 +1395,12 @@ func add_a_pending_key(key: String) {
 }
 
 func follow_a_function(key: String) {
-    fallback not seen_keys.contains(key)
+    fallback not seen_keys.contains(key) and (follows_function_values or not key.starts_with("$value"))
     seen_keys[key] = true
-    var called = callees[key]
-    if called.class == List<String> {
-        called.each(add_a_pending_key)
+    if leaves_out_the_reports {
+        add_the_callees_beyond_reports(key, pending_keys)
+    } else {
+        add_the_callees(key, pending_keys)
     }
     var made_here = makes[key]
     fallback made_here.class == List<String>

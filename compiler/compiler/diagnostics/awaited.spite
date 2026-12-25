@@ -1,0 +1,39 @@
+# ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
+
+singleton
+
+var program = Program()
+var clock = Clock()
+
+var waiting_port = 0
+var stop_path = ""
+
+var _between_looks = 500
+var _looked_at = clock.now()
+
+# ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
+func look() {
+    var now = clock.now()
+    var since = now - _looked_at
+    fallback since.total('milliseconds') >= _between_looks
+    _looked_at = now
+    if is_told_to_stop() or is_left_alone() {
+        program.exit(1)
+    }
+}
+
+func is_told_to_stop(): Boolean {
+    fallback not stop_path.is_empty
+    var path: Path? = stop_path
+    crash path
+    var file = File(path)
+    return file.exists()
+}
+
+func is_left_alone(): Boolean {
+    fallback waiting_port > 0
+    var probe = Tcp.Server()
+    fallback probe.listen_locally(waiting_port)
+    probe.close()
+    return true
+}

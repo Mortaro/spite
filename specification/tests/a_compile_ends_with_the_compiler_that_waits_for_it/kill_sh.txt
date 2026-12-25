@@ -1,0 +1,23 @@
+compiler=$(readlink -f "$1"); library=$2; folder=$3
+cd "$folder" || exit 1
+"$compiler" --release --build "--standard-library-path=$library" > output.txt 2>&1 &
+first=$!
+compiling=""
+waits=0
+while [ -z "$compiling" ] && [ "$waits" -lt 200 ]; do
+  below=$(ps -o pid= --ppid "$first")
+  for step in $below; do below="$below $(ps -o pid= --ppid "$step")"; done
+  for one in $below; do
+    [ "$(readlink /proc/"$one"/exe 2>/dev/null)" = "$compiler" ] && compiling=$one
+  done
+  sleep 0.05
+  waits=$((waits + 1))
+done
+if [ -n "$compiling" ]; then echo "a compiler waits for the compile"; else echo "no compile was found"; fi
+sleep 3
+kill -9 "$first"
+echo "the waiting compiler is killed"
+waits=0
+while kill -0 "$compiling" 2>/dev/null && [ "$waits" -lt 50 ]; do sleep 0.1; waits=$((waits + 1)); done
+if kill -0 "$compiling" 2>/dev/null; then echo "the compile goes on"; kill -9 "$compiling"; else echo "the compile has ended"; fi
+if [ -e .spite/build/large ]; then echo "it was built"; else echo "nothing was built"; fi

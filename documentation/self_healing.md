@@ -82,6 +82,7 @@ shows you an error.
 | Checks that aren't needed | `fallback player` when `player` is known to be there | nothing |
 | | an `if` whose condition is known | the code that runs |
 | | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
+| | `is_on and lamp`, when `lamp` is always there | `is_on` |
 | Long ways to say something | see [the short forms](style.md#the-short-form-is-the-only-form) | |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
@@ -106,7 +107,9 @@ When there is more than one right answer, you get an error and you decide:
 - **A name only you know.** `idx` can only be `index`, but `i` could be anything, and `temp` could be `temporary` or `temperature`.
 - **A value that may be missing.** Only you know whether that is a bug or an ordinary day ([failure.md](failure.md)).
 - **A line that does something.** An unused local whose value comes from a call stays, since removing the line would also remove the call.
-- **A cast that may do more.** `var north: Gate? = "north"` runs your `Gate(from: String)`, so the line stays even if nobody reads `north`.
+- **A cast that does more than answer.** `var north: Gate? = "north"` runs your `Gate(from: String)`. If that prints, for example, the line stays even if
+  nobody reads `north`.
+- **A type that two files with tags repeat.** The error names each such type, and you move it to the class of their folder.
 - **A better name that is already taken.**
 
 ## What it never does

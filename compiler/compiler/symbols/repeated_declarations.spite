@@ -219,7 +219,21 @@ func decide_where_it_lands(repeat: Repetition) {
         decide_if_it_fits(repeat)
     } else {
         repeat.stays = 'not_written'
+        if every_file_may_be_written(repeat) {
+            repeat.stays = 'holds_tags'
+        }
     }
+}
+
+# ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
+func every_file_may_be_written(repeat: Repetition): Boolean {
+    var index = 0
+    while index < repeat.trees.count {
+        var tree = repeat.trees[index]
+        fallback table.may_write_a_later_fix(tree.path)
+        index = index + 1
+    }
+    return table.may_write_a_later_fix(repeat.entry_path)
 }
 
 func place_the_entry(repeat: Repetition) {

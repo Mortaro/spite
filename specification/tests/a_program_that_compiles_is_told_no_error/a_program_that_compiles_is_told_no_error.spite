@@ -1,0 +1,115 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../README.md#a-program-that-compiles-is-told-no-error
+func AProgramThatCompilesIsToldNoError() {
+    var root = "{build.program}/.spite/checkout"
+    make_a_folder("{build.program}/.spite")
+    make_a_folder(root)
+    make_a_folder("{root}/compiler")
+    make_a_folder("{root}/compiler/.spite")
+    make_a_folder("{root}/specification")
+    make_a_folder("{root}/specification/tests")
+    make_a_folder("{root}/specification/runner")
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    make_the_telling_compiler(compiler, "{root}/compiler/.spite/spite.exe")
+    link("{root}/standard_library", "{here}/../standard_library")
+    copy_a_test(root, "tells_an_error", "TellsAnError")
+    copy_a_test(root, "tells_nothing", "TellsNothing")
+    var tests = "--tests=tests/tells_an_error,tests/tells_nothing"
+    var running = Process("{here}/runner/.spite/build/runner.exe", [tests, "--jobs=1"])
+    running.working_directory = "{root}/specification"
+    running.environment_variables["TELLS_FOR"] = compiler
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    unlink("{root}/standard_library")
+    var shown = printed.trimmed
+    console.print(shown)
+    console.print("exit {code}")
+}
+
+func make_the_telling_compiler(compiler: String, to: String) {
+    var checkout = "{build.program}/.spite/telling"
+    var folder = "{checkout}/telling"
+    make_a_folder(checkout)
+    make_a_folder(folder)
+    make_a_folder("{checkout}/spite")
+    var program_text = text_of("telling.txt")
+    write("{folder}/telling.spite", program_text)
+    write(
+        "{checkout}/spite/environment.spite",
+        "var standard_library_path = \"\"\nvar cache_path = \"\"\nvar target_operating_system = \"\"\nvar validate_unreached = false\nvar development = false\nvar build = false\nvar release = false\n",
+    )
+    var compiling = Process(compiler, ["--build", "--release"])
+    compiling.working_directory = folder
+    compiling.with_errors = true
+    var code = compiling.run()
+    crash code == 0
+    var from: Path? = "{folder}/.spite/build/telling.exe"
+    crash from
+    var made = File(from)
+    var bytes = made.read_as_buffer()
+    crash bytes
+    var target: Path? = to
+    crash target
+    var copied = File(target)
+    crash copied.write_buffer(bytes)
+}
+
+func copy_a_test(root: String, name: String, class_name: String) {
+    var folder = "{root}/specification/tests/{name}"
+    make_a_folder(folder)
+    var program_text = text_of("prints_text.txt")
+    var named_text = program_text.replace("ProgramName", class_name)
+    write("{folder}/{name}.spite", named_text)
+    write("{folder}/expected_exit_code.txt", "0\n")
+    write("{folder}/expected_output.txt", "said\n")
+}
+
+func text_of(name: String): String {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write(to: String, text: String) {
+    var path: Path? = to
+    crash path
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func make_a_folder(to: String) {
+    var path: Path? = to
+    crash path
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func link(from: String, to: String) {
+    var windows_from = from.replace("/", "\\")
+    var windows_to = to.replace("/", "\\")
+    var no_arguments = List<String>()
+    var linking = Process("mklink /J \"{windows_from}\" \"{windows_to}\" >nul", no_arguments)
+    var code = linking.run()
+    crash code == 0
+}
+
+func unlink(at: String) {
+    var windows_at = at.replace("/", "\\")
+    var no_arguments = List<String>()
+    var unlinking = Process("rmdir \"{windows_at}\"", no_arguments)
+    var code = unlinking.run()
+    crash code == 0
+}

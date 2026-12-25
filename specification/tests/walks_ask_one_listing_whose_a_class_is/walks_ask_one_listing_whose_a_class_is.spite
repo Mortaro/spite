@@ -1,0 +1,76 @@
+union Entry {
+    Directory
+    File
+}
+
+var console = Console()
+
+var root = "../compiler/compiler"
+var sorted_out_by_hand = List<String>()
+var asking = 0
+
+# ../../../compiler/documentation/architecture.md#the-programs-classes-are-one-listing
+func WalksAskOneListingWhoseAClassIs() {
+    var top_path: Path? = root
+    crash top_path
+    var top = Directory(top_path)
+    read_a_folder(top, "")
+    console.print("walks that sort the library out by hand:")
+    sorted_out_by_hand.each(show)
+    var is_asked = asking > 3
+    console.print("the listing is asked by several files:", is_asked)
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries.class == List<Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    read_a_folder(folder, "{relative}{name}/")
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text.class == String
+    if text.contains("ProgramClasses()") {
+        asking = asking + 1
+    }
+    var functions = text.split("\nfunc ")
+    var index = 1
+    while index < functions.count {
+        var function = functions[index]
+        if walks_every_class(function) and sorts_out_the_library(function) {
+            var called = function.split("(").first
+            crash called.class == String
+            sorted_out_by_hand.append("{relative}{name} {called}")
+        }
+        index = index + 1
+    }
+}
+
+func walks_every_class(function: String): Boolean {
+    return function.contains(".order[") or function.contains(".order.each(") or function.contains(".order.filter(")
+}
+
+func sorts_out_the_library(function: String): Boolean {
+    var asks_a_path = function.contains("not ") and function.contains(".is_library_path(")
+    return asks_a_path or function.contains("not library.holds(")
+}
+
+func show(line: String) {
+    console.print(line)
+}

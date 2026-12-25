@@ -1,0 +1,51 @@
+var console = Console()
+var program = Program()
+
+var _item_count = 1000
+
+# ../../../compiler/documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
+func ItemsWithDecimalsOrFunctionsSitInTheirList() {
+    var weights = List<Weight>()
+    var steps = List<Step>()
+    var labels = List<Label>()
+    var index = 0
+    while index < _item_count {
+        var weight = Weight(1.5, index % 7)
+        weights.append(weight)
+        var step = Step(index, index % 7)
+        steps.append(step)
+        var label = Label("label {index}")
+        labels.append(label)
+        index = index + 1
+    }
+    var weighed = 0.0
+    var walked = 0
+    var written = 0
+    index = 0
+    while index < _item_count {
+        crash weights[index] and steps[index] and labels[index]
+        weighed = weighed + weights[index].kilograms * weights[index].pieces
+        walked = walked + steps[index].advanced()
+        written = written + labels[index].text.length
+        index = index + 1
+    }
+    console.print("sums:", weighed, walked, written)
+    var low = _low_ir()
+    var is_a_weight_apart = low.contains("class_key=ItemsWithDecimalsOrFunctionsSitInTheirList.Weight ")
+    console.print("a weight has its own memory:", is_a_weight_apart)
+    var is_a_step_apart = low.contains("class_key=ItemsWithDecimalsOrFunctionsSitInTheirList.Step ")
+    console.print("a step has its own memory:", is_a_step_apart)
+    var is_a_label_apart = low.contains("class_key=ItemsWithDecimalsOrFunctionsSitInTheirList.Label ")
+    console.print("a label has its own memory:", is_a_label_apart)
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

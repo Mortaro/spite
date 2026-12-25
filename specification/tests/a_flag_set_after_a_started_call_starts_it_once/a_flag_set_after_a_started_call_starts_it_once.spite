@@ -1,0 +1,32 @@
+# ../../../compiler/documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+var console = Console()
+var program = Program()
+
+var store = Store()
+var frames = 0
+var started = false
+
+func AFlagSetAfterAStartedCallStartsItOnce() {
+    while frames < 60 {
+        frames = frames + 1
+        if not started {
+            step()
+        }
+        rest()
+    }
+    console.print("starts:", store.starts, "frames:", frames)
+}
+
+func step() {
+    var job = Job()
+    store.begin(job)
+    var count = job.loans.count
+    started = true
+    console.print("loans:", count)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

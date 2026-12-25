@@ -1,0 +1,69 @@
+# ../../documentation/architecture.md#each-file-is-read-once
+
+var _word = "load"
+var _early = "pre"
+var _newline = 10
+var _space = 32
+var _number_sign = 35
+var _zero = 48
+var _nine = 57
+var _first_upper = 65
+var _last_upper = 90
+var _underscore = 95
+var _first_lower = 97
+var _last_lower = 122
+
+func may_be_written_in(text: String): Boolean {
+    fallback text.contains(_word)
+    var is_at_the_start = true
+    var is_in_a_comment = false
+    var length = text.length
+    var at = 0
+    while at < length {
+        var code = text.byte_at(at)
+        if code == _newline {
+            is_at_the_start = true
+            is_in_a_comment = false
+        } else if code > _space {
+            if is_at_the_start {
+                is_in_a_comment = code == _number_sign
+                is_at_the_start = false
+            }
+            if not is_in_a_comment and is_the_word_at(text, at) {
+                return true
+            }
+        }
+        at = at + 1
+    }
+    return false
+}
+
+func is_the_word_at(text: String, start: Integer): Boolean {
+    fallback stands_at(text, start, _word)
+    var end = start + _word.length
+    fallback not is_part_of_a_name(text, end)
+    var before = start - 1
+    if not is_part_of_a_name(text, before) {
+        return true
+    }
+    return start >= _early.length and stands_at(text, start - _early.length, _early)
+}
+
+func stands_at(text: String, start: Integer, word: String): Boolean {
+    fallback start + word.length <= text.length
+    var index = 0
+    while index < word.length {
+        fallback text.byte_at(start + index) == word.byte_at(index)
+        index = index + 1
+    }
+    return true
+}
+
+func is_part_of_a_name(text: String, at: Integer): Boolean {
+    fallback at >= 0 and at < text.length
+    var code = text.byte_at(at)
+    var is_a_digit = code >= _zero and code <= _nine
+    var is_an_upper = code >= _first_upper and code <= _last_upper
+    var is_a_lower = code >= _first_lower and code <= _last_lower
+    return is_a_digit or is_an_upper or is_a_lower or code == _underscore
+}

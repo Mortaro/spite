@@ -415,12 +415,22 @@ func Game() {
 - **No part starts with `-`**, neither the repository, the commit nor the folder, since git would read it as an option.
 - **Nothing leads out of the repository**: not the folder, nor a `load` or `preload` in its files, nor a symbolic link. A pin follows no links; each is
   written as a small text file with the place it leads to.
-- **The first compile fetches it** into `.spite/git/`, using the `git` on your machine. Later ones need no network.
+- **The first compile fetches it** into `.spite/git/`, using the `git` on your machine. Later ones need no network, and run no git at all.
+- **Nothing that came with a program runs while it compiles.** git keeps its copy of each repository in a folder of your own user
+  (`%LOCALAPPDATA%\spite\git` on Windows, `~/.cache/spite/git` elsewhere), never inside a program, and a repository on your disk is fetched
+  from as from the internet: git reads its history, and none of its settings, hooks or filters run.
+- **A copy is believed only when this machine wrote it.** Its record is sealed with a key that only your user on this machine holds
+  (`seal.key` beside git's copies). A copy without that seal, one that came with a program, was copied from another machine or was made
+  by an older compiler, is fetched again without a word. With no network the error says that the copy wasn't fetched on this machine.
+- **A package fetched from the internet stays there:** it can't pin a repository on your disk or on a network share, by a path or by
+  `file://`.
 - **Only what you load is written**, so a small folder of a large repository stays small: the folder you name, and what its files load or link to in that
   commit. A program that asks for [`source_files`](#files-beside-a-packages-source) gets the whole repository, since it may open any file of it from there.
 - **The copy can't be changed.** A file that was changed there is an error. To change a package, change its repository and pin the new commit. To fetch
   it again, delete its folder.
 - **A repository on your disk isn't touched.** You can go on working in it.
+- **A folder on another computer is refused**, with a commit and without: `load "file://server/share@a3f2c91"`, `load "//server/share"`.
+  Compiling would contact that computer. Load the repository by its `https://` or `ssh://` address.
 - **If something is wrong**, the error is on the `load` line and says what: no `git`, no such repository, commit or folder.
 
 A package may pin others. If you publish a package, name its dependencies by their address on the internet, since a path on your disk means nothing to

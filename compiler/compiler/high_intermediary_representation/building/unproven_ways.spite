@@ -1,0 +1,99 @@
+# ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
+
+var no_line = -1
+var scope: Scope
+var if_line: Integer
+var other_line: Integer
+var after_the_first: List<Dictionary<String, Model.Type>>
+
+var _paths = List<String>()
+var _ways = List<UnprovenWay>()
+
+func UnprovenWays(starting_scope: Scope, starting_line: Integer, starting_other_line: Integer) {
+    scope = starting_scope
+    if_line = starting_line
+    other_line = starting_other_line
+    crash scope.held_narrowed.last
+    after_the_first = scope.held_narrowed.last
+}
+
+func find(first_leaves: Boolean, other_leaves: Boolean) {
+    if first_leaves {
+        scope.drop_the_ways_between(if_line, other_line)
+    }
+    if other_leaves {
+        scope.drop_the_ways_between(other_line, no_line)
+    }
+    fallback not first_leaves and not other_leaves
+    var index = 0
+    while index < after_the_first.count {
+        var proven = after_the_first[index].keys()
+        proven.each(note_a_path_of_the_first)
+        index = index + 1
+    }
+    index = 0
+    while index < scope.narrowed.count {
+        var proven = scope.narrowed[index].keys()
+        proven.each(note_a_path_of_the_other)
+        index = index + 1
+    }
+}
+
+func note_a_path_of_the_first(path: String) {
+    fallback scope.frame_of(path) < 0
+    var way = way_through(path, other_line, no_line)
+    if not way {
+        way = UnprovenWay(if_line, "false")
+    }
+    note(path, way)
+}
+
+func note_a_path_of_the_other(path: String) {
+    fallback not is_proven_after_the_first(path)
+    var way = way_through(path, if_line, other_line)
+    if not way {
+        way = UnprovenWay(if_line, "true")
+    }
+    note(path, way)
+}
+
+func is_proven_after_the_first(path: String): Boolean {
+    var index = 0
+    while index < after_the_first.count {
+        if after_the_first[index].contains(path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func way_through(path: String, start: Integer, end: Integer): UnprovenWay? {
+    fallback start != no_line
+    var assigned = scope.assigned_lines[path]
+    if assigned.class == Integer and scope.is_between(assigned, start, end) {
+        return UnprovenWay(assigned, "assigned")
+    }
+    var earlier = scope.unproven_way_of(path)
+    fallback earlier
+    fallback earlier.line != if_line and scope.is_between(earlier.line, start, end)
+    return earlier
+}
+
+func note(path: String, way: UnprovenWay) {
+    _paths.append(path)
+    _ways.append(way)
+}
+
+func note_what_stayed_unproven() {
+    var index = 0
+    while index < _paths.count {
+        var path = _paths[index]
+        var way = _ways[index]
+        crash way
+        if scope.frame_of(path) < 0 {
+            scope.note_an_unproven_way(path, way)
+        }
+        index = index + 1
+    }
+}

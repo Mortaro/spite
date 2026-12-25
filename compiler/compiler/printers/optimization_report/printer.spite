@@ -21,7 +21,8 @@ var packed_pairs = Section("Neighbouring numbers computed in pairs")
 var parent_links = Section("Links to a parent")
 var cycle_capable: Dictionary<String, Integer>? = null
 var drops = Section("Drop places")
-var is_lowered = false
+var placements = Placements()
+var current_owner = ""
 var source_lines = Dictionary<String, List<String>>()
 var list_places = Dictionary<String, String>()
 var list_lines = Dictionary<String, Integer>()
@@ -36,6 +37,8 @@ var growing: List<String> = [library_members.list_append, library_members.list_p
 var paths = Outputs.RelativePaths("")
 var report_folder: String
 var program_name: String
+
+var _nothing_lets_it_go = "no line here lets it go, but the compiler has no proof that it stays in its function"
 
 func Printer(
     starting_high: HighIntermediaryRepresentation.HighProgram,
@@ -75,9 +78,9 @@ func text(): String {
         "What the compiler could not optimise in `{program_name}`, and why: each line is a place in the source and what kept the optimisation from it.",
     )
     add_a_section(written, references)
-    add_a_section(written, heap_lists)
-    add_a_section(written, heap_objects)
-    add_a_section(written, copies)
+    add_a_placed_section(written, heap_lists)
+    add_a_placed_section(written, heap_objects)
+    add_a_placed_section(written, copies)
     add_a_section(written, checks)
     add_a_section(written, waits)
     add_a_section(written, chains)
@@ -97,7 +100,7 @@ func text(): String {
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place
 func take_the_drops(low: LowIntermediaryRepresentation.LoweredProgram) {
-    is_lowered = true
+    placements.read(low)
     cycle_capable = low.cycle_capable
     var places = DropPlaces(low)
     places.sites.each(add_a_drop_place)
@@ -159,7 +162,7 @@ func add_the_drop_places(written: List<String>) {
     written.append("")
     written.append("## {drops.title} ({counted})")
     written.append("")
-    if not is_lowered {
+    if not placements.is_lowered {
         written.append("Only a build lowers the program, so `--validate-unreached` alone lists no drop place.")
         return
     }
@@ -181,6 +184,16 @@ func add_the_drop_places(written: List<String>) {
         written.append("| [{path}:{line}]({link}#L{line}) | {entry_text} |")
         index = index + 1
     }
+}
+
+# ../../../documentation/architecture.md#a-made-object-carries-its-declaration
+func add_a_placed_section(written: List<String>, section: Section) {
+    add_a_section(written, section)
+    fallback not placements.is_lowered and not section.texts.is_empty
+    written.append("")
+    written.append(
+        "Only a build places what the program makes. `--validate-unreached` alone lists what a line may let go, and a build may still keep some of it in the frame.",
+    )
 }
 
 func add_a_section(written: List<String>, section: Section) {
@@ -212,6 +225,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     fallback owner
     fallback is_the_programs(owner.file.path, built.function.owner)
     current_path = owner.file.path.replace("\\", "/")
+    current_owner = built.function.owner
     flat = List<Compiler.Statement>()
     depths = List<Integer>()
     depth = 0
@@ -562,16 +576,54 @@ func read_a_made_local(
     fallback is_written_by_the_program(declared)
     var shown_name = written_name(declared)
     var is_a_list = made_key.starts_with("List_of_")
+    var made_at = placed_key(declared)
+    if is_a_list and placements.is_lowered and not placements.is_on_the_heap(made_at) {
+        read_the_items_of(declared, place)
+        return
+    }
     var why = what_lets_it_go(declared.name, place, is_a_list)
+    fallback is_shown_as_made(made_at, why)
+    if why.is_empty {
+        why = _nothing_lets_it_go
+    }
     if is_a_list {
-        if why.is_empty {
-            why = "the compiler makes every list on the heap"
-        }
         heap_lists.add(current_path, declared.line, "`{shown_name}` is made on the heap: {why}")
         return
     }
-    fallback not why.is_empty
     heap_objects.add(current_path, declared.line, "`{shown_name}` (`{model.shown}`) is made on the heap: {why}")
+}
+
+func is_shown_as_made(made_at: String, why: String): Boolean {
+    if placements.is_lowered {
+        return placements.is_on_the_heap(made_at)
+    }
+    return not why.is_empty
+}
+
+func placed_key(declared: HighIntermediaryRepresentation.Statements.Declare): String {
+    return "{current_owner}|{declared.line}|{declared.name}"
+}
+
+func read_the_items_of(declared: HighIntermediaryRepresentation.Statements.Declare, place: Integer) {
+    var made_at = placed_key(declared)
+    fallback declared.frame_items == 0 and placements.is_in_the_frame(made_at)
+    var grown_at = line_that_grows(declared.name, place)
+    fallback grown_at > 0
+    var shown_name = written_name(declared)
+    var why = "line {grown_at} appends to it, and how many items it holds is not known while compiling"
+    heap_lists.add(current_path, declared.line, "`{shown_name}` keeps its items on the heap: {why}")
+}
+
+func line_that_grows(name: String, place: Integer): Integer {
+    var index = place + 1
+    while index < flat.count {
+        var later = flat[index]
+        if grows(later, name) {
+            return line_of(later)
+        }
+        index = index + 1
+    }
+    return 0
 }
 
 func read_a_copy(
@@ -592,8 +644,10 @@ func read_a_copy(
     } else {
         why = what_lets_it_go(declared.name, place, false)
     }
+    var made_at = placed_key(declared)
+    fallback is_shown_as_made(made_at, why)
     if why.is_empty {
-        why = "the compiler makes every copy on the heap"
+        why = _nothing_lets_it_go
     }
     copies.add(current_path, declared.line, "`{written}` allocates a copy: {why}")
 }
@@ -994,6 +1048,12 @@ func add_the_singleton_forms() {
 
 func form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): String {
     var form = lock_form_of(waits, class_key)
+    var sharers = waits.sharers_of(class_key)
+    if not sharers.is_empty {
+        var names = sharers.map(shown_class)
+        var together = names.join(", ")
+        form = "{form}; it is one lock with {together}, since each of them reaches the others while it holds its own"
+    }
     var holders = waits.holds_the_lock_over_bands(class_key)
     var index = 0
     while index < holders.count {
@@ -1007,6 +1067,12 @@ func form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): St
         return "{form}; a band writes down its calls that only change it and makes them in order after the join"
     }
     return form
+}
+
+func shown_class(class_key: String): String {
+    var model = high.model.class_named(class_key)
+    crash model
+    return "`{model.shown}`"
 }
 
 func lock_form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): String {

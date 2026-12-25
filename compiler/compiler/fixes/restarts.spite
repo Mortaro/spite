@@ -7,14 +7,59 @@ var clock = Clock()
 
 var restarts_name = "SPITE_FIX_RESTARTS"
 var request_name = "SPITE_RESTART_REQUEST"
+var waiting_name = "SPITE_WAITING_COMPILER"
+var stopping_name = "SPITE_STOP_FILE"
 
 var _answer_after_asking = 1
+var _asking = "again"
+var _ending = "ended"
+var _running = "run "
+var _first_waiting_port = 47400
+var _waiting_ports = 400
 
 func start_over() {
-    if is_run_by_a_compiler() and is_asked_for() {
+    if is_run_by_a_compiler() and tells_the_first(_asking) {
         program.exit(_answer_after_asking)
     }
-    run_the_compiles()
+    var first = so_far() + 1
+    var handed = run_the_compiles(gathering.program_folder, first)
+    crash hands_over_the_run(handed)
+}
+
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+func compiles_in_a_child(): Boolean {
+    return not is_run_by_a_compiler()
+}
+
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+func end_with(answer: Integer) {
+    var told = not is_run_by_a_compiler() or tells_the_first(_ending)
+    crash told
+    program.exit(answer)
+}
+
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+func hands_over_the_run(started_id: String): Boolean {
+    fallback is_run_by_a_compiler() and tells_the_first("{_running}{started_id}")
+    program.exit(0)
+    return true
+}
+
+# ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
+func waiting_port(): Integer {
+    var written = program.environment(waiting_name)
+    fallback written.class == String
+    fallback not written.is_empty
+    var port: Integer? = written
+    crash port.class == Integer
+    return port
+}
+
+# ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
+func stop_path(): String {
+    var written = program.environment(stopping_name)
+    fallback written.class == String
+    return written
 }
 
 func so_far(): Integer {
@@ -27,9 +72,10 @@ func so_far(): Integer {
 }
 
 func leave_out_of(starting: Process) {
-    fallback so_far() > 0
     starting.environment_variables[request_name] = ""
     starting.environment_variables[restarts_name] = ""
+    starting.environment_variables[waiting_name] = ""
+    starting.environment_variables[stopping_name] = ""
 }
 
 func is_run_by_a_compiler(): Boolean {
@@ -38,7 +84,7 @@ func is_run_by_a_compiler(): Boolean {
     return not path.is_empty
 }
 
-func is_asked_for(): Boolean {
+func tells_the_first(text: String): Boolean {
     var path = program.environment(request_name)
     crash path.class == String
     var file_path: Path? = path
@@ -47,37 +93,66 @@ func is_asked_for(): Boolean {
     var holder = Directory(holder_path)
     fallback holder.exists() or holder.create()
     var file = File(file_path)
-    return file.write_string("again")
+    return file.write_string(text)
 }
 
-func run_the_compiles() {
+func run_the_compiles(folder: String, first: Integer): String {
     var since = clock.now().since_1970.total('milliseconds')
-    var request_path = "{gathering.program_folder}/.spite/restart_{since}.txt"
-    var restarts = so_far()
+    var request_path = "{folder}/.spite/restart_{since}.txt"
+    var restarts = first
+    var waiting = Tcp.Server()
+    var port = port_to_wait_at(waiting, since)
     var answered = 0
-    var goes_on = true
-    while goes_on {
+    var told: String? = _asking
+    while told == _asking {
+        answered = answer_of_a_compile(restarts, request_path, port)
+        told = told_by_the_compile(request_path)
         restarts = restarts + 1
-        answered = answer_of_a_compile(restarts, request_path)
-        goes_on = took_a_request(request_path)
     }
+    waiting.close()
+    if told.class == String and told.starts_with(_running) {
+        return told.replace(_running, "")
+    }
+    var ended = Validators.CommandLine.CompileInAChild.Validator()
+    var ended_answer = ended.check(answered, told == _ending)
+    ended_answer.tell()
     program.exit(answered)
+    return ""
 }
 
-func took_a_request(request_path: String): Boolean {
+# ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
+func port_to_wait_at(waiting: Tcp.Server, since: Long): Integer {
+    var start: Integer? = since % _waiting_ports
+    crash start.class == Integer
+    var tried = 0
+    while tried < _waiting_ports {
+        var port = _first_waiting_port + (start + tried) % _waiting_ports
+        if waiting.listen_locally(port) {
+            return port
+        }
+        tried = tried + 1
+    }
+    return 0
+}
+
+func told_by_the_compile(request_path: String): String? {
     var file_path: Path? = request_path
     crash file_path
     var file = File(file_path)
-    return file.exists() and file.remove()
+    fallback file.exists()
+    var told = file.read_as_string()
+    crash file.remove()
+    return told
 }
 
-func answer_of_a_compile(restarts: Integer, request_path: String): Integer {
+func answer_of_a_compile(restarts: Integer, request_path: String, port: Integer): Integer {
     var path = program.executable_path()
     crash path.class == String
     var given = environment.given_flags
     var compiling = Process(path, given)
     compiling.environment_variables[restarts_name] = restarts
     compiling.environment_variables[request_name] = request_path
+    compiling.environment_variables[waiting_name] = port
     var answered = compiling.run_attached()
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
     var runnable_answer = runnable.check(path, answered)

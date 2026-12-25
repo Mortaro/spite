@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _question = "get_is_singleton("
+
+func AQuestionAskedOfAClassInALocalFolds() {
+    var held: Class = Axle
+    var is_one = false
+    if held.is_singleton {
+        is_one = true
+    }
+    if Settings.is_singleton {
+        is_one = not is_one
+    }
+    var axle = Axle()
+    console.print(held.name, is_one, axle.width)
+    var asked = [held, Settings]
+    asked.each(ask)
+    read_the_high_ir()
+    var class_name = "AQuestionAskedOfAClassInALocalFolds"
+    var known = lines_with("{class_name}.{class_name}(", _question)
+    console.print("a class in a local, asked:", known)
+    var unknown = lines_with("{class_name}.ask(", _question)
+    console.print("a class of a list, asked:", unknown)
+}
+
+func ask(asked: Class) {
+    if asked.is_singleton {
+        console.print(asked.name, "is one")
+    }
+}
+
+func read_the_high_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var high_path = "{stem}.high_ir.txt"
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func lines_with(function: String, wanted: String): Integer {
+    var inside = false
+    var was_found = false
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with("function {function}")
+            was_found = was_found or inside
+        } else if inside and line.contains(wanted) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return found
+}

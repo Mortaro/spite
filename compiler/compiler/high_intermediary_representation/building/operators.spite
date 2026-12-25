@@ -8,6 +8,7 @@ var is_left_folded_by_the_chain = false
 var left_folded_by_the_chain: Long? = null
 var is_made_folded = false
 var made_folded: Long? = null
+var earlier_side = "an earlier side of this condition"
 
 func Operators(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -336,6 +337,12 @@ func operated_value(
     is_left_folded_by_the_chain = false
     var operator = operator_of(binary.operator)
     var asks_if_equal = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
+    if asks_if_equal {
+        var decided_texts = compared_with_a_setting(binary, left, right)
+        if decided_texts {
+            return decided_texts
+        }
+    }
     var equal_held: Compiler.Value? = null
     if asks_if_equal {
         equal_held = held_classes_equal(left, right)
@@ -417,6 +424,20 @@ func note_an_order(
     var path = context.path
     var is_total = values.are_whole_numbers(left_type, right_type)
     context.orders.note(path, binary, is_total)
+}
+
+# ../../../documentation/optimizations.md#build-settings-are-constants
+func compared_with_a_setting(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left: Compiler.Value,
+    right: Compiler.Value,
+): Compiler.Value? {
+    fallback left.class == HighIntermediaryRepresentation.Values.TextConstant
+    fallback right.class == HighIntermediaryRepresentation.Values.TextConstant
+    fallback left.is_a_setting or right.is_a_setting
+    var are_equal = left.text == right.text
+    var asks_equal = binary.operator == 'equal_equal'
+    return values.boolean_constant(are_equal == asks_equal)
 }
 
 func decided_comparison(
@@ -1844,6 +1865,7 @@ func right_condition_of(
     facts.log_a_condition_that_calls(binary.left, left, context.line)
     facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
     facts.stamp_the_facts_before_a_call()
+    facts.note_what_proves_the_rest(earlier_side)
     var right = side_condition_of(binary.right)
     context.scope.leave()
     return right
@@ -1964,6 +1986,10 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     var narrowed = tests.narrowed_local_check_of(value)
     if narrowed {
         return narrowed
+    }
+    var plain = tests.plain_value_that_is_there(expression, value)
+    if plain {
+        return plain
     }
     if not context.removes_a_plain_check {
         var condition_rule = Validators.HighIntermediaryRepresentation.NotACondition.Validator()

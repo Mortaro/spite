@@ -2,6 +2,8 @@
 
 var places = Places()
 
+var _statements_before_the_bands = 2
+
 func item_read_by(statement: Compiler.Statement, place: Compiler.Value?, index_name: String): String {
     var language_names = Model.LanguageNames()
     var library_members = Symbols.LibraryMembers()
@@ -64,4 +66,30 @@ func mostly_waits_for_a_lock(
     }
     var own_weight = own_weights.weight_of_block(passing)
     return not own_weights.is_rough and own_weight < own_weights.lightest_beside_a_lock
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func call_once_unless(
+    is_enough: Compiler.Value,
+    driving: HighIntermediaryRepresentation.Statements.Block,
+    whole: Compiler.Value,
+): HighIntermediaryRepresentation.Statements.Block {
+    var counting = HighIntermediaryRepresentation.Statements.Block(0)
+    var splitting = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < driving.statements.count {
+        var statement = driving.statements[index]
+        if index < _statements_before_the_bands {
+            counting.statements.append(statement)
+        } else {
+            splitting.statements.append(statement)
+        }
+        index = index + 1
+    }
+    var ran = HighIntermediaryRepresentation.Statements.Evaluate(whole, 0)
+    var alone = HighIntermediaryRepresentation.Statements.Block(0)
+    alone.statements.append(ran)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_enough, splitting, alone, 0, "")
+    counting.statements.append(choosing)
+    return counting
 }

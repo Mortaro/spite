@@ -161,31 +161,6 @@ func _tell(handle: Long): Long {
     return place
 }
 
-func _read_bytes(count: Long, handle: Long): Buffer? {
-    var counted: Integer? = count
-    fallback counted.class == Integer
-    var whole = Buffer(counted)
-    var first = _read_into(handle, whole, counted)
-    fallback first.class == Integer
-    whole._take_written(first)
-    var got = first
-    var ended = false
-    while got < counted and not ended {
-        var wanted = counted - got
-        var chunk = Buffer(wanted)
-        var more = _read_into(handle, chunk, wanted)
-        fallback more.class == Integer
-        if more == 0 {
-            ended = true
-        } else {
-            chunk._take_written(more)
-            whole.append_buffer(chunk, 0, more)
-            got = got + more
-        }
-    }
-    return whole
-}
-
 func _read_into(handle: Long, room: Buffer, size: Integer): Integer? {
     var read = Buffer(4)
     var nothing: Long = 0
