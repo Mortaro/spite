@@ -20,7 +20,7 @@ meets what an old one wrote:
         objects/ab/abcdef0123...       one file per entry, named by its key, never changed once written
         records/cd/cdef4567...         the questions an entry asked, one file per entry
         temporary/<session>-<n>        files being written
-        last_used                      its time says when a build last opened this tree
+        last_used                      its time says on which day a build last opened this tree
 
 No entry holds an absolute path or anything else of the machine. A cache folder can be copied to another path or another
 computer and used there, and an entry made on Windows is used on Linux
@@ -32,6 +32,13 @@ writes nothing asks nothing.
 
 Once a day a build sweeps the folder: trees of compilers unused for 30 days go, and past 8 GB the oldest entries go until
 6 GB are left. A build that loses an entry to the sweep makes it again.
+
+### Only what is new is written
+
+What is written wears an SSD out, so a build writes a file only when its bytes differ from what lies there (`Mapping.WrittenFile`): the program, the files beside it and
+`.spite/file_digests`. It compares piece by piece and stops at the first difference, so a changed program costs no second reading. `last_used` is written once a day. A
+build with nothing changed therefore writes nothing at all, and `tests/a_build_writes_only_what_is_new` counts it. What a save writes stands in
+[hot reload](hot_reload.md#the-manifest).
 
 ## Units
 

@@ -343,12 +343,26 @@ func is_written_by_the_program(path: String): Boolean {
     return not library.is_typed_code(path)
 }
 
+# ../../documentation/hot_reload.md#the-manifest
+func manifest_in(extension: String): String? {
+    var built = text_beside("build_host")
+    fallback built.class == String
+    var told = text_beside(extension)
+    fallback told.class == String
+    var changes = Model.ManifestChanges()
+    return changes.whole(built, told)
+}
+
+func text_beside(extension: String): String? {
+    var path: Path? = beside_the_executable(extension)
+    fallback path
+    var file = File(path)
+    return file.read_as_string()
+}
+
 func host_in(extension: String): Model.ReloadHost {
     var path = beside_the_executable(extension)
-    var manifest_path: Path? = path
-    crash manifest_path
-    var file = File(manifest_path)
-    var text = file.read_as_string()
+    var text = manifest_in(extension)
     var reload_rules = Validators.CommandLine.HotReload.Validator()
     var reload_answer = reload_rules.check_a_readable_manifest(path, text)
     reload_answer.tell()

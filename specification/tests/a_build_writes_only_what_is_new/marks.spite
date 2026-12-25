@@ -1,0 +1,56 @@
+var marks = Dictionary<String, String>()
+var sizes = Dictionary<String, Long>()
+
+func take(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    var entries = folder.entries()
+    fallback entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: take(entry.path)
+            File: take_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func take_a_file(file: File) {
+    var written = file.last_written()
+    var size = file.byte_count()
+    crash written and size.class == Long
+    var since = written.since_1970.total('nanoseconds')
+    var path: String = file.path
+    marks[path] = "{since} {size}"
+    sizes[path] = size
+}
+
+func changed_since(before: Marks): List<String> {
+    var paths = marks.keys()
+    var changed = List<String>()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        if marks[path] != before.marks[path] {
+            changed.append(path)
+        }
+        index = index + 1
+    }
+    return changed
+}
+
+func bytes_of(paths: List<String>): Long {
+    var bytes: Long = 0
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var size = sizes[path]
+        crash size.class == Long
+        bytes = bytes + size
+        index = index + 1
+    }
+    return bytes
+}
