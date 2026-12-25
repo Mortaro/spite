@@ -2171,12 +2171,16 @@ every build.
     hands on nothing but a number, an enum value or a text: the object is frozen, and a write on it ends the run.
   - **an attribute** of an object the run didn't make, when it holds an object and the only write to it in the whole
     program is its own default, and that default is a text or a singleton made with known arguments.
+  - **an attribute no write but its default reaches**, of a text or a buffer the run knows the bytes of: its default's value.
   - **a singleton made with known arguments**, such as `Volume("shaders")`: its making is run once, and of its attributes
     those are known that nothing writes after a making and that hold a number, `null` or a text.
   - **a preloaded file** of up to 100000 bytes: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
 - **Never runs an effect**: the run has no foreign call, no console, no clock and no file of the disk. It gives up there, and the `crash` is asked
   when the program runs, as it is after 100000 steps, 48 calls deep, over a decimal, or over anything it doesn't know. The same
   code without `preload` reads the disk, so it is asked at run time.
+- **A filled default waits**: a default that fills a list or a dictionary, that nothing writes again and that comes to its end alone, without
+  `this` and without a singleton, is run when something reads it. Every `String` has such tables for its plurals, and running them for each text
+  took thousands of steps.
 - **Buys**: a shader, a table or any other text the program carries is checked when the program is built.
 - **Falls back**: the `crash` stays.
 - **Lives in**: `high_intermediary_representation/closed` (`known_values.spite` for the function's locals, `outside.spite` for attributes and
