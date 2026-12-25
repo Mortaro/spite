@@ -42,6 +42,20 @@ func fused_again(
     fused_keys = List<String>()
     var asked = rebuilt.copy()
     var asked_keys = rebuilt.map(key_of)
+    var apart = TakenApart(high)
+    apart.take_apart_what_came_from(asked_keys)
+    var taken_apart_keys = apart.changed.map(key_of)
+    var apart_index = 0
+    while apart_index < apart.changed.count {
+        var function = apart.changed[apart_index]
+        var key = taken_apart_keys[apart_index]
+        crash function and key.class == String
+        if not asked_keys.contains(key) {
+            asked.append(function)
+            asked_keys.append(key)
+        }
+        apart_index = apart_index + 1
+    }
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
@@ -53,9 +67,16 @@ func fused_again(
     }
     high.keys_keeping_a_chain = List<String>()
     fuse_the_chains_in(asked)
+    taken_apart_keys.each(note_a_changed_key)
     var changed = asked.filter(is_now_fused)
     built.each(changed.append)
     return changed
+}
+
+func note_a_changed_key(key: String) {
+    if not fused_keys.contains(key) {
+        fused_keys.append(key)
+    }
 }
 
 func key_of(function: HighIntermediaryRepresentation.HighFunction): String {
@@ -134,10 +155,7 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     call.receiver = first
     call.arguments = arguments
     crash walked_function
-    var key = walked_function.key
-    if not fused_keys.contains(key) {
-        fused_keys.append(key)
-    }
+    note_a_changed_key(walked_function.key)
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list

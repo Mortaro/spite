@@ -68,7 +68,7 @@ func call_before(following: HighIntermediaryRepresentation.Values.Call): HighInt
 
 # ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
 func call_answered_by(call: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call? {
-    fallback call.arguments.is_empty and is_one_answer(call.function)
+    fallback call.arguments.is_empty and is_one_answer(call.function) and is_the_librarys(call.function)
     var step = step_of(call.function)
     fallback step and step.opened
     fallback step.opened.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
@@ -114,6 +114,11 @@ func is_a_loop_of_a_list(function: Model.FunctionModel): Boolean {
 
 func is_an_answer_of_a_list(function: Model.FunctionModel): Boolean {
     return is_a_function_of_a_list(function) and is_one_answer(function)
+}
+
+func is_the_librarys(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    return _library.holds(function.declaration.path)
 }
 
 func is_one_answer(function: Model.FunctionModel): Boolean {

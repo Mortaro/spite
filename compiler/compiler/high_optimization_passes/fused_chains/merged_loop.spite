@@ -27,8 +27,8 @@ func get_name(): String {
     var names = steps.map(name_of_a_step)
     var last = names.remove_last()
     crash last
-    var before = names.join("_then_")
-    return "_fused_{before}_then_{last}"
+    var before = names.join("__then__")
+    return "_fused_{before}__then__{last}"
 }
 
 func name_of_a_step(step: Step): String {
@@ -109,7 +109,9 @@ func written(): HighIntermediaryRepresentation.HighFunction {
     made.placed_as = placed_as
     var step_index = 0
     while step_index < steps.count {
-        steps[step_index].dropped_reads.each(made.dropped_reads.append)
+        var step = steps[step_index]
+        step.dropped_reads.each(made.dropped_reads.append)
+        made.merged_from.append(step.function)
         step_index = step_index + 1
     }
     return made

@@ -1,0 +1,93 @@
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+
+var changed = List<HighIntermediaryRepresentation.HighFunction>()
+var high: HighIntermediaryRepresentation.HighProgram
+
+var _merged = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var _found_one = false
+
+func TakenApart(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
+func take_apart_what_came_from(rebuilt_keys: List<String>) {
+    var kept = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        if came_from(function, rebuilt_keys) {
+            forget(function)
+        } else {
+            kept.append(function)
+        }
+        index = index + 1
+    }
+    fallback not _merged.is_empty
+    high.built_functions = kept
+    kept.each(take_apart_the_calls_in)
+}
+
+func came_from(function: HighIntermediaryRepresentation.HighFunction, rebuilt_keys: List<String>): Boolean {
+    var index = 0
+    while index < function.merged_from.count {
+        var step = function.merged_from[index]
+        var key = step.key
+        if rebuilt_keys.contains(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func forget(merged: HighIntermediaryRepresentation.HighFunction) {
+    var key = merged.function.key
+    _merged[key] = merged
+    var owner = high.model.class_named(merged.function.owner)
+    fallback owner
+    owner.declared_functions.remove(merged.function)
+}
+
+func take_apart_the_calls_in(function: HighIntermediaryRepresentation.HighFunction) {
+    _found_one = false
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(function.body)
+    if _found_one {
+        changed.append(function)
+    }
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        var merged = _merged[value.function.key]
+        if merged {
+            write_the_steps(value, merged.merged_from)
+            _found_one = true
+        }
+    }
+    return value
+}
+
+func write_the_steps(call: HighIntermediaryRepresentation.Values.Call, steps: List<Model.FunctionModel>) {
+    var before = call.receiver
+    var taken = 0
+    var index = 0
+    while index < steps.count {
+        var step = steps[index]
+        var arguments = List<Compiler.Value>()
+        while arguments.count < step.parameters.count and taken < call.arguments.count {
+            var argument = call.arguments[taken]
+            arguments.append(argument)
+            taken = taken + 1
+        }
+        if index == steps.count - 1 {
+            call.function = step
+            call.receiver = before
+            call.arguments = arguments
+        } else {
+            before = HighIntermediaryRepresentation.Values.Call(step, before, arguments, "", "")
+        }
+        index = index + 1
+    }
+}

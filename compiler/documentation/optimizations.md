@@ -7560,7 +7560,7 @@ went from 15.5 ms to 13.9 ms).
 
 `lamps.filter_is_lit().sum_brightness()` makes no list in between: the high pass
 `high_optimization_passes/fused_chains` writes one function on the first list's class,
-`_fused_filter_is_lit_then_sum_brightness`, and calls it on the first list. The function is the first step's body with
+`_fused_filter_is_lit__then__sum_brightness`, and calls it on the first list. The function is the first step's body with
 the next step's loop body standing where the first step appends, and so on down the chain. A program sees only the
 order: each element's members run before the next element's.
 
@@ -7688,7 +7688,7 @@ func total(): Integer {
 }
 ```
 
-compiles `_fused_filter_is_lit_then_sum_brightness` and not `filter_is_lit`, which nothing else calls.
+compiles `_fused_filter_is_lit__then__sum_brightness` and not `filter_is_lit`, which nothing else calls.
 
 **When it does not apply:** a constructor, `drop`, a value's text and the functions the lowering calls by
 name (`_read_value`, `_settled`, `_attribute_defaults`) are kept, and so is a function another class's function

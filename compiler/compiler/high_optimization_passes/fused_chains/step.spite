@@ -31,6 +31,7 @@ var _own_reads = 0
 var _item_reads = 0
 var _length_reads = 0
 var _appends = 0
+var _has_given = false
 
 func Step(starting_model: Model.ProgramModel, plain: HighIntermediaryRepresentation.HighFunction) {
     model = starting_model
@@ -179,7 +180,25 @@ func list_it_gathers(walk: HighIntermediaryRepresentation.Statements.While): Str
     _appends = 0
     count_the_appends(walk.body.statements)
     fallback _appends == 1
+    _has_given = false
+    fallback only_counts_after_giving(walk.body.statements)
     return name
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func only_counts_after_giving(statements: List<Compiler.Statement>): Boolean {
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        fallback not _has_given or keeps_a_count(statement)
+        if gathers(statement) {
+            _has_given = true
+        } else {
+            fallback inner_blocks_of(statement).all(only_counts_after_giving)
+        }
+        index = index + 1
+    }
+    return true
 }
 
 func count_the_appends(statements: List<Compiler.Statement>) {
@@ -260,6 +279,23 @@ func local_of_the_item(walk: HighIntermediaryRepresentation.Statements.While): S
     fallback item_type and first.declared_type.is_the_same_as(item_type)
     fallback first.value.value_type.is_the_same_as(item_type)
     return first.name
+}
+
+func keeps_a_count(statement: Compiler.Statement): Boolean {
+    var value: Compiler.Value? = null
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        value = statement.value
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        value = statement.value
+    }
+    return is_a_count(value)
+}
+
+func is_a_count(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return is_a_count(value.left) and is_a_count(value.right)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead or is_a_constant(value)
 }
 
 func only_starts(statement: Compiler.Statement): Boolean {
