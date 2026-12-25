@@ -1639,7 +1639,7 @@ func write_into_an_empty_slot(address: Integer, value: Lowered, element: Model.T
     var lowering_counting = Counting(lowering.state)
     var families = FamilyPlaces(lowering.state)
     if not value.owned {
-        lowering_counting.retain(value.value)
+        lowering_counting.retain_counted(value.value, element)
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
     lowering.emit(stored)
@@ -1662,16 +1662,16 @@ func write_a_pointer(address: Integer, value: Lowered, element: Model.Type) {
     lowering.emit(test)
     lowering.switch_to(changing)
     if not value.owned {
-        lowering_counting.retain(value.value)
+        lowering_counting.retain_counted(value.value, element)
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
     lowering.emit(stored)
     families.after_an_item_is_written(addressed_list, element, value.value)
-    lowering_counting.release(old)
+    lowering_counting.release_counted(old, element)
     lowering.jump_to(after)
     lowering.switch_to(keeping)
     if value.owned {
-        lowering_counting.release(value.value)
+        lowering_counting.release_counted(value.value, element)
     }
     lowering.jump_to(after)
     lowering.switch_to(after)
@@ -1694,7 +1694,7 @@ func forget_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var cleared = LowIntermediaryRepresentation.Instructions.Store(address, 0, zero, 'bits_64', "", false)
     lowering.emit(cleared)
     two_words.clear_the_class_word_of_an_item(address, element)
-    lowering_counting.release(old)
+    lowering_counting.release_counted(old, element)
     return lowering.single(-1)
 }
 

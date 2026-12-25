@@ -4016,7 +4016,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   through its item, can reach (`Writes.held_types`, followed through attributes, list items, union members and
   shape fillers); a block that only ends the program counts every class it names.
 - **Buys**: [plain counts](optimizations.md#plain-counts-where-no-other-thread-counts-a-class) for every other
-  class whose objects' class is known where they are counted.
+  class whose objects' class is known where they are counted, for a union or a `type` no member or filler of which
+  another thread counts, and for function values where no code on another thread names one
+  (`HighProgram.thread_counts_function_values`).
 - **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it, and
   everywhere [in a build that swaps code](hot_reload.md#a-build-that-swaps-code-counts-with-a-lock).
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose

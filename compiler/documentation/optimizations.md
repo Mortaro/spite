@@ -1654,13 +1654,39 @@ thousand `Point`s and their list are counted only by the program's own thread, s
 a plain addition and the list's release lets each go with a plain subtraction.
 
 A count is plain where its object's class is known while compiling: a name's, a parameter's, an argument's, an
-attribute's or an item's declared class. A count whose class is not known there (a union, a shape, a function
-value, a count the compiler's own machinery writes, `_release` itself when it is called rather than written in
+attribute's or an item's declared class, or [every class a union or a `type` there may
+hold](#a-union-a-type-or-a-function-value-no-other-thread-counts). A count whose class is not known there (a count the
+compiler's own machinery writes, `_release` itself when it is called rather than written in
 place) stays atomic in a program with threads. A program that makes a `ForeignCallback` counts atomically only the
 classes [the callback's code can count](proofs.md#a-callback-counts-only-the-classes-it-reaches). What a user can observe: the time
 (`plain_reference_counts_where_no_thread_reaches_a_class`, 25.6 ms with every count atomic, against 22.4 ms with
 no thread at all). `tests/plain_counts` and `tests/thread_counted_classes` (a class counted on both threads, beside
 one only the program's thread counts) show it.
+
+## A union, a type or a function value no other thread counts
+
+A value declared as a union is counted plainly when no other thread counts any member, and one declared as a `type`
+when no other thread counts any class that fills it. A function value is counted plainly when no code on another
+thread names one. A union with a number or an enum member keeps its lock: the number may lie in an object of its own,
+and no proof says which thread counts that object.
+
+```
+union Pet {
+    Cat
+    Dog
+}
+
+func raised(seed: Integer): Integer {
+    var pets = List<Pet>()
+    var oldest: Pet = Cat(seed)
+    ...
+}
+```
+
+Where a loop's passes run in bands and only they make cats and dogs, `oldest` and `pets` count without a lock, as a
+local of the class `Cat` did before. What a user can observe: the time. `tests/plain_counts_of_a_union` reads the low
+representation, and a build that
+[watches every count](architecture.md#a-test-build-watches-every-count) checks it while the program runs.
 
 ## A class only a band's passes make is counted plainly
 
@@ -3139,6 +3165,19 @@ func apply_all(scorer: Scorer, count: Integer): Long {
 }
 ```
 
+## A call through one of two functions tests which it is
+
+Where the flow of the whole program is known and lets exactly two functions reach a function value, a call through it
+compares the address it holds with the first one and calls that function directly, and the second one otherwise. Both
+calls can then be [inlined](#a-function-called-in-a-loop-is-inlined-into-it). The functions are asked for while
+lowering (`FunctionValueReach.known_to_reach`), and `low_optimization_passes/direct_calls` writes the test. A value
+whose flow is not known (cast from a union, answered by foreign code) and one that three functions or more reach are
+called by address.
+
+Measured on 500 million calls of one of two small functions: 1.85 s before, 1.18 s after.
+
+What a user can observe: only time.
+
 ## A call that returns at once on a test is tested in place
 
 A call inside a loop to a function too large to inline, whose first block only reads and compares (loads,
@@ -3165,19 +3204,6 @@ on, or used in any other way; reading and writing its attributes at fixed offset
    next), every attribute the function touches is one register, shared by the whole group. A read is that
    register, a write sets it, the allocation sets them all to zero (what fresh memory holds), and the object is
    never made. Its count is a register too when the class releases attributes when it is freed (a row of items):
-## A call through one of two functions tests which it is
-
-Where the flow of the whole program is known and lets exactly two functions reach a function value, a call through it
-compares the address it holds with the first one and calls that function directly, and the second one otherwise. Both
-calls can then be [inlined](#a-function-called-in-a-loop-is-inlined-into-it). The functions are asked for while
-lowering (`FunctionValueReach.known_to_reach`), and `low_optimization_passes/direct_calls` writes the test. A value
-whose flow is not known (cast from a union, answered by foreign code) and one that three functions or more reach are
-called by address.
-
-Measured on 500 million calls of one of two small functions: 1.85 s before, 1.18 s after.
-
-What a user can observe: only time.
-
    a retain adds one, a release takes one away and, when it reaches zero, releases those attributes, exactly as
    freeing the object would have.
 2. **Several objects, each in its own registers.** When objects of the group overlap in time (a velocity added to
@@ -3237,6 +3263,21 @@ func simulate(steps: Integer): Offset {
 `scaled` and `+` are inlined, `moved` and every `position` but the answer live in registers, and the one object
 made is the answer, at the `return`.
 
+### Each place that makes an object has its own room
+
+A room in the frame belongs to the allocation it replaces, not to the variable, so objects of one group may overlap
+as long as no two of them come from the same place. In `picked = tally.tripled` the new function value is made while
+the old one is still held, and each lies in its own room. What each register may hold is followed from every
+allocation in a loop: where the function reaches that allocation again and a register that is still read may hold
+its earlier object (`before = now`), the objects stay on the heap.
+
+An object whose class lets go of attributes keeps its count in its room: a retain and a release count there without a
+lock, and the release that reaches zero lets go of the attributes and frees nothing. So a function value picked
+while running and only called allocates nothing, whether the callee is inlined or not
+(`each_place_that_makes_an_object_has_its_own_room`).
+
+What a user can observe: fewer allocations.
+
 ### An object compared for sameness lives in the frame
 
 `==` and `!=` between objects without `equals` compare addresses. A group compared that way does not leave its
@@ -3277,21 +3318,6 @@ buffer itself alone. A buffer whose bytes fit in the room inside it (48 bytes) t
 **When it applies:** to a buffer that never leaves its function by the rules of [objects that never leave their
 function](#objects-that-never-leave-their-function-live-in-registers-or-the-frame), made at most one at a time in a
 loop or outside every loop, of at most 4096 bytes, in a function that never touches the mark itself, and only when
-### Each place that makes an object has its own room
-
-A room in the frame belongs to the allocation it replaces, not to the variable, so objects of one group may overlap
-as long as no two of them come from the same place. In `picked = tally.tripled` the new function value is made while
-the old one is still held, and each lies in its own room. What each register may hold is followed from every
-allocation in a loop: where the function reaches that allocation again and a register that is still read may hold
-its earlier object (`before = now`), the objects stay on the heap.
-
-An object whose class lets go of attributes keeps its count in its room: a retain and a release count there without a
-lock, and the release that reaches zero lets go of the attributes and frees nothing. So a function value picked
-while running and only called allocates nothing, whether the callee is inlined or not
-(`each_place_that_makes_an_object_has_its_own_room`).
-
-What a user can observe: fewer allocations.
-
 texts are held whole (the buffer's free function reads the mark). The object that held it is often placed first
 (the list in registers), so the placement runs a second time right after the first cleaning, when the buffer is
 handed only to its own functions and released.
