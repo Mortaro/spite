@@ -2752,7 +2752,9 @@ every build.
   a function makes `t` and links it this way (`leaf = Leaf(this)`), the made object is the one that points back, so
   `a` keeps its count whatever `f` is: a `f` that cannot be null (`var tree: Tree`) keeps its count too, and the
   cycle is freed by the count that knows it (D2746, #678; before, `a` was picked and the made object, held by
-  nothing else, was freed at once, so `a` read `null`). A
+  nothing else, was freed at once, so `a` read `null`). An attribute that is given an object in the assignment that
+  makes it (`badge = Badge(worn_by)`) holds that object, often as the only one, so it keeps its count wherever it is
+  written that way, also when its own object was made beside it (`var panel = Panel()`, `panel.wear(panel)`). A
   collection `f` holds a `C` when its items are `C`, a union with `C` among its members, or a `type` every member of
   which `C` declares (D2525). An attribute `a: U?` holding a union, or `a: S?` holding a `type`, holds no count when
   every class it may hold links back that way: each class member of the union, or each class of the program that
