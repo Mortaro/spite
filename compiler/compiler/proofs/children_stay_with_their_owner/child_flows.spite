@@ -72,9 +72,9 @@ func note_the_built(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < high.built_functions.count {
         var found = high.built_functions[index]
-        var key = found.function.key()
+        var key = found.function.key
         built[key] = found.function
-        if found.function.owner == child_key and found.function.is_a_constructor() {
+        if found.function.owner == child_key and found.function.is_a_constructor {
             note_the_back_place(found)
         }
         index = index + 1
@@ -82,7 +82,7 @@ func note_the_built(high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func is_built(called: Model.FunctionModel): Boolean {
-    var key = called.key()
+    var key = called.key
     return built.contains(key)
 }
 
@@ -99,7 +99,7 @@ func note_the_back_place(found: HighIntermediaryRepresentation.HighFunction) {
     }
     var place = parameter_place(found.function, name)
     fallback place >= 0
-    var key = found.function.key()
+    var key = found.function.key
     constructor_places[key] = place
 }
 
@@ -129,7 +129,7 @@ func collect_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         collect_the_back_stores(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             collect_the_back_stores(current.else_branch)
         }
@@ -232,7 +232,7 @@ func note_the_writes_in_branches(branch: HighIntermediaryRepresentation.Statemen
     while link {
         var current = link
         note_the_writes_in(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             note_the_writes_in(current.else_branch)
         }
@@ -316,7 +316,7 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         read(current.condition)
         read(current.decided_condition)
         read_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_block(current.else_branch)
         } else if not holds {
@@ -357,7 +357,7 @@ func read_a_store(store: HighIntermediaryRepresentation.Statements.Assign.Attrib
 func judge_a_back_store(object: Compiler.Value, value: Compiler.Value) {
     var is_on_itself = object.class == HighIntermediaryRepresentation.Values.ThisRead
     var is_a_default = function.name == "_attribute_defaults" and value.class == HighIntermediaryRepresentation.Values.NullConstant
-    var is_a_constructor = function.owner == child_key and function.is_a_constructor()
+    var is_a_constructor = function.owner == child_key and function.is_a_constructor
     var local = name_of_a_local(value)
     var is_set_by_its_constructor = is_a_constructor and steady_names.contains(local)
     if not is_on_itself {
@@ -562,7 +562,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         read_a_list_call(call)
         return
     }
-    var makes_a_child = callee.owner == child_key and callee.is_a_constructor()
+    var makes_a_child = callee.owner == child_key and callee.is_a_constructor
     if makes_a_child {
         refuse()
     }
@@ -681,7 +681,7 @@ func judge_a_made_child(made: HighIntermediaryRepresentation.Values.MakeObject) 
         refuse()
         return
     }
-    var key = made.constructor.key()
+    var key = made.constructor.key
     var place = constructor_places[key]
     if place.class != Integer {
         refuse()

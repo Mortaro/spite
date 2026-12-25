@@ -46,9 +46,9 @@ func check_the_syntax(
 }
 
 # ../../../../documentation/markup.md#what-the-compiler-refuses
-func check_the_markup(file: AbstractSyntaxTree.Shapes.SourceFile, reading: Compiler.AbstractSyntaxTree) {
+func check_the_markup(file: AbstractSyntaxTree.Shapes.SourceFile) {
     var markup = Markup.Validator()
-    var answer = markup.check(file, reading)
+    var answer = markup.check(file)
     end_the_reading_with(answer.mistakes)
 }
 
@@ -122,7 +122,7 @@ func check(
     answer = constructions.check(walk, class_name)
     tell(answer)
     var internals = InternalUse.Validator()
-    answer = internals.check(walk, questions)
+    answer = internals.check(walk)
     tell(answer)
     var shadowed = ShadowedFunction.Validator()
     answer = shadowed.check(walk, class_name)
@@ -183,6 +183,9 @@ func check(
     tell(answer)
     var held_nothing = HeldNothing.Validator()
     answer = held_nothing.check(walk, class_name)
+    tell(answer)
+    var given_trees = GivenTree.Validator()
+    answer = given_trees.check(walk, class_name)
     tell(answer)
     var without_defaults = AttributeWithoutDefault.Validator()
     answer = without_defaults.check(walk, class_name)

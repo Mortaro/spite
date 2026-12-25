@@ -8,13 +8,13 @@ var shapes = List<Integer>()
 var allocation_sizes = List<Integer>()
 var allocation_classes = List<Integer>()
 var modes = List<Integer>()
-var free_children = List<List<Integer>>()
+var free_children = Dictionary<Integer, List<Integer>>()
 var plain = List<Boolean>()
-var field_roots = List<Integer>()
 var field_offsets = List<Integer>()
 var field_widths = List<Integer>()
 var field_signs = List<Integer>()
 var field_counts = List<Integer>()
+var fields_by_root = Dictionary<Integer, List<Integer>>()
 var count_read = List<Boolean>()
 var inside_flag = -1
 var tag_offset = 0
@@ -35,13 +35,32 @@ func root_of(register: Integer): Integer {
     return current
 }
 
+func fields_of(root: Integer): List<Integer> {
+    var fields = fields_by_root[root]
+    fallback fields.class != Null
+    return fields
+}
+
+func note_a_new_field(root: Integer, offset: Integer, bytes: Integer, sign: Integer) {
+    if not fields_by_root.contains(root) {
+        fields_by_root[root] = List<Integer>()
+    }
+    var fields = fields_by_root[root]
+    crash fields.class == List<Integer>
+    fields.append(field_offsets.count)
+    field_offsets.append(offset)
+    field_widths.append(bytes)
+    field_signs.append(sign)
+    field_counts[root] = fields.count
+}
+
 func field_of(root: Integer, offset: Integer): Integer {
+    var fields = fields_of(root)
     var index = 0
-    while index < field_roots.count {
-        var owner = field_roots[index]
-        var start = field_offsets[index]
-        if owner == root and start == offset {
-            return index
+    while index < fields.count {
+        var field = fields[index]
+        if field_offsets[field] == offset {
+            return field
         }
         index = index + 1
     }

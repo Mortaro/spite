@@ -91,14 +91,14 @@ func placed_whole_number_value(
 ): Compiler.Value {
     var value = whole_number_value(literal.text, expected)
     var stands_for_a_decimal = value.class == HighIntermediaryRepresentation.Values.DecimalNumber
-    var path = context.path()
+    var path = context.path
     if not stands_for_a_decimal {
         if context.current_function.is_a_walk_copy {
             context.decimal_places.append("kept|{path}:{literal.line}:{literal.column}:")
         }
         return value
     }
-    if not is_written_for_one_class() {
+    if not is_written_for_one_class {
         return value
     }
     var built_type = value.value_type
@@ -107,7 +107,7 @@ func placed_whole_number_value(
 }
 
 # ../../../../documentation/values_and_types.md#a-decimal-is-written-with-its-point
-func is_written_for_one_class(): Boolean {
+func get_is_written_for_one_class(): Boolean {
     fallback not context.current_function.typed_copy
     return context.current_class.bound_types.is_empty
 }
@@ -177,7 +177,7 @@ func placed_decimal_value(
     expected: Model.Type?,
 ): Compiler.Value {
     var value = decimal_value(literal.text, expected)
-    var path = context.path()
+    var path = context.path
     var built_type = value.value_type
     context.decimal_places.append("{path}:{literal.line}:{literal.column}:{built_type.name}")
     return value
@@ -374,7 +374,7 @@ func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): Com
         var piece = literal.pieces[index]
         if not piece.text.is_empty or literal.pieces.count == 1 {
             need_text_constants()
-            var written = piece.value()
+            var written = piece.value
             var is_written = literal.pieces.count == 1 and not piece.hole and not literal.is_desugared
             var value_type = Model.Type('object', "String")
             var constant = HighIntermediaryRepresentation.Values.TextConstant(written, value_type, is_written)
@@ -452,7 +452,7 @@ func note_a_lone_hole(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral
     if may_be_missing {
         known = "missing"
     }
-    var path = context.path()
+    var path = context.path
     context.lone_holes.append("{known}|{path}:{literal.line}:{literal.column}")
 }
 

@@ -46,7 +46,7 @@ step 3
 | `range.first`, `range.last` | the number at that end, or `null` if it is empty. `Range(0, 9, 5)` ends with 5 |
 | `range.contains(4)` | whether that number is one of them |
 | `range.sum` | all of them added up. 0 for an empty one |
-| `range.reversed` | a range with the same numbers from the other end |
+| `range.reversed()` | a range with the same numbers from the other end |
 | `range.to_list()` | a list of them |
 
 ## Use each number
@@ -71,7 +71,7 @@ var console = Console()
 func SquareNumbers() {
     var squares = (1..5).map(square)
     var total = (1..5).sum
-    var countdown = (1..5).reversed.to_list()
+    var countdown = (1..5).reversed().to_list()
     console.print(squares, total, countdown)
 }
 

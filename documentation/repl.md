@@ -61,7 +61,7 @@ Ogre roars!
 
 **Live reload** is on in every plain `spite`. Save a file, and the new code runs in the same program, which keeps everything that it holds.
 
-A plain `spite` also listens for lines [from other programs](#remote---repl-port), such as your editor, a script or an AI. `--release` leaves all of this out.
+A plain `spite` also listens for lines [from other programs](#remote---repl-port), such as your editor or a script. `--release` leaves all of this out.
 
 Both work on Windows. A [Linux build](compiler.md#linux-builds) has neither. A build that can do this runs slower, so
 [measure speed only with a release build](compiler.md#measure-only-a-production-build).
@@ -71,7 +71,7 @@ Both work on Windows. A [Linux build](compiler.md#linux-builds) has neither. A b
 There are no commands to learn. To see a value, name it. To print, call `console.print`.
 
 - **An expression** prints its value, the way `console.debug` shows it. **A statement** prints only what it prints itself.
-- **The program's attributes and functions** are there by name. `program` is the program itself, so `program.player_name` is the same as `player_name`.
+- **The program's attributes and functions** are there by name. `program` is the program itself, so `program.player_name` is the same as `player_name`. A `var program = ...` you type takes that name for the lines after it; the bare names go on working.
   Names that start with `_` stay private.
 - **A singleton** is reached by its name, as in your code: `World().entity_count()`.
 - **`var` and `func` stay** for the lines after them. Declare the same name again to replace it. A `var` whose value is a union, a `type` or a function

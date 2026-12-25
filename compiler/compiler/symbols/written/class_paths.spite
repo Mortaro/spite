@@ -21,7 +21,7 @@ func ClassPaths(starting_table: SymbolTable, starting_word: String, moved: List<
     table = starting_table
     word = starting_word
     crash moved.first
-    folder_namespace = table.enclosing(moved.first.namespace)
+    folder_namespace = table.names.enclosing(moved.first.namespace)
     var index = 0
     while index < moved.count {
         var file = moved[index]
@@ -52,7 +52,7 @@ func rewrite(walk: AbstractSyntaxTree.Walk): Boolean {
     return walked(walk)
 }
 
-# ../../../../documentation/style.md#a-fix-changes-only-the-words-it-says
+# ../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
 func rewriting(path: String): Diagnostics.Rewriting {
     var written = was.join("\n")
     var rewritten = now.join("\n")
@@ -254,7 +254,7 @@ func new_path(segments: List<String>): List<String>? {
 func path_into_the_library(segments: List<String>): List<String>? {
     var first = segments.first
     fallback first.class == String
-    fallback first == word and is_around_the_new_folder() and not own_names.contains(first)
+    fallback first == word and is_around_the_new_folder and not own_names.contains(first)
     var found = table.find(first, walked_namespace)
     var library = table.find("Spite.{first}", "")
     fallback found and library and found.path == library.path
@@ -265,7 +265,7 @@ func path_into_the_library(segments: List<String>): List<String>? {
     return whole.split(".")
 }
 
-func is_around_the_new_folder(): Boolean {
+func get_is_around_the_new_folder(): Boolean {
     return walked_namespace == folder_namespace or walked_namespace.starts_with("{folder_namespace}.")
 }
 

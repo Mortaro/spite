@@ -60,7 +60,7 @@ built, so a class whose `copy` nobody calls carries none. A list member template
 so the names of every attribute are one call:
 
 ```gdscript
-var names = Monster.attributes.keys
+var names = Monster.attributes.keys()
 ```
 
 None of this costs anything when the program runs. `Monster` is named in the code, so the compiler knows the
@@ -78,7 +78,7 @@ receiver says which one is meant: `Monster` is the class, `troll` an instance.
 |---|---|---|
 | `.attributes` | information: a `AttributeDeclaration` for each attribute, with its `.name`, `.class`, `.index`, and no value | data: a `Attribute<Integer>` **bound to `troll`** for an `Integer` attribute, with everything the declaration has plus `.value`, read and written, typed as the attribute; reached by a name written in the code, a declaration or a walk |
 | `.functions` | information: a `FunctionDeclaration` for each function, with its `.name`, `.arguments` and `.returns` | a `Function` bound to `troll`: its `.name` and `.declaration`, which answers everything else the function is, and `call_function()` |
-| `.class` | `Class`, the class every class is an instance of, asked of a class a name holds (`kind.class`); `Monster.class` is an error, since `Monster` is the class already | `Monster`, so `troll.class == Monster` |
+| `.class` | an error that says to write `Monster` alone, which is the class already; a class held in a variable answers `Class` | `Monster`, so `troll.class == Monster` |
 | What a read costs | nothing: it is known while compiling and folds | a read or write of `troll`'s own field, typed, the same as `troll.health` |
 
 An instance's `.class` folds too when its type has one class: `troll.class == Monster` costs nothing. When the
@@ -272,13 +272,8 @@ amount 3 price null
 note fine null remark
 ```
 
-On a value whose class declares neither `get_at` nor `set_at`, the compiler rewrites `troll[attribute]` in a template
-over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
-`troll.attributes[attribute].value`, with a `fixed:` line, inside a text's `{}` hole too. It reads the class off the
-declaration of the parameter, `var` or attribute that is indexed; where that names none, as in a generic class over
-`$value_type`, the error names what to write: "read it as 'troll.attributes[attribute].value'", or, where the body reads
-the walked class another way, "indexing a 'Troll' needs it to define 'get_at(index)': the attribute 'attribute' stands
-for is written 'troll.attributes[attribute].value'".
+Brackets on the object itself, `troll[attribute]`, call the `get_at` of its class, so they are only for a class that
+declares one. The value of an attribute is always `troll.attributes[attribute].value`, inside a text's `{}` too.
 
 An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
@@ -662,7 +657,7 @@ answers: a question is `is_...` and answers a `Boolean`, a collection is named i
 ### What a reflection object always has
 
 A reflection object is made whole, so almost nothing in it is nullable: an attribute's `.declaration`, `.class` and
-`.instance`, a function's `.declaration` and `.instance`, a declaration's `.source_file` and the `.owner` of an enum, a union
+`.instance`, a function's `.declaration` and `.instance`, a declaration's `.source_file()` and the `.owner` of an enum, a union
 or a type are always there. A function that answers nothing `.returns` `Nothing`, the empty union, and an argument or attribute
 whose type is not a class (a function type, a `type`) has `.class` `Nothing`. Only what can really be absent is
 nullable: `Class.outer_class`, because the chain of classes around a class ends at the top, and a bound
@@ -701,7 +696,7 @@ accessor that a template stands for (`set_attribute`) is in its attribute's plac
 so every listing of a class, while compiling and while running, names the same functions. The `copy` and
 `deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
 are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
-them, and neither is a conversion (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library describes its members the same
+them, and neither is a cast constructor (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library describes its members the same
 way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
@@ -746,8 +741,8 @@ func note() {
 ```gdscript title=a_singleton_line/reader.spite
 var ledger = Ledger()
 
-func seen(): Integer {
-    return ledger.lines
+func get_has_seen_some(): Boolean {
+    return ledger.lines > 0
 }
 ```
 ```gdscript title=a_singleton_line/writer.spite
@@ -767,8 +762,7 @@ var writer = Writer()
 
 func ASingletonLine() {
     writer.write()
-    var seen = reader.seen()
-    console.print("seen", seen)
+    console.print("has seen some", reader.has_seen_some)
     writer.attributes.each(show)
     var reader_count = Reader.attributes.count
     console.print("a reader has", reader_count)
@@ -780,7 +774,7 @@ func show(attribute: Attribute<Console.Printable>) {
 }
 ```
 ```output
-seen 1
+has seen some true
 0 name clerk
 a reader has 0
 state: false true
@@ -803,12 +797,12 @@ error. Inside a walk, a generic argument can name one: `Query<argument.class.gen
 
 A class has no folder of its own: a reopening may live anywhere a program loads, so `.source_files` is the whole
 list, a folder's class's `.source_directories` answers its directories, and a question about a path is asked of those `File`s. One function or attribute is written in one file, which
-its declaration's `.source_file` answers: a tool that rebuilds what a function's code makes can watch the file that
+its declaration's `.source_file()` answers: a tool that rebuilds what a function's code makes can watch the file that
 code comes from.
 
 ### Where a declaration is written
 
-Every file reflection names, a declaration's or a call's `.source_file` and each of a class's `.source_files`, is in
+Every file reflection names, a declaration's or a call's `.source_file()` and each of a class's `.source_files`, is in
 one form. A file of the program is its whole path, `/` between folders and no `.` or `..` in it, so a function reopened
 through `load "../spite"` is written in `<the folder above the program>/spite/period.spite`. A file of the standard
 library is `spite_standard_library://` and its place in the library, `spite_standard_library://common/spite/double.spite`,
@@ -1030,8 +1024,8 @@ Asked of a named value's class, `held.class.satisfies_type(Named)`, it is how a 
 ([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)): inside the `if`, `held` reads as a
 `Named`. Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it
 compares that class with the classes that reach that place and fit, a list made while compiling, with nothing searched
-while running. A class is never compared with a type: `held.class == Named` is rewritten to this question, or refused
-naming it. The class of anything else known only at run time, such as a call's answer, is an error that names the
+while running. A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
+anything else known only at run time, such as a call's answer, is an error that names the
 form (`'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered
 for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which
 narrows 'held' to that type inside an 'if'`), and so is an argument that is not a type's name.
@@ -1087,9 +1081,8 @@ true tom
 ```
 
 The union's answer is also what a value held as that union is asked: `pet.class.satisfies_type(Named)` is `true`
-for every `Pet`, so it folds to `true` with no test while running, and an `if` on it is always true, which the
-compiler removes, keeping its body (`fixed: 'if pet.class.satisfies_type(Named)' was decided while compiling and
-was always true here, ...`). Nothing needs narrowing there: a value held as a union whose every class has the type's
+for every `Pet`, so it folds to `true` with no test while running, and an `if` on it isn't needed. Nothing needs
+narrowing there: a value held as a union whose every class has the type's
 members reads them already (`pet.name`) and goes wherever the type is wanted, since a union fits a type when each of
 its classes does ([values_and_types.md](values_and_types.md#what-fits-a-type)). So the question about the union
 itself, which names no value, narrows nothing. For a `Found`, whose `Rock` has no `name`, the value's question
@@ -1148,7 +1141,7 @@ What it answers is in [`Enum`](../standard_library/documentation/reflection.md#e
 every `[ ]`, `Phase.values[0]` answers a `Phase?`, even with a number written in the code, so narrow it with
 `crash Phase.values[0]` before use; `Phase.values.find_by_name(text)` reads text as the enum, also a `Phase?`. The
 declarations are the `.values` of the `Enum`, reached through a value (`phase.class.values`) or a variable
-that holds one. A value's own conversions are not reflection: `var number: Integer = phase` and
+that holds one. A value's own casts are not reflection: `var number: Integer = phase` and
 `var phase: Phase? = text` are the casts every enum has ([values_and_types.md](values_and_types.md#enums)).
 
 ```gdscript title=enum_declarations/enum_declarations.spite entry
@@ -1167,7 +1160,7 @@ func EnumDeclarations() {
     var tail = described.values["tail"]
     crash tail
     console.print(tail.name, tail.number, tail.index)
-    var names = described.values.keys.join(" ")
+    var names = described.values().keys().join(" ")
     console.print(names)
 }
 ```
@@ -1211,9 +1204,9 @@ var console = Console()
 func ClassDeclarations() {
     var replication = Component.unions["Replication"]
     crash replication
-    var members = replication.members.keys.join(", ")
+    var members = replication.members.keys().join(", ")
     console.print(replication.name_with_outer_classes, "holds", members)
-    var types = Component.types.keys.join(", ")
+    var types = Component.types.keys().join(", ")
     console.print("types:", types)
     var component = Component()
     var mirrored = Mirrored()
@@ -1291,12 +1284,8 @@ An object's `.functions` is a `Dictionary<String, Function>`: each function boun
 What it answers is in [`Function`](../standard_library/documentation/reflection.md#function-functiondeclaration-argument-call).
 
 A function named without calling it (`troll.alive`) given where a `Function` is wanted is the same bound function.
-What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
-rewritten for you (`fixed: Spite.Function has no 'returns' of its own, and its declaration has it; wrote
-'function.declaration.returns'`). In the same way, whether an attribute's class is a singleton is
-`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it. In a walk or a generic class,
-code written once for each function or attribute it is made for, neither is rewritten and each stays the error naming
-the right read.
+What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.declaration.returns`.
+In the same way, whether an attribute's class is a singleton is `attribute.class.is_singleton`.
 
 #### A function value is a `Spite.Function`
 
@@ -1323,7 +1312,7 @@ What they answer is in [`Attribute` and `AttributeDeclaration`](../standard_libr
 ([text.md](../standard_library/documentation/text.md#names-in-another-form)), and in a walk, where the name is known,
 the call is worked out while compiling.
 
-A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file`, never
+A class's `.attributes` holds `AttributeDeclaration`s: `.name`, `.class`, `.owner_class`, `.index` and `.source_file()`, never
 a `.value`. An instance's are `Attribute<Value>`s bound to it, `Value` being what the attribute holds: those members, read
 through the declaration, plus `.value`. What a walk hands its function is decided by the parameter's type: over
 an instance, `troll.attributes.each(describe)` hands a `Attribute<Integer>` parameter each of troll's attributes
@@ -1606,7 +1595,8 @@ func cook(call: CallDeclaration) {
     var path = call.arguments.first
     crash path
     if path.is_computed {
-        console.print("computed path in", call.source_file.file_name, "line", call.source_line)
+        var file = call.source_file()
+        console.print("computed path in", file.file_name, "line", call.source_line)
     } else {
         console.print("cook", path.value)
     }
@@ -1749,7 +1739,7 @@ reflection on it is ordinary code that costs nothing at run time:
   equality + copies` in a copy is `true` or `false`), so an `if` on them keeps one branch and the branch
   not taken is never compiled. `first`, `last`, a whole number written in `[]` and a name in `[]`
   (`Part.nested_classes["Alpha"]`) over a constant list of classes are the item itself, and no list is made; `first`, `last` and a
-  name answer it as a `T?` proven present, so a `crash` on a `var` holding one is already proven and is removed;
+  name answer it as a `T?` proven present, so a `var` holding one needs no `crash`;
   `[n]` is the `T` itself. When there is no such item (an empty list, `[n]` past the end, a name no item has) the
   read stays at run time, so `[n]` past the end halts with its words and the name answers `null`.
 - **A name over a class's `.functions` or `.attributes` is still read at run time**, unless it is held in a `var`
@@ -2254,7 +2244,7 @@ func AttributeListing() {
 }
 ```
 ```diagnostic
-'gadget.attributes' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, 'gadget.attributes.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, 'gadget.attributes["health"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys'
+'gadget.attributes' lists an instance's attributes as a value, so which attribute each item is would be known only while running, and its value would have no one type: walk them, 'gadget.attributes.each(visit)' with 'visit' taking the 'Spite.Attribute<...>' it reads, index one by a name written in the code, 'gadget.attributes["health"]', or by a declaration kept in a 'var', and list their names through the class, as 'Monster.attributes.keys()'
 ```
 
 Walk them instead, one function for each kind of value it reads, and the names come from the class:
@@ -2272,7 +2262,7 @@ func AttributeKinds() {
     gadget.attributes.each(double_whole)
     gadget.attributes.each(shout_text)
     gadget.attributes.each(show)
-    var names = Gadget.attributes.keys
+    var names = Gadget.attributes.keys()
     var listed = names.join(", ")
     console.print(listed)
 }
@@ -2447,7 +2437,7 @@ with is described the same way: it lists its own functions and finds them by nam
 `class`, `attributes` and `functions` belong to reflection on every class, so a class
 cannot declare an attribute or a function of its own by those names, nor a `get_` or `set_` function that would be
 read as one. One named `attributes` would otherwise hide the real list from everything that walks a class:
-a conversion from `Json` would read every key as a key the class does not have. The error names what the member means and a
+a cast from `Json` would read every key as a key the class does not have. The error names what the member means and a
 name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error

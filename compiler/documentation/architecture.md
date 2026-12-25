@@ -64,6 +64,9 @@ outputs let go of the symbols and the model (`Outputs.let_go_of_the_sources`). T
 a reload (`--hot-reload` or a session's reload, which keep the whole program for the next one, D569), and by
 `--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
 `--build` (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
+What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers it
+keeps, which hold it (`Context.let_go_of_its_readers`), and a pass that keeps a walk made with itself (`Rewriting(this)`)
+forgets it when the walk ends. One such pair kept the whole high program until the executable was written.
 
 ## A stage's passes
 
@@ -100,7 +103,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 
 ### The proofs, in order
 
-0. `proven_present`: first the literal conversions (`literal_conversions`, which evaluates each conversion of a literal
+0. `proven_present`: first the cast literals (`literal_conversions`, which evaluates each cast of a literal
    the builder recorded over the high representation, so it runs in every build and `--validate-unreached` agrees with `--build`),
    and the lookups every tag placing their class proves (`placed_lookups`);
    then the `T?` locals, attributes and answers every assignment or `return` of which is present
@@ -116,7 +119,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    - `guard_asserts`: a guard `fallback` answers only "nothing", and a last `if` is not a hidden guard;
    - `lost_writes`: a write to an object only this function holds is read, and a name read from a list is not
      assigned as its last mention;
-   - `literal_conversions`: a literal's conversion did not answer `null`.
+   - `literal_conversions`: a literal's cast did not answer `null`.
    A refusal the builder still makes asks this walk first, for all but `present_values`.
    Then, `conversions_that_only_answer`: which conversions the program writes only work out their answer, so that an
    unread name one of them makes can go; see `proofs.md`.
@@ -205,7 +208,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-parameter-every-call-passes-the-same-constant-is-that-constant)).
 0. `literal_answers`: a number or an enum value the proof `literal_conversions` worked out replaces its call.
    Right after it, `emptied_calls`: a call of a function that has nothing left to do is left out
-   ([optimizations.md](optimizations.md#a-call-that-does-nothing-is-left-out)). Then `folded_lookups`: a `node.find_first_parent(Kind)` the placement proof found at one distance is that many
+   ([optimizations.md](optimizations.md#a-call-that-does-nothing-is-left-out)). Then `folded_lookups`: a `tree_node.find_first_parent(Kind)` the placement proof found at one distance is that many
    parent reads ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)). Then `walked_lists`: a list of a few plain items made only to be handed to a function whose body only
    walks it (`proofs/walked_lists`, asked per call) is a call of the function's copy taking the items
    ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
@@ -273,7 +276,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 7. `layouts_by_use`: every class's layout (offsets, sizes, packing, the shared blocks of union members, the room of
    a short text), recorded as `HighProgram.layout`.
    Right after it, `split_classes` marks each call whose receiver or argument holds one known value in an attribute
-   only its constructor sets (`Call.known_regions`), which the specialised calls read to split the class.
+   only its constructor sets (`Call.known_arguments`), which the specialised calls read to split the class.
 8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
    (`HighProgram.static_singletons`).
 9. `call_assignments`: what each call may assign (`HighProgram.assignments`).
@@ -289,8 +292,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 11. `replaced_defaults`: the defaults a constructor replaces and those only left-out defaults read, trimmed for that
    constructor, and the slots it hands a fresh object (`HighProgram.trimmed_defaults`, `trimmed_keys`,
    `fresh_by_constructor`); also those a function assigns on a local right after making it, before reading it,
-   trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a conversion or a
-   preset that names no `this` is called on. Right after it, `buffer_rooms` marks the `Buffer` makings that keep the
+   trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a cast constructor or a
+   preset constructor that names no `this` is called on. Right after it, `buffer_rooms` marks the `Buffer` makings that keep the
    room inside them (`MakeObject.keeps_its_room`: a local a later line appends to, an attribute's default every
    constructor appends to on its own lines); every other `Buffer(0)`, and every `Buffer(n)` with `n` over 47, is made
    without it ([optimizations.md](optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes)).
@@ -436,7 +439,7 @@ filled by the classes that reach it, and a value moved from one `type` into anot
 adds a class. A value narrowed to a `type` it may fit (`held.class.satisfies_type(Keyed)`) links its `type` to that one for
 the classes that fit it (`Fitting.fill_with_the_fitting`, a link ending `>fitting`), so a class that reaches the value
 later, as inside a copy per argument type built after the test, is tested and read as well (#712).
-A value's text is a function the compiler writes on every class with a conversion to `String` (`TextBridges`), named
+A value's text is a function the compiler writes on every class with a cast to `String` (`TextBridges`), named
 `value_text$made` (`Model.LanguageNames.value_text`), a name no program can write, so `to_string` and `to_debug` are
 ordinary names. A collection has a text only when what it holds has one, so `TextBridges.bridge` gives the held classes
 theirs first: which of the two the program makes first changes nothing. The function is listed at once and its body is
@@ -486,6 +489,15 @@ that leaves out the functions nothing reaches any more and the folding of identi
 them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
+
+### An object in the pass list keeps nothing between runs
+
+The object registered for a low pass or a low proof stays in the list until the last pass is through. So it declares no
+attribute: what one run needs to remember belongs to an object made for that run (`Pass`, `Study`, `Placement`), which
+goes when the run ends. An attribute that still held a table of the functions would be a second owner of every one of
+them, and each later pass, which [asks that its functions are held once](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands),
+would do its whole work on one thread. `Proving` holds only the proof it runs. Checked by
+tests/compiler_passes_keep_nothing_between_runs.
 
 ## The folders
 
@@ -627,7 +639,7 @@ emitter writes the check with its arithmetic, as a jump to a cold stop, and writ
 ## A join is read from its shape
 
 A text template, `"a {x} b"`, is built as the plain calls it means, `"a ".sum(String(from: x)).sum(" b")` (D5050),
-the hole a call of `String`'s conversion from the hole's class (`Literals.converted_to_text`; an enum's text and a
+the hole a call of `String`'s cast constructor for the hole's class (`Literals.converted_to_text`; an enum's text and a
 `T?` hole, shown through `Printable`, keep their own forms), and the builder writes no mark on them. A call is a join (`Values.Call.is_a_join`, a getter) when it is the library's
 `String.sum` with one argument and its receiver is a fresh text, a text constant or another join, so the lowering may
 grow the receiver in place (`low_intermediary_representation/lowering/text_joins.spite`) and the passes that read joins
@@ -663,13 +675,13 @@ compiler builds; `shown()` answers the whole text or nothing), a function or han
 and variadic mark as a `Model.Signature` (`signature_or_empty()` answers no parameters and no answer for any other
 type), and a fused step `FunctionModel` its filters as a `Model.FusedStep`. A `Model.Type` keeps its two-field
 constructor, since 158 of its 166 constructions name no signature. A `FunctionModel` holds four such parts (D2001,
-D2060, D2075): what a written declaration says (`Model.DeclaredFunction`: constructor, conversion, preset, a template's
+D2060, D2075): what a written declaration says (`Model.DeclaredFunction`: constructor, cast constructor, preset constructor, a template's
 own index and the reflected answer, built once by `Reading.read_function`), what a specialisation binds
 (`Model.TemplateBinding`, with a walked function pattern as a `Model.BoundPattern` and a compared enum value as a
 `Model.ComparedValue`; each kind of specialisation builds it whole and hands it to `Reading.specialized`), what a walk
 or known-argument copy knows (`Model.WalkCopy`, whose presence makes the function a walk copy) and the fused step.
 Readers take `binding_or_empty()`, `pattern_or_empty()` and `walk_copy_or_empty()`, or ask the function
-(`is_a_constructor()`, `template_index()`, `bound_parameter()`, `is_a_walk_copy()`). `FunctionModel` takes every field
+(`is_a_constructor`, `template_index`, `bound_parameter`, `is_a_walk_copy()`). `FunctionModel` takes every field
 a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the four parts and
 its four flags (`is_synthetic`, `is_written_by_the_compiler`, `is_an_attribute`, `is_a_function_member`), so none is
 forgotten (Mortaro, D2075); a construction names a flag it sets with a local. Its `parameters` and
@@ -713,11 +725,38 @@ save or a typed line that names an unread class reads it then (D4855, #926). `Ty
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
-## A conversion waits for the class it takes
+### A tree's type is read with the class that names it
 
-`String` has a conversion from each class of the library that shows as text, so reading every mention in `string.spite`
+A loaded folder's files are read as far as they are named, and a plain `Component` in `TreeNode<Component>` names no file: the class around that declares the type
+may not be read yet. Which tree a tag stands in is judged before the types are resolved, so `TreeDeclarers` first reads the classes around, from the inside out,
+until one declares it.
+
+## Each file is read once
+
+Before a file is parsed as a class, three questions may be asked about it: whether it opens with `singleton`, whether it may write a `load`, and which
+classes it mentions. All of them and the parse take the bytes from `SymbolTable.source_texts` (`symbols/source_texts.spite`), so the disk is asked once
+for each file. The bytes are let go when the file's class is read. Those of files that were only asked about go when
+the program and its library are read, before any fix or check runs, and what the packages ask for after that goes when `Symbols.run` ends.
+
+Whether a class is a singleton is settled by the first word of its file that isn't in a comment (`symbols/singleton_files.spite`). Nothing after that word is
+looked at, so the answer costs the same for a long file. Only a file that does open with it is parsed to answer the question.
+
+## A name is looked up once in each folder
+
+A class is named after its file and its folders, so a name written in a folder means the same class wherever it's written there. `SymbolTable.class_files_of` keeps each answer under
+that folder and that name (`symbols/found_files.spite`), the empty ones too, and an answer that is kept is found without making a text.
+
+The first time, the name is looked for in the folder, then in each folder around it, then in the library, then in the other roots.
+
+A file that's added, removed or moved to another name can change any of these answers. `Mapping.FolderMap` counts its changes (`note_a_change`), and
+`FoundFiles` starts over when the count has moved. The folders are mapped before most names are asked for, so that happens a few times in a build.
+A save that brings, removes or moves a file maps the folders again, so it begins with a new map and no answers.
+
+## A cast constructor waits for the class it takes
+
+`String` has a cast constructor for each class of the library that shows as text, so reading every mention in `string.spite`
 would read the vectors, matrices, dates and certificates for a program that prints one word (mortaro/spite#872). No
-value of a class exists in a program that reads no file of it, so its conversion could never be called: it waits until
+value of a class exists in a program that reads no file of it, so that cast constructor could never be called: it waits until
 something else reads a file of the class it takes. The rule is the same for a file of the library, of a package and of
 the program itself (D5414).
 
@@ -733,7 +772,8 @@ anything in a generic class, in a typed line, or in a build that reads every fil
 **What a program can observe:** the time. A program whose code, or the library code it reaches, asks for a class's
 `functions`, `instances`, `nested_classes`, `call_declarations` or a function by name, or that reopens `Class`, waits
 for nothing, so those lists stay the same. `class.spite` itself names them too, and doesn't count: its functions run
-only when other code asks.
+only when other code asks. A file every program reads, such as `buffer.spite`, must not name those lists: what needs them stands in a class of its own that is read
+when something asks for it (`Spite.Json.ClassReader`).
 
 ## A class of the library keeps its key
 
@@ -812,6 +852,22 @@ wrapper added here to '<function>' was found after code that may read or write i
 build that continues another asks this of every accessor, in a program that wrapped nothing before too, so a save that
 adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
 with the wrapper.
+
+### Which classes stand in a tree
+
+A type that lists `tree_node` is met only by a class the program places in a tree (D5425). The classes the syntax tells are known before anything is built:
+those a tag names, those that hold tags and those that declare the variable (`TreeMembers`, `SourceFile.is_placed`). The others are found while building, each at
+its placement: a call that puts an object under a place (`TreePlaces.judge_a_placement`) or a value handed over where such a type is asked for
+(`TreePlaces.note_a_fit`). Both go to `ProgramModel.standing`.
+
+A question (`satisfies_type`, `x.class == Piece`, a typed copy) is answered while compiling, so it may come before the placement. `TreeStanding` remembers
+which classes it told apart. If one of them is placed later, the build starts again with what it learned, as it does for
+[a late wrapper](#a-getter-with-a-wrapper-is-called). What stands in a tree only grows, so this ends, and a program that asks nothing never starts again. A quick
+reload can't start again: its save goes `full`. Placements in functions nobody calls count only for those functions, so `--validate-unreached` changes no answer.
+
+A class nobody declared a place for gets one when something asks for it (`TreePlaces.grow`), in its file and in its model. `TreeStanding.grown` lists those files, so a
+checkpoint can take the place out again, with the comparison written before it and the defaults built before it (`Context.left_out`). `DefaultOrder` judges
+only the defaults built for the attributes the class has at the end.
 
 ### A note is told once a build
 
@@ -922,8 +978,8 @@ so the loop ends with the chain and needs no cap.
 
 ### An else-if chain is walked in a loop
 
-The high representation keeps an `else if` as an else branch holding one `if` (`If.else_if()` answers that `if`; the
-syntax tree's `IfStatement.else_if()` does the same), and a `switch` is built into the same chain, one link per case
+The high representation keeps an `else if` as an else branch holding one `if` (`If.else_if` answers that `if`; the
+syntax tree's `IfStatement.else_if` does the same), and a `switch` is built into the same chain, one link per case
 (`Switches.switch_chain` builds the cases in order and links them from the last). A walker that went down it by nested
 calls would deepen the stack by its block, statement and `if` functions for every link (#626), so every walker after
 the parser takes the links in a loop: the passes, the proofs, the analyses of the high representation, the lowering,
@@ -972,7 +1028,7 @@ text, enum and `this` values; `fitting` the fit of a value to a type (`fitted`),
 signatures; `collections` the list, dictionary and object literals, the index and the foreign call; `reads` the
 names, members, getters, attributes and what a build setting reads; `walked_lists` the walks over the classes, values
 and attributes a class declares; `arguments` the arguments of a call, their spreading and the refusals of a value passed;
-`calls` the calls, constructions, member calls, presets and function values; `templates` the specialising of a member
+`calls` the calls, constructions, member calls, preset constructors and function values; `templates` the specialising of a member
 template, pattern matching and the template match; `naming` plurals and inflection; `questions` the value calls,
 the reflection questions, the waits and writes questions and the folded counts. A caller outside names the concern:
 `operators.condition_of`, `fitting.fitted`.
@@ -1191,8 +1247,7 @@ The markup desugarer writes plain code; what a build that reloads adds to it is 
 (`BuildPlan.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, mortaro/spite#864): tags named by
 their place so a reload finds them again (`names_tags_by_place`), every brace kept as a piece a reload runs again
 (`keeps_every_brace_live`), every setter kept (`keeps_every_setter`), the writes dispatched through `_live_written`
-(`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), tags a
-maker passes kept (`passes_tags_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
+(`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
 ([hot_reload.md](hot_reload.md#a-reload-that-changes-the-tags)). A `--hot-reload` or `--repl` build turns them all
 on; every other build none, and writes the code a release build wrote before. The desugared entry of the cache is
 kept under them.
@@ -1359,13 +1414,24 @@ kernel ends the program as it would have.
 `heap_block`, `heap_block_given_back` and `heap_block_grown` (and their zeroed forms) keep a heap of their own (mortaro/spite#845): the small block allocator
 takes its large blocks from them (over 1016 bytes), as the lowering does for its own tables (the pending frees, the trial
 deletion's sets, the singletons kept to the end). A block keeps 16 bytes before it: its size class and the bytes
-asked. A block of at most 256 KiB, header included, is rounded up to a power of two from 32 bytes. It comes from a
-free list of its class (`heap.blocks`, one lock for the lists) or is cut from a 4 MiB chunk mapped at once; a freed
-block goes back on its list and is used again, so a program maps a chunk now and then instead of a page for every
-block (a release build of a small program made 828,000 `mmap` and `munmap` pairs before). A larger block is mapped
-alone and unmapped when freed. Every block is zeroed when it is taken, as mapped pages are, and a block grown in its
-place zeroes what it gains, so a program reads the same bytes it read when every block was mapped. A block resized
-within its class stays where it is.
+asked. A block of at most 256 KiB, header included, comes in one of 48 sizes, four for each doubling from 128 bytes, so a
+quarter of it at most is room nobody asked for. (With one size for each doubling a list of 512 items, 4,096 bytes and
+the header, took 8,192.) It comes from a free list of its class (`heap.blocks`, one lock for the lists) or is cut from
+a 4 MiB chunk, which starts at a multiple of 4 MiB; a freed block goes back on its list and is used again, so a program
+maps a chunk now and then instead of a page for every block (a release build of a small program made 828,000 `mmap` and
+`munmap` pairs before). A larger block is mapped alone and unmapped when freed. Every block is zeroed when it is taken,
+as mapped pages are, and a block grown in its place zeroes what it gains, so a program reads the same bytes it read when
+every block was mapped. A block resized within its class stays where it is.
+
+**What was let go returns to the system** (mortaro/spite#1364), as the pages of
+[the small chunks](optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system) do, and by the same rule:
+the free that brings the bytes let go since the last sweep, less those taken again, to 16 MiB and to an eighth of the
+chunks mapped, sweeps the lists. The first two pages of a chunk count, for each of its pages, the bytes of it that are
+free. A block on a page that is free whole leaves its list for good, that page goes back (`madvise`), its other pages
+follow when their other blocks go, and a chunk with nothing left in it is unmapped. So a sweep costs in proportion to
+what was let go, and a program that keeps taking and letting go of the same sizes never sweeps. Before, nothing of a
+chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes. Checked by:
+tests/lists_let_go_give_their_memory_back_on_linux.
 
 ## What the compiler writes itself
 
@@ -1661,7 +1727,7 @@ other difference.
 
 Two settings are for tests. `SPITE_BREAK_THE_WORDS` names a file whose text takes the place of the printed one, like a fix that loses a word. `SPITE_REPORT_THE_WORDS` names a
 file to which each such mistake is added while the compile goes on, to try the check on many programs. What the author of a program sees is in
-[style.md](../../documentation/style.md#a-fix-changes-only-the-words-it-says).
+[style.md](../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says).
 
 ### A file is never written without what it held
 
@@ -1849,7 +1915,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
 
 ### Code the compiler writes is marked
 
-The compiler writes statements and calls of its own: an argument's cast to text, an enum's conversions, the lines a
+The compiler writes statements and calls of its own: an argument's cast to text, an enum's cast constructors, the lines a
 tag, a live block or a brace needs, the accessors of an attribute. Each is marked where it's made
 (`is_written_by_the_compiler`, `abstract_syntax_tree/made_code.spite`; a call a desugaring makes has
 `is_desugared`), and a copy of the program's own lines inside such code isn't. While a statement or call is built,

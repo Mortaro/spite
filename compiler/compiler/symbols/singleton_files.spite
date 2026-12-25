@@ -1,6 +1,13 @@
-# ../../documentation/architecture.md
+# ../../documentation/architecture.md#each-file-is-read-once
 
-var written_words = Dictionary<String, Boolean>()
+var opening_files = Dictionary<String, Boolean>()
+
+var _word = "singleton"
+var _newline: Byte = 10
+var _space: Byte = 32
+var _number_sign: Byte = 35
+var _first_letter_or_digit: Byte = 48
+var _first_beyond_ascii: Byte = 128
 
 func opens_with_the_word(parsed: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
     fallback not parsed.declarations.is_empty
@@ -11,16 +18,45 @@ func opens_with_the_word(parsed: AbstractSyntaxTree.Shapes.SourceFile): Boolean 
     return false
 }
 
-func writes_the_word(path: String): Boolean {
-    var known = written_words[path]
+func is_opened_by_the_word(path: String, texts: SourceTexts): Boolean {
+    var known = opening_files[path]
     if known.class == Boolean {
         return known
     }
-    var file_path: Path? = path
-    crash file_path
-    var text = File(file_path).read_as_string()
-    fallback text.class == String
-    var is_written = text.contains("singleton")
-    written_words[path] = is_written
-    return is_written
+    var bytes = texts.bytes_of(path)
+    fallback bytes.class == Buffer
+    var is_opening = begins_with_the_word(bytes)
+    opening_files[path] = is_opening
+    return is_opening
+}
+
+func begins_with_the_word(bytes: Buffer): Boolean {
+    var start = first_code_in(bytes)
+    var end = start + _word.length
+    var written = bytes.read_string_at(start, _word.length)
+    fallback written.class == String and written == _word
+    if end == bytes.filled_bytes {
+        return true
+    }
+    var after = bytes[end]
+    fallback after.class == Byte
+    return after < _first_letter_or_digit
+}
+
+func first_code_in(bytes: Buffer): Integer {
+    var is_in_a_comment = false
+    var index = 0
+    while index < bytes.filled_bytes {
+        var byte = bytes[index]
+        if byte == _newline {
+            is_in_a_comment = false
+        } else if byte == _number_sign {
+            is_in_a_comment = true
+        }
+        if byte > _space and byte < _first_beyond_ascii and not is_in_a_comment {
+            return index
+        }
+        index = index + 1
+    }
+    return index
 }

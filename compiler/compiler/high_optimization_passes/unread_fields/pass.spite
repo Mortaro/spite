@@ -26,10 +26,10 @@ var rewriting_a_constructor = false
 var quiet_values = HighIntermediaryRepresentation.QuietValues(program)
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized()
+    fallback high.is_optimized
     crash high.context
     program = high
-    var shapes = high.model.shapes.values
+    var shapes = high.model.shapes.values()
     shapes.each(note_a_shape)
     high.built_functions.each(note_a_function)
     described_by_the_compiler.each(leave_out_what_is_unread)
@@ -71,14 +71,14 @@ func note_a_making(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.constructor {
         note_the_arguments(value.constructor, value.arguments)
     }
-    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.is_a_constructor() {
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.is_a_constructor {
         note_the_arguments(value.function, value.arguments)
     }
 }
 
 func note_the_arguments(constructor: Model.FunctionModel, arguments: List<Compiler.Value>) {
     fallback described_by_the_compiler.contains(constructor.owner)
-    var key = constructor.key()
+    var key = constructor.key
     var known = made_with[key]
     if known.class == List<List<Compiler.Value>> {
         known.append(arguments)
@@ -105,7 +105,7 @@ func leave_out_when_unread(attribute: Model.AttributeModel) {
     fallback not read.contains(key) and not shape_members.contains(attribute.name)
     fallback not program.model.keeps_its_parent(attribute)
     unread[key] = true
-    program.absent_attributes.append(key)
+    program.absent_attributes[key] = true
 }
 
 func take_out_the_writes(function: HighIntermediaryRepresentation.HighFunction) {
@@ -161,7 +161,7 @@ func take_out_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         take_out_of_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link {
             crash current.else_branch
             current.else_branch.statements = [link]
@@ -181,7 +181,7 @@ func note_a_name_read(value: Compiler.Value) {
 }
 
 func take_out_the_parameters(function: HighIntermediaryRepresentation.HighFunction) {
-    fallback function.function.is_a_constructor()
+    fallback function.function.is_a_constructor
     fallback described_by_the_compiler.contains(function.function.owner)
     names_read = List<String>()
     rewriting_a_constructor = true
@@ -189,7 +189,7 @@ func take_out_the_parameters(function: HighIntermediaryRepresentation.HighFuncti
     rewriting.rewrite_block(function.body)
     rewriting_a_constructor = false
     var declared = function.function
-    var sites = made_with[declared.key()]
+    var sites = made_with[declared.key]
     var index = declared.parameters.count - 1
     while index >= 0 {
         var parameter = declared.parameters[index]

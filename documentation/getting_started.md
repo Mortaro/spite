@@ -108,15 +108,11 @@ VOLUME=3 spite         # run it with its setting `volume`
 Settings come from the environment or as flags of the executable (`hello_world.exe --volume=3`), and the program declares them
 in its `Environment` ([programs.md](programs.md)). [compiler.md](compiler.md) lists every option.
 
-## What the compiler will do to your file
+## Write roughly what you mean
 
-The compiler is also the formatter. Every compile first writes your files in the one style, and nothing turns that off
-([style.md](style.md)). It corrects more than spacing: it renames an abbreviated local, for example, and tells you with a
-line that starts with `fixed:`.
-
-What it can't correct, it refuses. It also refuses things other languages let pass: an attribute with an abbreviated name, a
-result nobody reads, a call written inside another call. The error says what to write instead. There are no warnings, and no
-flag that silences an error.
+The compiler puts your file in shape, repairs what has only one right answer, and says so ([self_healing.md](self_healing.md)). What
+only you can decide is an error, and it says what to write. That includes things other languages let pass: an attribute with an
+abbreviated name, a result nobody reads, a call written inside another call. There are no warnings, and no flag that silences an error.
 
 ## Install the compiler
 

@@ -7,7 +7,7 @@ var title = "the shelf"
 var size: Size = 'pair'
 var names = List<String>()
 var chosen = true
-var children = List<Panel>()
+var tree_node: TreeNode<Panel.Holder>
 
 func Shelf() {
     names.append("cup")
@@ -16,9 +16,9 @@ func Shelf() {
         var count = names.count
         <Panel title="{count} things" />
         if chosen {
-            <Panel title="chosen" />
+            <Panel key="chosen" title="chosen" />
         } else {
-            <Panel title="none chosen" />
+            <Panel key="none" title="none chosen" />
         }
         var index = 0
         while index < names.count {
@@ -27,8 +27,8 @@ func Shelf() {
             index = index + 1
         }
         switch size {
-            'single': <Panel title="one" />
-            'pair': <Panel title="a pair" />
+            'single': <Panel key="single" title="one" />
+            'pair': <Panel key="pair" title="a pair" />
         }
     </Panel>
     if not chosen {
@@ -37,7 +37,8 @@ func Shelf() {
 }
 
 func describe(): String {
-    var only = children[0]
+    var placed = tree_node.find_direct_children(Panel)
+    var only = placed[0]
     crash only
     return only.describe()
 }

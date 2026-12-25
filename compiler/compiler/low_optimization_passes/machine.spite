@@ -13,6 +13,8 @@ var class_ids = Dictionary<Integer, Integer>()
 var text_labels = Dictionary<Integer, Integer>()
 var text_words = Dictionary<Integer, List<Long>>()
 var text_count_slots = Dictionary<Integer, Integer>()
+var pointers_by_label = Dictionary<Integer, List<Integer>>()
+var pointers_read = 0
 var fresh_pattern: Long = -6510615555426900571
 var memory_words = 0
 var watermark = 0
@@ -51,7 +53,7 @@ func Machine(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
         index = index + 1
     }
     index = 0
-    var constants = program.constant_labels.keys
+    var constants = program.constant_labels.keys()
     while index < constants.count {
         var label = constants[index]
         read_only[label] = true
@@ -117,10 +119,6 @@ func reset() {
     saved_freed.clear()
 }
 
-func object_count(): Integer {
-    return words.count
-}
-
 func begin_watch() {
     watermark = words.count
     saved_objects.clear()
@@ -180,7 +178,7 @@ func restore_the_watched() {
     }
 }
 
-func changed_since_watch(): Boolean {
+func get_changed_since_watch(): Boolean {
     var index = 0
     while index < saved_objects.count {
         var object = saved_objects[index]
@@ -1260,22 +1258,40 @@ func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddre
         slot = slot + 1
     }
     var buffer_count_slot = buffer_at / word_size + 1
+    var pointers = pointers_in(label)
     var index = 0
-    while index < program.pointer_labels.count {
-        var pointing = program.pointer_labels[index]
-        if pointing == label {
-            var place = program.pointer_places[index]
-            var pointed = program.pointer_targets[index]
-            crash place.class == Integer
-            crash pointed.class == Integer
-            var target: Long = pointed
-            put_word(object, place / word_size, target, object)
-        }
+    while index < pointers.count {
+        var pointer = pointers[index]
+        var place = program.pointer_places[pointer]
+        var pointed = program.pointer_targets[pointer]
+        crash place.class == Integer
+        crash pointed.class == Integer
+        var target: Long = pointed
+        put_word(object, place / word_size, target, object)
         index = index + 1
     }
     note_a_constant_text(object, label, buffer_count_slot)
     frame.set(address.target, 0, object)
     return 0
+}
+
+# ../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func pointers_in(label: Integer): List<Integer> {
+    while pointers_read < program.pointer_labels.count {
+        var pointing = program.pointer_labels[pointers_read]
+        if pointers_by_label[pointing].class != List<Integer> {
+            pointers_by_label[pointing] = List<Integer>()
+        }
+        var known = pointers_by_label[pointing]
+        crash known.class == List<Integer>
+        known.append(pointers_read)
+        pointers_read = pointers_read + 1
+    }
+    var found = pointers_by_label[label]
+    if found.class == List<Integer> {
+        return found
+    }
+    return List<Integer>()
 }
 
 # ../../documentation/optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address

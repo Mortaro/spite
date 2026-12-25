@@ -1,0 +1,55 @@
+var console = Console()
+var records = SystemRecords()
+
+var _lists = 20000
+var _items = 512
+var _kept_every = 1000
+var _full_at_most = 130
+var _left_at_most = 45
+
+func ListsLetGoGiveTheirMemoryBackOnLinux() {
+    var before = records.resident_megabytes()
+    var made = List<List<Long>>()
+    var kept = List<List<Long>>()
+    var index = 0
+    while index < _lists {
+        var list = filled_list(index)
+        made.append(list)
+        if index % _kept_every == 0 {
+            kept.append(list)
+        }
+        index = index + 1
+    }
+    var full = records.resident_megabytes() - before
+    var made_count = made.count
+    console.print("made", made_count, "lists of 4 KB, a quarter more than their items at most:", full < _full_at_most)
+    made = List<List<Long>>()
+    var left = records.resident_megabytes() - before
+    console.print("most of it went back:", left < _left_at_most)
+    var kept_sum = sum_of(kept)
+    console.print("the kept ones hold", kept_sum)
+}
+
+func filled_list(number: Integer): List<Long> {
+    var list = List<Long>()
+    var index = 0
+    while index < _items {
+        var item: Long = number + index
+        list.append(item)
+        index = index + 1
+    }
+    return list
+}
+
+func sum_of(lists: List<List<Long>>): Long {
+    var sum: Long = 0
+    var index = 0
+    while index < lists.count {
+        var list = lists[index]
+        var list_sum = list.sum()
+        crash list_sum.class == Long
+        sum = sum + list_sum
+        index = index + 1
+    }
+    return sum
+}

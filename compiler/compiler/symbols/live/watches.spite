@@ -9,6 +9,7 @@ var changing_operations = Dictionary<String, Boolean>()
 var operation_templates = Dictionary<String, Model.AttributeTemplates>()
 var conversion = "String(from)"
 var walked_node: AbstractSyntaxTree.Walk? = null
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var symbols: SymbolTable
 var written_names: Names
 var whole: WholeTypes
@@ -31,6 +32,8 @@ func run() {
 
 # ../../../../documentation/markup.md#a-list-a-brace-reads
 func watch_the_paths(paths: List<String>) {
+    var tree_members = TreeMembers(this)
+    tree_members.run()
     var types = Types(this)
     types.hear_the_late(paths)
     var index = 0
@@ -45,48 +48,16 @@ func watch_the_paths(paths: List<String>) {
             reader.live_attribute_types = written.live_attribute_types
             reader.live_keys = written.live_keys
             reader.live_key_tags = written.live_key_tags
-            reader.live_passed = written.live_passed
-            reader.live_passed_tags = written.live_passed_tags
-            reader.live_given = written.live_given
-            type_the_passed_lists(reader)
-            whole.type_the_kept_locals(reader)
             type_the_given_values(reader)
             watch_the_telling_setters(reader)
             if not reader.live_watches.is_empty {
                 watch_for(reader)
             }
+            let_the_blocks_wait(reader)
             compare_the_keys(reader)
         }
         index = index + 1
     }
-}
-
-# ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func type_the_passed_lists(reader: AbstractSyntaxTree.Shapes.SourceFile) {
-    var index = 0
-    while index < reader.live_passed.count {
-        var declaration = reader.live_passed[index]
-        var tag = reader.live_passed_tags[index]
-        crash tag.class == String
-        type_a_passed_list(reader, declaration, tag)
-        index = index + 1
-    }
-}
-
-func type_a_passed_list(
-    reader: AbstractSyntaxTree.Shapes.SourceFile,
-    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
-    tag: String,
-) {
-    var tagged = tagged_tree_of(tag, reader)
-    fallback tagged
-    var written = attribute_type(tagged, "children")
-    var item = item_of(written, "List<")
-    fallback not item.is_empty
-    var qualified = whole.qualified_type_of(item, tagged)
-    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
-    var made = generated.parsed_expression("{whole.library_types.list}<{qualified}>()", declaration.line)
-    declaration.value = made
 }
 
 # ../../../../documentation/markup.md#a-piece-gives-its-value-to-the-tag-that-stands
@@ -168,6 +139,16 @@ func compare_the_keys(reader: AbstractSyntaxTree.Shapes.SourceFile) {
     }
 }
 
+# ../../../../documentation/markup.md#one-change-runs-a-piece-once
+func let_the_blocks_wait(reader: AbstractSyntaxTree.Shapes.SourceFile) {
+    fallback not reader.live_attributes.is_empty or not reader.live_watches.is_empty
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(reader)
+    generated.next_line = generated.last_line() + 1
+    var holds = Holds(this)
+    var waits = Waits(holds, reader, generated)
+    waits.run()
+}
+
 func keys_an_object(reader: AbstractSyntaxTree.Shapes.SourceFile, tag: String): Boolean {
     var tagged = tagged_tree_of(tag, reader)
     fallback tagged
@@ -200,9 +181,6 @@ func watch_for(reader: AbstractSyntaxTree.Shapes.SourceFile) {
         watch_a_piece(reader, generated, piece)
         index = index + 1
     }
-    var holds = Holds(this)
-    var waits = Waits(holds, reader, generated)
-    waits.run()
     var rule = Validators.AbstractSyntaxTree.LiveRead.Validator()
     var answer = rule.check_the_watched_classes(reader)
     answer.tell()
@@ -287,7 +265,7 @@ func watch_a_piece(
     var made = generated.parsed_declarations(text, generated.next_line)
     made.each(generated.add_a_declaration)
     generated.take_the_attribute_types(made)
-    var class_name = reader.class_name()
+    var class_name = reader.class_name
     fallback not watching.is_empty
     crash call_at_the_end(reader, generated, class_name, "_live_watching_{piece}()")
     crash call_at_the_end(reader, generated, "_live_{piece}", "_live_watching_{piece}()")
@@ -567,7 +545,7 @@ func follows_the_function(tree: AbstractSyntaxTree.Shapes.SourceFile, name: Stri
     if called and not is_generic(tree) {
         var read = Reads(this, tree, called)
         is_followed = read.follows
-        symbols.live_followed[key] = read.reads_as_text()
+        symbols.live_followed[key] = read.reads_as_text
     }
     followed[key] = is_followed
     return is_followed
@@ -650,7 +628,7 @@ func watch_a_root(
     fallback not values.contains(written)
     fallback not is_a_container(written) or not is_answered_by_a_node(value, reader)
     var watch = Watch(piece, place)
-    var seen = watch.seen()
+    var seen = watch.seen
     var item = item_of(written, "List<")
     if not item.is_empty {
         var qualified = whole.qualified_type_of(item, where)
@@ -670,10 +648,9 @@ func watch_a_root(
         return
     }
     if is_a_node(written, where) {
-        var node_type = node_written(written, where)
         var nodes = Nodes(this)
         var joined = nodes.reads_joined(written, where, root, roots, members)
-        watch_a_node(lines, watch, path, node_type, joined)
+        watch_a_node(lines, watch, path, joined)
         watched.append(watch)
         return
     }
@@ -688,7 +665,7 @@ func watch_a_root(
     watch.left.append("    earlier_{place}.jsx_unwatch_writes(_live_heard_{piece})")
     watch.left.append("}")
     if path.may_be_missing {
-        var narrowed = path.narrowed()
+        var narrowed = path.narrowed
         watch.joined.append("if {narrowed} \{")
         watch.joined.append("    {narrowed}.jsx_watch_writes(_live_heard_{piece})")
         watch.joined.append("}")
@@ -809,7 +786,7 @@ func is_a_node(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Bo
     fallback class_file
     var path = class_file.path.replace("\\", "/")
     var is_the_library = library.holds(path) or symbols.is_library_path(class_file.path)
-    return is_the_library and path.ends_with("spite/tree_node.spite")
+    return is_the_library and path.ends_with(tree_names.node_file)
 }
 
 # ../../../../documentation/markup.md#a-brace-hears-a-move-that-can-change-what-it-reads
@@ -832,50 +809,32 @@ func node_walk(tree: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.W
 }
 
 # ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func node_written(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
-    var start = written.index_of("<")
-    if start.class != Integer {
-        return "Spite.TreeNode<Spite.Tree.Placed>"
-    }
-    var length = written.length
-    var given = written.slice(start + 1, length - 1)
-    crash given.class == String
-    var qualified = whole.qualified_type_of(given, where)
-    return "Spite.TreeNode<{qualified}>"
-}
-
-# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
-func watch_a_node(lines: List<String>, watch: Watch, path: ChainPath, node_type: String, joined: String) {
+func watch_a_node(lines: List<String>, watch: Watch, path: ChainPath, joined: String) {
     var place = watch.place
     var piece = watch.piece
-    var seen = watch.seen()
-    var told_function = watch.told_function()
+    var seen = watch.seen
+    var told_function = watch.told_function
     watch.hears_a_node = true
-    lines.append("var {seen}: {node_type}? = null")
+    lines.append("var {seen}: {tree_names.place_class}? = null")
     lines.append("")
-    lines.append("func {told_function}(_changed: {node_type}) \{")
+    lines.append("func {told_function}(_changed: {tree_names.place_class}) \{")
     lines.append("    fallback _live_reading_{piece} == 0")
     lines.append("    _live_{piece}()")
     lines.append("}")
-    path.declare(watch.declared, node_type)
-    watch.left.append("if earlier_{place}.class == {node_type} \{")
-    watch.left.append("    earlier_{place}._unwatch_changes({told_function})")
+    path.declare_the_place(watch.declared)
+    watch.left.append("if earlier_{place} \{")
+    watch.left.append("    earlier_{place}.unwatch_changes({told_function})")
     watch.left.append("}")
-    if path.may_be_missing {
-        var narrowed = path.narrowed()
-        watch.joined.append("if {narrowed} \{")
-        watch.joined.append("    {narrowed}._watch_changes({told_function}, {joined})")
-        watch.joined.append("}")
-    } else {
-        watch.joined.append("watched_{place}._watch_changes({told_function}, {joined})")
-    }
+    watch.joined.append("if watched_{place} \{")
+    watch.joined.append("    watched_{place}.watch_changes({told_function}, {joined})")
+    watch.joined.append("}")
 }
 
 # ../../../../documentation/markup.md#a-list-a-brace-reads
 func watch_a_collection(lines: List<String>, watch: Watch, path: ChainPath, written: String, change: String) {
     var place = watch.place
-    var seen = watch.seen()
-    var told_function = watch.told_function()
+    var seen = watch.seen
+    var told_function = watch.told_function
     lines.append("var {seen}: {written}? = null")
     lines.append("")
     lines.append("func {told_function}(_change: {change}) \{")
@@ -886,7 +845,7 @@ func watch_a_collection(lines: List<String>, watch: Watch, path: ChainPath, writ
     watch.left.append("    earlier_{place}.unsubscribe({told_function})")
     watch.left.append("}")
     if path.may_be_missing {
-        var narrowed = path.narrowed()
+        var narrowed = path.narrowed
         watch.joined.append("if {narrowed}.class == {written} \{")
         watch.joined.append("    {narrowed}.subscribe({told_function})")
         watch.joined.append("}")
@@ -1004,6 +963,9 @@ func attribute_type(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): S
             return whole.type_of_an_attribute(declaration, tree)
         }
         index = index + 1
+    }
+    if name == tree_names.variable {
+        return "{tree_names.node_class}<{tree_names.placed}>"
     }
     return ""
 }
@@ -1246,7 +1208,8 @@ func prepare_a_member(watched: AbstractSyntaxTree.Shapes.SourceFile, member: Str
         names.append(member)
     }
     prepare(watched, names)
-    fallback names.is_empty and not follows_the_function(watched, member)
+    fallback names.is_empty and member != tree_names.place and member != tree_names.variable
+    fallback not follows_the_function(watched, member)
     prepare_every_attribute(watched, member)
 }
 

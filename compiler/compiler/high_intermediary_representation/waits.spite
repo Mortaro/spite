@@ -22,7 +22,7 @@ var makes = Dictionary<String, List<String>>()
 var current_makes = List<String>()
 var constructors = Dictionary<String, List<String>>()
 var pending_keys = List<String>()
-var seen_keys = List<String>()
+var seen_keys = Dictionary<String, Boolean>()
 var found_singletons = List<String>()
 var steady_singletons = List<String>()
 var atomic_singletons = List<String>()
@@ -128,26 +128,27 @@ func runs_under_its_starters_lock(key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
 func find_what_reads_first() {
-    var keys = own_reads.keys
+    var touched = shown_by_key(touching)
+    var keys = own_reads.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if reads_first(key) {
+        if reads_first(key, touched) {
             reading_first.append(key)
         }
         index = index + 1
     }
 }
 
-func reads_first(key: String): Boolean {
+func reads_first(key: String, touched: Dictionary<String, Boolean>): Boolean {
     fallback is_locked(key) and not uses_itself.contains(key) and not is_resumable(key)
-    fallback touching_own_calls(key) == 0
+    fallback touching_own_calls(key, touched) == 0
     var owner_key = owner_of(key)
     return not reaches_a_write_of(owner_key, key)
 }
 
 func reaches_a_write_of(owner_key: String, key: String): Boolean {
-    var seen = List<String>()
+    var seen = Dictionary<String, Boolean>()
     var waiting = List<String>()
     waiting.append(key)
     var callbacks_added = false
@@ -155,7 +156,7 @@ func reaches_a_write_of(owner_key: String, key: String): Boolean {
         var next = waiting.remove_last()
         crash next.class == String
         if not seen.contains(next) {
-            seen.append(next)
+            seen[next] = true
             if writes(next, owner_key) {
                 return true
             }
@@ -190,18 +191,25 @@ func writes(key: String, owner_key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-function-that-calls-one-function-of-its-singleton-takes-no-lock
 func touch_what_calls_itself_twice() {
+    var touched = shown_by_key(touching)
+    var own_users = shown_by_key(uses_itself)
     var changed = true
     while changed {
         changed = false
-        var keys = own_call_sites.keys
+        var keys = own_call_sites.keys()
         var index = 0
         while index < keys.count {
             var key = keys[index]
-            var twice = touching_own_calls(key) > 1
-            var reads_and_calls = touching_own_calls(key) > 0 and touching.contains(key)
-            if not uses_itself.contains(key) and (twice or reads_and_calls) {
+            var is_a_user = own_users.contains(key)
+            var calls = 0
+            if not is_a_user {
+                calls = touching_own_calls(key, touched)
+            }
+            if calls > 1 or calls > 0 and touched.contains(key) {
+                own_users[key] = true
                 uses_itself.append(key)
-                if not touching.contains(key) {
+                if not touched.contains(key) {
+                    touched[key] = true
                     touching.append(key)
                 }
                 changed = true
@@ -211,7 +219,18 @@ func touch_what_calls_itself_twice() {
     }
 }
 
-func touching_own_calls(key: String): Integer {
+func shown_by_key(keys: List<String>): Dictionary<String, Boolean> {
+    var shown = Dictionary<String, Boolean>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        shown[key] = true
+        index = index + 1
+    }
+    return shown
+}
+
+func touching_own_calls(key: String, touched: Dictionary<String, Boolean>): Integer {
     var count = 0
     var sites = own_call_sites[key]
     if sites.class != List<String> {
@@ -220,7 +239,7 @@ func touching_own_calls(key: String): Integer {
     var index = 0
     while index < sites.count {
         var callee = sites[index]
-        if touching.contains(callee) {
+        if touched.contains(callee) {
             count = count + 1
         }
         index = index + 1
@@ -344,7 +363,7 @@ func locked_while_holding(class_key: String): List<String>? {
     var found = List<String>()
     var seen = List<String>()
     var waiting = List<String>()
-    var keys = callees.keys
+    var keys = callees.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -492,7 +511,7 @@ func is_a_band(key: String): Boolean {
     return parts.last.ends_with("$band_split")
 }
 
-func shared_owners(): List<String> {
+func get_shared_owners(): List<String> {
     return shared_classes
 }
 
@@ -503,7 +522,7 @@ func lock_the_atomics_a_loop_holds(high: HighProgram) {
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
-        var key = function.function.key()
+        var key = function.function.key
         if reached_in_parallel.contains(key) and not is_resumable(key) {
             coarse.owner = function.function.owner
             find_the_held_atomics(coarse, function.body)
@@ -548,7 +567,7 @@ func find_the_held_atomics_in_an_if(coarse: CoarseLoops, branch: Statements.If) 
     while link {
         var current = link
         find_the_held_atomics(coarse, current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             find_the_held_atomics(coarse, current.else_branch)
         }
@@ -571,7 +590,7 @@ func skips_the_lock_while_idle(class_key: String): Boolean {
     return callbacks_are_followed and not classes_callbacks_count.contains(class_key)
 }
 
-func any_lock_is_skipped_while_idle(): Boolean {
+func get_any_lock_is_skipped_while_idle(): Boolean {
     return locked.any(skips_the_lock_while_idle)
 }
 
@@ -603,7 +622,7 @@ func holds_through(key: String, holder: String, seen: List<String>): Boolean {
 }
 
 func note_a_deferred(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     deferred_keys.append(key)
 }
 
@@ -633,6 +652,26 @@ func reach_from_a_band(key: String) {
     var called = callees[key]
     fallback called.class == List<String>
     called.each(reach_from_a_band)
+}
+
+# ../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func any_reaches(starts: List<String>, wanted: String): Boolean {
+    var reached = starts.copy()
+    var seen = Dictionary<String, Boolean>()
+    var index = 0
+    while index < reached.count {
+        var key = reached[index]
+        index = index + 1
+        if key == wanted or key.starts_with("$value") {
+            return true
+        }
+        var called = callees[key]
+        if called.class == List<String> and not seen.contains(key) {
+            seen[key] = true
+            called.each(reached.append)
+        }
+    }
+    return false
 }
 
 func is_deferred(key: String): Boolean {
@@ -718,7 +757,7 @@ func is_locked(key: String): Boolean {
 func touch_what_reads_a_changing_attribute(high: HighProgram) {
     var nothing_locked = List<String>()
     var forms = SingletonForms(high, nothing_locked)
-    var keys = own_reads.keys
+    var keys = own_reads.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -746,7 +785,7 @@ func reads_any(read: List<String>, changing: List<String>): Boolean {
 
 func read_a_function(function: HighFunction) {
     known_waits.clear()
-    current_key = function.function.key()
+    current_key = function.function.key
     current = List<String>()
     current_beyond_reports = List<String>()
     is_in_a_report = false
@@ -764,7 +803,7 @@ func read_a_function(function: HighFunction) {
     writes_through_a_shape = false
     loop_depth = 0
     read_a_block(function.body)
-    var key = function.function.key()
+    var key = function.function.key
     var is_a_leaf = current.is_empty and current_makes.is_empty
     if is_a_leaf and not is_unplain and not is_waiting and not is_starting {
         plain_leaves.append(key)
@@ -801,7 +840,7 @@ func read_a_function(function: HighFunction) {
 
 # ../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func keeps_its_answers_with(function: HighFunction): Boolean {
-    var key = function.function.key()
+    var key = function.function.key
     kept_answers_because = "{key} runs in parallel or is deferred"
     fallback not reached_in_parallel.contains(key) and not deferred_keys.contains(key)
     kept_answers_because = "started work reaches {key}"
@@ -868,7 +907,7 @@ func waits(key: String): Boolean {
     var seen = Dictionary<String, Boolean>()
     var found = waits_through(key, seen)
     if not found {
-        var passed = seen.keys
+        var passed = seen.keys()
         passed.each(know_it_never_waits)
     }
     return found
@@ -923,7 +962,7 @@ func lets_threads_enter(makes_work: Boolean): Boolean {
         return true
     }
     fallback makes_work and helps_blocking_calls
-    var keys = callees.keys
+    var keys = callees.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -1052,7 +1091,7 @@ func read_an_if(branch: Statements.If) {
         var current = link
         read_a_value(current.condition)
         read_a_then_branch(current)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_a_block(current.else_branch)
         }
@@ -1155,7 +1194,7 @@ func read_a_making(made: Values.MakeObject) {
     }
     made.arguments.each(read_a_present)
     fallback made.constructor
-    var constructor_key = made.constructor.key()
+    var constructor_key = made.constructor.key
     var made_model = model.class_named(class_key)
     crash made_model
     if not made_model.is_singleton {
@@ -1179,7 +1218,7 @@ func note_a_callback_root(made: Values.MakeObject) {
     }
     var handed = made.arguments[0]
     if handed.class == Values.Function.Value {
-        var key = handed.function.key()
+        var key = handed.function.key
         if not started_in_parallel.contains(key) {
             started_in_parallel.append(key)
         }
@@ -1239,7 +1278,7 @@ func circle_text(parts: List<String>): String {
 # ../../../documentation/classes_and_files.md#singletons
 func singletons_reached_from(key: String): List<String> {
     pending_keys = List<String>()
-    seen_keys = List<String>()
+    seen_keys = Dictionary<String, Boolean>()
     found_singletons = List<String>()
     pending_keys.append(key)
     follow_the_pending()
@@ -1248,7 +1287,7 @@ func singletons_reached_from(key: String): List<String> {
 
 func singletons_made_by(class_key: String): List<String> {
     pending_keys = List<String>()
-    seen_keys = List<String>()
+    seen_keys = Dictionary<String, Boolean>()
     found_singletons = List<String>()
     add_the_making(class_key)
     follow_the_pending()
@@ -1278,7 +1317,7 @@ func add_a_pending_key(key: String) {
 
 func follow_a_function(key: String) {
     fallback not seen_keys.contains(key)
-    seen_keys.append(key)
+    seen_keys[key] = true
     var called = callees[key]
     if called.class == List<String> {
         called.each(add_a_pending_key)
@@ -1311,7 +1350,7 @@ func note_a_callee(key: String) {
 }
 
 func read_a_call(call: Values.Call) {
-    var key = call.function.key()
+    var key = call.function.key
     if is_a_wait(key) {
         is_waiting = true
     }
@@ -1349,7 +1388,7 @@ func is_a_plain_leaf(key: String): Boolean {
 func read_a_taken_function(taken: Values.Function.Value) {
     values_taken_while_reading = values_taken_while_reading + 1
     is_unplain = true
-    var key = taken.function.key()
+    var key = taken.function.key
     if not taken_as_values.contains(key) {
         taken_as_values.append(key)
     }
@@ -1391,7 +1430,7 @@ func read_a_conversion(conversion: Values.Conversion) {
 
 func note_a_start(work: Compiler.Value?) {
     if work.class == Values.Call {
-        var key = work.function.key()
+        var key = work.function.key
         if starting_name == "Parallel" {
             started_in_parallel.append(key)
         } else {
@@ -1447,7 +1486,7 @@ func find_the_shared_loops(high: HighProgram, assignments: Assignments) {
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
-        var key = function.function.key()
+        var key = function.function.key
         if not is_resumable(key) {
             coarse.owner = function.function.owner
             find_the_shared_in(coarse, assignments, function.body)
@@ -1490,7 +1529,7 @@ func find_the_shared_in_an_if(coarse: CoarseLoops, assignments: Assignments, bra
     while link {
         var current = link
         find_the_shared_in(coarse, assignments, current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             find_the_shared_in(coarse, assignments, current.else_branch)
         }

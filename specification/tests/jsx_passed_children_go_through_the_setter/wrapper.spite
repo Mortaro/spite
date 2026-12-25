@@ -1,5 +1,5 @@
-var parent: JsxPassedChildrenGoThroughTheSetter.Piece? = null
 var setter_runs = 0
+var tree_node: TreeNode<JsxPassedChildrenGoThroughTheSetter.Piece>
 
 var _children = List<JsxPassedChildrenGoThroughTheSetter.Piece>()
 
@@ -15,36 +15,22 @@ func get_children(): List<JsxPassedChildrenGoThroughTheSetter.Piece> {
 
 func set_children(value: List<JsxPassedChildrenGoThroughTheSetter.Piece>) {
     setter_runs = setter_runs + 1
-    var frame = _children.first
-    fallback frame.class == Frame
-    var placed = List<JsxPassedChildrenGoThroughTheSetter.Piece>()
-    var own = frame.children.first
-    if own {
-        placed.append(own)
-    }
-    var at = 0
-    while at < value.count {
-        var child = value[at]
-        child.parent = frame
-        placed.append(child)
-        at = at + 1
-    }
-    frame.children = placed
+    var frame = tree_node.find_first_child(Frame)
+    fallback frame
+    _children.each(take_out)
+    _children = value
+    value.each(frame.tree_node.append_child)
+}
+
+func take_out(child: JsxPassedChildrenGoThroughTheSetter.Piece) {
+    child.tree_node.remove_from_parent()
 }
 
 func describe(): String {
-    var first = _children.first
-    fallback first.class == Frame
-    var shown = List<String>()
-    var at = 0
-    while at < first.children.count {
-        var child = first.children[at]
-        if child and child.class == Note {
-            shown.append(child.content)
-        }
-        at = at + 1
-    }
-    var inside = shown.join(" ")
-    var top = _children.count
+    var frame = tree_node.find_first_child(Frame)
+    fallback frame
+    var notes = frame.tree_node.find_direct_children(Note)
+    var inside = notes.map_contents().join(" ")
+    var top = tree_node.children().count
     return "setter ran {setter_runs}, {top} at the top, the frame holds {inside}"
 }

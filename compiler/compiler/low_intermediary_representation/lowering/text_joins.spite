@@ -86,7 +86,7 @@ func is_an_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
 }
 
 func is_the_librarys(call: HighIntermediaryRepresentation.Values.Call, key: String): Boolean {
-    fallback call.function.key() == key and call.function.declaration
+    fallback call.function.key == key and call.function.declaration
     var written = call.function.declaration.path.replace("\\", "/")
     return library.holds(written) and written.ends_with("/common/spite/string.spite")
 }
@@ -125,7 +125,7 @@ func appended(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 func lower_text(text: HighIntermediaryRepresentation.Values.TextConstant): Lowered {
     var lowering_counting = Counting(lowering.state)
-    if text.lives_in_data and lowering.state.layout.holds_texts_whole() {
+    if text.lives_in_data and lowering.state.layout.holds_texts_whole {
         return constant_text(text.text)
     }
     note_a_piece(text)
@@ -148,70 +148,18 @@ func constant_text_label(text: String): Integer {
     if known.class == Integer {
         return known
     }
-    var layout = lowering.state.layout
-    var text_size = layout.size_of("String")
-    var bytes_at = text_size + layout.inline_offset()
-    var length = text.length
-    var whole = bytes_at + length + 1
-    var word = 8
-    var padded = (whole + word - 1) / word * word
     var bytes = Buffer()
-    var index = 0
-    while index < padded {
-        bytes.append(0)
-        index = index + 1
-    }
-    var text_class: Long = lowering.state.class_number("String")
-    var buffer_class: Long = lowering.state.class_number("Buffer")
-    bytes.write_long_little_endian_at(0, text_class)
-    bytes.write_long_little_endian_at(word, layout.immortal_count)
-    var meanings = Meanings()
-    var text_numbers = meanings.text_numbers(text)
-    write_the_numbers(bytes, text_numbers, 0, "String")
-    var text_flag_at = layout.text_flag_offset()
-    bytes[text_flag_at] = 1
-    bytes.write_long_little_endian_at(text_size, buffer_class)
-    bytes.write_long_little_endian_at(text_size + word, layout.immortal_count)
-    var buffer_numbers = meanings.text_buffer_numbers(text)
-    write_the_numbers(bytes, buffer_numbers, text_size, "Buffer")
-    var embedded_at = text_size + layout.embedded_flag_offset()
-    bytes[embedded_at] = 1
-    var written: Buffer = text
-    index = 0
-    while index < length {
-        var code = written[index]
-        crash code.class == Byte
-        bytes[bytes_at + index] = code
-        index = index + 1
-    }
     var label = lowering.state.data_label(bytes)
-    lowering.state.note_a_class_word(label, 0, "String")
-    lowering.state.note_a_class_word(label, text_size, "Buffer")
-    var buffer_slot = string_offset("_buffer")
-    lowering.state.note_a_pointer(label, buffer_slot, text_size)
-    var storage_slot = text_size + layout.storage_offset
-    lowering.state.note_a_pointer(label, storage_slot, bytes_at)
-    lowering.state.keep_a_text(text, label, text_size)
+    var data = TextData(lowering)
+    var text_at = data.append_a_text(bytes, label, text)
+    var text_size = lowering.state.layout.size_of("String")
+    lowering.state.keep_a_text(text, label, text_at + text_size)
     return label
-}
-
-# ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
-func write_the_numbers(bytes: Buffer, held: Dictionary<String, Integer>, start: Integer, class_key: String) {
-    var names = held.keys
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var number = held[name]
-        crash number.class == Integer
-        var at = start + attribute_offset(class_key, name)
-        bytes.write_integer_little_endian_at(at, number)
-        index = index + 1
-    }
 }
 
 func fresh_text(): Integer {
     var lowering_values = Values(lowering.state)
-    if not lowering.state.layout.holds_texts_whole() {
+    if not lowering.state.layout.holds_texts_whole {
         return lowering_values.make_object("String")
     }
     is_fresh = true
@@ -263,7 +211,7 @@ func room_asked(count: Compiler.Value): Integer {
 func first_fill_of(declare: HighIntermediaryRepresentation.Statements.Declare): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
     var layout = lowering.state.layout
-    fallback layout.plain_text_room >= 0 and layout.holds_texts_whole()
+    fallback layout.plain_text_room >= 0 and layout.holds_texts_whole
     fallback declare.value and declare.value.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback declare.value.value_type.name == "String" and not declare.value.constructor and declare.value.arguments.is_empty
     fallback not declare.value.skips_the_defaults and declare.value.trimmed_defaults_key.is_empty
@@ -310,7 +258,7 @@ func empty_text(default_room: Integer): Integer {
 
 func whole_text(room: Integer): Integer {
     var one = lowering.constant(1)
-    var offset = lowering.state.layout.inline_offset()
+    var offset = lowering.state.layout.inline_offset
     var inline_offset = lowering.constant(offset)
     var text_size_value = lowering.state.layout.size_of("String")
     var text_size = lowering.constant(text_size_value)
@@ -320,7 +268,7 @@ func whole_text(room: Integer): Integer {
     var buffer = unchecked('add', made, text_size)
     header(buffer, "Buffer")
     var flag = lowering.constant(1)
-    var text_flag_offset = lowering.state.layout.text_flag_offset()
+    var text_flag_offset = lowering.state.layout.text_flag_offset
     var stored_text_flag = LowIntermediaryRepresentation.Instructions.Store(
         made,
         text_flag_offset,
@@ -330,7 +278,7 @@ func whole_text(room: Integer): Integer {
         false,
     )
     lowering.emit(stored_text_flag)
-    var embedded_offset = lowering.state.layout.embedded_flag_offset()
+    var embedded_offset = lowering.state.layout.embedded_flag_offset
     var stored_flag = LowIntermediaryRepresentation.Instructions.Store(
         buffer,
         embedded_offset,

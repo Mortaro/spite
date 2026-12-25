@@ -1,0 +1,48 @@
+var console = Console()
+
+# ../../../compiler/documentation/optimizations.md#a-loop-tests-its-condition-at-the-bottom
+func ALoopWhoseTestComputes() {
+    var added = pairs(50)
+    var taken = masked(23)
+    console.print("pairs", added)
+    console.print("masked", taken)
+    var steps = 0
+    var size = 1.0
+    while size * 0.5 > 0.0005 {
+        size = size * 0.5
+        steps = steps + 1
+    }
+    console.print("halves", steps, size)
+    var none = pairs(0)
+    var first = first_pair_above(5)
+    console.print("never", none)
+    console.print("halts at", first)
+}
+
+func pairs(count: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index * 2 < count * 2 {
+        total = total + index
+        index = index + 1
+    }
+    return total
+}
+
+func masked(start: Integer): Integer {
+    var left = start
+    var steps = 0
+    while left.bits_and(15) + left.bits_and(16) > 16 {
+        left = left - 1
+        steps = steps + 1
+    }
+    return steps
+}
+
+func first_pair_above(wanted: Integer): Integer {
+    var index = 0
+    while index * (index + 1) / 2 <= wanted {
+        index = index + 1
+    }
+    return index
+}

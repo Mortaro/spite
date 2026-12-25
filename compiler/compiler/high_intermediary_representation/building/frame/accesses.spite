@@ -45,9 +45,9 @@ func Accesses(starting_program: Model.ProgramModel) {
 }
 
 func add(other: Accesses) {
-    var read_names = other.reads.keys
+    var read_names = other.reads.keys()
     read_names.each(note_a_read)
-    var written_names = other.writes.keys
+    var written_names = other.writes.keys()
     written_names.each(note_a_write)
     other.callees.each(note_a_callee)
     other.own_callees.each(note_an_own_callee)
@@ -79,7 +79,7 @@ func join_the_outside(other: Accesses) {
 }
 
 func join_names(from: Dictionary<String, Boolean>, into: Dictionary<String, Boolean>) {
-    var names = from.keys
+    var names = from.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -120,9 +120,9 @@ func add_made_effects(other: Accesses) {
 }
 
 func add_effects(other: Accesses) {
-    var read_names = other.reads.keys
+    var read_names = other.reads.keys()
     read_names.each(note_a_read)
-    var written_names = other.writes.keys
+    var written_names = other.writes.keys()
     written_names.each(note_a_write)
     join_the_outside(other)
 }
@@ -149,7 +149,7 @@ func note_an_arity(arity: Integer) {
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func conflict_with(other: Accesses): String {
-    var written_names = writes.keys
+    var written_names = writes.keys()
     var index = 0
     while index < written_names.count {
         var name = written_names[index]
@@ -158,7 +158,7 @@ func conflict_with(other: Accesses): String {
         }
         index = index + 1
     }
-    var read_names = reads.keys
+    var read_names = reads.keys()
     var read_index = 0
     while read_index < read_names.count {
         var read_name = read_names[read_index]
@@ -221,7 +221,7 @@ func gather_a_crash_path(block: HighIntermediaryRepresentation.Statements.Block)
         path.gather_statement(statement)
         index = index + 1
     }
-    var read_names = path.reads.keys
+    var read_names = path.reads.keys()
     read_names.each(note_a_read)
     join_names(path.own_reads, own_reads)
     join_names(path.outer_reads, outer_reads)
@@ -313,7 +313,7 @@ func gather_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         gather(current.condition)
         gather_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             gather_block(current.else_branch)
         }
@@ -335,7 +335,7 @@ func gather_present(value: Compiler.Value) {
 func note_a_handed_function(handed: Compiler.Value) {
     fallback handed.value_type.kind == 'function'
     if handed.class == HighIntermediaryRepresentation.Values.Function.Value {
-        var key = handed.function.key()
+        var key = handed.function.key
         note_an_outer_callee(key)
         return
     }
@@ -406,7 +406,7 @@ func left_link_of(
 }
 
 func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var key = call.function.key()
+    var key = call.function.key
     if is_behind_the_crash_gate(key) {
         call.arguments.each(gather)
         return
@@ -416,7 +416,7 @@ func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         call.arguments.each(gather_present)
         return
     }
-    if call.function.has_a_body() {
+    if call.function.has_a_body {
         callees.append(key)
     }
     note_a_receiver_call(call.receiver, key)
@@ -535,7 +535,7 @@ func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conve
 }
 
 func gather_a_taken_function(taken_function: HighIntermediaryRepresentation.Values.Function.Value) {
-    var key = taken_function.function.key()
+    var key = taken_function.function.key
     if not taken.contains(key) {
         taken.append(key)
     }
@@ -564,7 +564,7 @@ func note_what_a_value_calls(call: HighIntermediaryRepresentation.Values.Functio
 func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     made.arguments.each(gather_present)
     fallback made.constructor
-    var key = made.constructor.key()
+    var key = made.constructor.key
     callees.append(key)
     made_callees.append(key)
 }

@@ -1,0 +1,288 @@
+var library = Mapping.LibraryFile()
+var class_names = Mapping.Names()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var placed = List<AbstractSyntaxTree.Shapes.SourceFile>()
+var placed_paths = List<String>()
+var held_names = List<String>()
+var visited = List<String>()
+var written_by = Dictionary<String, List<AbstractSyntaxTree.Shapes.SourceFile>>()
+var watches: Watches
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func TreeMembers(starting_watches: Watches) {
+    watches = starting_watches
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func run() {
+    var paths = watches.symbols.paths_read.copy()
+    paths.each(read_a_path)
+    placed.each(name_its_trees)
+    placed.each(check_its_tags)
+}
+
+func read_a_path(path: String) {
+    var written = watches.symbols.files[path]
+    var tree = watches.symbols.file_for(path)
+    fallback written and tree
+    fallback not library.holds(path)
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var named = placing.tree_type()
+    if not named.is_empty {
+        place_what_it_holds(named, tree)
+    }
+    if written.stands_in_a_tree or not named.is_empty {
+        give_a_place(tree)
+    }
+    place_the_types(tree)
+    fallback not written.tree_tags.is_empty
+    note_placed(tree)
+    var index = 0
+    while index < written.tree_tags.count {
+        var tag = written.tree_tags[index]
+        var line = written.tree_tag_lines[index]
+        crash line.class == Integer
+        tree.note_a_tree_tag(tag, line)
+        var tagged = watches.class_tree_of(tag, tree)
+        if tagged {
+            give_a_place(tagged)
+            note_a_writer(tagged, tree)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_writer(tagged: AbstractSyntaxTree.Shapes.SourceFile, writer: AbstractSyntaxTree.Shapes.SourceFile) {
+    if written_by[tagged.path].class != List<AbstractSyntaxTree.Shapes.SourceFile> {
+        written_by[tagged.path] = List<AbstractSyntaxTree.Shapes.SourceFile>()
+    }
+    var writers = written_by[tagged.path]
+    crash writers.class == List<AbstractSyntaxTree.Shapes.SourceFile>
+    writers.append(writer)
+}
+
+func note_placed(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    fallback not placed_paths.contains(tree.path)
+    placed_paths.append(tree.path)
+    placed.append(tree)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func give_a_place(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    tree.is_placed = true
+    note_placed(tree)
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    fallback not placing.declares(tree_names.place) or placing.waits_for_its_tree
+    tree.reads_its_place_while_made = placing.reads_its_place_while_made()
+    watches.note_the_growth(tree)
+    placing.add_the_place()
+}
+
+func place_the_types(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+            place_a_type(declaration, tree, placing)
+        }
+        index = index + 1
+    }
+}
+
+func place_a_type(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    placing: AbstractSyntaxTree.Markup.TreePlacing,
+) {
+    var member = declaration.member_named(tree_names.variable)
+    fallback member
+    var named = placing.tree_type_in(member.result)
+    fallback not named.is_empty
+    placing.add_a_place_to(declaration)
+    declaration.tree = whole_name_of(named, tree)
+    declaration.leave_out(tree_names.variable)
+    place_what_it_holds(named, tree)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func place_what_it_holds(named: String, where: AbstractSyntaxTree.Shapes.SourceFile) {
+    var held_name = whole_name_of(named, where)
+    fallback not held_names.contains(held_name)
+    held_names.append(held_name)
+    var itself = watches.class_tree_of(named, where)
+    if itself {
+        give_a_place(itself)
+        return
+    }
+    var holder = holder_of(named, where)
+    fallback holder and not library.holds(holder.path)
+    var simple_name = last_name_of(named)
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(holder)
+    var held_type = placing.type_named(simple_name)
+    if held_type {
+        watches.note_the_growth(holder)
+        placing.add_a_place_to(held_type)
+        return
+    }
+    var held_union = placing.union_named(simple_name)
+    fallback held_union
+    var index = 0
+    while index < held_union.member_names.count {
+        var member = held_union.member_names[index]
+        place_what_it_holds(member, holder)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func whole_name_of(named: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var itself = watches.symbols.find(named, where.namespace)
+    if itself {
+        return itself.namespace
+    }
+    var holder = holder_of(named, where)
+    if not holder {
+        return named
+    }
+    var simple_name = last_name_of(named)
+    return "{holder.namespace}.{simple_name}"
+}
+
+func holder_of(named: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile? {
+    var outer = class_names.enclosing(named)
+    if outer.is_empty {
+        return declarer_of(named, where)
+    }
+    var class_file = watches.symbols.find(outer, where.namespace)
+    fallback class_file
+    return watches.symbols.file_for(class_file.path)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func declarer_of(named: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile {
+    var around = where.namespace
+    while not around.is_empty {
+        var class_file = watches.symbols.find(around, "")
+        if class_file and declares_the_type(class_file.path, named) {
+            var tree = watches.symbols.file_for(class_file.path)
+            crash tree
+            return tree
+        }
+        around = class_names.enclosing(around)
+    }
+    return where
+}
+
+func declares_the_type(path: String, named: String): Boolean {
+    var tree = watches.symbols.file_for(path)
+    fallback tree
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    return placing.declares_the_type(named)
+}
+
+func last_name_of(named: String): String {
+    var last = named.split(".").last
+    crash last.class == String
+    return last
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func name_its_trees(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var declared = declared_tree_of(tree)
+    tree.trees = List<String>()
+    if not declared.is_empty {
+        tree.trees.append(declared)
+        return
+    }
+    visited = List<String>()
+    var below = tree_below(tree)
+    if not below.is_empty {
+        tree.trees.append(below)
+        return
+    }
+    visited = List<String>()
+    add_the_trees_above(tree, tree.trees)
+}
+
+func declared_tree_of(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var named = placing.tree_type()
+    fallback not named.is_empty
+    return whole_name_of(named, tree)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func tree_below(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    fallback not visited.contains(tree.path)
+    visited.append(tree.path)
+    var index = 0
+    while index < tree.tree_tags.count {
+        var tag = tree.tree_tags[index]
+        var found = tree_of_a_tag(tag, tree)
+        if not found.is_empty {
+            return found
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func tree_of_a_tag(tag: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var tagged = watches.class_tree_of(tag, where)
+    fallback tagged
+    var declared = declared_tree_of(tagged)
+    if not declared.is_empty {
+        return declared
+    }
+    return tree_below(tagged)
+}
+
+func add_the_trees_above(tree: AbstractSyntaxTree.Shapes.SourceFile, found: List<String>) {
+    fallback not visited.contains(tree.path)
+    visited.append(tree.path)
+    var writers = written_by[tree.path]
+    fallback writers.class == List<AbstractSyntaxTree.Shapes.SourceFile>
+    var index = 0
+    while index < writers.count {
+        var writer = writers[index]
+        add_the_trees_of_a_writer(writer, found)
+        index = index + 1
+    }
+}
+
+func add_the_trees_of_a_writer(writer: AbstractSyntaxTree.Shapes.SourceFile, found: List<String>) {
+    var named = declared_tree_of(writer)
+    if named.is_empty {
+        var outer = visited
+        visited = List<String>()
+        named = tree_below(writer)
+        visited = outer
+    }
+    if named.is_empty {
+        add_the_trees_above(writer, found)
+        return
+    }
+    if not found.contains(named) {
+        found.append(named)
+    }
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func check_its_tags(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    fallback tree.trees.count == 1
+    var own = tree.trees.first
+    crash own.class == String
+    var rule = Validators.AbstractSyntaxTree.OtherTree.Validator()
+    var index = 0
+    while index < tree.tree_tags.count {
+        var tag = tree.tree_tags[index]
+        var line = tree.tree_tag_lines[index]
+        crash line.class == Integer
+        visited = List<String>()
+        var held = tree_of_a_tag(tag, tree)
+        var answer = rule.check(tree.path, line, tag, held, own)
+        answer.tell()
+        index = index + 1
+    }
+}

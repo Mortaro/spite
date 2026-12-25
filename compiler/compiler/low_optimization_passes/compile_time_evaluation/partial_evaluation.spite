@@ -334,10 +334,6 @@ func redirect(
     crash found
     fallback found.class == LowIntermediaryRepresentation.Instructions.Call and found.function == called.function
     var direct = called.copy()
-    direct.frames = direct.frames.copy()
-    direct.known_positions = direct.known_positions.copy()
-    direct.known_regions = direct.known_regions.copy()
-    direct.known_values = direct.known_values.copy()
     direct.arguments = direct.arguments.copy()
     direct.function = key
     block.instructions[place] = direct
@@ -379,7 +375,7 @@ func unroll_the_loops(lowered: LowIntermediaryRepresentation.LowFunction, limit:
         var chosen = -1
         var trips = -1
         var loop = 0
-        while loop < unrolling.loop_count() and chosen < 0 {
+        while loop < unrolling.headers.count and chosen < 0 {
             var header = unrolling.header_of(loop)
             var worth_trying = header != 0 and not refused.contains(header) and flow.is_reached(header)
             if worth_trying and unrolling.is_innermost(loop) {
@@ -428,7 +424,7 @@ func counted_trips(unrolling: Unrolling, loop: Integer): Integer {
 
 # ../../../documentation/optimizations.md#a-class-is-split-where-a-constant-attribute-decides-its-branches
 func split_by_known_attributes() {
-    fallback trusts_the_split()
+    fallback trusts_the_split
     var count = program.lowered_functions.count
     var index = 0
     while index < count and split_keys.count < most_splits {
@@ -439,7 +435,7 @@ func split_by_known_attributes() {
 }
 
 # ../../../documentation/proofs.md#a-split-class-behaves-as-the-class
-func trusts_the_split(): Boolean {
+func get_trusts_the_split(): Boolean {
     var index = 0
     while index < program.lowered_functions.count {
         var lowered = program.lowered_functions[index]
@@ -478,7 +474,7 @@ func split_the_calls_of(caller: LowIntermediaryRepresentation.LowFunction) {
         var place = 0
         while place < block.instructions.count and split_keys.count < most_splits {
             var instruction = block.instructions[place]
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and not instruction.known_regions.is_empty {
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.known_arguments {
                 split_a_call(caller, block_index, place, instruction)
             }
             place = place + 1
@@ -525,12 +521,14 @@ func known_loads_replaced(
     clone: LowIntermediaryRepresentation.LowFunction,
     called: LowIntermediaryRepresentation.Instructions.Call,
 ): Integer {
+    crash called.known_arguments
+    var known_arguments = called.known_arguments
     var replaced = 0
     var known = 0
-    while known < called.known_regions.count {
-        var position = called.known_positions[known]
-        var region = called.known_regions[known]
-        var value = called.known_values[known]
+    while known < known_arguments.regions.count {
+        var position = known_arguments.positions[known]
+        var region = known_arguments.regions[known]
+        var value = known_arguments.values[known]
         crash position.class == Integer
         crash value.class == Long
         if not is_written(clone, position) {

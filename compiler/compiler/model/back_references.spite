@@ -25,7 +25,7 @@ var called_implicitly = [
     "contains"
     "index_of"
     "append"
-    "get_values"
+    "values"
     "total"
     "sum"
     "start"
@@ -108,7 +108,7 @@ func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
 func learn(program: ProgramModel) {
     fallback not is_learned
     is_learned = true
-    links_learned = program.links_written()
+    links_learned = program.links_written
     known_classes = program.classes
     program_order = program.order
     program.order.each(note_the_constructors)
@@ -118,7 +118,7 @@ func learn(program: ProgramModel) {
     program.order.each(summarize_the_class)
     expands_while_summarizing = true
     cycles = CallCycles(callers)
-    var waiting = summarized_functions.keys
+    var waiting = summarized_functions.keys()
     while not waiting.is_empty {
         changed_names = List<String>()
         callers_grew = false
@@ -135,23 +135,25 @@ func learn(program: ProgramModel) {
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func callers_of_the_changed(): List<String> {
     var waiting = List<String>()
+    var waits = Dictionary<String, Boolean>()
     var index = 0
     while index < changed_names.count {
         var changed = changed_names[index]
         var calling = callers[changed]
         if calling.class == List<String> {
-            add_the_new(waiting, calling)
+            add_the_new(waiting, waits, calling)
         }
         index = index + 1
     }
     return waiting
 }
 
-func add_the_new(waiting: List<String>, calling: List<String>) {
+func add_the_new(waiting: List<String>, waits: Dictionary<String, Boolean>, calling: List<String>) {
     var index = 0
     while index < calling.count {
         var name = calling[index]
-        if not waiting.contains(name) {
+        if not waits.contains(name) {
+            waits[name] = true
             waiting.append(name)
         }
         index = index + 1
@@ -179,7 +181,7 @@ func note_a_caller(name: String) {
 }
 
 func note_the_unique_constructors() {
-    var names = constructed_classes.keys
+    var names = constructed_classes.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -211,7 +213,7 @@ func summarize_the_class(model: ClassModel) {
 }
 
 func summarize_a_function(function: FunctionModel) {
-    fallback not function.is_a_constructor()
+    fallback not function.is_a_constructor
     fallback function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     var summary_key = summary_key_of(function)
@@ -249,7 +251,7 @@ func summary_key_of(function: FunctionModel): String {
     if named_counts[function.name] == 1 {
         return function.name
     }
-    return function.key()
+    return function.key
 }
 
 func called_key(name: String, receiver_key: String): String {
@@ -422,11 +424,12 @@ func expand_a_call(name: String, receiver_key: String, arguments: List<Compiler.
     var store_index = 0
     while store_index < summary.count {
         var store = summary[store_index]
-        var holder = placed_key(store.holder, receiver_key, argument_keys)
-        var value = placed_key(store.value, receiver_key, argument_keys)
-        var is_another_reading = is_made_by_this_reading(store.holder) or is_made_by_this_reading(store.value)
-        if holder.class == String and value.class == String and not is_another_reading {
-            follow_a_store(store, holder, value, summary_key)
+        if not is_made_by_this_reading(store.holder) and not is_made_by_this_reading(store.value) {
+            var holder = placed_key(store.holder, receiver_key, argument_keys)
+            var value = placed_key(store.value, receiver_key, argument_keys)
+            if holder.class == String and value.class == String {
+                follow_a_store(store, holder, value, summary_key)
+            }
         }
         store_index = store_index + 1
     }
@@ -523,7 +526,7 @@ func note_the_constructors(model: ClassModel) {
 
 func note_a_constructor(function: FunctionModel) {
     note_the_owner_of_a_constructor(function)
-    fallback function.is_a_constructor() and not forwarded.contains(function.name)
+    fallback function.is_a_constructor and not forwarded.contains(function.name)
     fallback function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
     start_reading(function, declaration)
@@ -541,7 +544,7 @@ func note_a_constructor(function: FunctionModel) {
 
 # ../../documentation/proofs.md#a-link-is-known-by-its-class-and-its-attribute
 func note_the_owner_of_a_constructor(function: FunctionModel) {
-    fallback function.is_a_constructor()
+    fallback function.is_a_constructor
     var known = owners_of_constructors[function.name]
     if known.class == String and known != function.owner {
         owners_of_constructors[function.name] = ""
@@ -575,7 +578,7 @@ func read_a_function(function: FunctionModel) {
     start_reading(function, declaration)
     reading_body = declaration.body
     reading_function = function
-    reading_function_key = function.key()
+    reading_function_key = function.key
     folded_stores.each(note_a_store_left_out)
     stores_by_ends = Dictionary<String, List<BackReferenceStore>>()
     stores.each(note_the_ends_of)
@@ -592,7 +595,7 @@ func read_again(function: FunctionModel) {
     start_reading(function, declaration)
     reading_body = declaration.body
     reading_function = function
-    reading_function_key = function.key()
+    reading_function_key = function.key
     keep_the_closing_slots(declaration)
 }
 
@@ -616,7 +619,7 @@ func place_of_the_slots(declaration: AbstractSyntaxTree.Shapes.Declarations.Func
 }
 
 func start_reading(function: FunctionModel, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    var function_key = function.key()
+    var function_key = function.key
     reading_key = function_key.replace(".", ":")
     reading_class = function.owner
     made_count = 0
@@ -706,7 +709,7 @@ func read_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     while link {
         var current = link
         read_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_block(current.else_branch)
         }
@@ -1203,7 +1206,7 @@ func holds_the_class(program: ProgramModel, held: Type, key: String): Boolean {
 }
 
 func holds_as_an_item(program: ProgramModel, model: ClassModel, key: String): Boolean {
-    var names = model.bound_types.keys
+    var names = model.bound_types.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -1342,7 +1345,7 @@ func holds_a_made(value: String, made: String): Boolean {
 }
 
 func add_the_names_holding(names: List<String>, made: String) {
-    var keys = aliases.keys
+    var keys = aliases.keys()
     var index = 0
     while index < keys.count {
         var name = keys[index]

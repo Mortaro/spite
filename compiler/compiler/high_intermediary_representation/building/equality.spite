@@ -32,13 +32,13 @@ func equals_of(model: Model.ClassModel): Model.FunctionModel {
 func list_the_given_equals(model: Model.ClassModel) {
     fallback will_list_a_given_equals(model)
     var made = declared_equals_of(model)
-    var key = made.key()
+    var key = made.key
     context.unbuilt_equals[key] = made
 }
 
 # ../../../documentation/optimizations.md#a-listed-equals-is-built-when-something-calls-it
 func build_a_listed_body(made: Model.FunctionModel) {
-    var key = made.key()
+    var key = made.key
     fallback context.unbuilt_equals[key]
     context.unbuilt_equals.remove_at(key)
     var model = context.program.class_named(made.owner)
@@ -55,6 +55,27 @@ func will_list_a_given_equals(model: Model.ClassModel): Boolean {
 func make_equals_of(model: Model.ClassModel) {
     var made = declared_equals_of(model)
     build_the_body(model, made)
+}
+
+# ../../../../documentation/functions_and_operators.md#every-class-has-equals
+func compare_again(model: Model.ClassModel) {
+    var language_names = Model.LanguageNames()
+    var made = model.function_named(language_names.equals_name)
+    fallback made and made.is_synthetic
+    var index = 0
+    while index < context.synthetic_functions.count {
+        var kept = context.synthetic_functions[index]
+        if kept.function === made {
+            build_the_body(model, made)
+            var again = context.synthetic_functions.remove_last()
+            crash again
+            context.compared_again.append(kept)
+            context.compared_before.append(kept.body)
+            kept.body = again.body
+            return
+        }
+        index = index + 1
+    }
 }
 
 func declared_equals_of(model: Model.ClassModel): Model.FunctionModel {
@@ -238,7 +259,7 @@ func reaches_itself(model: Model.ClassModel): Boolean {
             if reached.key == model.key {
                 return true
             }
-            if not seen.contains(reached.key) and not reached.is_always_shared() {
+            if not seen.contains(reached.key) and not reached.is_always_shared {
                 seen.append(reached.key)
                 add_the_attributes(reached, waiting)
             }
@@ -258,7 +279,7 @@ func add_the_attributes(model: Model.ClassModel, waiting: List<Model.Type>) {
         }
         index = index + 1
     }
-    var bound = model.bound_types.values
+    var bound = model.bound_types.values()
     var bound_index = 0
     while bound_index < bound.count {
         var bound_type = bound[bound_index]

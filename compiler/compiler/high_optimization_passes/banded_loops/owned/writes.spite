@@ -67,6 +67,7 @@ var deferred_scalars = [
     "UnsignedLong"
     "Boolean"
 ]
+var program_mentions = Dictionary<String, Mentions>()
 var answer_slot: Compiler.Value? = null
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 
@@ -96,7 +97,7 @@ func proves_a_deferral(function: Model.FunctionModel): Boolean {
 }
 
 # ../../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
-func item_origin(): Integer {
+func get_item_origin(): Integer {
     if holds_only_the_item {
         return item
     }
@@ -139,7 +140,7 @@ func proves_a_loop(
         current.index_name = index_name
         current.slot = slot
         current.locals[index_name] = 0
-        current.locals[item_name] = item_origin()
+        current.locals[item_name] = item_origin
         current.changed = true
         while current.changed and not gave_up {
             current.changed = false
@@ -221,7 +222,8 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
     var sometimes = own_written.filter(order.is_sometimes_written)
     if not sometimes.is_empty {
         crash holder
-        var readers = LateReaders(high, model, body, holder)
+        var mentions = mentions_of(model)
+        var readers = LateReaders(high, model, body, holder, mentions)
         var kept = sometimes.filter(readers.may_read)
         if kept.first.class == String {
             give_up("a pass may leave `{kept.first}` unwritten, and it may be read after the loop")
@@ -229,6 +231,18 @@ func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
         }
     }
     model.declared_attributes.each(hold_an_attribute)
+}
+
+# ../../../../documentation/proofs.md#what-a-pass-may-leave-unwritten-is-read-only-by-the-passes
+func mentions_of(model: Model.ClassModel): Mentions {
+    var known = program_mentions[model.key]
+    if known {
+        return known
+    }
+    var mentions = Mentions(high, model)
+    mentions.walk_the_program()
+    program_mentions[model.key] = mentions
+    return mentions
 }
 
 func drops_with_work(name: String): Boolean {
@@ -264,13 +278,13 @@ func hold_an_attribute(attribute: Model.AttributeModel) {
 
 func give_up(reason: String) {
     if not gave_up {
-        var place = studied_place()
+        var place = studied_place
         refusal = "{reason}{place}"
     }
     gave_up = true
 }
 
-func studied_place(): String {
+func get_studied_place(): String {
     fallback studying_names.last.class == String
     if studying_the_programs.last.class == String and studying_the_programs.last != studying_names.last {
         return " (in `{studying_names.last}`, reached from `{studying_the_programs.last}`)"
@@ -329,7 +343,7 @@ func checked(origin: Integer, of_type: Model.Type?): Integer {
     fallback not is_plain(of_type)
     crash of_type
     if has(origin, shared) and may_hold_an_element(of_type) and shared_element_read.is_empty {
-        var place = studied_place()
+        var place = studied_place
         shared_element_read = "it reads a `{of_type.name}` it does not own, which could be another pass's element{place}"
     }
     note_the_type(origin, of_type)
@@ -361,7 +375,7 @@ func context_key(
     argument_origins: List<Integer>,
     bindings: Bindings,
 ): String {
-    var key = function.key()
+    var key = function.key
     var shown = "{key}|{this_origin}"
     var index = 0
     while index < argument_origins.count {
@@ -369,7 +383,7 @@ func context_key(
         shown = "{shown},{origin}"
         index = index + 1
     }
-    var bound = bindings.shown()
+    var bound = bindings.shown
     return "{shown}|{bound}"
 }
 
@@ -392,7 +406,7 @@ func study(
     if gave_up {
         return shared
     }
-    var function_key = function.key()
+    var function_key = function.key
     var built = built_by_key[function_key]
     if not built {
         var missing = shown_name(function)
@@ -683,7 +697,7 @@ func read_a_branch(current: Study, branch: HighIntermediaryRepresentation.Statem
         var reading = link
         fallback reads(current, reading.condition) and reads(current, reading.decided_condition)
         read_block(current, reading.then_branch)
-        link = reading.else_if()
+        link = reading.else_if
         if not link {
             read_block(current, reading.else_branch)
         }
@@ -983,7 +997,7 @@ func filled_member(filler: Model.Type, name: String): Model.FunctionModel? {
     fallback model
     var member = model.function_named(name)
     fallback member
-    var member_key = member.key()
+    var member_key = member.key
     fallback built_by_key.contains(member_key)
     return member
 }
@@ -1014,7 +1028,7 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
         add_once(read_singletons, call.function.owner)
         return checked(shared, call.function.answer)
     }
-    var function_key = call.function.key()
+    var function_key = call.function.key
     var is_built = built_by_key.contains(function_key)
     fallback not is_plain_receiver(call.receiver) or is_built
     if not is_built {
@@ -1057,8 +1071,8 @@ func is_a_deferred_call(current: Study, call: HighIntermediaryRepresentation.Val
     var made_here = call.receiver.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback made_here or reads(current, call.receiver)
     var function = call.function
-    fallback not function.answer and not function.is_a_constructor()
-    var function_key = function.key()
+    fallback not function.answer and not function.is_a_constructor
+    var function_key = function.key
     fallback built_by_key.contains(function_key)
     fallback call.arguments.count == function.parameters.count
     fallback call.arguments.count <= most_deferred_arguments
@@ -1094,7 +1108,7 @@ func is_a_call_on_another_singleton(call: HighIntermediaryRepresentation.Values.
     var model = high.model.class_named(owner)
     fallback model and model.is_singleton
     var function = call.function
-    fallback not function.answer and not function.is_a_constructor()
+    fallback not function.answer and not function.is_a_constructor
     replayed_elsewhere.append(function)
     return true
 }
@@ -1138,11 +1152,11 @@ func is_a_deferred_argument(argument: Compiler.Value): Boolean {
 }
 
 func defer(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     var index = 0
     while index < deferred.count {
         var known = deferred[index]
-        fallback known.key() != key
+        fallback known.key != key
         index = index + 1
     }
     deferred.append(function)
@@ -1252,7 +1266,7 @@ func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_o
     }
     var memos = MemoSingletons(high, built_by_key)
     fallback memos.is_a_memo(call.function)
-    var function_key = call.function.key()
+    var function_key = call.function.key
     var made_singletons = high.memo_made_singletons[function_key]
     if made_singletons.class == List<String> and not made_singletons.is_empty {
         fallback guards_made_singletons
@@ -1334,7 +1348,7 @@ func give_up_on_a_write_a_call_reads() {
     var index = 0
     while index < deferred.count {
         var function = deferred[index]
-        var key = function.key()
+        var key = function.key
         var places = high.deferred_reads[key]
         if places.class == List<String> {
             var read = places.filter(is_written_by_a_pass)
@@ -1366,7 +1380,7 @@ func is_written_by_a_pass(place: String): Boolean {
 
 func touch_from_a_deferred(function: Model.FunctionModel) {
     add_once(touched_singletons, function.owner)
-    var key = function.key()
+    var key = function.key
     touch_from(key)
 }
 
@@ -1386,7 +1400,7 @@ func touch_a_value(value: Compiler.Value) {
     }
     if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_touched_class(value.function.owner)
-        var called = value.function.key()
+        var called = value.function.key
         touch_from(called)
     } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
         touches_any_singleton = true
@@ -1420,7 +1434,7 @@ func study_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, ar
 }
 
 func add_the_reached(reached: List<String>) {
-    var keys = answers.keys
+    var keys = answers.keys()
     var index = 0
     while index < keys.count {
         var context = keys[index]

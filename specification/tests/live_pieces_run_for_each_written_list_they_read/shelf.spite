@@ -1,12 +1,17 @@
+union Piece {
+    Shelf
+    Label
+}
+
 var console = Console()
 
 var bag = List<Thing>()
 var worn = List<Thing>()
 var level = 0
-var children = List<Label>()
+var tree_node: TreeNode<Shelf.Piece>
 
 func Shelf() {
-    <Label text={bag_text()} />
+    <Label text={bag_text} />
     <Label text="level {level}" />
     <Label text="{bag.count} carried, {worn.count} worn" />
     var index = 0
@@ -34,13 +39,12 @@ func things(name: String, count: Integer): List<Thing> {
     return made
 }
 
-func bag_text(): String {
-    var last = last_carried()
-    fallback last
-    return "carrying {last.name}"
+func get_bag_text(): String {
+    fallback last_carried
+    return "carrying {last_carried.name}"
 }
 
-func last_carried(): Thing? {
+func get_last_carried(): Thing? {
     return bag.last
 }
 
@@ -51,18 +55,20 @@ func worn_name(index: Integer): String {
 }
 
 func reset_counts() {
+    var placed = tree_node.find_direct_children(Label)
     var index = 0
-    while index < children.count {
-        var child = children[index]
+    while index < placed.count {
+        var child = placed[index]
         child.runs = 0
         index = index + 1
     }
 }
 
 func report() {
+    var placed = tree_node.find_direct_children(Label)
     var index = 0
-    while index < children.count {
-        var child = children[index]
+    while index < placed.count {
+        var child = placed[index]
         console.print("{child.text}: ran {child.runs} times")
         index = index + 1
     }

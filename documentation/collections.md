@@ -31,10 +31,10 @@ var empty = List<String>()
 
 A line that starts with `[` or `(` is a new statement and doesn't belong to the line before it.
 
-### A literal converts like any value
+### A literal is cast like any value
 
 A list literal takes the type of its place, so in `var totals: List<Long> = [1, 2]` the items are `Long`s. If the place wants something that isn't a list, the
-literal is a list first and is then converted like any other value:
+literal is a list first and is then cast like any other value:
 
 ```gdscript
 var json: Json = ["ada", "bo"]
@@ -42,10 +42,10 @@ var bytes: Buffer = ["ada"]
 ```
 
 A dictionary literal does the same: `var json: Json = {"ada": 1}`. A class of yours takes part as soon as it has a
-[conversion](classes_and_files.md#constructors-conversions-and-presets) such as `func Bag(from: List<Integer>): Bag?`.
+[cast constructor](classes_and_files.md#a-cast-constructor) such as `func Bag(from: List<Integer>): Bag?`.
 
 - The first entry may be an object: `[Vector3(4.5, 2.0, 3.0)]` is a `List<Vector3<Float>>`.
-- An empty `[]` doesn't say what it is a list of. Where it would have to be converted, make the list first: `var items = List<String>()`.
+- An empty `[]` doesn't say what it is a list of. Where it would have to be cast, make the list first: `var items = List<String>()`.
 - Where a union is wanted, the literal becomes [the member it fits](values_and_types.md#a-literal-becomes-the-member-it-fits).
 
 ## Write a dictionary
@@ -260,37 +260,8 @@ func TemplateMistake() {
 but 'count_' needs it to return Boolean (to add up a numeric member use 'sum_stars')
 ```
 
-They cost what the loop would cost. **A `while` that only does what one of them does is replaced by it**:
-
-```gdscript title=template_loop_error/item.spite
-var price: Integer
-
-func Item(item_price: Integer) {
-    price = item_price
-}
-```
-```gdscript title=template_loop_error/template_loop_error.spite entry
-var console = Console()
-
-func TemplateLoopError() {
-    var items = [Item(3), Item(5)]
-    var total = 0
-    var index = 0
-    while index < items.count {
-        total = total + items[index].price
-        index = index + 1
-    }
-    console.print(total)
-}
-```
-```output
-8
-```
-```diagnostic
-fixed: this 'while' walked every element of 'items' only to add up 'price'; wrote 'var total = items.sum_price()'
-```
-
-A loop that needs the index, stops for another reason or remembers something stays a `while`.
+They cost what the loop would cost. So a `while` is only for what no template says: a loop that needs the index, stops for another
+reason or remembers something.
 
 ### A member's own function in a template's name
 
@@ -470,7 +441,7 @@ ADA GRACE
 ```
 
 - `say_hello` is a function of your object, `greeter.greet` one of another object. A library's work too: `words.filter(greeting.contains)`.
-- On a dictionary, `each`, `filter` and `sum_by` go through the values. For the rest, ask for `values` first.
+- On a dictionary, `each`, `filter` and `sum_by` go through the values. For the rest, ask for `values()` first.
 - A long list may be worked on by several threads ([concurrency.md](concurrency.md#each-and-map-given-a-function-run-in-bands)).
 
 ```gdscript title=passed_function_mistake/passed_function_mistake.spite entry error
@@ -536,7 +507,7 @@ func Ranges() {
     console.print(joined)
     var count = 4
     var indices = 0..count - 1
-    var total = indices.sum
+    var total = indices.sum()
     var downward = Range(10, 0, -5)
     var listed = downward.to_list()
     var joined_down = listed.join(" ")
@@ -556,8 +527,7 @@ func square(number: Integer): Integer {
 
 [`Range`](../standard_library/documentation/range.md) has the rest.
 
-A `while` that only counts and calls a function becomes `(1..count).each(show)`. One that only adds each item of a list to another becomes
-`added.each(kept.append)`. That holds for a list you call by its own name. A list inside another object, such as `block.statements`, keeps its `while`.
+So counting and calling a function is `(1..count).each(show)`, and adding each item of a list to another is `added.each(kept.append)`.
 
 ## Chains run as one loop
 

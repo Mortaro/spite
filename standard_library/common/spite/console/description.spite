@@ -5,6 +5,12 @@ type Listed {
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md
 type Keyed {
+    keys: Spite.Function<Listed>
+    values: Spite.Function<Listed>
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md
+type KeyedByLists {
     keys: Listed
     values: Listed
 }
@@ -28,6 +34,9 @@ func _of_a_value(value: Console.Shown): String {
         return "'{value}'"
     }
     if value.class.satisfies_type(Keyed) {
+        return _of_a_collection(value)
+    }
+    if value.class.satisfies_type(KeyedByLists) {
         return _of_a_collection(value)
     }
     if value.class.satisfies_type(Listed) {
@@ -82,7 +91,13 @@ func _attributes_of(value: Console.Shown): String {
 func _items_of(value: Console.Shown): String? {
     var keyed = _as_a(value, Keyed)
     if keyed.class != Null {
-        return _entries_of(keyed.keys, keyed.values)
+        var keys = keyed.keys()
+        var values = keyed.values()
+        return _entries_of(keys, values)
+    }
+    var held = _as_a(value, KeyedByLists)
+    if held.class != Null {
+        return _entries_of(held.keys, held.values)
     }
     var listed = _as_a(value, Listed)
     fallback listed.class != Null

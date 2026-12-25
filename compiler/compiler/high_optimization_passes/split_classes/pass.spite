@@ -21,11 +21,11 @@ func optimized(high_program: HighIntermediaryRepresentation.HighProgram) {
     high = high_program
     high.split_parameter_keys = List<String>()
     high.split_built_keys = List<String>()
-    fallback high.is_optimized()
+    fallback high.is_optimized
     crash high.context
     high.built_functions.each(note_the_function)
     high.built_functions.each(note_the_writes_of)
-    var classes = high.model.classes.values
+    var classes = high.model.classes.values()
     classes.each(note_the_steady_attributes)
     fallback not steady_names.is_empty
     high.built_functions.each(walk_the_function)
@@ -42,7 +42,7 @@ func optimized(high_program: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func note_the_function(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     built_keys.append(key)
 }
 
@@ -72,7 +72,7 @@ func note_the_writes_of(function: HighIntermediaryRepresentation.HighFunction) {
     fallback walked.name != "_attribute_defaults"
     var body = function.body
     note_writes_in_a_block(body)
-    fallback walked.is_a_constructor()
+    fallback walked.is_a_constructor
     var leading = true
     var index = 0
     while index < body.statements.count and leading {
@@ -130,7 +130,7 @@ func note_writes_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) 
     while link {
         var current = link
         note_writes_in_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             note_writes_in_a_block(current.else_branch)
         }
@@ -186,7 +186,7 @@ func holds_a_number(attribute: Model.AttributeModel): Boolean {
 
 func walk_the_function(function: HighIntermediaryRepresentation.HighFunction) {
     walked = function.function
-    var key = walked.key()
+    var key = walked.key
     walked_is_trusted = is_trusted(key)
     walk_a_block(function.body)
 }
@@ -218,7 +218,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         walk(current.condition)
         walk_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             walk_a_block(current.else_branch)
         }
@@ -248,7 +248,7 @@ func note_a_local(name: String, value: Compiler.Value?) {
     walk(value)
     fallback value
     var known = known_of(value)
-    var key = walked.key()
+    var key = walked.key
     note_a_fact("{key}|{name}", known)
 }
 
@@ -325,7 +325,7 @@ func walk_left_link_of(
 func walk_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     made.arguments.each(walk_a_present)
     fallback made.constructor
-    var key = made.constructor.key()
+    var key = made.constructor.key
     add_once(untrusted_keys, key)
 }
 
@@ -343,7 +343,7 @@ func walk_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
 }
 
 func walk_a_function_value(made: HighIntermediaryRepresentation.Values.Function.Value) {
-    var key = made.function.key()
+    var key = made.function.key
     add_once(untrusted_keys, key)
 }
 
@@ -356,7 +356,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     walk(call.receiver)
     call.arguments.each(walk_a_present)
     var callee = call.function
-    var key = callee.key()
+    var key = callee.key
     add_once(called_keys, key)
     if call.receiver {
         var known_receiver = known_of(call.receiver)
@@ -380,6 +380,10 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Integer, known: String) {
     fallback known != bottom and known != unknown
+    if not call.known_arguments {
+        call.known_arguments = HighIntermediaryRepresentation.KnownArguments()
+    }
+    crash call.known_arguments
     var pairs = known.split(";")
     var index = 0
     while index < pairs.count {
@@ -390,9 +394,7 @@ func annotate(call: HighIntermediaryRepresentation.Values.Call, position: Intege
         crash sides.last.class == String
         var number: Long? = sides.last
         crash number.class == Long
-        call.known_positions.append(position)
-        call.known_regions.append(region)
-        call.known_values.append(number)
+        call.known_arguments.note(position, region, number)
         index = index + 1
     }
 }
@@ -440,12 +442,12 @@ func known_of_a_name(name: String): String {
     var place = parameter_place(walked, name)
     var is_given = place >= 0 or name == "this"
     fallback not is_given or walked_is_trusted
-    var key = walked.key()
+    var key = walked.key
     return fact_of("{key}|{name}")
 }
 
 func known_of_an_answer(call: HighIntermediaryRepresentation.Values.Call): String {
-    var key = call.function.key()
+    var key = call.function.key
     fallback built_keys.contains(key)
     return fact_of("{key}|return")
 }
@@ -490,7 +492,7 @@ func fact_of(name: String): String {
 
 func keys_holding_a_known_value(): List<String> {
     var holding = List<String>()
-    var names = facts.keys
+    var names = facts.keys()
     var index = 0
     while index < names.count {
         var name = names[index]

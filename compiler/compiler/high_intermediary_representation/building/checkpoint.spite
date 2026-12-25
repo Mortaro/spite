@@ -25,6 +25,8 @@ var loop_site_count = 0
 var literal_site_count = 0
 var recorded_site_count = 0
 var narrowed_read_count = 0
+var getter_site_count = 0
+var copied_call_count = 0
 var unfilled_count = 0
 var filled_count = 0
 var fill_count = 0
@@ -57,6 +59,8 @@ var known_copies = Dictionary<String, Model.FunctionModel>()
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
 var unbuilt_texts = Dictionary<String, Model.FunctionModel>()
 var members_when_bridged = 0
+var compared_count = 0
+var left_out_count = 0
 var bridged_classes = 0
 var adapted_givens = Dictionary<String, Model.Type>()
 var known_function_lists = Dictionary<String, String>()
@@ -80,6 +84,8 @@ func Checkpoint(starting_context: Context, starting_high: HighIntermediaryRepres
 }
 
 func remember_the_lists() {
+    compared_count = context.compared_again.count
+    left_out_count = context.left_out.count
     queued_count = context.queued.count
     made_class_count = context.made_classes.count
     synthetic_count = context.synthetic_functions.count
@@ -96,6 +102,8 @@ func remember_the_lists() {
     literal_site_count = context.literal_sites.count
     recorded_site_count = context.recorded_sites.count
     narrowed_read_count = context.narrowed_reads.count
+    getter_site_count = context.getter_sites.count
+    copied_call_count = context.copied_calls.count
     unfilled_count = context.unfilled.count
     filled_count = context.filled.count
     fill_count = context.fills.count
@@ -148,6 +156,7 @@ func remember_the_dictionaries() {
 }
 
 func put_back() {
+    put_back_what_was_left_out()
     high.built_functions.truncate(built_count)
     context.waiting.clear()
     put_back_the_lists()
@@ -158,7 +167,29 @@ func put_back() {
     context.resolver.monomorphiser.read_the_released()
 }
 
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func put_back_the_comparisons() {
+    while context.compared_again.count > compared_count {
+        var function = context.compared_again.remove_last()
+        var body = context.compared_before.remove_last()
+        crash function and body
+        function.body = body
+    }
+}
+
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func put_back_what_was_left_out() {
+    while context.left_out.count > left_out_count {
+        var built = context.left_out.remove_last()
+        var place = context.left_out_places.remove_last()
+        crash built
+        crash place.class == Integer
+        high.built_functions.insert(place, built)
+    }
+}
+
 func put_back_the_lists() {
+    put_back_the_comparisons()
     context.truncate_queued(queued_count)
     context.made_classes.truncate(made_class_count)
     context.synthetic_functions.truncate(synthetic_count)
@@ -175,6 +206,8 @@ func put_back_the_lists() {
     context.literal_sites.truncate(literal_site_count)
     context.recorded_sites.truncate(recorded_site_count)
     context.narrowed_reads.truncate(narrowed_read_count)
+    context.getter_sites.truncate(getter_site_count)
+    context.copied_calls.truncate(copied_call_count)
     context.unfilled.truncate(unfilled_count)
     context.filled.truncate(filled_count)
     context.filled_counts.truncate(filled_count)

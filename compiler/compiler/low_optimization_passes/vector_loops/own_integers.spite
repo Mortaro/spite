@@ -1,0 +1,113 @@
+# ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var operands = LowOptimizationPasses.Operands()
+
+var _definitions = List<List<Compiler.Instruction>>()
+var _function_read = -1
+var _integer_answers = Dictionary<String, Boolean>()
+var _callees_are_noted = false
+var _most_copies_followed = 8
+var _largest_integer: Long = 2147483647
+
+func OwnIntegers(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+func is_an_integer(function_index: Integer, register: Integer): Boolean {
+    var function = program.lowered_functions[function_index]
+    crash function
+    if function_index != _function_read {
+        read_the_definitions(function)
+        _function_read = function_index
+    }
+    return holds_integers(function, register, 0)
+}
+
+func read_the_definitions(function: LowIntermediaryRepresentation.LowFunction) {
+    var register_total = operands.most_register_of(function)
+    _definitions = List<List<Compiler.Instruction>>()
+    var register = 0
+    while register < register_total {
+        var places = List<Compiler.Instruction>()
+        _definitions.append(places)
+        register = register + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_what_is_defined)
+        block_index = block_index + 1
+    }
+}
+
+func note_what_is_defined(instruction: Compiler.Instruction) {
+    operands.read_unless_eight_at_a_time(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var target = operands.defines[index]
+        var places = _definitions[target]
+        crash places.class == List<Compiler.Instruction>
+        places.append(instruction)
+        index = index + 1
+    }
+}
+
+func holds_integers(function: LowIntermediaryRepresentation.LowFunction, register: Integer, copies: Integer): Boolean {
+    fallback register >= 0 and register < _definitions.count and copies <= _most_copies_followed
+    var is_parameter = register < function.parameter_count
+    fallback not is_parameter or function.integer_parameters[register] == true
+    var places = _definitions[register]
+    fallback is_parameter or not places.is_empty
+    var index = 0
+    while index < places.count {
+        var instruction = places[index]
+        fallback writes_an_integer(function, instruction, register, copies)
+        index = index + 1
+    }
+    return true
+}
+
+func writes_an_integer(
+    function: LowIntermediaryRepresentation.LowFunction,
+    instruction: Compiler.Instruction,
+    register: Integer,
+    copies: Integer,
+): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+        var smallest: Long = -2147483648
+        return instruction.number >= smallest and instruction.number <= _largest_integer
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        return holds_integers(function, instruction.source, copies + 1)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        return instruction.width == 'bits_32' and instruction.is_signed
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return instruction.width == 'bits_8' or instruction.width == 'bits_16' or instruction.width == 'bits_32' and instruction.is_signed
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return register == instruction.target and answers_an_integer(instruction.function)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
+        return register == instruction.target and (instruction.answers_32_bits or instruction.answers_an_integer)
+    }
+    var compares = instruction.class == LowIntermediaryRepresentation.Instructions.Compare
+    var compares_decimals = instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare
+    return compares or compares_decimals
+}
+
+func answers_an_integer(key: String): Boolean {
+    if not _callees_are_noted {
+        program.lowered_functions.each(note_a_callee)
+        _callees_are_noted = true
+    }
+    return _integer_answers.contains(key)
+}
+
+func note_a_callee(function: LowIntermediaryRepresentation.LowFunction) {
+    if function.answers_an_integer {
+        _integer_answers[function.key] = true
+    }
+}

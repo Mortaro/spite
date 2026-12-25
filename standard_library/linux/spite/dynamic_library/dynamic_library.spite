@@ -47,7 +47,7 @@ var _relocation_size = 24
 var _dynamic_entry_size = 16
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#what-a-library-exports
-func get_exports(): List<DynamicLibrary.Export> {
+func exports(): List<DynamicLibrary.Export> {
     return _exports_of(handle)
 }
 
@@ -485,10 +485,10 @@ func _address_of(symbol: Integer, bias: Long, symbol_table: Buffer, names: Buffe
     while index < dependencies.count {
         var dependency = dependencies[index]
         crash dependency.class == Long
-        var exports = _exports_of(dependency)
+        var found = _exports_of(dependency)
         var export_index = 0
-        while export_index < exports.count {
-            var export = exports[export_index]
+        while export_index < found.count {
+            var export = found[export_index]
             if export.name == wanted {
                 return export.address
             }

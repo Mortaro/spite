@@ -12,7 +12,7 @@ var found_block: HighIntermediaryRepresentation.Statements.Block? = null
 var found_index = -1
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized() and not high.literal_dictionaries.is_empty
+    fallback high.is_optimized and not high.literal_dictionaries.is_empty
     crash high.context
     program = high
     building = HighOptimizationPasses.FunctionBuilding(high)
@@ -36,7 +36,7 @@ func function_keyed(key: String): HighIntermediaryRepresentation.HighFunction? {
     var index = 0
     while index < program.built_functions.count {
         var function = program.built_functions[index]
-        if function.function.key() == key {
+        if function.function.key == key {
             return function
         }
         index = index + 1
@@ -86,7 +86,7 @@ func find_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         find_in_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             find_in_block(current.else_branch)
         }
@@ -224,8 +224,7 @@ func decide_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         link = null
         decide_in_block(current.then_branch)
-        var next = current.else_if()
-        if next {
+        if current.else_if {
             crash current.else_branch
             link = decided_link_in(current.else_branch)
         } else {

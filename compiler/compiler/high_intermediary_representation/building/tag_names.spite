@@ -1,0 +1,61 @@
+# ../../../../documentation/markup.md#a-lowercase-tag-calls-a-function
+
+var writer = Fixes()
+
+var names = Dictionary<String, Boolean>()
+
+func read_a_program(table: Symbols.SymbolTable) {
+    var paths = table.files.keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        read_a_file(table, path)
+        index = index + 1
+    }
+}
+
+func read_a_file(table: Symbols.SymbolTable, path: String) {
+    fallback table.holds_markup(path)
+    var built = table.files[path]
+    fallback built
+    var written = writer.tree_as_written(built)
+    fallback written
+    var walk = AbstractSyntaxTree.Walk(written)
+    read_a_walk(walk)
+}
+
+func read_a_walk(walk: AbstractSyntaxTree.Walk) {
+    walk.statements.each(read_a_statement)
+}
+
+func read_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        read_an_element(statement.markup)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        read_an_element(statement.markup)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
+    read_an_element(statement.markup)
+}
+
+func read_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    names[element.tag] = true
+    var index = 0
+    while index < element.children.count {
+        var child = element.children[index]
+        read_a_child(child)
+        index = index + 1
+    }
+}
+
+func read_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    read_an_element(child.element)
+    fallback child.statement
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_statement(child.statement)
+    read_a_walk(walk)
+}

@@ -247,7 +247,7 @@ func digit_of(character: Integer): Integer {
 
 func at_label(text: String, label: Integer) {
     code(text)
-    var at = encoder.position()
+    var at = encoder.position
     encoder.dword(0)
     var fixup = Fixup(at, "", label)
     data_fixups.append(fixup)
@@ -260,7 +260,7 @@ func call_import(name: String) {
 }
 
 func land(at: Integer) {
-    var here = encoder.position()
+    var here = encoder.position
     encoder.patch_dword(at, here - (at + 4))
 }
 
@@ -279,7 +279,7 @@ func stop(text: String) {
 
 # ../../../documentation/architecture.md#the-unwind-tables
 func described_from(start: Integer, room: Integer) {
-    var end = encoder.position()
+    var end = encoder.position
     unwind.add_a_routine(start, end, room)
 }
 
@@ -314,7 +314,7 @@ func give_the_lock_back() {
 }
 
 func emit_the_making_routine() {
-    making_routine = encoder.position()
+    making_routine = encoder.position
     code("48 83 EC 28")
     at_label("48 8B 05", slot_label)
     code("48 85 C0")
@@ -362,7 +362,7 @@ func emit_the_making_routine() {
 }
 
 func emit_the_allocating_routine() {
-    allocating_routine = encoder.position()
+    allocating_routine = encoder.position
     code("48 83 EC 38")
     if counts {
         code("48 89 4C 24 20")
@@ -381,14 +381,14 @@ func emit_the_allocating_routine() {
         code("48 8D 51 0F 48 C1 EA 03 48 83 FA 02 73 05 BA 02 00 00 00")
     }
     find_the_state()
-    var retrying = encoder.position()
+    var retrying = encoder.position
     code("49 8B 44 D3 40 48 85 C0")
     var empty = encoder.jump_if(_jump_if_equal_opcode)
     code("4C 8B 00 4D 89 44 D3 40 49 FF 4B 40")
     var written = check_the_freed_mark()
-    var tagging = encoder.position()
+    var tagging = encoder.position
     code("8D 8A 00 00 10 5B 89 48 F8 48 8D 4A FF 45 31 C0 49 89 C1")
-    var zeroing = encoder.position()
+    var zeroing = encoder.position
     code("4D 89 01 49 83 C1 08 48 83 E9 01")
     encoder.jump_if_to(_jump_if_not_equal_opcode, zeroing)
     count_a_small_allocation()
@@ -397,14 +397,14 @@ func emit_the_allocating_routine() {
     if threaded {
         code("31 C0 49 87 03 48 85 C0")
         var nothing_returned = encoder.jump_if(_jump_if_equal_opcode)
-        var collecting = encoder.position()
+        var collecting = encoder.position
         code("4C 8B 00 44 8B 48 F8 41 81 E9 00 00 20 5B")
         code("4F 8B 54 CB 40 4C 89 10 4B 89 44 CB 40 4C 89 C0 48 85 C0")
         encoder.jump_if_to(_jump_if_not_equal_opcode, collecting)
         encoder.jump_to(retrying)
         land(nothing_returned)
     }
-    var carving = encoder.position()
+    var carving = encoder.position
     code("48 89 D1 48 C1 E1 03 49 8B 43 08 4C 8D 04 08 4D 3B 43 10")
     var chunk_used_up = encoder.jump_if(_jump_if_above_opcode)
     code("4D 89 43 08 4D 8B 4B 10 4D 89 81 08 00 FF FF")
@@ -484,7 +484,7 @@ func sweep_before_a_large_block(comparing: String, taking_the_size: String) {
 
 # ../../../documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
 func emit_the_sweeping_routine() {
-    sweeping_routine = encoder.position()
+    sweeping_routine = encoder.position
     code("48 83 EC 78 48 89 4C 24 30 48 89 54 24 38 48 89 44 24 48")
     var no_state = List<Integer>()
     find_the_state_inline(no_state)
@@ -509,9 +509,9 @@ func emit_the_sweeping_routine() {
 
 func count_the_free_bytes_of_each_chunk_and_page() {
     code("41 BA 01 00 00 00")
-    var each_class = encoder.position()
+    var each_class = encoder.position
     code("4B 8B 44 D3 40")
-    var each_block = encoder.position()
+    var each_block = encoder.position
     code("48 85 C0")
     var class_done = encoder.jump_if(_jump_if_equal_opcode)
     code("4C 8D 40 F8 4D 89 D1 49 C1 E1 03 4C 89 C1 48 81 E1 00 00 FF FF 4C 01 09")
@@ -544,9 +544,9 @@ func test_the_page() {
 
 func keep_the_blocks_of_chunks_in_use() {
     code("41 BA 01 00 00 00")
-    var each_class = encoder.position()
+    var each_class = encoder.position
     code("4B 8D 4C D3 40 48 89 4C 24 68 48 8B 01")
-    var each_block = encoder.position()
+    var each_block = encoder.position
     code("48 85 C0")
     var class_done = encoder.jump_if(_jump_if_equal_opcode)
     code("48 89 44 24 60 48 8B 10 48 89 54 24 70 48 8D 48 F8 48 81 E1 00 00 FF FF 4C 8B 01 49 83 F8 FF")
@@ -595,11 +595,11 @@ func keep_the_blocks_of_chunks_in_use() {
 
 func give_back_the_pages_all_free() {
     code("48 8B 44 24 50")
-    var each_chunk = encoder.position()
+    var each_chunk = encoder.position
     code("48 83 F8 01")
     var all_given = encoder.jump_if(_jump_if_equal_opcode)
     code("48 89 44 24 60 48 8B 48 18 48 89 4C 24 50 48 C7 40 18 00 00 00 00 48 C7 44 24 70 01 00 00 00")
-    var each_page = encoder.position()
+    var each_page = encoder.position
     code("48 8B 4C 24 60 48 8B 54 24 70")
     test_the_page()
     var in_use = encoder.jump_if(_jump_if_not_equal_opcode)
@@ -622,9 +622,9 @@ func give_back_the_pages_all_free() {
 
 func clear_the_counts_of_the_kept_chunks() {
     code("41 BA 01 00 00 00")
-    var each_class = encoder.position()
+    var each_class = encoder.position
     code("4B 8B 44 D3 40")
-    var each_block = encoder.position()
+    var each_block = encoder.position
     code("48 85 C0")
     var class_done = encoder.jump_if(_jump_if_equal_opcode)
     code("48 8D 48 F8 48 89 CA 48 81 E1 00 00 FF FF 48 C7 01 00 00 00 00")
@@ -638,7 +638,7 @@ func clear_the_counts_of_the_kept_chunks() {
 
 func give_back_the_chunks_all_free() {
     code("48 8B 44 24 20")
-    var each_chunk = encoder.position()
+    var each_chunk = encoder.position
     code("48 85 C0")
     var all_given = encoder.jump_if(_jump_if_equal_opcode)
     code("48 89 C1 48 8B 50 08 48 89 54 24 20")
@@ -666,7 +666,7 @@ func emit_the_tracking_routines() {
 
 # ../../../documentation/optimizations.md#small-blocks-come-from-the-compilers-own-free-lists
 func emit_the_filling_routine() {
-    filling_routine = encoder.position()
+    filling_routine = encoder.position
     code("4C 8B 40 F0 4C 39 C2 73 0D C6 04 10 A5 48 83 C2 01 4C 39 C2 72 F3 C3")
 }
 
@@ -686,7 +686,7 @@ func give_the_table_lock_back() {
 
 func emit_the_tracked_allocating_routine() {
     var untracked = allocating_routine
-    tracked_allocating = encoder.position()
+    tracked_allocating = encoder.position
     code("48 83 EC 38 48 89 4C 24 20 48 83 C1 20")
     call_routine(untracked)
     code("48 85 C0")
@@ -712,7 +712,7 @@ func emit_the_tracked_allocating_routine() {
 
 func emit_the_tracked_freeing_routine() {
     var untracked = freeing_routine
-    tracked_freeing = encoder.position()
+    tracked_freeing = encoder.position
     code("48 85 C9")
     var nothing = encoder.jump_if(_jump_if_equal_opcode)
     code("48 83 E9 20 8B 41 F8 8D 90 FF FF EF A4 81 FA 80 00 00 00")
@@ -722,7 +722,7 @@ func emit_the_tracked_freeing_routine() {
     encoder.jump_to(untracked)
     land(small_live)
     land(large_live)
-    var framed = encoder.position()
+    var framed = encoder.position
     code("48 83 EC 38 48 89 4C 24 20")
     take_the_table_lock()
     code("48 8B 4C 24 20 48 8B 41 10")
@@ -748,12 +748,12 @@ func emit_the_tracked_freeing_routine() {
 }
 
 func emit_the_tracked_resizing_routine() {
-    resizing_routine = encoder.position()
+    resizing_routine = encoder.position
     code("48 85 C9")
     var held = encoder.jump_if(_jump_if_not_equal_opcode)
     code("48 89 D1")
     if program.fills_fresh_memory {
-        var filling = encoder.position()
+        var filling = encoder.position
         code("48 83 EC 28")
         call_routine(allocating_routine)
         code("48 85 C0 74 07 31 D2")
@@ -764,7 +764,7 @@ func emit_the_tracked_resizing_routine() {
         encoder.jump_to(allocating_routine)
     }
     land(held)
-    var kept = encoder.position()
+    var kept = encoder.position
     code("48 83 EC 38 48 89 4C 24 20 48 89 54 24 28 8B 41 D8 8D 90 FF FF EF A4 81 FA 80 00 00 00")
     var small_live = encoder.jump_if(_jump_if_below_opcode)
     code("3D 00 00 30 5B")
@@ -785,7 +785,7 @@ func emit_the_tracked_resizing_routine() {
     code("4C 89 C2")
     land(keeps_all)
     code("45 31 C9")
-    var copying = encoder.position()
+    var copying = encoder.position
     code("4C 39 CA")
     var copied = encoder.jump_if(_jump_if_below_or_equal_opcode)
     code("46 8A 14 09 46 88 14 08 49 83 C1 01")
@@ -803,7 +803,7 @@ func emit_the_tracked_resizing_routine() {
 
 func count_the_allocations() {
     var counted = allocating_routine
-    allocating_routine = encoder.position()
+    allocating_routine = encoder.position
     code("48 83 EC 28")
     call_routine(counted)
     code("48 85 C0 74 08")
@@ -814,14 +814,14 @@ func count_the_allocations() {
 
 func count_the_frees() {
     var counted = freeing_routine
-    freeing_routine = encoder.position()
+    freeing_routine = encoder.position
     code("48 85 C9 74 08")
     at_label("F0 48 FF 05", program.free_count_label)
     encoder.jump_to(counted)
 }
 
 func emit_the_freeing_routine() {
-    freeing_routine = encoder.position()
+    freeing_routine = encoder.position
     code("48 83 EC 38 48 85 C9")
     var nothing = encoder.jump_if(_jump_if_equal_opcode)
     code("8B 41 F8 8D 90 FF FF EF A4 81 FA 80 00 00 00")
@@ -837,7 +837,7 @@ func emit_the_freeing_routine() {
     }
     code("8D 82 00 00 20 5B 89 41 F8 4D 8B 44 D3 40 4C 89 01 49 89 4C D3 40 49 FF 43 40")
     land(nothing)
-    var done = encoder.position()
+    var done = encoder.position
     code("31 C0")
     leave()
     if threaded {
@@ -845,7 +845,7 @@ func emit_the_freeing_routine() {
         code("8D 82 00 00 20 5B 89 41 F8")
         at_label("4C 8D 0D", table_label)
         code("4F 8B 0C C1")
-        var pushing = encoder.position()
+        var pushing = encoder.position
         code("49 8B 01 48 89 01 F0 49 0F B1 09")
         encoder.jump_if_to(_jump_if_not_equal_opcode, pushing)
         encoder.jump_to(done)
@@ -876,13 +876,13 @@ func emit_the_freeing_routine() {
 }
 
 func emit_the_resizing_routine() {
-    resizing_routine = encoder.position()
+    resizing_routine = encoder.position
     code("48 85 C9")
     var held = encoder.jump_if(_jump_if_not_equal_opcode)
     code("48 89 D1")
     encoder.jump_to(allocating_routine)
     land(held)
-    var kept = encoder.position()
+    var kept = encoder.position
     code("48 83 EC 38 48 89 D0 48 C1 E8 28")
     var too_large = encoder.jump_if(_jump_if_not_equal_opcode)
     code("8B 41 F8 3D 00 00 30 5B")
@@ -897,7 +897,7 @@ func emit_the_resizing_routine() {
     var moving = encoder.jump_if(_jump_if_above_opcode)
     count_a_resize_in_place()
     code("48 89 C8")
-    var clearing = encoder.position()
+    var clearing = encoder.position
     code("4C 39 C2")
     var cleared = encoder.jump_if(_jump_if_above_or_equal_opcode)
     code("C6 04 10 00 48 83 C2 01")
@@ -911,7 +911,7 @@ func emit_the_resizing_routine() {
     var no_room = encoder.jump_if(_jump_if_equal_opcode)
     keeping.keep_the_tag_when_moving(routine_code)
     code("48 8B 4C 24 20 4C 8B 44 24 28 45 31 C9")
-    var copying = encoder.position()
+    var copying = encoder.position
     code("4E 8B 14 09 4E 89 14 08 49 83 C1 08 4D 39 C1")
     encoder.jump_if_to(_jump_if_below_opcode, copying)
     code("48 89 44 24 30 48 8B 4C 24 20")
@@ -1027,7 +1027,7 @@ func resize_a_kept_size(no_kept_room: List<Integer>) {
 # ../../../documentation/optimizations.md#a-thread-keeps-the-large-blocks-it-lets-go-of
 func emit_the_returning_routine() {
     fallback keeps_large_blocks
-    returning_routine = encoder.position()
+    returning_routine = encoder.position
     code("48 83 EC 38")
     var nothing_kept = List<Integer>()
     find_the_state_inline(nothing_kept)
@@ -1035,7 +1035,7 @@ func emit_the_returning_routine() {
     var no_bytes = encoder.jump_if(_jump_if_equal_opcode)
     nothing_kept.append(no_bytes)
     code("49 C7 83 68 04 00 00 00 00 00 00 49 8D 83 80 04 00 00 48 89 44 24 20 C7 44 24 28 26 00 00 00")
-    var each_block = encoder.position()
+    var each_block = encoder.position
     code("48 8B 44 24 20 48 8B 08 48 85 C9")
     var list_empty = encoder.jump_if(_jump_if_equal_opcode)
     code("48 8B 11 48 89 10 48 83 E9 {large_header}")
@@ -1050,7 +1050,7 @@ func emit_the_returning_routine() {
 }
 
 func emit_the_releasing_routine() {
-    releasing_routine = encoder.position()
+    releasing_routine = encoder.position
     at_label("48 8B 05", slot_label)
     code("48 85 C0")
     var no_slot = encoder.jump_if(_jump_if_equal_opcode)
@@ -1104,7 +1104,7 @@ func allocate_inline(size: Long) {
 # ../../../documentation/optimizations.md#the-slow-half-of-an-allocation-is-written-after-the-function
 func go_on_after_a_slow_half(jumps: List<Integer>, size: Long) {
     if sets_slow_halves_apart {
-        var going_on = encoder.position()
+        var going_on = encoder.position
         var half = SlowHalf(jumps, size, going_on, place)
         slow_halves.append(half)
         return

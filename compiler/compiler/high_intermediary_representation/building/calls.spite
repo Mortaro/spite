@@ -61,10 +61,10 @@ func bound_class_made(
 ): Compiler.Value? {
     var literals = Literals(context, values)
     var function = context.current_function
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     fallback callee.name == "class" and call.arguments.is_empty and binding.member_type
     var target = callee.target
-    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == function.bound_parameter() {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.name == function.bound_parameter {
         return literals.default_of_a_type(binding.member_type)
     }
     return null
@@ -146,6 +146,7 @@ func built_call_value(
     if not expected or expected.kind != 'function' {
         var made = value_of_the_call(call, expected)
         mark_what_the_compiler_wrote(call, made)
+        TreePlaces(context, values).note_a_placement(made)
         return made
     }
     var rule = Validators.HighIntermediaryRepresentation.CallAsFunctionValue.Validator()
@@ -168,9 +169,18 @@ func mark_what_the_compiler_wrote(call: AbstractSyntaxTree.Shapes.Expressions.Ca
         made.is_written_by_the_compiler = true
         made.places_what_was_passed = call.places_what_was_passed
         made.may_drop_what_was_passed = call.may_drop_what_was_passed
+        made.passes_to = class_passed_to(call.passes_to)
     }
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
     made.is_written_by_the_compiler = true
+}
+
+# ../../../../documentation/markup.md#placement-is-proven-while-compiling
+func class_passed_to(holder: String): String {
+    fallback not holder.is_empty
+    var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(holder)
+    var value = values.value_of(named, null)
+    return value.value_type.name
 }
 
 # ../../../../documentation/functions_and_operators.md#a-setter-as-a-function-value
@@ -209,7 +219,7 @@ func value_of_the_call(
         return indexed_function_call(call, callee)
     }
     var buildable = Validators.HighIntermediaryRepresentation.Buildable.Validator()
-    var path = context.path()
+    var path = context.path
     var buildable_answer = buildable.check_a_callee(callee, path, context.line, context.current_class.key)
     buildable_answer.tell()
     return values.unbuilt()
@@ -289,6 +299,11 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
     var literals = Literals(context, values)
     var passing_arguments = Arguments(context, values)
     var bound = context.current_class.bound_types[name]
+    var function = context.current_function
+    var is_the_answer = name == "$answer" and not function.is_the_authors_own
+    if is_the_answer {
+        bound = function.answer
+    }
     var unknown_bound_type = Validators.HighIntermediaryRepresentation.UnknownBoundType.Validator()
     var unknown_bound_type_answer = unknown_bound_type.check(context, bound, name)
     context.tell(unknown_bound_type_answer)
@@ -312,10 +327,6 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
     var made = context.class_of(made_type)
     context.need_defaults(made.key)
     var constructor = values.constructor_of(made)
-    if constructor and call.arguments.is_empty and reads_into_defaults(constructor) {
-        var no_arguments = List<Compiler.Value>()
-        return HighIntermediaryRepresentation.Values.MakeObject(made_type, null, no_arguments, "", false)
-    }
     var arguments = List<Compiler.Value>()
     var filled = FilledFromBytes(context, values)
     if constructor and filled.is_made_to_be_filled(made, call) {
@@ -325,14 +336,6 @@ func made_from_a_bound_type(call: AbstractSyntaxTree.Shapes.Expressions.CallExpr
         arguments = passing_arguments.fitted_arguments(constructor, call.arguments)
     }
     return HighIntermediaryRepresentation.Values.MakeObject(made_type, constructor, arguments, "", false)
-}
-
-func reads_into_defaults(constructor: Model.FunctionModel): Boolean {
-    fallback not constructor.parameters.is_empty
-    var library = Mapping.LibraryFile()
-    var path = context.current_class.file.path.replace("\\", "/")
-    fallback library.holds(path) and context.current_function.name == "_placeholder"
-    return path.ends_with("/json_reader.spite")
 }
 
 func work_call(handle: Compiler.Value, name: String): Compiler.Value {
@@ -378,6 +381,15 @@ func constructed_as(
     class_path: List<String>,
     expected: Model.Type?,
 ): Compiler.Value {
+    var tree_places = TreePlaces(context, values)
+    var above = tree_places.above_given_in(call, made_type)
+    if above {
+        crash call.callee
+        var plain = AbstractSyntaxTree.Shapes.Expressions.CallExpression(call.callee, call.generic_arguments, [])
+        plain.line = call.line
+        var made_alone = constructed_as(plain, made_type, class_path, expected)
+        return tree_places.made_under(made_alone, above, call.is_written_by_the_compiler)
+    }
     var passing_arguments = Arguments(context, values)
     var no_object_made = Validators.HighIntermediaryRepresentation.NoObjectMade.Validator()
     var no_object_made_answer = no_object_made.check(context, made_type)
@@ -391,7 +403,6 @@ func constructed_as(
     var made = context.class_of(made_type)
     var constraints = Constraints(context, values)
     constraints.check(made)
-    check_a_serialized_class(class_path, made)
     context.need_defaults(made.key)
     var handed_over = ""
     if made.key == "ForeignCallback" {
@@ -429,17 +440,6 @@ func constructed_as(
         context.tell(volumes_answer)
     }
     return making
-}
-
-# ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
-func check_a_serialized_class(class_path: List<String>, made: Model.ClassModel) {
-    var last = class_path.last
-    crash last.class == String
-    if class_path.count == 1 {
-        var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
-        var serializer_answer = serializer.check(last, made)
-        serializer_answer.tell()
-    }
 }
 
 # ../../../../documentation/functions_and_operators.md#the-same-instance
@@ -647,7 +647,11 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
         function = values.made_copy(context.current_class, name, written_count)
     }
     if not function {
-        function = Rewriting(context).read_a_called_attribute(context.current_class, name, null, call)
+        var own_read = Rewriting(context).read_a_called_attribute(context.current_class, name, null, call)
+        if own_read {
+            var own_object = literals.this_value()
+            return called(own_read, own_object, call.arguments)
+        }
     }
     var unknown_function = Validators.HighIntermediaryRepresentation.UnknownFunction.Validator()
     var unknown_function_answer = unknown_function.check(context, function, name)
@@ -655,6 +659,7 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     if not function {
         return values.unbuilt()
     }
+    context.note_a_copied_call(function, call)
     var own_walked = literals.this_value()
     var handed_the_walked = templates.specialised_for_the_walked(
         function,
@@ -688,9 +693,9 @@ func made_from_the_walked_class(
     name: String,
 ): Compiler.Value? {
     var walking = context.current_function
-    var binding = walking.binding_or_empty
+    var binding = walking.binding_or_empty()
     var walk_copy = walking.walk_copy_or_empty()
-    fallback walk_copy.binds_a_class and name == walking.bound_parameter()
+    fallback walk_copy.binds_a_class and name == walking.bound_parameter
     crash binding.member_type
     var walked_type: Model.Type = binding.member_type
     var class_path = walked_type.name.split(".")
@@ -1004,6 +1009,10 @@ func member_call(
     }
     var owner = values.present_class_of(receiver)
     Rewriting(context).respell(owner, callee)
+    var named = owner.function_named(callee.name)
+    if named {
+        context.note_a_copied_call(named, call)
+    }
     var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee.name, callee.target, call)
     if attribute_read {
         return called(attribute_read, receiver, call.arguments)
@@ -1036,11 +1045,11 @@ func member_call(
     if not function and callee.name == language_names.equals_name {
         function = given_equals(owner)
     }
-    var binding = context.current_function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
+    var binding = context.current_function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
     var stands_for = bound_pattern.function
     if not stands_for.is_empty {
-        var word = context.current_function.bound_parameter()
+        var word = context.current_function.bound_parameter
         var hole = templates.hole_in(stands_for, bound_pattern.pattern, word)
         var filled = templates.replaced_word(callee.name, word, hole)
         if callee.name == bound_pattern.pattern {
@@ -1051,6 +1060,7 @@ func member_call(
         context.tell(filled_name_answer)
         var filled_function = owner.function_named(filled)
         if filled_function {
+            context.note_a_function_used_by_name(filled_function)
             function = filled_function
         }
     }
@@ -1181,15 +1191,6 @@ func judge_a_call_on_the_walked(
     Rewriting(context).rewrite_an_accessor_call(call, callee.name, callee.target, accessor_call_answer)
 }
 
-func plain_name_of(shown: String): String {
-    if shown.contains("<") {
-        return shown
-    }
-    var parts = shown.split(".")
-    crash parts.last.class == String
-    return parts.last
-}
-
 func enum_value_found(
     owner: Model.ClassModel,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
@@ -1224,7 +1225,7 @@ func enum_value_found(
 
 func chained_call(read: Compiler.Value, function: Model.FunctionModel): Compiler.Value {
     var through = values.present_class_of(read)
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     var called_function = through.function_named(binding.chained_function)
     crash called_function
     context.need(called_function)
@@ -1419,7 +1420,7 @@ func described_argument_function(argument: Compiler.Value?): Model.FunctionModel
 }
 
 func described_function_parameters(function: Model.FunctionModel): List<String> {
-    var function_key = function.key()
+    var function_key = function.key
     var known_names = context.described_parameters[function_key]
     if known_names.class == List<String> {
         return known_names
@@ -1502,7 +1503,7 @@ func hold_what_it_lists(function: Model.FunctionModel, receiver: Compiler.Value,
 func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.Value>): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
     var is_asked = function.name == library_members.observer_held_back or function.name == library_members.observer_hash_of
-    fallback is_asked and not function.has_a_body() and arguments.count == 1
+    fallback is_asked and not function.has_a_body and arguments.count == 1
     var owner = context.program.class_named(function.owner)
     var library = Mapping.LibraryFile()
     fallback owner and owner.shown.starts_with("Observer<") and library.holds(owner.file.path)
@@ -1517,7 +1518,7 @@ func observer_intrinsic(function: Model.FunctionModel, arguments: List<Compiler.
 # ../../../../documentation/programs.md#preloaded-files
 func volumes_preloaded(function: Model.FunctionModel): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
-    fallback function.name == library_members.file_has_volumes and not function.has_a_body()
+    fallback function.name == library_members.file_has_volumes and not function.has_a_body
     var symbols = context.resolver.state.symbols
     var preloads = 0
     if symbols.preloads.holds_a_volume {

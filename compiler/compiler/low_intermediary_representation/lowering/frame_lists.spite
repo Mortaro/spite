@@ -1,4 +1,5 @@
 var state = FunctionLoweringState()
+var meanings = Meanings()
 
 func FrameLists(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -31,9 +32,7 @@ func lower_a_frame_list(declare: HighIntermediaryRepresentation.Statements.Decla
 
 func frame_item_size(list_type: Model.Type): Integer {
     var element = frame_element_of(list_type)
-    var scalar = state.scalars.of(element.name)
-    crash scalar
-    return scalar.size
+    return meanings.item_size_of(element)
 }
 
 func frame_element_of(list_type: Model.Type): Model.Type {
@@ -138,7 +137,7 @@ func find_slot_appends_in_an_if(branch: HighIntermediaryRepresentation.Statement
     while link {
         var current = link
         find_slot_appends_in(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             find_slot_appends_in(current.else_branch)
         }
@@ -161,7 +160,7 @@ func note_a_slot_append(statement: Compiler.Statement, next: Compiler.Statement)
     var given = appended.arguments[0]
     fallback given.class == HighIntermediaryRepresentation.Values.LocalRead and given.name == statement.name
     var making = List<String>()
-    var constructor_key = made.constructor.key()
+    var constructor_key = made.constructor.key
     making.append(constructor_key)
     making.append("{made.value_type.name}._attribute_defaults")
     crash state.assignments
@@ -280,7 +279,7 @@ func fill_the_slot(slot: Integer, made: HighIntermediaryRepresentation.Values.Ma
     if not made.trimmed_defaults_key.is_empty {
         defaults_key = "{made.trimmed_defaults_key}$defaults"
     } else if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         if state.trimmed_keys.contains(constructor_key) {
             defaults_key = "{constructor_key}$defaults"
         } else {

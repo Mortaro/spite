@@ -16,6 +16,7 @@ var _lowest_second_after_lowest_three_byte_lead = 160
 var _lowest_second_after_lowest_four_byte_lead = 144
 var _highest_second_before_surrogates = 159
 var _highest_second_below_largest_code_point = 143
+var _bits_of_a_byte = 255
 
 func Buffer(starting_reserved_bytes: Integer) {
     crash starting_reserved_bytes >= 0
@@ -455,6 +456,92 @@ func read_string_at(at: Integer, wanted: Integer): String? {
     var made = String()
     made._append_bytes(this, at, wanted)
     return made
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_flag(value: Boolean) {
+    var flag: Byte = 0
+    if value {
+        flag = 1
+    }
+    append(flag)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_count(count: Integer) {
+    var rest = count
+    while rest >= 128 {
+        var low_bits = rest % 128 + 128
+        var byte: Byte = low_bits.bits_and(_bits_of_a_byte)
+        append(byte)
+        rest = rest / 128
+    }
+    var last: Byte = rest.bits_and(_bits_of_a_byte)
+    append(last)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_text(text: String) {
+    var length = text.length
+    _append_count(length)
+    var index = 0
+    while index < length {
+        var code = text.byte_at(index)
+        var byte: Byte? = code
+        crash byte.class == Byte
+        append(byte)
+        index = index + 1
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _append_bytes(bytes: Buffer) {
+    var count = bytes.filled_bytes
+    _append_count(count)
+    append_buffer(bytes, 0, count)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#a-class-value-crosses-as-its-fingerprint
+func _append_class(shown: Spite.Class) {
+    append_long_little_endian(shown.fingerprint)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _read_flag_at(at: Integer): Boolean? {
+    fallback _inside(at, 1)
+    var flag = _read_byte_at(at)
+    fallback flag <= 1
+    return flag == 1
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _end_of_count_at(at: Integer): Integer? {
+    var longest_count = 5
+    var end = at
+    while end < filled_bytes and end - at < longest_count {
+        var byte = _read_byte_at(end)
+        end = end + 1
+        if byte < 128 {
+            return end
+        }
+    }
+    return null
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/json.md#the-binary-format
+func _read_count_between(at: Integer, end: Integer): Integer? {
+    var result: Long = 0
+    var scale: Long = 1
+    var index = at
+    while index < end {
+        var byte = _read_byte_at(index)
+        result = result + scale * (byte % 128)
+        scale = scale * 128
+        index = index + 1
+    }
+    var left: Long = filled_bytes - end
+    fallback result <= left
+    return result
 }
 
 func _use_foreign_storage(address: Long, size: Integer)

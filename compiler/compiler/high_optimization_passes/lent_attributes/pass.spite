@@ -36,7 +36,7 @@ var reading_intrinsics: List<String> = [
 
 # ../../../documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
-    fallback starting_high.is_optimized()
+    fallback starting_high.is_optimized
     high = starting_high
     model = starting_high.model
     assignments = starting_high.assignments
@@ -56,7 +56,7 @@ func found(): List<String> {
     }
     high.built_functions.each(study_a_function)
     var kept = List<String>()
-    var keys = candidates.keys
+    var keys = candidates.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -87,7 +87,7 @@ func note_the_candidates_of(holder: Model.ClassModel) {
 }
 
 func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
-    current = function.function.key()
+    current = function.function.key
     current_owner = function.function.owner
     depth = 0
     look_in_a_block(function.body)
@@ -211,7 +211,7 @@ func look_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         look_in_both(current.condition, current.decided_condition)
         look_in_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link {
             depth = depth + 1
             opened = opened + 1
@@ -317,9 +317,9 @@ func look_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func is_an_unread_intrinsic(function: Model.FunctionModel): Boolean {
     crash assignments
-    var function_key = function.key()
+    var function_key = function.key
     fallback not assignments.bodies.contains(function_key) and not reading_intrinsics.contains(function.name)
-    return not function.has_a_body()
+    return not function.has_a_body
 }
 
 func judge_an_item_write(list_class: String) {
@@ -372,7 +372,7 @@ func rule_out_the_classes(made: HighIntermediaryRepresentation.Values.Class.OfVa
 }
 
 func rule_out_the_class(class_key: String) {
-    var keys = candidates.keys
+    var keys = candidates.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -422,7 +422,7 @@ func is_never_read_unwritten(key: String): Boolean {
     high.built_functions.each(follow_a_function)
     crash assignments
     assignments.taken_as_values.each(roots.append)
-    return every_unwritten_read_is_covered()
+    return every_unwritten_read_is_covered
 }
 
 func find_the_writing_functions() {
@@ -433,7 +433,7 @@ func find_the_writing_functions() {
         var index = 0
         while index < high.built_functions.count {
             var function = high.built_functions[index]
-            var function_key = function.function.key()
+            var function_key = function.function.key
             var known = writes_it[function_key] == true
             if not known and always_writes(function) {
                 writes_it[function_key] = true
@@ -466,7 +466,7 @@ func writes_it_at_the_top(statement: Compiler.Statement): Boolean {
 
 func calls_a_writer(value: Compiler.Value?): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        var called_key = value.function.key()
+        var called_key = value.function.key
         return writes_it[called_key] == true
     }
     return false
@@ -500,7 +500,7 @@ func returns_in_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boo
         if returns_anywhere(current.then_branch) {
             return true
         }
-        link = current.else_if()
+        link = current.else_if
         if not link {
             return returns_anywhere(current.else_branch)
         }
@@ -509,8 +509,8 @@ func returns_in_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boo
 }
 
 func follow_a_function(function: HighIntermediaryRepresentation.HighFunction) {
-    followed = function.function.key()
-    if function.function.name == "_attribute_defaults" or function.function.is_a_constructor() {
+    followed = function.function.key
+    if function.function.name == "_attribute_defaults" or function.function.is_a_constructor {
         roots.append(followed)
     }
     written_here = false
@@ -557,7 +557,7 @@ func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         follow_both(current.condition, current.decided_condition)
         follow_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link and not opened {
             outer = written_here
             opened = true
@@ -655,7 +655,7 @@ func follow_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
 }
 
 func follow_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var called_key = call.function.key()
+    var called_key = call.function.key
     note_a_site(called_key)
     follow(call.receiver)
     call.arguments.each(follow_present)
@@ -679,7 +679,7 @@ func follow_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var class_key = made.value_type.name
     roots.append("{class_key}._attribute_defaults")
     if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         roots.append(constructor_key)
     }
     made.arguments.each(follow_present)
@@ -691,7 +691,7 @@ func follow_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCa
 }
 
 func follow_a_taken_function(taken_value: HighIntermediaryRepresentation.Values.Function.Value) {
-    var taken_key = taken_value.function.key()
+    var taken_key = taken_value.function.key
     roots.append(taken_key)
     follow(taken_value.receiver)
 }
@@ -708,7 +708,7 @@ func follow_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
         var function = high.built_functions[index]
         var function_name = function.function.name
         if function_name == name or function_name == "get_{name}" {
-            var member_key = function.function.key()
+            var member_key = function.function.key
             roots.append(member_key)
         }
         index = index + 1
@@ -717,12 +717,12 @@ func follow_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
     call.arguments.each(follow_present)
 }
 
-func every_unwritten_read_is_covered(): Boolean {
+func get_every_unwritten_read_is_covered(): Boolean {
     var covered = Dictionary<String, Boolean>()
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
-        var function_key = function.function.key()
+        var function_key = function.function.key
         var called = sites_of.contains(function_key)
         covered[function_key] = called and not roots.contains(function_key)
         index = index + 1
@@ -730,7 +730,7 @@ func every_unwritten_read_is_covered(): Boolean {
     var changed = true
     while changed {
         changed = false
-        var keys = covered.keys
+        var keys = covered.keys()
         var at = 0
         while at < keys.count {
             var function_key = keys[at]

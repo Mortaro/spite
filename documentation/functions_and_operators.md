@@ -263,7 +263,7 @@ func key(): String {
 'key' is a function of Item: write 'key()'
 ```
 
-If the function takes arguments, the error lists them.
+If the function takes arguments, the error lists them. A function of the standard library that takes none is told the same way when it's printed: `console.print(weights.sum)` would show the word `sum`.
 
 ### Comparing function values
 
@@ -541,8 +541,8 @@ func OperatorMissingError() {
 needs it to define 'sum(other)'
 ```
 
-The right side is converted to what the function takes, like any argument: `price == "10"` works when there is a `Price(from: String)`. If it can't be
-converted, that is an error and never simply `false`.
+The right side is cast to what the function takes, like any argument: `price == "10"` works when there is a `Price(from: String)`. If it can't be
+cast, that is an error and never simply `false`.
 
 A value held as a `type` or a union has the operator when the `type` names its function, or when every class of the union has it.
 
@@ -553,10 +553,10 @@ A value held as a `type` or a union has the operator when the `type` names its f
 
 ### A comparison is a call on its left side
 
-`a < b` asks `a`, so `b` has to fit into the type of `a`. A `Long` may not fit into an `Integer`, so `count < total` is written as `total > count`. The
-compiler swaps the sides for you. Where it can't, because both sides call something, the error shows what to write.
+`a < b` asks `a`, so `b` has to fit into the type of `a`. A `Long` may not fit into an `Integer`, so `count < total` is written as `total > count`:
+the wider number stands on the left.
 
-When neither side fits into the other, such as an unsigned number beside one that may be negative, it is an error. Convert one of them first:
+When neither side fits into the other, such as an unsigned number beside one that may be negative, it is an error. Cast one of them first:
 
 ```gdscript title=comparison_call/comparison_call.spite entry error
 var console = Console()
@@ -864,7 +864,7 @@ level 0 to 3
 level 5 to 4
 ```
 
-Other attributes are written by their name, as everywhere. If you forget, the compiler puts the storage there for you.
+Other attributes are written by their name, as everywhere.
 
 A private attribute has private functions: `_open = true` calls `_set_open(true)`.
 
@@ -914,8 +914,15 @@ func ReadOnlyError() {
 
 ### A value worked out from the object is a getter
 
-What you would read like an attribute, you write as a getter. Name it for what it is and not for what it does: `get_full_name`, `get_trimmed`,
-`get_largest`:
+A getter gives a plain value or an object that is already there. Anything that makes a new object or does something is a function. So `hero.weapon.damage = 5`
+always changes the hero's weapon, and the `()` in `body.normalized().x = 5` shows that the vector it changes is a new one.
+
+- **A plain value** is a number, a text, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
+- **An object is already there** when it comes out of an attribute, a list or a dictionary of the object, a singleton, or another getter. If it is new on
+  one way through the code, it is new.
+- **Doing something** is writing an attribute, changing what the object holds, calling the system or waiting. A `fallback` is none of it.
+
+Name a getter for what it is and not for what it does: `get_full_name`, `get_trimmed`, `get_largest`:
 
 ```gdscript title=computed_attribute_doc/hero.spite
 var first_name = "Ada"
@@ -930,26 +937,51 @@ var console = Console()
 
 func ComputedAttributeDoc() {
     var hero = Hero()
-    var name = hero.full_name()
-    console.print(name)
+    console.print(hero.full_name)
 }
 ```
 ```output
 Ada Lovelace
 ```
-```diagnostic
-fixed: 'hero.full_name()' calls what ComputedAttributeDoc.Hero answers as an attribute; wrote 'hero.full_name'
+
+It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. Something that makes a new
+object keeps its parentheses, and its name has no `get_`:
+
+```gdscript title=getter_rule/body.spite
+var x = 3.0
+var y = 4.0
+
+func get_length(): Float {
+    return (x * x + y * y).square_root
+}
+
+func mirrored(): Body {
+    var made = Body()
+    made.x = -x
+    return made
+}
+```
+```gdscript title=getter_rule/getter_rule.spite entry
+var console = Console()
+
+func GetterRule() {
+    var body = Body()
+    var mirrored = body.mirrored()
+    console.print(body.length, mirrored.x)
+}
+```
+```output
+5 -3
 ```
 
-It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. If you write parentheses, the compiler takes
-them away. A name that holds a function or a class keeps them, since there they are the call: with `var kind: Class = Rock`, `shelf.kind()` makes a
+A name that holds a function or a class keeps its parentheses, since there they are the call: with `var kind: Class = Rock`, `shelf.kind()` makes a
 `Rock`.
 
 ## Use the operator, not its function
 
-What an operator or an attribute can say is only written that way. The compiler changes the other form for you:
+What an operator or an attribute can say is only written that way:
 
-| Written | Becomes |
+| Instead of | Write |
 |---|---|
 | `point.get_x()` | `point.x` |
 | `point.set_x(4)` | `point.x = 4` |
@@ -960,39 +992,12 @@ What an operator or an attribute can say is only written that way. The compiler 
 | `a.is_same_instance(b)` | `a === b` |
 | `a.get_negated()` | `-a` |
 
-Each call gets one fix: `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.
-
-```gdscript title=operator_by_name/money.spite
-var cents: Integer
-
-func Money(starting_cents: Integer) {
-    cents = starting_cents
-}
-
-func sum(other: Money): Money {
-    return Money(cents + other.cents)
-}
-```
-```gdscript title=operator_by_name/operator_by_name.spite entry
-var console = Console()
-
-var _wallet_cents = 150
-var _found_cents = 50
-
-func OperatorByName() {
-    var wallet = Money(_wallet_cents)
-    var found = Money(_found_cents)
-    var total = wallet.sum(found)
-    console.print(total.cents)
-}
-```
-
 So every program says the same thing the same way. The names are still needed in two places: where you declare the function, and where you pass it on,
 as in `run_callback(point.get_x)`.
 
 ## One name, one function
 
-There is no overloading. Two functions with one name in a file are an error. An argument is converted to the type of its parameter, so a function that
+There is no overloading. Two functions with one name in a file are an error. An argument is cast to the type of its parameter, so a function that
 takes a `Float` takes an `Integer` as well:
 
 ```gdscript title=argument_casting/argument_casting.spite entry
@@ -1073,7 +1078,8 @@ func DropWithParameter() {
 'drop' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'
 ```
 
-The text of a value is a conversion, `String(from: X)` ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)), and so is its
+The text of a value comes from a cast constructor, `String(from: X)` ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)),
+and so is its
 JSON, `Json(from: X)` ([json.md](json.md#a-class-converts-to-json)).
 
 ---

@@ -29,7 +29,7 @@ The first place is 0, so the last one is `count - 1`.
 | `var names: List<String>? = json` | the list in a [`Json`](json.md) value, or `null` if it isn't a list or something in it isn't a text |
 
 A `List<String?>` may also hold `null`. More about writing lists out is in
-[collections.md](../../documentation/collections.md#a-literal-converts-like-any-value).
+[collections.md](../../documentation/collections.md#a-literal-is-cast-like-any-value).
 
 ## Look into it
 
@@ -119,7 +119,7 @@ Each of these takes a function that answers `true` or `false`.
 
 | Write | You get |
 |---|---|
-| `prices.sum` | all of them added with `+`: numbers, texts or anything else that has a `+`. `null` for an empty list |
+| `prices.sum()` | all of them added with `+`: numbers, texts or anything else that has a `+`. `null` for an empty list |
 | `orders.sum_by(price_of)` | the numbers that `price_of(order)` answers, added up. 0 for an empty list |
 | `orders.sort_by(price_of)` | a new list with the smallest number first. Equal ones keep their order |
 

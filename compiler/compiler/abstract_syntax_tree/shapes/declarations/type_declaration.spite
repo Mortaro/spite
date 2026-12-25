@@ -1,9 +1,44 @@
 var line = 0
 var end_line = 0
+var tree = ""
+var members_as_written: List<AbstractSyntaxTree.Shapes.Types.TypeMember>? = null
 var name: String
 var members: List<AbstractSyntaxTree.Shapes.Types.TypeMember>
 
 func TypeDeclaration(starting_name: String, starting_members: List<AbstractSyntaxTree.Shapes.Types.TypeMember>) {
     name = starting_name
     members = starting_members
+}
+
+# ../../../../../documentation/markup.md#a-tree-the-language-keeps
+func has_a_member(wanted: String): Boolean {
+    var member = member_named(wanted)
+    if member {
+        return true
+    }
+    return false
+}
+
+func member_named(wanted: String): AbstractSyntaxTree.Shapes.Types.TypeMember? {
+    return members.find_by_name(wanted)
+}
+
+# ../../../../../documentation/markup.md#a-tree-the-language-keeps
+func keep_what_was_written() {
+    fallback not members_as_written
+    members_as_written = members.copy()
+}
+
+# ../../../../../documentation/markup.md#a-tree-the-language-keeps
+func leave_out(name: String) {
+    var kept = List<AbstractSyntaxTree.Shapes.Types.TypeMember>()
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        if member.name != name {
+            kept.append(member)
+        }
+        index = index + 1
+    }
+    members = kept
 }

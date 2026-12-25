@@ -77,15 +77,16 @@ On Windows a file can be moved to another drive. On Linux `move_to` answers `fal
 
 # `Path`
 
-A place in the file system. You mostly write a text where a path is needed, and it becomes one:
-`File("levels/first.txt")`.
+A place in the file system. You write it as a text where a path is needed, `File("levels/first.txt")`: a path is a
+[pseudo literal](../../documentation/values_and_types.md#pseudo-literals).
 
 ```gdscript title=path_parts/path_parts.spite entry
 var console = Console()
 
 func PathParts() {
     var level: Path = "levels/forest/first.txt"
-    console.print(level.name, level.extension, level.parent)
+    var above = level.parent()
+    console.print(level.name, level.extension, above)
     var folder: Path = "levels/./desert/"
     var other: Path = "../sea/map.txt"
     var joined = folder.joined(other)
@@ -102,7 +103,7 @@ levels/desert levels/sea/map.txt
 | `var level: Path? = text` | the path in a text you got while running. `null` if it is empty or has a zero byte in it |
 | `level.name` | the last part |
 | `level.extension` | what comes after the last dot of the name. Empty if there is none, and for names such as `.gitignore` |
-| `level.parent` | the folder it is in. `.` if the path has only one part |
+| `level.parent()` | the folder it is in. `.` if the path has only one part |
 | `level.joined(other)` | `other` seen from this folder. If `other` starts at the root or a drive, it is `other` alone |
 | `level.is_rooted` | whether it starts at the root (`/`) or a drive (`C:`) |
 | `level.is_on_a_volume` | whether it is in a [`Volume`](#volume), and not on the disk |

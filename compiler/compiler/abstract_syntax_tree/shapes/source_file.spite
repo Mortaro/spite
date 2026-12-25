@@ -18,11 +18,12 @@ var live_writes = List<String>()
 var live_writes_lines = List<Integer>()
 var live_keys = List<Expressions.BinaryExpression>()
 var live_key_tags = List<String>()
-var live_given = List<String>()
-var live_passed = List<Declarations.AttributeDeclaration>()
-var live_passed_tags = List<String>()
-var passed_unfollowed = List<String>()
-var passed_unfollowed_lines = List<Integer>()
+var stands_in_a_tree = false
+var is_placed = false
+var tree_tags = List<String>()
+var tree_tag_lines = List<Integer>()
+var trees = List<String>()
+var reads_its_place_while_made = false
 var rewrites = AbstractSyntaxTree.Walk.Rewrites()
 var path: String
 var namespace: String
@@ -46,6 +47,31 @@ func declarations_count(): Integer {
     return declarations.count
 }
 
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func note_a_tree_tag(tag: String, line: Integer) {
+    var index = 0
+    while index < tree_tags.count {
+        fallback tree_tags[index] != tag or tree_tag_lines[index] != line
+        index = index + 1
+    }
+    tree_tags.append(tag)
+    tree_tag_lines.append(line)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func move_declaration_to(moved: Compiler.Declaration, place: Integer) {
+    var index = 0
+    while index < declarations.count {
+        var declaration = declarations[index]
+        if declaration === moved {
+            declarations.remove_at(index)
+            declarations.insert(place, moved)
+            return
+        }
+        index = index + 1
+    }
+}
+
 # ../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func remove_declaration_at(place: Integer) {
     declarations.remove_at(place)
@@ -65,7 +91,7 @@ func remove_declaration_at(place: Integer) {
 }
 
 # ../../../../documentation/functions_and_operators.md#every-operator-is-a-function
-func declares_an_index(): Boolean {
+func get_declares_an_index(): Boolean {
     var language_names = Model.LanguageNames()
     var called_by_an_index = [language_names.get_at_name, language_names.set_at_name]
     var index = 0
@@ -79,7 +105,7 @@ func declares_an_index(): Boolean {
     return false
 }
 
-func class_name(): String {
+func get_class_name(): String {
     var segments = namespace.split(".")
     crash segments.last.class == String
     return segments.last
@@ -113,7 +139,7 @@ func rank_of_attribute(attribute: Declarations.AttributeDeclaration): Integer {
     }
     var group = group_of_attribute(attribute)
     var rank = 5 + group * 2
-    if not attribute.value {
+    if not attribute.value or attribute.value_is_given {
         rank = rank + 1
     }
     return rank
@@ -186,7 +212,7 @@ func holds_a_singleton_named(name: String): Boolean {
 }
 
 func rank_of_function(function: Declarations.FunctionDeclaration, of_class: String): Integer {
-    if function.is_a_conversion() {
+    if function.is_a_conversion {
         return 12
     }
     if function.is_a_preset_of(of_class) {

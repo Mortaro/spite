@@ -378,7 +378,7 @@ form and takes the mark away. It doesn't name the class as changed if that is a 
 
 ### A reload keeps what the class releases
 
-The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower()` is what a lowering lowers, while
+The server lowers only the rebuilt functions (`QuickReload.lowered_alone`), and names them so: `HighProgram.functions_to_lower` is what a lowering lowers, while
 `built_functions` stays the whole program the running code was built from. Everything that asks what the program has reads the whole one, as a full compile does:
 the release that runs an object's `drop()` before it is freed and the one that lets a singleton go, which singletons nothing writes, which stores into an object no
 object holds close no cycle, which class objects are written whole, which deferred functions are built, and the bodies a band copy or an unguarded copy is lowered
@@ -438,7 +438,7 @@ server lowers and writes for it (`LineReach`), before anything new is studied:
   The server keeps what it set aside, and the checks after the swap still look at it. The first line or save that reaches such a function takes it out again, and
   it is then studied and written like a function built that moment. A call the search did not see is answered `full`.
 - **What waits for its first call comes along.** In a development build a function the line reaches may still wait for
-  its first call ([development_builds.md](development_builds.md#what-waits-for-the-first-call)). Left waiting, each one
+  its first call ([development_builds.md](development_builds.md#a-function-waits-for-its-first-call)). Left waiting, each one
   stops the line and asks the server for a library of its own. The answer writes all of them into the line's one
   library. A save does not do this: its new code may never run.
 
@@ -496,6 +496,11 @@ line.
 
 If no file differs from what the server knows and no file is new, the answer is `unchanged` and nothing is built.
 
+### A save that brings a new file is compiled whole
+
+A new file is a new class, and it can be nearer than the one that a name meant until now: a `game/duration.spite` takes the place of the library's `Duration` for all of
+`game/`. So the server looks for new files at every save, also when other files changed with it (`QuickReload.adds_a_file`), and leaves such a save to a whole compile.
+
 ### A reload asks again which defaults a constructor leaves out
 
 A constructor doesn't make a default that it
@@ -543,7 +548,7 @@ starts to read it, `_reload_settle` first makes it in every object of the class.
 
 A typed line is a reload as well. The compiler writes a class `Spite.Session`, in two files:
 
-- **`session.spite`**, which the compiler wrote and which the rules of style don't apply to. It has a getter, a setter or a function for each member of the program, so that a line can
+- **`session.spite`**, which the compiler wrote and which the rules of style don't apply to. It has a getter, a setter or a function for each member of the program, reading them through `_running_program()`, so that a line can
   name them, and for each `var` that you have declared. Such a `var` lives in a singleton of its own, so it keeps its type.
 - **`typed_lines.spite`**, with what you typed. It is checked like your own files. It holds the functions you typed, and `run_line()` with the line. An expression becomes
   `return "{line_value}"`.
@@ -564,14 +569,26 @@ one is missing, the line is tried again at each check point.
 
 ### A compile server answers a typed line
 
-If the session is the one that the server knows, and the line keeps no `var` and loads no file, only `typed_lines.spite` is read, and
-`run_line` is translated like a changed function, together with [a function you typed](#a-typed-function-is-swapped-in). All other lines go `full`.
+If the session is the one that the server knows, or [only adds functions to it](#a-kept-variable-and-a-typed-function-are-new-functions-of-the-session), and the line loads no file, only `typed_lines.spite` is read, and
+`run_line` is translated like a changed function, together with [a function you typed](#a-typed-function-is-swapped-in). All other lines go `full`: a `load`, and a kept `var` or a typed function written again with another signature.
 
-A line that declares a `var` goes `full`, and the server that starts after it builds the session before the program has told it the new `var`. So the manifest
+A server that starts after a line that declares a `var` builds the session before the program has told it the new `var`. So the manifest
 holds the session's `var`s with their types (`ReloadHost.session_variables`), and the server takes them from there. The next line that reads the `var` compiles only itself.
 
 The manifest takes the digest of that `typed_lines.spite` (`take_the_typed_digest`), so a `load` of a file nobody changed finds every file as the program runs it and answers
 `unchanged`.
+
+### A kept variable and a typed function are new functions of the session
+
+A line that keeps a `var` writes a `get_` and a `set_` of it into the next line's `session.spite`, and a line that types a function writes that function into
+`typed_lines.spite`. Both are functions of `Spite.Session` that the kept program hasn't read, and the session's layout stays what it was: its one attribute. So the
+server pairs the fresh file with the kept one function by function (`TreePairs.pairs_a_tree`), reads what has no pair as a new function of the class
+(`read_the_new_functions`), and builds what the line calls of it together with the line.
+
+A typed function is built by its own line, called or not, so a mistake in it is told there (`QuickReload.read_the_typed_functions`). It is taken back with a refused line.
+
+If the fresh file no longer has a function, the line goes `full`: a `var` typed again has no accessors while its line runs, and nothing takes a function out of the kept
+class. `tests/repl_variable_and_function_are_answered_quickly`.
 
 ### A typed line is checked on what it built
 
@@ -588,7 +605,8 @@ after a mistake, with a value that stands in for the missing one.
 The server builds a typed line into the program it keeps, so a refused line has to leave it again: its functions, the
 copies and classes it asked for, the sites it recorded, its walk and its text. `BeforeTheLine` holds them before the
 line is built (`hold_the_text` before it is read, `hold_the_functions` and a `Building.Checkpoint` before it is built)
-and `refusal_of_the_typed_line` and every answer `full` put them back. What the line recorded is judged before it is
+and `refusal_of_the_typed_line` and every answer `full` put them back, and `drop_the_typed_functions` takes the
+functions the line declared out of the session's class again. What the line recorded is judged before it is
 lowered ([below](#a-typed-line-is-checked-on-what-it-built)), so a line the checks refuse writes no library and the
 server doesn't count its functions as code the program runs. The kept program then holds the last line that was taken, so the checks
 after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names

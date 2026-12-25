@@ -37,6 +37,8 @@ var requires = Dictionary<String, List<String>>()
 var next_requires = Dictionary<String, List<String>>()
 var classes = Dictionary<String, Dictionary<String, List<String>>>()
 var next_classes = Dictionary<String, Dictionary<String, List<String>>>()
+var moved_summaries = Dictionary<String, List<String>>()
+var parts_by_fact = Dictionary<String, List<String>>()
 var exits = List<List<String>>()
 var each_taken = List<String>()
 var forgotten = ""
@@ -108,6 +110,8 @@ func study(written: List<String>) {
         next_post = Dictionary<String, List<String>>()
         next_requires = Dictionary<String, List<String>>()
         next_classes = Dictionary<String, Dictionary<String, List<String>>>()
+        moved_summaries = Dictionary<String, List<String>>()
+        parts_by_fact = Dictionary<String, List<String>>()
         group.keys.each(enter_with_nothing)
         group.keys.each(walk_a_function)
         var before = once_functions.count
@@ -121,6 +125,8 @@ func study(written: List<String>) {
         round = round + 1
     }
     is_judged = true
+    moved_summaries = Dictionary<String, List<String>>()
+    parts_by_fact = Dictionary<String, List<String>>()
     next_requires = Dictionary<String, List<String>>()
     next_classes = Dictionary<String, Dictionary<String, List<String>>>()
     reason_one = ""
@@ -169,8 +175,8 @@ func same_classes(before: Dictionary<String, List<String>>?, after: Dictionary<S
         return after.class != Dictionary<String, List<String>>
     }
     fallback after.class == Dictionary<String, List<String>>
-    var named = before.keys
-    fallback named.count == after.keys.count
+    var named = before.keys()
+    fallback named.count == after.keys().count
     var index = 0
     while index < named.count {
         var name = named[index]
@@ -362,7 +368,8 @@ func tested_class(fact: String, tested: String, target: String): String {
         crash name.class == String
         return name
     }
-    var parts = condition_parts(fact)
+    fallback fact.starts_with("IF|")
+    var parts = known_condition_parts(fact)
     fallback parts.count == 3
     fallback parts[1] == target
     return parts[0]
@@ -422,6 +429,17 @@ func facts_for_a_class(exit: List<String>, target: String, name: String): List<S
         index = index + 1
     }
     return found
+}
+
+# ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
+func known_condition_parts(fact: String): List<String> {
+    var known = parts_by_fact[fact]
+    if known.class == List<String> {
+        return known
+    }
+    var parts = condition_parts(fact)
+    parts_by_fact[fact] = parts
+    return parts
 }
 
 func condition_parts(fact: String): List<String> {
@@ -657,8 +675,8 @@ func keep_the_facts_of_an_arm(condition: Compiler.Value?, after_then: List<Strin
 }
 
 func is_of_another_arm(fact: String, target: String, prefix: String): Boolean {
-    fallback not fact.starts_with(prefix)
-    var parts = condition_parts(fact)
+    fallback fact.starts_with("IF|") and not fact.starts_with(prefix)
+    var parts = known_condition_parts(fact)
     fallback parts.count == 3
     return parts[1] == target
 }
@@ -1122,8 +1140,8 @@ func read_an_each(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 # ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
-func closure(base: List<String>): List<String> {
-    var found = base.copy()
+func closure(base: List<String>): ShownFacts {
+    var found = ShownFacts(base)
     closures = closures + 1
     if closures == _closures_at_most {
         stopped_in_round = round
@@ -1134,11 +1152,11 @@ func closure(base: List<String>): List<String> {
     }
     var own = requires[current_key]
     if own.class == List<String> and assumes_requirements {
-        add_new_facts(found, own)
+        own.each(found.add)
     }
     var index = 0
-    while index < found.count and found.count < _facts_at_most {
-        var fact = found[index]
+    while index < found.facts.count and found.facts.count < _facts_at_most {
+        var fact = found.facts[index]
         if fact.starts_with("WALK:") {
             expand_a_walk(found, fact)
         }
@@ -1150,22 +1168,7 @@ func closure(base: List<String>): List<String> {
     return found
 }
 
-func add_a_new_fact(found: List<String>, fact: String) {
-    if not found.contains(fact) {
-        found.append(fact)
-    }
-}
-
-func add_new_facts(found: List<String>, facts: List<String>) {
-    var index = 0
-    while index < facts.count {
-        var fact = facts[index]
-        add_a_new_fact(found, fact)
-        index = index + 1
-    }
-}
-
-func expand_a_walk(found: List<String>, fact: String) {
+func expand_a_walk(found: ShownFacts, fact: String) {
     var end = fact.length
     var rest = fact.slice(5, end)
     crash rest.class == String
@@ -1179,6 +1182,19 @@ func expand_a_walk(found: List<String>, fact: String) {
     crash target.class == String
     var name = class_of(target, found)
     fallback not name.is_empty
+    var moved = walk_facts(walker, name, target)
+    moved.each(found.add)
+}
+
+# ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
+func walk_facts(walker: String, name: String, target: String): List<String> {
+    var asked = "{walker}|{name}|{target}"
+    var known = moved_summaries[asked]
+    if known.class == List<String> {
+        return known
+    }
+    var moved = List<String>()
+    moved_summaries[asked] = moved
     var by_class = classes[walker]
     fallback by_class.class == Dictionary<String, List<String>>
     var summary = by_class[name]
@@ -1186,34 +1202,26 @@ func expand_a_walk(found: List<String>, fact: String) {
     var built = group.bodies[walker]
     crash built
     var passed = [target]
-    var moved = keys.out_of_the_callee(summary, built.function, passed)
-    add_new_facts(found, moved)
+    var facts = keys.out_of_the_callee(summary, built.function, passed)
+    moved_summaries[asked] = facts
+    return facts
 }
 
-func expand_a_condition(found: List<String>, fact: String) {
-    var parts = condition_parts(fact)
+func expand_a_condition(found: ShownFacts, fact: String) {
+    var parts = known_condition_parts(fact)
     fallback parts.count == 3
     var name = parts[0]
     var target = parts[1]
     var inner = parts[2]
     var known = class_of(target, found)
     fallback known == name
-    add_a_new_fact(found, inner)
+    found.add(inner)
 }
 
-func class_of(target: String, facts: List<String>): String {
-    var tested = "CLASS:{target}|"
-    var index = 0
-    while index < facts.count {
-        var fact = facts[index]
-        if fact.starts_with(tested) {
-            var start = tested.length
-            var end = fact.length
-            var name = fact.slice(start, end)
-            crash name.class == String
-            return name
-        }
-        index = index + 1
+func class_of(target: String, found: ShownFacts): String {
+    var tested = found.class_of(target)
+    if not tested.is_empty {
+        return tested
     }
     return parameter_class_of(target)
 }
@@ -1267,14 +1275,7 @@ func keep_the_own_requirements() {
 
 func holds(need: String, base: List<String>): Boolean {
     if need.starts_with("IF|") {
-        var parts = condition_parts(need)
-        fallback parts.count == 3
-        var name = parts[0]
-        var target = parts[1]
-        var inner = parts[2]
-        var assumed = base.copy()
-        assumed.append("CLASS:{target}|{name}")
-        return holds(inner, assumed)
+        return holds_under_its_conditions(need, base)
     }
     var facts = closure(base)
     if need.starts_with("LISTED|") {
@@ -1283,18 +1284,38 @@ func holds(need: String, base: List<String>): Boolean {
         crash symbol.class == String
         return listed_in(facts, symbol)
     }
-    return facts.contains(need)
+    return facts.shown.contains(need)
 }
 
-func listed_in(facts: List<String>, symbol: String): Boolean {
+# ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
+func holds_under_its_conditions(need: String, base: List<String>): Boolean {
+    var assumed = base.copy()
+    var parts = need.split("|")
+    var place = 0
+    var start = 0
+    while place < parts.count and parts[place] == "IF" {
+        fallback place + 3 < parts.count
+        var name = parts[place + 1]
+        var target = parts[place + 2]
+        assumed.append("CLASS:{target}|{name}")
+        start = start + "IF|{name}|{target}|".length
+        place = place + 3
+    }
+    var end = need.length
+    var inner = need.slice(start, end)
+    crash inner.class == String
+    return holds(inner, assumed)
+}
+
+func listed_in(facts: ShownFacts, symbol: String): Boolean {
     fallback not symbol.is_empty
-    if symbol == "ITEM" or facts.contains("LISTED|{symbol}") {
+    if symbol == "ITEM" or facts.shown.contains("LISTED|{symbol}") {
         return true
     }
     var index = 0
     while index < relations.count {
         var relation = relations[index]
-        if facts.contains("{relation}|{symbol}") {
+        if facts.shown.contains("{relation}|{symbol}") {
             return true
         }
         index = index + 1
@@ -1371,7 +1392,7 @@ func walk_that_shows(need: String): String {
     fallback closures <= _closures_at_most
     var built = group.bodies[current_key]
     crash built
-    var walkers = classes.keys
+    var walkers = classes.keys()
     var index = 0
     while index < walkers.count {
         var walker = walkers[index]
@@ -1397,7 +1418,7 @@ func walk_that_shows(need: String): String {
 func is_a_tree_walk(walker: String): Boolean {
     var by_class = classes[walker]
     fallback by_class.class == Dictionary<String, List<String>>
-    var named = by_class.keys
+    var named = by_class.keys()
     var index = 0
     while index < named.count {
         var name = named[index]
@@ -1424,7 +1445,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var language_names = Model.LanguageNames()
     var library_members = Symbols.LibraryMembers()
     note_a_reach(call)
-    var key = call.function.key()
+    var key = call.function.key
     if key == "Spite.Asserts.{library_members.asserts_failed}" {
         refuse_ring("`{current_key}` may take a `fallback`, which the fallback ring records")
     }

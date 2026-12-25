@@ -2,6 +2,7 @@
 
 var scalars = Model.ScalarAnswers()
 
+var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var studied = false
 var reads = Dictionary<String, Integer>()
 var kept = Dictionary<String, Integer>()
@@ -22,7 +23,6 @@ var reading_functions: List<String> = [
 var program: HighIntermediaryRepresentation.HighProgram
 
 var _most_bytes = 4096
-var _enum_bytes = 8
 
 func ConstantLists(starting_program: HighIntermediaryRepresentation.HighProgram) {
     program = starting_program
@@ -57,24 +57,18 @@ func shared_list_of(
 
 func item_size_of(list_key: String): Integer {
     var list_model = program.model.class_named(list_key)
-    if list_model {
-        var element = list_model.bound_types["$element_type"]
-        if element and element.kind == 'scalar' and not element.is_nullable {
-            return number_size_of(element.name)
-        }
-        if element and element.kind == 'enumeration' and not element.is_nullable {
-            return _enum_bytes
-        }
-    }
-    return 0
+    fallback list_model
+    var element = list_model.bound_types["$element_type"]
+    fallback element and not element.is_nullable
+    fallback element.kind == 'enumeration' or is_a_whole_number(element)
+    return meanings.item_size_of(element)
 }
 
-func number_size_of(scalar_name: String): Integer {
-    var scalar = scalars.of(scalar_name)
-    if scalar and scalar.is_a_number and not scalar.is_decimal {
-        return scalar.size
-    }
-    return 0
+func is_a_whole_number(element: Model.Type): Boolean {
+    fallback element.kind == 'scalar'
+    var scalar = scalars.of(element.name)
+    fallback scalar
+    return scalar.is_a_number and not scalar.is_decimal
 }
 
 func items_of(span: List<Compiler.Statement>, name: String): List<Compiler.Value>? {
@@ -110,7 +104,7 @@ func study() {
     var index = 0
     while index < program.built_functions.count {
         var function = program.built_functions[index]
-        current_function = function.function.key()
+        current_function = function.function.key
         rule_out_the_written(function.body)
         rewriting.rewrite_block(function.body)
         index = index + 1
@@ -118,7 +112,7 @@ func study() {
     var changed = true
     while changed {
         changed = false
-        var names = candidates.keys
+        var names = candidates.keys()
         var at = 0
         while at < names.count {
             var name = names[at]
@@ -132,7 +126,7 @@ func study() {
 }
 
 func note_the_parameters(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     built_keys[key] = true
     var index = 0
     while index < function.function.parameters.count {
@@ -172,7 +166,7 @@ func rule_out_the_written_in_an_if(branch: HighIntermediaryRepresentation.Statem
     while link {
         var current = link
         rule_out_the_written(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             rule_out_the_written(current.else_branch)
         }
@@ -222,7 +216,7 @@ func pass_on(held: String, function: Model.FunctionModel, index: Integer) {
 }
 
 func target_of(function: Model.FunctionModel, index: Integer): String {
-    var key = function.key()
+    var key = function.key
     fallback built_keys.contains(key) and index < function.parameters.count
     var parameter = function.parameters[index]
     return "{key}|{parameter.name}"

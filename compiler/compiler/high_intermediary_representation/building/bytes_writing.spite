@@ -1,0 +1,174 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var made_conversions = MadeConversions()
+var forms = ByteForms()
+var lines = List<String>()
+
+func BytesWriting(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func conversion_from(buffer: Model.ClassModel, given: Model.Type): Model.FunctionModel {
+    var buffer_type = buffer.type_of_an_instance()
+    var made = made_conversions.begun(buffer, buffer.key, buffer_type, given)
+    var writing = List<String>()
+    writing.append("var made = Buffer(16)")
+    var step = step_for(buffer, given, "from")
+    writing.append("made.{step}")
+    writing.append("return made")
+    made_conversions.write(made, buffer.file.path, writing)
+    return made
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func step_for(buffer: Model.ClassModel, held: Model.Type, written: String): String {
+    if held.is_nullable or held.kind == 'enumeration' or held.kind == 'shape' {
+        var writer = writer_of(buffer, held)
+        return "{writer.name}({written})"
+    }
+    var number_form = forms.number_form_of(held)
+    if not number_form.is_empty {
+        return "append_{number_form}({written})"
+    }
+    if held.kind == 'scalar' and held.name == "Boolean" {
+        return "_append_flag({written})"
+    }
+    if held.kind == 'scalar' {
+        return "append({written})"
+    }
+    var whole_form = forms.whole_form_of(held)
+    if not whole_form.is_empty {
+        return "_append_{whole_form}({written})"
+    }
+    var writer = writer_of(buffer, held)
+    return "{writer.name}({written})"
+}
+
+# ../../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function
+func writer_of(buffer: Model.ClassModel, held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("append_form_of", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var from = Model.ParameterModel("from", held, false)
+    var made = made_conversions.helper(buffer, name, null, [from])
+    var outer = lines
+    lines = List<String>()
+    if held.is_nullable {
+        write_what_may_be_null(buffer, held)
+    } else if held.kind == 'enumeration' {
+        write_an_enum(held)
+    } else if held.kind == 'shape' {
+        write_a_shape(buffer, held)
+    } else {
+        write_an_object(buffer, held)
+    }
+    made_conversions.write(made, buffer.file.path, lines)
+    lines = outer
+    return made
+}
+
+func write_what_may_be_null(buffer: Model.ClassModel, held: Model.Type) {
+    var present = held.present()
+    var step = step_for(buffer, present, "from")
+    lines.append("if from.class != Null \{")
+    lines.append("append(1)")
+    lines.append(step)
+    lines.append("return")
+    lines.append("}")
+    lines.append("append(0)")
+}
+
+# ../../../../documentation/json.md#an-enum-crosses-as-its-number
+func write_an_enum(held: Model.Type) {
+    var enumeration = values.enum_model_of(held)
+    var carrier = forms.carrier_of(enumeration)
+    lines.append("var number: Integer = from")
+    if carrier == "Integer" {
+        lines.append("append_integer_little_endian(number)")
+    } else if carrier == "UnsignedShort" {
+        lines.append("var short: UnsignedShort = number.bits_and(65535)")
+        lines.append("append_unsigned_short_little_endian(short)")
+    } else {
+        lines.append("var byte: Byte = number.bits_and(255)")
+        lines.append("append(byte)")
+    }
+}
+
+# ../../../../documentation/json.md#a-type-crosses-as-its-attributes
+func write_a_shape(buffer: Model.ClassModel, held: Model.Type) {
+    var shape = context.program.shape_keyed(held.name)
+    crash shape
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        crash member.answer
+        var step = step_for(buffer, member.answer, "from.{member.name}")
+        lines.append(step)
+        index = index + 1
+    }
+}
+
+func write_an_object(buffer: Model.ClassModel, held: Model.Type) {
+    var model = context.class_of(held)
+    var element = model.bound_types["$element_type"]
+    var key = model.bound_types["$key_type"]
+    var entry = model.bound_types["$value_type"]
+    if element and model.file.namespace == "List" {
+        write_a_list(buffer, element)
+    } else if key and entry and model.file.namespace == "Dictionary" {
+        write_a_dictionary(buffer, key, entry)
+    } else {
+        write_a_class(buffer, model)
+    }
+}
+
+func write_a_list(buffer: Model.ClassModel, element: Model.Type) {
+    var step = step_for(buffer, element, "item")
+    lines.append("var count = from.count")
+    lines.append("_append_count(count)")
+    lines.append("var index = 0")
+    lines.append("while index < count and index < from.count \{")
+    lines.append("var item = from[index]")
+    lines.append(step)
+    lines.append("index = index + 1")
+    lines.append("}")
+}
+
+func write_a_dictionary(buffer: Model.ClassModel, key: Model.Type, entry: Model.Type) {
+    var key_step = step_for(buffer, key, "key")
+    var entry_step = step_for(buffer, entry, "item")
+    lines.append("var held_keys = from.keys()")
+    lines.append("var held_values = from.values()")
+    lines.append("_append_count(held_keys.count)")
+    lines.append("var index = 0")
+    lines.append("while index < held_keys.count and index < held_values.count \{")
+    lines.append("var key = held_keys[index]")
+    lines.append(key_step)
+    lines.append("var item = held_values[index]")
+    lines.append(entry_step)
+    lines.append("index = index + 1")
+    lines.append("}")
+}
+
+# ../../../../documentation/json.md#write-and-read-bytes
+func write_a_class(buffer: Model.ClassModel, model: Model.ClassModel) {
+    var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if serializer.is_carried(attribute) {
+            var held = "from.attributes[\"{attribute.name}\"].value"
+            var step = step_for(buffer, attribute.attribute_type, held)
+            lines.append(step)
+        }
+        index = index + 1
+    }
+}

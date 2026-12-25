@@ -1,0 +1,57 @@
+# ../../../compiler/documentation/architecture.md#an-object-in-the-pass-list-keeps-nothing-between-runs
+
+var console = Console()
+
+var broken = 0
+var takes_a_program = "(low: LowIntermediaryRepresentation.LoweredProgram)"
+var the_one_that_wraps_a_proof = "proving.spite"
+
+# ../../../compiler/documentation/architecture.md#an-object-in-the-pass-list-keeps-nothing-between-runs
+func CompilerPassesKeepNothingBetweenRuns() {
+    read_from("../compiler/compiler/low_optimization_passes")
+    read_from("../compiler/compiler/proofs")
+    if broken == 0 {
+        console.print("no low pass and no low proof keeps an attribute from one run to the next")
+    }
+}
+
+func read_from(root: String) {
+    var path: Path? = root
+    crash path
+    var folder = Directory(path)
+    read_a_folder(folder)
+}
+
+func read_a_folder(folder: Directory) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_folder(entry)
+            File: read_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_file(file: File) {
+    var name = file.file_name
+    fallback name.ends_with(".spite") and name != the_one_that_wraps_a_proof
+    var text = file.read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    fallback lines.any(is_the_run_of_a_pass) and lines.any(declares_an_attribute)
+    broken = broken + 1
+    console.print("{file.path}: a pass keeps an attribute; it belongs to the class that does one run")
+}
+
+func is_the_run_of_a_pass(line: String): Boolean {
+    var is_run = line.starts_with("func optimized") or line.starts_with("func proved")
+    return is_run and line.contains(takes_a_program)
+}
+
+func declares_an_attribute(line: String): Boolean {
+    return line.starts_with("var ")
+}

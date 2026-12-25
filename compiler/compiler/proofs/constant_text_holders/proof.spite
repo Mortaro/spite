@@ -37,7 +37,7 @@ var item_writing_names: List<String> = [
     language_names.set_at_name
     library_members.list_insert
 ]
-var copying_names = ["copy", "filter", "sort_by", "get_values"]
+var copying_names = ["copy", "filter", "sort_by", "values"]
 var reading_names = [
     "get_count"
     "get_is_empty"
@@ -56,7 +56,7 @@ var reading_names = [
     "all"
     "sum_by"
     "remove_where"
-    "get_keys"
+    "keys"
     "deep_copy"
     "join"
     "sum"
@@ -65,7 +65,7 @@ var text_owners = ["String", "Buffer"]
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
 
 func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
-    fallback starting_high.is_optimized() and starting_high.collections_are_the_librarys()
+    fallback starting_high.is_optimized and starting_high.collections_are_the_librarys
     crash starting_high.context
     high = starting_high
     high.built_functions.each(note_a_built_key)
@@ -80,12 +80,12 @@ func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func note_a_built_key(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     built_keys.append(key)
 }
 
 func walk_a_function(function: HighIntermediaryRepresentation.HighFunction) {
-    walked_key = function.function.key()
+    walked_key = function.function.key
     var owner = function.function.owner
     walked_owner = owner
     if text_owners.contains(owner) {
@@ -98,7 +98,7 @@ func walk_a_function(function: HighIntermediaryRepresentation.HighFunction) {
 # ../../../documentation/proofs.md#an-accessor-is-called-where-its-attribute-is-written-and-read
 func taint_an_unseen_entry(function: HighIntermediaryRepresentation.HighFunction) {
     fallback not high.model.is_an_accessor_its_attribute_calls(function.function)
-    var key = function.function.key()
+    var key = function.function.key
     fallback not called_keys.contains(key)
     taint_a_function(function.function)
 }
@@ -222,7 +222,7 @@ func give_a_place(destination: String, place: String, of_type: Model.Type) {
         places.join(destination, place)
         return
     }
-    if of_type.is_told_apart_when_read() {
+    if of_type.is_told_apart_when_read {
         places.taint(destination)
         return
     }
@@ -261,7 +261,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         walk(current.condition)
         walk_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             walk_a_block(current.else_branch)
         }
@@ -466,7 +466,7 @@ func place_of_a_function_value(made: HighIntermediaryRepresentation.Values.Funct
 }
 
 func taint_a_function(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     places.taint("{key} answers")
     var index = 0
     while index < function.parameters.count {
@@ -510,7 +510,7 @@ func place_of_a_call(call: HighIntermediaryRepresentation.Values.Call): String {
     }
     note_a_comparison(call, receiver, given)
     hand_to(call.function, call.arguments, given)
-    var key = call.function.key()
+    var key = call.function.key
     fallback is_followed(call.value_type)
     if is_walked(call.function) {
         return "{key} answers"
@@ -537,12 +537,12 @@ func is_the_librarys(function: Model.FunctionModel): Boolean {
 }
 
 func is_walked(function: Model.FunctionModel): Boolean {
-    var key = function.key()
-    return built_keys.contains(key) and function.has_a_body()
+    var key = function.key
+    return built_keys.contains(key) and function.has_a_body
 }
 
 func hand_to(function: Model.FunctionModel, arguments: List<Compiler.Value>, given: List<String>) {
-    var key = function.key()
+    var key = function.key
     called_keys[key] = true
     var is_built = is_walked(function)
     var index = 0

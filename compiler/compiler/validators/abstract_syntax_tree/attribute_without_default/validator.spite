@@ -5,6 +5,7 @@ var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var paths = AbstractSyntaxTree.Walk.ConstructorPaths(empty_file)
 var gathered = Validators.Answer()
 var built_elsewhere = ""
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var library = Mapping.LibraryFile()
 
 func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
@@ -28,7 +29,7 @@ func check_the_merged(merged: AbstractSyntaxTree.Shapes.SourceFile, starting_cla
     }
     paths = AbstractSyntaxTree.Walk.ConstructorPaths(merged)
     built_elsewhere = "the class is built by the constructor in another of its files, where "
-    fallback not paths.made_in().is_empty
+    fallback not paths.made_in.is_empty
     var index = 0
     while index < merged.declarations.count {
         var declaration = merged.declarations[index]
@@ -57,7 +58,7 @@ func gather_about(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDec
 func gather_about_the_merged(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
     var answer = answer_for(attribute)
     fallback answer.is_a_mistake
-    var made_in = paths.made_in()
+    var made_in = paths.made_in
     var is_told_by_its_file = attribute.path == made_in
     var reads_in_another_file = not paths.reading_path.is_empty and paths.reading_path != made_in
     fallback not is_told_by_its_file or reads_in_another_file
@@ -67,7 +68,7 @@ func gather_about_the_merged(attribute: AbstractSyntaxTree.Shapes.Declarations.A
 # ../../../../../documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
 func answer_for(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Validators.Answer {
     var answer = Validators.Answer()
-    fallback not attribute.value
+    fallback not attribute.value and attribute.name != tree_names.variable
     var gap = paths.path_without(attribute.name)
     var advice = "give it a value on every path of the constructor, or write a default"
     if gap.is_empty {
@@ -78,7 +79,7 @@ func answer_for(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDecla
     var where = ""
     var place = attribute.path
     var line = attribute.line
-    if attribute.path != paths.made_in() {
+    if attribute.path != paths.made_in {
         where = built_elsewhere
     }
     if is_left_by_a_reopening(attribute) {
@@ -98,7 +99,7 @@ func answer_for(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDecla
 
 # ../../../../../documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
 func is_left_by_a_reopening(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Boolean {
-    var made_in = paths.made_in()
+    var made_in = paths.made_in
     fallback not made_in.is_empty and not library.holds(made_in)
     return library.holds(attribute.path)
 }

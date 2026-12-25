@@ -16,8 +16,8 @@ The code is in `compiler/compiler/abstract_syntax_tree/markup/`:
 | `live_pieces.spite`, `held_reads.spite` | what a brace reads, and the function that runs it again |
 | `site_regions.spite`, `kept_block.spite` | an `if`, `while` or `switch` with tags in it |
 | `taken_sites.spite` | taking back the objects of the last run |
-| `tree_placing.spite`, `passed_blocks.spite` | classes that have a `node`, and the children passed to a component |
-| `reload_members.spite`, `written_dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
+| `tree_placing.spite` | the place in the tree that a tag gives its object, and the children passed to a component |
+| `reload_members.spite`, `written/dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
 | `source_lines.spite` | which line of your file each generated statement belongs to |
 
 `compiler/compiler/symbols/desugaring.spite` runs this for every file. Once every class is read, `compiler/compiler/symbols/live/` adds what a class needs so that others can
@@ -68,6 +68,11 @@ What can't be followed makes the piece run on every write of the component, with
 An `if`, `while` or `switch` with tags becomes a function `_live_<n>()` as well. It knows where its tags stand among the children of their parent. When it
 runs again, it takes out the tags of its last run and puts the new ones in the same place.
 
+While it runs, `_live_placing` is true. A block of the same object that is told meanwhile only sets its `_live_waits_<n>`, and `_live_wake()` runs the
+waiting ones, in the order they are written, when the running one is done. A setter whose attribute a block reads calls `_live_told_<name>()`: it marks every block that
+reads the attribute as waiting and then runs those that still wait, so a block that ran in between doesn't run twice.
+A crash that leaves the program running can leave `_live_placing` true, so a reload sets it back (`_live_starts_over()`) before it runs the pieces.
+
 Among the children passed to another component, it changes its part of the list that was passed, `_live_passed_<tag>`, and hands over a copy of the whole.
 So the component's setter sees every change.
 
@@ -80,14 +85,15 @@ A tag that runs again looks for the object it made the last time. In a function 
 A tag with a `key` looks for the same `key`. Others take the next object, from the end of a list that is turned around before the run, so taking one
 moves nothing.
 
-## A tree with nodes
+## The tree
 
-In a class with `var node = TreeNode(this)`, tags are placed with `node.append_child(child)`, `node.insert_child(child, at)` and
-`node.remove_children(at, count)`.
+Every class whose objects a tag places has a `_tree_place: Spite.Tree.Place`, in which its parent, its children and who listens to it are kept. It is made
+with the object, before the constructor runs, and it already knows the place above. `tree_node` is only a typed look at it: `child.tree_node.parent` reads the
+place, so a class that declares no `tree_node` pays for no `TreeNode`.
 
-Children written inside another component's tag have to be made at that component's `{children}`. So they become a function of the class that writes them,
-`_children_of_orbit_9(given_to, placed_under, placed_before)`, and the tag gets that function as its `children`. The brace calls it, once for each place
-in which it stands. Locals that the children read are kept in lists beside the objects they were kept for, `_given_orbit_11_index`.
+Children written inside another component's tag are made by the class that writes them and gathered in a list, `panel_6_children`, which is assigned to the
+tag's `children` once. `{children}` is a brace that reads a list like any other: when it runs, the entries that stand at its start and end in the same order
+as before stay, and only those between are taken out and put in.
 
 That each such lookup as `find_first_parent(Camera)` finds something is proven in `compiler/compiler/proofs/placed_lookups`
 ([proofs.md](proofs.md)).

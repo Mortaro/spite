@@ -12,7 +12,7 @@ var held_names = List<String>()
 
 # ../../../../documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
 func ConstructorPaths(file: AbstractSyntaxTree.Shapes.SourceFile) {
-    var class_name = file.class_name()
+    var class_name = file.class_name
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
@@ -58,7 +58,7 @@ func note_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDe
 }
 
 # ../../../../documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
-func made_in(): String {
+func get_made_in(): String {
     fallback constructor
     return constructor.path
 }
@@ -172,10 +172,9 @@ func both_sides_fill_before_read(branch: AbstractSyntaxTree.Shapes.Statements.If
         note_a_read(current.condition, current.line, name)
         var then_filled = filled_before_read(current.then_branch, name)
         then_fills.append(then_filled)
-        var next = current.else_if()
-        if next and reading.is_empty {
-            link = next
-        } else if not next and current.else_branch {
+        if current.else_if and reading.is_empty {
+            link = current.else_if
+        } else if not current.else_if and current.else_branch {
             both_fill = filled_before_read(current.else_branch, name)
         }
     }
@@ -306,7 +305,7 @@ func is_the_storage(written: Compiler.Expression?, name: String): Boolean {
             fallback written.target.index
             if written.target.index.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.target.index.pieces.count == 1 {
                 var piece = written.target.index.pieces[0]
-                return not piece.hole and piece.value() == name
+                return not piece.hole and piece.value == name
             }
         }
     }
@@ -442,7 +441,7 @@ func an_if_mentions(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement, na
         if mentions(current.condition, name) or block_mentions(current.then_branch, name) {
             return true
         }
-        link = current.else_if()
+        link = current.else_if
         if not link {
             return block_mentions(current.else_branch, name)
         }
@@ -465,7 +464,7 @@ func a_switch_mentions(choice: AbstractSyntaxTree.Shapes.Statements.SwitchStatem
     return false
 }
 
-# ../../../../documentation/classes_and_files.md#a-default-the-constructor-replaces-is-removed
+# ../../../documentation/fixes.md#a-default-the-constructor-replaces-is-removed
 func is_given_first(name: String): Boolean {
     fallback constructor
     fallback constructor.body
@@ -524,7 +523,7 @@ func fills_both_sides(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement, 
         links.append(current)
         var then_filled = fills(current.then_branch, name)
         then_fills.append(then_filled)
-        link = current.else_if()
+        link = current.else_if
         if not link and current.else_branch {
             else_fills = fills(current.else_branch, name)
         }
@@ -638,7 +637,7 @@ func a_text_calls_its_own_function(text: AbstractSyntaxTree.Shapes.Expressions.T
     return false
 }
 
-# ../../../../documentation/classes_and_files.md#a-default-the-constructor-replaces-is-removed
+# ../../../documentation/fixes.md#a-default-the-constructor-replaces-is-removed
 func mentions(value: Compiler.Expression?, name: String): Boolean {
     fallback value
     switch value {

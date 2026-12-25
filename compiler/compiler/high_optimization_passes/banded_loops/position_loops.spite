@@ -34,6 +34,8 @@ var noted_path = ""
 var is_in_rounds = false
 var rounds_name = "band$rounds"
 var walk_shown = ""
+var program_mentions = Dictionary<String, Owned.Mentions>()
+var mentioned_functions = 0
 var answer_slot: Compiler.Value? = null
 var copies: OwnCopies? = null
 var guarded = List<String>()
@@ -76,7 +78,7 @@ func PositionLoops(
     var index = 0
     while index < starting_program.built_functions.count {
         var built = starting_program.built_functions[index]
-        var key = built.function.key()
+        var key = built.function.key
         built_by_key[key] = built
         index = index + 1
     }
@@ -89,7 +91,7 @@ func collect_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
 
 func band_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
     is_collecting = false
-    var key = function.function.key()
+    var key = function.function.key
     fallback not reached_in_bands.contains(key)
     walk_the_loops(function)
 }
@@ -181,7 +183,7 @@ func band_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         band_in_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             band_in_block(current.else_branch)
         }
@@ -344,6 +346,7 @@ func banded_loop(
         appends = appending
     }
     banded_count = banded_count + 1
+    mentioned_functions = -1
     var stem = "{enclosing.name}$band{banded_count}"
     var band_names = BandNames(stem)
     var band = made_band(band_names, loop, index_name)
@@ -357,7 +360,7 @@ func banded_loop(
         claiming = made_asking(band_names, band, loop.condition)
     }
     var split = made_split(band_names, band, claiming)
-    var split_key = split.key()
+    var split_key = split.key
     program.band_fresh_classes[split_key] = proof.fresh_classes
     program.band_held_types[split_key] = proof.held_types
     proof.keep_the_set_calls()
@@ -390,9 +393,18 @@ func leave_where_it_stopped(block: HighIntermediaryRepresentation.Statements.Blo
     block.statements.append(choosing)
 }
 
+func forget_the_mentions_of_another_program() {
+    if mentioned_functions != program.built_functions.count {
+        mentioned_functions = program.built_functions.count
+        program_mentions = Dictionary<String, Owned.Mentions>()
+    }
+}
+
 # ../../../documentation/proofs.md#a-pass-that-writes-only-its-item-asks-only-for-the-item
 func proof_of(parted: PartedLists, holds_only_the_item: Boolean): Owned.Writes {
     var proof = Owned.Writes(program, built_by_key)
+    forget_the_mentions_of_another_program()
+    proof.program_mentions = program_mentions
     proof.answer_slot = answer_slot
     proof.guards_made_singletons = true
     proof.holds_only_the_item = holds_only_the_item
@@ -778,7 +790,7 @@ func made_split(names: BandNames, band: Model.FunctionModel, claiming: Model.Fun
     parameter(made, "band$start", integer)
     parameter(made, "band$end", integer)
     parameter(made, "band$bands", integer)
-    var split_key = made.key()
+    var split_key = made.key
     program.band_count_names[split_key] = "band$bands"
     parameter(made, "band$claims", integer)
     parameter(made, "band$per", integer)

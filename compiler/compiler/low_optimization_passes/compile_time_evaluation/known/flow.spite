@@ -5,6 +5,7 @@ var machine = LowOptimizationPasses.Machine(program)
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
+var widths = LowIntermediaryRepresentation.Numbers()
 var total = 0
 var entries = List<State>()
 var reached = List<Boolean>()
@@ -345,8 +346,12 @@ func flow_from(block_index: Integer) {
     begin_at(block_index)
     walk(block_index)
     wake_the_users()
-    var leaving = successors.copy()
-    leaving.each(arrive)
+    var index = 0
+    while index < successors.count {
+        var successor = successors[index]
+        index = index + 1
+        arrive(successor, index == successors.count)
+    }
 }
 
 func wake_the_users() {
@@ -368,13 +373,17 @@ func wake_the_users() {
     registers.changed.clear()
 }
 
-func arrive(successor: Integer) {
+# ../../../../documentation/optimizations.md#what-the-evaluation-while-compiling-stops-at
+func arrive(successor: Integer, is_the_last: Boolean) {
     if successor < 0 or successor >= entries.count {
         gave_up = true
         return
     }
     if reached[successor] != true {
-        var first = state.copied()
+        var first = state
+        if not is_the_last {
+            first = state.copied()
+        }
         entries[successor] = first
         reached[successor] = true
         push(successor)
@@ -753,7 +762,7 @@ func is_inside(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean
     var tag = state.tag_of(address)
     var base = state.value_of(address)
     var at = base.wrapping_sum(loaded.offset)
-    var size = size_of_width(loaded.width)
+    var size = widths.size_of_width(loaded.width)
     return machine.reaches(tag, at, size)
 }
 
@@ -776,15 +785,6 @@ func keep_unfaulting(loaded: LowIntermediaryRepresentation.Instructions.Load, un
     var made = loaded.copy()
     made.cannot_fault = true
     kept.append(made)
-}
-
-func size_of_width(width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
-    switch width {
-        'bits_8': return 1
-        'bits_16': return 2
-        'bits_32': return 4
-        'bits_64': return 8
-    }
 }
 
 func points_at_a_known_object(register: Integer): Boolean {
@@ -811,7 +811,7 @@ func store_step(stored: LowIntermediaryRepresentation.Instructions.Store): Boole
         var object = state.tag_of(address)
         var base = state.value_of(address)
         var at = base.wrapping_sum(stored.offset)
-        var size = size_of_width(stored.width)
+        var size = widths.size_of_width(stored.width)
         if machine.reaches(object, at, size) {
             state.write_unknown(object, at, size, word, word_tag)
             return false
@@ -1128,10 +1128,10 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
         failing_sites[site] = true
         return false
     }
-    call_changed = machine.changed_since_watch()
+    call_changed = machine.changed_since_watch
     call_left_objects = false
     var object = machine.watermark
-    while object < machine.object_count() {
+    while object < machine.words.count {
         if machine.freed[object] != true {
             call_left_objects = true
         }
@@ -1293,7 +1293,7 @@ func keep_direct(called: LowIntermediaryRepresentation.Instructions.CallAt, name
     var arguments = called.arguments.copy()
     var direct = LowIntermediaryRepresentation.Instructions.Call(called.target, name, arguments, called.presence, false)
     direct.line = called.line
-    direct.frames = called.frames.copy()
+    direct.frames = called.frames
     direct.place = called.place
     kept.append(direct)
     strong_changes = strong_changes + 1
@@ -1418,7 +1418,10 @@ func rewrite() {
     var block_index = 0
     while block_index < function.blocks.count {
         if reached[block_index] == true {
-            begin_at(block_index)
+            var entry = entries[block_index]
+            crash entry
+            state = entry
+            swap_in()
             kept = List<Compiler.Instruction>()
             walk(block_index)
             var block = function.blocks[block_index]

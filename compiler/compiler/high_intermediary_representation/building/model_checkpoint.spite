@@ -14,6 +14,7 @@ var union_counts = List<Integer>()
 var class_shape_counts = List<Integer>()
 var foreign_name_counts = List<Integer>()
 var class_count: Integer
+var grown_count: Integer
 var classes: Dictionary<String, Model.ClassModel>
 var shapes: Dictionary<String, Model.ShapeModel>
 var shape_keys: List<String>
@@ -21,11 +22,12 @@ var shape_keys: List<String>
 func ModelCheckpoint(starting_program: Model.ProgramModel) {
     program = starting_program
     class_count = program.order.count
+    grown_count = program.standing.grown.count
     classes = program.classes.copy()
     shapes = program.shapes.copy()
-    shape_keys = program.shapes.keys
+    shape_keys = program.shapes.keys()
     shape_keys.each(remember_the_members_of)
-    filled_shape_keys = program.shape_fillers.keys
+    filled_shape_keys = program.shape_fillers.keys()
     filled_shape_keys.each(remember_the_fillers_of)
     program.order.each(remember_a_class)
 }
@@ -69,6 +71,7 @@ func remember_an_attribute(attribute: Model.AttributeModel) {
 }
 
 func put_back() {
+    program.standing.take_the_growth_back(grown_count, program.order)
     program.order.truncate(class_count)
     program.classes = classes.copy()
     program.shapes = shapes.copy()
@@ -104,7 +107,7 @@ func put_back_the_shared(
     shared: Dictionary<String, Model.FunctionModel>,
     remembered: Dictionary<String, Model.FunctionModel>,
 ) {
-    var names = shared.keys
+    var names = shared.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -123,7 +126,7 @@ func put_back_the_shared(
 }
 
 func put_back_the_fillers() {
-    var now = program.shape_fillers.keys
+    var now = program.shape_fillers.keys()
     var key_index = 0
     while key_index < now.count {
         var key = now[key_index]

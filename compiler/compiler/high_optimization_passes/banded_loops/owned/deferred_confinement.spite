@@ -19,7 +19,7 @@ func DeferredConfinement(
 }
 
 func keeps_to_its_singleton(function: Model.FunctionModel, checking: List<String>): Boolean {
-    var key = function.key()
+    var key = function.key
     if high.confined_deferrals.contains(key) {
         return true
     }
@@ -38,7 +38,7 @@ func studies_confined(function: Model.FunctionModel, checking: List<String>): Bo
     var model = high.model.class_named(function.owner)
     fallback model
     var proof = Writes(high, built_by_key)
-    var key = function.key()
+    var key = function.key
     proof.checking_deferred = checking.copy()
     proof.checking_deferred.append(key)
     proof.confined_owner = model.key
@@ -68,6 +68,17 @@ func seed(proof: Writes, model: Model.ClassModel, attribute: Model.AttributeMode
 }
 
 func is_private(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    var key = "{model.key}.{attribute.name}"
+    var known = high.private_attributes[key]
+    if known.class == Boolean {
+        return known
+    }
+    var proven = proves_it_private(model, attribute)
+    high.private_attributes[key] = proven
+    return proven
+}
+
+func proves_it_private(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
     var of_type = attribute.attribute_type
     fallback of_type.kind == 'object' and is_a_container(of_type.name)
     fallback of_type.members.all(holds_nothing_it_writes)

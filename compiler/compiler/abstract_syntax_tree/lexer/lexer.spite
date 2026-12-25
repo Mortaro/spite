@@ -53,19 +53,19 @@ func starts_with_a_byte_order_mark(text: String): Boolean {
 }
 
 func skip_layout() {
-    while layout_here() {
+    while layout_here {
         skip_one_layout()
     }
 }
 
-func layout_here(): Boolean {
+func get_layout_here(): Boolean {
     fallback not at_end
-    var code = code_here()
+    var code = code_here
     return is_space(code) or code == 35
 }
 
 func skip_one_layout() {
-    var code = code_here()
+    var code = code_here
     if is_space(code) {
         step()
     } else {
@@ -76,7 +76,7 @@ func skip_one_layout() {
 func skip_comment() {
     var start = line
     var start_position = position + 1
-    while not at_end and not a_line_ends_here() {
+    while not at_end and not a_line_ends_here {
         step()
     }
     var written = source.slice(start_position, position)
@@ -87,7 +87,7 @@ func skip_comment() {
 }
 
 func read_token() {
-    var code = code_here()
+    var code = code_here
     if code == 34 {
         read_text()
     } else if code == 39 {
@@ -149,7 +149,7 @@ func read_anything_else(code: Integer) {
     keep_a_mark()
 }
 
-func follows_a_dot(): Boolean {
+func get_follows_a_dot(): Boolean {
     fallback found.last
     return found.last.kind == 'dot'
 }
@@ -158,15 +158,15 @@ func read_name() {
     var start = line
     var column_here = column
     var word = ""
-    var code = code_here()
+    var code = code_here
     while inside_name(code) {
         var letter = source[position]
         crash letter
         word = "{word}{letter}"
         step()
-        code = code_here()
+        code = code_here
     }
-    var is_a_member = follows_a_dot()
+    var is_a_member = follows_a_dot
     var keyword = keywords[word]
     if keyword and not is_a_member {
         record(keyword, word, word, start, column_here)
@@ -185,7 +185,7 @@ func read_number() {
     var column_here = column
     var word = digits_here()
     var kind: AbstractSyntaxTree.Tokens.Token.Kind = 'integer_literal'
-    var code = code_here()
+    var code = code_here
     var after_point = code_after(1)
     if code == 46 and starts_digits(after_point) {
         kind = 'decimal_literal'
@@ -193,7 +193,7 @@ func read_number() {
         var fraction = digits_here()
         word = "{word}.{fraction}"
     }
-    var exponent = exponent_here()
+    var exponent = exponent_here
     var exponent_length = exponent.length
     move_to(position + exponent_length)
     word = "{word}{exponent}"
@@ -203,13 +203,13 @@ func read_number() {
 
 func digits_here(): String {
     var word = ""
-    var code = code_here()
+    var code = code_here
     while starts_digits(code) {
         var letter = source[position]
         crash letter
         word = "{word}{letter}"
         step()
-        code = code_here()
+        code = code_here
     }
     return word
 }
@@ -218,16 +218,16 @@ func starts_digits(code: Integer): Boolean {
     return is_digit(code) or code == 95
 }
 
-func exponent_here(): String {
-    var length = exponent_length_here()
+func get_exponent_here(): String {
+    var length = exponent_length_here
     fallback length > 0
     var exponent = source.slice(position, position + length)
     crash exponent.class == String
     return exponent
 }
 
-func exponent_length_here(): Integer {
-    var code = code_here()
+func get_exponent_length_here(): Integer {
+    var code = code_here
     fallback code == _lowercase_e_code or code == 69
     var length = 1
     var after = code_after(1)
@@ -249,13 +249,13 @@ func read_symbol() {
     var column_here = column
     var word = ""
     step()
-    var code = code_here()
+    var code = code_here
     while inside_name(code) {
         var letter = source[position]
         crash letter
         word = "{word}{letter}"
         step()
-        code = code_here()
+        code = code_here
     }
     if code != 39 {
         keep_unread('symbol', word, "", start, column_here)
@@ -270,13 +270,13 @@ func read_generic_name() {
     var column_here = column
     var word = "$"
     step()
-    var code = code_here()
+    var code = code_here
     while inside_name(code) {
         var letter = source[position]
         crash letter
         word = "{word}{letter}"
         step()
-        code = code_here()
+        code = code_here
     }
     if word == "$" {
         keep_unread('codegen_value', word, "", start, column_here)
@@ -291,18 +291,18 @@ func read_text() {
     var content = ""
     step()
     while not at_end {
-        var code = code_here()
+        var code = code_here
         if ends_a_line(code) {
             keep_unread('text', content, "", start, column_here)
             return
         } else if code == 34 {
             close_text(start, column_here, content)
             return
-        } else if code == 92 and escape_ends_the_line() {
+        } else if code == 92 and escape_ends_the_line {
             keep_unread('text', content, "", line, column_here)
             return
         } else if code == _open_brace_code {
-            var end = end_of_hole()
+            var end = end_of_hole
             if end < 0 {
                 keep_unread('hole', content, "", line, column_here)
                 var length = source.length
@@ -329,7 +329,7 @@ func close_text(start: Integer, column_here: Integer, content: String) {
     record('text_literal', content, content, start, column_here)
 }
 
-func escape_ends_the_line(): Boolean {
+func get_escape_ends_the_line(): Boolean {
     var code = code_after(1)
     return ends_a_line(code) or code == -1
 }
@@ -365,7 +365,7 @@ func move_to(where: Integer) {
     }
 }
 
-func end_of_hole(): Integer {
+func get_end_of_hole(): Integer {
     var depth = 0
     var index = position
     while index < source.length {
@@ -457,7 +457,7 @@ func read_equals() {
 }
 
 func read_less() {
-    if opens_markup() {
+    if opens_markup {
         read_markup_element()
         return
     }
@@ -470,7 +470,7 @@ func read_less() {
 }
 
 # ../../../../documentation/markup.md#where-a-tag-stands
-func opens_markup(): Boolean {
+func get_opens_markup(): Boolean {
     var next_code = code_after(1)
     fallback starts_a_name(next_code)
     fallback found.last
@@ -485,19 +485,19 @@ func opens_markup(): Boolean {
 func read_markup_element() {
     markup_run('less', 1)
     read_markup_tag()
-    if closes_itself() {
+    if closes_itself {
         markup_run('slash', 2)
         return
     }
-    if code_here() == 62 {
+    if code_here == 62 {
         markup_run('greater', 1)
         read_markup_children()
     }
 }
 
-func closes_itself(): Boolean {
+func get_closes_itself(): Boolean {
     var next_code = code_after(1)
-    return code_here() == 47 and next_code == 62
+    return code_here == 47 and next_code == 62
 }
 
 func read_markup_tag() {
@@ -515,11 +515,11 @@ func read_markup_tag() {
 
 func ends_a_tag(depth: Integer): Boolean {
     fallback depth == 0
-    return code_here() == 62 or closes_itself()
+    return code_here == 62 or closes_itself
 }
 
 func depth_after_code(depth: Integer): Integer {
-    var code = code_here()
+    var code = code_here
     if code == _open_brace_code {
         return depth + 1
     }
@@ -538,7 +538,7 @@ func read_markup_children() {
 
 func read_one_markup_child(): Boolean {
     fallback not at_end
-    var code = code_here()
+    var code = code_here
     var next_code = code_after(1)
     if code == 60 and next_code == 47 {
         read_markup_closing()
@@ -550,7 +550,7 @@ func read_one_markup_child(): Boolean {
         read_markup_hole()
     } else if a_markup_comment_starts_at(position) {
         skip_a_markup_comment()
-    } else if starts_a_child_statement() {
+    } else if starts_a_child_statement {
         read_a_child_statement()
     } else {
         read_markup_text()
@@ -559,7 +559,7 @@ func read_one_markup_child(): Boolean {
 }
 
 # ../../../../documentation/markup.md#statements-among-the-children
-func starts_a_child_statement(): Boolean {
+func get_starts_a_child_statement(): Boolean {
     var index = position
     var crossed_a_line = false
     var blank = true
@@ -649,7 +649,7 @@ func is_blank(code: Integer): Boolean {
 }
 
 func skip_a_markup_comment() {
-    while not at_end and code_here() != 35 {
+    while not at_end and code_here != 35 {
         step()
     }
     skip_comment()
@@ -658,7 +658,7 @@ func skip_a_markup_comment() {
 func read_markup_closing() {
     markup_run('less', 2)
     read_markup_tag()
-    if code_here() == 62 {
+    if code_here == 62 {
         markup_run('greater', 1)
     }
 }
@@ -679,7 +679,7 @@ func read_markup_text() {
     var start = line
     var column_here = column
     var content = ""
-    while not at_end and not ends_markup_text() {
+    while not at_end and not ends_markup_text {
         var so_far = content.trimmed
         if so_far.is_empty {
             start = line
@@ -703,8 +703,8 @@ func mark_the_last_token() {
     found.last.is_markup = true
 }
 
-func ends_markup_text(): Boolean {
-    var code = code_here()
+func get_ends_markup_text(): Boolean {
+    var code = code_here
     if code == 60 or code == _open_brace_code {
         return true
     }
@@ -800,7 +800,7 @@ func get_at_end(): Boolean {
     return position >= source.length
 }
 
-func code_here(): Integer {
+func get_code_here(): Integer {
     if at_end {
         return -1
     }
@@ -837,13 +837,13 @@ func ends_a_line(code: Integer): Boolean {
     return code == line_break or code == carriage_return
 }
 
-func a_line_ends_here(): Boolean {
-    var code = code_here()
+func get_a_line_ends_here(): Boolean {
+    var code = code_here
     return ends_a_line(code)
 }
 
 func a_line_break_follows(code: Integer): Boolean {
-    return code == carriage_return and code_here() == line_break
+    return code == carriage_return and code_here == line_break
 }
 
 func is_space(code: Integer): Boolean {

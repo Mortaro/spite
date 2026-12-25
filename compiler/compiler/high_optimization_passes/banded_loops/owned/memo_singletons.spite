@@ -13,8 +13,6 @@ var keyed_names: List<String> = [
     language_names.contains_name
     library_members.list_append
 ]
-var reads = 0
-var keyed_uses = 0
 var written_names = List<String>()
 var walked_keys = List<String>()
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
@@ -28,17 +26,13 @@ func MemoSingletons(
 }
 
 func is_a_memo(function: Model.FunctionModel): Boolean {
-    var key = function.key()
-    if high.memo_functions.contains(key) {
-        return true
+    var key = function.key
+    var known = high.memo_functions[key]
+    if known.class == Boolean {
+        return known
     }
-    fallback not high.unproven_memo_functions.contains(key)
     var proven = proves_a_memo(function)
-    if proven {
-        high.memo_functions.append(key)
-    } else {
-        high.unproven_memo_functions.append(key)
-    }
+    high.memo_functions[key] = proven
     return proven
 }
 
@@ -65,7 +59,7 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
     fallback proof.proves_a_deferral(function)
     written_names = List<String>()
     walked_keys = List<String>()
-    var function_key = function.key()
+    var function_key = function.key
     high.memo_made_singletons[function_key] = proof.guarded_singletons
     note_the_writes(function_key, model)
     var life = OwnCopyLife(high, built_by_key, model)
@@ -81,51 +75,72 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
 }
 
 func is_a_cache(attribute: Model.AttributeModel): Boolean {
+    var key = "{attribute.owner}.{attribute.name}"
+    var known = high.memo_caches[key]
+    if known.class == Boolean {
+        return known
+    }
+    var proven = proves_a_cache(attribute)
+    high.memo_caches[key] = proven
+    return proven
+}
+
+func proves_a_cache(attribute: Model.AttributeModel): Boolean {
     var of_type = attribute.attribute_type
     var is_a_container = of_type.name.starts_with("Dictionary_of_")
     fallback of_type.kind == 'object' and is_a_container
     var model = high.model.class_named(attribute.owner)
     fallback model
+    fallback is_only_read_by_a_key(attribute)
     var confinement = DeferredConfinement(high, built_by_key)
-    reads = 0
-    keyed_uses = 0
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
         fallback confinement.writes_only_a_making(built, model, attribute)
-        count_the_keyed_uses(built, model, attribute)
         index = index + 1
     }
-    fallback reads == keyed_uses
     var answers = SteadyAnswers(high, model, attribute)
     return answers.answers_by_its_key()
 }
 
-func count_the_keyed_uses(
-    built: HighIntermediaryRepresentation.HighFunction,
-    model: Model.ClassModel,
-    attribute: Model.AttributeModel,
-) {
+func is_only_read_by_a_key(attribute: Model.AttributeModel): Boolean {
+    if not high.counted_attribute_reads {
+        high.counted_attribute_reads = true
+        high.built_functions.each(count_the_attribute_reads)
+    }
+    var key = "{attribute.owner}.{attribute.name}"
+    return high.attribute_reads[key] == high.keyed_attribute_reads[key]
+}
+
+func count_the_attribute_reads(built: HighIntermediaryRepresentation.HighFunction) {
     var values = walk.values_in(built.body)
     var index = 0
     while index < values.count {
         var value = values[index]
-        if is_a_read_of(value, model, attribute) {
-            reads = reads + 1
-        } else if value.class == HighIntermediaryRepresentation.Values.Call and is_a_read_of(value.receiver, model, attribute) {
-            var is_keyed = keyed_names.contains(value.function.name) and is_a_parameter(value.arguments, built.function)
-            if built.function.owner == model.key and is_keyed {
-                keyed_uses = keyed_uses + 1
-            }
+        if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+            count_a_read(high.attribute_reads, value)
+        } else if value.class == HighIntermediaryRepresentation.Values.Call and keyed_names.contains(value.function.name) {
+            count_a_keyed_use(value, built.function)
         }
         index = index + 1
     }
 }
 
-func is_a_read_of(value: Compiler.Value?, model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
-    fallback value and value.class == HighIntermediaryRepresentation.Values.AttributeRead
-    var read = value.attribute
-    return read.owner == model.key and read.name == attribute.name
+func count_a_keyed_use(call: HighIntermediaryRepresentation.Values.Call, function: Model.FunctionModel) {
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    if function.owner == call.receiver.attribute.owner and is_a_parameter(call.arguments, function) {
+        count_a_read(high.keyed_attribute_reads, call.receiver)
+    }
+}
+
+func count_a_read(counts: Dictionary<String, Integer>, read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    var key = "{read.attribute.owner}.{read.attribute.name}"
+    var known = counts[key]
+    if known.class == Integer {
+        counts[key] = known + 1
+    } else {
+        counts[key] = 1
+    }
 }
 
 func note_the_writes(key: String, model: Model.ClassModel) {
@@ -150,7 +165,7 @@ func note_the_writes(key: String, model: Model.ClassModel) {
     while index < values.count {
         var value = values[index]
         if value.class == HighIntermediaryRepresentation.Values.Call {
-            var called = value.function.key()
+            var called = value.function.key
             note_the_writes(called, model)
         }
         index = index + 1

@@ -21,7 +21,7 @@ func GameRandomBasics() {
     var two = dice.distinct_indices(2, count)
     var shuffled = dice.order(count)
     console.print("{crates[place]} {heavy} {two} {shuffled}")
-    var saved = dice.state
+    var saved = dice.state()
     var next = dice.float()
     dice.state = saved
     var again = dice.float()
@@ -75,7 +75,7 @@ true 42 true
 | Write | It does |
 |---|---|
 | `dice.seed` | the number it started with. Setting it starts over |
-| `dice.state` | where it is now, as 32 bytes. Save it with the game, and set it again to go on from there. Setting anything else than 32 bytes, or only zeros, **stops the program** |
+| `dice.state()` | where it is now, as 32 bytes. Save it with the game, and write it back with `dice.state = saved` to go on from there. Setting anything else than 32 bytes, or only zeros, **stops the program** |
 | `dice.child()` | makes a second one, so that one part of the game doesn't change the numbers of another |
 
 # `Random.Bag`

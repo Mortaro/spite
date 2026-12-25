@@ -280,7 +280,7 @@ func rebuilt_in_place(object: Integer, rebuilder: Model.FunctionModel): Lowered 
     var target = lowering.new_register()
     var arguments = List<Integer>()
     arguments.append(object)
-    var key = rebuilder.key()
+    var key = rebuilder.key
     var called = LowIntermediaryRepresentation.Instructions.Call(target, key, arguments, -1, false)
     lowering.emit(called)
     if not rebuilder.answer or lowering.counts_an_answer(rebuilder.answer) {
@@ -342,7 +342,7 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func shared_empty_room(): Integer {
     var lowering = FunctionLowering(state)
-    var room_label = state.known_empty_room()
+    var room_label = state.known_empty_room
     if room_label < 0 {
         var layout = state.layout
         var size = layout.made_size_of("Buffer")
@@ -357,7 +357,7 @@ func shared_empty_room(): Integer {
         bytes.write_long_little_endian_at(8, layout.immortal_count)
         var label = lowering.state.data_label(bytes)
         state.note_a_class_word(label, 0, "Buffer")
-        var room_at = layout.inline_offset()
+        var room_at = layout.inline_offset
         state.note_a_pointer(label, layout.storage_offset, room_at)
         state.keep_the_empty_room(label)
         room_label = label
@@ -465,7 +465,7 @@ func defaults_key_of(class_key: String, made: HighIntermediaryRepresentation.Val
         return "{made.trimmed_defaults_key}$defaults"
     }
     if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         if state.trimmed_keys.contains(constructor_key) {
             return "{constructor_key}$defaults"
         }
@@ -556,7 +556,7 @@ func buffer_without_room(defaults_key: String): Integer {
     var size = state.layout.size_of("Buffer")
     var object = make_object_sized("Buffer", defaults_key, size)
     var one = lowering.constant(1)
-    var flag_offset = state.layout.roomless_flag_offset()
+    var flag_offset = state.layout.roomless_flag_offset
     var marked = LowIntermediaryRepresentation.Instructions.Store(object, flag_offset, one, 'bits_8', "", false)
     lowering.emit(marked)
     return object
@@ -565,7 +565,7 @@ func buffer_without_room(defaults_key: String): Integer {
 func make_object_with(class_key: String, defaults_key: String): Integer {
     var lowering = FunctionLowering(state)
     var is_a_text = class_key == "String" and defaults_key == "String._attribute_defaults"
-    if is_a_text and state.layout.plain_text_room >= 0 and state.layout.holds_texts_whole() {
+    if is_a_text and state.layout.plain_text_room >= 0 and state.layout.holds_texts_whole {
         var joins = TextJoins(lowering)
         return joins.empty_text(state.layout.plain_text_room)
     }
@@ -610,7 +610,7 @@ func call_the_constructor(object: Integer, made: HighIntermediaryRepresentation.
     var calls = Calls(state)
     var singletons = Singletons(state)
     fallback made.constructor
-    var constructor_key = made.constructor.key()
+    var constructor_key = made.constructor.key
     var outer = state.pending_releases
     state.pending_releases = List<Integer>()
     var arguments = List<Integer>()
@@ -1192,8 +1192,8 @@ func reflection_object_of(kind: String): Integer {
     var index = 0
     while index < model.declared_functions.count {
         var declared = model.declared_functions[index]
-        var constructor_key = declared.key()
-        if declared.is_a_constructor() and state.trimmed_keys.contains(constructor_key) {
+        var constructor_key = declared.key
+        if declared.is_a_constructor and state.trimmed_keys.contains(constructor_key) {
             return make_object_with(kind, "{constructor_key}$defaults")
         }
         index = index + 1

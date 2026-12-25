@@ -14,6 +14,40 @@ func check_an_assigned(
     return refuse(context, name)
 }
 
+# ../../../../../documentation/reflection.md#a-class-and-an-instance-of-it
+func check_the_class_of(
+    context: HighIntermediaryRepresentation.Building.Context,
+    target: Compiler.Expression?,
+): Validators.Answer {
+    fallback target
+    fallback names_a_class(context, target)
+    var printer = Printers.Spite.ExpressionPrinter(target)
+    var written = printer.text()
+    return mistake(context, "'{written}' is a class already: write '{written}' without '.class'")
+}
+
+func names_a_class(context: HighIntermediaryRepresentation.Building.Context, named: Compiler.Expression): Boolean {
+    var inference = NameResolution.Inference()
+    var path = inference.class_path_of(named)
+    fallback path.first.class == String and not names_a_value(context, path.first)
+    var namespace = context.current_class.file.namespace
+    var written = path.join(".")
+    if context.resolver.state.symbols.find(written, namespace) {
+        return true
+    }
+    return false
+}
+
+func names_a_value(context: HighIntermediaryRepresentation.Building.Context, name: String): Boolean {
+    if context.scope.internal_name_of(name).class == String {
+        return true
+    }
+    if context.current_class.attribute_named(name) or context.current_class.function_named(name) {
+        return true
+    }
+    return false
+}
+
 func refuse(context: HighIntermediaryRepresentation.Building.Context, name: String): Validators.Answer {
     var namespace = context.current_class.file.namespace
     var building = context.resolver.state.symbols.standard_library.system

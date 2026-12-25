@@ -18,6 +18,7 @@ var reopened_roots = List<String>()
 var root_namesakes = List<RootNamesake>()
 var repository = ""
 var repository_looked_for = false
+var changes = 0
 
 func add_root(path: String, loaded_from: String, line: Integer) {
     var folder_path: Path? = path
@@ -73,6 +74,7 @@ func add_a_commit_root(path: String, loaded_from: String, line: Integer) {
         folders_by_namespace[namespace] = folder
     }
     roots.append(folder)
+    note_a_change()
     shown_paths.add_root(directory.path, folder_name)
     map_entries(folder)
     if is_the_program and makes_a_class(folder) {
@@ -92,6 +94,7 @@ func is_a_loaded_library_folder(folder_name: String, path: String, loaded_from: 
 # ../../../documentation/packages.md#the-spite-folder-beside-the-program
 func add_a_loaded_library_folder(folder: MappedFolder, folder_name: String) {
     roots.append(folder)
+    note_a_change()
     shown_paths.add_root(folder.path, folder_name)
     map_entries(folder)
     loaded_library_folders.append(folder)
@@ -152,6 +155,7 @@ func take_in_the_earlier_namesakes(root: MappedFolder) {
 }
 
 func take_in_a_namesake(earlier: MappedFolder, root: MappedFolder) {
+    note_a_change()
     var prefix = "{earlier.key_prefix}."
     var namesake = "{prefix}{root.simple_name}"
     var kept = List<MappedFolder>()
@@ -253,7 +257,7 @@ func earlier_root_class(name: String, joining: MappedFolder): MappedFolder? {
 
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func join_the_library_reopenings() {
-    fallback library_root()
+    fallback library_root
     var index = 0
     while index < roots.count {
         var root = roots[index]
@@ -288,7 +292,7 @@ func is_a_library_reopening(root: MappedFolder): Boolean {
     return false
 }
 
-func library_root(): MappedFolder? {
+func get_library_root(): MappedFolder? {
     var library = LibraryFile()
     var index = 0
     while index < roots.count {
@@ -334,6 +338,7 @@ func join_the_library(reopening: MappedFolder, library_folder: MappedFolder) {
         folders_by_namespace.remove_at(old_namespace)
     }
     implicit_classes.remove_at(old_namespace)
+    note_a_change()
     reopening.namespace = library_folder.namespace
     reopening.key_prefix = library_folder.key_prefix
     reopening.holds_the_library = true
@@ -492,6 +497,7 @@ func rekey_folder(folder: MappedFolder, prefix: String, onto: String) {
         folders_by_namespace.remove_at(folder.namespace)
     }
     implicit_classes.remove_at(folder.namespace)
+    note_a_change()
     folder.namespace = namespace
     folder.key_prefix = namespace
     if not folders_by_namespace.contains(namespace) {
@@ -513,6 +519,7 @@ func rekey_folder(folder: MappedFolder, prefix: String, onto: String) {
 }
 
 func merge_mapped(existing: MappedFolder, joining: MappedFolder) {
+    note_a_change()
     joining.paths.each(existing.paths.append)
     joining.files.each(existing.files.append)
     var index = 0
@@ -559,7 +566,7 @@ func root_at(path: String): MappedFolder? {
     return null
 }
 
-func loads_the_library(): Boolean {
+func get_loads_the_library(): Boolean {
     var library = LibraryFile()
     var index = 0
     while index < roots.count {
@@ -602,7 +609,7 @@ func take_out_a_preload(path: String) {
     fallback is_the_programs_own(path)
     unmap(path)
     roots.each(take_out_its_files)
-    var mapped = folders_by_namespace.values
+    var mapped = folders_by_namespace.values()
     mapped.each(take_out_its_files)
     var kept = List<Misnamed>()
     var index = 0
@@ -629,9 +636,10 @@ func stays_a_class_file(class_file: ClassFile): Boolean {
 
 func unmap(path: String) {
     unmapped_path = path
-    var namespaces = folders_by_namespace.keys
+    note_a_change()
+    var namespaces = folders_by_namespace.keys()
     namespaces.each(unmap_folder_if_inside)
-    var class_names = classes_by_namespace.keys
+    var class_names = classes_by_namespace.keys()
     class_names.each(unmap_class_if_inside)
 }
 
@@ -757,6 +765,7 @@ func map_sub_folder(folder: MappedFolder, folder_name: String) {
         return
     }
     folders_by_namespace[joined_namespace] = sub_folder
+    note_a_change()
     folder.folders.append(sub_folder)
     map_entries(sub_folder)
 }
@@ -774,6 +783,7 @@ func holds_the_folder(existing: MappedFolder, namespace: String): Boolean {
 }
 
 func merge_into(existing: MappedFolder, reopening: MappedFolder) {
+    note_a_change()
     existing.paths.append(reopening.path)
     map_entries(reopening)
     reopening.files.each(existing.files.append)
@@ -833,7 +843,7 @@ func note_a_root_settings_file(folder: MappedFolder, mapped: ClassFile, file_nam
 
 # ../../../documentation/programs.md#run-time-settings-environment
 func holds_a_class_file_at(path: String): Boolean {
-    var every = classes_by_namespace.values
+    var every = classes_by_namespace.values()
     var index = 0
     while index < every.count {
         var files = every[index]
@@ -867,8 +877,14 @@ func makes_a_class(folder: MappedFolder): Boolean {
     return not folder.key_prefix.is_empty
 }
 
+# ../../documentation/architecture.md#a-name-is-looked-up-once-in-each-folder
+func note_a_change() {
+    changes = changes + 1
+}
+
 # ../../../documentation/packages.md
 func add_to_the_class(namespace: String, mapped: ClassFile) {
+    note_a_change()
     var known = classes_by_namespace[namespace]
     if known.class == List<ClassFile> {
         known.append(mapped)
@@ -908,7 +924,7 @@ func holds_a_spite_file(path: String): Boolean {
     return false
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func spelled_folder(path: String, folder_name: String): String {
     if names.is_rightly_spelled(folder_name) {
         return folder_name
@@ -930,7 +946,7 @@ func spelled_folder(path: String, folder_name: String): String {
     return right
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func spelled_file(path: String, base_name: String): String {
     if names.is_rightly_spelled(base_name) {
         return base_name
@@ -990,7 +1006,7 @@ func has_a_file_at(path: String): Boolean {
     return file.exists()
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func may_rename(path: String, written: String, right_entry: String): Boolean {
     var entry = names.last_segment(path)
     fallback names.has_one_right_spelling(written)
@@ -1024,7 +1040,7 @@ func is_past_the_root(path: String): Boolean {
     return is_in_a_loaded_folder_inside(path, roots.first)
 }
 
-# ../../../documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+# ../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
 func is_in_the_programs_repository(path: String): Boolean {
     fallback not path.is_empty and not roots.is_empty
     var library = LibraryFile()
@@ -1036,7 +1052,7 @@ func is_in_the_programs_repository(path: String): Boolean {
     return inside(path, holding)
 }
 
-# ../../../documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+# ../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
 func programs_repository(): String {
     if not repository_looked_for {
         repository_looked_for = true
@@ -1079,7 +1095,7 @@ func holds_a_repository(folder: String): Boolean {
     return is_pointed_back(folder, pointer)
 }
 
-# ../../../documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+# ../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
 func is_pointed_back(folder: String, pointer: String): Boolean {
     var line = pointer.trimmed
     fallback line.starts_with("gitdir:")
@@ -1165,7 +1181,7 @@ func is_shared(path: String): Boolean {
     return is_in_a_loaded_folder_inside(path, roots.first)
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func is_taken(path: String, entry: String, right_entry: String): Boolean {
     var wanted = right_entry.lower_case
     var own = entry.lower_case
@@ -1262,7 +1278,7 @@ func implicit_class_of(namespace: String): ClassFile? {
 }
 
 func is_implicit(path: String): Boolean {
-    var made = implicit_classes.values
+    var made = implicit_classes.values()
     var index = 0
     while index < made.count {
         var class_file = made[index]

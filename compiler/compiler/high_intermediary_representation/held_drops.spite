@@ -12,6 +12,7 @@ var touched_by = Dictionary<String, List<Model.Type>>()
 var class_of_drop = Dictionary<String, String>()
 var drops_run_by = Dictionary<String, List<String>>()
 var drops_reached_from = Dictionary<String, List<String>>()
+var drops_run_from = Dictionary<String, List<String>>()
 var drop_runners = List<Integer>()
 var drop_runners_are_known = false
 var is_in_an_observer = false
@@ -92,11 +93,11 @@ func is_the_first_write(written: Statements.Assign.Attribute): Boolean {
 func begin_a_function(function: Model.FunctionModel) {
     hold_nothing_yet()
     makes_defaults = function.name == "_attribute_defaults"
-    makes_its_object = function.is_a_constructor()
+    makes_its_object = function.is_a_constructor
     var owning = model.class_named(function.owner)
     fallback owning
     is_in_an_observer = observers.is_one(owning)
-    var bound = owning.bound_types.values
+    var bound = owning.bound_types.values()
     bound.each(note)
 }
 
@@ -112,6 +113,7 @@ func keep_what_is_held(key: String) {
 func forget_what_drops_run() {
     drops_run_by = Dictionary<String, List<String>>()
     drops_reached_from = Dictionary<String, List<String>>()
+    drops_run_from = Dictionary<String, List<String>>()
     drop_runners_are_known = false
 }
 
@@ -204,7 +206,7 @@ func holders_of_class(class_key: String): List<String> {
 
 func holds_one_of(candidate: Model.ClassModel, holders: List<String>): Boolean {
     fallback not candidate.is_singleton and not observers.is_one(candidate)
-    var bound = candidate.bound_types.values
+    var bound = candidate.bound_types.values()
     return any_attribute_holds(candidate.declared_attributes, holders) or any_attribute_holds(candidate.left_out_attributes, holders) or any_type_holds(bound, holders)
 }
 
@@ -282,13 +284,36 @@ func functions_that_run_drops(keys: List<String>, drops: List<String>): List<Int
     return drop_runners
 }
 
-func add_the_new_drops(run: List<String>, found: List<String>, waiting: List<String>) {
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_in_the_reach(
+    key: String,
+    reached: List<Boolean>,
+    keys: List<String>,
+    drops: List<String>,
+): List<String> {
+    var found = List<String>()
+    var runners = functions_that_run_drops(keys, drops)
+    var index = 0
+    while index < runners.count {
+        var runner = runners[index]
+        if reached[runner] == true {
+            var reached_key = keys[runner]
+            crash reached_key.class == String
+            var run = drops_run_in(reached_key, drops)
+            add_the_new_drops(run, found)
+        }
+        index = index + 1
+    }
+    drops_run_from[key] = found
+    return found
+}
+
+func add_the_new_drops(run: List<String>, found: List<String>) {
     var index = 0
     while index < run.count {
         var drop_key = run[index]
         if not found.contains(drop_key) {
             found.append(drop_key)
-            waiting.append(drop_key)
         }
         index = index + 1
     }

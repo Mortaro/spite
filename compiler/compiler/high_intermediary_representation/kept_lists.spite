@@ -55,7 +55,7 @@ func heard_by(function_key: String, call: Values.Call): List<String> {
         return heard
     }
     fallback is_a_collection_class(call.function.owner)
-    var callee = call.function.key()
+    var callee = call.function.key
     fallback may_tell(callee)
     var owner = call.function.owner
     var on_itself = call.receiver and call.receiver.class == Values.ThisRead
@@ -170,14 +170,14 @@ func place_of(value: Compiler.Value?, function_key: String): String {
         return place_of(value.converted, function_key)
     }
     if value.class == Values.Call and answers_through_its_body(value.function) {
-        var key = value.function.key()
+        var key = value.function.key
         return answer_place(key)
     }
     return nothing
 }
 
 func note_a_body(function: HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     bodies[key] = function
 }
 
@@ -210,7 +210,7 @@ func is_the_programs(owner: String): Boolean {
 func walk_a_function(function: HighFunction) {
     fallback is_walked(function.function.owner)
     fallback not only_reads_or_copies(function)
-    current_key = function.function.key()
+    current_key = function.function.key
     walked[current_key] = true
     is_in_the_program = is_the_programs(function.function.owner)
     walk_a_block(function.body)
@@ -267,7 +267,7 @@ func answer_place(function_key: String): String {
 func answers_through_its_body(function: Model.FunctionModel): Boolean {
     fallback not is_a_collection_class(function.owner) and is_the_programs(function.owner)
     fallback function.answer and is_a_collection(function.answer)
-    var key = function.key()
+    var key = function.key
     return bodies.contains(key)
 }
 
@@ -350,7 +350,7 @@ func walk_an_if(branch: Statements.If) {
         var current = link
         walk_and_escape(current.condition)
         walk_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             walk_a_block(current.else_branch)
         }
@@ -464,7 +464,7 @@ func walk_a_conversion(conversion: Values.Conversion): String {
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func walk_a_making(made: Values.MakeObject): String {
     if made.constructor and is_the_programs(made.constructor.owner) {
-        var key = made.constructor.key()
+        var key = made.constructor.key
         called_keys[key] = true
         var index = 0
         while index < made.arguments.count {
@@ -491,7 +491,7 @@ func note_a_made_observer(made: Model.Type) {
 func escape_the_unseen(function: HighFunction) {
     fallback is_the_programs(function.function.owner)
     fallback not model.is_an_accessor_its_attribute_calls(function.function)
-    var key = function.function.key()
+    var key = function.function.key
     fallback not called_keys.contains(key)
     escape_what_passes(key)
 }
@@ -528,7 +528,7 @@ func left_link_of(operation: Values.MachineOperation): Values.MachineOperation? 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func walk_a_taken_function(taken: Values.Function.Value): String {
     walk_and_escape(taken.receiver)
-    var key = taken.function.key()
+    var key = taken.function.key
     taken_elsewhere[key] = true
     escape_what_passes(key)
     return nothing
@@ -587,7 +587,7 @@ func walk_a_foreign_call(call: Values.ForeignCall): String {
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func walk_a_call(call: Values.Call): String {
     var callee = call.function
-    var key = callee.key()
+    var key = callee.key
     called_keys[key] = true
     if hears_writes(callee.name) and is_the_programs(callee.owner) {
         walk_and_escape(call.receiver)
@@ -641,7 +641,7 @@ func walk_an_observer_call(call: Values.Call) {
     fallback handed and handed.class == Values.Function.Value
     walk_and_escape(handed.receiver)
     fallback call.function.name == library_members.subscribe
-    var key = handed.function.key()
+    var key = handed.function.key
     joined_again.append(key)
     joined_again_with.append(call.function.owner)
 }
@@ -737,7 +737,7 @@ func note_a_subscription(call: Values.Call, receiver: String) {
 
 func note_a_subscriber(argument: Values.Function.Value, receiver: String, owner: String) {
     walk_and_escape(argument.receiver)
-    var key = argument.function.key()
+    var key = argument.function.key
     subscribed.append(key)
     subscribed_on.append(receiver)
     subscribed_with.append(owner)
@@ -865,7 +865,7 @@ func keeps_this_in_an_if(branch: Statements.If, owner: String, held: String): Bo
         var current = link
         fallback keeps_this_in(current.condition, owner, held)
         fallback keeps_this_in_a_block(current.then_branch, owner, held)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             fallback keeps_this_in_a_block(current.else_branch, owner, held)
         }
@@ -929,7 +929,7 @@ func keeps_this_read_from(read: Values.AttributeRead, owner: String, held: Strin
 
 func keeps_this_in_a_call(call: Values.Call, owner: String, held: String): Boolean {
     var receiver = call.receiver
-    var key = call.function.key()
+    var key = call.function.key
     if is_the_held(receiver, held) {
         fallback call.function.owner == owner and keeps_its_receiver(key)
     } else {
@@ -1066,7 +1066,7 @@ func answers_made_in_an_if(branch: Statements.If, made: List<String>, returned: 
     while link {
         var current = link
         fallback answers_made_locals(current.then_branch, made, returned)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             fallback answers_made_locals(current.else_branch, made, returned)
         }
@@ -1135,7 +1135,7 @@ func tells_in_an_if(branch: Statements.If, owner: String): Boolean {
         if tells_in_a_block(current.then_branch, owner) {
             return true
         }
-        link = current.else_if()
+        link = current.else_if
         if not link and tells_in_a_block(current.else_branch, owner) {
             return true
         }
@@ -1147,7 +1147,7 @@ func tells_in(value: Compiler.Value?, owner: String): Boolean {
     var library_members = Symbols.LibraryMembers()
     fallback value and value.class == Values.Call
     if value.function.owner == owner {
-        var key = value.function.key()
+        var key = value.function.key
         return may_tell(key)
     }
     fallback value.receiver
@@ -1185,7 +1185,7 @@ func join(first: String, second: String) {
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
 func decide_the_subscribers() {
-    var gone_places = escaped.keys
+    var gone_places = escaped.keys()
     var index = 0
     while index < gone_places.count {
         var gone = gone_places[index]

@@ -1,0 +1,18 @@
+var console = Console()
+
+var kernel = DynamicLibrary()
+
+func AForeignFunctionsDeclarationIsNotAskedThroughAValue() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["current_process_identifier"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentProcessId",
+        [],
+        Integer,
+    )
+    tell(kernel.current_process_identifier)
+}
+
+func tell(handler: Function<Integer>) {
+    console.print(handler.declaration.name)
+}

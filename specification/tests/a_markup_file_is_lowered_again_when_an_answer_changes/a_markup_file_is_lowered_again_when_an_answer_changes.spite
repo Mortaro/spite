@@ -3,14 +3,15 @@ var program = Program()
 
 var folder = ".spite/lowered_again/cached_program"
 var store = ".spite/lowered_again/cache_store"
-var main_text = "var console = Console()\n\nvar node = TreeNode(this)\nvar children = List<Lamp>()\n\nfunc CachedProgram() \{\n    <Lamp />\n    var placed = children.count\n    var held = node.children.count\n    console.print(\"children \{placed}, held \{held}\")\n}\n"
-var placed_lamp = "var node = TreeNode<Spite.Tree.Placed>(this)\n"
-var own_lamp = "var console = Console()\n\nvar node = TreeNode(this)\nvar parent: CachedProgram? = null\n\nfunc Lamp() \{\n    var held = node.children.count\n    console.print(\"lamp holds \{held}\")\n}\n\nfunc is_placed(): Boolean \{\n    fallback parent\n    return true\n}\n"
+var main_text = "type Piece \{\n    tree_node: TreeNode<CachedProgram.Piece>\n}\n\nvar console = Console()\n\nvar tree_node: TreeNode<CachedProgram.Piece>\n\nfunc CachedProgram() \{\n    <Lamp>\n        <Bulb />\n    </Lamp>\n    var bulb = tree_node.find_first_child(Bulb)\n    crash bulb\n    bulb.report()\n}\n"
+var plain_lamp = "var children = List<CachedProgram.Piece>()\n\nfunc Lamp() \{\n    \{children}\n}\n"
+var wrapping_lamp = "var children = List<CachedProgram.Piece>()\n\nfunc Lamp() \{\n    <Shade>\n        \{children}\n    </Shade>\n}\n"
 var noted = ".spite/lowered_again/noted_program"
-var noted_main = "var console = Console()\n\nvar children = List<Label>()\nvar chosen = Item()\n\nfunc NotedProgram() \{\n    <Label text=\{pick().name} />\n    var first = children[0]\n    crash first\n    console.print(\"label \{first.text}\")\n}\n\nfunc pick(): Item \{\n    return chosen\n}\n"
+var noted_main = "type Piece \{\n    tree_node: TreeNode<NotedProgram.Piece>\n}\n\nvar console = Console()\n\nvar tree_node: TreeNode<NotedProgram.Piece>\nvar chosen = Item()\n\nfunc NotedProgram() \{\n    <Label text=\{pick.name} />\n    var label = tree_node.find_first_child(Label)\n    crash label\n    console.print(\"label \{label.text}\")\n}\n\nfunc get_pick(): Item \{\n    return chosen\n}\n"
 var noted_item = "var name = \"first\"\n"
-var noted_label = "var parent: NotedProgram? = null\nvar text = \"\"\n\nfunc is_placed(): Boolean \{\n    fallback parent\n    return true\n}\n"
-var own_node = "union Holder \{\n    CachedProgram\n    Lamp\n}\n\nvar console = Console()\n\nvar children = List<Lamp>()\n\nfunc TreeNode(holder: Holder) \{\n    var name = holder.class.name\n    console.print(\"own node for \{name}\")\n}\n"
+var noted_label = "var text = \"\"\n"
+var bulb_text = "var console = Console()\n\nvar tree_node: TreeNode<CachedProgram.Piece>\n\nfunc report() \{\n    crash tree_node.parent\n    console.print(\"bulb held by\", tree_node.parent.class.name)\n}\n"
+var shade_text = "var children = List<CachedProgram.Piece>()\n\nfunc Shade() \{\n    \{children}\n}\n"
 
 # ../../../compiler/documentation/cache.md#the-desugared-entry
 func AMarkupFileIsLoweredAgainWhenAnAnswerChanges() {
@@ -27,20 +28,20 @@ func AMarkupFileIsLoweredAgainWhenAnAnswerChanges() {
     var store_path = "{here}/{store}"
     var executable = "{here}/{folder}/cached_program.exe"
     write_a_file("{folder}/cached_program.spite", main_text)
-    write_a_file("{folder}/lamp.spite", placed_lamp)
+    write_a_file("{folder}/lamp.spite", plain_lamp)
+    write_a_file("{folder}/bulb.spite", bulb_text)
+    write_a_file("{folder}/shade.spite", shade_text)
     var placed = built_and_run(compiler, store_path, executable)
     var placed_entries = entries_in(store)
     var placed_again = built_and_run(compiler, store_path, executable)
     var placed_again_entries = entries_in(store)
-    write_a_file("{folder}/lamp.spite", own_lamp)
-    write_a_file("{folder}/tree_node.spite", own_node)
-    var owned = built_and_run(compiler, store_path, executable)
-    remove_a_file("{folder}/tree_node.spite")
-    write_a_file("{folder}/lamp.spite", placed_lamp)
+    write_a_file("{folder}/lamp.spite", wrapping_lamp)
+    var wrapped = built_and_run(compiler, store_path, executable)
+    write_a_file("{folder}/lamp.spite", plain_lamp)
     var placed_last = built_and_run(compiler, store_path, executable)
     console.print(placed)
     console.print("warm same", placed_again == placed, "no entry added", placed_again_entries == placed_entries)
-    console.print(owned)
+    console.print(wrapped)
     console.print("back the same", placed_last == placed)
     make_the_folder(noted)
     write_a_file("{noted}/noted_program.spite", noted_main)
@@ -61,7 +62,7 @@ func is_the_note_told(compiler: String, store_path: String): Boolean {
     crash code.class == Integer
     var said = building.read_output_as_string()
     crash said.class == String
-    return code == 0 and said.contains("'\{pick().name}' reads 'pick().name', which the compiler cannot follow")
+    return code == 0 and said.contains("'\{pick.name}' reads 'pick.name', which the compiler cannot follow")
 }
 
 func built_and_run(compiler: String, store_path: String, executable: String): String {
@@ -98,7 +99,7 @@ func files_in(path: String): List<File> {
     crash folder_path
     var holder = Directory(folder_path)
     var inside = holder.entries()
-    crash inside.class == List<Entry>
+    crash inside.class == List<Directory.Entry>
     var index = 0
     while index < inside.count {
         var entry = inside[index]
@@ -130,13 +131,6 @@ func remove_the_folder(path: String) {
     if removed.exists() {
         crash removed.remove_all()
     }
-}
-
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
-    crash file.remove()
 }
 
 func write_a_file(path: String, text: String) {

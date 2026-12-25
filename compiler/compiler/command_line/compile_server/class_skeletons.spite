@@ -2,7 +2,7 @@
 func skeleton_of(model: Model.ClassModel): String {
     var parts = List<String>()
     parts.append("class {model.key} {model.is_singleton} {model.left_out_attributes.count}")
-    var bound = model.bound_types.keys
+    var bound = model.bound_types.keys()
     var bound_text = bound.join(",")
     parts.append(bound_text)
     var index = 0
@@ -15,14 +15,16 @@ func skeleton_of(model: Model.ClassModel): String {
     index = 0
     while index < model.declared_functions.count {
         var function = model.declared_functions[index]
-        var signature = signature_of(function)
-        parts.append(signature)
+        if not function.is_made_when_needed {
+            var signature = signature_of(function)
+            parts.append(signature)
+        }
         index = index + 1
     }
     index = 0
     while index < model.enums.count {
         var enumeration = model.enums[index]
-        var values = enumeration.described()
+        var values = enumeration.described
         parts.append("enum {enumeration.key} {values}")
         index = index + 1
     }
@@ -47,7 +49,7 @@ func signature_of(function: Model.FunctionModel): String {
     if function.declaration {
         has_a_declaration = true
     }
-    return "func {function.key()}({joined}): {answered_type} {function.is_synthetic} {has_a_declaration}"
+    return "func {function.key}({joined}): {answered_type} {function.is_synthetic} {has_a_declaration}"
 }
 
 func type_text(of_type: Model.Type): String {

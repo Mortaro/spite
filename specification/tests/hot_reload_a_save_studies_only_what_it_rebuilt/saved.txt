@@ -10,7 +10,7 @@ var _fewer_than_any_program = 20
 
 func Saved() {
     grow(tree)
-    var first = greeter.greeting()
+    var first = greeter.greeting
     console.print(first)
     wait_for_the_server()
     save_and_say(1, "one")
@@ -33,13 +33,23 @@ func grow(branch: Branch) {
 func save_and_say(count: Integer, word: String) {
     write_greeter(word)
     var answered = wait_for_an_answer(count)
-    var now = greeter.greeting()
+    var now = the_new_greeting(word)
     var studied = studied_in(answered)
     if count == 1 {
         console.print(now)
         return
     }
     console.print("{now}, few functions studied: {studied < _fewer_than_any_program}")
+}
+
+func the_new_greeting(word: String): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while greeter.greeting != word and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return greeter.greeting
 }
 
 func studied_in(answered: String): Integer {
@@ -114,7 +124,7 @@ func write_greeter(word: String) {
     var file_path: Path? = "{build.program}/greeter.spite"
     crash file_path
     var file = File(file_path)
-    var text = "func greeting(): String \{\n    return \"{word}\"\n}\n"
+    var text = "func get_greeting(): String \{\n    return \"{word}\"\n}\n"
     var written = file.write_string(text)
     if not written {
         console.print("greeter.spite could not be written")

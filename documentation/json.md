@@ -9,8 +9,8 @@ var from_json: Order? = json
 var from_bytes: Order? = bytes
 ```
 
-The compiler writes these conversions for the classes that you convert, from their public attributes. A class with other needs
-[writes its own](#a-class-that-writes-its-own).
+Each line is a cast, and the compiler writes the [cast constructor](classes_and_files.md#a-cast-constructor) for it from the public attributes of the
+class. A class with other needs [writes its own](#a-class-that-writes-its-own).
 
 **Use bytes between Spite programs and JSON for everything else.** Both programs know the types already, so bytes don't have to repeat the name of every
 attribute. They are about a quarter of the size and much quicker ([below](#how-fast-and-how-small)). JSON is for people and for programs in other languages.
@@ -108,7 +108,7 @@ potion 30 1
 
 ### What a reader makes
 
-When there is more to do, give the class a conversion of its own, in its own file. It is then used wherever that class is read:
+When there is more to do, give the class a cast constructor of its own, in its own file. It is then used wherever that class is read:
 
 ```gdscript title=json_value/temperature.spite
 var celsius = 0.0
@@ -184,10 +184,10 @@ func JsonSetters() {
 - **The first value that doesn't fit** ends the reading with `null`. Setters of the attributes before it have run by then.
 - **Correct a wrong value, don't `crash`.** A `crash` in a setter would let anybody who sends you JSON stop your program.
 
-### A class made with arguments converts through its first conversion
+### A class made with arguments is read through its first cast constructor
 
-A class whose constructor takes arguments can't be made first and filled later. It is read through the first conversion that it declares. This `Version` can be made
-from a text, so that is what the JSON has to hold:
+A class whose constructor takes arguments can't be made first and filled later. It is read through the first cast constructor that it declares. This
+`Version` can be made from a text, so that is what the JSON has to hold:
 
 ```gdscript title=json_converted/version.spite
 var major: Integer
@@ -230,9 +230,9 @@ func JsonConverted() {
 spite 2 7
 ```
 
-- The first conversion may take anything that JSON can be read into: `func Level(from: Integer): Level?` takes a number.
-- Only the first one counts. Conversions that the compiler writes don't.
-- A class made without arguments is read this way too if its first conversion takes a number, a `Boolean`, a text, a list or a dictionary.
+- The first cast constructor may take anything that JSON can be read into: `func Level(from: Integer): Level?` takes a number.
+- Only the first one counts. Those that the compiler writes don't.
+- A class made without arguments is read this way too if its first cast constructor takes a number, a `Boolean`, a text, a list or a dictionary.
 
 ## A class converts to JSON
 
@@ -305,6 +305,7 @@ owner.spite:7: error: 'Owner.pet' is the union Pet, and JSON does not say which 
 These have no form:
 
 - a function, in JSON and in bytes;
+- in JSON a `Buffer`. Hold a text made of its bytes;
 - in JSON a `type`, and for reading a union, since the JSON doesn't say which class it is;
 - an attribute of the type `Json.Value`. Use `Json`;
 - in bytes a `Json`. Keep its `text`, a `String`.
@@ -317,7 +318,7 @@ that nothing converts can hold anything.
 `Buffer(from:)` turns a whole value into bytes and `Order(from: Buffer)` turns them back, both written by the compiler
 from the public attributes; the bytes are a [`Buffer`](../standard_library/documentation/bytes.md). Reading or writing a single number at a position is
 the buffer's own (`buffer.read_integer_little_endian_at(position)`, `buffer.append_long_little_endian(value)`, and
-the `_big_endian` twins); the conversions are for whole values. A lone number, text, `Boolean` or enum value crosses
+the `_big_endian` twins); the casts are for whole values. A lone number, text, `Boolean` or enum value crosses
 the same way, `var bytes: Buffer = 7` and `var back: Integer? = bytes`, wherever a value of that type is wanted; the
 example writes a value of a class:
 
@@ -391,7 +392,7 @@ var move: Move? = received
 
 ### Several values in one buffer
 
-Many values are one value: a list of them, or a class that holds them, which becomes bytes in one conversion and is
+Many values are one value: a list of them, or a class that holds them, which becomes bytes in one cast and is
 read back in one. A network frame's worth of messages is a `List<Message>`, and a header with what follows it is a
 class with both, so nothing counts bytes by hand:
 
@@ -428,8 +429,8 @@ point fails, since bytes are left over.
 
 A message or a save holds more than numbers and text: which way a character faces, which buff it wears, what it is
 seen through. Each of these becomes bytes like any other value, so a program writes the plain class it means and the
-conversion carries it. What to send, when, to whom and how reliably is the program's (a game's network framework,
-say); the conversions only turn values into bytes and back.
+cast carries it. What to send, when, to whom and how reliably is the program's (a game's network framework,
+say); the casts only turn values into bytes and back.
 
 ### An enum crosses as its number
 
@@ -610,7 +611,7 @@ object a number of its own and writes the number.
 | a union | what the member it holds becomes; refused for reading | refused |
 | a `type` of attributes | refused | the attributes the `type` asks for, in its order ([above](#a-type-crosses-as-its-attributes)) |
 | `Json` | what it holds | refused: hold its `text` |
-| `Buffer` | | its byte count as a count, then its bytes |
+| `Buffer` | refused: hold a text made of its bytes | its byte count as a count, then its bytes |
 
 A **count** is an unsigned LEB128 varint: seven bits per byte, low bits first, the top bit set on every byte but
 the last, so a count below 128 is one byte.

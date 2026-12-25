@@ -184,7 +184,7 @@ func eight_byte_no_operation() {
     dword(0)
 }
 
-func position(): Integer {
+func get_position(): Integer {
     return code.filled_bytes
 }
 
@@ -508,7 +508,7 @@ func load_decimal_at_label(xmm: Integer, is_double: Boolean): Integer {
     byte(16)
     var register_bits = low_bits(xmm) * 8
     byte(5 + register_bits)
-    var at = position()
+    var at = position
     dword(0)
     return at
 }
@@ -613,7 +613,7 @@ func sign_extend_eax_into_rax() {
 
 func jump(): Integer {
     byte(_jump_relative_opcode)
-    var at = position()
+    var at = position
     dword(0)
     return at
 }
@@ -621,14 +621,14 @@ func jump(): Integer {
 func jump_if(condition_code: Integer): Integer {
     byte(15)
     byte(condition_code)
-    var at = position()
+    var at = position
     dword(0)
     return at
 }
 
 # ../../../documentation/optimizations.md#a-jump-to-a-place-already-written-takes-two-bytes-when-it-is-near
 func jump_to(target: Integer) {
-    var short_distance = target - (position() + 2)
+    var short_distance = target - (position + 2)
     if fits_a_byte(short_distance) {
         byte(_short_jump_opcode)
         var distance_byte = byte_of(short_distance)
@@ -641,7 +641,7 @@ func jump_to(target: Integer) {
 
 # ../../../documentation/optimizations.md#a-jump-to-a-place-already-written-takes-two-bytes-when-it-is-near
 func jump_if_to(condition_code: Integer, target: Integer) {
-    var short_distance = target - (position() + 2)
+    var short_distance = target - (position + 2)
     if fits_a_byte(short_distance) {
         byte(condition_code - _short_condition_below_near)
         var distance_byte = byte_of(short_distance)
@@ -665,18 +665,18 @@ func byte_of(distance: Integer): Integer {
 
 func call_relative(): Integer {
     byte(_call_relative_opcode)
-    var at = position()
+    var at = position
     dword(0)
-    call_end = position()
+    call_end = position
     return at
 }
 
 func call_through_memory(): Integer {
     byte(_increment_or_call_group_opcode)
     byte(21)
-    var at = position()
+    var at = position
     dword(0)
-    call_end = position()
+    call_end = position
     return at
 }
 
@@ -684,12 +684,12 @@ func call_r11() {
     byte(65)
     byte(_increment_or_call_group_opcode)
     byte(_call_r11_operands)
-    call_end = position()
+    call_end = position
 }
 
 # ../../../documentation/architecture.md#the-unwind-tables
 func keep_a_last_call_inside() {
-    fallback call_end == position()
+    fallback call_end == position
     byte(_breakpoint_opcode)
 }
 
@@ -699,7 +699,7 @@ func load_at_label(register: Integer): Integer {
     byte(_move_load_opcode)
     var register_bits = low_bits(register) * 8
     byte(5 + register_bits)
-    var at = position()
+    var at = position
     dword(0)
     return at
 }
@@ -709,7 +709,7 @@ func load_address_of(register: Integer): Integer {
     byte(_load_effective_address_opcode)
     var register_bits = low_bits(register) * 8
     byte(5 + register_bits)
-    var at = position()
+    var at = position
     dword(0)
     return at
 }
@@ -719,7 +719,7 @@ func load_from_address(register: Integer): Integer {
     byte(_move_load_opcode)
     var register_bits = low_bits(register) * 8
     byte(5 + register_bits)
-    var at = position()
+    var at = position
     dword(0)
     return at
 }
@@ -729,7 +729,7 @@ func store_at_address(register: Integer): Integer {
     byte(_move_store_opcode)
     var register_bits = low_bits(register) * 8
     byte(5 + register_bits)
-    var at = position()
+    var at = position
     dword(0)
     return at
 }

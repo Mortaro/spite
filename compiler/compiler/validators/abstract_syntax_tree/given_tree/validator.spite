@@ -1,0 +1,74 @@
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var gathered = Validators.Answer()
+var path = ""
+var class_name = ""
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var placing = AbstractSyntaxTree.Markup.TreePlacing(empty_file)
+
+# ../../../../../documentation/markup.md#a-tree-the-language-keeps
+func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
+    gathered = Validators.Answer()
+    path = walk.file.path
+    placing = AbstractSyntaxTree.Markup.TreePlacing(walk.file)
+    class_name = starting_class_name
+    walk.attribute_declarations.each(check_an_attribute)
+    walk.file.declarations.each(check_a_type)
+    walk.statements.each(check_a_statement)
+    return gathered
+}
+
+func check_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    fallback attribute.name == tree_names.variable
+    if attribute.value and not attribute.value_is_given {
+        refuse(
+            attribute.line,
+            "'{tree_names.variable}' has its value before the constructor runs, given with the place in the tree: declare it without one, 'var {tree_names.variable}: TreeNode<Stage.Piece>', where Stage.Piece is what the tree holds",
+        )
+        return
+    }
+    check_the_type(attribute.declared_type, attribute.line)
+}
+
+func check_a_type(declaration: Compiler.Declaration) {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+    var member = declaration.member_named(tree_names.variable)
+    fallback member
+    check_the_type(member.result, declaration.line)
+}
+
+func check_the_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?, line: Integer) {
+    var held = placing.tree_type_in(written)
+    fallback held.is_empty
+    refuse(
+        line,
+        "'{tree_names.variable}' is the place in a tree, so its type names what the tree holds: 'TreeNode<Stage.Piece>', where Stage.Piece is a type, a union or a class",
+    )
+}
+
+func check_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    fallback names_the_node(statement.target)
+    refuse(
+        statement.line,
+        "nothing writes '{tree_names.variable}', which follows the place in the tree: move the object with its append_child(), insert_child() or remove_from_parent()",
+    )
+}
+
+func names_the_node(target: Compiler.Expression?): Boolean {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return target.name == tree_names.variable
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback target.name == tree_names.variable
+    if placing.declared_tree {
+        return true
+    }
+    return false
+}
+
+func refuse(line: Integer, text: String) {
+    var problem = Diagnostics.Problem(path, line, text)
+    problem.class_name = class_name
+    gathered.mistakes.append(problem)
+}

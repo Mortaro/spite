@@ -25,7 +25,7 @@ func get_extension(): String {
     return extension
 }
 
-func get_parent(): Path {
+func parent(): Path {
     var opening = _volume_opening(_text)
     if opening.class == String {
         return _parent_on_a_volume(opening)
@@ -35,18 +35,18 @@ func get_parent(): Path {
     if last.class == String and last == ".." {
         return _climbed_once_more()
     }
-    var parent = Path()
+    var above = Path()
     fallback parts.count > 1
     crash parts.remove_last().class == String
     var kept = parts.join("/")
     if kept.is_empty {
-        parent._text = "/"
-        parent._written = "/"
-        return parent
+        above._text = "/"
+        above._written = "/"
+        return above
     }
-    parent._text = kept
-    parent._written = parent._opened(kept)
-    return parent
+    above._text = kept
+    above._written = above._opened(kept)
+    return above
 }
 
 func get_written(): String {
@@ -188,8 +188,8 @@ func _normalised_on_a_volume(written: String, opening: String): String {
 }
 
 func _parent_on_a_volume(opening: String): Path {
-    var parent = Path()
-    parent._text = opening
+    var above = Path()
+    above._text = opening
     var opening_length = opening.length
     var length = _text.length
     var rest = _text.slice(opening_length, length)
@@ -198,10 +198,10 @@ func _parent_on_a_volume(opening: String): Path {
     if parts.count > 1 {
         crash parts.remove_last().class == String
         var kept = parts.join("/")
-        parent._text = "{opening}{kept}"
+        above._text = "{opening}{kept}"
     }
-    parent._written = parent._text
-    return parent
+    above._written = above._text
+    return above
 }
 
 func _preloaded_file_index(): Integer? {

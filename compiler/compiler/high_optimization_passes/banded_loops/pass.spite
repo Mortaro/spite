@@ -21,7 +21,7 @@ func Pass(starting_follows_element_passes: Boolean) {
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized() and high.collections_are_the_librarys()
+    fallback high.is_optimized and high.collections_are_the_librarys
     crash high.context
     context = high.context
     values = HighIntermediaryRepresentation.Building.Values(context)
@@ -49,6 +49,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         }
         index = index + 1
     }
+    need_the_count_of_lines_left_out(high)
     building.build_the_needed()
 }
 
@@ -57,7 +58,7 @@ func enters(function: HighIntermediaryRepresentation.HighFunction): Boolean {
     fallback owner
     context.current_class = owner
     context.current_function = function.function
-    var path = context.path()
+    var path = context.path
     return not library.holds(path)
 }
 
@@ -120,7 +121,7 @@ func repeat_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         repeat_in_block(link.then_branch)
-        var next = link.else_if()
+        var next = link.else_if
         if not next {
             repeat_in_block(link.else_branch)
         }
@@ -271,4 +272,14 @@ func names_the_list(receiver: Compiler.Value?, counter: String): Boolean {
         return object.class == HighIntermediaryRepresentation.Values.ThisRead
     }
     return false
+}
+
+# ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func need_the_count_of_lines_left_out(high: HighIntermediaryRepresentation.HighProgram) {
+    var library_members = Symbols.LibraryMembers()
+    var ring = high.model.class_named("Spite.Asserts")
+    fallback ring and high.is_deferred("{ring.key}.{library_members.asserts_failed}")
+    var leaving_out = ring.function_named(library_members.asserts_left_out)
+    fallback leaving_out
+    building.need(leaving_out)
 }

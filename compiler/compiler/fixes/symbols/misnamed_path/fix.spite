@@ -7,7 +7,7 @@ var table = Symbols.SymbolTable(no_folders)
 var renaming = Mapping.Misnamed("", "", "", false)
 var reach = Symbols.LoadReach(table, renaming)
 
-# ../../../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func fixed(starting_table: Symbols.SymbolTable) {
     table = starting_table
     table.map.misnamed.each(fix_when_fixable)
@@ -19,13 +19,13 @@ func fix_when_fixable(misnamed: Mapping.Misnamed) {
     fix_a_name(misnamed)
 }
 
-# ../../../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func fix_a_name(misnamed: Mapping.Misnamed) {
     renaming = misnamed
     reach = Symbols.LoadReach(table, misnamed)
     table.walks.each(rewrite_the_loads_of)
-    var written = misnamed.written_entry()
-    var right = misnamed.right_entry()
+    var written = misnamed.written_entry
+    var right = misnamed.right_entry
     var text = "'{written}' was not named in snake_case, every file is lowercase words joined by '_'; renamed it '{right}'"
     if misnamed.is_folder {
         text = "the folder '{written}' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it '{right}'"
@@ -41,7 +41,7 @@ func fix_a_name(misnamed: Mapping.Misnamed) {
     }
     var problem = Diagnostics.Problem(misnamed.path, 0, text)
     problem.is_fix = true
-    var renamed_path = misnamed.renamed_path()
+    var renamed_path = misnamed.renamed_path
     var move = Fixes.Move(misnamed.path, renamed_path, misnamed.is_folder)
     writer.moved_later(move, problem)
 }
@@ -80,7 +80,7 @@ func rewrite_a_load(
         loaded.line,
         "'load \"{written}\"' named the folder '{renaming.written}', which is renamed '{renaming.right}'; changed it to 'load \"{rewritten}\"'",
     )
-    problem.class_name = walk.file.class_name()
+    problem.class_name = walk.file.class_name
     problem.function_name = function_name
     problem.is_fix = true
     problem.rewrites("\"{written}\"", "\"{rewritten}\"")

@@ -1,0 +1,76 @@
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+
+var symbols: Symbols.SymbolTable
+
+func ReplacedDeclarations(table: Symbols.SymbolTable) {
+    symbols = table
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func others_of(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration> {
+    var others = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    if symbols.replaced_functions.is_empty {
+        return others
+    }
+    var first = place_of(declaration)
+    var places = [first]
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        add_the_pairs_of(place, places, others)
+        index = index + 1
+    }
+    return others
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func one_keeps_its_name(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var others = others_of(declaration)
+    var index = 0
+    while index < others.count {
+        var other = others[index]
+        if not symbols.may_write_a_later_fix(other.path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func add_the_pairs_of(
+    place: String,
+    places: List<String>,
+    others: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+) {
+    var index = 0
+    while index < symbols.replaced_functions.count {
+        var replaced = symbols.replaced_functions[index]
+        var replacing = symbols.replacing_functions[index]
+        crash replacing
+        if place_of(replaced) == place {
+            add_one(replacing, places, others)
+        }
+        if place_of(replacing) == place {
+            add_one(replaced, places, others)
+        }
+        index = index + 1
+    }
+}
+
+func add_one(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    places: List<String>,
+    others: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+) {
+    var place = place_of(declaration)
+    fallback not places.contains(place)
+    places.append(place)
+    others.append(declaration)
+}
+
+func place_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
+    var copies = DeclaredCopies(declaration)
+    return copies.place
+}

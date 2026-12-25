@@ -85,13 +85,13 @@ func is_told_first(note: Problem): Boolean {
 }
 
 # ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
-func streams(): Boolean {
+func get_streams(): Boolean {
     return not goes_on and not answers_a_question and failure_telling.class == ToldAtTheEnd
 }
 
 # ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
 func show(problem: Problem) {
-    fallback streams() and not problem.is_fix
+    fallback streams and not problem.is_fix
     print_once(problem)
 }
 
@@ -165,13 +165,13 @@ func start_a_building_check(check: String) {
 }
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
-func stops_the_running_check(): Boolean {
+func get_stops_the_running_check(): Boolean {
     return builds_on and failed_checks.contains(running_check)
 }
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
-func goes_on_past_a_mistake(): Boolean {
-    return goes_on or stops_the_running_check()
+func get_goes_on_past_a_mistake(): Boolean {
+    return goes_on or stops_the_running_check
 }
 
 func has_failed(check: String): Boolean {
@@ -251,7 +251,7 @@ func tell() {
     reload_answer.mistakes.each(problems.append)
     reload_running = List<String>()
     fixes.run()
-    if streams() {
+    if streams {
         tell_what_is_left()
         fixes.take_back_what_was_refused(problems)
     } else {
@@ -294,7 +294,7 @@ func tell_what_is_left() {
 
 # ../../../documentation/compiler.md#a-check-ends-with-the-count-of-errors-left
 func take_back_what_was_fixed() {
-    fallback streams()
+    fallback streams
     var no_places = List<String>()
     name_what_is_void(no_places)
 }

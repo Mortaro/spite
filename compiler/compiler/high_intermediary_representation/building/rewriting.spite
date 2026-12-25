@@ -37,7 +37,11 @@ func read_a_called_attribute(
     var read_name = reads.read_name_of(name)
     var values = Values(context)
     var templates = Templates(context, values)
-    return templates.getter_answering(owner, read_name)
+    var getter = templates.getter_answering(owner, read_name)
+    if getter and not call.is_written_by_the_compiler {
+        context.note_a_rewritten_call(getter)
+    }
+    return getter
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -115,7 +119,7 @@ func rewrite_a_caller_function(name: String, written: String, refused: Validator
     fixing.fixed_a_template_call(context, name, written, "", refused)
 }
 
-# ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+# ../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func rewrite_a_preset_read(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     owner: String,

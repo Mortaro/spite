@@ -1,10 +1,15 @@
+union Piece {
+    Board
+    Panel
+}
+
 var console = Console()
 
 var items = List<Item>()
 var chosen = 0
 var total = 0
 var pending = Item()
-var children = List<Panel>()
+var tree_node: TreeNode<Board.Piece>
 
 func Board() {
     var first = Item()
@@ -19,7 +24,7 @@ func Board() {
         index = index + 1
     }
     <Panel title={name_at(chosen)} />
-    <Panel title={total_text()} />
+    <Panel title={total_text} />
     <Panel title={pending_text()} />
 }
 
@@ -42,7 +47,7 @@ func name_at(index: Integer): String {
     return found.name
 }
 
-func total_text(): String {
+func get_total_text(): String {
     return total_and_one
 }
 
@@ -60,19 +65,21 @@ func get_pending_item(): Item {
 }
 
 func reset_counts() {
+    var placed = tree_node.find_direct_children(Panel)
     var index = 0
-    while index < children.count {
-        var child = children[index]
+    while index < placed.count {
+        var child = placed[index]
         child.runs = 0
         index = index + 1
     }
 }
 
 func report(written: String) {
+    var placed = tree_node.find_direct_children(Panel)
     var parts = List<String>()
     var index = 0
-    while index < children.count {
-        var child = children[index]
+    while index < placed.count {
+        var child = placed[index]
         parts.append("{child.title}:{child.runs}")
         index = index + 1
     }

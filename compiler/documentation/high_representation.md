@@ -129,32 +129,102 @@ writes an ordinary function, as Spite text, in which the type is called `Answer`
 The text is parsed and built like a function that the program wrote, though it is never put into a file. Each use asks for the function again, because an attempt that was taken back also took it off the list of what is still to be built. No later stage knows these functions by name. A pass that makes one
 faster knows it by the shape of its loop, so the same loop written by hand is just as fast.
 
-### A conversion to JSON or bytes calls the library
+### A cast to JSON or bytes is an ordinary function
 
-When a class meets a `Json` or a `Buffer` and declares no conversion for it, the builder writes one. It is short: it calls a class of the library that walks
-over the attributes. These four are internal, so a program that names one is refused:
-
-| Class | Does |
-|---|---|
-| `JsonWriter<T>`, `JsonReader<T>` | make a `Json` from a `T`, and fill a `T` from a `Json` |
-| `BinaryWriter<T>`, `BinaryReader<T>` | the same with bytes |
-
-They are ordinary Spite. Each asks `$value_type` what it is, so only the branch for that type is compiled. For a class, `write_attributes(shown)` is unrolled into one call
-for each attribute:
+When a value meets a `Json` and its class declares no cast constructor for it, the builder writes one: an ordinary function on `Json`, one for each type that a program really
+converts, with one line or two for each public attribute. For a class with a `name` and a `score` it is:
 
 ```gdscript
-func write_attribute(attribute: AttributeDeclaration, shown: $value_type) {
-    var name = attribute.name
-    fallback not name.starts_with("_")
-    fallback not attribute.class.is_singleton
-    var attribute_json = JsonWriter<attribute.class>()
-    var member = attribute_json.write(shown.attributes[attribute].value)
-    ...
+func Json(from: Player): Json {
+    var members = Dictionary<String, Json>()
+    var name_json = json_holding(from.attributes["name"].value)
+    members["name"] = name_json
+    var score_json: Json = from.attributes["score"].value
+    members["score"] = score_json
+    var made = Json()
+    made.value = members
+    return made
 }
 ```
 
-A class with a conversion of its own, and a union, go through that conversion, wherever in a value the class is met. A reader makes the object first and then fills it,
-so an attribute without a default holds nothing until its value arrives. The text of JSON is read by `Json.Parsing` and written by `Json`.
+`building/json_writing.spite` writes these lines, and `building/made_conversions.spite` parses them and marks them as [code the compiler
+writes](architecture.md#code-the-compiler-writes-is-marked). The line for `score` is a cast like any other, so a class inside a class, a class with a cast constructor of its own,
+a union, and a class that holds itself all go through the cast constructor of their type. The function is known before its lines are written, which is what lets a class hold itself.
+What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, and each line that may be refused is followed by a `fallback`.
+
+Such a function is made only when something needs it, so whether it's there depends on the rest of the program. It has a source of its own (`Written.Members.made_source`,
+`FunctionModel.is_made_when_needed`), and what describes a class leaves it out: `.functions`, the class's fingerprints, `--final-classes`, the optimisation report, and the
+comparison of a saved file with the running one.
+
+Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
+so the cast constructors of the classes inside don't walk them again.
+
+Reading a `Json` is the same the other way round, a function on the class that is read. `building/json_reading.spite` writes it:
+
+```gdscript
+func Player(from: Json): Player? {
+    var spite_members = from._members_or_null()
+    fallback spite_members.class != Null
+    var spite_names = spite_members.keys
+    var spite_values = spite_members.values
+    var spite_made = Player()
+    var score_spite_json = from._member_named(spite_names, spite_values, "score")
+    if score_spite_json.class != Null {
+        var score_spite_read = score_spite_json.read_Integer(score_spite_json)
+        fallback score_spite_read.class != Null
+        spite_made.score = score_spite_read
+    }
+    return spite_made
+}
+```
+
+The assignment is an ordinary one, so the class's setter runs. `read_Integer` is one more function that the compiler makes, one for each type: its body is
+`return from`, and its answer says which type the cast goes to, so no type has to be spelled out in a file that might know it under another name. The names begin with
+`spite_` or end with `_spite_...`, so they never meet a name of the class. The text of JSON is read by `Json.Parsing` and written by `Json`.
+
+Bytes are written and read by functions on `Buffer`, one for each type that is met (`building/bytes_writing.spite`, `building/bytes_reading.spite`):
+
+```gdscript
+func append_form_of_Player(from: Player) {
+    _append_text(from.attributes["name"].value)
+    append_integer_little_endian(from.attributes["score"].value)
+}
+
+func read_Player(): Player? {
+    var place = 0
+    var made_read = make_Player()
+    var made_end = fill_Player(made_read, place, 1)
+    fallback made_end.class != Null
+    place = made_end
+    fallback place == filled_bytes
+    return made_read
+}
+
+func fill_Player(made: Player, at: Integer, depth: Integer): Integer? {
+    fallback depth <= 1000
+    var place = at
+    var name_start = _end_of_count_at(place)
+    fallback name_start.class != Null
+    var name_count = _read_count_between(place, name_start)
+    fallback name_count.class != Null
+    var name_read = read_string_at(name_start, name_count)
+    fallback name_read.class != Null
+    place = name_start + name_count
+    made.name = name_read
+    var score_read = read_integer_little_endian_at(place)
+    fallback score_read.class != Null
+    place = place + 4
+    made.score = score_read
+    return place
+}
+```
+
+- `Buffer(from: Player)` makes one buffer and every function appends to it. `Player(from: Buffer)` is `return from.read_Player()`, which answers only if exactly all bytes were used.
+- `fill_Player` takes the new object and where its bytes begin, and answers the place after them, or `null` where they're broken. Numbers, texts and enums are read where they
+  stand. An object inside gets a `fill` of its own type, so the place and the depth are plain numbers and nothing is made beside the value.
+- Each value is checked against the end of the bytes once, where it is read, and what is broken ends the reading with `null`. A count can't be larger than the bytes that
+  are left, and nothing is nested deeper than 1000.
+- The body of `make_Player` is `return $answer()`: a new value of the type that the function answers. Only a function that the compiler writes may say `$answer`.
 
 ## What the later stages record on it
 

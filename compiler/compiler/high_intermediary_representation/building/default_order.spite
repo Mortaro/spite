@@ -1,3 +1,4 @@
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var waiting_owners = List<Model.ClassModel>()
 var waiting_groups = List<List<HighIntermediaryRepresentation.Statements.Block>>()
 var waiting_bodies = List<HighIntermediaryRepresentation.Statements.Block>()
@@ -44,15 +45,17 @@ func judge(program: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func note_a_built_function(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     built[key] = function
 }
 
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
 func judge_a_class(
     owner: Model.ClassModel,
     groups: List<HighIntermediaryRepresentation.Statements.Block>,
     body: HighIntermediaryRepresentation.Statements.Block,
 ) {
+    fallback groups.count == owner.declared_attributes.count
     owner_key = owner.key
     holders = List<String>()
     held_functions = List<Model.FunctionModel>()
@@ -70,7 +73,7 @@ func judge_a_class(
         known_holders = holders.count
         reads = List<List<String>>()
         writes = List<List<String>>()
-        read_every_group(groups, reads, writes)
+        read_every_group(names, groups, reads, writes)
     }
     var rule = Validators.HighIntermediaryRepresentation.DefaultOrder.Validator()
     var unfilled_answer = rule.check_the_unfilled(owner, names, reads, writes)
@@ -138,6 +141,7 @@ func place(names: List<String>, reads: List<List<String>>, position: Integer, or
 
 # ../../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need
 func read_every_group(
+    names: List<String>,
     groups: List<HighIntermediaryRepresentation.Statements.Block>,
     reads: List<List<String>>,
     writes: List<List<String>>,
@@ -146,6 +150,10 @@ func read_every_group(
     while index < groups.count {
         var group = groups[index]
         var group_reads = reads_of_a_group(group)
+        if names[index] == tree_names.place {
+            group_reads = List<String>()
+            written = List<String>()
+        }
         reads.append(group_reads)
         writes.append(written)
         index = index + 1
@@ -225,7 +233,7 @@ func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         read(current.condition)
         read_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_a_block(current.else_branch)
         }
@@ -354,7 +362,7 @@ func hold(holder: String, function: Model.FunctionModel) {
     while index < holders.count {
         var held = held_functions[index]
         crash held
-        fallback holders[index] != holder or held.key() != function.key()
+        fallback holders[index] != holder or held.key != function.key
         index = index + 1
     }
     holders.append(holder)
@@ -380,7 +388,7 @@ func read_arguments(receiver: Compiler.Value?, arguments: List<Compiler.Value>) 
 
 func follow(function: Model.FunctionModel) {
     fallback function.owner == owner_key
-    var key = function.key()
+    var key = function.key
     fallback not followed.contains(key)
     followed.append(key)
     var called = built[key]
