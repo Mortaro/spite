@@ -366,8 +366,8 @@ plugins from plugins
 engine ember
 ```
 
-With hot reload, a field you change in `spite/build.spite` changes in the running program. A field of a class,
-such as a `Color`, keeps its value until the program starts again.
+With hot reload, a field you change in `spite/build.spite` changes in the running program, also a `Color` or another
+object. An object that you kept from the field before stays as it was: the next read of `build.paint` gives the new one.
 
 ### A client and a server from one source
 

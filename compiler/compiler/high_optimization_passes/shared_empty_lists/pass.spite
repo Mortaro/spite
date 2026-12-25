@@ -12,6 +12,7 @@ var kept_classes = KeptClasses(high)
 var candidates = Dictionary<String, String>()
 var defaults = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var zero_defaults = List<String>()
+var other_defaults = List<String>()
 var looks = List<Look>()
 var reads = Dictionary<String, Integer>()
 var makers = Dictionary<String, List<String>>()
@@ -42,16 +43,16 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func note_the_zeros_in(function: HighIntermediaryRepresentation.HighFunction) {
-    var owner = function.function.owner
-    fallback function.function.name == "_attribute_defaults" and is_a_list(owner)
-    var index = 0
-    while index < function.body.statements.count {
-        var statement = function.body.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_zero(statement.value) {
-            var key = key_of(statement.attribute)
-            zero_defaults.append(key)
-        }
-        index = index + 1
+    fallback function.defaults and is_a_list(function.function.owner)
+    function.defaults.statements.each(note_a_default_of_a_list)
+}
+
+func note_a_default_of_a_list(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    if is_zero(statement.value) {
+        zero_defaults.append(statement.attribute.key)
+    } else {
+        other_defaults.append(statement.attribute.key)
     }
 }
 
@@ -71,11 +72,11 @@ func is_a_list(class_key: String): Boolean {
 
 func note_the_defaults_in(function: HighIntermediaryRepresentation.HighFunction) {
     var owner = function.function.owner
-    fallback function.function.name == "_attribute_defaults" and high.is_an_ordinary_class(owner)
+    fallback function.defaults and high.is_an_ordinary_class(owner)
     fallback kept_classes.are_many(owner) and not layout.is_in_a_family(owner)
     var index = 0
-    while index < function.body.statements.count {
-        var statement = function.body.statements[index]
+    while index < function.defaults.statements.count {
+        var statement = function.defaults.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
             note_a_default(statement, owner)
         }
@@ -131,7 +132,8 @@ func is_told_by_its_items(attribute: Model.AttributeModel): Boolean {
         return layout.has_a_slot(attribute) and not layout.is_embedded(attribute)
     }
     var key = key_of(attribute)
-    return zero_defaults.contains(key) or not layout.has_a_slot(attribute)
+    var starts_as_zero = zero_defaults.contains(key) and not other_defaults.contains(key)
+    return starts_as_zero or not layout.has_a_slot(attribute)
 }
 
 func note_the_looks_in(function: HighIntermediaryRepresentation.HighFunction) {

@@ -6,8 +6,9 @@ func Occupancy(starting_state: AllocationState) {
     intervals = Intervals(starting_state)
 }
 
+# ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func is_free_over(physical: Integer, kept_starts: List<Integer>, kept_ends: List<Integer>): Boolean {
-    if kept_starts.is_empty {
+    if kept_starts.is_empty or not state.held_positions.meets(physical, kept_starts, kept_ends) {
         return true
     }
     var holding = state.every_holder[physical]
@@ -149,16 +150,36 @@ func conflicts_on(physical: Integer, register: Integer): List<Integer> {
     return found
 }
 
+# ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func is_free_for(physical: Integer, register: Integer): Boolean {
+    fallback not last_is_still_in_the_way(physical, register)
+    var own_starts = state.segment_starts[register]
+    var own_ends = state.segment_ends[register]
+    crash own_starts.class == List<Integer>
+    crash own_ends.class == List<Integer>
+    if not state.held_positions.meets(physical, own_starts, own_ends) {
+        return true
+    }
     var holding = state.assigned[physical]
     crash holding.class == List<Integer>
-    var index = 0
-    while index < holding.count {
+    var index = holding.count - 1
+    while index >= 0 {
         var other = holding[index]
-        fallback not intervals.overlaps(other, register)
-        index = index + 1
+        crash other.class == Integer
+        if intervals.overlaps(other, register) {
+            state.last_in_the_way[physical] = other
+            return false
+        }
+        index = index - 1
     }
     return true
+}
+
+func last_is_still_in_the_way(physical: Integer, register: Integer): Boolean {
+    var last = state.last_in_the_way[physical]
+    crash last.class == Integer
+    fallback last >= 0 and state.homes[last] == physical
+    return intervals.overlaps(last, register)
 }
 
 func give(physical: Integer, register: Integer) {
@@ -169,23 +190,68 @@ func give(physical: Integer, register: Integer) {
     var ever_holding = state.every_holder[physical]
     crash ever_holding.class == List<Integer>
     ever_holding.append(register)
+    hold_its_positions(physical, register)
+    var end = state.ends[register]
+    crash end.class == Integer
+    var next = state.next_to_end[physical]
+    crash next.class == Integer
+    if end < next {
+        state.next_to_end[physical] = end
+    }
 }
 
+func hold_its_positions(physical: Integer, register: Integer) {
+    var made_starts = state.segment_starts[register]
+    var made_ends = state.segment_ends[register]
+    crash made_starts.class == List<Integer>
+    crash made_ends.class == List<Integer>
+    state.held_positions.hold(physical, made_starts, made_ends)
+}
+
+# ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
+func hold_again(physical: Integer) {
+    state.held_positions.let_go(physical)
+    var holding = state.every_holder[physical]
+    crash holding.class == List<Integer>
+    var index = 0
+    while index < holding.count {
+        var register = holding[index]
+        hold_its_positions(physical, register)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
 func expire_the_assigned(position: Integer) {
     var physical = 0
     while physical < state.assigned.count {
-        var holding = state.assigned[physical]
-        var index = 0
-        while index < holding.count {
-            var other = holding[index]
-            var end = state.ends[other]
-            crash end.class == Integer
-            if end < position {
-                holding.remove_at(index)
-            } else {
-                index = index + 1
-            }
+        var next = state.next_to_end[physical]
+        crash next.class == Integer
+        if next < position {
+            expire_the_holders(physical, position)
         }
         physical = physical + 1
     }
+}
+
+func expire_the_holders(physical: Integer, position: Integer) {
+    var holding = state.assigned[physical]
+    crash holding.class == List<Integer>
+    var next = state.position_total
+    var kept = List<Integer>()
+    var index = 0
+    while index < holding.count {
+        var other = holding[index]
+        var end = state.ends[other]
+        crash end.class == Integer
+        if end >= position {
+            kept.append(other)
+            if end < next {
+                next = end
+            }
+        }
+        index = index + 1
+    }
+    state.assigned[physical] = kept
+    state.next_to_end[physical] = next
 }

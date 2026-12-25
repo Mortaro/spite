@@ -1,0 +1,140 @@
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var operands = LowOptimizationPasses.Operands()
+var definition_counts = List<Integer>()
+var constants = Dictionary<Integer, Integer>()
+var holders = Dictionary<Integer, Integer>()
+var places = Dictionary<Integer, Integer>()
+var instructions = List<Compiler.Instruction>()
+var changed = false
+var grew = false
+
+var _largest_holder = 4096
+
+func Pass(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_program: LowIntermediaryRepresentation.LoweredProgram,
+) {
+    function = starting_function
+    program = starting_program
+}
+
+func transformed(): LowIntermediaryRepresentation.LowFunction {
+    if function.is_resumable {
+        return function
+    }
+    var index = 0
+    while index < function.register_count {
+        definition_counts.append(0)
+        index = index + 1
+    }
+    gather_the_instructions()
+    instructions.each(note_a_definition)
+    instructions.each(note_a_holder)
+    grew = true
+    while grew {
+        grew = false
+        instructions.each(note_a_part)
+    }
+    instructions.each(read_through_the_holder)
+    if not changed {
+        return function
+    }
+    var cleaning = LowOptimizationPasses.DeadCode.Pass(function)
+    return cleaning.transformed()
+}
+
+func gather_the_instructions() {
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        block.instructions.each(gather)
+        index = index + 1
+    }
+}
+
+func gather(instruction: Compiler.Instruction) {
+    instructions.append(instruction)
+}
+
+func note_a_definition(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    operands.defines.each(count_a_definition)
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    var number: Integer? = instruction.number
+    if number.class == Integer and number > 0 and number < _largest_holder {
+        constants[instruction.target] = number
+    }
+}
+
+func count_a_definition(register: Integer) {
+    var count = definition_counts[register]
+    crash count.class == Integer
+    definition_counts[register] = count + 1
+}
+
+func defined_once(register: Integer): Boolean {
+    fallback register >= function.parameter_count
+    return definition_counts[register] == 1
+}
+
+func note_a_holder(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
+    fallback defined_once(instruction.target) and instruction.class_id != program.text_class_id
+    fallback program.free_keys[instruction.class_id] != "_free_Buffer"
+    holders[instruction.target] = instruction.target
+    places[instruction.target] = 0
+}
+
+func note_a_part(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        stands_at(instruction.target, instruction.source, 0)
+        return
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    fallback instruction.operator == 'add' and instruction.width == 'bits_64' and defined_once(instruction.right)
+    var distance = constants[instruction.right]
+    fallback distance.class == Integer
+    stands_at(instruction.target, instruction.left, distance)
+}
+
+func stands_at(target: Integer, source: Integer, distance: Integer) {
+    fallback defined_once(target) and not holders.contains(target)
+    var holder = holders[source]
+    var place = places[source]
+    fallback holder.class == Integer and place.class == Integer
+    holders[target] = holder
+    places[target] = place + distance
+    grew = true
+}
+
+func read_through_the_holder(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        var place = place_of(instruction.address)
+        if place > 0 {
+            var holder = holders[instruction.address]
+            crash holder.class == Integer
+            instruction.address = holder
+            instruction.offset = instruction.offset + place
+        }
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        var place = place_of(instruction.address)
+        if place > 0 {
+            var holder = holders[instruction.address]
+            crash holder.class == Integer
+            instruction.address = holder
+            instruction.offset = instruction.offset + place
+        }
+    }
+}
+
+func place_of(address: Integer): Integer {
+    var place = places[address]
+    if place.class == Integer and place > 0 {
+        changed = true
+        return place
+    }
+    return 0
+}

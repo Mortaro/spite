@@ -66,7 +66,7 @@ func read_a_local_assignment(assigned: HighIntermediaryRepresentation.Statements
 func read_an_attribute_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var attribute = assigned.attribute
     fallback attribute.attribute_type.is_nullable
-    var key = facts.attribute_key(attribute)
+    var key = attribute.key
     if not kinds.contains(key) and is_an_eligible_attribute(attribute) {
         declared[key] = true
     }
@@ -121,7 +121,7 @@ func key_of_a_read(read: Compiler.Value?): String {
         return facts.local_key(function, read.name)
     }
     if read.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return facts.attribute_key(read.attribute)
+        return read.attribute.key
     }
     return ""
 }
@@ -160,7 +160,7 @@ func is_an_eligible_attribute(attribute: Model.AttributeModel): Boolean {
 
 # ../../../documentation/proofs.md#a-reload-keeps-only-what-the-running-program-proved
 func was_present_running(attribute: Model.AttributeModel): Boolean {
-    var key = facts.attribute_key(attribute)
+    var key = attribute.key
     return model.running.was_present(key)
 }
 

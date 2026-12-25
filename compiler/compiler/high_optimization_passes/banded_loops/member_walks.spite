@@ -14,6 +14,7 @@ var banded = Dictionary<String, Model.FunctionModel>()
 var in_order = List<String>()
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
+var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
 var positions: PositionLoops
 var follows_element_passes: Boolean
 
@@ -34,17 +35,19 @@ func MemberWalks(
     positions = starting_positions
     building = starting_building
     follows_element_passes = starting_follows_element_passes
+    shapes = HighIntermediaryRepresentation.WalkShapes(starting_program)
 }
 
 func bands_of(call: HighIntermediaryRepresentation.Values.Call, line: Integer): Model.FunctionModel? {
     var name = call.function.name
     var binding = call.function.binding_or_empty()
-    fallback name.starts_with("each_") and not binding.member.is_empty and call.arguments.is_empty
+    fallback not binding.member.is_empty and call.arguments.is_empty
+    fallback shapes.is_a_member_each(call.function)
     var list_class = program.model.class_named(call.function.owner)
     fallback list_class
-    var pass = element_pass_of(list_class, name)
+    var pass = element_pass_of(list_class, shapes.member_called)
     fallback pass and pass.parameters.is_empty
-    var key = "{list_class.key}.{name}"
+    var key = "{list_class.key}.{pass.key}"
     var known = banded[key]
     if known {
         return known
@@ -138,8 +141,8 @@ func written_loop(
     return HighIntermediaryRepresentation.Statements.While(more, body, line)
 }
 
-func element_pass_of(list_class: Model.ClassModel, name: String): Model.FunctionModel? {
-    fallback follows_element_passes
+func element_pass_of(list_class: Model.ClassModel, called: Model.FunctionModel?): Model.FunctionModel? {
+    fallback follows_element_passes and called
     var path = context.path
     fallback not library.holds(path) and is_the_library_list(list_class)
     var element = list_class.bound_types["$element_type"]
@@ -147,10 +150,8 @@ func element_pass_of(list_class: Model.ClassModel, name: String): Model.Function
     fallback element.kind == 'object' and not element.is_nullable and context.has_a_class(element)
     var model = context.class_of(element)
     fallback not library.holds(model.file.path) and not model.is_singleton
-    var name_length = name.length
-    var member_name = name.slice(5, name_length)
-    crash member_name.class == String
-    return model.function_named(member_name)
+    fallback called.owner == model.key
+    return called
 }
 
 func is_the_library_list(list_class: Model.ClassModel): Boolean {

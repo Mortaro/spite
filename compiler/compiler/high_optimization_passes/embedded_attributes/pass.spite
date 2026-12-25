@@ -3,6 +3,8 @@ var high = HighIntermediaryRepresentation.HighProgram(model)
 var assignments: HighIntermediaryRepresentation.Assignments? = null
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+var placed = HighIntermediaryRepresentation.Layout(model, no_placing)
 var own_classes = Model.ProgramClasses()
 var gets = HighIntermediaryRepresentation.ListGets(model)
 var candidates = Dictionary<String, String>()
@@ -16,6 +18,7 @@ var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var assigned_here = List<String>()
 var depth = 0
+var studies_the_defaults = false
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -35,9 +38,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, String> {
     var none_found = Dictionary<String, String>()
-    if layout.has_back_references {
-        return none_found
-    }
+    placed = layout
     var holders = own_classes.of(model)
     holders.each(note_the_candidates_of)
     if candidates.is_empty {
@@ -60,12 +61,25 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
         var key = keys[index]
         var held = candidates[key]
         crash held.class == String
-        if not refused.contains(key) and layout.has_slot_named(key) {
+        if not refused.contains(key) and layout.has_slot_named(key) and is_made_alone(held) {
             kept[key] = held
         }
         index = index + 1
     }
     return kept
+}
+
+func is_made_alone(held: String): Boolean {
+    var index = 0
+    while index < live.count {
+        var key = live[index]
+        var function = bodies[key]
+        crash function
+        var makes_it = function.function.owner == held and function.function.is_a_constructor
+        fallback not makes_it or keeps_nothing_of_this(function.function)
+        index = index + 1
+    }
+    return true
 }
 
 func note_the_candidates_of(holder: Model.ClassModel) {
@@ -116,7 +130,8 @@ func is_a_plain_class(class_key: String, holder_key: String): Boolean {
     var language_names = Model.LanguageNames()
     fallback class_key != holder_key and not class_key.starts_with("Spite.") and not fills_a_shape(class_key)
     var held = model.class_named(class_key)
-    fallback held and not held.is_singleton and not held.function_named(language_names.drop_name) and held.bound_types.is_empty
+    fallback held and not placed.is_back_held(class_key)
+    fallback not held.is_singleton and not held.function_named(language_names.drop_name) and held.bound_types.is_empty
     fallback own_classes.holds(held)
     fallback not held.declared_attributes.is_empty
     return held.declared_attributes.all(is_a_plain_number)
@@ -355,10 +370,14 @@ func rule_out_the_class(class_key: String) {
 
 func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     current = function
-    crash assignments
-    assigned_here = assignments.names_assigned_in(function.body)
+    var assigned_names = HighIntermediaryRepresentation.AssignedNames()
+    assigned_here = assigned_names.assigned_in(function.body)
     depth = 0
-    study_a_block(function.body)
+    studies_the_defaults = true
+    study_a_block(function.defaults)
+    studies_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    study_a_block(rest)
 }
 
 func study_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -395,7 +414,7 @@ func study_a_declare(
 ) {
     var given = declare.value
     if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var key = key_of(given.attribute)
+        var key = given.attribute.key
         if candidates.contains(key) {
             study_a_named_part(declare, given, key, statements, at)
             return
@@ -475,7 +494,7 @@ func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conve
 }
 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead, watched: List<String>): Boolean {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     watched.append(key)
     return gather(read.object, watched)
 }
@@ -666,8 +685,9 @@ func study_an_attribute_write(
     written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
     statements: List<Compiler.Statement>,
 ) {
+    keep_apart_a_part_replaced_meanwhile(written.object, written.value)
     study_value(written.object, written.attribute.owner, statements)
-    var key = key_of(written.attribute)
+    var key = written.attribute.key
     if candidates.contains(key) {
         study_a_kept_write(written, key, statements)
         return
@@ -683,15 +703,19 @@ func study_a_kept_write(
     var held = candidates[key]
     crash held.class == String
     var function = current.function
+    var given = written.value
+    var in_its_own_class = function.owner == written.attribute.owner
+    var in_its_making = in_its_own_class and (function.is_a_constructor or studies_the_defaults)
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var at_the_top = depth == 1 and function.owner == written.attribute.owner
-    if not on_this or not at_the_top {
-        refused.append(key)
-        study_value(written.value, "", statements)
+    if is_a_making_of(given, held) {
+        if not (on_this and in_its_making) and high.another_thread_counts(written.attribute.owner) {
+            refused.append(key)
+        }
+        study_value(given, "", statements)
         return
     }
-    var given = written.value
-    if function.name == "_attribute_defaults" and is_a_making_of(given, held) {
+    if not on_this or not in_its_making or depth != 1 {
+        refused.append(key)
         study_value(given, "", statements)
         return
     }
@@ -864,7 +888,7 @@ func study_a_read(
     part_owner: String,
     statements: List<Compiler.Statement>,
 ) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     var held = candidates[key]
     if held.class == String and held != part_owner {
         refused.append(key)
@@ -877,8 +901,20 @@ func study_a_call(call: HighIntermediaryRepresentation.Values.Call, statements: 
     if keeps_nothing_of_this(call.function) {
         part_owner = call.function.owner
     }
+    keep_apart_a_part_replaced_meanwhile(call.receiver, call)
     study_value(call.receiver, part_owner, statements)
     study_values(call.arguments, statements)
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func keep_apart_a_part_replaced_meanwhile(part: Compiler.Value?, evaluated: Compiler.Value?) {
+    fallback evaluated and part.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var key = part.attribute.key
+    fallback candidates.contains(key)
+    crash assignments
+    if assignments.value_may_assign(evaluated, part.attribute) {
+        refused.append(key)
+    }
 }
 
 func keeps_nothing_of_this(function: Model.FunctionModel): Boolean {
@@ -941,8 +977,4 @@ func study_a_value_call(
 func study_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall, statements: List<Compiler.Statement>) {
     study_value(call.receiver, "", statements)
     study_values(call.arguments, statements)
-}
-
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
 }

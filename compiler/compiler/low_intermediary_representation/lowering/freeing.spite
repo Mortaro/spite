@@ -20,6 +20,7 @@ var singleton_slots: Dictionary<String, Integer>
 
 var _nothing_pending = -1
 var _items_are_last = -2
+var _receiver_offset = 24
 var _count_mask: Long = 2305843009213693951
 var _collected_mark: Long = 288230376151711744
 var _unmarked: Long = 4294967295
@@ -557,7 +558,7 @@ func free_when(key: String, object: Integer, class_id: Integer, done: Integer) {
     var test = LowIntermediaryRepresentation.Instructions.Branch(matches, freeing, next)
     lowering.emit(test)
     lowering.switch_to(freeing)
-    if pending != _nothing_pending and links.is_deep(key) {
+    if pending != _nothing_pending and links.frees_onto_pending(key) {
         free_onto_pending(key, object)
     } else {
         var arguments = List<Integer>()
@@ -604,11 +605,9 @@ func lower_a_free(key: String) {
         lowering.emit(loaded_symbol)
         lowering_counting.release(symbol)
     }
-    if key == "Spite.FunctionValue" {
-        var receiver = lowering.new_register()
-        var loaded = LowIntermediaryRepresentation.Instructions.Load(receiver, object, 24, 'bits_64', true, "", false)
-        lowering.emit(loaded)
-        lowering_counting.release(receiver)
+    var receiver = -1
+    if key == links.function_value {
+        receiver = receiver_of(object)
     }
     if key == "Spite.FunctionValueHoldingItsOwnerBack" {
         let_the_owner_go_back(object)
@@ -634,6 +633,9 @@ func lower_a_free(key: String) {
         lowering.emit(freed)
     }
     release_the_last_link()
+    if receiver >= 0 {
+        lowering_counting.release(receiver)
+    }
     var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
     lowering.emit(nothing)
     program.lowered_functions.append(lowering.state.function)
@@ -645,6 +647,21 @@ func note_the_buffer_without_room() {
     program.buffer_roomless_flag = layout.roomless_flag_offset
     program.roomless_buffer_size = layout.size_of("Buffer")
     program.room_inside_a_buffer = layout.inline_room
+}
+
+func receiver_of(object: Integer): Integer {
+    var receiver = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(
+        receiver,
+        object,
+        _receiver_offset,
+        'bits_64',
+        true,
+        "",
+        false,
+    )
+    lowering.emit(loaded)
+    return receiver
 }
 
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
@@ -1345,6 +1362,7 @@ func lower_a_deep_free(key: String) {
 func lower_what_frees_onto_pending(keys: List<String>) {
     fallback links.any_deep()
     keys.each(lower_a_free_onto)
+    lower_the_function_value_onto()
     lower_the_free_onto_by_class(keys)
     var pending_frees = PendingFrees(lowering)
     pending_frees.write()
@@ -1374,6 +1392,21 @@ func lower_a_free_onto(key: String) {
     }
     model.declared_attributes.each(let_go_at_once)
     give_the_memory_back(key, object)
+    var answered = LowIntermediaryRepresentation.Instructions.Return(pending, -1, false)
+    lowering.emit(answered)
+    program.lowered_functions.append(lowering.state.function)
+    pending = _nothing_pending
+}
+
+# ../../../documentation/optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level
+func lower_the_function_value_onto() {
+    lowering.start("_free_onto_{links.function_value}")
+    var object = lowering.new_register()
+    pending = lowering.new_register()
+    lowering.state.function.parameter_count = 2
+    var receiver = receiver_of(object)
+    leave_pending(receiver)
+    give_the_memory_back(links.function_value, object)
     var answered = LowIntermediaryRepresentation.Instructions.Return(pending, -1, false)
     lowering.emit(answered)
     program.lowered_functions.append(lowering.state.function)

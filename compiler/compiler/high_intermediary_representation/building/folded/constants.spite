@@ -8,6 +8,7 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var described_names = DescribedNames()
 var answered_depth = 0
+var unknown_links = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
 var filtered_items = Dictionary<String, Model.KnownValue>()
 
 func Constants(starting_context: Context, starting_values: Values) {
@@ -17,6 +18,8 @@ func Constants(starting_context: Context, starting_values: Values) {
 
 # ../../../../../documentation/reflection.md#known-while-compiling
 func folded(expression: Compiler.Expression): Compiler.Value? {
+    fallback not is_a_link_found_unknown(expression)
+    unknown_links.clear()
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return read_of_a_known_name(expression)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return folded_answer(expression)
@@ -30,6 +33,22 @@ func folded(expression: Compiler.Expression): Compiler.Value? {
         AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return null
         AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
     }
+}
+
+# ../../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+func is_a_link_found_unknown(expression: Compiler.Expression): Boolean {
+    fallback unknown_links.last
+    fallback expression === unknown_links.last
+    var found = unknown_links.remove_last()
+    return expression === found
+}
+
+# ../../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+func note_an_unknown_left(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback left.operator == 'and' or left.operator == 'or'
+    unknown_links.append(left)
 }
 
 func read_of_a_known_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): Compiler.Value? {
@@ -1218,7 +1237,10 @@ func answers_the_named(
 
 func known_and(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
     var left = known_test(binary.left)
-    fallback left
+    if not left {
+        note_an_unknown_left(binary)
+        return null
+    }
     if left.is_false {
         return left
     }
@@ -1231,7 +1253,10 @@ func known_and(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): 
 
 func known_or(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Model.KnownValue? {
     var left = known_test(binary.left)
-    fallback left
+    if not left {
+        note_an_unknown_left(binary)
+        return null
+    }
     if left.is_true {
         return left
     }

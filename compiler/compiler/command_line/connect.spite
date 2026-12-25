@@ -10,10 +10,11 @@ var is_asked = false
 var finds_the_port = false
 var written_port = ""
 
+var _flag = "connect"
+
 # ../../../documentation/repl.md#remote---repl-port
 func asks(): Boolean {
-    var flag = environment.connect_flag
-    var bare = "--{flag}"
+    var bare = "--{_flag}"
     var with_a_port = "{bare}="
     var given = environment.given_flags
     var index = 0
@@ -120,6 +121,7 @@ func continues(answered: String): Boolean {
 }
 
 func talk(socket: Tcp.Client) {
+    greet(socket)
     var prompt = "spite> "
     var keeps_going = true
     while keeps_going {
@@ -140,6 +142,15 @@ func talk(socket: Tcp.Client) {
         }
         keeps_going = not socket.closed
     }
+}
+
+# ../../../documentation/repl.md#remote---repl-port
+func greet(socket: Tcp.Client) {
+    var sent = socket.write_line("")
+    var sending = Attempt("", sent)
+    connection.check_the_write(sending)
+    var answered = socket.read_line()
+    connection.check_the_answer(answered)
 }
 
 func shown_of(answered: String): String {

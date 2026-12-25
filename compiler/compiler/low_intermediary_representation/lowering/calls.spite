@@ -16,7 +16,7 @@ func lowered_call_arguments(call: HighIntermediaryRepresentation.Values.Call): L
     var receiver = lowering.lower_value(call.receiver)
     crash call.receiver
     var unknown = unknown_callees()
-    passed_on(receiver, call.receiver, unknown)
+    passed_on(receiver, call.receiver, unknown, call.arguments, 0)
     arguments.append(receiver.value)
     add_arguments(arguments, call.arguments, unknown)
     return arguments
@@ -78,12 +78,20 @@ func unknown_callees(): List<String> {
     return unknown
 }
 
-func passed_on(value: Lowered, given: Compiler.Value, called_keys: List<String>) {
+# ../../../documentation/proofs.md#a-value-read-for-a-call-is-there-when-the-call-runs
+func passed_on(
+    value: Lowered,
+    given: Compiler.Value,
+    called_keys: List<String>,
+    values: List<Compiler.Value>,
+    after: Integer,
+) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
+    var paths = ItemPaths(lowering)
     counting.release_later(value, given.value_type)
     fallback lowering.may_point(given.value_type) and not value.owned
-    fallback not is_steady(given, called_keys)
+    fallback not (is_steady(given, called_keys) and paths.stays_until_the_call(given, values, after))
     counting.retain_counted(value.value, given.value_type)
     counting.note_the_count(value.value, given.value_type)
     state.pending_releases.append(value.value)
@@ -133,10 +141,12 @@ func is_a_steady_attribute(
     read: HighIntermediaryRepresentation.Values.AttributeRead,
     called_keys: List<String>,
 ): Boolean {
-    fallback not state.layout.is_back(read.attribute)
-    fallback is_steady(read.object, called_keys)
-    fallback state.assignments
-    return not state.assignments.may_assign(called_keys, read.attribute)
+    return is_steady(read.object, called_keys) and keeps_the_attribute(read.attribute, called_keys)
+}
+
+func keeps_the_attribute(attribute: Model.AttributeModel, called_keys: List<String>): Boolean {
+    fallback not state.layout.is_back(attribute) and state.assignments
+    return not state.assignments.may_assign(called_keys, attribute)
 }
 
 func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, called_keys: List<String>) {
@@ -151,17 +161,8 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
             if handed.presence >= 0 {
                 arguments.append(handed.presence)
             }
-        } else if is_a_held_argument(value, values, called_keys) {
-            var two_words = TwoWordValues(state)
-            var lowered_value = lower_a_held_argument(value)
-            var held = two_words.in_its_form(lowered_value, value.value_type)
-            arguments.append(held.value)
-            if held.presence >= 0 {
-                arguments.append(held.presence)
-            }
         } else {
-            var argument_value = lowering.lower_value(value)
-            passed_on(argument_value, value, called_keys)
+            var argument_value = lower_what_is_passed(value, called_keys, values, index + 1)
             arguments.append(argument_value.value)
             if argument_value.presence >= 0 {
                 arguments.append(argument_value.presence)
@@ -170,6 +171,26 @@ func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, calle
         index = index + 1
     }
     note_a_handed_call(callee)
+}
+
+# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func lower_what_is_passed(
+    given: Compiler.Value,
+    called_keys: List<String>,
+    values: List<Compiler.Value>,
+    after: Integer,
+): Lowered {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var paths = ItemPaths(lowering)
+    if paths.is_held_by_its_list(given, called_keys, values, after) {
+        var held = paths.lower_in_place(given)
+        counting.release_later(held, given.value_type)
+        return held
+    }
+    var passed = lowering.lower_value(given)
+    passed_on(passed, given, called_keys, values, after)
+    return passed
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
@@ -261,12 +282,8 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var arguments = List<Integer>()
     var calling = List<String>()
     calling.append(called_key)
-    var held = is_a_held_receiver(call, calling)
-    var receiver = lower_a_receiver(call, held)
     crash call.receiver
-    if not held {
-        passed_on(receiver, call.receiver, calling)
-    }
+    var receiver = lower_what_is_passed(call.receiver, calling, call.arguments, 0)
     counting.settle_before_clearing(call, receiver.value)
     arguments.append(receiver.value)
     add_arguments(arguments, call.arguments, calling)
@@ -329,173 +346,9 @@ func sleep_milliseconds(call: HighIntermediaryRepresentation.Values.Call): Integ
     return milliseconds.value
 }
 
-func is_a_held_receiver(call: HighIntermediaryRepresentation.Values.Call, calling: List<String>): Boolean {
-    var given = call.receiver
-    if given.class == HighIntermediaryRepresentation.Values.Conversion {
-        return is_a_held_item(given, call, calling)
-    }
-    if given.class == HighIntermediaryRepresentation.Values.Call {
-        return is_a_held_slot(given, call, calling)
-    }
-    return false
-}
-
-# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
-func is_a_held_slot(
-    read: HighIntermediaryRepresentation.Values.Call,
-    call: HighIntermediaryRepresentation.Values.Call,
-    calling: List<String>,
-): Boolean {
-    var library_members = Symbols.LibraryMembers()
-    fallback not state.resumable_mode and not read.function.has_a_body and read.receiver
-    fallback read.function.name == library_members.list_read_value and read.value_type.kind == 'object'
-    var list_key = read.function.owner
-    var lowering = FunctionLowering(state)
-    var columns = ColumnLists(lowering)
-    fallback not columns.is_columnar(list_key) and state.layout.inline_stride_of(list_key) == 0
-    fallback is_steady(read.receiver, calling) and read.arguments.all(is_plain_reading)
-    fallback call.arguments.all(is_plain_reading)
-    return leaves_the_items(calling, list_key)
-}
-
-func lower_a_receiver(call: HighIntermediaryRepresentation.Values.Call, held: Boolean): Lowered {
-    var lowering = FunctionLowering(state)
-    var given = call.receiver
-    if given.class == HighIntermediaryRepresentation.Values.Conversion {
-        return lower_a_held_conversion(given, held)
-    }
-    return lowering.lower_value(given)
-}
-
-func lower_a_held_conversion(given: HighIntermediaryRepresentation.Values.Conversion, held: Boolean): Lowered {
-    var lowering = FunctionLowering(state)
-    if held {
-        var reads = ListReads(lowering)
-        return reads.held_item(given)
-    }
-    return lowering.lower_value(given)
-}
-
-func is_a_held_item(
-    conversion: HighIntermediaryRepresentation.Values.Conversion,
-    call: HighIntermediaryRepresentation.Values.Call,
-    calling: List<String>,
-): Boolean {
-    fallback conversion.kind == 'proven' and not state.resumable_mode
-    var read = conversion.converted
-    if read.class == HighIntermediaryRepresentation.Values.Call {
-        return is_a_held_read(read, call, calling)
-    }
-    return false
-}
-
-func is_a_held_read(
-    read: HighIntermediaryRepresentation.Values.Call,
-    call: HighIntermediaryRepresentation.Values.Call,
-    calling: List<String>,
-): Boolean {
-    var lowering = FunctionLowering(state)
-    var reads = ListReads(lowering)
-    fallback reads.gets.is_a_plain_get(read) and lowering.may_point(read.value_type)
-    fallback is_steady(read.receiver, calling) and read.arguments.all(is_plain_reading)
-    fallback call.arguments.all(is_plain_reading)
-    return leaves_the_items(calling, read.function.owner)
-}
-
-# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
-func is_a_held_argument(value: Compiler.Value, values: List<Compiler.Value>, called_keys: List<String>): Boolean {
-    fallback not state.resumable_mode and not called_keys.contains("$unknown")
-    if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        return is_a_held_item_argument(value, values, called_keys)
-    }
-    return false
-}
-
-func is_a_held_item_argument(
-    conversion: HighIntermediaryRepresentation.Values.Conversion,
-    values: List<Compiler.Value>,
-    called_keys: List<String>,
-): Boolean {
-    fallback conversion.kind == 'proven'
-    var read = conversion.converted
-    if read.class == HighIntermediaryRepresentation.Values.Call {
-        fallback is_a_steady_item_read(read, called_keys)
-        fallback values.all(reads_without_writing)
-        return leaves_the_items(called_keys, read.function.owner)
-    }
-    return false
-}
-
-func is_a_steady_item_read(read: HighIntermediaryRepresentation.Values.Call, called_keys: List<String>): Boolean {
-    var lowering = FunctionLowering(state)
-    var reads = ListReads(lowering)
-    fallback reads.gets.is_a_plain_get(read) and lowering.may_point(read.value_type)
-    return is_steady(read.receiver, called_keys) and read.arguments.all(is_plain_reading)
-}
-
-func reads_without_writing(value: Compiler.Value): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        return is_a_proven_plain_get(value)
-    }
-    return is_plain_reading(value)
-}
-
-func is_a_proven_plain_get(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
-    var lowering = FunctionLowering(state)
-    fallback conversion.kind == 'proven'
-    var read = conversion.converted
-    if read.class == HighIntermediaryRepresentation.Values.Call {
-        var reads = ListReads(lowering)
-        fallback reads.gets.is_a_plain_get(read) and is_plain_reading_of(read.receiver)
-        return read.arguments.all(is_plain_reading)
-    }
-    return false
-}
-
-func lower_a_held_argument(value: Compiler.Value): Lowered {
-    var lowering = FunctionLowering(state)
-    if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        var reads = ListReads(lowering)
-        return reads.held_item(value)
-    }
-    crash
-}
-
 func leaves_the_items(calling: List<String>, list_key: String): Boolean {
     fallback state.assignments
     return not state.assignments.may_write_items(calling, list_key)
-}
-
-func is_plain_reading(value: Compiler.Value): Boolean {
-    switch value {
-        HighIntermediaryRepresentation.Values.LocalRead: return true
-        HighIntermediaryRepresentation.Values.ThisRead: return true
-        HighIntermediaryRepresentation.Values.WholeNumber: return true
-        HighIntermediaryRepresentation.Values.DecimalNumber: return true
-        HighIntermediaryRepresentation.Values.TextConstant: return true
-        HighIntermediaryRepresentation.Values.AttributeRead: return is_plain_reading_of(value.object)
-        HighIntermediaryRepresentation.Values.NullConstant: return false
-        HighIntermediaryRepresentation.Values.Call: return false
-        HighIntermediaryRepresentation.Values.MakeObject: return false
-        HighIntermediaryRepresentation.Values.MachineOperation: return false
-        HighIntermediaryRepresentation.Values.Negation: return false
-        HighIntermediaryRepresentation.Values.ForeignCall: return false
-        HighIntermediaryRepresentation.Values.Class.Membership: return false
-        HighIntermediaryRepresentation.Values.PresenceTest: return false
-        HighIntermediaryRepresentation.Values.Conversion: return false
-        HighIntermediaryRepresentation.Values.Function.Value: return false
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
-        HighIntermediaryRepresentation.Values.NumberRoom: return false
-        HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.Class.Object: return false
-        HighIntermediaryRepresentation.Values.Class.OfValue: return false
-        HighIntermediaryRepresentation.Values.Function.Fact: return false
-    }
-}
-
-func is_plain_reading_of(object: Compiler.Value?): Boolean {
-    fallback object
-    return is_plain_reading(object)
 }
 
 func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: List<Integer>): Lowered {
@@ -633,7 +486,7 @@ func lower_function_value_call(call: HighIntermediaryRepresentation.Values.Funct
     var called = lowering.lower_value(call.called)
     crash call.called
     var unknown = unknown_callees()
-    passed_on(called, call.called, unknown)
+    passed_on(called, call.called, unknown, call.arguments, 0)
     var address = lowering.new_register()
     var loaded_address = LowIntermediaryRepresentation.Instructions.Load(
         address,

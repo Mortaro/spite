@@ -38,6 +38,9 @@ var site_count = 0
 var held = List<String>()
 var held_paths = List<String>()
 var held_lines = List<Integer>()
+var started_texts = List<String>()
+var started_paths = List<String>()
+var started_lines = List<Integer>()
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
 var changes: List<String> = [
@@ -298,12 +301,24 @@ func report_and_start(reach: Reach, rests: Rests) {
     while index < reach.sites.count {
         var site = reach.sites[index]
         if site.is_started {
+            note_a_started_site(site, rests)
             start(site.evaluate)
         } else if not site.is_dropped and not site.held.is_empty and reach.waits_in_place(site) {
             note_a_held_site(site, rests)
         }
         index = index + 1
     }
+}
+
+func note_a_started_site(site: Site, rests: Rests) {
+    var written_call = shown_call(site.evaluate.value)
+    var shown = "`{written_call}`"
+    if is_a_made_piece(site, rests) {
+        shown = "the rest of this block, from here on,"
+    }
+    started_paths.append(site.path)
+    started_lines.append(site.evaluate.line)
+    started_texts.append("{shown} ends in a later frame when it waits")
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
@@ -1175,7 +1190,7 @@ func walk_an_attribute_write(write: HighIntermediaryRepresentation.Statements.As
     walk(write.object)
     var seen = walk_value(write.value)
     var written_attribute = write.attribute
-    var name = "{written_attribute.owner}.{written_attribute.name}"
+    var name = written_attribute.key
     var reads_and_waits = seen.waits and seen.read_attributes.contains(name)
     var writes_back = reads_and_waits or carries_into(seen.locals, name)
     fallback not is_a_made_local(write.object)

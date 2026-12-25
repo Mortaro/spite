@@ -185,6 +185,8 @@ if count >= smallest and count <= largest {
 }
 ```
 
+A `?` behind which a number always fits is [taken out for you](self_healing.md), together with the check it needed.
+
 A whole number becomes a decimal without a check. A very large one is rounded.
 
 ### The casts between numbers
