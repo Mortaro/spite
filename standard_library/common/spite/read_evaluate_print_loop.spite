@@ -26,6 +26,13 @@ var held_name = ""
 var held_line = ""
 var held_remotely = false
 var serving = false
+var is_compiling = false
+var _session_asked = ""
+var _asked_line = ""
+var _loaded_path = ""
+var _declared_names = List<String>()
+var _declared_entries = List<String>()
+var _asked_remotely = false
 var _shown_now: String? = null
 var _line_crashed = false
 var _opening_brace = 123
@@ -161,6 +168,10 @@ func shown_value(value: Console.Shown?): String {
 
 func check_point() {
     fallback not is_running_a_line
+    if is_compiling {
+        _look_for_the_answer()
+        return
+    }
     if not held_line.is_empty {
         run_the_held_line()
         return
@@ -170,6 +181,7 @@ func check_point() {
         if line.class == String {
             hear_at_the_console(line)
         }
+        fallback not is_compiling
     }
     serve_the_port_now()
 }
@@ -190,7 +202,12 @@ func serve() {
 }
 
 func serve_the_console() {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
     while not ended {
+        while is_compiling {
+            check_point()
+            program.sleep(pause)
+        }
         if not held_line.is_empty {
             run_the_held_line()
         }
@@ -230,12 +247,35 @@ func serve_the_port_now() {
         return
     }
     typed_remotely = List<String>()
+    _asked_remotely = true
     hear(whole)
+    _answer_when_done()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _answer_when_done() {
+    fallback not is_compiling
     if not held_line.is_empty {
-        held_remotely = true
+        held_remotely = _asked_remotely
         return
     }
-    answer_remotely()
+    if _asked_remotely {
+        answer_remotely()
+    } else {
+        answer_at_the_console()
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _look_for_the_answer() {
+    is_running_a_line = true
+    var told = reloader.answered_line(_session_asked)
+    if told.class == String {
+        is_compiling = false
+        _take_the_answer(told)
+    }
+    is_running_a_line = false
+    _answer_when_done()
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#remote---repl-port
@@ -292,12 +332,9 @@ func hear_at_the_console(line: String) {
         return
     }
     typed_at_the_console = List<String>()
+    _asked_remotely = false
     hear(whole)
-    if not held_line.is_empty {
-        held_remotely = false
-        return
-    }
-    answer_at_the_console()
+    _answer_when_done()
 }
 
 func answer_at_the_console() {
@@ -353,13 +390,17 @@ func hear(whole: String) {
     answer = ""
     answered_class = ""
     answered_well = true
+    _asked_line = ""
+    _loaded_path = ""
+    _declared_names = List<String>()
     var trimmed = whole.trimmed
     if trimmed.starts_with("load ") {
         load_a_file(trimmed)
     } else if trimmed.starts_with("func ") {
         declare_a_function(whole)
     } else if not trimmed.is_empty {
-        run(whole)
+        _asked_line = whole
+        compile_with(function_entries, "", whole)
     }
     is_running_a_line = false
 }
@@ -385,8 +426,6 @@ func opens_more_than_it_closes(text: String): Boolean {
 }
 
 func run(line: String) {
-    var compiled = compiled_with(function_entries, "", line)
-    fallback compiled.class == String
     last_line = line
     line_reads = List<String>()
     var facts = reloader.session_facts
@@ -452,10 +491,9 @@ func declare_a_function(text: String) {
     var entry = "func\t{lines.count}\n{text}"
     others.append(entry)
     others_names.append(name)
-    var compiled = compiled_with(others, "", last_line)
-    fallback compiled.class == String
-    function_names = others_names
-    function_entries = others
+    _declared_names = others_names
+    _declared_entries = others
+    compile_with(others, "", last_line)
 }
 
 func function_name_of(text: String): String {
@@ -478,17 +516,12 @@ func load_a_file(text: String) {
         crash unquoted.class == String
         path = unquoted
     }
-    var compiled = compiled_with(function_entries, path, last_line)
-    if compiled.class != String and not last_line.is_empty {
-        last_line = ""
-        answered_well = true
-        compiled = compiled_with(function_entries, path, last_line)
-    }
-    fallback compiled.class == String
-    answer = compiled
+    _loaded_path = path
+    compile_with(function_entries, path, last_line)
 }
 
-func compiled_with(function_lines: List<String>, loaded: String, line: String): String? {
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func compile_with(function_lines: List<String>, loaded: String, line: String) {
     var entries = List<String>()
     variable_entries.each(entries.append)
     function_lines.each(entries.append)
@@ -500,9 +533,36 @@ func compiled_with(function_lines: List<String>, loaded: String, line: String): 
         entries.append("line\t{line_lines.count}\n{line}")
     }
     var session = entries.join("\n")
+    if reloader.lets_the_program_go_on() {
+        _session_asked = session
+        is_compiling = true
+        return
+    }
     var told = reloader.reload_the_session(session)
-    if reloader.succeeded {
-        return told
+    _take_the_answer(told)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _take_the_answer(told: String) {
+    if not reloader.succeeded {
+        _take_a_refusal(told)
+        return
+    }
+    if not _loaded_path.is_empty {
+        answer = told
+    } else if not _declared_names.is_empty {
+        function_names = _declared_names
+        function_entries = _declared_entries
+    } else {
+        run(_asked_line)
+    }
+}
+
+func _take_a_refusal(told: String) {
+    if not _loaded_path.is_empty and not last_line.is_empty {
+        last_line = ""
+        compile_with(function_entries, _loaded_path, last_line)
+        return
     }
     answer = told
     answered_well = false
@@ -514,7 +574,6 @@ func compiled_with(function_lines: List<String>, loaded: String, line: String): 
     if not kept_written {
         console.error("spite: the session could not be put back as it was before this line")
     }
-    return null
 }
 
 func json_escaped(text: String): String {

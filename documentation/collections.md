@@ -405,40 +405,7 @@ letters, doubled: 16
 first long name: Barbara
 ```
 
-Which functions take one is in [`List`](../standard_library/documentation/list.md#do-something-with-each-one). Two of them also give yours the item's place, from 0:
-
-```gdscript title=mapped_names/mapped_names.spite entry
-var console = Console()
-
-func MappedNames() {
-    var names = ["Ada", "Grace"]
-    var loud = names.map(shout)
-    var joined = loud.join(" ")
-    console.print(joined)
-    var placed = names.map_with_index(placed_name)
-    var joined_placed = placed.join(" ")
-    console.print(joined_placed)
-    names.each_with_index(show)
-}
-
-func shout(name: String): String {
-    return name.upper_case
-}
-
-func placed_name(name: String, place: Integer): String {
-    return "{place}:{name}"
-}
-
-func show(name: String, place: Integer) {
-    console.print(place, name)
-}
-```
-```output
-ADA GRACE
-0:Ada 1:Grace
-0 Ada
-1 Grace
-```
+Which functions take one, and which also give yours the item's place, is in [`List`](../standard_library/documentation/list.md#do-something-with-each-one).
 
 - `say_hello` is a function of your object, `greeter.greet` one of another object. A library's work too: `words.filter(greeting.contains)`.
 - On a dictionary, `each`, `filter` and `sum_by` go through the values. For the rest, ask for `values()` first.
@@ -495,39 +462,10 @@ func double_of(weight: Float): Float {
 
 ## A range of numbers
 
-`1..3` is 1, 2 and 3, with both ends included. `Range(0, 10, 5)` has a step: 0, 5 and 10.
+`1..3` is 1, 2 and 3. What else a range can do is in [`Range`](../standard_library/documentation/range.md).
 
-```gdscript title=ranges/ranges.spite entry
-var console = Console()
-
-func Ranges() {
-    var upward = 1..3
-    var squares = upward.map(square)
-    var joined = squares.join(" ")
-    console.print(joined)
-    var count = 4
-    var indices = 0..count - 1
-    var total = indices.sum()
-    var downward = Range(10, 0, -5)
-    var listed = downward.to_list()
-    var joined_down = listed.join(" ")
-    var empty = 0..-1
-    var empty_count = empty.count
-    console.print(total, joined_down, empty_count)
-}
-
-func square(number: Integer): Integer {
-    return number * number
-}
-```
-```output
-1 4 9
-6 10 5 0 0
-```
-
-[`Range`](../standard_library/documentation/range.md) has the rest.
-
-So counting and calling a function is `(1..count).each(show)`, and adding each item of a list to another is `added.each(kept.append)`.
+It has the functions of a list that take one of yours, so counting and calling a function is `(1..count).each(show)`, and adding each item of a list to another is
+`added.each(kept.append)`.
 
 ## Chains run as one loop
 
