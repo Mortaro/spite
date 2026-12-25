@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var taker = Taker()
+
+var _most_seconds = 100
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func AStartGoesOnWhenItsFolderIsTakenAway() {
+    if taker.is_asked() {
+        taker.take_the_folder()
+        return
+    }
+    make_a_folder(taker.child_folder)
+    write_a_text(
+        "{taker.child_folder}/started.spite",
+        "var console = Console()\n\nfunc Started() \{\n    console.print(\"the program runs\")\n}\n",
+    )
+    start_the_taker()
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var words = ["--standard-library-path={here}/../standard_library"]
+    var starting = Process(compiler, words)
+    var child_path: Path? = taker.child_folder
+    crash child_path
+    starting.working_directory = child_path
+    starting.with_errors = true
+    starting.time_limit = Duration(_most_seconds, 'seconds')
+    var code = starting.run()
+    console.print("the start ended by itself:", not starting.was_stopped)
+    console.print("exit:", code)
+    var taken_path: Path? = "{taker.child_folder}/taken.txt"
+    crash taken_path
+    var taken = File(taken_path)
+    var was_taken = taken.exists()
+    console.print("the folder was taken away:", was_taken)
+    var printed = starting.read_output_as_string()
+    crash printed.class == String
+    console.print(printed.trimmed)
+}
+
+func start_the_taker() {
+    var own = program.executable_path()
+    crash own.class == String
+    var no_arguments = List<String>()
+    var taking = Process(own, no_arguments)
+    taking.environment_variables[taker.request_name] = "yes"
+    crash taking.start()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    crash folder.exists() or folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

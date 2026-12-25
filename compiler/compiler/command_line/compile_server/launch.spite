@@ -39,12 +39,15 @@ func starts_through_a_server(): Boolean {
     remove_a_file(said_path)
     remove_a_file(fixed_path)
     start_the_batch(true)
+    var watching_path = watching_path_of(started_id)
     var pause = Duration(_start_pause_milliseconds, 'milliseconds')
-    var waits = not is_a_file(ready_path) and not is_a_file(ended_path)
+    var waits = true
     while waits {
-        awaited.look()
-        program.sleep(pause)
-        waits = not is_a_file(ready_path) and not is_a_file(ended_path)
+        waits = is_a_file(watching_path) and not is_a_file(ready_path) and not is_a_file(ended_path)
+        if waits {
+            awaited.look()
+            program.sleep(pause)
+        }
     }
     if is_a_file(ready_path) {
         var said = text_of(said_path)
@@ -271,9 +274,13 @@ func forget_the_port(id: String) {
     remove_a_file(port_path)
 }
 
+# ../../../documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
 func write_a_file(path: String, text: String) {
     var file_path: Path? = path
     crash file_path
+    var holder: String = file_path.parent()
+    var folders = Cache.Folders()
+    crash folders.holds(holder)
     var file = File(file_path)
     var written = file.write_string(text)
     crash written
