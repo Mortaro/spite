@@ -1,0 +1,67 @@
+var console = Console()
+var item_1 = "own"
+var _walked = "own"
+
+func ALocalNamedLikeAPartOfACallKeepsItsValue() {
+    var words = "b a c".split(" ")
+    build_a_call(words)
+    keep_an_attribute(words)
+    keep_a_function(words)
+    Class.instances.each(visit)
+    walk_the_attributes(words)
+}
+
+func build_a_call(words: List<String>) {
+    var call_instance = "own {words.count}"
+    var call_amount = "own {words.count}"
+    var troll = Monster()
+    var call = Call(Monster.functions["hurt"], troll)
+    call.arguments["amount"] = words.count + 1
+    call.call()
+    console.print(call_instance)
+    console.print(call_amount)
+}
+
+func keep_an_attribute(words: List<String>) {
+    var reflected_1 = "own {words.count}"
+    var reflected_2 = "own {words.count}"
+    var reflected_3 = "own {words.count}"
+    var troll = Monster()
+    var bound = troll.attributes["health"]
+    troll.health = words.count
+    console.print(bound.value + troll.health)
+    console.print(reflected_1)
+    console.print(reflected_2)
+    console.print(reflected_3)
+}
+
+func keep_a_function(words: List<String>) {
+    var strike_receiver = "own {words.count}"
+    var troll = Monster()
+    var strike = troll.hurt
+    strike(words.count)
+    console.print(strike.instance === troll)
+    console.print(strike_receiver)
+}
+
+func walk_the_attributes(words: List<String>) {
+    var troll = Monster()
+    troll.health = words.count
+    troll.attributes.each(peek)
+}
+
+func peek(attribute: Attribute<Integer>) {
+    console.print(attribute.name, attribute.value)
+    console.print(_walked)
+}
+
+func visit(part: Class) {
+    fallback part.name == "Monster"
+    part.functions.each(look)
+}
+
+func look(function: FunctionDeclaration) {
+    fallback function.name == "hurt"
+    console.print(function.name, function.arguments[0].name)
+    console.print(item_1)
+}
