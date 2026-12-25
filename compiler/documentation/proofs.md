@@ -1718,10 +1718,12 @@ long chain still reads each left side once, as below. The building itself reads 
   passes: the first such call reads every body once.
   A local whose value may hold a `Concurrent` waits when it is let go at the end of its scope, unless the function
   hands it on: passes it as an argument, stores it in an attribute, names it again or returns it (D1253).
-  The fixed point is reached from what changed (mortaro/spite#737): a question about functions with no body to read
-  (or left out) adds no fact and runs no pass; after the newly asked bodies are read, a body
-  is read again only when the facts of a function it calls grew, and one last pass over the newly asked bodies confirms
-  nothing grows (the old pass-until-nothing-changes loop stays as that check). A body studied for an earlier question
+  The fixed point is reached from the callees up (mortaro/spite#737, mortaro/spite#831): a question about functions with
+  no body to read (or left out) adds no fact and runs no pass; the newly asked bodies are read in the order of
+  `CallCycles.callees_first`, the functions of one cycle of calls until nothing in it grows before the next cycle is
+  read, and one last pass over all of them confirms nothing grows. Both are one loop, `read_until_nothing_grows`: it
+  keeps no list of what changed. On the compiler's own source (28,084 functions) it takes 21.3 s, where the list of
+  the callers of what grew, kept by hand before, took 40.4 s. A body studied for an earlier question
   is not read again: every function it calls was studied with it, so nothing it reads can have grown since
   (mortaro/spite#421). Frame starts gather each body's writes
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own

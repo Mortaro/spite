@@ -446,36 +446,19 @@ func study(asked: List<String>) {
         }
     }
     fallback not newly_read.is_empty
-    settle_from_what_changed(newly_read)
-    changed = true
-    while changed {
-        changed = false
-        newly_read.each(read_function)
-    }
+    var callers = callers_among(newly_read)
+    var cycles = Model.CallCycles(callers)
+    cycles.callees_first(newly_read).each(read_until_nothing_grows)
+    read_until_nothing_grows(newly_read)
     attribute_reaches = Dictionary<String, List<String>>()
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
-func settle_from_what_changed(newly_read: List<String>) {
-    var callers = callers_among(newly_read)
-    var round = newly_read
-    while not round.is_empty {
-        var next = List<String>()
-        var known_next = Dictionary<String, Boolean>()
-        var index = 0
-        while index < round.count {
-            var key = round[index]
-            changed = false
-            read_function(key)
-            if changed {
-                var reaching = callers[key]
-                if reaching.class == List<String> {
-                    add_each_once(next, known_next, reaching)
-                }
-            }
-            index = index + 1
-        }
-        round = next
+func read_until_nothing_grows(keys: List<String>) {
+    changed = true
+    while changed {
+        changed = false
+        keys.each(read_function)
     }
 }
 
@@ -502,18 +485,6 @@ func note_the_caller(callers: Dictionary<String, List<String>>, caller: String, 
             known.append(caller)
         } else {
             callers[callee] = [caller]
-        }
-        index = index + 1
-    }
-}
-
-func add_each_once(into: List<String>, known: Dictionary<String, Boolean>, keys: List<String>) {
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        if not known.contains(key) {
-            known[key] = true
-            into.append(key)
         }
         index = index + 1
     }
