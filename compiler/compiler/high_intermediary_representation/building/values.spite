@@ -412,7 +412,7 @@ func has_its_own_class(target: Compiler.Value): Boolean {
 func present_class_of(value: Compiler.Value): Model.ClassModel {
     var value_type = value.value_type
     if value_type.is_nullable {
-        note_a_maybe_null_type(value_type)
+        note_a_maybe_null_type(value_type, value)
     }
     var no_members = Validators.HighIntermediaryRepresentation.NoMembers.Validator()
     var no_members_answer = no_members.check(context, value)
@@ -746,7 +746,7 @@ func union_shape_of(union_type: Model.Type, name: String): Model.ShapeModel {
     var fitting = Fitting(context, this)
     var shown = context.shown(union_type)
     if union_type.is_nullable {
-        note_a_maybe_null_type(union_type)
+        note_a_maybe_null_type(union_type, null)
     }
     judge_a_copied_union(union_type, name)
     var united = fitting.union_model_of(union_type)
@@ -1033,11 +1033,13 @@ func note_a_maybe_null(kind: String, value: Compiler.Value, name: String, wanted
     site.value = value
     site.name = name
     site.wanted = wanted
+    site.unproven_way = context.way_left_unproven(value)
     context.note_a_presence_site(site)
 }
 
-func note_a_maybe_null_type(maybe: Model.Type) {
+func note_a_maybe_null_type(maybe: Model.Type, value: Compiler.Value?) {
     var site = PresenceSite("value", context, maybe)
+    site.unproven_way = context.way_left_unproven(value)
     context.note_a_presence_site(site)
 }
 

@@ -32,6 +32,8 @@ var leaves_out_unheard_observers = true
 var watches_the_folders = false
 var checks_the_loaded_files = false
 var checks_every_function = false
+var writes_a_report = false
+var writes_machine_code = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
 var checks_the_memory = false
@@ -62,6 +64,9 @@ func decide(flags: Dictionary<String, String>) {
     leaves_replaced_defaults_uncompared = not holds
     leaves_out_unheard_observers = not holds
     checks_every_function = flags["validate_unreached"] == "true"
+    writes_machine_code = flags["machine_code"] == "true"
+    var report_path = flags["optimization_report"]
+    writes_a_report = report_path.class == String and not report_path.is_empty
     is_lowered = not checks_every_function or flags["build"] == "true"
     translates_alone = is_lowered and swaps
     var helps_a_server = flags.contains("keeps_the_compile_server") or flags.contains("watches_the_program")
@@ -170,6 +175,7 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.settles_after_a_reload = swaps
     settings.checks_counted_pointers = swaps
     settings.keeps_every_fallback = fallback_trace_streams == 1
+    settings.names_what_is_made = writes_a_report
     return settings
 }
 
@@ -302,6 +308,7 @@ func generator_for(
     var keeping = block_keeping(low)
     var generator = Generators.X64.Generator(low, shape, allocating, keeping, target)
     generator.crash_rescuing = crash_rescuing()
+    generator.marks_its_code = writes_machine_code
     return generator
 }
 

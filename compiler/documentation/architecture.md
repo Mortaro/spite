@@ -643,6 +643,26 @@ that removes an arithmetic as dead or hoists it as invariant leaves a checked on
 result fits removes the check (`checked_ranges`, `power_divisions`, `remainder_tests`, a fold into a constant). The
 emitter writes the check with its arithmetic, as a jump to a cold stop, and writes nothing for the check itself.
 
+## A made object carries its declaration
+
+`--optimization-report` says which objects, lists and copies a build asks memory for. That is decided last, by the low passes,
+long after the declaration they come from is gone from the code. So with the report asked for, the lowering puts a `MadeSite`
+(`low_intermediary_representation/made_site.spite`: function, line, name, class) on the instruction that asks for the memory: an
+`Allocate`, or the call that answers a new object. Without the report no instruction carries one.
+
+- A pass that moves the instruction keeps the site. Where a call is inlined or worked out while compiling, what the function
+  returns also gets the site of the caller's declaration (`answering`), so the object counts for both. `pair.copy()` is found that
+  way: the function that asks for the memory is two calls further in.
+- A pass that places an object in the frame moves its site to the function's `framed_sites`.
+- The report reads what is left (`printers/optimization_report/placements.spite`): a declaration is on the heap when an
+  instruction that asks for memory still carries its site. One the program makes in several places is listed when any of them
+  still asks.
+
+A check without a build (`--validate-unreached` alone) lowers nothing. There the report lists what a line of the function may let
+go, and says that a build may still keep some of it in the frame.
+
+The low representation doesn't print the site, so its text is the same with and without the report.
+
 ## A join is read from its shape
 
 A text template, `"a {x} b"`, is built as the plain calls it means, `"a ".sum(String(from: x)).sum(" b")` (D5050),
@@ -2052,14 +2072,15 @@ a file and never changes its input.
   `Fixes.Fixes` writes what it prints ([Fixes](#fixes)); `--final-classes` writes its merged classes as
   `printers/final_class` prints them.
 - `printers/diagnostics`, `printers/high_intermediary_representation`, `printers/low_intermediary_representation`,
-  `printers/optimization_report`. `--high-ir` and `--low-ir` write the two
-  representations next to the executable, as `<program>.high_ir.txt` and `<program>.low_ir.txt`.
+  `printers/optimization_report`, `printers/machine_code`. `--high-ir`, `--low-ir` and `--machine-code` write the two
+  representations and the machine code next to the executable, as `<program>.high_ir.txt`, `<program>.low_ir.txt` and
+  `<program>.machine_code.txt`.
 
 A text that is an identity (a type's key, an instance's name) is not printing: it belongs to the step that owns it.
 
 ### The reports are written piece by piece
 
-`--high-ir` and `--low-ir` never hold a representation as one text: `outputs/written_in_pieces.spite` empties the
+`--high-ir`, `--low-ir` and `--machine-code` never hold what they write as one text: `outputs/written_in_pieces.spite` empties the
 file, gathers the functions' texts until about 16 MiB wait, appends them joined by line breaks, and appends the rest
 at the end. A large program's low representation passes 2 GiB, which no text or Buffer holds, so it is written as it
 is printed. The file is the same text the join of every function would be.
@@ -2126,6 +2147,28 @@ function is built and before any optimisation, so what a program may say never d
 a proof that only makes code cheaper records its facts for the passes after it, where those facts exist: on the
 high representation as a `Proof`, or on the low representation as a `LowProof` run among the low passes. `proofs.md` lists every proof, the
 pass that makes it, and the ones still made inside a step or a pass, with why.
+
+`proofs/proofs.spite` holds the one list and says who runs what of it, so the checks after a swap keep no list of their own:
+
+| Run | What it checks |
+|---|---|
+| `run` | every proof, in a build |
+| `run_after_a_swap` | every proof one at a time (`PausedRun`), so the compile server can stop between two when a file is saved |
+| `run_for_a_typed_line` | the proofs registered with `register_for_a_typed_line_too` |
+
+## The program's classes are one listing
+
+`ProgramModel.order` holds every class of a build, the library's among them. A rule that means the program's own classes asks
+`Model.ProgramClasses` (`model/program_classes.spite`) and never sorts the library out by itself. Forgetting that was a mistake
+made three times: a name the library uses then counted as the program's (mortaro/spite#838).
+
+| Question | Answer |
+|---|---|
+| `of(program)` | the classes whose file is the program's |
+| `attributes_of(model)` | the attributes the program wrote in a class, by the file each is declared in, so those it adds to a class of the library are among them |
+| `holds(model)`, `wrote(path)` | whether one class or one file is the program's |
+
+A package counts as the program's here. A rule about what the program's author may change asks the folder map too.
 
 ## A walk stops where it passed before
 

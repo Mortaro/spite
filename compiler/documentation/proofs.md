@@ -307,6 +307,26 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/path_narrow_loop, conformance/narrowed_path_undone_below, conformance/narrowed_local_undone_in_loop,
   conformance/assigned_start_undoes_narrowing, conformance/index_store_undoes_narrowing.
 
+### An error names the way that leaves a value unproven
+
+- **Status**: built.
+- **Rule**: where an `if` ends and a path is proven on one way through it and not on the other, the scope remembers a
+  way that leaves it unproven: the line that assigned the path on that way, or else the `if` and whether its condition
+  was true or false there. A "may be null" error about that path says it beside the type, "it is a String?, which line 12
+  leaves unproven" or "it is a String?, which the 'if' on line 9 leaves unproven when it is false". The words of one place
+  don't make it another mistake (`Problem.says_of_this_place`), so the next error is still
+  [one short line](../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line). A way that always leaves is never named, and a new
+  proof, an assignment after the `if` or a call that undoes the path forgets what was remembered.
+- **Buys**: the reader is told which way to repair, and gets no second error.
+- **Falls back**: with nothing remembered, the error is worded as without it: for a value no way proved, and for one a
+  loop, a `switch` or a call left unproven.
+- **Lives in**: `unproven_ways.spite` finds the ways when `Ifs.close_the_other_branch` joins the branches, `scope.spite`
+  keeps them for each frame (`note_an_unproven_way`, `lift_the_ways`, `drop_the_ways_between`), a read hands its way to
+  the `PresenceSite` (`Context.note_an_unproven_read`, `way_left_unproven`), and the validator `present_value` words it.
+- **Checked by**: conformance/an_error_names_the_way_that_leaves_a_value_unproven,
+  conformance/a_way_that_leaves_is_never_the_unproven_one, conformance/a_way_that_ends_unproven_leaves_a_maybe,
+  conformance/a_write_in_a_branch_undoes_what_was_proven_before_it.
+
 ### A call handed what holds a path may change it
 
 - **Status**: built (D2703 to D2706, to confirm; mortaro/spite#666).

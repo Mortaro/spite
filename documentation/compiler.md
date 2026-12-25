@@ -110,6 +110,7 @@ These flags write something in addition, and can be combined with each other and
 | `--final-classes=<folder>` | [every class as compiled](#inspect-merged-classes), as Spite. `--desugar` writes them with every operator as a call |
 | `--optimization-report=<file>` | [what could not be made faster](#read-what-was-not-optimised), and why |
 | `--high-ir`, `--low-ir` | the program in the compiler's two inner forms ([how to read them](../compiler/documentation/executable.md#the-files-beside-it)) |
+| `--machine-code` | the bytes of every function ([how to read them](../compiler/documentation/executable.md#how-the-machine-code-is-printed)). It needs a build |
 
 ## Where the outputs go
 
@@ -121,7 +122,7 @@ can delete at any time.
 | `.spite/build/<name>.exe` | the executable, `<name>` on Linux. `--executable-path` puts it elsewhere, in a folder that exists |
 | `.spite/build/<name>.functions` | which function each address belongs to. A crash report reads it to name the functions of a [native fault](failure.md#what-a-native-fault-reports) |
 | `.spite/build/<name>.crashes` | the condition behind each `crash` and `fallback` ([failure.md](failure.md#what-a-crash-reports)) |
-| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt` | written with `--high-ir` and `--low-ir` |
+| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt` | written with `--high-ir`, `--low-ir` and `--machine-code` |
 | `.spite/git/` | the repositories a `load` pins to a commit ([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)) |
 | `.spite/cache/` | [the content cache](#the-content-cache) |
 
@@ -412,6 +413,9 @@ couldn't, each with a link to the line and the reason:
 ```markdown
 - [game/game.spite:23](game/game.spite#L23): `badge` (`Badge`) is made on the heap: line 24 lets it go: `badges.append(badge)`
 ```
+
+With `--build` beside it, the report says what the build really made on the heap. Alone, `--validate-unreached` takes the time of a
+check and can only say what a line may let go: a build may still keep some of those objects in the frame.
 
 | Section | What it lists | What may help |
 |---|---|---|

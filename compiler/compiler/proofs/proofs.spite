@@ -3,6 +3,7 @@
 var awaited = Diagnostics.Awaited()
 
 var proofs = List<Compiler.Proof>()
+var line_proofs = List<Compiler.Proof>()
 var running = false
 var recorded_sites = RecordedSites.Proof()
 
@@ -11,15 +12,36 @@ func register(proof: Compiler.Proof) {
     proofs.append(proof)
 }
 
+# ../../documentation/hot_reload.md#a-typed-line-is-checked-on-what-it-built
+func register_for_a_typed_line_too(proof: Compiler.Proof) {
+    register(proof)
+    line_proofs.append(proof)
+}
+
 # ../../documentation/proofs.md#every-build-proves-before-the-program-starts
 func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepresentation.HighProgram {
+    check_each_of(proofs, high)
+    return high
+}
+
+# ../../documentation/hot_reload.md#the-checks-run-after-the-swap
+func run_after_a_swap(high: HighIntermediaryRepresentation.HighProgram): PausedRun {
+    running = true
+    return PausedRun(proofs, high)
+}
+
+# ../../documentation/hot_reload.md#a-typed-line-is-checked-on-what-it-built
+func run_for_a_typed_line(high: HighIntermediaryRepresentation.HighProgram) {
+    check_each_of(line_proofs, high)
+}
+
+func check_each_of(checked: List<Compiler.Proof>, high: HighIntermediaryRepresentation.HighProgram) {
     running = true
     var index = 0
-    while index < proofs.count {
-        var proof = proofs[index]
+    while index < checked.count {
+        var proof = checked[index]
         proof.check(high)
         awaited.look()
         index = index + 1
     }
-    return high
 }
