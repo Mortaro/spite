@@ -594,7 +594,9 @@ long chain still reads each left side once, as below. The building itself reads 
   makes or is answered (a made object, a call's answer, a conversion, a function value), what an attribute it
   overwrites held, and the items its class keeps (its type parameters, which a `List`'s `clear` lets go of). A
   function that writes nothing and calls no function of a list without a body, other than the one that reads an item,
-  lets go of no item: `count`, `last` and `shelves[index]` run no `drop()` of what the list holds.
+  lets go of no item: `count`, `last` and `shelves[index]` run no `drop()` of what the list holds. The item such a read
+  answers isn't let go at the read either: the list still holds it, and where the list itself goes at that line, the
+  list counts. A conversion that only says whether a value is there, or puts it into a union, holds nothing of its own.
   An object that is just being made held nothing yet, so a default, and a constructor's first write to an attribute
   without one, overwrite nothing. What a function stores in an attribute or returns lives on there: whoever lets go of
   that object, or is answered it, counts it, also where it is stored or returned as a `T?` or a union. What it
