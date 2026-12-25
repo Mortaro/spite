@@ -2377,6 +2377,8 @@ default is not run when the object is made, and nothing releases it. A pure defa
 the default itself declares, and the constructors and functions of `List`, `Dictionary`, `String` and `Buffer`;
 a default that calls anything else (a constructor that prints, a function that counts) keeps its slot, so it
 still runs once per object.
+The class's defaults and every constructor's leading copy of them leave out the same attributes
+(`UntouchedAttributes.leave_out_what_the_class_left`).
 
 It applies to the library's classes and to attributes read only from functions the program never reaches: the
 program's own attributes must be read somewhere, or the compiler refuses them as never read.
