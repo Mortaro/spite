@@ -198,17 +198,10 @@ func may_run_in_rounds(
     while index < passed_walks.before.count {
         var statement = passed_walks.before[index]
         fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
-        fallback stands_through_the_rounds(statement.value, proof.written_places)
+        fallback places.stands_through_the_rounds(statement.value, proof.written_places)
         index = index + 1
     }
     return true
-}
-
-func stands_through_the_rounds(start: Compiler.Value?, written_places: List<String>): Boolean {
-    if start.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return true
-    }
-    return places.is_stable(start) and not places.is_reached_through(start, written_places)
 }
 
 func band_a_loop(
@@ -250,7 +243,7 @@ func band_a_walk(
     if merged and passed_walks.answers_made {
         var in_bands: List<Compiler.Statement> = [passed_walks.answers_made, walk]
         var chosen = maps.chosen_by_length(statement, merged, in_bands, most_in_order)
-        return placed_at(block, index, chosen)
+        return maps.placed_at(block, index, chosen)
     }
     if passed_walks.answers_made {
         block.statements[index] = passed_walks.answers_made
@@ -259,22 +252,6 @@ func band_a_walk(
     }
     block.statements[index] = walk
     return 0
-}
-
-func placed_at(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    index: Integer,
-    placed: List<Compiler.Statement>,
-): Integer {
-    crash placed.first
-    block.statements[index] = placed.first
-    var offset = 1
-    while offset < placed.count {
-        var moved = placed[offset]
-        block.statements.insert(index + offset, moved)
-        offset = offset + 1
-    }
-    return placed.count - 1
 }
 
 func band_inside(statement: Compiler.Statement) {
