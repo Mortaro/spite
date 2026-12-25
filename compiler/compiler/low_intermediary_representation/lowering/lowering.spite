@@ -30,7 +30,7 @@ var _unwinding_flags = 6
 var _foreign_slots_size = 16
 var _trail_bytes = 1088
 var _trail_key = "_trail_note"
-var _flights_table_size = 72
+var _flights_table_size = 80
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -892,6 +892,10 @@ func lower_the_start() {
     if high.makes_work {
         var beginning = Working(lowering)
         beginning.begin()
+    }
+    if high.in_flight_sites > 0 {
+        var starting = StartedCalls(lowering.state)
+        starting.note_the_programs_thread()
     }
     if not program.deferred_keys.is_empty {
         take_a_thread_slot(lowering, program.deferred_slot)
