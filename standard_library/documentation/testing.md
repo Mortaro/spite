@@ -25,7 +25,7 @@ pass PriceTests.Checks.Prices.test_half_of_ten_is_five
 | Write | It does |
 |---|---|
 | `Test(Checks)` | takes a folder with tests, by its name |
-| `tester.run()` | runs every test in the folder and in the folders below it, prints a line for each and then how many passed. If one failed, it ends the program with status 1 |
+| `tester.run()` | runs every test in the folder and in the folders below it, prints a line for each and then how many passed. If one failed, or if there was none, it ends the program with status 1 |
 
 Each test runs in a process of its own, so one that stops doesn't take the others along, and none sees what another did. A run therefore takes
 longer than the tests themselves.

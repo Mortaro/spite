@@ -1028,6 +1028,7 @@ its read is the error everywhere.
   check. `program.exit()` before it is refused too. A `crash` in a function the test always calls counts; one in a loop that may run zero times does not. A `fallback` decided
   while compiling (`fallback build.target_operating_system == "linux"`) skips the test, counted as `skipped`.
 - `var tester = Test(Checks)` then `tester.run()` runs the tests of one folder (a `Class`; nested ones too, the entry class's not) from inside a program.
+  With no test in the folder it says so and exits 1.
   A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder that loads it
   runs them with `--test=Pkg.Tests`, or with `Test(Pkg.Tests)`: naming a folder's class keeps its `load`; a build checks the package files
   something names, and `--validate-unreached` checks every file of the program and its packages.

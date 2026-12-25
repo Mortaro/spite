@@ -20,13 +20,16 @@ func Test(starting_tested: Spite.Class) {
 func run() {
     crash _tested
     _run_nested(_tested)
+    if _runs_them_all() and not _is_a_test_run() and _passed + _failed == 0 {
+        console.print("no test ran: {_tested.name_with_outer_classes} has no function whose name starts with 'test_'")
+        program.exit(1)
+    }
     _tell_the_count()
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
 func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_tests: String) {
     crash _tested
-    var is_the_first = not _some_ran()
     _leaves_out_what_ran = true
     _run_the_entry_class(_tested, started)
     _run_nested(_tested)
@@ -35,15 +38,13 @@ func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_t
         console.print(without_tests)
         program.exit(1)
     }
-    if is_the_first or _passed + _failed + _skipped > 0 {
-        _tell_the_count()
-    }
+    _tell_the_count()
 }
 
 func _tell_the_count() {
     fallback _runs_them_all()
     var total = _passed + _failed + _skipped
-    fallback total > 0 or not _is_a_test_run()
+    fallback total > 0
     var counted = "{total} tests, {_passed} passed, {_failed} failed"
     if _skipped > 0 {
         counted = "{counted}, {_skipped} skipped"
