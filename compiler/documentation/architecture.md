@@ -1104,9 +1104,10 @@ what the emitter asks once the registers are placed (`home_of`, `moves_on_the_ed
 builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
-What the compiler itself asks of the system it runs on, and can't ask through the standard library, is in `systems/windows` and
-`systems/linux`, one class of the same name and functions in each (`SystemLinks`). `Compiler()` loads the folder of the
-target, so a build for Linux never holds the call of a Windows library, in a development build either.
+What the compiler itself asks of the system it runs on, and can't ask through the standard library, is in `compiler/systems/windows`
+and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`). `Compiler()` loads the
+folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
+`--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
 
 ### What a target's folder holds
 
