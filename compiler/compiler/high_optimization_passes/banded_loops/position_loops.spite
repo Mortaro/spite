@@ -206,6 +206,7 @@ func banded_loop(
     fallback loop.condition.right and loop.condition.right.class == HighIntermediaryRepresentation.Values.Call
     fallback loop.condition.right.function.name == library_members.list_count and loop.condition.right.arguments.is_empty
     fallback loop.condition.right.receiver and places.is_stable(loop.condition.right.receiver)
+    var walked_count = loop.condition.right
     var list_place = loop.condition.right.receiver
     var index_name = loop.condition.left.name
     fallback places.base_name(list_place) != index_name
@@ -315,6 +316,14 @@ func banded_loop(
         note_a_light_guess(loop, list_class, is_a_guess)
         return null
     }
+    if shape.mostly_waits_for_a_lock(program, middle, proof.asked_memos) {
+        list_in_order(
+            loop,
+            list_class,
+            "its passes do little beside asking a singleton that remembers answers, one at a time",
+        )
+        return null
+    }
     asks_each_item = asks_at_most_the_item and element_written
     items_of_a_band = 0
     if pays_by_the_item {
@@ -380,6 +389,16 @@ func banded_loop(
         held = made_held_alone(band_names, list_place, list_class, element_class, walks, writes_only_the_item)
     }
     var driving = driver(split, band, held, list_place, list_class, index_name, least, walks)
+    var is_plain = not held and not asks_each_item and not asks_the_count and not is_in_rounds
+    if items_of_a_band > 0 and is_plain {
+        var whole_start = read(index_name, integer)
+        var whole_end = read("{index_name}$length", integer)
+        var whole = call_band(band, whole_start, whole_end)
+        var span = read("{index_name}$span", integer)
+        var enough = number(least)
+        var is_enough = operation('greater_or_equal', span, enough, boolean)
+        driving = shape.call_once_unless(is_enough, driving, whole)
+    }
     if asks_each_item {
         run_the_left_out(driving, claiming, index_name)
     }
@@ -388,6 +407,10 @@ func banded_loop(
     if asks_the_count {
         leave_where_it_stopped(driving, index_name)
     }
+    var search = HighIntermediaryRepresentation.BandSearch(enclosing.key, walked_count, driving)
+    var handed = HandedLists(enclosing, enclosing_body, item_name)
+    search.lists = proof.handed_lists.filter(handed.stands_before_the_loop)
+    proof.keep_the_shared_searches(search)
     return driving
 }
 

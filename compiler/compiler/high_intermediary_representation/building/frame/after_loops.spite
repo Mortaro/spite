@@ -1,0 +1,317 @@
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+
+var library = Mapping.LibraryFile()
+var target_loop: HighIntermediaryRepresentation.Statements.Block? = null
+var target_key = ""
+var walked_key = ""
+var seen = Dictionary<String, Boolean>()
+var pending = List<String>()
+var lines = List<LaterLine>()
+var placed = List<LaterLine>()
+var program: Model.ProgramModel
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var turns: Turns
+var waits: FlightWaits
+
+func AfterLoops(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_turns: Turns,
+    starting_waits: FlightWaits,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    turns = starting_turns
+    waits = starting_waits
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+func place_the_waits() {
+    turns.touches.stops_at_a_frame_loop = true
+    var index = 0
+    while index < turns.reach.loop_bodies.count {
+        var holder = turns.reach.loop_holders[index]
+        crash holder.class == String
+        target_loop = turns.reach.loop_bodies[index]
+        target_key = ""
+        seen = Dictionary<String, Boolean>()
+        lines = List<LaterLine>()
+        if is_met_in(holder) {
+            target_loop = null
+            follow_the_callers(holder)
+        }
+        note_what_ends_later()
+        choose_the_waits()
+        index = index + 1
+    }
+    turns.touches.stops_at_a_frame_loop = false
+    placed.each(place)
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+func note_what_ends_later() {
+    var ended = List<Integer>()
+    var index = lines.count - 1
+    while index >= 0 {
+        var later = lines[index]
+        crash later
+        later.ends_later = ended.copy()
+        turns.reach.append_the_numbers(later.ended, ended)
+        index = index - 1
+    }
+    ended = List<Integer>()
+    index = 0
+    while index < lines.count {
+        var line = lines[index]
+        line.ends_before = ended.copy()
+        turns.reach.append_the_numbers(line.ended, ended)
+        index = index + 1
+    }
+}
+
+func choose_the_waits() {
+    var waited = List<Integer>()
+    var waited_in: HighIntermediaryRepresentation.Statements.Block? = null
+    var index = 0
+    while index < lines.count {
+        var later = lines[index]
+        if later.block !== waited_in {
+            waited = List<Integer>()
+            waited_in = later.block
+        }
+        var numbers = numbers_to_wait_for(later)
+        if has_a_new_one(numbers, waited) {
+            turns.reach.append_the_numbers(numbers, waited)
+            add_a_wait(later, numbers)
+        }
+        index = index + 1
+    }
+}
+
+func numbers_to_wait_for(later: LaterLine): List<Integer> {
+    var kept = List<Integer>()
+    var index = 0
+    while index < later.numbers.count {
+        var number = later.numbers[index]
+        if not later.ends_later.contains(number) {
+            kept.append(number)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func add_a_wait(later: LaterLine, numbers: List<Integer>) {
+    var index = 0
+    while index < placed.count {
+        var known = placed[index]
+        if known.block === later.block and known.statement === later.statement {
+            turns.reach.append_the_numbers(numbers, known.numbers)
+            turns.reach.append_the_numbers(later.ends_before, known.ends_before)
+            return
+        }
+        index = index + 1
+    }
+    later.numbers = numbers
+    placed.append(later)
+}
+
+func place(later: LaterLine) {
+    var high = bodies[later.holder]
+    crash high
+    var sites = turns.bits_of(later.numbers)
+    var waiting = waits.wait_after_a_loop(high.function, sites, later.line)
+    var index = 0
+    while index < later.block.statements.count {
+        if later.block.statements[index] === later.statement {
+            later.block.statements.insert(index, waiting)
+            return
+        }
+        index = index + 1
+    }
+    later.block.statements.append(waiting)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func calls_without_a_sure_end(later: LaterLine): List<Site> {
+    var found = List<Site>()
+    var open_numbers = turns.numbers_without_a_sure_end()
+    var index = 0
+    while index < later.numbers.count {
+        var number = later.numbers[index]
+        if open_numbers.contains(number) and not later.ends_before.contains(number) {
+            var site = turns.reach.sites[number]
+            crash site
+            found.append(site)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func follow_the_callers(holder: String) {
+    pending.append(holder)
+    while not pending.is_empty {
+        var key = pending.remove_last()
+        crash key.class == String
+        if not seen.contains(key) {
+            seen[key] = true
+            target_key = key
+            follow_what_calls(key)
+        }
+    }
+}
+
+func follow_what_calls(key: String) {
+    var high = bodies[key]
+    fallback high
+    if high.runs_only_its_defaults {
+        follow_the_constructors(high.function.owner)
+    }
+    var calling = turns.handings.callers_of(key)
+    var index = 0
+    while index < calling.count {
+        var caller = calling[index]
+        if is_met_in(caller) {
+            pending.append(caller)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+func follow_the_constructors(class_key: String) {
+    var keys = bodies.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var high = bodies[key]
+        crash high
+        if high.function.owner == class_key and high.function.is_a_constructor {
+            walked_key = key
+            look_after(high.body, 0)
+            pending.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func is_met_in(key: String): Boolean {
+    var high = bodies[key]
+    fallback high
+    var owner = program.class_named(high.function.owner)
+    fallback owner
+    fallback not library.holds(owner.file.path)
+    walked_key = key
+    return find_in(high.body)
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+func find_in(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block
+    var is_found = false
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if holds_the_target(statement) {
+            is_found = true
+            look_after(block, index + 1)
+        }
+        index = index + 1
+    }
+    return is_found
+}
+
+func holds_the_target(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        return is_found_in_a_while(statement)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return find_in(statement)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return is_found_in_branches(statement)
+    }
+    fallback not target_key.is_empty
+    var found = Accesses(program)
+    found.function_key = walked_key
+    found.follows_its_parameters = true
+    found.gather_statement(statement)
+    return found.called.contains(target_key)
+}
+
+func is_asked_by(condition: Compiler.Value?): Boolean {
+    fallback not target_key.is_empty
+    var found = Accesses(program)
+    found.function_key = walked_key
+    found.follows_its_parameters = true
+    found.gather(condition)
+    return found.called.contains(target_key)
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func is_found_in_branches(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    var is_found = false
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        if find_in(current.then_branch) or is_asked_by(current.condition) {
+            is_found = true
+        }
+        link = current.else_if
+        if not link and find_in(current.else_branch) {
+            is_found = true
+        }
+    }
+    return is_found
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+func is_found_in_a_while(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    if loop.body === target_loop {
+        return true
+    }
+    var is_asked = is_asked_by(loop.condition)
+    fallback find_in(loop.body) or is_asked
+    fallback not turns.reach.is_a_frame_loop(loop.body)
+    look_after(loop.body, 0)
+    var asked = turns.touches.of_a_value(loop.condition, walked_key)
+    note_a_line(asked, null, loop.line, loop.body)
+    return true
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+func look_after(block: HighIntermediaryRepresentation.Statements.Block, first: Integer) {
+    var index = first
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var touched = turns.touches.of_a_statement(statement, walked_key, null)
+        note_a_line(touched, statement, statement.line, block)
+        index = index + 1
+    }
+}
+
+func note_a_line(
+    touched: Touched,
+    statement: Compiler.Statement?,
+    line: Integer,
+    block: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var later = LaterLine(walked_key, line, block)
+    later.statement = statement
+    later.numbers = turns.numbers_shared_with(touched, walked_key)
+    later.ended = turns.numbers_ended_by(touched, walked_key)
+    lines.append(later)
+}
+
+func has_a_new_one(numbers: List<Integer>, waited: List<Integer>): Boolean {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        if not waited.contains(number) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
