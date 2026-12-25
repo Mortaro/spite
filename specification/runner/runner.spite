@@ -45,6 +45,7 @@ var of_one_build = 0
 var left_behind = 0
 
 var _refused_mark = "refused for Linux:"
+var _left_out_mark = "left out:"
 var _ran_mark = "exit code"
 var _most_removals = 500
 var _most_levels = 12
@@ -240,7 +241,8 @@ func finish_one(child: Child) {
     if printed.class == String {
         text = answers.cleaned(printed)
     }
-    if code == 0 and text.starts_with(_refused_mark) {
+    var is_left_out = text.starts_with(_refused_mark) or text.starts_with(_left_out_mark)
+    if code == 0 and is_left_out {
         refused_for_linux = refused_for_linux + 1
         return
     }
@@ -1385,6 +1387,11 @@ func optional_text(folder: String, name: String): String {
 }
 
 func run_conformance(folder: String) {
+    if runs_elsewhere(folder) {
+        refused_for_linux = refused_for_linux + 1
+        console.print("{_left_out_mark} {folder}: it runs on another system only (runs_on.txt)")
+        return
+    }
     var wanted = expected_text(folder, "expected_errors.txt")
     fallback wanted.class == String
     var copy = copy_of(folder)
