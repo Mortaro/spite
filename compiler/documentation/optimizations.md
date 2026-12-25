@@ -7570,7 +7570,7 @@ after names and types are resolved, and asks `Step` (`fused_chains/step.spite`) 
 | Question | It holds when |
 | --- | --- |
 | Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position. Before the loop it only names constants and new library objects |
-| Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it |
+| Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it. After the append, the rest of the pass only counts in locals, since the next step's body stands before it |
 
 A step in the middle answers yes to both, the first step too, and the last one only to the first. The functions are
 `List`'s own or those a program adds to `List`, with a member bound (`filter_is_lit`), a function passed (`filter(f)`)
@@ -7582,9 +7582,13 @@ or neither (`copy()`). How the parts are put together:
 - **The position.** A step that names its position elsewhere (`map_with_index`, `find_index_by_`) keeps a counter of its
   own, which counts the items that reach it.
 - **A step with no loop** that only reads its list's count (`filter(f).count`) is a counter as well.
-- **`values()` and `keys()`** of a `Dictionary` answer a copy of a list the object holds. A function that is one such
-  answer is opened where it is called, so the copy is the chain's first step and the loop walks the held list.
-- **Names.** The parameters and locals of the second step end in `$step1`, those of the third in `$step2`.
+- **`values()` and `keys()`** of a `Dictionary` answer a copy of a list the object holds. A library function that is one
+  such answer is opened where it is called, so the copy is the chain's first step and the loop walks the held list. A
+  program's own function of that form is not opened: a reload swaps it alone, and its callers would keep the old body.
+- **Names.** The parameters and locals of the second step end in `$step1`, those of the third in `$step2`. The name of the
+  merged function lists its steps with `__then__` between them, which no name a program writes can hold. So one name on
+  one class is always the same functions in the same order, and a second chain of the same steps calls the same loop
+  (`tests/chains_with_the_same_words_are_their_own`).
 
 `Step` reads a body no other pass has changed: `FunctionBuilding.need_a_plain_body` builds the function a second time and
 hands it to the pass alone, `BodyCopy` copies it, and the merged function goes the way of every new function (observers,

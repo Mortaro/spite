@@ -1,0 +1,29 @@
+var console = Console()
+
+var teams = List<Team>()
+
+# ../../../compiler/documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func ACrashInAStepOfAMergedChain() {
+    var size = 1
+    while size < 8 {
+        var team = Team("team {size}")
+        teams.append(team)
+        size = size + 1
+    }
+    var texts = teams.map(name_of).filter(is_long).map(checked).join(" ")
+    console.print(texts)
+}
+
+func name_of(team: Team): String {
+    return "the {team.name}"
+}
+
+func is_long(text: String): Boolean {
+    console.print("asked", text)
+    return text.length > 3
+}
+
+func checked(text: String): String {
+    crash not text.ends_with("3")
+    return "{text}!"
+}

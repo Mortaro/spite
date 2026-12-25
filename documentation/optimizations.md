@@ -1509,6 +1509,7 @@ These steps run after each other, each on its own list:
 - a step given an argument that has to be worked out first, such as `names.filter(is_short).find_by_text(asked())`:
   write `var text = asked()` before the chain and it is one loop
 - a walk that answers nothing, `each(f)` and `each_`
+- your own function of `List` that calls something or reads an attribute in the same pass after it appended an item
 - a chain in which a step may change the list it walks.
 
 ### Short loops on known counts are unrolled
