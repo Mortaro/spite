@@ -168,34 +168,10 @@ Giving the path a new value undoes the check, as `current = current.next` does h
 
 A path with a call in it, `thing.pop().held`, would call again each time you read it. Keep the answer in a `var` and check that.
 
-Check the value itself, not a copy of it. The compiler removes a local that was only made to be checked:
+Check the value itself, not a copy of it: `fallback tracker`, then `tracker.note_a_drop()`. A copy is right when the path may lose the
+value before you read it, and when a function makes its answer anew each time, as in `var inverse = matrix.inverse()`.
 
-```gdscript title=copy_to_narrow_error/tracker.spite
-var drops = 0
-
-func note_a_drop() {
-    drops = drops + 1
-}
-```
-```gdscript title=copy_to_narrow_error/copy_to_narrow_error.spite entry
-var tracker: Tracker?
-
-func CopyToNarrowError() {
-    tracker = Tracker()
-    record()
-}
-
-func record() {
-    var watcher = tracker
-    fallback watcher
-    watcher.note_a_drop()
-}
-```
-
-A copy stays when it keeps a value that the path may lose before you read it, and when a function makes its answer anew each time, as in
-`var inverse = matrix.inverse()`: calling again would make another one.
-
-It also removes a check of something that is already known to be there, and says what had proven it.
+What is already known to be there isn't checked again.
 
 ### A call may undo a proof
 
@@ -321,9 +297,9 @@ troll
 This works for locals, for attributes of your class and for what your functions return. It doesn't for parameters and for what the library returns.
 In a development build it works for locals only, since a running program may hold an older `null` in an attribute.
 
-### A condition known while compiling is fixed or refused
+### A condition known while compiling asks nothing
 
-`if 2 > 1` tells a reader nothing. The compiler replaces it with the code that runs. Two conditions may be known: one on a field of
+`if 2 > 1` tells a reader nothing, so a condition is about something that can be otherwise. Two may be known while compiling: one on a field of
 [`Build`](programs.md#compile-time-settings-build), and one on what a generic class is filled with. `while true` is an error, since a loop says when it
 ends.
 
@@ -442,7 +418,7 @@ empty text or a `0` in front is fine: `label.length == 0` is true for `""`.
 
 ### A call that may answer null is held before it is compared through
 
-A function runs each time it is called, so what one answers is given a name before anything is read through it (D5429),
+A function runs each time it is called, so what one answers is given a name before anything is read through it,
 in a comparison too: `shelf.box().size == 3` with `func box(): Box?` is a compile error. Where nothing there ends the
 function anyway, a `fallback` says so:
 
@@ -459,11 +435,6 @@ var box = shelf.box()
 var is_three = box and box.size == 3
 var is_another = not box or box.size != 3
 ```
-
-A getter that becomes a function has every such line written this way by the compiler, with its `fixed:` line. The
-`var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while`
-condition, an `else if`, what stands right of an `and` or an `or`, after something else that is worked out first, or in a
-tag. There the getter stays as it is, and the error names the line to rewrite.
 
 ## Three outcomes, and no others
 
@@ -678,33 +649,8 @@ zero 20
 
 ### An `if` that only returns what a `fallback` returns is a `fallback`
 
-The compiler writes it that way:
-
-```gdscript title=default_guard_error/default_guard_error.spite entry
-var console = Console()
-
-var names = List<String>()
-
-func DefaultGuardError() {
-    var first = first_name()
-    console.print(first == "ada")
-}
-
-func first_name(): String? {
-    if names.is_empty {
-        return null
-    }
-    return names.first
-}
-```
-```output
-false
-```
-```diagnostic
-fixed: this 'if' only returned 'null', which is what 'fallback' returns when its condition fails; wrote 'fallback not names.is_empty' in its place
-```
-
-becomes
+A `fallback` leaves with the answer that says nothing: `null`, `0`, `false`, `""`. So a check that only returns one of these is written as a
+`fallback`, with the condition that has to hold:
 
 ```gdscript title=default_guard_fixed/default_guard_fixed.spite entry
 var console = Console()
@@ -725,7 +671,7 @@ func first_name(): String? {
 false
 ```
 
-It turns the condition around for you. This holds for `return 0`, `return false` and `return ""` too:
+Here it answers `0`:
 
 ```gdscript title=default_answer/default_answer.spite entry
 var console = Console()
@@ -746,32 +692,9 @@ func get_size(): Integer {
 0
 ```
 
-If there is a comment in the `if`, or the `if` is in a constructor, you get an error and change it yourself.
-
 ### The last `if` of a function
 
-When the last thing in a function is an `if` around the rest of it, the compiler writes a `fallback` as well, and the rest moves to the left:
-
-```gdscript title=terminal_if_error/terminal_if_error.spite entry
-var console = Console()
-
-func TerminalIfError() {
-    announce()
-}
-
-func try_get_name(): String? {
-    return null
-}
-
-func announce() {
-    var maybe_name = try_get_name()
-    if maybe_name.class == String {
-        console.print(maybe_name)
-    }
-}
-```
-
-becomes
+When the last thing in a function is an `if` around the rest of it, write a `fallback` instead, and the rest moves to the left:
 
 ```gdscript title=terminal_if_fixed/terminal_if_fixed.spite entry
 var console = Console()
@@ -955,7 +878,7 @@ the library with `spite_standard_library://`.
 
 ### Why a crash carries no message
 
-A message is written once and goes out of date when the code changes. The line of code and the values say more, to a person and to an AI alike. If you
+A message is written once and goes out of date when the code changes. The line of code and the values say more. If you
 want to warn someone who changes the code later, write a test or a `crash` that fails.
 
 ### What a native fault reports

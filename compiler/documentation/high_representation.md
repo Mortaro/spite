@@ -129,9 +129,9 @@ writes an ordinary function, as Spite text, in which the type is called `Answer`
 The text is parsed and built like a function that the program wrote, though it is never put into a file. Each use asks for the function again, because an attempt that was taken back also took it off the list of what is still to be built. No later stage knows these functions by name. A pass that makes one
 faster knows it by the shape of its loop, so the same loop written by hand is just as fast.
 
-### A conversion to JSON or bytes is an ordinary function
+### A cast to JSON or bytes is an ordinary function
 
-When a value meets a `Json` and its class declares no conversion for it, the builder writes one: an ordinary function on `Json`, one for each type that a program really
+When a value meets a `Json` and its class declares no cast constructor for it, the builder writes one: an ordinary function on `Json`, one for each type that a program really
 converts, with one line or two for each public attribute. For a class with a `name` and a `score` it is:
 
 ```gdscript
@@ -148,8 +148,8 @@ func Json(from: Player): Json {
 ```
 
 `building/json_writing.spite` writes these lines, and `building/made_conversions.spite` parses them and marks them as [code the compiler
-writes](architecture.md#code-the-compiler-writes-is-marked). The line for `score` is a cast like any other, so a class inside a class, a class with a conversion of its own,
-a union, and a class that holds itself all go through the conversion of their type. The function is known before its lines are written, which is what lets a class hold itself.
+writes](architecture.md#code-the-compiler-writes-is-marked). The line for `score` is a cast like any other, so a class inside a class, a class with a cast constructor of its own,
+a union, and a class that holds itself all go through the cast constructor of their type. The function is known before its lines are written, which is what lets a class hold itself.
 What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, and each line that may be refused is followed by a `fallback`.
 
 Such a function is made only when something needs it, so whether it's there depends on the rest of the program. It has a source of its own (`Written.Members.made_source`,
@@ -157,7 +157,7 @@ Such a function is made only when something needs it, so whether it's there depe
 comparison of a saved file with the running one.
 
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
-so the conversions of the classes inside don't walk them again.
+so the cast constructors of the classes inside don't walk them again.
 
 Reading a `Json` is the same the other way round, a function on the class that is read. `building/json_reading.spite` writes it:
 

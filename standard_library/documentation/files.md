@@ -77,15 +77,16 @@ On Windows a file can be moved to another drive. On Linux `move_to` answers `fal
 
 # `Path`
 
-A place in the file system. You mostly write a text where a path is needed, and it becomes one:
-`File("levels/first.txt")`.
+A place in the file system. You write it as a text where a path is needed, `File("levels/first.txt")`: a path is a
+[pseudo literal](../../documentation/values_and_types.md#pseudo-literals).
 
 ```gdscript title=path_parts/path_parts.spite entry
 var console = Console()
 
 func PathParts() {
     var level: Path = "levels/forest/first.txt"
-    console.print(level.name, level.extension, level.parent())
+    var above = level.parent()
+    console.print(level.name, level.extension, above)
     var folder: Path = "levels/./desert/"
     var other: Path = "../sea/map.txt"
     var joined = folder.joined(other)

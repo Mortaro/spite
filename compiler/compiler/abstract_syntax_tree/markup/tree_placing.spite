@@ -9,10 +9,20 @@ func TreePlacing(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func get_declared_tree(): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
+    return declared_attribute(tree_names.variable)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func get_waits_for_its_tree(): Boolean {
+    fallback declared_tree
+    return not declared_tree.value
+}
+
+func declared_attribute(wanted: String): AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration? {
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == tree_names.variable {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and declaration.name == wanted {
             return declaration
         }
         index = index + 1
@@ -54,7 +64,11 @@ func add_the_place() {
         declared.value_is_given = true
         file.move_declaration_to(declared, place)
     }
-    fallback not declares(tree_names.place)
+    var written_place = declared_attribute(tree_names.place)
+    if written_place {
+        file.move_declaration_to(written_place, place)
+        return
+    }
     var lines = List<String>()
     lines.append("var {tree_names.place}: {tree_names.place_class}? = null")
     lines.append("")
@@ -73,6 +87,21 @@ func add_the_place() {
     file.declarations.insert(place, made.first)
     made.remove_at(0)
     made.each(file.declarations.append)
+}
+
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func take_the_place_out() {
+    var index = file.declarations.count - 1
+    while index >= 0 {
+        var declaration = file.declarations[index]
+        crash declaration
+        var is_the_place = names_it(declaration, tree_names.place)
+        var is_its_making = names_it(declaration, tree_names.placing_alone) or names_it(declaration, tree_names.placing_under)
+        if is_the_place or is_its_making {
+            file.declarations.remove_at(index)
+        }
+        index = index - 1
+    }
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
@@ -103,6 +132,15 @@ func get_place_of_the_first_plain_attribute(): Integer {
         index = index + 1
     }
     return file.declarations.count
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func declares_the_type(wanted: String): Boolean {
+    if type_named(wanted) {
+        return true
+    }
+    var written = union_named(wanted)
+    return written.class != Null
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
