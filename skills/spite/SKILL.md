@@ -165,8 +165,7 @@ Write the plain, readable version first, also where another language would need 
 compiler makes fast. Never write a thread, a lock, a pool or an allocator, and narrow a `T?` only once. Do not hand-optimise: the compiler fuses chains, specialises generics,
 places memory, removes what is unused (a branch only a constant no call passes would run included) and gives freed
 memory back to the system on its own (never pool or reuse objects by hand to save memory; an empty `List()` costs
-only the list until its first item, and as the default of an attribute of an object a collection holds it mostly costs nothing in a
-release build, so make lists freely;
+only the list until its first item, so make lists freely;
 an object of a class no union or `type` holds and no `.class` test names carries no class word, only its count and
 attributes).
 

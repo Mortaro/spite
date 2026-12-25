@@ -68,11 +68,7 @@ func split_at_a_release(block_index: Integer) {
     var missing = new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(missing, 'equal', object, zero, true)
     head.append(compared)
-    var pointing = counting
-    if call.class == LowIntermediaryRepresentation.Instructions.Call and call.passes_over >= 0 {
-        pointing = pass_over(call.passes_over, object, counting, after)
-    }
-    var test = LowIntermediaryRepresentation.Instructions.Branch(missing, after, pointing)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(missing, after, counting)
     head.append(test)
     block.instructions = head
     count_down(object, zero, counting, freeing, after, atomic)
@@ -93,24 +89,6 @@ func split_at_a_release(block_index: Integer) {
     var after_block = function.blocks[after]
     crash after_block
     after_block.instructions = tail
-}
-
-# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
-func pass_over(label: Integer, object: Integer, counting: Integer, after: Integer): Integer {
-    var counting_block = function.blocks[counting]
-    crash counting_block
-    var asking = new_block(counting_block.place)
-    var asking_block = function.blocks[asking]
-    crash asking_block
-    var shared = new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(shared, label)
-    asking_block.instructions.append(addressed)
-    var is_shared = new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_shared, 'equal', object, shared, true)
-    asking_block.instructions.append(compared)
-    var test = LowIntermediaryRepresentation.Instructions.Branch(is_shared, after, counting)
-    asking_block.instructions.append(test)
-    return asking
 }
 
 # ../../../documentation/optimizations.md#plain-counts-where-no-other-thread-counts-a-class

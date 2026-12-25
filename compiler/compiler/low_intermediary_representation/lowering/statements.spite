@@ -631,8 +631,7 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     if fresh {
         store_in_a_fresh_slot(object.value, assign.attribute, kept_value, region)
     } else {
-        var holds_nothing_yet = is_the_first_write_of_a_default(assign)
-        store_an_attribute(object.value, assign.attribute, kept_value, region, holds_nothing_yet)
+        store_an_attribute(object.value, assign.attribute, kept_value, region)
     }
     if not fresh and closes_a_cycle(assign) {
         suspect_the_holder(object.value)
@@ -797,14 +796,7 @@ func store_the_first(object: Integer, attribute: Model.AttributeModel, value: Lo
     lowering.switch_to(done)
 }
 
-# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
-func store_an_attribute(
-    object: Integer,
-    attribute: Model.AttributeModel,
-    value: Lowered,
-    region: String,
-    holds_nothing_yet: Boolean,
-) {
+func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var offset = state.layout.offset_of(attribute)
@@ -834,13 +826,7 @@ func store_an_attribute(
     families.after_a_place_is_stored(object, attribute, value.value)
     if lowering.may_point(attribute_type) {
         counting.settle_before_letting_go(old, attribute_type)
-        var shared_lists = SharedLists(lowering)
-        var skipped = -1
-        if not holds_nothing_yet {
-            skipped = shared_lists.skip_the_shared(attribute, old)
-        }
         counting.release_overwritten(old, attribute_type, "the attribute `{attribute.name}`")
-        counting.close_the_skip(skipped)
     }
     fallback lowering.is_a_nullable_scalar(attribute_type)
     var presence_offset = state.layout.presence_offset_of(attribute)
@@ -1024,10 +1010,7 @@ func store_in_place(object: Integer, attribute: Model.AttributeModel, given: Low
     lowering.emit(stored)
     two_words.store_the_class_word(object, attribute, value, "")
     fallback lowering.may_point(value_type)
-    var shared_lists = SharedLists(lowering)
-    var skipped = shared_lists.skip_the_shared(attribute, old)
     counting.release_overwritten(old, value_type, "the attribute `{attribute.name}`")
-    counting.close_the_skip(skipped)
 }
 
 func lower_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate) {
