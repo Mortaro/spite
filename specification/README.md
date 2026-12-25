@@ -140,6 +140,11 @@ Listen on `127.0.0.1` or `::1`. Windows asks the person at the computer for perm
 address, and every run builds a new program. A test that needs every address runs on Linux only, like
 `tests/a_linux_server_listens_on_both_ip_versions`.
 
+### A test's port is outside 47400 to 47799
+
+The compiler listens there itself while a build waits for the program it started. A test that listens on one of these ports
+fails now and then when another test is built at the same moment.
+
 ### A program for another system is built and not run
 
 On Windows, a test whose `runs_on.txt` says `linux` passes when its executable is built. The suite on Linux runs it. A test that
