@@ -4353,6 +4353,24 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/a_step_changes_what_a_later_step_is_given, tests/every_step_of_a_chain_keeps_its_order,
   tests/a_sum_that_does_not_fit_stops_before_the_chain, tests/a_chain_of_passed_functions_changes_its_list.
 
+### A map may wait for the steps before it
+
+- **Status**: built.
+- **Rule**: a chain that ends in a map may run its other steps over the whole list first, and the map after them, when nothing
+  tells that order from one element after the other (D3350). Two things are asked:
+  - The steps before the map are unseen. What they do for an item reaches only [pure](#whether-a-function-is-pure) functions
+    and can't stop the program: no `crash`, no whole number that isn't proven to fit, no conversion that may halt, no object of
+    a class with a `drop()`. A taken `fallback` is only noted, so it is allowed as long as the map's function takes none and the
+    build doesn't print them.
+  - The map's function is pure, and it leaves alone what those steps read, a `drop()` it may run included.
+- **Buys**: [the map runs in bands over a long list](optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
+- **Falls back**: the chain is one loop at every length.
+- **A map's function may stop the program.** In bands, of two of its calls that would stop, either may be the one reported, as in
+  [any band](optimizations.md#a-walk-given-a-named-function-runs-in-bands).
+- **Lives in**: `proofs/chains_leave_their_list` (`WaitingMaps`), asked by `fused_chains/maps_apart.spite` only for a chain that
+  ends in a map given a named function. The study of the program's bodies is made for the first such chain.
+- **Checked by**: tests/a_map_waits_only_for_steps_nobody_sees.
+
 ### What still switches an optimisation off for the whole program
 
 One thing somewhere in a program should cost only what it can reach (mortaro/spite#1144). These still give up

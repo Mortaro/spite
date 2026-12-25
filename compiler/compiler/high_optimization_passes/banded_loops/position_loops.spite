@@ -29,6 +29,8 @@ var chunks_per_band = 8
 var measures_an_item = false
 var asks_each_item = false
 var items_of_a_band = 0
+var least_weight = 0
+var most_in_order = 0
 var listed_weight = 0
 var noted_path = ""
 var is_in_rounds = false
@@ -147,17 +149,30 @@ func band_a_walk(
     index: Integer,
     statement: Compiler.Statement,
 ): Integer {
-    var loop = passed_walks.written_walk(statement)
+    var maps = MapsByLength(this)
+    var merged = maps.merged_in(statement)
+    var walked = statement
+    if merged {
+        walked = maps.walked_apart(statement, merged)
+    }
+    var loop = passed_walks.written_walk(walked)
     fallback loop
     walk_shown = passed_walks.shown
     answer_slot = passed_walks.answer_slot
+    if merged {
+        least_weight = maps.weight_of_a_kept_item(merged)
+    }
     var banded = banded_loop(loop)
     walk_shown = ""
     answer_slot = null
+    least_weight = 0
     fallback banded
     passed_walks.keep_the_needed()
     var placed = passed_walks.before.copy()
     placed.append(banded)
+    if merged {
+        placed = maps.chosen_by_length(statement, merged, placed, most_in_order)
+    }
     crash placed.first
     block.statements[index] = placed.first
     var offset = 1
@@ -316,6 +331,7 @@ func banded_loop(
         note_a_light_guess(loop, list_class, is_a_guess)
         return null
     }
+    fallback counted_weight >= least_weight
     asks_each_item = asks_at_most_the_item and element_written
     items_of_a_band = 0
     if pays_by_the_item {
@@ -336,6 +352,10 @@ func banded_loop(
     }
     if least < 2 {
         least = 2
+    }
+    most_in_order = least
+    if measures_an_item {
+        most_in_order = 2
     }
     if element_written and not writes_only_the_item {
         walks.checks_the_walk(element.name)

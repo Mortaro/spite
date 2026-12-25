@@ -1,0 +1,94 @@
+# ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+
+var chain: Chain
+var proving: Proofs.ChainsLeaveTheirList.Proof
+var waiting: Proofs.ChainsLeaveTheirList.WaitingMaps
+
+func MapsApart(
+    high: HighIntermediaryRepresentation.HighProgram,
+    starting_chain: Chain,
+    starting_proving: Proofs.ChainsLeaveTheirList.Proof,
+) {
+    chain = starting_chain
+    proving = starting_proving
+    waiting = Proofs.ChainsLeaveTheirList.WaitingMaps(high)
+}
+
+# ../../../documentation/proofs.md#a-map-may-wait-for-the-steps-before-it
+func may_run_apart(): Boolean {
+    var last = chain.steps.last
+    var mapping = chain.calls.last
+    crash last and mapping
+    var loops = BandedLoops.MapLoops()
+    fallback loops.is_a_map_loop(last.function)
+    var passed = mapping.arguments.first
+    fallback passed.class == HighIntermediaryRepresentation.Values.Function.Value and chain.is_held(passed.receiver)
+    fallback waiting.may_wait(passed.function)
+    var asked_by_the_map = asked_by(last, mapping)
+    var index = 0
+    while index < chain.steps.count - 1 {
+        var step = chain.steps[index]
+        var call = chain.calls[index]
+        var asked = asked_by(step, call)
+        fallback waiting.are_unseen(asked)
+        fallback proving.leaves(asked_by_the_map, last.function.key, asked, step.function.key)
+        index = index + 1
+    }
+    return true
+}
+
+func asked_by(step: Step, call: HighIntermediaryRepresentation.Values.Call): List<Compiler.Statement> {
+    var copy = AskedCopy(step, call.arguments)
+    var asked = copy.statements()
+    if asked.last and step.steps_on(asked.last) {
+        crash asked.remove_last()
+    }
+    return asked
+}
+
+# ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+func apart(
+    merged: HighIntermediaryRepresentation.Values.Call,
+    merged_before: Model.FunctionModel?,
+): HighIntermediaryRepresentation.MergedMap {
+    var first = chain.calls.first
+    var last = chain.calls.last
+    crash first and last
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < chain.calls.count - 1 {
+        copied(chain.calls[index].arguments).each(arguments.append)
+        index = index + 1
+    }
+    var before = first.copy()
+    if merged_before {
+        before = HighIntermediaryRepresentation.Values.Call(merged_before, chain.first_list, arguments, "", "")
+    }
+    before.arguments = arguments
+    var mapping = last.copy()
+    mapping.receiver = before
+    mapping.arguments = copied(last.arguments)
+    return HighIntermediaryRepresentation.MergedMap(merged, before, mapping)
+}
+
+func copied(values: List<Compiler.Value>): List<Compiler.Value> {
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.values_of(values)
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.own_node(value)
+}
