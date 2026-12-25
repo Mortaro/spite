@@ -672,7 +672,7 @@ func settle_the_derivations() {
     var settling = 0
     while settling < derivations.count {
         var instruction = derivations[settling]
-        if derived_text_of(instruction.target) < 0 {
+        if derived_owner_of(instruction.target) < 0 {
             operands.read(instruction)
             operands.uses.each(mark_escaped)
         }
@@ -682,9 +682,9 @@ func settle_the_derivations() {
 
 func derive(instruction: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
     fallback instruction.operator == 'add'
-    fallback defined_once(instruction.target) and text_of(instruction.target) < 0
-    var left_text = text_of(instruction.left)
-    var right_text = text_of(instruction.right)
+    fallback defined_once(instruction.target) and owner_of(instruction.target) < 0
+    var left_text = owner_of(instruction.left)
+    var right_text = owner_of(instruction.right)
     var text = left_text
     if right_text >= 0 {
         text = right_text
@@ -711,7 +711,7 @@ func derive_the_buffer_reads(): Boolean {
 func derive_a_buffer_read(read: LowIntermediaryRepresentation.Instructions.Load): Boolean {
     fallback read.address >= 0 and read.address < facts.register_total
     var owner = facts.root_of(read.address)
-    fallback texts[owner] == true and text_of(read.target) < 0
+    fallback texts[owner] == true and owner_of(read.target) < 0
     if not defined_once(read.target) {
         escaped[owner] = true
         return false
@@ -721,10 +721,10 @@ func derive_a_buffer_read(read: LowIntermediaryRepresentation.Instructions.Load)
     return true
 }
 
-func text_of(register: Integer): Integer {
+func owner_of(register: Integer): Integer {
     fallback register >= 0 and register < facts.register_total
     var root = facts.root_of(register)
-    if texts[root] == true {
+    if texts[root] == true or is_a_buffer(root) {
         return root
     }
     var known = derived_from[root]
@@ -732,7 +732,14 @@ func text_of(register: Integer): Integer {
     return known
 }
 
-func derived_text_of(register: Integer): Integer {
+# ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
+func is_a_buffer(root: Integer): Boolean {
+    var class_number = facts.allocation_classes[root]
+    fallback class_number.class == Integer and class_number > 0
+    return program.free_keys[class_number] == "_free_Buffer"
+}
+
+func derived_owner_of(register: Integer): Integer {
     fallback register >= 0 and register < facts.register_total
     var root = facts.root_of(register)
     var known = derived_from[root]
@@ -769,22 +776,22 @@ func study_a_derived_use(instruction: Compiler.Instruction) {
     var index = 0
     while index < used_registers.count {
         var used = used_registers[index]
-        var text = derived_text_of(used)
-        if text >= 0 and not keeps_the_text_inside(instruction, used, text) {
+        var text = derived_owner_of(used)
+        if text >= 0 and not keeps_it_inside(instruction, used, text) {
             escaped[text] = true
         }
         index = index + 1
     }
 }
 
-func keeps_the_text_inside(instruction: Compiler.Instruction, used: Integer, text: Integer): Boolean {
+func keeps_it_inside(instruction: Compiler.Instruction, used: Integer, text: Integer): Boolean {
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Load: return true
         LowIntermediaryRepresentation.Instructions.Copy: return true
         LowIntermediaryRepresentation.Instructions.Compare: return true
         LowIntermediaryRepresentation.Instructions.CopyBytes: return true
         LowIntermediaryRepresentation.Instructions.Store: return stores_inside(instruction, used, text)
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return derived_text_of(instruction.target) == text
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return derived_owner_of(instruction.target) == text
         LowIntermediaryRepresentation.Instructions.Call: return reads_only(instruction, used)
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Check: return false
@@ -823,7 +830,7 @@ func stores_inside(stored: LowIntermediaryRepresentation.Instructions.Store, use
     if stored.source != used {
         return true
     }
-    return text_of(stored.address) == text
+    return owner_of(stored.address) == text
 }
 
 func reads_only(call: LowIntermediaryRepresentation.Instructions.Call, used: Integer): Boolean {

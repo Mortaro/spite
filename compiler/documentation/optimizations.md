@@ -3348,6 +3348,9 @@ texts are held whole (the buffer's free function reads the mark). The object tha
 (the list in registers), so the placement runs a second time right after the first cleaning, when the buffer is
 handed only to its own functions and released.
 
+A buffer whose constructor ran while compiling is written out finished, with the address of its own room in it. That address
+is the buffer's own as long as it is only read through, compared, or stored into the buffer itself.
+
 **When it does not apply:** a buffer stored in an object that stays on the heap, answered, or passed to a call
 that keeps it.
 
@@ -8568,6 +8571,11 @@ an item is one allocation instead of two, and reading `item.owner.age` is one lo
 `template_chains_run_as_one_loop`: 22.6 ms before, 18.2 ms after). The room's header holds the class and a count no
 release brings to zero, so the code that reads an `Owner` is the code that reads any `Owner`.
 
+An object made in the holder's first write of the attribute (`var owner = Owner(0)`, or a constructor's
+`margin = Length(3)`) is made in the room itself: the room gets its header, and the constructor runs with the room's address.
+Nothing is copied, and the defaults stay small enough to be inlined where the holder is made, so the holder can live in
+registers. A later write copies, because its value may still read the old numbers.
+
 The decision is made for the whole program while compiling (the high pass
 `high_optimization_passes/embedded_attributes`),
 from the functions the program can reach (a function made from a template only when something calls it):
@@ -8605,6 +8613,24 @@ compiler".
 
 The vector loop runs while `index` is below both `from.count` and `into.count` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
+
+### A part inside its holder is read at its place in the holder
+
+The address of a part is the holder's address and a number. Code that keeps it in a register of its own (`this` of an inlined
+constructor, `item.owner` written over) would look as if the holder's address had gone somewhere, and a holder that never leaves
+its function would then be made on the heap. So before objects are placed, each load and store through a part's address goes
+through the holder instead, and the address is left out where nothing else uses it
+(`low_optimization_passes/parts_through_holders`). The holder then lives in registers or in the frame, and its parts with it.
+
+This is done for an object the function itself makes, when both addresses are written once. The address stays where something
+else takes it, such as a call that isn't inlined; that holder is made on the heap, in one allocation with its parts.
+
+### What a placed object held is placed next
+
+An object stored in another one seems to leave the function until the other one is placed itself. The cleaning after a placement
+takes the store away, so the next placement finds the held object free to stand in the frame too. After the last placement
+`low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
+made on the heap, and those alone are placed and cleaned once more.
 
 ## A sum over a loop is kept in lanes
 

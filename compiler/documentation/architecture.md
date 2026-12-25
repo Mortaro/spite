@@ -478,10 +478,12 @@ they are.
 
 `low_optimization_passes/low_optimization_passes.spite` lists them, with the low proofs before the passes that
 read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, inlining, compile-time evaluation again and the
-specialised calls; then the placement (known headers, object placement) and the cleaning (thirty-five function
+specialised calls; then the placement (known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
+object placement) and the cleaning (thirty-five function
 passes from settling the singletons to the last live values, the registers written more than once renamed into
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
-and the cleaning again on the functions it changed; then, on every function again, lending rooms to the short texts
+and the cleaning again on the functions it changed, and
+[once more where a placed object held another](optimizations.md#what-a-placed-object-held-is-placed-next); then, on every function again, lending rooms to the short texts
 functions answer, leaving out the counts of data constants, releasing in place, vector loops,
 and the last shaping of blocks, [the shifts that make a rotation](optimizations.md#two-shifts-that-meet-are-a-rotation), live values, copy coalescing and
 [the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values

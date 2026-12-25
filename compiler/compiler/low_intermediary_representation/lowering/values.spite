@@ -248,7 +248,6 @@ func the_part_inside(object: Integer, offset: Integer): Lowered {
 }
 
 func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, value: Lowered) {
-    var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var writes_what_nothing_else_holds = value.owned
     crash writes_what_nothing_else_holds
@@ -257,14 +256,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     var held = attribute.attribute_type.name
     var model = state.layout.program.class_named(held)
     crash model
-    if state.layout.has_a_class_word(held) {
-        var class_id = lowering.class_id_constant(held)
-        var stored_id = state.program.class_word_write(part.value, class_id)
-        lowering.emit(stored_id)
-    }
-    var count = lowering.constant(state.layout.immortal_count)
-    var stored_count = LowIntermediaryRepresentation.Instructions.Store(part.value, 8, count, 'bits_64', "", false)
-    lowering.emit(stored_count)
+    head_the_part(part.value, held)
     var index = 0
     while index < model.declared_attributes.count {
         var copied = model.declared_attributes[index]
@@ -272,6 +264,37 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
         index = index + 1
     }
     counting.release(value.value)
+}
+
+func head_the_part(part: Integer, class_key: String) {
+    var lowering = FunctionLowering(state)
+    if state.layout.has_a_class_word(class_key) {
+        var class_id = lowering.class_id_constant(class_key)
+        var stored_id = state.program.class_word_write(part, class_id)
+        lowering.emit(stored_id)
+    }
+    var count = lowering.constant(state.layout.immortal_count)
+    var stored_count = LowIntermediaryRepresentation.Instructions.Store(part, 8, count, 'bits_64', "", false)
+    lowering.emit(stored_count)
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func make_the_part_inside(
+    object: Integer,
+    attribute: Model.AttributeModel,
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+) {
+    var lowering = FunctionLowering(state)
+    var held = attribute.attribute_type.name
+    var offset = state.layout.offset_of(attribute)
+    var part = the_part_inside(object, offset)
+    head_the_part(part.value, held)
+    var defaults_key = defaults_key_of(held, made)
+    if not defaults_key.is_empty {
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, [part.value], -1, false)
+        lowering.emit(defaults)
+    }
+    call_the_constructor(part.value, made)
 }
 
 func copy_a_number(from: Integer, into: Integer, copied: Model.AttributeModel) {
