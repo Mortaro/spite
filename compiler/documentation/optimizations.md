@@ -4077,8 +4077,7 @@ a list on the heap is lost. A small function that is copied only where it is giv
 The evaluation while compiling (`Machine`, `Flow`) takes the room for a new object that holds zeros, which is what the room is
 when the function reaches it, and lets go of it where the function that has it in its frame ends: a call given a constant
 list is still worked out, and a loop over one still unrolled (`tests/a_condition_of_two_parts_tests_each_once`), and writing the
-list makes nothing else unknown, such as a function value handed on after it (`tests/walked_lists`). The other rooms a
-function takes stay unknown to it.
+list makes nothing else unknown. The other rooms a function takes stay unknown to it.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
 the program with the same report.
