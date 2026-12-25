@@ -3441,6 +3441,31 @@ refuses nothing (D1781).
   proves (`HighProgram.setup_list_walks`) for `high_optimization_passes/setup_list_calls`.
 - **Checked by**: the compiler's own stages (their `run` is direct calls in its low representation).
 
+### A constructor fills a list with a fixed number of items
+
+- **Status**: built.
+- **Rule**: a list attribute whose default is empty holds `N` items when the constructor ends, if every path through every
+  constructor of the class appends to it exactly `N` times. Both branches of an `if` must append equally often, a loop must
+  not append at all, and a `return` must come after the last append. Until the last append the constructor uses `this` only
+  to read or write its own attributes and does not read the list, and the defaults of the class don't hand `this` on, so
+  nothing sees the list before it is full. Every object of the class is made by one of these constructors, and no
+  constructor is called on an object that is already there.
+- **Buys**: [a list of fixed size lies inside its object](optimizations.md#a-list-of-fixed-size-lies-inside-its-object).
+- **Falls back**: the list stays an object of its own; nothing is refused.
+- **Lives in**: `high_optimization_passes/inner_lists`, `filling.spite` for one constructor and `pass.spite` for the program.
+- **Checked by**: tests/a_list_filled_by_its_constructor_lies_inside_its_object.
+
+### An inner list is read while its object is held
+
+- **Status**: built.
+- **Rule**: a list that lies inside its object is read or handed on only while something holds the object. That is so when
+  the object is `this` or a local. For an object found further away (`holder.box.margins[at]`), the index and the arguments
+  may only be names, numbers, attributes, operations and other list reads, because a call between finding the object and
+  reading the item could let go of the object.
+- **Falls back**: the list stays an object of its own; nothing is refused.
+- **Lives in**: `high_optimization_passes/inner_lists`.
+- **Checked by**: tests/a_list_filled_by_its_constructor_lies_inside_its_object.
+
 ### A table filled once holds what its setup put in
 
 - **Status**: partly built (by whole-function evaluation).

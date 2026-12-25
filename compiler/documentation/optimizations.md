@@ -8131,6 +8131,65 @@ compiler".
 The vector loop runs while `index` is below both `from.count` and `into.count` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
 
+## A list of fixed size lies inside its object
+
+```spite
+var margins = List<Float>()
+
+func Box(start: Integer) {
+    margins.append(start)
+    margins.append(start * 2)
+    margins.append(3.0)
+    margins.append(4.0)
+}
+
+func margin(side: Integer): Float? {
+    return margins[side]
+}
+```
+
+A list attribute that every constructor fills with the same number of numbers, and that nothing resizes afterwards, is
+never made. Its items lie at the end of the object: `Box` grows by 32 bytes, its constructor writes four numbers into
+them, and making a box is one allocation instead of three. `margins.count` is the number 4. `margins[2]` is one load at a
+fixed place in the box, and `margins[side]` tests `side` against 4 and loads one number, with no list and no buffer to go
+through.
+
+The decision is made for the whole program while compiling (the high pass `high_optimization_passes/inner_lists`, right
+after `embedded_attributes`, which records it in the layout):
+
+- the object's class is the program's own, is no singleton and not the entry class, has no parent and no child that refers
+  back to it, and does not lie inside another object itself; no `type` reads the attribute;
+- the items are numbers, booleans or values of an enum, none of them nullable, at most 4096 bytes of them, and nothing
+  subscribes to such a list;
+- the attribute is written only by its default, an empty list, and [every constructor fills it with the same
+  number](proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items);
+- everything else the program does with it is reading it (`count`, `is_empty`, an index, `first`, `last`, `contains`,
+  `index_of`), writing one of its items (`margins[side] = 3.0`), or handing it to a function that does only the first of
+  these with it and does not wait;
+- [the object is held while its list is read](proofs.md#an-inner-list-is-read-while-its-object-is-held).
+
+The lowering of a read is `lowering/inner_lists`.
+
+**When it does not apply:** the list stays an object of its own when anything appends to it later, takes an item off it,
+answers it, assigns it, copies or compares it, keeps it in a local, walks it with a function value, or fills the object from
+JSON or bytes; when two constructors, or two paths of one, fill it with different counts; and when it is filled in a loop.
+It is also off in a build that swaps code while the program runs, since a class keeps its layout there. A list of objects
+whose class holds such a list keeps a pointer to each of them ([a list's objects sit
+inside its storage](#a-lists-objects-sit-inside-its-storage) leaves the class out).
+
+**What a program can observe:** fewer allocations under `--debug-memory`, and time. An index outside the list still
+answers `null`, and a write outside it still stops the program with the same report
+(`a_list_filled_by_its_constructor_lies_inside_its_object`, `a_read_past_a_list_inside_its_object_stops`,
+`a_write_past_a_list_inside_its_object_stops`).
+
+### A reader is handed a list that points inside
+
+`contains`, `first`, a write at an index only known while running, and a function that takes a `List<Float>` read a list
+through its header. For those the lowering writes a `List` and a `Buffer` into the caller's frame, with the count and the
+address of the items inside the object, and hands over the address of that `List`. Their counts are ones no release brings
+to zero, so nothing frees them. The code of the reader is the code that reads any list. The header lasts as long as the
+function that wrote it, which is why the list must not be kept anywhere.
+
 ## A sum over a loop is kept in lanes
 
 A loop of the last section that keeps a running total (`total = total + term`, or a chain of such additions and

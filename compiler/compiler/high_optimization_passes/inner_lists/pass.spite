@@ -3,7 +3,6 @@
 var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
 var language_names = Model.LanguageNames()
-
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -86,7 +85,10 @@ func may_lie_inside(attribute: Model.AttributeModel): Boolean {
 
 func is_told_by_its_items(attribute: Model.AttributeModel): Boolean {
     var is_known = attribute.name == library_members.buffer or attribute.name == library_members.length or attribute.name == library_members.list_capacity
-    return is_known or not layout.has_a_slot(attribute)
+    if is_known {
+        return not layout.is_embedded(attribute)
+    }
+    return not layout.has_a_slot(attribute)
 }
 
 func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
@@ -96,11 +98,12 @@ func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
     if made.is_a_constructor {
         constructors[made.key] = true
     }
+    var start = "{made.owner}."
     var keys = candidates.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if key.starts_with("{made.owner}.") and is_of(key, made.owner) {
+        if key.starts_with(start) and is_of(key, made.owner) {
             var filling = Filling(function, key)
             if in_the_defaults {
                 refuse_unless(key, filling.keeps_this_and_the_list_to_itself)
@@ -206,11 +209,12 @@ func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 }
 
 func refuse_the_lists_of(owner_key: String) {
+    var start = "{owner_key}."
     var keys = counts.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if key.starts_with("{owner_key}.") {
+        if key.starts_with(start) {
             refused[key] = true
         }
         index = index + 1
