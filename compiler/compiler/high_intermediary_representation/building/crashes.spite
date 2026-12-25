@@ -38,7 +38,7 @@ func build_each_part(
     var boolean = state.context.boolean()
     var held = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
     state.last_guard_ran_something = ran_something
-    statements.note_a_check_that_always_holds(held, "fallback", statement.condition)
+    statements.note_a_check_that_always_holds(held, "fallback", statement.condition, build_reads_before)
     var decided_conditions = DecidedConditions(state)
     decided_conditions.note_a_decided_condition(held, "fallback", statement.condition, build_reads_before)
 }
@@ -262,6 +262,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     state.shown_parts = List<ShownPart>()
     state.shown_texts = List<String>()
     state.reads_before = false
+    var build_reads_before = state.context.folded_build_reads
     if always_stops(statement.condition) {
         var always = identity_of_a_site(null, "|crash")
         var always_message = "{place}, site {always}"
@@ -274,7 +275,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     var constants = state.values.known_constants()
     if constants.holds_for_certain(statement.condition) {
         var always_true = state.values.boolean_constant(true)
-        statements.note_a_check_that_always_holds(always_true, "crash", statement.condition)
+        statements.note_a_check_that_always_holds(always_true, "crash", statement.condition, build_reads_before)
         return
     }
     statements.note_a_proven_check(statement.condition)
@@ -312,7 +313,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     }
     var condition = operators.condition_of(linked)
     state.context.removes_a_plain_check = false
-    statements.note_a_check_that_always_holds(condition, "crash", written)
+    statements.note_a_check_that_always_holds(condition, "crash", written, build_reads_before)
     statements.note_a_check_of_a_proven_value(written, condition, "crash")
     statements.flush_the_pending()
     var failed = HighIntermediaryRepresentation.Statements.Block(0)

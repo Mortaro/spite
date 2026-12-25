@@ -856,20 +856,26 @@ func proof_inside_the_loop(path: String): String? {
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
-func note_a_check_that_always_holds(condition: Compiler.Value, keyword: String, written: Compiler.Expression?) {
+func note_a_check_that_always_holds(
+    condition: Compiler.Value,
+    keyword: String,
+    written: Compiler.Expression?,
+    build_reads_before: Integer,
+) {
     var holds = false
     if condition.class == HighIntermediaryRepresentation.Values.WholeNumber {
         holds = condition.number != 0
     }
     var is_a_copy = state.context.builds_one_of_many_copies
-    fallback holds and not is_a_copy
+    var reads_a_setting = state.context.reads_the_build_since(build_reads_before)
+    fallback holds and not is_a_copy and not reads_a_setting
     var path = state.context.path
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(path) and not library.holds(path)
     crash written
     var printer = Printers.Spite.ExpressionPrinter(written)
     var written_text = printer.text()
-    fallback holds_a_call(written) or written_text.contains("Build.") or not is_a_bare_path(written)
+    fallback holds_a_call(written) or not is_a_bare_path(written)
     var site = CheckSite("always holds", state.context)
     site.written = written_text
     site.keyword = keyword
@@ -1450,7 +1456,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
         crashes.judge_a_negated_order(guard, condition)
     }
     if is_whole {
-        note_a_check_that_always_holds(condition, "fallback", written_condition)
+        note_a_check_that_always_holds(condition, "fallback", written_condition, build_reads_before)
         note_a_check_of_a_proven_value(written_condition, condition, "fallback")
         var decided_conditions = DecidedConditions(state)
         decided_conditions.note_a_decided_condition(condition, "fallback", written_condition, build_reads_before)
@@ -1469,7 +1475,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     }
     var failed = HighIntermediaryRepresentation.Statements.Block(failed_line)
     var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
-    var is_decided_by_the_build = is_folded_away and state.context.folded_build_reads > build_reads_before
+    var is_decided_by_the_build = is_folded_away and state.context.reads_the_build_since(build_reads_before)
     var notes_the_failure = not is_decided_by_the_build and not leaves_a_walk_copy(condition)
     var plain = fallbacks.failure_branch(statement, notes_the_failure)
     var noting = fallbacks.notes

@@ -1,0 +1,40 @@
+var console = Console()
+var build = Build()
+
+func ACheckOnABuildSettingStaysInTheFile() {
+    crash ACheckOnABuildSettingStaysInTheFile.has_function("sides")
+    on_windows()
+    on_linux()
+    checked()
+    sides(3)
+    console.print("done")
+}
+
+func on_windows() {
+    fallback build.target_operating_system == "windows"
+    console.print("on windows")
+}
+
+func on_linux() {
+    fallback build.target_operating_system == "linux"
+    console.print("on linux")
+}
+
+func checked() {
+    crash build.target_operating_system == "windows" or build.target_operating_system == "linux"
+    fallback not build.development
+    console.print("checked")
+}
+
+func get_is_windows(): Boolean {
+    return build.target_operating_system == "windows"
+}
+
+func sides(count: Integer) {
+    fallback count < 0 or build.target_operating_system == "windows"
+    fallback build.target_operating_system != "linux"
+    var built_for_windows = build.target_operating_system == "windows"
+    fallback built_for_windows
+    fallback is_windows
+    console.print("sides", count)
+}

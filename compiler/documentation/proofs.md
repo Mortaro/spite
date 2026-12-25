@@ -1020,7 +1020,7 @@ long chain still reads each left side once, as below. The building itself reads 
   pass unproven. A narrowed local tested again is the presence test its attribute would be
   (`ConditionTests.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
   is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
-  `fallback` is one that asks a compile-time question (a call such as `has_function`, or a `Build` field); a presence
+  `fallback` is one that asks a compile-time question (a call such as `has_function`); a presence
   check that folds is judged as a plain value or a proven read instead; any other folded condition that is not a
   bare name is refused too (D1746). The
   class test and the folded `fallback` are refused only outside a generic class and a walk, where they fold per
@@ -1033,6 +1033,11 @@ long chain still reads each left side once, as below. The building itself reads 
   emptiness or zero, not presence, so it stays.
 - **Falls back**: the redundant check is refused; a check the compiler cannot prove redundant (two equal checks
   with a statement between, a condition with a call, a stronger check after a weaker one) stays.
+- **Kept**: a `fallback` or `crash` whose answer read a `Build` setting while it was built (the target system, the kind of
+  build, a setting the program declares), also through `not`, `and`, `or`, a local or a function, stays as written: it holds
+  only in this build, and another build answers it otherwise. The builder counts each setting it folds
+  (`Context.reads_the_build_since`), the same count that keeps an `if` on a setting (mortaro/spite#1496,
+  `conformance/a_check_on_a_build_setting_stays_in_the_file`, `conformance/a_check_on_a_build_setting_stays_in_development`).
 - **Lives in**: the proof `proofs/proven_checks`, judging what `statements.spite` recorded
   (`note_a_proven_check`, `note_a_proven_condition`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`,
   `note_a_repeated_check`, `note_a_proven_divisor`, `note_a_check_that_always_holds`, `note_the_checks`,
