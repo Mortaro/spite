@@ -1,0 +1,48 @@
+# ../../../documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
+
+var places = Places()
+
+func item_read_by(statement: Compiler.Statement, place: Compiler.Value?, index_name: String): String {
+    var language_names = Model.LanguageNames()
+    var library_members = Symbols.LibraryMembers()
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var taken = statement.value
+    if taken and taken.class == HighIntermediaryRepresentation.Values.Conversion {
+        taken = taken.converted
+    }
+    fallback taken and taken.class == HighIntermediaryRepresentation.Values.Call
+    var name = taken.function.name
+    fallback name == language_names.get_at_name or name == library_members.list_read_value or name == "_value_at$made"
+    fallback taken.arguments.count == 1 and places.is_the_same(taken.receiver, place)
+    var position = taken.arguments.first
+    fallback position and position.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback position.name == index_name
+    return statement.name
+}
+
+func steps(statement: Compiler.Statement, index_name: String): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    fallback statement.name == index_name
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback statement.value.operator == 'add'
+    fallback statement.value.left and statement.value.left.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback statement.value.right and statement.value.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return statement.value.left.name == index_name and statement.value.right.number == 1
+}
+
+func middle_of(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    starts_with_the_item: Boolean,
+): HighIntermediaryRepresentation.Statements.Block {
+    var middle = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    if starts_with_the_item {
+        index = 1
+    }
+    while index + 1 < body.statements.count {
+        var statement = body.statements[index]
+        middle.statements.append(statement)
+        index = index + 1
+    }
+    return middle
+}

@@ -77,7 +77,7 @@ func serve_once(id: String, launch: Launch) {
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func watch(id: String) {
     var launch = Launch(command_line)
-    var watching_path = command_line.beside_the_executable("compile_server_watch")
+    var watching_path = launch.watching_path_of(id)
     launch.write_a_file(watching_path, id)
     var waits_for_the_start = environment.writes_the_start
     if waits_for_the_start and not waited_for_the_start(launch) {
@@ -148,9 +148,6 @@ func stop_the_server(id: String, launch: Launch) {
     var stop_path = launch.stop_path_of(id)
     launch.write_a_file(stop_path, id)
     launch.stop_the_server_of(id)
-    var watching_path = command_line.beside_the_executable("compile_server_watch")
-    var watched = launch.text_of(watching_path)
-    if watched == id {
-        launch.remove_a_file(watching_path)
-    }
+    var watching_path = launch.watching_path_of(id)
+    launch.remove_a_file(watching_path)
 }
