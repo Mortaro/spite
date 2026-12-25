@@ -2674,6 +2674,25 @@ every build.
   tests/back_reference_made_together_other_way, tests/back_reference_made_together_leaving,
   tests/back_reference_made_together_linked_elsewhere, tests/back_reference_constructor_keeps_this.
 
+### An object with one holder is copied without the table
+
+- **Status**: built (mortaro/spite#561).
+- **Rule**: a copy finds an object by following what holds it. An object that is held once is on one way only, so it
+  is met once: its copy is neither looked for in the table nor written into it. `List<Order>.deep_copy()` of orders that
+  nothing else holds then writes one entry, the list itself.
+- **How**: `_deep_copy_in` of a class or a list asks once whether the object has one holder (`_is_held_once$made`), keeps
+  the answer in `is_met_once` and tests it at both places.
+- **Always in the table**: the object the copy starts from, since the caller may hold it without counting while something it reaches holds it
+  too (an empty table says this is it); a class that an attribute without a count may name, since
+  that attribute is settled at the end by asking the table where its object went; a dictionary; a
+  class with its own `deep_copy()`.
+- **Falls back**: a count above one, whoever holds it, asks the table as before. The answer never changes the copy, only
+  whether the table is asked.
+- **What a program can observe**: the time and the memory of a deep copy.
+- **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
+  `is_looked_up_at_the_end`).
+- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold and the deep copy tests above.
+
 ### A deep copy is written when every class is known
 
 - **Status**: built (mortaro/spite#1207).
@@ -3193,8 +3212,8 @@ object's fill gives.
 - **Falls back**: a table, whenever the proof cannot show the ways apart: a class that reaches a `type` (even when
   no filler reaches it back), two attributes of one class or of classes that reach a common one (even when the
   program only ever stores fresh objects in them), and any list or dictionary of objects.
-- **Missing**: a proof from the writes (each attribute and each list written only from an object made for it and
-  kept nowhere else) that would drop the table for a tree of such classes and for a list of fresh objects.
+- **While it runs**: a part with one holder leaves the table alone
+  ([below](#an-object-with-one-holder-is-copied-without-the-table)).
 - **Lives in**: embedded, `high_intermediary_representation/building/copying.spite` (`uses_a_table`,
   `two_ways_can_meet`, `classes_reached_from`, `holds_a_type`, `copy_in_call`, `deep_copy_call`).
 - **Checked by**: tests/deep_copy_graphs, tests/deep_copy_list_graph, tests/deep_copy_shared_collections,

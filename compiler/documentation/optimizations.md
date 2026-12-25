@@ -124,6 +124,9 @@ The same holds for an item passed as an argument: `length_of(tracks[at])`, after
 track as it is in its slot when the call cannot write an item of a list of that class, the list is a steady path,
 and every argument of the call is a plain read or such an item read.
 
+A list's own `deep_copy()` passes each item to its copy in this way, so an item only the list holds has one holder there too
+([why that matters](proofs.md#an-object-with-one-holder-is-copied-without-the-table)).
+
 **When it does not apply:** to an item read without its `crash` (the read may be missing), to a call that may write
 a list of that class or reach a `drop()` that does, to arguments that are calls, to a call through a function
 value, and in a function that waits. The item is then counted for the call as before.

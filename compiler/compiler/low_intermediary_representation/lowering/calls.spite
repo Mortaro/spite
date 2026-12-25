@@ -329,7 +329,28 @@ func is_a_held_receiver(call: HighIntermediaryRepresentation.Values.Call, callin
     if given.class == HighIntermediaryRepresentation.Values.Conversion {
         return is_a_held_item(given, call, calling)
     }
+    if given.class == HighIntermediaryRepresentation.Values.Call {
+        return is_a_held_slot(given, call, calling)
+    }
     return false
+}
+
+# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func is_a_held_slot(
+    read: HighIntermediaryRepresentation.Values.Call,
+    call: HighIntermediaryRepresentation.Values.Call,
+    calling: List<String>,
+): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    fallback not state.resumable_mode and not read.function.has_a_body and read.receiver
+    fallback read.function.name == library_members.list_read_value and read.value_type.kind == 'object'
+    var list_key = read.function.owner
+    var lowering = FunctionLowering(state)
+    var columns = ColumnLists(lowering)
+    fallback not columns.is_columnar(list_key) and state.layout.inline_stride_of(list_key) == 0
+    fallback is_steady(read.receiver, calling) and read.arguments.all(is_plain_reading)
+    fallback call.arguments.all(is_plain_reading)
+    return leaves_the_items(calling, list_key)
 }
 
 func lower_a_receiver(call: HighIntermediaryRepresentation.Values.Call, held: Boolean): Lowered {
