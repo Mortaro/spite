@@ -2281,7 +2281,9 @@ is going is not let go again, so singletons that use each other stop there: the 
 fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
 attributes, so the use is mostly a call, not a fetch: each function of a singleton in such a circle, other than its
 constructor and `drop()`, starts by reading its slot's turn (`Singletons.halt_once_let_go`), and a call after its
-turn halts the same way, before reading an attribute already let go.
+turn halts the same way, before reading an attribute already let go. Which singletons stand in a circle is asked only
+for the classes whose functions are being lowered, so a save or a typed line asks for one class, not for the whole
+program (`Lowering.note_the_exit_circles`).
 
 ### Work a condition needs runs where the condition reaches it
 
