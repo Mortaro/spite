@@ -3,6 +3,7 @@ var write_blocks = List<List<Compiler.WrittenStatement>>()
 var write_lines = List<Integer>()
 var holds_a_singleton = false
 var may_fix = true
+var lister = ""
 var written_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -27,7 +28,9 @@ func check(
         return answer
     }
     var text = "the attribute '{declaration.name}' is never read: remove it"
-    if holds_a_singleton {
+    if not lister.is_empty {
+        text = "nothing reads the value of the attribute '{declaration.name}', which {lister} only lists: read its value, or remove it"
+    } else if holds_a_singleton {
         text = "{text}, or read something of it if what making it does must stay"
     }
     var problem = Diagnostics.Problem(path, declaration.line, text)

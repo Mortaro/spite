@@ -872,7 +872,7 @@ func known_answer_of(
     return answer
 }
 
-# ../../../../documentation/proofs.md#a-listed-attribute-is-read
+# ../../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
 func note_the_counted_attributes(counted: Model.KnownValue, listed: Compiler.Expression?) {
     fallback counted.kind == 'list' and counted.text == "Spite.AttributeDeclaration"
     fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -880,10 +880,12 @@ func note_the_counted_attributes(counted: Model.KnownValue, listed: Compiler.Exp
     fallback described and described.kind == 'class'
     var model = context.program.class_named(described.text)
     fallback model
+    var listing = Proofs.EveryAttributeIsRead.ListedReads(context.program)
+    var lister = listing.lister_of(context.current_function)
     var index = 0
     while index < counted.items.count {
         var item = counted.items[index]
-        context.numbered_attributes["{model.file.namespace}|{item.text}"] = true
+        context.counted_attributes["{model.file.namespace}|{item.text}"] = lister
         index = index + 1
     }
 }

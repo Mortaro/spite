@@ -1,4 +1,4 @@
-# ../../../documentation/proofs.md#a-listed-attribute-is-read
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
 
 var program = Model.ProgramModel()
 var language_names = Model.LanguageNames()
@@ -7,8 +7,8 @@ func ListedReads(starting_program: Model.ProgramModel) {
     program = starting_program
 }
 
-# ../../../documentation/proofs.md#a-listed-attribute-is-read
-func attribute_a_copy_uses(built: HighIntermediaryRepresentation.HighFunction): Model.AttributeModel? {
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func attribute_a_copy_lists(built: HighIntermediaryRepresentation.HighFunction): Model.AttributeModel? {
     var function = built.function
     var binding = function.binding_or_empty()
     fallback not binding.member.is_empty and not binding.member_is_a_function
@@ -76,14 +76,14 @@ func calls_something(value: Compiler.Value?): Boolean {
     return not is_a_constant and not is_a_number and not is_a_name
 }
 
-# ../../../documentation/proofs.md#a-listed-attribute-is-read
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
 func lists_the_attributes(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
     var called = value.function
     return called.owner == "Spite.Class" and called.name == language_names.attributes_getter
 }
 
-# ../../../documentation/proofs.md#a-listed-attribute-is-read
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
 func attribute_named_in(call: HighIntermediaryRepresentation.Values.Call): Model.AttributeModel? {
     fallback call.function.name == language_names.get_at_name and lists_the_attributes(call.receiver)
     var name = call.arguments[0]
@@ -95,14 +95,40 @@ func attribute_named_in(call: HighIntermediaryRepresentation.Values.Call): Model
     return model.listed_attribute_named(name.text)
 }
 
-# ../../../documentation/proofs.md#a-listed-attribute-is-read
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
 func is_of_a_named_class(listing: HighIntermediaryRepresentation.Values.Call): Boolean {
     return listing.receiver.class == HighIntermediaryRepresentation.Values.Class.Object
 }
 
-# ../../../documentation/proofs.md#a-listed-attribute-is-read
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
 func class_listed_by(listing: HighIntermediaryRepresentation.Values.Call): Model.ClassModel? {
     var asked = listing.receiver
     fallback asked.class == HighIntermediaryRepresentation.Values.Class.Object
     return program.class_named(asked.described)
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-is-only-listed-is-an-error
+func lister_of(function: Model.FunctionModel): String {
+    if function.declaration {
+        return lister_in(function.declaration.path, function.declaration.name)
+    }
+    var owner = program.class_named(function.owner)
+    if owner {
+        return file_name_of(owner.file.path)
+    }
+    return function.name
+}
+
+func lister_in(path: String, name: String): String {
+    var file_name = file_name_of(path)
+    if name.is_empty {
+        return file_name
+    }
+    return "'{name}' in {file_name}"
+}
+
+func file_name_of(path: String): String {
+    var steps = path.replace("\\", "/").split("/")
+    crash steps.last.class == String
+    return steps.last
 }

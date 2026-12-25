@@ -151,36 +151,34 @@ An unused singleton is an error too, though making it may do something, such as 
 the singleton if you do.
 
 **Attributes** follow the same rule. Something reads an attribute when it takes its value: by its name, through a walk over
-`attributes`, or because the object is turned into text or JSON.
+`attributes`, or because the object is turned into text, bytes or JSON.
 
-A list of a class's attributes reads them too, even when it asks only for a name or a class, since the program would answer differently without them. That holds for a walk
-(`Monster.attributes.each(show)`), for `Monster.attributes.keys()`, for `Monster.attributes.count` and for a list you keep. What a walk leaves out isn't read by it: an
-attribute whose class the walk's function doesn't take (`Attribute<Integer>`), or one that a `fallback` or an `if` on its name or class skips. Here `title` is removed and
-`health` stays:
+Listing an attribute doesn't read it. When a walk asks only for names or classes, and nothing reads the value either, that is an error. The line stays in the file,
+because the program prints something else without it:
 
-```gdscript title=walk_that_skips/monster.spite
+```gdscript title=only_listed/monster.spite
 var health = 10
-var title = "troll"
 ```
-```gdscript title=walk_that_skips/walk_that_skips.spite entry
+```gdscript title=only_listed/only_listed.spite entry error
 var console = Console()
 
-func WalkThatSkips() {
-    Monster.attributes.each(show_a_number)
+func OnlyListed() {
+    Monster.attributes.each(show)
 }
 
-func show_a_number(attribute: AttributeDeclaration) {
-    fallback attribute.class == Integer
+func show(attribute: AttributeDeclaration) {
     console.print(attribute.name)
 }
 ```
 ```diagnostic
-fixed: the attribute 'title' was never read, and making it does nothing; removed it
+error: nothing reads the value of the attribute 'health', which 'show' in only_listed.spite only lists: read its value, or remove it
 ```
 
-`filter` runs with the program, so a list you filter reads every attribute.
+The same holds for `Monster.attributes.keys()`, for `Monster.attributes.count` and for a list you keep or filter. For names alone, write an `enum`. An attribute that a walk
+leaves out isn't listed by it: one whose class the walk's function doesn't take (`Attribute<Integer>`), or one that a `fallback` or an `if` on its name or class skips.
+When nothing else reads it, it is removed.
 
-A line that only binds a singleton [is in no such list](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute), so a walk doesn't read it:
+A line that only binds a singleton [is in no such list](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute). It is an error when nothing reads it:
 
 ```gdscript title=unused_marker/world.spite
 singleton
