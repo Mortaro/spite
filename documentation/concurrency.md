@@ -218,6 +218,8 @@ What to know about it:
   the frame waits there, so the loop doesn't ask again before the pass is counted.
 - **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so a call waits where it stands: a file loaded before the
   loop is there on the next line.
+- **Two calls next to each other run at the same time, unless the second needs what the first changes.** `writer.write(letter)` and then
+  `reader.read(letter)`: the reader begins when the writer is done, and the frames go on meanwhile. Two calls that share nothing, or only read the same thing, overlap.
 - **What follows still sees what it needs.** `save()` and then `load()` means that the load sees the save, and what a call answers or was handed is finished
   when you read it: `store.begin(job)` and then `job.loans.count`. The caller can be any function of any object. The lines that need the wait move to a later
   frame together with it. Where they can't, because they answer something or set a name made before the wait, the wait stops the frame after all. Two

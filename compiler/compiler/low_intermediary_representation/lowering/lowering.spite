@@ -30,6 +30,7 @@ var _unwinding_flags = 6
 var _foreign_slots_size = 16
 var _trail_bytes = 1088
 var _trail_key = "_trail_note"
+var _flights_table_size = 72
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -351,7 +352,7 @@ func lay_out_the_flights() {
     writer_state.start_from(layout, program, singleton_slots)
     var writer = FunctionLowering(writer_state)
     var machine = MachineWriting(writer)
-    program.in_flight_table = machine.named_state(48, "flights")
+    program.in_flight_table = machine.named_state(_flights_table_size, "flights")
 }
 
 func write_the_work() {
@@ -363,7 +364,8 @@ func write_the_work() {
     var works = WorkWriting(writer)
     works.write_every_work()
     if high.in_flight_sites > 0 {
-        works.write_let_go_of_every_flight()
+        var flights = FlightWriting(writer, "")
+        flights.write_let_go_of_every_flight()
     }
 }
 
