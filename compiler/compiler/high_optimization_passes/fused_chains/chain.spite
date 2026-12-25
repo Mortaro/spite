@@ -143,27 +143,30 @@ func is_held(value: Compiler.Value?): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
         return value.never_halts() and is_held(value.converted)
     }
-    return is_a_name(value)
-}
-
-func is_a_name(value: Compiler.Value?): Boolean {
     var is_a_local = value.class == HighIntermediaryRepresentation.Values.LocalRead
     return is_a_local or value.class == HighIntermediaryRepresentation.Values.ThisRead
 }
 
-# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func values_worked_out_first(index: Integer): List<Compiler.Value> {
-    var call = calls[index]
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func worked_out_first(index: Integer): List<Compiler.Statement> {
     var step = steps[index]
-    crash call and step
-    var found = call.arguments.filter(is_worked_out)
-    if not step.only_counts {
-        step.values_read_at_the_start().filter(is_worked_out).each(found.append)
-    }
+    crash step
+    var found = arguments_worked_out(index)
+    step.worked_out_at_the_start().each(found.append)
     return found
+}
+
+func arguments_worked_out(index: Integer): List<Compiler.Statement> {
+    var call = calls[index]
+    crash call
+    return call.arguments.filter(is_worked_out).map(evaluated)
 }
 
 func is_worked_out(value: Compiler.Value): Boolean {
     crash steps.first
-    return not is_a_name(value) and not steps.first.is_a_constant(value)
+    return steps.first.is_worked_out(value)
+}
+
+func evaluated(value: Compiler.Value): Compiler.Statement {
+    return HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
 }

@@ -4242,8 +4242,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Buys**: `lamps.filter_is_lit().find_by_size(limit * 2)` is one loop.
 - **Falls back**: each step on its own copy, and the optimisation report names the step that may change what a later one
   is given.
-- **Lives in**: `proofs/chains_leave_their_list` (`read_by`, `leaves`). A write is asked after twice: of the assignments
-  the first question read, and only when those say yes, of a study that skips what goes into new objects.
+- **Lives in**: `proofs/chains_leave_their_list` (`read_by`, `leaves`). A write is asked after three times, and only while
+  the answer is yes: of the assignments the first question read; of a study that skips what goes into new objects; and,
+  for a value that reads `names.count` or `names[0]`, by the lists themselves (`FollowedLists`). A list
+  [followed](#a-followed-list-tells-only-its-own-changes) through every place that holds it changes only where one of
+  those places is written, so a member that appends to another list of the same class leaves the value as it was.
 - **Checked by**: tests/every_step_of_a_chain_keeps_its_order, tests/a_chain_of_passed_functions_changes_its_list.
 
 ### What still switches an optimisation off for the whole program

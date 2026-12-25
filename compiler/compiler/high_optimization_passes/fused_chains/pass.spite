@@ -151,43 +151,26 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
 func leaves_its_list(first_class: Model.ClassModel): Boolean {
-    var read = List<List<String>>()
-    var last = chain.steps.count - 1
-    while last > 0 {
-        var worked_out = chain.values_worked_out_first(last).map(evaluated)
-        var given = List<String>()
-        if read.first {
-            read.first.each(given.append)
-        }
-        if not worked_out.is_empty {
-            var no_functions = List<Model.FunctionModel>()
-            var given_step = chain.steps[last]
-            crash given_step
-            changing_member = given_step.function.written_name
-            kept_because = "is given something that may change the list the chain walks"
-            fallback proving.leaves_the_list(worked_out, no_functions, first_class)
-            proving.read_by(worked_out).each(given.append)
-        }
-        read.prepend(given)
-        last = last - 1
-    }
     var index = 0
     while index < chain.steps.count {
-        fallback step_leaves_its_list(index, first_class, read)
+        fallback step_leaves_its_list(index, first_class)
         index = index + 1
     }
     return true
 }
 
-func evaluated(value: Compiler.Value): Compiler.Statement {
-    return HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
-}
-
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func step_leaves_its_list(index: Integer, first_class: Model.ClassModel, read: List<List<String>>): Boolean {
+func step_leaves_its_list(index: Integer, first_class: Model.ClassModel): Boolean {
     var step = chain.steps[index]
     var call = chain.calls[index]
     crash step and call
+    if index > 0 {
+        var given = chain.worked_out_first(index)
+        var no_functions = List<Model.FunctionModel>()
+        changing_member = step.function.written_name
+        kept_because = "is given something that may change the list the chain walks"
+        fallback given.is_empty or proving.leaves_the_list(given, no_functions, first_class)
+    }
     if step.only_counts {
         return true
     }
@@ -199,12 +182,24 @@ func step_leaves_its_list(index: Integer, first_class: Model.ClassModel, read: L
     changing_member = copy.shown_name
     kept_because = "may change the list the chain walks"
     fallback proving.leaves_the_list(asked, copy.called, first_class)
-    var read_later = read[index]
-    if not read_later {
-        return true
-    }
     kept_because = "may change what a later step is given"
-    return proving.leaves(asked, read_later)
+    return leaves_what_is_given_after(index, asked)
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func leaves_what_is_given_after(index: Integer, asked: List<Compiler.Statement>): Boolean {
+    var step = chain.steps[index]
+    crash step and walked_function
+    var later = index + 1
+    while later < chain.steps.count {
+        var step_after = chain.steps[later]
+        var given = chain.arguments_worked_out(later)
+        fallback proving.leaves(asked, step.function.key, given, walked_function.key)
+        var started = step_after.worked_out_at_the_start()
+        fallback proving.leaves(asked, step.function.key, started, step_after.function.key)
+        later = later + 1
+    }
+    return true
 }
 
 func fused_function(first_class: Model.ClassModel): Model.FunctionModel {

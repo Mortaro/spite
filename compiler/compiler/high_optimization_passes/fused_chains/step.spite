@@ -252,7 +252,7 @@ func get_type_of_the_items(): Model.Type? {
 }
 
 func asks_nothing_else(walk: HighIntermediaryRepresentation.Statements.While): Boolean {
-    fallback walks_its_list and answers and start.all(only_starts) and starts_without_a_call()
+    fallback walks_its_list and answers and only_starts_locals()
     _own_reads = 0
     _item_reads = 0
     _reported_reads = 0
@@ -298,11 +298,7 @@ func is_a_count(value: Compiler.Value?): Boolean {
     return value.class == HighIntermediaryRepresentation.Values.LocalRead or is_a_constant(value)
 }
 
-func only_starts(statement: Compiler.Statement): Boolean {
-    return statement.class == HighIntermediaryRepresentation.Statements.Declare
-}
-
-func starts_without_a_call(): Boolean {
+func only_starts_locals(): Boolean {
     fallback function.declaration and function.declaration.body
     var written = function.declaration.body.statements
     var index = 0
@@ -311,6 +307,7 @@ func starts_without_a_call(): Boolean {
         if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
             return true
         }
+        fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
         fallback calls_nothing(statement) or makes_an_object_of_the_library(statement)
         index = index + 1
     }
@@ -337,18 +334,26 @@ func makes_an_object_of_the_library(statement: Compiler.WrittenStatement): Boole
     return false
 }
 
-# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func values_read_at_the_start(): List<Compiler.Value> {
-    var found = List<Compiler.Value>()
-    var index = 0
-    while index < start.count {
-        var declared = start[index]
-        if declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.value and (not is_a_constant(declared.value) and not is_a_new_library_object(declared.value)) {
-            found.append(declared.value)
-        }
-        index = index + 1
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func worked_out_at_the_start(): List<Compiler.Statement> {
+    fallback not only_counts
+    return start.filter(works_something_out)
+}
+
+func works_something_out(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        return is_worked_out(statement.value)
     }
-    return found
+    if appends_to(statement).is_empty {
+        return true
+    }
+    var item = item_appended(statement)
+    return is_worked_out(item)
+}
+
+func is_worked_out(value: Compiler.Value?): Boolean {
+    var is_a_name = value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.ThisRead
+    return not is_a_name and not is_a_constant(value) and not is_a_new_library_object(value)
 }
 
 func is_a_constant(value: Compiler.Value?): Boolean {

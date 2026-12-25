@@ -52,7 +52,16 @@ func is_known(function: Model.FunctionModel): Boolean {
 }
 
 # ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
-func leaves(asked: List<Compiler.Statement>, read: List<String>): Boolean {
+func leaves(
+    asked: List<Compiler.Statement>,
+    step_key: String,
+    given: List<Compiler.Statement>,
+    given_in: String,
+): Boolean {
+    if given.is_empty {
+        return true
+    }
+    var read = read_by(given)
     var studied = study()
     if read.is_empty or studied.leaves_alone(asked, 0, read) {
         return true
@@ -62,7 +71,36 @@ func leaves(asked: List<Compiler.Statement>, read: List<String>): Boolean {
         crash past_new_objects
         past_new_objects.read_for_narrowings(high)
     }
-    return past_new_objects.leaves_alone(asked, 0, read)
+    return leaves_by_the_lists(past_new_objects, asked, step_key, given, given_in, read)
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func leaves_by_the_lists(
+    careful: HighIntermediaryRepresentation.Assignments,
+    asked: List<Compiler.Statement>,
+    step_key: String,
+    given: List<Compiler.Statement>,
+    given_in: String,
+    read: List<String>,
+): Boolean {
+    careful.logged_function_key = step_key
+    careful.read_out_of_any_function()
+    if careful.leaves_alone(asked, 0, read) {
+        return true
+    }
+    fallback careful.kept
+    var followed = FollowedLists(careful, careful.kept)
+    fallback followed.read(given, given_in)
+    var others = List<String>()
+    var index = 0
+    while index < read.count {
+        var key = read[index]
+        if followed.other_reads.contains(key) {
+            others.append(key)
+        }
+        index = index + 1
+    }
+    return careful.leaves_alone(asked, 0, others) and followed.are_left_alone(asked, step_key, read)
 }
 
 # ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
