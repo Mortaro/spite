@@ -1240,7 +1240,9 @@ goes on, and whether it has reached a `crash`.
 - An `If` has reached one when every side that goes on has. A `while` has when its condition calls something that does, and never by its body, which may
   run zero times.
 - A call has when the called function reaches one on every way itself. Functions of the library don't count: a read past the end that halts is not
-  what the test wrote down. A function that calls itself is taken as not reaching one until its other ways say so.
+  what the test wrote down. A function that calls itself is taken as reaching one
+  until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found so far is
+  worked out again, since it may rest on that one.
 - A `return` before that is the way out, and its line is the one in the error. Without one the error is at the test itself.
 
 A `fallback` that was false already while compiling is a block marked `is_a_decided_fallback`. When the test always comes to it before its first `crash`, the test

@@ -80,14 +80,34 @@ func always_reaches_a_crash(function: Model.FunctionModel): Boolean {
     if known.class == Boolean {
         return known
     }
-    reaching[function.key] = false
+    reaching[function.key] = true
     var called = built[function.key]
-    fallback called
     var owner = context.program.class_named(function.owner)
-    fallback owner and calls.is_the_programs(function, owner)
+    if not called or not owner or not calls.is_the_programs(function, owner) {
+        reaching[function.key] = false
+        return false
+    }
     var ways = Ways(this)
     ways.follow(called)
     var reaches = not ways.has_a_way_out and ways.skipped_at == 0
+    if not reaches {
+        forget_what_was_assumed()
+    }
     reaching[function.key] = reaches
     return reaches
+}
+
+# ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
+func forget_what_was_assumed() {
+    var known = reaching
+    var keys = known.keys()
+    reaching = Dictionary<String, Boolean>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if known[key] == false {
+            reaching[key] = false
+        }
+        index = index + 1
+    }
 }
