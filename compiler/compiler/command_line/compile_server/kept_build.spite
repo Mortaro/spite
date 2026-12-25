@@ -5,9 +5,13 @@ var environment = Environment()
 
 var command_line = CommandLine()
 var library = Mapping.LibraryFile()
+var seal = Cache.Seal()
+var hexadecimal = Cache.Hexadecimal()
 var waited_milliseconds: Long = 0
 
 var _generated = ["session", "typed_lines"]
+var _sealed = ["build_key", "build_host", "build_folders", "build_library", "build_session", "build_typed_lines"]
+var _texts = Dictionary<String, String>()
 
 func KeptBuild(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -24,6 +28,38 @@ func keep(symbols: Symbols.SymbolTable) {
     keep_the_library(symbols.read_digests.digests)
     var built_key = key()
     write_beside("build_key", built_key)
+    var kept_seal = seal_of_the_kept()
+    write_beside("build_seal", kept_seal)
+}
+
+# ../../../documentation/hot_reload.md#the-kept-build-is-sealed
+func seal_of_the_kept(): String {
+    var executable = command_line.executable_path()
+    var executable_path: Path? = executable
+    fallback executable_path
+    var file = File(executable_path)
+    var bytes = file.read_as_buffer()
+    fallback bytes.class == Buffer
+    var pieces = ["build/{executable}"]
+    var index = 0
+    while index < _sealed.count {
+        var extension = _sealed[index]
+        var text = text_beside(extension)
+        pieces.append("{extension} {text.length}\n{text}")
+        index = index + 1
+    }
+    var name = pieces.join("\n")
+    var sum = seal.keyed_sum_of(bytes, name)
+    fallback sum
+    return hexadecimal.of(sum)
+}
+
+# ../../../documentation/hot_reload.md#the-kept-build-is-sealed
+func is_sealed(): Boolean {
+    var given = text_beside("build_seal")
+    fallback not given.is_empty
+    var wanted = seal_of_the_kept()
+    return given == wanted
 }
 
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
@@ -220,6 +256,10 @@ func starts_the_kept_build(): Boolean {
         tell_the_start("built again: {reason}")
         return false
     }
+    if not is_sealed() {
+        tell_the_start("built again: the kept build does not carry the seal of this user and machine")
+        return false
+    }
     var manifest = text_beside("build_host")
     if manifest.is_empty {
         tell_the_start("built again: the kept build has no manifest")
@@ -304,11 +344,18 @@ func write_beside(extension: String, text: String) {
     var path = command_line.beside_the_executable(extension)
     var launch = Launch(command_line)
     launch.write_a_file(path, text)
+    _texts[extension] = text
 }
 
 func text_beside(extension: String): String {
+    var known = _texts[extension]
+    if known.class == String {
+        return known
+    }
     var path = command_line.beside_the_executable(extension)
-    return text_at(path)
+    var text = text_at(path)
+    _texts[extension] = text
+    return text
 }
 
 func text_at(path: String): String {

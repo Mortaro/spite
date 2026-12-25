@@ -15,14 +15,14 @@ func emit(room: LowIntermediaryRepresentation.Instructions.FrameRoom) {
     var lowest = state.frame_slots + state.allocation.state.saved.count + room.slot
     var displacement = encoder.slot_of(lowest)
     var zeroed = room.size
-    if state.program.fills_fresh_memory and room.zeroed_bytes >= 0 {
+    if room.zeroed_bytes >= 0 and (state.program.fills_fresh_memory or room.leaves_the_rest_unwritten) {
         zeroed = room.zeroed_bytes
     }
     var written = 0
     while written < room.size {
         if written < zeroed {
             encoder.store_immediate_to(encoder.rbp, displacement + written, 0, 'bits_64')
-        } else {
+        } else if state.program.fills_fresh_memory {
             fill_a_word(displacement + written)
         }
         written = written + 8

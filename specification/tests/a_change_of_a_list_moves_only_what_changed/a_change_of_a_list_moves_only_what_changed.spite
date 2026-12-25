@@ -1,0 +1,57 @@
+var console = Console()
+
+var shelf = Shelf()
+
+func AChangeOfAListMovesOnlyWhatChanged() {
+    load "fixes/spite"
+    var names = ["a", "b", "c", "d", "e", "f"]
+    var index = 0
+    while index < names.count {
+        var made = lamp(names[index])
+        shelf.items.append(made)
+        index = index + 1
+    }
+    show("six appended")
+    var extra = lamp("x")
+    shelf.items.insert(3, extra)
+    show("x inserted")
+    shelf.items.remove_at(3)
+    show("x removed")
+    var other = lamp("y")
+    shelf.items[2] = other
+    show("y written over c")
+    change_many()
+}
+
+func change_many() {
+    var kept = shelf.items.filter(is_kept)
+    shelf.items = kept
+    show("b and e left at once")
+    shelf.items = shelf.items.sort_by_name()
+    show("sorted")
+    shelf.items.reverse()
+    show("turned around")
+    var first = shelf.items.remove_first()
+    crash first
+    shelf.items.append(first)
+    show("first to the end")
+    shelf.items.clear()
+    show("cleared")
+}
+
+func is_kept(asked: Lamp): Boolean {
+    return asked.name != "b" and asked.name != "e"
+}
+
+func lamp(name: String): Lamp {
+    var made = Lamp()
+    made.name = name
+    return made
+}
+
+func show(moment: String) {
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    var names = placed.map_names()
+    var shown = names.join(" ")
+    console.print("{moment}: {shown}")
+}

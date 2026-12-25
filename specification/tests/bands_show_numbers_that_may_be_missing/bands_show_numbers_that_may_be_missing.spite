@@ -1,0 +1,44 @@
+var console = Console()
+var program = Program()
+
+var _piece_count = 64
+var _word_count = 400
+
+# ../../../compiler/documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func BandsShowNumbersThatMayBeMissing() {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < _piece_count {
+        numbers.append(index)
+        index = index + 1
+    }
+    var pieces = numbers.map(piece_text)
+    var letters = 0
+    index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        letters = letters + piece.length
+        index = index + 1
+    }
+    console.print("letters:", letters)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var is_in_bands = text.contains("_parallel_BandsShowNumbersThatMayBeMissing")
+    console.print("the pieces are written in bands:", is_in_bands)
+}
+
+func piece_text(number: Integer): String {
+    var arguments = [number, number + 1]
+    var words = List<String>()
+    var index = 0
+    while index < _word_count {
+        words.append("{arguments[0]}-{arguments[index]}")
+        index = index + 1
+    }
+    return words.join(" ")
+}
