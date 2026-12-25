@@ -39,12 +39,16 @@ func build_each_part(
         if part.line == statement.line {
             guard.column = part.column
         }
+        state.context.rechecked_path = ""
+        state.context.rechecked_site = null
         statements.note_a_proven_condition(part)
         var holds = statements.build_a_guard(guard, false)
         every_part_holds = every_part_holds and holds
         ran_something = ran_something or state.last_guard_ran_something
         index = index + 1
     }
+    state.context.rechecked_path = ""
+    state.context.rechecked_site = null
     fallback every_part_holds and not state.rest_is_folded_away
     var boolean = state.context.boolean()
     var held = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
