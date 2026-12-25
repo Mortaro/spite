@@ -58,7 +58,7 @@ once your program ends, also while the other one still runs.
 var console = Console()
 
 func SharedTerminal() {
-    var attached = Process("echo", ["from the other program"])
+    var attached = Process("echo", ["ready"])
     var code = attached.run_attached()
     console.print("it ended with", code)
     var lost = Process("echo", ["never seen"])
@@ -69,7 +69,7 @@ func SharedTerminal() {
 }
 ```
 ```output
-from the other program
+ready
 it ended with 0
 false null
 ```

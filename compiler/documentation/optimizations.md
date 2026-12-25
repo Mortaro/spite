@@ -3740,6 +3740,9 @@ every item it took. Freeing the room gives back the address it started at. The b
 (`high_intermediary_representation/building/front_forms.spite`), each only where the class is built anyway, so no
 walk over the program is added and a reload asks for nothing new.
 
+Moving the address is a write of that one `Buffer`, so a pass that fills a list only it holds still runs in a band
+(`Owned.Writes.supplied`): `tests/a_development_build_fills_lists_of_its_own_in_bands`.
+
 **What it costs:** one slot more in each `Buffer` of a development build. A release build asks neither question, and
 its `Buffer` has no such slot: it keeps the proven queue above, and any other list moves its items.
 
@@ -6702,6 +6705,9 @@ generator writes one small routine that reads a slot and one that writes it
 last error touched, so nothing has to be saved around them. Only a write to one of the slots after the first 64 goes to
 `TlsSetValue`, which makes the thread's table when it has none yet. On Linux a slot was read in its place already, and the two
 steps that kept the last error did nothing; they are gone.
+
+A build that swaps its code always holds both routines. A reload [writes only the changed functions](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed),
+so whether one of those uses a slot says nothing about the running program, and the shared routines must be the same bytes.
 
 **What a program can observe:** the time.
 

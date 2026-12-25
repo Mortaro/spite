@@ -1,0 +1,81 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var shop = ""
+
+var _planted_names = ["cmd.exe", "powershell.exe", "pwsh.exe", "git.exe"]
+var _most_seconds = 60
+
+# ../../../compiler/documentation/hot_reload.md#the-parts
+func HotReloadStartsNothingPlanted() {
+    var own_path = program.executable_path()
+    crash own_path
+    shop = "{build.program}/shop"
+    make_a_folder(shop)
+    make_a_folder("{shop}/.spite")
+    make_a_folder("{shop}/.spite/build")
+    copy("shop.txt", "shop.spite")
+    copy("new_greeting.txt", "new_greeting.txt")
+    var index = 0
+    while index < _planted_names.count {
+        var planted = _planted_names[index]
+        plant(own_path, "{shop}/{planted}")
+        plant(own_path, "{shop}/.spite/build/{planted}")
+        index = index + 1
+    }
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var flags = "--hot-reload \"--standard-library-path={here}/../standard_library\""
+    var lines = "@set NoDefaultCurrentDirectoryInExePath=\r\n@\"{compiler}\" {flags}\r\n"
+    write("{shop}/start.cmd", lines)
+    run_the_shop("the first start")
+    run_the_shop("the second start")
+}
+
+func run_the_shop(said: String) {
+    copy("greeting.txt", "greeting.spite")
+    var starting = Process("start.cmd", [])
+    starting.working_directory = shop
+    starting.with_errors = true
+    starting.time_limit = Duration(_most_seconds, 'seconds')
+    var code = starting.run()
+    var output = starting.read_output_as_string()
+    crash output.class == String
+    var is_saved = output.contains("before the save") and output.contains("after the save")
+    console.print("{said}: exit {code}, the save is taken: {is_saved}")
+}
+
+func plant(from: String, place: String) {
+    var from_path: Path? = from
+    var to_path: Path? = place
+    crash from_path and to_path
+    var bytes = File(from_path).read_as_buffer()
+    crash bytes
+    var planted = File(to_path)
+    crash planted.write_buffer(bytes)
+}
+
+func copy(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var text = File(from_path).read_as_string()
+    crash text.class == String
+    write("{shop}/{to}", text)
+}
+
+func write(place: String, text: String) {
+    var file_path: Path? = place
+    crash file_path
+    var written = File(file_path)
+    crash written.write_string(text)
+}
+
+func make_a_folder(place: String) {
+    var folder_path: Path? = place
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
