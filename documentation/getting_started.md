@@ -80,20 +80,99 @@ Nobody wrote a loop here. `each(introduce)` calls a function of yours for every 
 a loop, look for a function with the attribute's name in it. The compiler writes both out as plain loops, so they cost what
 the loop would.
 
-## Leave it running
+## Change it while it runs
 
-A plain `spite` starts quickly and listens. For a program that stays open, such as a game or a server, start it once and leave
-it running:
+This is how you work in Spite: start the program once, leave it open beside your editor, and don't stop it to see a change. There is
+nothing to set up. Try it with a program that takes its time. Put these two files in a folder `arena`:
 
-- **Save a file**, and the changed functions are swapped into the running program. Its objects stay as they are.
-- **Ask it something** from another terminal in the same folder. The line of Spite runs inside the program, and the answer
-  also says whether your last save compiled:
+```gdscript
+# arena/hero.spite
+var health = 500
+var gold = 0
 
-```bash
-spite --connect --command="1 + 2"
+func fight() {
+    health = health - 5
+    gold = gold + 1
+}
+```
+```gdscript
+# arena/arena.spite
+var console = Console()
+var program = Program()
+
+var hero = Hero()
+
+var _one_second = Duration(1, 'seconds')
+
+func Arena() {
+    while hero.health > 0 {
+        hero.fight()
+        console.print("health", hero.health, "gold", hero.gold)
+        program.sleep(_one_second)
+    }
+    console.print("The hero is dead")
+}
 ```
 
-`spite --repl-port=4000` keeps a short program open for such lines as well. [repl.md](repl.md) has the details.
+Start it with `spite`, and leave it running for all five steps:
+
+```text
+health 495 gold 1
+health 490 gold 2
+```
+
+**1. Save a change.** Let a fight cost 1 health instead of 5, and save the file:
+
+```text
+health 485 gold 3
+spite: rebuilt Arena.Hero
+health 484 gold 4
+```
+
+It's the same hero with the same gold, and only the rule is new. The function you changed was replaced in the running program. Its objects stay
+as they are.
+
+**2. Reach into it.** Open another terminal in the same folder and send the program a line of Spite:
+
+```bash
+spite --connect --command="hero.health = 1000"
+spite --connect --command="hero.gold"
+```
+```text
+{"ok":true,"value":"","type":""}
+{"ok":true,"value":"7","type":"Integer"}
+```
+
+The line runs inside the program, so it can read, change and call whatever the program has. `spite --connect` alone opens a prompt.
+
+**3. Make a mistake.** Write `golt` instead of `gold`, and save:
+
+```text
+hero.spite:6: error: 'golt' is not a local, an attribute or a function of 'Arena.Hero' (in Arena.Hero.fight)
+1 error
+health 993 gold 11
+```
+
+The fight goes on with the code it had. Correct the word, save again, and you read `no errors`.
+
+**4. Give it something new.** Add an attribute and use it:
+
+```gdscript
+var armor = 4
+
+func fight() {
+    health = health - 5 + armor
+    gold = gold + 1
+}
+```
+
+The hero who is already fighting now has armor, and keeps its health and its gold.
+
+**5. Ship it.** `spite --release` builds the fast program that you give to others. None of the above is in it.
+
+An agent works with the same five steps. It saves, sends a line, and reads one line of JSON, which also says whether the last save compiled.
+[repl.md](repl.md) tells what a save can change and everything you can ask. An interface made of [tags](markup.md) changes in the same way, while you look
+at it.
 
 ## The commands you need first
 
