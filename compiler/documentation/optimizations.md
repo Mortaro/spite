@@ -1356,15 +1356,20 @@ gets two functions (`low_intermediary_representation/lowering/freeing.spite`):
   attributes from the last declared, then the items from the last), then lets go of a text, a buffer or a back
   reference at once (after the items, which a list keeps in its buffer, are read), gives the object's memory back and
   answers the list;
-- `_free_{key}(object)`, which every caller keeps calling, runs `_free_onto_{key}` with no list and then
+- `_free_{key}(object)`, which every caller keeps calling, runs `_free_onto_{key}` with an empty list and then
   `_free_the_pending`.
 
 `_free_the_pending` takes the link on top until none is left: `_free_a_pending` counts it down, and at zero
 `_free_onto_by_class` frees it by its class, onto the same list when its class is freed that way and by its
-`_free_{key}` otherwise (`pending_frees.spite`). The list is one block (how many links wait, how many fit, the links),
-made at the first link that is not `null` and doubled when full; it is given back when it is empty. It comes from the
-system's heap directly (`heap_block`, `heap_block_grown`, `heap_block_given_back`), outside the program's own blocks, so it is no object
-of the program and `--debug-memory` never counts it.
+`_free_{key}` otherwise (`pending_frees.spite`). The list is one block: how many links wait, how many fit, the links.
+
+### A pending list starts in the frame
+
+The block of `_free_{key}` is 144 bytes of its own frame, room for 16 links, of which only the first two words are written. Most
+structures never have more links waiting. A list that is full moves to a block twice as large from the system's
+heap (`heap_block`, `heap_block_grown`), which is given back when the list is empty (`heap_block_given_back`): a room of more than 16
+says that it did. That block is outside the program's own, so it is no object of the program and `--debug-memory` never counts it. The loop
+that leaves a list's items pending writes each link in place, and calls `_free_later` only when the list is full.
 
 The first link of an object is on top, so it is counted down, and what it alone holds is freed, before the object's
 second link: every count goes down, and every `drop()` runs, in the order a call per link gives. A `drop()` that lets
@@ -1375,8 +1380,8 @@ branches, a tree whose first child holds the next level, and a list whose items 
 free, and nothing limits the depth but memory.
 
 **When it does not apply:** a `FunctionValue`, a `Work` and a box are freed as before: a structure deep through what a
-function value holds still takes a frame per level. The pending list costs a heap block per freed structure that has a
-link, and a call per link.
+function value holds still takes a frame per level. The pending list costs 144 bytes of the stack while a structure is freed, a heap
+block when more than 16 links wait, and a call per link that is not a list's item.
 
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
