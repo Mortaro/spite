@@ -69,14 +69,14 @@ func without_candidate_writes(statements: List<Compiler.Statement>): List<Compil
 
 func writes_a_candidate(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
-    var key = "{statement.attribute.owner}.{statement.attribute.name}"
+    var key = statement.attribute.key
     fallback program.absent_attributes.contains(key) and statement.value
     return candidates.contains(statement.value.value_type.name)
 }
 
 func writes_an_absent_attribute(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
-    var key = "{statement.attribute.owner}.{statement.attribute.name}"
+    var key = statement.attribute.key
     return program.absent_attributes.contains(key)
 }
 
@@ -106,7 +106,7 @@ func note_the_attribute_types(model: Model.ClassModel) {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        var key = "{attribute.owner}.{attribute.name}"
+        var key = attribute.key
         if not program.absent_attributes.contains(key) {
             note_a_type(attribute.attribute_type)
         }

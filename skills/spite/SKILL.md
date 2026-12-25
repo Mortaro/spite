@@ -45,7 +45,7 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
 
 The listener has no authentication: any program on the machine can run code in the program through it, so it listens
 on `127.0.0.1` only; a connection that opens like a browser's request (`POST / HTTP/1.1`) is closed before any line
-of it runs, so a web page cannot.
+of it runs, so a web page cannot, and one that sends no whole first line within ten seconds is dropped.
 
 Never reach for `spite --validate-unreached` or a full build to validate a change while a program can run. They compile
 everything the program loads, every time. If the loop fails (a reload refuses what `--validate-unreached` accepts, hangs, crashes,
@@ -69,7 +69,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    changed, keeping every object's state. A development build accepts every program a `--release` build accepts
    once its server has proved it (the program starts first, and the server's proof report follows on its console);
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
-   running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
+   running its old code. A save that changes function bodies or defaults, or adds a private attribute, or adds or removes a private function, swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
    that keeps no `var` (a typed line with a mistake is refused at once, with the full compile's words); the server compiles any other save or line in full first (the program never starts a
@@ -115,8 +115,8 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
 3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
    attributes keep their values, new ones take their defaults. Adding, removing or moving tags in a
    constructor assembles its running components again: each tag takes back the object it made, with its state, by its
-   count among the tags of its class inside the tag around it (a `key` doesn't count here, and a tag wrapped in another one
-   is made anew), a new tag is made, a removed one leaves the tree; only a constructor doing
+   `key`, or without one by its count among the keyless tags of its class inside the tag around it (a tag wrapped in another
+   one, or taken out of one, keeps its object), a new tag is made, a removed one leaves the tree; only a constructor doing
    more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
    default reaches every object still holding the old default, while the other threads wait at their next check
    point or wait. An enum's values changed other
@@ -293,7 +293,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
   class of yours may be called `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
-  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
+  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it. Add up
+  a list of numbers with `var total: Integer = prices.sum()`.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. Presence
   alone is `x.class == T` (`if count.class == Integer` holds for `0`); see reference.md.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
@@ -427,7 +428,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - `==` and `!=` take a `T?` on either side with no narrowing, and so does a member read through one: `made.kind == "make"` is `false` when `made` is null. The `T?` in front is read once and asked for presence (a getter in front is asked once; `label.length == 0` is `true` for `""`).
 - A number that may be null is narrowed before arithmetic, a comparison, an argument or a `return`, whatever its width; only `==` and `!=` take it as it is, and `var zeroed: Integer = pair` on its own line is 0 when `pair` is null.
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
-- A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
+- A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. Where it always fits, `var small: Tiny? = count` with a plain check of `small` behind it is rewritten to the plain type with a `fixed:` line. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count == 1001`
   inside a `test_...` function stands as written, and so does a number that is a tag attribute's whole value

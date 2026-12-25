@@ -1,0 +1,92 @@
+var clock = Clock()
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _large = 5000
+var _most_times_an_empty_program = 5
+
+# ../../../compiler/documentation/proofs.md#a-round-looks-only-where-something-was-learned
+func ALargeFunctionCompilesInTheTimeItsSizeAsks() {
+    var outside = "{build.program}/sizes"
+    make_a_folder(outside)
+    var warming = time_of_a_build(outside, "warm", "Warm", 1)
+    var small = time_of_a_build(outside, "small", "Small", 1)
+    var large = time_of_a_build(outside, "large", "Large", _large)
+    var is_in_time = large < small * _most_times_an_empty_program
+    console.print("the large function takes no more than its size asks:", is_in_time)
+    if not is_in_time {
+        console.print(warming, small, large)
+    }
+}
+
+func time_of_a_build(outside: String, name: String, entry: String, conditions: Integer): Duration {
+    var folder = "{outside}/{name}"
+    make_a_folder(folder)
+    var text = program_of(entry, conditions)
+    write_a_text("{folder}/{name}.spite", text)
+    var before = clock.elapsed()
+    make_the_build(folder, "{outside}/cache")
+    return clock.elapsed() - before
+}
+
+func program_of(entry: String, conditions: Integer): String {
+    var chain = List<String>()
+    var index = 0
+    while index < conditions {
+        chain.append("first or second")
+        index = index + 1
+    }
+    var joined = chain.join(" or ")
+    var lines = [
+        "var console = Console()"
+        ""
+        "func {entry}() \{"
+        "    var count = 0"
+        "    var index = 0"
+        "    while index < 3 \{"
+        "        var first = index == 1"
+        "        var second = index == 2"
+        "        var hit = {joined}"
+        "        if hit \{"
+        "            count = count + 1"
+        "        }"
+        "        index = index + 1"
+        "    }"
+        "    console.print(count)"
+        "}"
+    ]
+    var text = lines.join("\n")
+    return "{text}\n"
+}
+
+func make_the_build(folder: String, cache: String) {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var arguments = [
+        "--release"
+        "--build"
+        "--hot-reload=false"
+        "--cache-path={cache}"
+        "--standard-library-path={here}/../standard_library"
+        "--executable-path={folder}/made.exe"
+    ]
+    var building = Process(compiler, arguments)
+    building.working_directory = folder
+    building.with_errors = true
+    var code = building.run()
+    crash code == 0
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    crash Directory(folder_path).create()
+}
+
+func write_a_text(path: String, text: String) {
+    var text_path: Path? = path
+    crash text_path
+    crash File(text_path).write_string(text)
+}

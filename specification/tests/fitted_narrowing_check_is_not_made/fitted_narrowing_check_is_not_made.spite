@@ -2,6 +2,7 @@ var console = Console()
 var program = Program()
 
 var values = List<Integer>()
+var handed_on = 0
 
 func FittedNarrowingCheckIsNotMade() {
     var path = program.executable_path()
@@ -25,11 +26,13 @@ func FittedNarrowingCheckIsNotMade() {
     console.print("if has a cold path", if_path)
     var kept_path = has_a_cold_path(lines, "kept")
     console.print("unproven crash has a cold path", kept_path)
+    console.print("handed on", handed_on)
 }
 
 func crashed(value: Integer): Integer {
     var masked = value.bits_and(15)
     var maybe: Tiny? = masked
+    hand_on(maybe)
     crash maybe.class == Tiny
     return maybe
 }
@@ -37,6 +40,7 @@ func crashed(value: Integer): Integer {
 func fell(value: Integer): Integer {
     var low = value.bits_and(7)
     var maybe: Byte? = low
+    hand_on(maybe)
     fallback maybe.class == Byte
     return maybe
 }
@@ -44,6 +48,7 @@ func fell(value: Integer): Integer {
 func tested(value: Integer): Integer {
     var low = value.bits_and(3)
     var maybe: Short? = low
+    hand_on(maybe)
     if maybe.class == Short {
         return maybe
     } else {
@@ -55,6 +60,11 @@ func kept(value: Integer): Integer {
     var maybe: Tiny? = value
     crash maybe.class == Tiny
     return maybe
+}
+
+func hand_on(number: Integer?) {
+    fallback number.class == Integer
+    handed_on = handed_on + number
 }
 
 func function_lines(): List<String> {

@@ -1,0 +1,104 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _run_count = 8
+var _file_count = 6
+
+# ../../../documentation/compiler.md#how-many-errors-are-listed
+func ABrokenProgramTellsTheSameErrorsEveryTime() {
+    write_the_broken_program()
+    var first = errors_told()
+    var index = 1
+    var is_the_same = true
+    while index < _run_count {
+        var again = errors_told()
+        if again.count != first.count or not again.all(first.contains) {
+            is_the_same = false
+            var told = again.join("\n")
+            console.print("run {index} told:\n{told}")
+        }
+        index = index + 1
+    }
+    console.print("{first.count} errors, the same in {_run_count} runs: {is_the_same}")
+}
+
+func errors_told(): List<String> {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--release", "--build", "--standard-library-path={build.program}/../../../standard_library"]
+    var compiling = Process(compiler, arguments)
+    compiling.working_directory = path_of("broken")
+    compiling.with_errors = true
+    var code = compiling.run()
+    crash code == 1
+    var printed = compiling.read_output_as_string()
+    crash printed.class == String
+    return printed.replace("\r", "").split("\n").filter(is_an_error)
+}
+
+func is_an_error(line: String): Boolean {
+    return line.contains(": error: ")
+}
+
+func write_the_broken_program() {
+    make_a_folder("broken")
+    var entry = List<String>()
+    var calls = List<String>()
+    var index = 0
+    while index < _file_count {
+        entry.append("var part_{index} = Part{index}()")
+        calls.append("    part_{index}.work()")
+        write_a_part(index)
+        index = index + 1
+    }
+    var held = entry.join("\n")
+    var called = calls.join("\n")
+    write_text("broken/broken.spite", "{held}\n\nfunc Broken() \{\n{called}\n}\n")
+}
+
+func write_a_part(index: Integer) {
+    var lines = [
+        "var held_{index} = 1"
+        ""
+        "func work() \{"
+        "    first_{index}()"
+        "    second_{index}()"
+        "    third_{index}()"
+        "}"
+        ""
+        "func first_{index}() \{"
+        "    held_{index} = nowhere"
+        "}"
+        ""
+        "func second_{index}() \{"
+        "    var made = Dictionry()"
+        "    held_{index} = made.count"
+        "}"
+        ""
+        "func third_{index}() \{"
+        "    held_{index} = \"a text for {index}\""
+        "}"
+        ""
+    ]
+    var text = lines.join("\n")
+    write_text("broken/part{index}.spite", text)
+}
+
+func make_a_folder(place: String) {
+    var folder_path = path_of(place)
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_text(place: String, text: String) {
+    var file_path = path_of(place)
+    crash File(file_path).write_string(text)
+}
+
+func path_of(place: String): Path {
+    var place_path: Path? = "{build.program}/{place}"
+    crash place_path
+    return place_path
+}

@@ -1,5 +1,6 @@
 var gathering = Diagnostics.Gathering()
 var scalar_answers = Model.ScalarAnswers()
+var byte_enums = Model.ByteEnums()
 var error_lines = Diagnostics.ErrorLines()
 var awaited = Diagnostics.Awaited()
 
@@ -8,7 +9,7 @@ var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Building.Context(no_program, no_resolver)
-var statements_state = Building.StatementsState()
+var statements_state = Building.StatementsState(context)
 var statements = Building.Statements(statements_state)
 var program = HighProgram(no_program)
 var defaults_built = 0
@@ -23,8 +24,7 @@ var unreached_checking: HighIntermediaryRepresentation.UnreachedChecking = Reach
 
 func Builder(starting_program: Model.ProgramModel, resolver: NameResolution.Resolver) {
     context = Building.Context(starting_program, resolver)
-    statements_state = Building.StatementsState()
-    statements_state.start_from(context)
+    statements_state = Building.StatementsState(context)
     statements = Building.Statements(statements_state)
     program = HighProgram(starting_program)
     context.built_so_far = program.built_functions
@@ -69,6 +69,7 @@ func build(): HighProgram {
     context.late_wrappers_start_again = false
     context.builds_whole = false
     check_the_body_reads()
+    check_the_fills()
     return built
 }
 
@@ -88,8 +89,7 @@ func start_again() {
     context.plan = plan
     context.build_constants = constants
     context.site_judges = judges
-    statements_state = Building.StatementsState()
-    statements_state.start_from(context)
+    statements_state = Building.StatementsState(context)
     statements = Building.Statements(statements_state)
     program = HighProgram(context.program)
     context.built_so_far = program.built_functions
@@ -103,6 +103,7 @@ func start_again() {
 func built_once(): HighProgram {
     bridge_every_class()
     scalar_answers.settle(context.program)
+    byte_enums.settle(context.program, not context.plan.holds)
     find_the_wrapped_functions()
     var entry_class = context.program.class_named(context.program.entry)
     crash entry_class
@@ -436,8 +437,7 @@ func is_a_value(described: Model.Type): Boolean {
 func continue_from(high: HighProgram) {
     crash high.context
     context = high.context
-    statements_state = Building.StatementsState()
-    statements_state.start_from(context)
+    statements_state = Building.StatementsState(context)
     statements = Building.Statements(statements_state)
     program = high
     defaults_built = context.made_classes.count
@@ -503,6 +503,9 @@ func start_the_frame_calls() {
     program.frame_hold_paths = starts.held_paths
     program.frame_hold_lines = starts.held_lines
     program.frame_hold_texts = starts.held
+    program.frame_start_paths = starts.started_paths
+    program.frame_start_lines = starts.started_lines
+    program.frame_start_texts = starts.started_texts
 }
 
 func folder_of(path: String): String {
@@ -535,7 +538,10 @@ func fill_the_reflection() {
     context.wrappings_described = context.wrapping_count
     if features != context.fill_features or reaches_changed or calls_changed or written_calls_changed or wrappers_changed {
         context.fill_features = features
-        describe_again(reflection)
+        repeated.reaches_changed = reaches_changed
+        repeated.calls_changed = calls_changed
+        repeated.wrappers_changed = wrappers_changed
+        describe_again(reflection, repeated)
     }
     var index = 0
     while index < context.filled.count {
@@ -556,7 +562,10 @@ func fill_the_reflection() {
     var reaches_settled_again = reflection.wrappers.settle_the_reaches(program.built_functions)
     var calls_settled_again = reflection.wrappers.settle_the_calls(program.built_functions)
     if reaches_settled_again or calls_settled_again {
-        describe_again(reflection)
+        repeated.reaches_changed = reaches_settled_again
+        repeated.calls_changed = calls_settled_again
+        repeated.wrappers_changed = false
+        describe_again(reflection, repeated)
     }
 }
 
@@ -569,8 +578,14 @@ func written_calls_grew(features: String): Boolean {
 }
 
 # ../../documentation/architecture.md#a-fill-is-made-again-only-when-what-it-read-changed
-func describe_again(reflection: Building.Reflection) {
-    context.filled.each(refill)
+func describe_again(reflection: Building.Reflection, repeated: Building.RepeatedFills) {
+    var index = 0
+    while index < context.filled.count {
+        if context.plan.swaps or repeated.is_out_of_date(index) {
+            refill(context.filled[index])
+        }
+        index = index + 1
+    }
     var described = 0
     while described < context.describers.count {
         reflection.wrappers.redescribe(described)
@@ -586,6 +601,35 @@ func refill(known: String) {
 }
 
 func fill_one(known: String) {
+    var repeated = Building.RepeatedFills(context)
+    var read = Building.FillReads()
+    read.attributes_answered = repeated.attributes_answered(known)
+    context.fill_reads = read
+    var made = made_fill(known)
+    context.fill_reads = Building.FillReads()
+    var counted = repeated.functions_counted(known)
+    keep_the_first_fill(known, made)
+    var index = 0
+    while index < context.filled.count {
+        var filled = context.filled[index]
+        if filled == known {
+            var read_before = context.fills_read[index]
+            crash read_before
+            read.times_made = read_before.times_made + 1
+            context.fills[index] = made
+            context.filled_counts[index] = counted
+            context.fills_read[index] = read
+            return
+        }
+        index = index + 1
+    }
+    context.filled.append(known)
+    context.filled_counts.append(counted)
+    context.fills_read.append(read)
+    context.fills.append(made)
+}
+
+func made_fill(known: String): HighFunction {
     var reflecting = context.resolver.monomorphiser.class_model_named("Spite.Class")
     crash reflecting
     var filling = Model.FunctionModel(
@@ -605,31 +649,7 @@ func fill_one(known: String) {
     start(reflecting, filling)
     var values = Building.Values(context)
     var reflection = Building.Reflection(context, values)
-    var repeated = Building.RepeatedFills(context)
-    var read = Building.FillReads()
-    read.attributes_answered = repeated.attributes_answered(known)
-    context.fill_reads = read
-    var made = reflection.fills.fill(known)
-    context.fill_reads = Building.FillReads()
-    var counted = repeated.functions_counted(known)
-    var index = 0
-    while index < context.filled.count {
-        var filled = context.filled[index]
-        if filled == known {
-            var read_before = context.fills_read[index]
-            crash read_before
-            read.times_made = read_before.times_made + 1
-            context.fills[index] = made
-            context.filled_counts[index] = counted
-            context.fills_read[index] = read
-            return
-        }
-        index = index + 1
-    }
-    context.filled.append(known)
-    context.filled_counts.append(counted)
-    context.fills_read.append(read)
-    context.fills.append(made)
+    return reflection.fills.fill(known)
 }
 
 # ../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
@@ -1012,6 +1032,7 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_function = function
     context.body_reads.start(context.plan.checks_the_body_reads)
     context.object_count = 0
+    context.build_reads_before_the_body = context.folded_build_reads
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
     context.reported_texts = Dictionary<String, String>()
@@ -1091,6 +1112,7 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     var made = HighFunction(function, body)
     made.is_from_the_source = true
     made.dropped_reads = context.dropped_reads
+    made.rests_on_one_build = context.folded_build_reads > context.build_reads_before_the_body
     program.built_functions.append(made)
     keep_the_reads(function)
 }
@@ -1106,9 +1128,7 @@ func keep_the_reads(function: Model.FunctionModel) {
 func check_the_body_reads() {
     fallback context.plan.checks_the_body_reads and not gathering.has_found_something
     var firsts = program.built_functions.copy()
-    var problem_count = gathering.problems.count
-    var place_count = gathering.told_places.count
-    var failed_count = gathering.failed_checks.count
+    var told = Building.ToldBefore()
     var before = Building.Checkpoint(context, program)
     var missed = List<String>()
     var same = 0
@@ -1131,9 +1151,7 @@ func check_the_body_reads() {
         index = index + 1
     }
     before.put_back()
-    gathering.problems.truncate(problem_count)
-    gathering.told_places.truncate(place_count)
-    gathering.failed_checks.truncate(failed_count)
+    told.put_back()
     var line_index = 0
     while line_index < missed.count {
         var body = missed[line_index]
@@ -1141,6 +1159,79 @@ func check_the_body_reads() {
         line_index = line_index + 1
     }
     error_lines.tell("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
+}
+
+# ../../documentation/architecture.md#checking-the-fills
+func keep_the_first_fill(known: String, made: HighFunction) {
+    fallback context.plan.checks_the_fills and not context.first_fills.contains(known)
+    context.first_fills[known] = printed(made)
+}
+
+func printed(made: HighFunction): String {
+    var printer = Printers.HighIntermediaryRepresentation.Printer(made)
+    return printer.text()
+}
+
+# ../../documentation/architecture.md#checking-the-fills
+func check_the_fills() {
+    fallback context.plan.checks_the_fills and not gathering.has_found_something
+    var kept = context.fills.copy()
+    var told = Building.ToldBefore()
+    var before = Building.Checkpoint(context, program)
+    var stale = List<String>()
+    var made_again = 0
+    var said_the_same = 0
+    var index = 0
+    while index < kept.count {
+        var known = context.filled[index]
+        crash known.class == String
+        var fresh = made_fill(known)
+        var fresh_text = printed(fresh)
+        var kept_text = printed(kept[index])
+        var first_text = context.first_fills[known]
+        crash first_text.class == String
+        var read = context.fills_read[index]
+        if read and read.times_made > 1 {
+            made_again = made_again + 1
+            if first_text == kept_text {
+                said_the_same = said_the_same + 1
+            }
+        }
+        if context.plan.compares_the_first_fills {
+            kept_text = first_text
+        }
+        if kept_text != fresh_text {
+            stale.append("a fill says what is no longer so: {known}")
+            var difference = first_difference(kept_text, fresh_text)
+            stale.append(difference)
+        }
+        index = index + 1
+    }
+    before.put_back()
+    told.put_back()
+    stale.each(error_lines.tell)
+    var stale_count = stale.count / 2
+    error_lines.tell(
+        "reflection fills: {kept.count}, made again {made_again}, {said_the_same} of them for nothing, {stale_count} stale",
+    )
+}
+
+func first_difference(kept: String, fresh: String): String {
+    var kept_lines = kept.split("\n")
+    var fresh_lines = fresh.split("\n")
+    var index = 0
+    while index < kept_lines.count and index < fresh_lines.count and kept_lines[index] == fresh_lines[index] {
+        index = index + 1
+    }
+    var kept_line = line_at(kept_lines, index)
+    var fresh_line = line_at(fresh_lines, index)
+    return "  it says: {kept_line}\n  it would say: {fresh_line}"
+}
+
+func line_at(lines: List<String>, index: Integer): String {
+    var line = lines[index]
+    fallback line.class == String
+    return line.trimmed
 }
 
 # ../../documentation/high_representation.md#checking-the-records
@@ -1234,7 +1325,14 @@ func build_defaults(class_key: String) {
     }
     leave_out_an_earlier(function)
     finish(function, body)
+    mark_the_defaults(body)
     default_order.note(owner, groups, body)
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func mark_the_defaults(body: Statements.Block) {
+    crash program.built_functions.last
+    program.built_functions.last.defaults = body
 }
 
 # ../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function

@@ -11,11 +11,6 @@ var rewrite = ""
 var result_line = 0
 var next_line = 0
 var answer = Validators.Answer()
-var no_program = Model.ProgramModel()
-var no_folders = Mapping.FolderMap()
-var no_table = Symbols.SymbolTable(no_folders)
-var no_resolver = NameResolution.Resolver(no_table)
-var reading = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 
 var _lowercase_z_code = 122
 
@@ -24,7 +19,6 @@ func check(
     statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
 ): Validators.Answer {
     answer = Validators.Answer()
-    reading = context
     doing = ""
     rewrite = ""
     result_line = 0
@@ -35,8 +29,8 @@ func check(
     var generated_text = context.resolver.state.symbols.generated_texts[path]
     fallback generated_text.class != String
     fallback context.block_index > 0
-    var before = context.block_statements[context.block_index - 1]
-    crash before
+    var before = counter_before(context, statement.condition)
+    fallback before
     counter = ""
     listed = ""
     walks_a_range = false
@@ -201,7 +195,7 @@ func check_a_range_call(
     var library_members = Symbols.LibraryMembers()
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var is_with_each = gives_each_element(call) and not callee.is_a_class_name
+        var is_with_each = gives_each_element(context, call) and not callee.is_a_class_name
         fallback is_with_each
         var passed = passed_function_type(context, callee.name, 1)
         fallback passed
@@ -228,7 +222,7 @@ func check_a_range_call(
         refuse(context, "collect what '{mapping}' answers for each", "var {receiver} = {listed}.map({mapping})")
         return
     }
-    fallback gives_each_element(call)
+    fallback gives_each_element(context, call)
     var held = type_of_a_name(context, receiver)
     fallback held
     var is_an_object = held.kind == 'object' and not held.is_nullable
@@ -331,6 +325,31 @@ func statement_after(context: HighIntermediaryRepresentation.Building.Context): 
     return ""
 }
 
+# ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
+func counter_before(
+    context: HighIntermediaryRepresentation.Building.Context,
+    condition: Compiler.Expression?,
+): Compiler.WrittenStatement? {
+    var before = context.block_statements[context.block_index - 1]
+    fallback before
+    if context.block_index < 2 or before.class != AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        return before
+    }
+    var value = printed(before.value)
+    var starts_a_result = value == "0" or value == "0.0" or value.starts_with("List<") and value.ends_with(">()")
+    var condition_text = printed(condition)
+    if not starts_a_result or mentions(condition_text, before.name) or not may_be_rewritten(context) {
+        return before
+    }
+    return context.block_statements[context.block_index - 2]
+}
+
+# ../../../../documentation/fixes.md#a-loop-that-adds-up-a-list
+func may_be_rewritten(context: HighIntermediaryRepresentation.Building.Context): Boolean {
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    return sites.tree_as_written(context).class == AbstractSyntaxTree.Shapes.SourceFile
+}
+
 func started_counter(declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement): String {
     var text = printed(declared.value)
     var is_a_start = text == "0" and not declared.declared_type
@@ -405,30 +424,33 @@ func check_a_call(
         }
         var target = callee.target
         var is_held = target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and receiver != element
-        if is_held and gives_each_element(call) {
+        if is_held and gives_each_element(context, call) {
             check_a_held_member_call(context, receiver, callee.name)
         }
-        if is_held and gives_each_element_and_its_index(call) {
+        if is_held and gives_each_element_and_its_index(context, call) {
             check_a_held_member_call_with_its_index(context, receiver, callee.name)
         }
     }
     fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var is_with_each = gives_each_element(call) and not callee.is_a_class_name
+    var is_with_each = gives_each_element(context, call) and not callee.is_a_class_name
     if is_with_each {
         check_a_function_call(context, callee.name)
     }
-    var is_with_its_index = gives_each_element_and_its_index(call) and not callee.is_a_class_name
+    var is_with_its_index = gives_each_element_and_its_index(context, call) and not callee.is_a_class_name
     if is_with_its_index {
         check_a_function_call_with_its_index(context, callee.name)
     }
 }
 
-func gives_each_element_and_its_index(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+func gives_each_element_and_its_index(
+    context: HighIntermediaryRepresentation.Building.Context,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Boolean {
     fallback call.arguments.count == 2
     var first = call.arguments[0]
     var second = call.arguments[1]
-    var first_text = printed_plainly(first)
-    var second_text = printed_plainly(second)
+    var first_text = printed_plainly(context, first)
+    var second_text = printed_plainly(context, second)
     return first_text == element and second_text == counter
 }
 
@@ -462,17 +484,20 @@ func check_a_function_call_with_its_index(context: HighIntermediaryRepresentatio
     refuse(context, "call '{name}' with each and its index", "{listed}.each_with_index({name})")
 }
 
-func gives_each_element(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+func gives_each_element(
+    context: HighIntermediaryRepresentation.Building.Context,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Boolean {
     fallback call.arguments.count == 1
     var argument = call.arguments[0]
-    var argument_text = printed_plainly(argument)
+    var argument_text = printed_plainly(context, argument)
     return argument_text == element
 }
 
 # ../../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
-func printed_plainly(argument: Compiler.Expression?): String {
+func printed_plainly(context: HighIntermediaryRepresentation.Building.Context, argument: Compiler.Expression?): String {
     crash argument
-    var plain = reading.plain_form_of(argument)
+    var plain = context.plain_form_of(argument)
     return printed(plain)
 }
 
@@ -664,7 +689,8 @@ func check_a_sum(
     assignment: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
 ) {
     var total = printed(assignment.target)
-    fallback is_a_started_total(context, total)
+    var total_type = type_of_a_started_sum(context, total)
+    fallback total_type
     var value = printed(assignment.value)
     var opening = "{total} + "
     fallback value.starts_with(opening)
@@ -672,15 +698,52 @@ func check_a_sum(
     var start = opening.length
     var added = value.slice(start, length)
     crash added.class == String
+    if added == element {
+        check_a_sum_of_the_items(context, total, total_type)
+        return
+    }
     var member = member_read(context, added)
     if not member.is_empty {
+        var member_type = member_type_of(context, member)
+        fallback member_type and member_type.is_the_same_as(total_type)
         refuse(context, "add up '{member}'", "var {total} = {listed}.sum_{member}()")
         return
     }
     var function = function_given_the_element(context, added)
     fallback not function.is_empty
     fallback is_a_list(context)
+    var measure = context.current_class.function_named(function)
+    fallback measure and measure.answer and measure.answer.is_the_same_as(total_type)
     refuse(context, "add up what '{function}' answers for each", "var {total} = {listed}.sum_by({function})")
+}
+
+# ../../../../../standard_library/documentation/list.md#add-up-and-sort
+func check_a_sum_of_the_items(
+    context: HighIntermediaryRepresentation.Building.Context,
+    total: String,
+    total_type: Model.Type,
+) {
+    fallback may_be_rewritten(context)
+    var collection = collection_of(context)
+    fallback collection and collection.file.namespace == "List"
+    var element_type = collection.bound_types["$element_type"]
+    fallback element_type and element_type.is_the_same_as(total_type)
+    var shown = context.shown(total_type)
+    refuse(context, "add its items up", "var {total}: {shown} = {listed}.sum()")
+}
+
+# ../../../../../standard_library/documentation/list.md#add-up-and-sort
+func type_of_a_started_sum(context: HighIntermediaryRepresentation.Building.Context, total: String): Model.Type? {
+    var declared = declared_before(context, total)
+    fallback declared
+    var value = printed(declared.value)
+    fallback value == "0" or value == "0.0"
+    var is_the_plain_start = value == "0" and not declared.declared_type
+    fallback is_the_plain_start or may_be_rewritten(context)
+    var total_type = type_of_a_name(context, total)
+    fallback total_type
+    fallback total_type.kind == 'scalar' and not total_type.is_nullable
+    return total_type
 }
 
 func check_a_test(
@@ -946,7 +1009,7 @@ func declared_before(
     context: HighIntermediaryRepresentation.Building.Context,
     name: String,
 ): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
-    var index = context.block_index - 2
+    var index = context.block_index - 1
     while index >= 0 {
         var earlier = context.block_statements[index]
         if earlier.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and earlier.name == name {
@@ -1017,10 +1080,9 @@ func note_what_the_rewrite_replaces(context: HighIntermediaryRepresentation.Buil
         return
     }
     fallback written.starts_with("var ")
-    var equals = written.index_of(" = ")
-    crash equals.class == Integer
-    var result = written.slice(4, equals)
-    crash result.class == String
+    var words = written.replace(":", "").split(" ")
+    crash words.count > 1
+    var result = words[1]
     var declared = declared_before(context, result)
     crash declared
     result_line = declared.line

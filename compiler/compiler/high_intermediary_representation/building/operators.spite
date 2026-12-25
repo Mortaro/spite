@@ -1834,6 +1834,7 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         var decides_an_or = binary.operator == 'or' and left.number != 0
         if decides_an_and or decides_an_or {
             context.note_a_folded_branch()
+            context.chain_answers.forget_the_call()
             return left
         }
     }
@@ -1863,8 +1864,9 @@ func note_a_quiet_join(
     left: Compiler.Value,
     sites_before: Integer,
 ) {
+    fallback sites_before < context.check_sites.count
     var quiet_conditions = QuietConditions()
-    fallback quiet_conditions.is_a_quiet_condition(left)
+    fallback quiet_conditions.is_a_quiet_left(left, context.chain_answers)
     var index = sites_before
     while index < context.check_sites.count {
         var site = context.check_sites[index]
@@ -1908,17 +1910,21 @@ func right_condition_of(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     left: Compiler.Value,
 ): Compiler.Value {
-    var facts_state = StatementsState()
-    facts_state.start_from(context)
+    var facts_state = StatementsState(context)
     var facts = Statements(facts_state)
     facts.read_what_the_left_proves(binary)
     context.scope.enter()
     facts.state.condition_start = context.logged_calls.count
-    facts.log_a_condition_that_calls(binary.left, left, context.line)
+    var asked_part = context.chain_answers.part_to_ask(binary.left)
+    var left_runs_a_call = context.chain_answers.is_known_to_call(binary.left) or facts.runs_a_call(asked_part)
+    if left_runs_a_call {
+        facts.log_a_value(left, context.line)
+    }
     facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
     facts.stamp_the_facts_before_a_call()
     facts.note_what_proves_the_rest(earlier_side)
     var right = side_condition_of(binary.right)
+    context.chain_answers.remember_the_side(binary.left, left_runs_a_call)
     context.scope.leave()
     return right
 }
@@ -1927,8 +1933,7 @@ func right_condition_of(
 func side_condition_of(side: Compiler.Expression?): Compiler.Value {
     var outer_path = context.rechecked_path
     var outer_site = context.rechecked_site
-    var facts_state = StatementsState()
-    facts_state.start_from(context)
+    var facts_state = StatementsState(context)
     var facts = Statements(facts_state)
     facts.note_a_proven_condition(side)
     var condition = condition_of(side)

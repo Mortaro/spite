@@ -2,16 +2,12 @@
 
 var library = Mapping.LibraryFile()
 var declared_keys = Dictionary<String, Boolean>()
-var library_classes = Dictionary<String, Boolean>()
 var changed_classes = List<String>()
 var unchanged_library_classes = Dictionary<String, Boolean>()
 
 func add_a_class(model: ClassModel) {
-    if library.holds(model.file.path) {
-        library_classes[model.key] = true
-        if not changed_classes.contains(model.shown) {
-            unchanged_library_classes[model.key] = true
-        }
+    if library.holds(model.file.path) and not changed_classes.contains(model.shown) {
+        unchanged_library_classes[model.key] = true
     }
     var index = 0
     while index < model.declared_functions.count {
@@ -22,11 +18,7 @@ func add_a_class(model: ClassModel) {
     }
 }
 
-func is_first_reached(owner: String, changed: Boolean): Boolean {
-    return library_classes.contains(owner) and not changed
-}
-
-# ../../documentation/hot_reload.md#a-whole-compile-writes-again-what-an-answer-wrote
+# ../../documentation/hot_reload.md#a-save-names-only-what-you-wrote
 func is_an_unchanged_library_class(owner: String): Boolean {
     return unchanged_library_classes.contains(owner)
 }

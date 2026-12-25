@@ -1,0 +1,59 @@
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+
+var site = "_live_site_"
+
+var _key_mark = "_keyed_"
+var _before_a_key = "k"
+var _first_letter = 97
+var _last_letter = 122
+var _escape_letter = 120
+var _first_digit = 48
+var _last_digit = 57
+
+func is_a_tag(attribute: String): Boolean {
+    return attribute.starts_with(site)
+}
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func keyed(base: String, printed_key: String): String {
+    var key = printed_key
+    var length = printed_key.length
+    if length >= 2 and printed_key.starts_with("\"") and printed_key.ends_with("\"") {
+        var inside = printed_key.slice(1, length - 1)
+        crash inside.class == String
+        key = inside
+    }
+    var spelled = spelled_key(key)
+    return "{base}{_key_mark}{_before_a_key}{spelled}"
+}
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func key_in(attribute: String): String {
+    var parts = attribute.split(_key_mark)
+    fallback parts.count > 1
+    fallback parts.last.class == String and parts.last.starts_with(_before_a_key) and not parts.last.contains("_")
+    return parts.last
+}
+
+func spelled_key(key: String): String {
+    var spelled = ""
+    var index = 0
+    while index < key.length {
+        var code = key.byte_at(index)
+        if is_plain(code) {
+            var letter = key.slice(index, index + 1)
+            crash letter.class == String
+            spelled = "{spelled}{letter}"
+        } else {
+            spelled = "{spelled}x{code}x"
+        }
+        index = index + 1
+    }
+    return spelled
+}
+
+func is_plain(code: Integer): Boolean {
+    var is_a_letter = code >= _first_letter and code <= _last_letter and code != _escape_letter
+    var is_a_digit = code >= _first_digit and code <= _last_digit
+    return is_a_letter or is_a_digit
+}

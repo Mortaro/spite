@@ -10,10 +10,6 @@ func local_key(function: Model.FunctionModel, name: String): String {
     return "{function_key}|{name}"
 }
 
-func attribute_key(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
-}
-
 func is_present(value: Compiler.Value, function: Model.FunctionModel): Boolean {
     if value.class == Values.Conversion and value.answers_null_when_it_does_not_fit {
         return value.is_proven_to_fit
@@ -26,7 +22,7 @@ func is_present(value: Compiler.Value, function: Model.FunctionModel): Boolean {
         return present_locals.contains(local)
     }
     if value.class == Values.AttributeRead {
-        var attribute = attribute_key(value.attribute)
+        var attribute = value.attribute.key
         return present_attributes.contains(attribute)
     }
     if value.class == Values.Call {

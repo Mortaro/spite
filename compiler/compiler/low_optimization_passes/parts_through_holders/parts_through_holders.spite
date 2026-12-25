@@ -1,0 +1,12 @@
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder
+func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var index = 0
+    while index < low.lowered_functions.count {
+        var function = low.lowered_functions[index]
+        if low.is_selected(function.key) and function.allocates_anything {
+            var pass = Pass(function, low)
+            low.lowered_functions[index] = pass.transformed()
+        }
+        index = index + 1
+    }
+}

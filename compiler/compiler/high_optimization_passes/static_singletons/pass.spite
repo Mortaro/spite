@@ -33,8 +33,10 @@ func makes_nothing(class_key: String): Boolean {
     while index < program.built_functions.count {
         var built = program.built_functions[index]
         var declared = built.function
-        var makes = declared.is_a_constructor or declared.name == "_attribute_defaults"
-        var does_something = not declared.parameters.is_empty or not built.body.statements.is_empty
+        var makes = declared.is_a_constructor or built.runs_only_its_defaults
+        var rest = built.rest_after_the_defaults()
+        var sets_defaults = built.defaults and not built.defaults.statements.is_empty
+        var does_something = not declared.parameters.is_empty or not rest.statements.is_empty or sets_defaults
         fallback declared.owner != class_key or not makes or not does_something
         index = index + 1
     }
