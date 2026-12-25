@@ -1,0 +1,76 @@
+uses console = Console()
+uses build = Build()
+
+var driver = Driver()
+
+var _many = 60000
+var _most = 997
+var _prime = 1000003
+
+func APassThatWritesItsNumberReadsNoOtherSlot() {
+    var shifted = filled()
+    driver.add_from_itself(shifted)
+    show("another slot of its own list", shifted)
+    var twice = filled()
+    driver.add_from(twice, twice)
+    show("the same list under two names", twice)
+    var apart = filled()
+    var others = filled()
+    driver.add_from(apart, others)
+    show("two lists", apart)
+    var asked = filled()
+    driver.add_through_a_function(asked)
+    show("a function handed the list", asked)
+    var inside = filled()
+    driver.rows.append(others)
+    driver.rows.append(inside)
+    driver.add_from_a_row(inside)
+    show("the same list inside a list", inside)
+    driver.kept = filled()
+    driver.add_from_an_attribute(driver.kept)
+    show("the same list in an attribute", driver.kept)
+    var backwards = filled()
+    driver.sum_so_far(backwards)
+    show("the sum so far", backwards)
+    print_report()
+}
+
+func filled(): List<Integer> {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < _many {
+        numbers.append(index % _most)
+        index = index + 1
+    }
+    return numbers
+}
+
+func show(title: String, numbers: List<Integer>) {
+    var total: Long = 0
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        total = (total * 31 + number) % _prime
+        index = index + 1
+    }
+    console.print("{title}: {total}")
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var is_ours = line.starts_with("- [") and line.contains("driver.spite")
+        if is_ours and line.contains(" runs in order: ") {
+            var parts = line.split("](")
+            crash parts.last.class == String
+            console.print(parts.last)
+        }
+        index = index + 1
+    }
+}

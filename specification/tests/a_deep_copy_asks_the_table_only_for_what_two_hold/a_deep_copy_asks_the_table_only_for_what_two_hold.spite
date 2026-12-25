@@ -1,8 +1,8 @@
 uses console = Console()
-uses clock = Clock()
+uses meter = Meter()
+uses program = Program()
 
 var _orders = 20000
-var _tries = 7
 
 func ADeepCopyAsksTheTableOnlyForWhatTwoHold() {
     orders_alone()
@@ -20,38 +20,26 @@ func orders_alone() {
         orders.append(order)
         index = index + 1
     }
-    var alone = fastest_copy(orders)
+    var alone = most_bytes_of_a_copy(orders)
     var others = orders.copy()
-    var held_twice = fastest_copy(others)
+    var held_twice = most_bytes_of_a_copy(others)
     var copied = orders.deep_copy()
+    crash orders.last
     var last_copy = copied.last
     crash last_copy
-    crash orders.last
     orders.last.line.amount = 0
     var is_its_own = last_copy.line !== orders.last.line
     console.print("orders:", copied.count, last_copy.number, last_copy.line.amount, is_its_own, others.count)
-    var is_faster = alone * 5 < held_twice * 4
-    console.print("faster than held twice:", is_faster)
+    var bytes_of_the_table = (held_twice - alone) / _orders
+    console.print("bytes of the table for each order held twice:", bytes_of_the_table)
 }
 
-func fastest_copy(orders: List<Order>): Long {
-    var fastest: Long = -1
-    var copies = 0
-    var round = 0
-    while round < _tries {
-        var started = clock.elapsed()
-        var copied = orders.deep_copy()
-        var ended = clock.elapsed()
-        copies = copies + copied.count
-        var taken = ended - started
-        var time = taken.total('microseconds')
-        if fastest < 0 or time < fastest {
-            fastest = time
-        }
-        round = round + 1
-    }
-    crash copies == orders.count * _tries
-    return fastest
+func most_bytes_of_a_copy(orders: List<Order>): Long {
+    var before = program.live_bytes()
+    meter.most_bytes = 0
+    var copied = orders.deep_copy()
+    crash copied.count == orders.count
+    return meter.most_bytes - before
 }
 
 func a_line_two_orders_hold() {

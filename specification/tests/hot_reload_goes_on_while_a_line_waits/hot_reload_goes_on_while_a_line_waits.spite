@@ -1,0 +1,168 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var child: String
+var compiler: String
+var library: String
+var _pause_milliseconds = 50
+var _most_pauses = 2400
+var _most_pauses_for_a_turn = 200
+var _turns = 5
+var _kept_folder = ".spite"
+
+# ../../../compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func HotReloadGoesOnWhileALineWaits() {
+    child = "{build.program}/arena"
+    var here = program.working_directory()
+    crash here.class == String
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    library = "--standard-library-path={here}/../standard_library"
+    make_a_folder(child)
+    copy_a_text("arena.txt", "arena.spite")
+    copy_a_text("hero.txt", "hero.spite")
+    remove_a_file("enough")
+    remove_a_file("turn")
+    remove_a_file("out.txt")
+    start_in_the_folder("{compiler} {library} >out.txt 2>&1")
+    var port_file = "{_kept_folder}/build/arena.compile_server"
+    wait_for_the_file("{_kept_folder}/build/arena.repl_port")
+    wait_for_the_file(port_file)
+    var port = text_of(port_file)
+    remove_a_file(port_file)
+    ask("hero.health", "first_answer.txt")
+    wait_for_the_word("out.txt", "so the line runs once it listens")
+    var went_on = takes_its_turns()
+    console.print("the program went on while the line waited: {went_on}")
+    write_a_text(port_file, port)
+    tell_the_answer("first_answer.txt")
+    wait_for_the_file(port_file)
+    port = text_of(port_file)
+    remove_a_file(port_file)
+    copy_a_text("new_hero.txt", "hero.spite")
+    ask("hero.armor", "second_answer.txt")
+    var words = "the line waits for the save before it, and runs with the new code"
+    wait_for_the_word("out.txt", words)
+    var is_told = text_of("out.txt").contains(words)
+    console.print("the line is told that it waits for the save: {is_told}")
+    went_on = takes_its_turns()
+    console.print("the program went on while both waited: {went_on}")
+    write_a_text(port_file, port)
+    tell_the_answer("second_answer.txt")
+    write_a_text("enough", "enough")
+}
+
+func takes_its_turns(): Boolean {
+    var turn = 0
+    while turn < _turns {
+        write_a_text("turn", "turn")
+        fallback is_taken()
+        turn = turn + 1
+    }
+    return true
+}
+
+func is_taken(): Boolean {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while is_there("turn") and waited < _most_pauses_for_a_turn {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    return not is_there("turn")
+}
+
+func ask(line: String, answer_file: String) {
+    remove_a_file(answer_file)
+    start_in_the_folder("{compiler} --connect --command={line} >{answer_file} 2>&1")
+}
+
+func start_in_the_folder(command: String) {
+    var no_arguments = List<String>()
+    var started = Process("({command})", no_arguments)
+    started.working_directory = folder()
+    crash started.start()
+}
+
+func tell_the_answer(answer_file: String) {
+    wait_for_the_word(answer_file, "}")
+    var printed = text_of(answer_file)
+    console.print(printed.trimmed)
+}
+
+func wait_for_the_file(name: String) {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while not is_there(name) and waited < _most_pauses {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    crash is_there(name)
+}
+
+func wait_for_the_word(name: String, words: String) {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while not text_of(name).contains(words) and waited < _most_pauses {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+}
+
+func folder(): Path {
+    var folder_path: Path? = child
+    crash folder_path
+    return folder_path
+}
+
+func path_of(name: String): Path {
+    var file_path: Path? = "{child}/{name}"
+    crash file_path
+    return file_path
+}
+
+func is_there(name: String): Boolean {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    return file.exists()
+}
+
+func text_of(name: String): String {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    write_a_text(to, text)
+}
+
+func write_a_text(name: String, text: String) {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(name: String) {
+    fallback is_there(name)
+    var file_path = path_of(name)
+    var file = File(file_path)
+    crash file.remove()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var made = Directory(folder_path)
+    fallback not made.exists()
+    crash made.create()
+}

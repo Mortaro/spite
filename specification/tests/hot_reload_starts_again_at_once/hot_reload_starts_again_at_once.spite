@@ -1,0 +1,141 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _system = DynamicLibrary()
+var _starts = 20
+var _shown_length = 110
+var _reading = -2147483648
+var _others_only_read = 1
+var _open_existing = 3
+var _normal = 128
+var _nothing: Long = 0
+var _held = List<Long>()
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadStartsAgainAtOnce() {
+    crash _system.load_file("kernel32.dll")
+    _system.declarations["open_a_file"] = DynamicLibrary.FunctionDeclaration(
+        "CreateFileW",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CWideString)
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("sharing", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("security", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("template", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["close_a_file"] = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+    var child = "{build.program}/quick"
+    make_a_folder(child)
+    copy_a_text("quick.txt", "{child}/quick.spite")
+    var ran = 0
+    var start = 0
+    while start < _starts {
+        if ran_once(child) {
+            ran = ran + 1
+        }
+        hold_what_the_watcher_reads("{child}/.spite/build")
+        start = start + 1
+    }
+    let_go_of_everything()
+    console.print("{ran} of {_starts} starts ran the program")
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func hold_what_the_watcher_reads(folder: String) {
+    let_go_of_everything()
+    var folder_path: Path? = folder
+    crash folder_path
+    var directory = Directory(folder_path)
+    var entries = directory.entries()
+    crash entries
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File and entry.path.contains("compile_server_watch") {
+            hold(entry.path)
+        }
+        index = index + 1
+    }
+}
+
+func hold(path: String) {
+    var declared = _system.declarations["open_a_file"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["path"] = path
+    call.arguments["access"] = _reading
+    call.arguments["sharing"] = _others_only_read
+    call.arguments["security"] = _nothing
+    call.arguments["disposition"] = _open_existing
+    call.arguments["flags"] = _normal
+    call.arguments["template"] = _nothing
+    var handle: Long = call.call()
+    if handle != -1 {
+        _held.append(handle)
+    }
+}
+
+func let_go_of_everything() {
+    _held.each(let_go)
+    _held = List<Long>()
+}
+
+func let_go(handle: Long) {
+    var declared = _system.declarations["close_a_file"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["handle"] = handle
+    call.call()
+}
+
+func ran_once(child: String): Boolean {
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var running = Process(compiler, arguments)
+    var folder: Path? = child
+    crash folder
+    running.working_directory = folder
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.trimmed.split("\n")
+    if code == 0 and lines.last == "ran" {
+        return true
+    }
+    var said = printed.slice(0, _shown_length)
+    console.print("a start ended with {code}: {said}")
+    return false
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

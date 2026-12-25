@@ -1,0 +1,17 @@
+# ../../../compiler/documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+
+uses console = Console()
+uses first = First()
+
+func CrossedSingletonsStopWithAReportOnWindows() {
+    var starter = Starter()
+    var kernel = Kernel()
+    var watching = ForeignCallback(starter.watch, 'context_first')
+    kernel.start_alone(watching.address, watching.context)
+    var crossing = ForeignCallback(starter.cross, 'context_first')
+    var thread = kernel.start(crossing.address, crossing.context)
+    var entered = first.enter()
+    var waited = kernel.wait(thread)
+    var both = entered >= 2
+    console.print("both entered:", both, "waited:", waited)
+}

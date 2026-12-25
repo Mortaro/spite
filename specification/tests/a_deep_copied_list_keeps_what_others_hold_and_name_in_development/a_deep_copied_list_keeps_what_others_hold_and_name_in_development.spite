@@ -1,0 +1,95 @@
+uses console = Console()
+
+var points = List<Point>()
+var cells = List<Cell>()
+
+var _cell_count = 3000
+var _held_cell = 1000
+
+func ADeepCopiedListKeepsWhatOthersHoldAndNameInDevelopment() {
+    points_a_local_holds()
+    cells_a_local_holds()
+    corners_their_tags_name()
+}
+
+func points_a_local_holds() {
+    var index = 0
+    while index < 5 {
+        var point = Point(index, index * 2)
+        points.append(point)
+        index = index + 1
+    }
+    crash points[2]
+    var held = points[2]
+    var copied = points.deep_copy()
+    held.across = 100
+    crash copied[2]
+    crash points[2]
+    var is_its_own = copied[2] !== held
+    var is_still_the_item = points[2] === held
+    console.print(
+        "points:",
+        copied.count,
+        copied[2].across,
+        copied[2].down,
+        points[2].across,
+        is_its_own,
+        is_still_the_item,
+    )
+    var sum_of_the_copy = copied.sum_across()
+    var sum = points.sum_across()
+    console.print("sums:", sum_of_the_copy, sum)
+}
+
+func cells_a_local_holds() {
+    var index = 0
+    while index < _cell_count {
+        var cell = Cell(index, index % 7)
+        cells.append(cell)
+        index = index + 1
+    }
+    crash cells[_held_cell]
+    var held = cells[_held_cell]
+    var copied = cells.deep_copy()
+    held.weight = 0
+    crash copied[_held_cell]
+    crash cells[_held_cell]
+    console.print("cells:", copied.count, copied[_held_cell].weight, cells[_held_cell].weight)
+    var weight_of_the_copy = copied.sum_weight()
+    var weight = cells.sum_weight()
+    var height = copied.sum_height()
+    console.print("sums:", weight_of_the_copy, weight, height)
+}
+
+func corners_their_tags_name() {
+    var shape = Shape()
+    var index = 0
+    while index < 3 {
+        var corner = Corner(index)
+        shape.corners.append(corner)
+        index = index + 1
+    }
+    var copied = shape.deep_copy()
+    var places = 0
+    while places < 3 {
+        crash copied.corners[places]
+        crash shape.corners[places]
+        var corner = copied.corners[places]
+        var original = shape.corners[places]
+        crash corner.tag
+        crash original.tag
+        var names_its_corner = corner.tag.corner === corner
+        var names_the_original = corner.tag.corner === original
+        var is_its_own_tag = corner.tag !== original.tag
+        corner.tag.name = "changed"
+        console.print(
+            "a corner:",
+            corner.place,
+            original.tag.name,
+            names_its_corner,
+            names_the_original,
+            is_its_own_tag,
+        )
+        places = places + 1
+    }
+}

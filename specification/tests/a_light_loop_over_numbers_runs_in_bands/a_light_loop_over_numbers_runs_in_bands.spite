@@ -1,0 +1,52 @@
+uses console = Console()
+uses program = Program()
+
+var columns = Columns()
+
+var _many = 300000
+var _few = 100
+
+func ALightLoopOverNumbersRunsInBands() {
+    columns.fill(_many)
+    run_all()
+    show("a long list")
+    columns.fill(_few)
+    run_all()
+    show("a short list")
+    columns.fill(0)
+    run_all()
+    show("an empty list")
+    var names = ["scale", "add", "advance", "clear"]
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var is_banded = runs_in_bands(name)
+        console.print("{name} runs in bands: {is_banded}")
+        index = index + 1
+    }
+}
+
+func run_all() {
+    columns.scale()
+    columns.add()
+    columns.advance()
+    columns.clear()
+}
+
+func show(title: String) {
+    var heights = columns.sum_of(columns.heights)
+    var speeds = columns.sum_of(columns.speeds)
+    var marks = columns.marks.sum()
+    console.print("{title}: heights {heights}, speeds {speeds}, marks {marks}")
+}
+
+func runs_in_bands(name: String): Boolean {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    return written.contains("Columns.{name}$band")
+}
