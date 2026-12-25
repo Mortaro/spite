@@ -8,6 +8,7 @@ var live_out = List<Boolean>()
 var live_now = List<Boolean>()
 var waits = List<Boolean>()
 var counts_references = true
+var makers = Dictionary<String, List<Boolean>>()
 
 func find_the_edges(function: LowIntermediaryRepresentation.LowFunction) {
     successors = List<List<Integer>>()
@@ -174,6 +175,9 @@ func allocates_a_member(block: LowIntermediaryRepresentation.LowBlock, members: 
     while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and members[instruction.target] == true {
+            return true
+        }
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call and makers.contains(instruction.function) and members[instruction.target] == true {
             return true
         }
         index = index + 1
@@ -393,6 +397,9 @@ func makes_one_at_a_time(block: LowIntermediaryRepresentation.LowBlock, block_in
 
 func makes_a_member(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+        return dense_of(instruction.target) >= 0
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call and makers.contains(instruction.function) {
         return dense_of(instruction.target) >= 0
     }
     return false

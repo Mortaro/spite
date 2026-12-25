@@ -87,6 +87,35 @@ apples 3
 pears 5
 ```
 
+```gdscript title=low_stock/low_stock.spite entry
+var console = Console()
+
+func LowStock() {
+    var stock = {"apples": 3, "pears": 5, "plums": 1}
+    var low = stock.filter(is_low)
+    var price = stock.sum_by(price_of)
+    var amounts = stock.values()
+    console.print(low, price, amounts)
+    var has_figs = stock.contains("figs")
+    console.print(has_figs, stock.is_empty)
+    stock.clear()
+    console.print(stock.count, stock.is_empty)
+}
+
+func is_low(amount: Integer): Boolean {
+    return amount < 4
+}
+
+func price_of(amount: Integer): Integer {
+    return amount * 2
+}
+```
+```output
+[3, 1] 18 [3, 5, 1]
+false false
+0 true
+```
+
 ## What can be a key
 
 - Numbers, texts, `Boolean`s and values of an enum are found by what they are.
@@ -103,6 +132,27 @@ A key is cast to the right type like any argument: with `String` keys, `scores[7
 | `stock.unsubscribe(show_change)` | stops that |
 
 [observer.md](observer.md) has the rest.
+
+```gdscript title=heard_scores/heard_scores.spite entry
+var console = Console()
+
+func HeardScores() {
+    var scores = {"Ada": 7}
+    scores.subscribe(show)
+    scores["Ada"] = 8
+    scores.unsubscribe(show)
+    scores["Ada"] = 9
+    console.print("in the end", scores["Ada"])
+}
+
+func show(change: DictionaryChange<String, Integer>) {
+    console.print(change.key, "has", change.value)
+}
+```
+```output
+Ada has 8
+in the end 9
+```
 
 # `DictionaryChange`
 

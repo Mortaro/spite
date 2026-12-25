@@ -1940,6 +1940,9 @@ func crosses(function: FunctionDeclaration): Boolean {
 }
 ```
 
+A walk over a class's `attributes` asks the same way: the walked attribute's `.owner_class` is known in each copy, so a
+function may ask which functions the class of the attribute has.
+
 A function whose body does anything else, or whose answer reads what only the running program has, is an ordinary
 call, compiled and run. Behind a wrapper's `fallback` that is refused, and the error names the part of the function
 that only the running program answers, as `'_skipped.contains(name)' at line 12 of 'is_callable_name'`.

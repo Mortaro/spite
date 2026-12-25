@@ -1,0 +1,64 @@
+union Piece {
+    Part
+    Wheel
+}
+
+var console = Console()
+var program = Program()
+
+func ALocalOfAKnownClassIsFreedWithoutASearch() {
+    var parts = List<Part>()
+    var index = 0
+    while parts.count < 50 {
+        var part = made_part(index)
+        if part.weight % 3 != 0 {
+            parts.append(part)
+        }
+        index = index + 1
+    }
+    var weight = parts.sum_weight()
+    console.print("kept", parts.count, "of", index, "weighing", weight)
+    crash parts.last
+    console.print("the last one:", parts.last.name)
+    var mixed = List<Piece>()
+    var wheel = Wheel(4)
+    var first = parts[0]
+    mixed.append(first)
+    mixed.append(wheel)
+    console.print("mixed:", mixed.count, "with a wheel of", wheel.spokes)
+    var searches = searches_in("ALocalOfAKnownClassIsFreedWithoutASearch.ALocalOfAKnownClassIsFreedWithoutASearch")
+    console.print("searches for a class in the loop's function:", searches)
+}
+
+func made_part(index: Integer): Part {
+    var name = "part number {index}"
+    return Part(name, index)
+}
+
+func searches_in(key: String): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    var lines = written.split("\n")
+    var in_the_function = false
+    var was_found = false
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with("function {key}")
+            was_found = was_found or in_the_function
+        } else if in_the_function and line.contains("_free_by_class") {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return counted
+}

@@ -84,6 +84,8 @@ var index_locals = List<String>()
 var loop_bases = List<Integer>()
 var loop_log_starts = List<Integer>()
 var loop_reads = List<String>()
+var loop_writes = List<List<String>>()
+var loop_tests = List<CheckSite>()
 var undone_paths = List<String>()
 var undone_lines = List<Integer>()
 var undone_texts = List<String>()
@@ -106,6 +108,7 @@ var rechecked_path = ""
 var rechecked_site: CheckSite? = null
 var loop_condition_since = -1
 var rechecked_paths = List<String>()
+var writes_a_report = false
 var negated_reading = NegatedReading()
 var chain_without_links: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
 var narrowed_reads = List<HighIntermediaryRepresentation.NarrowedRead>()
@@ -432,6 +435,12 @@ func note_a_check_site(site: CheckSite) {
     check_sites.append(site)
     var index = check_sites.count - 1
     note_a_site("check", index)
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func forget_what_was_asked(reads_before: Integer, loop_reads_before: Integer) {
+    narrowed_reads.truncate(reads_before)
+    loop_reads.truncate(loop_reads_before)
 }
 
 func note_a_loop_site(site: CheckSite) {
