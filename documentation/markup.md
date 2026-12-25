@@ -650,6 +650,7 @@ func get_box_background(): Color {
 ```
 
 It is the same for a `switch` whose cases make the same tag.
+A type that the tag's class declares is named through it, `Text.Tone`.
 
 ## A tree the language keeps
 

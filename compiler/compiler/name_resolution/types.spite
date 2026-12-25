@@ -907,15 +907,15 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
         namespace_name = folder.namespace
         owners = classes_of_the_folder_declaring(folder, last_name)
     }
+    var ambiguous = AmbiguousNames(state.symbols, this)
     var namings = List<String>()
     var index = 0
     while index < owners.count {
         var owner = owners[index]
-        var named = owner
+        var named = state.symbols.map.root_keys.shown(owner)
         if namespace_name.is_empty {
-            named = shortest_name_of(owner)
+            named = ambiguous.shortest_name_of(owner, state.context.file.namespace)
         }
-        named = state.symbols.map.root_keys.shown(named)
         namings.append("{named}.{last_name}")
         index = index + 1
     }
@@ -938,6 +938,11 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
         var said = "'{written}' is declared by the class '{owner}' and belongs to it"
         fixing.fixed_a_suggested_type(state, named, naming, here, said)
         return naming
+    }
+    if namespace_name.is_empty and owners.count > 1 {
+        var every_other = ambiguous.every_other()
+        rule_answer.tells_every_mistake = true
+        rule_answer.take(every_other)
     }
     rule_answer.tell()
     return ""
@@ -1016,27 +1021,6 @@ func classes_of_the_folder_declaring(folder: Mapping.MappedFolder, name: String)
         file_index = file_index + 1
     }
     return owners
-}
-
-func shortest_name_of(owner: String): String {
-    var segments = owner.split(".")
-    var start = segments.count - 1
-    while start > 0 {
-        var shorter = List<String>()
-        var index = start
-        while index < segments.count {
-            var segment = segments[index]
-            shorter.append(segment)
-            index = index + 1
-        }
-        var written = shorter.join(".")
-        var found = state.symbols.find(written, state.context.file.namespace)
-        if found and found.namespace == owner {
-            return written
-        }
-        start = start - 1
-    }
-    return owner
 }
 
 func declares_a_type(model: Model.ClassModel, name: String): Boolean {
