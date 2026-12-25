@@ -4851,8 +4851,8 @@ is there now.
 the loop doesn't assign, an attribute that is written only while its object is made, or a count that only grows and is asked to be large enough (`while visitors >= 0`). `Touches` follows the started call into the functions it calls and
 notes it when it meets such a loop on any way (`Touched.endless_sites`). A call with a `return` before the loop counts too: standing still is worse than an old value.
 
-A loop that something can end is still waited for. When a line after the frame loop waits for a call that goes on until a flag changes, or for one
-that waits for a client, and no line before it ends that call, "Waits that hold the frame" in the optimisation report names both.
+A loop that something can end is still waited for. When a line after the frame loop waits for a call that goes on until a flag changes,
+and no line before it changes that flag, "Waits that hold the frame" in the optimisation report names both.
 
 ## A moved line never decides whether its call runs again
 
