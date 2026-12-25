@@ -45,6 +45,9 @@ var _room_size: Long = 1006632960
 var _room_step = 65536
 var _room_places = 64
 var _between_places = 1048576
+var _looked_at: Long = 0
+var _between_looks_milliseconds = 20
+var _saw_the_server = false
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works
 func start(built_in: String, built_by: String, built_with: List<String>, watched_folders: List<String>) {
@@ -80,13 +83,16 @@ func check_point() {
     } else {
         _may_be_taken_back = false
     }
-    _tell_what_the_server_said()
+    if _is_time_to_look() {
+        _tell_what_the_server_said()
+        _saw_the_server = _waits_for_the_server and _server_listens()
+    }
     var changed = _saved_files()
     if holds_saved_code(changed) {
         _a_save_waits = true
     }
     fallback not _asks or _heard_the_whole_answer()
-    var due = _asks or _a_save_waits or _waits_for_the_server and _server_listens()
+    var due = _asks or _a_save_waits or _waits_for_the_server and _saw_the_server
     fallback due
     if not _rescues_a_swap_here() and _deferred_checks < _most_deferred_checks {
         _deferred_checks = _deferred_checks + 1
@@ -101,6 +107,14 @@ func check_point() {
         _rescue_the_swap()
         _raise_the_check_point()
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func _is_time_to_look(): Boolean {
+    var now: Long = _clock.elapsed().total('milliseconds')
+    fallback now - _looked_at >= _between_looks_milliseconds
+    _looked_at = now
+    return true
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
@@ -755,6 +769,7 @@ func _mark_running_for(id: String) {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
 func _waits_for_the_server_now(): String {
     _waits_for_the_server = true
+    _saw_the_server = false
     last_answer = "the compile server is not listening yet, so the save reloads once it listens"
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
     if not _said_it_waits and not quiet and started_by_a_run.class == String {

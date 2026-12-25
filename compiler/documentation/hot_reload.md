@@ -208,7 +208,8 @@ for an armed record of this thread, puts the registers back and goes on there.
   back with it and waits for its first call again. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
   up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
   (`_swap_window_is_open()`), so the loop's own check point is reached on its next pass even when one inside the pass, such as in `Program.sleep`, answered the
-  flag first. A crash many passes later in the same function therefore keeps the save.
+  flag first. A crash many passes later in the same function therefore keeps the save. A busy loop inside the pass then comes to a check point on every one of its
+  own passes, so the program looks for the server's files at most every 20 ms (`_is_time_to_look`), however often it is asked to.
 
 A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard` sets it up again, so that the next one is caught too.
 
