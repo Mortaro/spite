@@ -1409,7 +1409,8 @@ long chain still reads each left side once, as below. The building itself reads 
   - the local is declared once and never assigned again;
   - each test of it is the whole condition of an `if`, `crash` or `fallback`, and every other read of it stands behind
     such a test. A `while`, a `switch`, a test beside an `and` and a read that hands the `T?` on leave it alone;
-  - the branch that never runs holds nothing but a `return` of a written value, so no code of the program is lost;
+  - the branch that never runs holds nothing but a `return` of a written value, so no code of the program is lost (the
+    report of a `crash` and the note of a `fallback` are the compiler's own, so they don't count);
   - the range holds in every copy of the function that was built;
   - the range rests on nothing another build of the same file answers differently: not on a setting of the build, and not
     on an attribute that only this program never writes.
