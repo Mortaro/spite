@@ -85,14 +85,28 @@ func proves_it_private(model: Model.ClassModel, attribute: Model.AttributeModel)
     reads = 0
     receiver_uses = 0
     hands_it_out = false
+    var touching = functions_touching(model, attribute)
     var index = 0
-    while index < high.built_functions.count {
-        var built = high.built_functions[index]
+    while index < touching.count {
+        var built = touching[index]
         fallback writes_only_a_making(built, model, attribute)
         count_the_uses(built, model, attribute)
         index = index + 1
     }
     return not hands_it_out and reads == receiver_uses
+}
+
+# ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func functions_touching(
+    model: Model.ClassModel,
+    attribute: Model.AttributeModel,
+): List<HighIntermediaryRepresentation.HighFunction> {
+    if not high.touching_functions {
+        high.touching_functions = HighIntermediaryRepresentation.TouchingFunctions()
+    }
+    var functions = high.touching_functions
+    crash functions
+    return functions.of("{model.key}.{attribute.name}", high.built_functions)
 }
 
 func is_a_container(class_key: String): Boolean {

@@ -4893,6 +4893,8 @@ everywhere, each for a reason:
   is walked whole.
 - **Missing**: calls from overlapped work (they keep the lock); arguments that are decimal numbers,
   lists, dictionaries, values that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
+- **Costs**: whether a singleton keeps a list to itself is asked of the functions that touch the list, found through one
+  reading of the program (`high_intermediary_representation/touching_functions.spite`), not of every function for each list.
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`, `give_up_on_a_write_a_call_reads`), `owned/deferred_confinement.spite`,

@@ -79,6 +79,7 @@ func PositionLoops(
     exact_weights = Proofs.WorkWeights(starting_program)
     exact_weights.skips_the_endings = true
     passed_walks = PassedWalks(starting_program, starting_values, building)
+    starting_program.touching_functions = HighIntermediaryRepresentation.TouchingFunctions()
     var index = 0
     while index < starting_program.built_functions.count {
         var built = starting_program.built_functions[index]
@@ -107,9 +108,16 @@ func walk_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
     enclosing = function.function
     enclosing_body = function.body
     walked_function = function
+    note_a_changed_body(function)
     band_in_block(function.body)
+    note_a_changed_body(function)
     fallback mentioning
     mentioning.note_a_change(function)
+}
+
+func note_a_changed_body(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback program.touching_functions
+    program.touching_functions.note_a_change(function)
 }
 
 func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -442,6 +450,7 @@ func forget_the_mentions_of_another_program() {
     var functions = functions_by_class()
     if walked_function {
         functions.note_a_change(walked_function)
+        note_a_changed_body(walked_function)
     }
     if mentioned_functions != program.built_functions.count {
         mentioned_functions = program.built_functions.count
