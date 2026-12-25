@@ -3509,11 +3509,9 @@ object of the program that holds a list of that class. An object with eight empt
 object can change is made when the attribute is read for anything but looking, and stays in the attribute from then on.
 
 **While it is empty** the slot holds the shared list, a whole `List` with the count 0, [the shared empty
-room](#an-empty-list-holds-no-room-of-its-own) and a count no release brings below the one that says an object is never let
-go of. Holders don't count themselves on it, and each takes one off when it goes, so it starts half as high again: an exact
-start would soon look like an ordinary list to whoever asks. So a read that only looks needs no test: `parts.count`,
-`parts[0]`, a loop over the positions and `parts == other.parts` run the code that reads any list, on the shared one, and
-make nothing.
+room](#an-empty-list-holds-no-room-of-its-own) and the count every object in the data starts with, `2^60`, which says it is
+never let go of. So a read that only looks needs no test: `parts.count`, `parts[0]`, a loop over the positions and
+`parts == other.parts` run the code that reads any list, on the shared one, and make nothing.
 
 **Every other read makes it first** (`append`, a `var` or an argument that keeps it, an answer, `===`, `copy()` of its
 object, reflection, a conversion to `Json` or bytes, a passed function): it compares what it loaded with the shared
@@ -3522,6 +3520,35 @@ comparison for each such read. Which reads only look is a
 [proof](proofs.md#a-function-only-looks-at-an-empty-list); a read it says nothing about makes the list, so a read no pass
 knows is slower and never wrong. `contains` on a list that may get
 [an index](#a-list-used-as-a-set-keeps-a-hash-index) makes it too, since that counts how often it was asked.
+
+**Letting go of it does nothing.** Whoever lets go of the value of such an attribute (its holder is freed, cleared or takes
+another list) compares it with the shared address first and passes it over, so nothing is ever taken off the shared count.
+Counting it down would be wrong and slow:
+
+- The count is one 64-bit word. Bits 61 and 62 are the colors of [the search for
+  cycles](#a-cycle-is-freed-by-a-count-that-knows-it) and the sign marks a suspect, so `2^60` is the highest place to start,
+  and a count from `2^60` up is what says "never let go of". The first release would bring it below that. A start halfway up
+  to bit 61 lasts 18 years at a billion releases a second: that moves the fault away and doesn't end it.
+- A text in the data and the shared empty room start at `2^60` too and are counted down by the lists and texts that hold
+  them. That is right for them, as nobody asks whether they are below the limit: only zero would free them, 36 years away at
+  a billion releases a second. A held list is asked, by the readers below.
+- Every thread would write to the same word. Bands that make and drop 30 million objects with four empty lists each take
+  1.8 seconds with a list of their own, 1.1 with a shared list that is counted and 0.27 with one that is passed over (four
+  cores).
+
+What else reads the count or a mark of a list an object holds, and what it does with the shared one:
+
+| Reader | With the shared list |
+| --- | --- |
+| [the search for cycles](#a-cycle-is-freed-by-a-count-that-knows-it) | steps over it: it doesn't walk what counts from `2^58` up |
+| a release put off until [the bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) are done | never gets it; its replay also leaves alone what counts from `2^60` up |
+| [children that keep their parent](proofs.md#a-held-child-keeps-its-parent) | never meet it: a list of them is not shared |
+| a back reference to the holder | is counted in the holder, never in its lists |
+| `drop()` | reads as any function: a look sees the shared list, anything else makes the object's own first |
+| an object [in registers or the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | its release passes the shared list over too (`Call.passes_over`) |
+| a chain [freed without the stack](#freeing-a-deep-structure-takes-no-stack-per-level) | doesn't put it on the list of what is left to free |
+| a list grown or written in place because it is held once | never the shared one: `2^60` is not one, and a write made the object's own |
+| `--debug-memory` | sees no allocation and no free, as it lies in the data |
 
 **What it costs:** a loop of 100 million passes that does nothing but append to a filled list of a kept object, count it and
 take the item back takes 0.76 seconds instead of 0.65. Making 777 000 objects with four empty lists each takes 0.02 instead

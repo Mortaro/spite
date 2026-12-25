@@ -1589,7 +1589,8 @@ long chain still reads each left side once, as below. The building itself reads 
   make an object, call through a `type` or call a function value fall back too.
 - **Lives in**: the pass `high_optimization_passes/shared_empty_lists`, with `Readers` of `proofs/lists_in_the_frame`.
 - **Checked by**: tests/an_empty_list_an_object_holds_is_not_made, tests/a_look_at_an_empty_list_sees_what_is_added,
-  tests/every_way_to_an_empty_list_finds_the_objects_own, tests/a_child_put_later_into_an_empty_dictionary_keeps_its_parent.
+  tests/every_way_to_an_empty_list_finds_the_objects_own, tests/a_child_put_later_into_an_empty_dictionary_keeps_its_parent,
+  tests/letting_go_of_an_empty_list_leaves_the_shared_one_alone.
 
 ### An attribute nothing writes is read as its default
 
