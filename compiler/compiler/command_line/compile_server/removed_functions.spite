@@ -1,0 +1,90 @@
+# ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
+
+var no_model = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_model)
+
+func RemovedFunctions(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+# ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
+func reflects_none_of(owner: Model.ClassModel): Boolean {
+    crash high.context
+    var reflected = high.context.reflected
+    var index = 0
+    while index < reflected.count {
+        var known = reflected[index]
+        var colon = known.index_of(":")
+        if colon.class == Integer {
+            var described = known.slice(colon + 1, known.length)
+            fallback described.class == String
+            fallback described != owner.key and not described.starts_with("{owner.key}.") and not described.starts_with("{owner.key}?")
+        }
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
+func still_called(removed_keys: List<String>): String {
+    fallback not removed_keys.is_empty
+    var references = HighOptimizationPasses.References()
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        var reached = references.of(built)
+        var removed_index = 0
+        while removed_index < removed_keys.count {
+            var key = removed_keys[removed_index]
+            if reached.contains(key) {
+                var caller = built.function.key
+                return "{key} was removed, but {caller} still reaches it"
+            }
+            removed_index = removed_index + 1
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
+func keeps_the_counted_links(): Boolean {
+    var program = high.model
+    var old_study = program.back_references
+    var old_parents = program.kept_parents
+    program.back_references = Model.BackReferences()
+    program.kept_parents = Model.ParentPairs()
+    fallback answers_alike(old_study.back_keys, true)
+    fallback answers_alike(old_study.counted_keys, false)
+    var kept = old_parents.children(program)
+    var now = program.kept_parents.children(program)
+    fallback kept.count == now.count
+    var index = 0
+    while index < kept.count {
+        var child = kept[index]
+        var old_link = old_parents.link_of(child)
+        var new_link = program.kept_parents.link_of(child)
+        fallback old_link and new_link and old_link.name == new_link.name
+        index = index + 1
+    }
+    return true
+}
+
+func answers_alike(keys: List<String>, held_back: Boolean): Boolean {
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var dot = key.last_index_of(".")
+        fallback dot.class == Integer
+        var owner_key = key.slice(0, dot)
+        var name = key.slice(dot + 1, key.length)
+        fallback owner_key.class == String and name.class == String
+        var owner = high.model.class_named(owner_key)
+        fallback owner
+        var attribute = owner.attribute_named(name)
+        fallback attribute
+        fallback high.model.holds_no_count(attribute) == held_back
+        index = index + 1
+    }
+    return true
+}

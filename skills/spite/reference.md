@@ -545,8 +545,8 @@ its read is the error everywhere.
   `ListChange<T>` has `kind` (`'appended'`, `'inserted'`, `'set'`, `'removed'`, `'cleared'`, `'rewritten'` for
   `reverse`/`truncate`/`remove_where`), `index` and `item` (`T?`); a dictionary's is a `DictionaryChange<Key, Value>`
   (`'added'`, `'set'`, `'removed'`, `'cleared'`, with `key` and `value`). An observer type no code subscribes to costs
-  nothing: its `notify` calls and its field are left out, so never guard a `notify` by hand. In a development build
-  a list's or dictionary's observer is made at its first `subscribe`. A subscribed function
+  nothing: its `notify` calls and its field are left out, so never guard a `notify` by hand. A list's or
+  dictionary's observer is made at its first `subscribe`. A subscribed function
   never keeps its object alive, however it reached `subscribe` (a `Row` may hold the list it subscribed to); the link
   of a freed reader goes at the next `notify`, when a `subscribe`/`unsubscribe` meets it, or at the walk a `subscribe`
   makes whenever the links doubled. `subscribe` and `unsubscribe` cost the same on average however many are
@@ -660,7 +660,8 @@ its read is the error everywhere.
   items.count`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
   `var total = items.sum_price()` for you (`fixed: this 'while' walked every element of 'items' only to add up
   'price'; wrote 'var total = items.sum_price()'`; the counter, the `0` or empty list it filled and a `return` it
-  answers go with it; in a generic class or a walk it stays the error). The same goes for a `while` that only passes each element to one function of yours:
+  answers go with it; in a generic class or a walk it stays the error). Adding up the items themselves (`total = total + prices[index]`) becomes `var total: Integer = prices.sum()`: write that form, since `sum()` is `null` for an empty list and the typed place makes it 0. A `while` that can only run
+  once (it leaves the function on every path, or a local flag or counter surely ends it) is rewritten to an `if`. The same goes for a `while` that only passes each element to one function of yours:
   `say_hello(names[index])` is `names.each(say_hello)`, and likewise `filter`, `count`, `sum_by`, `find`,
   `any` and `all`, on a list of anything, numbers and text included. Keep `while` for loops that need the index,
   pass more than the element, or walk state. A call that casts the element at its parameter (`show(index)` with
@@ -973,7 +974,7 @@ its read is the error everywhere.
     the program's folder (`shop/orders/cart.spite`), a loaded package's folder or `spite_standard_library://`, never
     where it was built, the function and the values the ones you wrote (a crash inside a tag's block names the
     constructor), followed by the
-    fallbacks that failed before it (each with `returned=nothing`, `null` or `empty`, what its function gave back;
+    fallbacks that failed before it (each with `returned=` what its function gave back: `nothing`, `null`, `0`, `false`, `""`, `empty` or `Point()`;
     its `earlier=` and `repeated=` counts are `Long`s, so a run taking billions of fallbacks never overflows them)
     and the call chain as `spite.frame` lines, innermost first (walked with the unwind data, so a stop in or under a
     resumable function also lists the line whose wait stepped it; a function the compiler writes is named by what it stands for: a getter or setter at its attribute, a tag, brace or attribute default as the constructor at its own line, once however many functions it became, otherwise its class's file and line 1; one that stands for nothing written is left out; a crash inside `drop()` lists the line that let the object go, the same in both builds). Every name and call the condition read is there with its value, whatever its
@@ -1509,8 +1510,8 @@ its read is the error everywhere.
   `while` among the children, a live block matched by `key` or position. In a
   `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
-  or removed assembles the running components again, each tag taking back the object it made by its count among the tags of
-  its class inside the tag around it (never by `key`; a tag wrapped in another one is made anew), and a reload
+  or removed assembles the running components again, each tag taking back the object it made by its `key`, or without one by
+  its count among the keyless tags of its class inside the tag around it (a tag wrapped in another one, or taken out of one, keeps its object), and a reload
   that runs a wrapper's brace again (the writer's save, the wrapper's save or its assembly) has each passed tag take
   back the object it made, so passed children keep their state too; every followed public attribute has
   its setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or
@@ -1557,7 +1558,7 @@ a class prints once the program's `spite/string.spite` declares `func String(fro
 `append_string(text)`, `byte_count()`, `last_written()`, `exists`, `remove`, `move_to(path)`: renames or moves, `false` when something is already there; bytes are a `Buffer`: `read_as_buffer(): Buffer?` (the whole file; read or mapped is the compiler's choice), `read_buffer_at(position, count): Buffer?` for a file too big for one buffer, `write_buffer(buffer)`, `append_buffer(buffer): Long?` where they start), a write the system refuses (a lock, a full disk) answers `false` and the old content stays, `lock(): LockedFile?` waits its turn until `unlock()` (lock a file beside the shared one, `scores.lock` for `scores.txt`: Windows refuses every read and write of the locked file itself, its holder's too, Linux doesn't), `is_executable` (read and set: on Linux `true` adds execute where read is allowed, like `chmod +x`, `false` removes it; on Windows always `false`), `Directory(path)` (`path`, `folder_name`, `entries(): List<Directory.Entry>?` (`null` when the folder cannot be opened; each entry a `Directory` or a `File`, switched on;
 one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder, or a link to one as a link), `remove_all()` (everything inside, then the folder; a link, the
 folder itself or one inside, is removed, never followed; both `false` when something stays), `move_to(path)`),
-`Process(command, arguments)` (`run(): Integer?`, `null` when the command could not start; `read_output_as_string(): String?` or `read_output_as_buffer(): Buffer?`, `null` before a run: standard output only, `with_errors = true` adds the error stream, `keeps_errors_apart = true` reads it apart through `read_errors_as_string()`; `time_limit = Duration(...)` stops the child past it, `run()` answering `null` and `was_stopped` true; each argument reaches the child whole and never starts a second command, `-key=value with spaces` as `-key="value with spaces"` on Windows, where a program file starts with no shell and `cmd.exe` text has `^` before each shell character (always the `cmd.exe` of the folder `GetSystemDirectoryW` names, never one lying in a folder); `run()` is `null` for what cannot be handed over as written: a NUL, a line end through `cmd.exe`, a `"` or `%` to a `.bat`/`.cmd`, a variable name empty or holding `=` (on Linux and macOS any name but letters, digits and `_`), a `working_directory` that does not exist; `working_directory` and `environment_variables["NAME"] = "value"` set for the child alone, the variables as its environment), `Program()` (`exit(code)`, `sleep(duration)`,
+`Process(command, arguments)` (`run(): Integer?`, `null` when the command could not start; `read_output_as_string(): String?` or `read_output_as_buffer(): Buffer?`, `null` before a run: standard output only, `with_errors = true` adds the error stream, `keeps_errors_apart = true` reads it apart through `read_errors_as_string()`; `time_limit = Duration(...)` stops the child past it, `run()` answering `null` and `was_stopped` true; each argument reaches the child whole and never starts a second command, `-key=value with spaces` as `-key="value with spaces"` on Windows, where a program file starts with no shell and `cmd.exe` text has `^` before each shell character (always the `cmd.exe` of the folder `GetSystemDirectoryW` names, never one lying in a folder); `run()` is `null` for what cannot be handed over as written: a NUL, a line end through `cmd.exe`, a `"` or `%` to a `.bat`/`.cmd`, through `cmd.exe` a variable name starting with a space or `^` or a `.bat` path with two `%`, a variable name empty or holding `=` (on Linux and macOS any name but letters, digits and `_`), a `working_directory` that does not exist; `working_directory` and `environment_variables["NAME"] = "value"` set for the child alone, the variables as its environment), `Program()` (`exit(code)`, `sleep(duration)`,
 `environment(name): String?`, `executable_path(): String?`, `working_directory(): String?`). The library halts only on the program's own mistakes where the answer has no `null` or `false` to give (writing outside a buffer, an index outside a list); a call that answers `T?` or `Boolean` answers `null` or `false` for a position, count or port no data could hold (`read_string_at`, `read_buffer_at`, `random_buffer(-1)`, `connect(address, 70000)`), so a number read from outside never stops the program; what the outside world does is an answer (`T?` or `Boolean`): a file, a folder, a lock, a process, a line of input that is not UTF-8, the system refusing a call, random bytes not given (`Cryptography.SecureRandom().random_buffer(count): Buffer?`), the machine's zone (`zones.system(): TimeZone?`), and the program decides with `fallback` or `crash`. `Console` is a singleton: `Console()` is the same instance everywhere, bound once
 as `var console = Console()`.
 `print`, `error` and `debug` write their line out at once, so a log redirected to a file shows every line as it
@@ -1646,8 +1647,8 @@ touches only its own element and what it made, and a `while index < list.count` 
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
 made and its own slot (checked held once when it runs); a pass that adds to or takes from the walked list runs as written, new items included; `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
-holding a function), and `map` still answers in order (a map is known by its loop, so a `List` reopening that writes
-the same loop bands too); a pass may take `fallback`s and call a singleton's
+holding a function), and `map` still answers in order (each of these walks, `each_<member>()` too, is known by its loop, so a `List` or `Range` reopening that writes
+the same loop under its own name bands too); a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
 order); a `while` pass may also write attributes of the

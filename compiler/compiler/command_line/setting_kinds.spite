@@ -1,0 +1,120 @@
+# ../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings
+
+var environment = Environment()
+
+var _build_fields: List<String> = Build.attributes.keys()
+var _program: String = Build.attributes["program"].name
+var _built_for: String = Build.attributes["operating_system"].name
+var _supplied: List<String> = [
+    Environment.attributes["target_operating_system"].name
+    Environment.attributes["standard_library_path"].name
+]
+var _outputs: List<String> = [
+    Environment.attributes["validate_unreached"].name
+    Environment.attributes["final_classes"].name
+    Environment.attributes["desugar"].name
+    Environment.attributes["optimization_report"].name
+    Environment.attributes["high_ir"].name
+    Environment.attributes["low_ir"].name
+]
+var _written_by_the_launch: List<String> = [
+    Environment.attributes["build"].name
+    Environment.attributes["executable_path"].name
+]
+var _launched: List<String> = [
+    Environment.attributes["reload_at"].name
+    Environment.attributes["compile_server"].name
+    Environment.attributes["keeps_the_compile_server"].name
+    Environment.attributes["watches_the_program"].name
+    Environment.attributes["writes_the_start"].name
+]
+var _places: List<String> = [
+    Environment.attributes["executable_path"].name
+    Environment.attributes["final_classes"].name
+    Environment.attributes["optimization_report"].name
+    Environment.attributes["cache_path"].name
+]
+var _switches = List<String>()
+
+# ../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings
+func is_build_option(name: String): Boolean {
+    var names = environment.flag_names()
+    return names.contains(name) and _build_fields.contains(name) and not _supplied.contains(name)
+}
+
+# ../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings
+func is_output(name: String): Boolean {
+    return _outputs.contains(name) or _written_by_the_launch.contains(name)
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func is_a_place(name: String): Boolean {
+    return _places.contains(name)
+}
+
+# ../../documentation/settings_and_plan.md#a-setting-as-text
+func is_left_out(name: String, for_a_start: Boolean): Boolean {
+    var is_supplied = name == _program or name == _built_for
+    if is_supplied or _launched.contains(name) or _written_by_the_launch.contains(name) {
+        return true
+    }
+    return not for_a_start and _outputs.contains(name)
+}
+
+# ../../documentation/settings_and_plan.md#a-setting-as-text
+func flag_words(values: Dictionary<String, String>, for_a_start: Boolean, switches: List<String>): List<String> {
+    var words = List<String>()
+    var names = values.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var value = values[name]
+        crash value.class == String
+        if not is_left_out(name, for_a_start) {
+            var word = flag_word(name, value, switches)
+            words.append(word)
+        }
+        index = index + 1
+    }
+    return words
+}
+
+func flag_word(name: String, value: String, switches: List<String>): String {
+    var flag = name.replace("_", "-")
+    if value == "true" and is_a_switch(name, switches) {
+        return "--{flag}"
+    }
+    var forward = value.replace("\\", "/")
+    return "--{flag}={forward}"
+}
+
+# ../../documentation/settings_and_plan.md#a-setting-as-text
+func is_a_switch(name: String, switches: List<String>): Boolean {
+    if _switches.is_empty {
+        Environment.attributes.each(note_a_switch)
+    }
+    return _switches.contains(name) or switches.contains(name)
+}
+
+func note_a_switch(attribute: AttributeDeclaration) {
+    fallback not attribute.name.starts_with("_")
+    fallback attribute.class == Boolean
+    _switches.append(attribute.name)
+}
+
+# ../../documentation/settings_and_plan.md#a-setting-as-text
+func switches_of(build: Model.ClassModel?): List<String> {
+    var switches = List<String>()
+    if build {
+        var index = 0
+        while index < build.declared_attributes.count {
+            var field = build.declared_attributes[index]
+            var held = field.attribute_type
+            if held.kind == 'scalar' and held.name == "Boolean" {
+                switches.append(field.name)
+            }
+            index = index + 1
+        }
+    }
+    return switches
+}

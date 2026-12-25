@@ -829,7 +829,9 @@ It goes to the error stream, and the exit code is 1. From top to bottom:
 
 - **Where, and the values there.** First the values in the condition, from left to right, then the other locals and attributes of the function, up to 12.
   What is missing is named: `flags[5] is missing: index 5, count 2`, `scores[player] is missing: key "bea"`, `rig.skeleton is null`. Long texts are cut.
-- **The last fallbacks**, up to 32. A guard that ended a function a moment ago often explains the crash. `returned` is what that function gave back.
+- **The last fallbacks**, up to 32. A guard that ended a function a moment ago often explains the crash. `returned` is what that function gave back:
+  `nothing` when it answers nothing, `null` for a `T?`, `0` for a number, `false`, `""` for a text, `empty` for a list or
+  dictionary, and `Point()` for an object made with no arguments.
 - **The calls** that led here, the innermost first. `started` marks a place where the compiler ran the call beside its caller.
 
 Only your code and your packages are listed, not the standard library.

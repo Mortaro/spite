@@ -23,6 +23,9 @@ is changed there too.
 - **A printer writes text.** No other stage does.
 - **A generator holds system details only.** Anything true on every system belongs in the low intermediary representation.
 - **Whatever goes wrong silently is a bug.** Give a compile error, or a crash that names its cause. Never guess.
+- **The defaults are known by their mark.** A stage that treats a class's defaults apart asks the function's
+  `defaults` block (`runs_only_its_defaults`, `is_its_defaults`, `rest_after_the_defaults`), never the name
+  `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
 - **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
   list in `build_plan/`, or hand the stage a setting or an implementation
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). `scripts/no_mode_in_stages.sh`
@@ -35,7 +38,8 @@ is changed there too.
 
 | You add | Where |
 |---|---|
-| a flag | one `var` line in `compiler/spite/environment.spite`; a group there only when more must be said about it |
+| a flag | one `var` line in `compiler/spite/environment.spite`, read typed (`environment.hot_reload`); when more must be said about it, one line in `command_line/setting_kinds.spite` ([settings](../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings)) |
+| a process the compiler starts with its settings | the words of `CommandLine.SettingKinds.flag_words` over `CommandLine.build_constants()` (or `Launch.words_for`); never `--name=value` written again ([a setting as text](../../documentation/settings_and_plan.md#a-setting-as-text)) |
 | a check only compiler work needs, that reports and changes nothing | a word in `build_plan/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
 | a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |

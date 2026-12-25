@@ -1,0 +1,43 @@
+var build = Build()
+var console = Console()
+var program = Program()
+
+# ../../../standard_library/documentation/console.md#read
+func AStreamNobodyReadsIsNoTerminal() {
+    var asked = program.environment("TELLS_THE_OTHER_STREAM")
+    if asked.class == String {
+        tell(asked)
+        return
+    }
+    var nowhere = "/dev/null"
+    if build.target_operating_system == "windows" {
+        nowhere = "nul"
+    }
+    show("output", "> {nowhere}")
+    show("error", "2> {nowhere}")
+}
+
+func tell(stream: String) {
+    if stream == "output" {
+        var output_terminal = console.is_a_terminal('output')
+        console.error(output_terminal)
+    } else {
+        var error_terminal = console.is_a_terminal('error')
+        console.print(error_terminal)
+    }
+}
+
+func show(stream: String, sent: String) {
+    var executable = program.executable_path()
+    crash executable.class == String
+    var telling = Process("\"{executable}\" {sent}", [])
+    telling.environment_variables["TELLS_THE_OTHER_STREAM"] = stream
+    telling.keeps_errors_apart = true
+    var code = telling.run()
+    crash code.class == Integer
+    var output = telling.read_output_as_string()
+    var errors = telling.read_errors_as_string()
+    crash output.class == String and errors.class == String
+    var told = "{output}{errors}".trimmed
+    console.print("{stream} into nothing is a terminal: {told}")
+}

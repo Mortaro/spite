@@ -381,6 +381,11 @@ func constructed_as(
     class_path: List<String>,
     expected: Model.Type?,
 ): Compiler.Value {
+    var literals = Literals(context, values)
+    var shown_as_text = literals.text_of_a_shown_value(call, made_type)
+    if shown_as_text {
+        return shown_as_text
+    }
     var tree_places = TreePlaces(context, values)
     var above = tree_places.above_given_in(call, made_type)
     if above {
@@ -1249,6 +1254,7 @@ func copy_member_of(shape: Model.ShapeModel, answer: Model.Type, name: String): 
         var parameter = Model.ParameterModel("table", table_type, false)
         made.parameters.append(parameter)
     }
+    made.is_a_copy_the_type_asks_for = true
     shape.members.append(made)
     var fillers = context.program.fillers_of(shape.key)
     var index = 0

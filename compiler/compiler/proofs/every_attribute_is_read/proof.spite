@@ -27,6 +27,7 @@ var program = Model.ProgramModel()
 var table = Symbols.SymbolTable(folders)
 var fixing = Fixes.AfterBuilding.EveryFix()
 var in_a_session = false
+var starts_a_session = false
 
 # ../../../documentation/proofs.md#unused-is-an-error
 func check(high: HighIntermediaryRepresentation.HighProgram) {
@@ -45,7 +46,7 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
         index = index + 1
     }
     count_every_walk(sets)
-    if in_a_session {
+    if in_a_session or starts_a_session {
         session.sets = sets
         session.is_kept = true
     }
@@ -287,23 +288,23 @@ func note_a_filler(shape: Model.ShapeModel, filler: Model.Type) {
 func reads_of(function: HighIntermediaryRepresentation.HighFunction): FunctionReads {
     var path = path_of(function.function)
     gathered = FunctionReads(path)
-    note_what_is_compiled(function.function)
+    note_what_is_compiled(function)
     walk_a_block(function.body)
     function.dropped_reads.each(walk_a_present)
     return gathered
 }
 
-func note_what_is_compiled(function: Model.FunctionModel) {
+func note_what_is_compiled(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
     var key = function.key
     if folded_functions.contains(key) and function.declaration {
         gathered.folded = "{function.declaration.path}|{function.declaration.name}"
     }
     fallback not folded_functions.contains(key)
-    if function.name == "_attribute_defaults" {
+    if built.defaults {
         note_compiled_defaults(function.owner)
-        return
     }
-    fallback function.declaration
+    fallback function.declaration and not built.runs_only_its_defaults
     gathered.compiled.append("{function.declaration.path}|{function.declaration.name}")
 }
 

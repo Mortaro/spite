@@ -4,6 +4,7 @@ var settings = Environment()
 
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var shapes = HighIntermediaryRepresentation.WalkShapes(high)
 var library = Mapping.LibraryFile()
 var owner_key = ""
 var owner_path = ""
@@ -20,6 +21,7 @@ func Proof(starting_may_build_worklists: Boolean) {
 func check(checked: HighIntermediaryRepresentation.HighProgram) {
     fallback checked.is_optimized and checked.collections_are_the_librarys
     high = checked
+    shapes = HighIntermediaryRepresentation.WalkShapes(checked)
     var index = 0
     while index < checked.built_functions.count {
         var built = checked.built_functions[index]
@@ -81,7 +83,7 @@ func study_a_loop(
     place: Integer,
     loop: HighIntermediaryRepresentation.Statements.While,
 ) {
-    var shape = LoopShape(owner_key, home_key)
+    var shape = LoopShape(owner_key, home_key, shapes)
     fallback shape.recognises(block, place, loop)
     var study = LoopStudy(high, shape)
     var reasons = study.reasons()

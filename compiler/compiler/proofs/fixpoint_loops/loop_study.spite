@@ -197,23 +197,23 @@ func changes_in(
     facts: HighIntermediaryRepresentation.Building.Facts,
     built: HighIntermediaryRepresentation.HighFunction,
 ): Boolean {
+    var in_the_defaults = walk.statements_in(built.defaults)
     var changes = 0
-    var statements = walk.statements_in(built.body)
     var index = 0
+    while index < in_the_defaults.count {
+        var statement = in_the_defaults[index]
+        changes = changes + changes_of(facts, statement)
+        index = index + 1
+    }
+    var rest = built.rest_after_the_defaults()
+    var statements = walk.statements_in(rest)
+    index = 0
     while index < statements.count {
         var statement = statements[index]
-        if replaces_the_list(statement) and built.function.name != "_attribute_defaults" {
+        if replaces_the_list(statement) {
             return true
         }
-        var values = walk.values_of(statement)
-        var place = 0
-        while place < values.count {
-            var value = values[place]
-            if changes_the_list(facts, value) {
-                changes = changes + 1
-            }
-            place = place + 1
-        }
+        changes = changes + changes_of(facts, statement)
         index = index + 1
     }
     var key = built.function.key
@@ -221,6 +221,20 @@ func changes_in(
         return changes > 1
     }
     return changes > 0
+}
+
+func changes_of(facts: HighIntermediaryRepresentation.Building.Facts, statement: Compiler.Statement): Integer {
+    var changes = 0
+    var values = walk.values_of(statement)
+    var place = 0
+    while place < values.count {
+        var value = values[place]
+        if changes_the_list(facts, value) {
+            changes = changes + 1
+        }
+        place = place + 1
+    }
+    return changes
 }
 
 func replaces_the_list(statement: Compiler.Statement): Boolean {
