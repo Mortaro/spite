@@ -374,7 +374,11 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name (two
 states that both start as zeroes differ only there), a constant that points nowhere but into itself (a text) by its bytes, and any other data by its number as well
 as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what the data is too (`_let_go_before_<slot>`),
-never after its number.
+never after its number. What a call knows of its arguments (`Call.known_arguments`) isn't in it: the passes before have used that up, and the machine code
+doesn't show it.
+
+The digests are worked out in bands, one function each, which is most of what a typed line needs after it is lowered. A value printed there may only be a number, a
+text or a list of them: an object handed over as something printable makes the whole loop run in order.
 
 ### A whole compile writes again what an answer wrote
 
