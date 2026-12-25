@@ -46,6 +46,7 @@ var store_instruction = Instructions.Store(state)
 var thread_identity_instruction = Instructions.ThreadIdentity(state)
 
 var _functions_ahead = 1024
+var _most_near_writings = 4
 
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func Emitter(
@@ -191,12 +192,49 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
         return
     }
     var prologue_start = encoder.position - start
-    state.block_fixups = List<Fixup>()
-    if allocated_ahead {
-        state.allocation = allocated_ahead
-    } else {
-        state.allocation = with_its_registers(function)
+    write_the_body(function, allocated_ahead)
+    state.function_ends[key] = encoder.position
+    end_the_marks()
+    var allocated = 0
+    if function.is_resumable {
+        allocated = state.current_outgoing
     }
+    var end = encoder.position
+    state.unwind.add_a_function(start, end, prologue_start, allocated)
+    if function.is_resumable {
+        state.resumable_starts.append(start)
+        state.resumable_ends.append(end)
+        state.resumable_rooms.append(state.current_outgoing)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near
+func write_the_body(function: LowIntermediaryRepresentation.LowFunction, allocated_ahead: Allocation?) {
+    if not allocated_ahead {
+        var allocation = with_its_registers(function)
+        write_the_body_once(function, allocation)
+        return
+    }
+    var marks = WritingMarks(state)
+    var near_jumps = encoder.near_jumps
+    near_jumps.begin_a_function()
+    write_the_body_once(function, allocated_ahead)
+    var writings = 1
+    while near_jumps.is_worth_another_writing {
+        marks.go_back()
+        near_jumps.plan_the_next_writing()
+        if writings > _most_near_writings {
+            near_jumps.give_the_plan_up()
+        }
+        write_the_body_once(function, allocated_ahead)
+        writings = writings + 1
+    }
+    near_jumps.begin_a_function()
+}
+
+func write_the_body_once(function: LowIntermediaryRepresentation.LowFunction, allocation: Allocation) {
+    state.block_fixups = List<Fixup>()
+    state.allocation = allocation
     state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
         state.kernels.plan_the_saved(function, state.allocation)
@@ -256,19 +294,6 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     emit_the_slow_halves()
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
-    state.function_ends[key] = encoder.position
-    end_the_marks()
-    var allocated = 0
-    if function.is_resumable {
-        allocated = state.current_outgoing
-    }
-    var end = encoder.position
-    state.unwind.add_a_function(start, end, prologue_start, allocated)
-    if function.is_resumable {
-        state.resumable_starts.append(start)
-        state.resumable_ends.append(end)
-        state.resumable_rooms.append(state.current_outgoing)
-    }
 }
 
 # ../../../documentation/executable.md#how-the-machine-code-is-printed
