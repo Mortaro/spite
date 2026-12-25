@@ -387,10 +387,10 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     if not made_model {
         return failed()
     }
-    if made_model.is_singleton {
+    var drops = made_model.function_named(language_names.drop_name)
+    if made_model.is_singleton and (made.arguments.is_empty or not drops) {
         return a_singleton_used(made)
     }
-    var drops = made_model.function_named(language_names.drop_name)
     if drops or class_key == "ForeignCallback" {
         return failed()
     }
@@ -430,19 +430,22 @@ func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): V
     if not made.arguments.is_empty {
         return a_singleton_with_arguments(made)
     }
+    note_a_use(made)
+    return unknown()
+}
+
+func note_a_use(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var index = 0
     while index < singletons_made.count {
         var known = singletons_made[index]
-        if known.value_type.name == made.value_type.name {
-            return unknown()
-        }
+        fallback known.value_type.name != made.value_type.name
         index = index + 1
     }
     if not places.is_certain {
-        return failed()
+        has_failed = true
+        return
     }
     singletons_made.append(made)
-    return unknown()
 }
 
 # ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
@@ -458,19 +461,32 @@ func a_singleton_with_arguments(made: HighIntermediaryRepresentation.Values.Make
     var key = "{made.value_type.name} {place}"
     var known = outside.singletons[key]
     if known {
+        note_what_it_used(key)
         return known
     }
+    var used_before = singletons_made
+    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
     var object = Object(made.value_type.name)
     object.made_in = places.making
     hold_the_empty_slots(object)
     var held = object_value(object)
     run_the_making(made, held, arguments)
+    outside.singletons_used[key] = singletons_made
+    singletons_made = used_before
     if has_failed {
         return unknown()
     }
+    note_what_it_used(key)
     outside.keep_what_lasts(object)
     outside.singletons[key] = held
     return held
+}
+
+func note_what_it_used(key: String) {
+    fallback outside
+    var used = outside.singletons_used[key]
+    fallback used
+    used.each(note_a_use)
 }
 
 func called(call: HighIntermediaryRepresentation.Values.Call): Value {
