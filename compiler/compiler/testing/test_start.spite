@@ -1,0 +1,39 @@
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+
+var root_keys = Mapping.RootKeys()
+
+var run_name = "Spite.TestRun"
+var library_members = Symbols.LibraryMembers()
+
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+func start(builder: HighIntermediaryRepresentation.Builder) {
+    var program = builder.context.program
+    fallback program.entry != run_name
+    var entry = program.class_named(program.entry)
+    crash entry
+    var symbols = builder.context.resolver.state.symbols
+    var folder = builder.folder_of(entry.file.path)
+    var run_folder = "{folder}/.spite/build/spite"
+    if not symbols.library_folders.contains(run_folder) {
+        symbols.library_folders.append(run_folder)
+    }
+    var loaded = Loaded(symbols.map)
+    var text = source(entry, loaded)
+    symbols.add_a_generated_class(run_name, "{run_folder}/test_run.spite", text)
+    var model = builder.context.resolver.monomorphiser.class_model_named(run_name)
+    crash model
+    program.entry = model.key
+}
+
+func source(entry: Model.ClassModel, loaded: Loaded): String {
+    var written = root_keys.named_in_the_library(entry.key, entry.shown)
+    var without_tests = "no test ran: {entry.shown} has no function whose name starts with 'test_'"
+    var example = loaded.example
+    if not example.is_empty {
+        without_tests = "{without_tests}; the tests of a loaded program run when they are named, like --test={example}"
+    }
+    var tester = "Spite.{Test.name}"
+    return ["func TestRun() \{", "    var started = {written}()", "    var tester = {tester}({written})", "    tester.{library_members.test_run_a_program}(started, [], \"{without_tests}\")", "}"].join(
+        "\n",
+    )
+}

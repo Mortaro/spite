@@ -33,6 +33,7 @@ var follows_the_compared_flows = true
 var leaves_replaced_defaults_uncompared = true
 var leaves_out_unheard_observers = true
 var watches_the_folders = false
+var runs_the_tests = false
 var checks_the_loaded_files = false
 var checks_every_function = false
 var writes_a_report = false
@@ -59,6 +60,7 @@ func BuildPlan() {
 # ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
 func decide() {
     var asks_for_a_session = environment.repl or environment.repl_port != 0
+    runs_the_tests = is_set(environment.test)
     swaps = asks_for_a_session or environment.hot_reload
     has_a_session = asks_for_a_session or swaps
     writes_a_reload_host = swaps
@@ -203,6 +205,14 @@ func unreached_checking(): HighIntermediaryRepresentation.UnreachedChecking {
         return HighIntermediaryRepresentation.EveryFunctionChecked()
     }
     return HighIntermediaryRepresentation.ReachedFunctionsChecked()
+}
+
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+func starting(): Testing.Starting {
+    if runs_the_tests {
+        return Testing.TestStart()
+    }
+    return Testing.PlainStart()
 }
 
 # ../../../documentation/repl.md#how-it-works

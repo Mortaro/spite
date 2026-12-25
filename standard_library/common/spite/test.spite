@@ -3,6 +3,7 @@ var program = Program()
 
 var _passed = 0
 var _failed = 0
+var _leaves_out_what_ran = false
 var _tested: Spite.Class?
 var _chosen: String?
 
@@ -14,7 +15,28 @@ func Test(starting_tested: Spite.Class) {
 func run() {
     crash _tested
     _run_nested(_tested)
-    fallback _chosen.class != String
+    _tell_the_count()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
+func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_tests: String) {
+    crash _tested
+    var is_the_first = program._tests_run.is_empty
+    _leaves_out_what_ran = true
+    _run_the_entry_class(_tested, started)
+    _run_nested(_tested)
+    loaded.each(_run_class)
+    if program._tests_run.is_empty and _runs_them_all() {
+        console.print(without_tests)
+        program.exit(1)
+    }
+    if is_the_first or _passed + _failed > 0 {
+        _tell_the_count()
+    }
+}
+
+func _tell_the_count() {
+    fallback _runs_them_all()
     var total = _passed + _failed
     console.print(total, "tests,", _passed, "passed,", _failed, "failed")
     if _failed > 0 {
@@ -22,20 +44,14 @@ func run() {
     }
 }
 
+func _runs_them_all(): Boolean {
+    return not _chosen or _chosen == ""
+}
+
 func _run_nested(walked: Spite.Class) {
     var classes = walked.nested_classes
-    var index = 0
-    while index < classes.count {
-        var tested = classes[index]
-        _run_class(tested)
-        index = index + 1
-    }
-    var below_index = 0
-    while below_index < classes.count {
-        var inner = classes[below_index]
-        _run_nested(inner)
-        below_index = below_index + 1
-    }
+    classes.each(_run_class)
+    classes.each(_run_nested)
 }
 
 func _run_class(tested: Spite.Class) {
@@ -43,29 +59,55 @@ func _run_class(tested: Spite.Class) {
     var index = 0
     while index < functions.count {
         var declaration = functions[index]
-        if _is_test(declaration.name) {
-            _run_function(tested, declaration)
+        if _is_called_here(tested, declaration) {
+            var instance = tested()
+            _call(declaration, instance)
         }
         index = index + 1
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
+func _run_the_entry_class(tested: Spite.Class, started: Console.Shown) {
+    var functions = tested.functions.values()
+    var index = 0
+    while index < functions.count {
+        var declaration = functions[index]
+        if _is_called_here(tested, declaration) {
+            _call(declaration, started)
+        }
+        index = index + 1
+    }
+}
+
+func _call(declaration: Spite.FunctionDeclaration, instance: Console.Shown) {
+    var call = Spite.Call(declaration, instance)
+    call.call()
+}
+
+func _is_called_here(tested: Spite.Class, declaration: Spite.FunctionDeclaration): Boolean {
+    fallback _is_test(declaration.name)
+    var named = "{tested.name_with_outer_classes}.{declaration.name}"
+    fallback _is_wanted(named)
+    program._tests_run[named] = true
+    if _runs_them_all() {
+        _start(named)
+        return false
+    }
+    return _chosen == named
 }
 
 func _is_test(name: String): Boolean {
     return name == "test" or name.starts_with("test_")
 }
 
-func _run_function(tested: Spite.Class, declaration: Spite.FunctionDeclaration) {
-    var named = "{tested.name_with_outer_classes}.{declaration.name}"
-    if _chosen.class != String {
-        _run_apart(named)
-    } else if _chosen == named {
-        var instance = tested()
-        var call = Spite.Call(declaration, instance)
-        call.call()
-    }
+func _is_wanted(named: String): Boolean {
+    fallback not _leaves_out_what_ran or not program._tests_run.contains(named)
+    return program._wanted_tests.is_empty or program._wanted_tests.contains(named)
 }
 
-func _run_apart(named: String) {
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _start(named: String) {
     var path = program.executable_path()
     crash path.class == String
     var no_arguments = List<String>()

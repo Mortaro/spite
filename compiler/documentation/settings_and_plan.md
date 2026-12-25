@@ -29,6 +29,9 @@ given by position.
 `CommandLine` then finds the program's folder and entry (always the folder the compiler runs in), the standard library
 (the one the compiler carries, or `--standard-library-path`), and removes what the last build left.
 
+`test` is the one setting read from the command line alone, since a variable named `TEST` stands on many machines for something else. A
+bare `--test` means the same as `--test=true`: every test.
+
 ### What it answers
 
 The stages read a setting as an ordinary typed attribute, `environment.hot_reload`, and so does the plan. A value the
@@ -123,6 +126,23 @@ session without hot reload, all of them.
 So every stage can be read without knowing which builds exist, and a new kind of build is a new plan and not a new `if` in
 every stage. `compiler/scripts/no_mode_in_stages.sh` counts the tests of the mode outside the plan and fails when there is
 one.
+
+### A test run starts the program itself
+
+With `--test` the plan hands the builder another start (`testing/`). It writes one small class, `Spite.TestRun`, which becomes the entry:
+it makes the program's entry class, so the constructor runs as always, and then hands the program to the library's `Test`. No later
+stage knows of it, and a build without the flag has nothing of it.
+
+```gdscript
+func TestRun() {
+    var started = Shop()
+    var tester = Spite.Test(Shop)
+    tester._run_a_program(started, [], "no test ran: ...")
+}
+```
+
+The executable is called `<program>_test`, so a test run takes nothing away from the program that may be running beside it.
+`Test._start` in the library is the one place that decides how a test is started.
 
 ### Checks for whoever works on the compiler
 

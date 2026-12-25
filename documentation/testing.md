@@ -101,6 +101,10 @@ func PkgCheck() {
 }
 ```
 
+## Run the tests of a program
+
+`spite --test` builds the program of this folder, starts it, and then runs its tests.
+
 ## Each test runs on its own
 
 Every test runs in a process of its own. No test sees what another one did, not even in a singleton, and the others go on when one fails. What a test prints is

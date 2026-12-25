@@ -2,6 +2,7 @@
 
 var validate_unreached = false
 var build = false
+var test = ""
 var executable_path = ""
 var final_classes = ""
 var desugar = false
@@ -31,6 +32,16 @@ var _names = List<String>()
 var _option_name = ""
 var _option_text = ""
 var _texts = Dictionary<String, String>()
+
+# ../documentation/settings_and_plan.md#the-settings
+func Environment() {
+    _given = _given.map(_with_its_value)
+    _read_settings()
+    if not _written("test") {
+        test = ""
+    }
+    _refuse_the_undeclared()
+}
 
 # ../documentation/settings_and_plan.md#what-it-answers
 func is_given(name: String): Boolean {
@@ -75,6 +86,13 @@ func flag_names(): List<String> {
 func note_a_flag(attribute: AttributeDeclaration) {
     fallback not attribute.name.starts_with("_")
     _names.append(attribute.name)
+}
+
+func _with_its_value(argument: String): String {
+    if argument == "--test" {
+        return "--test=true"
+    }
+    return argument
 }
 
 func _take_the_option(attribute: AttributeDeclaration) {
