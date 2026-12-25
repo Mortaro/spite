@@ -8450,7 +8450,8 @@ release brings to zero, so the code that reads an `Owner` is the code that reads
 An object made in the holder's first write of the attribute (`var owner = Owner(0)`, or a constructor's
 `margin = Length(3)`) is made in the room itself: the room gets its header, and the constructor runs with the room's address.
 Nothing is copied, and the defaults stay small enough to be inlined where the holder is made, so the holder can live in
-registers. A later write copies, because its value may still read the old numbers.
+registers. A later write copies, because its value may still read the old numbers. So does a default that stands after one which
+reads or hands out the object being made: that one could have written the room already.
 
 The decision is made for the whole program while compiling (the high pass
 `high_optimization_passes/embedded_attributes`),
