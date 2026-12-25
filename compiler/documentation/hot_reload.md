@@ -107,7 +107,7 @@ The program then keeps all of its code.
 ### System functions a reload adds
 
 New code may call a function of the system that the program never imported. The library has an empty cell for each such function. Before any slot changes, the
-program fills the cells with `LoadLibraryA` and `GetProcAddress`. If the system lacks the function, the reload is refused. On Linux, a build that swaps code
+program fills the cells with `LoadLibraryExW`, which looks only in the system's folder, and `GetProcAddress`. If the system lacks the function, the reload is refused. On Linux, a build that swaps code
 [already has all of them](architecture.md#the-linux-target).
 
 ### Crash reports inside reloaded code

@@ -1,0 +1,180 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _system = DynamicLibrary()
+var _no_error_boxes = 32775
+var _planted_names = List<String>()
+
+# ../../../compiler/documentation/architecture.md#a-windows-program-takes-the-systems-libraries-from-the-systems-folder
+func APlantedSystemLibraryIsNeverLoaded() {
+    switch_the_error_boxes_off()
+    var names = file_text("{build.program}/names.txt")
+    _planted_names = names.trimmed.split("\n").map_trimmeds()
+    name_what_the_library_opens()
+    try_a_build("release", ["--release", "--build"])
+    try_a_build("development", ["--hot-reload=false", "--build"])
+    try_a_build("hot_reload", ["--hot-reload"])
+}
+
+func switch_the_error_boxes_off() {
+    crash _system.load_file("kernel32.dll")
+    _system.declarations["set_error_mode"] = DynamicLibrary.FunctionDeclaration(
+        "SetErrorMode",
+        [DynamicLibrary.Argument("mode", DynamicLibrary.CInt)],
+        Nothing,
+    )
+    var declared = _system.declarations["set_error_mode"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["mode"] = _no_error_boxes
+    call.call()
+}
+
+func name_what_the_library_opens() {
+    var here = program.working_directory()
+    crash here.class == String
+    var folder_path: Path? = "{here}/../standard_library/windows/spite/windows"
+    crash folder_path
+    var folder = Directory(folder_path)
+    var entries = folder.entries()
+    crash entries
+    var missing = List<String>()
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            note_what_is_missing(entry.path, missing)
+        }
+        index = index + 1
+    }
+    var shown = missing.join(", ")
+    console.print("libraries the standard library opens and this test leaves out: [{shown}]")
+}
+
+func note_what_is_missing(path: String, missing: List<String>) {
+    var parts = file_text(path).split(".load_file(\"")
+    var index = 1
+    while index < parts.count {
+        var name = parts[index].split("\"").first
+        crash name.class == String
+        if not _planted_names.contains(name) {
+            missing.append(name)
+        }
+        index = index + 1
+    }
+}
+
+func try_a_build(kind: String, flags: List<String>) {
+    var folder = "{build.program}/planted_{kind}/shop"
+    var built = "{folder}/.spite/build"
+    make_a_folder("{build.program}/planted_{kind}")
+    make_a_folder(folder)
+    var text = file_text("{build.program}/shop.txt")
+    write_a_file("{folder}/shop.spite", text)
+    var joined = _planted_names.join("\n")
+    write_a_file("{folder}/names.txt", joined)
+    var starts_by_itself = kind == "hot_reload"
+    if starts_by_itself {
+        make_a_folder("{folder}/.spite")
+        make_a_folder(built)
+        plant(built)
+        var printed = run_the_compiler(folder, flags)
+        console.print("{kind}: {printed}")
+        return
+    }
+    var made = run_the_compiler(folder, flags)
+    var before = run_a_program(folder)
+    console.print("{kind}, nothing planted: {before}")
+    plant(built)
+    var after = run_a_program(folder)
+    console.print("{kind}, planted: {after}{made}")
+}
+
+func plant(folder: String) {
+    var index = 0
+    make_a_folder("{folder}/shop.exe.local")
+    while index < _planted_names.count {
+        var name = _planted_names[index]
+        write_a_file("{folder}/{name}", "not a library")
+        write_a_file("{folder}/shop.exe.local/{name}", "not a library")
+        index = index + 1
+    }
+    var manifest = file_text("{build.program}/manifest.txt")
+    write_a_file("{folder}/shop.exe.manifest", manifest)
+    bring_a_library(folder)
+}
+
+func bring_a_library(folder: String) {
+    var windows_folder = program.environment("SystemRoot")
+    crash windows_folder.class == String
+    var from_path: Path? = "{windows_folder}/System32/version.dll"
+    crash from_path
+    var from_file = File(from_path)
+    var bytes = from_file.read_as_buffer()
+    crash bytes.class == Buffer
+    var to_path: Path? = "{folder}/brought.dll"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_buffer(bytes)
+}
+
+func run_the_compiler(folder: String, flags: List<String>): String {
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var words = flags.copy()
+    words.append("--standard-library-path={here}/../standard_library")
+    return what_it_prints(compiler, words, folder)
+}
+
+func run_a_program(folder: String): String {
+    var no_words = List<String>()
+    return what_it_prints("{folder}/.spite/build/shop.exe", no_words, folder)
+}
+
+func what_it_prints(command: String, words: List<String>, folder: String): String {
+    var folder_path: Path? = folder
+    crash folder_path
+    var running = Process(command, words)
+    running.working_directory = folder_path
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.trimmed.split("\n").map_trimmeds()
+    var told = lines.filter(is_the_programs_own).join(", ")
+    if code == 0 {
+        return told
+    }
+    return "it ended with {code}, {told}"
+}
+
+func is_the_programs_own(line: String): Boolean {
+    return not line.starts_with("spite: repl listening")
+}
+
+func file_text(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

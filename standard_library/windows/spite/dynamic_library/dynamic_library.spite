@@ -16,6 +16,38 @@ func exports(): List<DynamicLibrary.Export> {
     return found
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func _is_a_system_library(path: String): Boolean {
+    var names = [
+        "advapi32.dll"
+        "bcrypt.dll"
+        "crypt32.dll"
+        "dnsapi.dll"
+        "dwmapi.dll"
+        "gdi32.dll"
+        "icu.dll"
+        "iphlpapi.dll"
+        "kernel32.dll"
+        "ncrypt.dll"
+        "ntdll.dll"
+        "secur32.dll"
+        "ucrtbase.dll"
+        "user32.dll"
+        "userenv.dll"
+        "uxtheme.dll"
+        "version.dll"
+        "winhttp.dll"
+        "wininet.dll"
+        "winmm.dll"
+        "ws2_32.dll"
+    ]
+    var name = path.lower_case
+    if not name.contains(".") {
+        name = "{name}.dll"
+    }
+    return names.contains(name)
+}
+
 func _exports_in_the_image(): List<DynamicLibrary.Export> {
     var found = List<DynamicLibrary.Export>()
     if handle == 0 {
