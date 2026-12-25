@@ -39,6 +39,10 @@ func run(): Boolean {
     console.print(
         "identical {identical}, different {different}, built by neither {neither}, left out (--validate-unreached) {left_out}",
     )
+    if identical + different == 0 {
+        console.print("nothing was compared")
+        return false
+    }
     if first_that_differs.is_empty {
         return true
     }
@@ -47,10 +51,13 @@ func run(): Boolean {
 }
 
 func given(compiler: String, name: String): String {
+    if compiler.is_empty {
+        telling.fail("name both compilers: {name}=<path> is missing")
+    }
     var path = checkout.absolute(compiler)
     var file = disk.file_at(path)
-    if compiler.is_empty or not file.exists() {
-        telling.fail("{name}=<path> names one of the two compilers, and there is no file {path}")
+    if not file.exists() {
+        telling.fail("{name} names {path}, and there is no such file")
     }
     return path
 }
@@ -58,7 +65,7 @@ func given(compiler: String, name: String): String {
 func names(): List<String> {
     var folder = disk.folder_at(_specification)
     var entries = folder.entries()
-    crash entries
+    crash entries.class != Null
     var folders = entries.filter_directories()
     var every = folders.map_folder_names()
     if environment.tests.is_empty {
@@ -218,12 +225,12 @@ func judge(name: String) {
     }
     var old_code = disk.text_of("{_work}/built/old/{name}/exit_code.txt")
     var new_code = disk.text_of("{_work}/built/new/{name}/exit_code.txt")
-    if old_code != "0" and new_code != "0" {
+    if old_code != "0" and new_code != "0" and name != "compiler" {
         neither = neither + 1
         return
     }
-    var why = "built by one compiler only (old exit {old_code}, new exit {new_code})"
-    if old_code == new_code {
+    var why = "not built by both compilers (old exit {old_code}, new exit {new_code})"
+    if old_code == "0" and new_code == "0" {
         why = difference_of(name)
     }
     if why.is_empty {

@@ -15,10 +15,7 @@ func run(): Boolean {
         telling.fail("name the program's folder with --folder=<path>")
     }
     var folder = checkout.absolute(environment.folder)
-    var compiler = checkout.installed
-    if not environment.compiler.is_empty {
-        compiler = checkout.absolute(environment.compiler)
-    }
+    var compiler = checkout.compiler_to_use()
     var settle = _settle
     if environment.settle > 0 {
         settle = environment.settle
@@ -92,7 +89,7 @@ func change_before(number: Integer, folder: String): String {
         var path = "{folder}/{environment.touch}"
         var file = disk.file_at(path)
         var bytes = file.read_as_buffer()
-        crash bytes
+        crash bytes.class == Buffer
         crash file.write_buffer(bytes)
         return " after touching {environment.touch}"
     }

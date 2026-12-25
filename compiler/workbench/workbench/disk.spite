@@ -78,7 +78,7 @@ func copy_file(from: String, to: String) {
     var is_reading = true
     while is_reading {
         var bytes = source.read_buffer_at(place, _part)
-        crash bytes
+        crash bytes.class == Buffer
         if bytes.is_empty {
             is_reading = false
         } else {
@@ -101,7 +101,7 @@ func copy_fresh(from: String, to: String) {
 func copy_what_is_in(from: String, to: String) {
     var folder = folder_at(from)
     var entries = folder.entries()
-    crash entries
+    crash entries.class != Null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -130,7 +130,7 @@ func first_difference(first: String, second: String): Long? {
     while is_reading {
         var left_bytes = left.read_buffer_at(place, _part)
         var right_bytes = right.read_buffer_at(place, _part)
-        if not left_bytes or not right_bytes {
+        if left_bytes.class != Buffer or right_bytes.class != Buffer {
             return place + 1
         }
         if left_bytes != right_bytes {

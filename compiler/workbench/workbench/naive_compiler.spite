@@ -12,10 +12,7 @@ var _is_good = true
 
 # ../../documentation/workbench.md#time-the-naive-compiler
 func run(): Boolean {
-    var compiler = checkout.installed
-    if not environment.compiler.is_empty {
-        compiler = checkout.absolute(environment.compiler)
-    }
+    var compiler = checkout.compiler_to_use()
     disk.clear_folder(_work)
     if builds(compiler) {
         look_at_the_helpers()
@@ -68,7 +65,7 @@ func builds(compiler: String): Boolean {
 func look_at_the_helpers() {
     var host = disk.file_at("{_work}/naive.reload_host")
     var bytes = host.read_as_buffer()
-    crash bytes
+    crash bytes.class == Buffer
     var leaves_out_fitting = holds(bytes, "Building.Fitting.Fitting$defaults")
     var leaves_out_context = holds(bytes, "Building.Context.Context$defaults")
     check("Building.Fitting leaves out the defaults its constructor replaces", leaves_out_fitting)

@@ -11,12 +11,8 @@ var _last_lines = 20
 
 # ../../documentation/workbench.md#build-the-compiler-with-itself
 func run(): Boolean {
-    var first = checkout.installed
+    var first = checkout.compiler_to_use()
     var installs = environment.compiler.is_empty
-    if not installs {
-        first = checkout.absolute(environment.compiler)
-    }
-    refuse_a_missing_compiler(first)
     disk.clear_folder(_work)
     var rounds = _most_rounds
     if environment.rounds > 0 {
@@ -38,14 +34,6 @@ func run(): Boolean {
     }
     console.print("no fixed point after {rounds} rounds: they are kept in {_work}")
     return false
-}
-
-func refuse_a_missing_compiler(compiler: String) {
-    var executable = disk.file_at(compiler)
-    var map_path = checkout.map_of(compiler)
-    var map = disk.file_at(map_path)
-    fallback not executable.exists() or not map.exists()
-    telling.fail("there is no compiler to begin with: put it at {compiler}, with {map_path} beside it")
 }
 
 func has_the_same_map(first: String, second: String): Boolean {
@@ -117,7 +105,7 @@ func keep(first: String, made: String, installs: Boolean) {
 func highest_replaced(): Integer {
     var folder = disk.folder_at("{checkout.root}/compiler/.spite")
     var entries = folder.entries()
-    crash entries
+    crash entries.class != Null
     var highest = 0
     var index = 0
     while index < entries.count {

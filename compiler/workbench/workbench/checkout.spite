@@ -2,6 +2,8 @@ singleton
 
 var disk = Disk()
 var program = Program()
+var environment = Environment()
+var telling = Telling()
 
 var working: Path = "."
 var root = ""
@@ -45,6 +47,23 @@ func get_library(): String {
 
 func get_installed(): String {
     return "{root}/compiler/.spite/spite.exe"
+}
+
+# ../../documentation/workbench.md#the-settings
+func compiler_to_use(): String {
+    var used = installed
+    if not environment.compiler.is_empty {
+        used = absolute(environment.compiler)
+    }
+    var map_path = map_of(used)
+    var executable = disk.file_at(used)
+    var map = disk.file_at(map_path)
+    if not executable.exists() or not map.exists() {
+        telling.fail(
+            "there is no compiler to begin with: put it at {used}, with {map_path} beside it, or name one with --compiler=<path>",
+        )
+    }
+    return used
 }
 
 func map_of(compiler: String): String {
