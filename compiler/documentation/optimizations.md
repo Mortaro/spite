@@ -122,10 +122,14 @@ call's arguments are plain reads: the slot holds the item for the whole call.
 
 The same holds for an item passed as an argument: `length_of(tracks[at])`, after `crash tracks[at]`, passes the
 track as it is in its slot when the call cannot write an item of a list of that class, the list is a steady path,
-and every argument of the call is a plain read or such an item read.
+and nothing read after it for the same call can write one.
+
+What is reached through an item stays in place too: `tracks[at].name == wanted` compares the text where the track holds
+it, and `tracks[at].marks[other]` reads the number out of the inner list, with neither the track nor its text nor its
+list counted. The call may then not assign the attributes on the way either.
 
 **When it does not apply:** to an item read without its `crash` (the read may be missing), to a call that may write
-a list of that class or reach a `drop()` that does, to arguments that are calls, to a call through a function
+a list of that class or reach a `drop()` that does, to an argument after it that may, to a call through a function
 value, and in a function that waits. The item is then counted for the call as before.
 
 **What a program can observe:** nothing but time.

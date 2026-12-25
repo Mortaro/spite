@@ -1,0 +1,149 @@
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+
+func ItemPaths(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+}
+
+# ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
+func is_held_by_its_list(
+    given: Compiler.Value?,
+    called_keys: List<String>,
+    values: List<Compiler.Value>,
+    after: Integer,
+): Boolean {
+    fallback given and not lowering.state.resumable_mode and not called_keys.contains("$unknown")
+    fallback lowering.may_point(given.value_type) and goes_through_an_item(given)
+    return is_steady(given, called_keys) and stays_until_the_call(given, values, after)
+}
+
+func goes_through_an_item(given: Compiler.Value?): Boolean {
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return goes_through_an_item(given.object)
+    }
+    var read = item_read_of(given)
+    return read.class == HighIntermediaryRepresentation.Values.Call
+}
+
+func item_read_of(given: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    fallback given.class == HighIntermediaryRepresentation.Values.Conversion and given.kind == 'proven'
+    var read = given.converted
+    if read.class == HighIntermediaryRepresentation.Values.Call {
+        var reads = ListReads(lowering)
+        fallback reads.gets.is_a_plain_get(read)
+        return read
+    }
+    return null
+}
+
+func is_steady(given: Compiler.Value?, called_keys: List<String>): Boolean {
+    var calls = Calls(lowering.state)
+    var read = item_read_of(given)
+    if read {
+        fallback is_steady(read.receiver, called_keys) and are_plain_paths(read.arguments, 0)
+        return calls.leaves_the_items(called_keys, read.function.owner)
+    }
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback is_steady(given.object, called_keys)
+        return calls.keeps_the_attribute(given.attribute, called_keys)
+    }
+    return calls.is_steady(given, called_keys)
+}
+
+# ../../../documentation/proofs.md#a-value-read-for-a-call-is-there-when-the-call-runs
+func stays_until_the_call(given: Compiler.Value, values: List<Compiler.Value>, after: Integer): Boolean {
+    if are_plain_paths(values, after) {
+        return true
+    }
+    var watched = List<String>()
+    fallback note_the_places(given, watched)
+    if watched.is_empty {
+        return true
+    }
+    fallback lowering.state.assignments
+    return lowering.state.assignments.values_leave_alone(values, after, watched)
+}
+
+func note_the_places(given: Compiler.Value?, watched: List<String>): Boolean {
+    crash given
+    if lowering.is_a_singleton_type(given.value_type) {
+        return true
+    }
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback not lowering.state.layout.is_back(given.attribute)
+        watched.append("{given.attribute.owner}.{given.attribute.name}")
+        return note_the_places(given.object, watched)
+    }
+    if given.class == HighIntermediaryRepresentation.Values.Conversion {
+        return note_the_places_converted(given, watched)
+    }
+    if given.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return given.is_never_made
+    }
+    var is_this = given.class == HighIntermediaryRepresentation.Values.ThisRead
+    return is_this or given.class == HighIntermediaryRepresentation.Values.LocalRead
+}
+
+func note_the_places_converted(
+    conversion: HighIntermediaryRepresentation.Values.Conversion,
+    watched: List<String>,
+): Boolean {
+    var read = item_read_of(conversion)
+    if read {
+        var list_key = read.function.owner
+        watched.append("[]{list_key}")
+        var layout = lowering.state.layout
+        if layout.inline_stride_of(list_key) > 0 or layout.columnar.contains(list_key) {
+            watched.append("[+]{list_key}")
+        }
+        return note_the_places(read.receiver, watched)
+    }
+    fallback conversion.kind != 'join' and conversion.kind != 'into_handle'
+    return note_the_places(conversion.converted, watched)
+}
+
+func are_plain_paths(values: List<Compiler.Value>, from: Integer): Boolean {
+    var index = from
+    while index < values.count {
+        fallback is_a_plain_path(values[index])
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_plain_path(given: Compiler.Value?): Boolean {
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_a_plain_path(given.object)
+    }
+    var read = item_read_of(given)
+    if read {
+        return is_a_plain_path(read.receiver) and are_plain_paths(read.arguments, 0)
+    }
+    var is_this = given.class == HighIntermediaryRepresentation.Values.ThisRead
+    var is_named = is_this or given.class == HighIntermediaryRepresentation.Values.LocalRead
+    var is_whole = given.class == HighIntermediaryRepresentation.Values.WholeNumber
+    var is_a_number = is_whole or given.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    return is_named or is_a_number or given.class == HighIntermediaryRepresentation.Values.TextConstant
+}
+
+# ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
+func lower_what_is_read_at_once(given: Compiler.Value?): Lowered {
+    if goes_through_an_item(given) and is_a_plain_path(given) {
+        return lower_in_place(given)
+    }
+    return lowering.lower_value(given)
+}
+
+func lower_in_place(given: Compiler.Value?): Lowered {
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var values = Values(lowering.state)
+        var two_words = TwoWordValues(lowering.state)
+        var loaded = values.lower_attribute_of(given, true)
+        return two_words.in_its_form(loaded, given.value_type)
+    }
+    if given.class == HighIntermediaryRepresentation.Values.Conversion {
+        var reads = ListReads(lowering)
+        return reads.held_item(given)
+    }
+    return lowering.lower_value(given)
+}

@@ -416,15 +416,34 @@ func attribute_key_of(attribute: Model.AttributeModel): String {
 }
 
 func leaves_alone(statements: List<Compiler.Statement>, from: Integer, watched: List<String>): Boolean {
-    current_calls = List<String>()
-    current_writes = List<String>()
-    held_drops.hold_nothing_yet()
+    forget_what_was_read()
     var index = from
     while index < statements.count {
         var statement = statements[index]
         read_a_statement(statement)
         index = index + 1
     }
+    return touches_none_of(watched)
+}
+
+# ../../documentation/proofs.md#a-value-read-for-a-call-is-there-when-the-call-runs
+func values_leave_alone(values: List<Compiler.Value>, from: Integer, watched: List<String>): Boolean {
+    forget_what_was_read()
+    var index = from
+    while index < values.count {
+        read_a_value(values[index])
+        index = index + 1
+    }
+    return touches_none_of(watched)
+}
+
+func forget_what_was_read() {
+    current_calls = List<String>()
+    current_writes = List<String>()
+    held_drops.hold_nothing_yet()
+}
+
+func touches_none_of(watched: List<String>): Boolean {
     note_the_drops_reached(drops)
     var watched_index = 0
     while watched_index < watched.count {

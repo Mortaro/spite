@@ -3301,7 +3301,7 @@ refuses nothing (D1781).
 - **Rule**: an attribute path from `this` or a held name whose callee may assign none of its attributes is passed
   uncounted; see `optimizations.md`.
 - **Falls back**: counted before the call and let go after.
-- **Lives in**: the lowering, `calls.spite` (`is_a_steady_attribute`), `high_intermediary_representation/assignments.spite`
+- **Lives in**: the lowering, `calls.spite` (`keeps_the_attribute`), `high_intermediary_representation/assignments.spite`
   (`may_assign`).
 - **Checked by**: tests/held_paths.
 
@@ -3366,7 +3366,7 @@ refuses nothing (D1781).
 
 - **Status**: partly built.
 - **Rule**: a presence test of `list[index]` tests the slot in place.
-- **Missing**: lists of nullable items, and a test of a path through the item.
+- **Missing**: lists of nullable items.
 - **Falls back**: a counted read and its release.
 - **Lives in**: the lowering, `values.spite` (`lower_presence_test`), `list_reads.spite`.
 - **Checked by**: tests/tested_items.
@@ -3374,14 +3374,30 @@ refuses nothing (D1781).
 ### An item used at once is not counted
 
 - **Status**: partly built.
-- **Rule**: a proven `list[index]` used once, as a receiver or passed to a call that cannot change the list, is
-  read in its slot.
-- **Missing**: indices and arguments that are not plain reads (or such item reads), and a call through a function
-  value.
-- **Falls back**: a counted read.
-- **Lives in**: the lowering, `calls.spite` (`is_a_held_receiver`, `is_a_held_item`,
-  `is_a_held_argument`).
-- **Checked by**: tests/held_item_arguments.
+- **Rule**: a proven `list[index]`, or an attribute or an item reached through one (`tracks[at].name`,
+  `tracks[at].marks[other]`), used once, as a receiver or passed to a call, is read in its slot. The list is reached by
+  steady places only, the index is a path of names, attributes, numbers and such items, the call can write neither an
+  item of a list of that class nor an attribute on the path, and
+  [what is read after it for the same call](#a-value-read-for-a-call-is-there-when-the-call-runs) can't either. Where
+  nothing runs between the read of the item and the read through it (a number, a count, an item of the item), the
+  index alone decides.
+- **Missing**: an index that is computed, a call through a function value, and a function that waits.
+- **Falls back**: a counted read. An item whose list was itself counted for the read (a singleton's list read under its
+  lock) is counted too.
+- **Lives in**: the lowering, `item_paths.spite`.
+- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted.
+
+### A value read for a call is there when the call runs
+
+- **Status**: built.
+- **Rule**: the receiver and the arguments of a call are read one after the other. One read from an attribute or an item
+  goes uncounted only when the ones read after it can't write that place: they are plain reads, or no call in them
+  reaches a write of the attribute or of an item of a list of that class. In `name == renamed()`, where `renamed()`
+  gives `name` a new text, the old text is counted until the comparison is done.
+- **Falls back**: counted before the next value is read, and let go after the call.
+- **Lives in**: the lowering, `item_paths.spite` (`stays_until_the_call`),
+  `high_intermediary_representation/assignments.spite` (`values_leave_alone`).
+- **Checked by**: tests/a_value_compared_with_an_answer_that_replaces_it.
 
 ### A list held only in a slot of another list
 

@@ -73,6 +73,12 @@ func lower_local(read: HighIntermediaryRepresentation.Values.LocalRead): Lowered
 
 func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered {
     var lowering = FunctionLowering(state)
+    var is_a_number = not lowering.may_point(read.attribute.attribute_type)
+    return lower_attribute_of(read, is_a_number)
+}
+
+func lower_attribute_of(read: HighIntermediaryRepresentation.Values.AttributeRead, reads_at_once: Boolean): Lowered {
+    var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var singletons = Singletons(state)
     var conversions = Conversions(state)
@@ -93,7 +99,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     if standing {
         return lowering.lower_value(standing)
     }
-    var object = lowering.lower_value(read.object)
+    var object = lower_the_holder(read, reads_at_once)
     crash read.object
     var region = region_of(read.object.value_type, read.attribute)
     var owner_key = read.attribute.owner
@@ -116,6 +122,15 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
         counting.release_later(object, read.object.value_type)
     }
     return loaded
+}
+
+func lower_the_holder(read: HighIntermediaryRepresentation.Values.AttributeRead, reads_at_once: Boolean): Lowered {
+    var lowering = FunctionLowering(state)
+    if reads_at_once {
+        var paths = ItemPaths(lowering)
+        return paths.lower_what_is_read_at_once(read.object)
+    }
+    return lowering.lower_value(read.object)
 }
 
 # ../../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read

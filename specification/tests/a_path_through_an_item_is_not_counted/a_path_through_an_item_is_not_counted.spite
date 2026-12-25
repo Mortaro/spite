@@ -1,0 +1,137 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func APathThroughAnItemIsNotCounted() {
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var tracks = List<Track>()
+    var index = 0
+    while index < 10 {
+        var made = Track("a long name with number {index}", index)
+        tracks.append(made)
+        index = index + 1
+    }
+    var named = count_named(tracks, "a long name with number 7", depth)
+    var alike = count_alike(tracks, 3, depth)
+    var marked = count_marked(tracks, 4, depth)
+    var held = count_held(tracks, "number 5", depth)
+    console.print("found:", named, alike, marked, held)
+    var functions = _low_ir().split("\nfunction ")
+    var counts_a_name = _counts(functions, "count_named")
+    var counts_two_names = _counts(functions, "count_alike")
+    var counts_a_list = _counts(functions, "count_marked")
+    var counts_a_receiver = _counts(functions, "count_held")
+    console.print("counted:", counts_a_name, counts_two_names, counts_a_list, counts_a_receiver)
+    var kept = longest_after_a_change(tracks, depth)
+    var counts_a_changed = _counts(functions, "longest_after_a_change")
+    console.print("a call that writes the list still counts:", kept, counts_a_changed)
+}
+
+func count_named(tracks: List<Track>, wanted: String, depth: Integer): Integer {
+    if depth > 0 {
+        return count_named(tracks, wanted, depth - 1)
+    }
+    var same = 0
+    var index = 0
+    while index < tracks.count {
+        if tracks[index].name == wanted {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    return same
+}
+
+func count_alike(tracks: List<Track>, other: Integer, depth: Integer): Integer {
+    if depth > 0 {
+        return count_alike(tracks, other, depth - 1)
+    }
+    var same = 0
+    var index = 0
+    while index < tracks.count {
+        crash tracks[other]
+        if tracks[index].name == tracks[other].name {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    return same
+}
+
+func count_marked(tracks: List<Track>, wanted: Integer, depth: Integer): Integer {
+    if depth > 0 {
+        return count_marked(tracks, wanted, depth - 1)
+    }
+    var same = 0
+    var index = 0
+    while index < tracks.count {
+        if tracks[index].marks[0] == wanted {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    return same
+}
+
+func count_held(tracks: List<Track>, wanted: String, depth: Integer): Integer {
+    if depth > 0 {
+        return count_held(tracks, wanted, depth - 1)
+    }
+    var same = 0
+    var index = 0
+    while index < tracks.count {
+        if tracks[index].name.contains(wanted) {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    return same
+}
+
+func longest_after_a_change(tracks: List<Track>, depth: Integer): String {
+    if depth > 0 {
+        return longest_after_a_change(tracks, depth - 1)
+    }
+    var longest = ""
+    var index = 0
+    while index < tracks.count {
+        var shown = name_after_a_change(tracks[index].name, tracks, index)
+        if shown.length > longest.length {
+            longest = shown
+        }
+        index = index + 1
+    }
+    return longest
+}
+
+func name_after_a_change(name: String, tracks: List<Track>, index: Integer): String {
+    tracks[index] = Track("a new one {index}", index)
+    var filler = "something of a like length {index}"
+    return "{name} before {filler.length}"
+}
+
+func _counts(functions: List<String>, name: String): Boolean {
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("APathThroughAnItemIsNotCounted.{name}: ") {
+            return function.contains(" retain ")
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return false
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
