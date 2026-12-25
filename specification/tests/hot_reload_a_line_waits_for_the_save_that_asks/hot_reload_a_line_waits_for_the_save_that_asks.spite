@@ -1,0 +1,130 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var child: String
+var compiler: String
+
+var _pause_milliseconds = 50
+var _most_pauses = 2400
+var _pauses_until_it_asks = 10
+
+# ../../../compiler/documentation/hot_reload.md#one-reload-waits-at-a-time
+func HotReloadALineWaitsForTheSaveThatAsks() {
+    child = "{build.program}/talking"
+    var here = program.working_directory()
+    crash here.class == String
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    make_a_folder(child)
+    copy_a_text("talking.txt", "talking.spite")
+    copy_a_text("first_piece.txt", "piece.spite")
+    remove_a_file("enough")
+    remove_a_file(".spite/build/talking.repl_port")
+    var library = "--standard-library-path={here}/../standard_library"
+    var by_hand = "\"{child}/.spite/build/talking\""
+    start_in_the_folder("{compiler} --build --hot-reload {library} >built.txt 2>&1 && {by_hand} >out.txt 2>&1")
+    wait_for_the_word("out.txt", "it says first")
+    wait_for_the_file(".spite/build/talking.repl_port")
+    copy_a_text("second_piece.txt", "piece.spite")
+    var until_it_asks = Duration(_pause_milliseconds * _pauses_until_it_asks, 'milliseconds')
+    program.sleep(until_it_asks)
+    start_in_the_folder("{compiler} --connect --command=piece.name >answer.txt 2>&1")
+    tell_the_answer("answer.txt")
+    write_a_text("enough", "enough")
+    wait_for_the_word("out.txt", "the program ends by itself")
+    var said = text_of("out.txt")
+    var ended = said.contains("the program ends by itself, and says second")
+    console.print("the program goes on with the saved code: {ended}")
+    var swaps = said.split("spite: rebuilt ").count - 1
+    console.print("reloads: {swaps}")
+}
+
+func start_in_the_folder(command: String) {
+    var no_arguments = List<String>()
+    var started = Process("({command})", no_arguments)
+    started.working_directory = folder()
+    crash started.start()
+}
+
+func tell_the_answer(answer_file: String) {
+    wait_for_the_word(answer_file, "}")
+    var printed = text_of(answer_file)
+    console.print(printed.trimmed)
+}
+
+func wait_for_the_file(name: String) {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while not is_there(name) and waited < _most_pauses {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+    crash is_there(name)
+}
+
+func wait_for_the_word(name: String, words: String) {
+    var pause = Duration(_pause_milliseconds, 'milliseconds')
+    var waited = 0
+    while not text_of(name).contains(words) and waited < _most_pauses {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+}
+
+func folder(): Path {
+    var folder_path: Path? = child
+    crash folder_path
+    return folder_path
+}
+
+func path_of(name: String): Path {
+    var file_path: Path? = "{child}/{name}"
+    crash file_path
+    return file_path
+}
+
+func is_there(name: String): Boolean {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    return file.exists()
+}
+
+func text_of(name: String): String {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    write_a_text(to, text)
+}
+
+func write_a_text(name: String, text: String) {
+    var file_path = path_of(name)
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(name: String) {
+    fallback is_there(name)
+    var file_path = path_of(name)
+    var file = File(file_path)
+    crash file.remove()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var made = Directory(folder_path)
+    fallback not made.exists()
+    crash made.create()
+}
