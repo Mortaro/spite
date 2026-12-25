@@ -28,6 +28,7 @@ var _continue_searching = 0
 var _frame_continues_the_search = 1
 var _unwinding_flags = 6
 var _foreign_slots_size = 16
+var _flights_table_size = 72
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -338,7 +339,7 @@ func lay_out_the_flights() {
     writer_state.start_from(layout, program, singleton_slots)
     var writer = FunctionLowering(writer_state)
     var machine = MachineWriting(writer)
-    program.in_flight_table = machine.zeroed_label(48)
+    program.in_flight_table = machine.zeroed_label(_flights_table_size)
     program.name_state(program.in_flight_table, "flights")
 }
 
@@ -351,7 +352,8 @@ func write_the_work() {
     var works = WorkWriting(writer)
     works.write_every_work()
     if high.in_flight_sites > 0 {
-        works.write_let_go_of_every_flight()
+        var flights = FlightWriting(writer, "")
+        flights.write_let_go_of_every_flight()
     }
 }
 

@@ -39,6 +39,7 @@ func write_the_scheduler() {
     write_pause()
     write_polled_unfinished()
     write_waits_on()
+    write_stepping_now()
     write_sleep()
     write_note_deadline()
     write_ticks()
@@ -490,6 +491,15 @@ func write_waits_on() {
     machine.called_for_nothing("_scheduler_wait_on", noting)
     machine.closed(outside)
     machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func write_stepping_now() {
+    machine.begin("_scheduler_stepping_now", 0)
+    var here = loop_here()
+    var current = machine.loaded(here, 32)
+    machine.answered(current)
     machine.finish()
 }
 
