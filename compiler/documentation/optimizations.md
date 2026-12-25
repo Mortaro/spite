@@ -4663,8 +4663,35 @@ frame to keep running, so there the call waits where it is written. The compiler
 the statement, so the running program does, with one test at each started call: the table of started work counts the
 frame loops that run (`StartedCalls.enter_a_frame_loop`, `leave_a_frame_loop`, and every `return` out of the loop,
 which leaves it before its answer is worked out), and a started call that finds none runs the plain call kept beside
-it (`Evaluate.waited`). A loop on another thread counts too, so a call is started whenever any frame loop runs. After
-the last one ends, a call waits in place again. A program that starts nothing has no table and no count.
+it (`Evaluate.waited`). After the last loop ends, a call waits in place again. A program that starts nothing has no
+table and no count.
+
+Only the thread the program began on starts calls, and only its loops are counted, because it alone goes on with started
+calls until they end (`_scheduler_drain`). A C library's thread that calls back into the program waits in place, whatever
+loops run elsewhere. It used to start the call too: the call then stopped at its first wait for good, and the program was
+stopped at its end (mortaro/spite#1428).
+
+- **Checked by**: tests/a_call_from_a_thread_c_made_ends_there.
+
+## A frame that waits for the pool is looked at again soon
+
+mortaro/spite#1428. The scheduler steps every started call, and when none could go on it rests until the nearest moment
+one of them noted. A sleep notes its end. A call that waits for [work on the pool](#independent-calls-in-a-row-run-at-once)
+or for a [helper thread](proofs.md#a-helper-thread-counts-beside-started-work-only) can't know when that ends, so it notes the
+next moment, and the scheduler looks again after a millisecond (`_finished_or_waited`). The wait for the pool noted nothing
+before: the scheduler rested until something else woke it, and with nothing else left to wake it, it stopped the program
+as one whose calls all wait for each other.
+
+They can't. A program holds no started call, only the table does, and nothing in the program waits for one
+(D1816). A started call waits for a sleep, a helper or the pool, and the pool's work here takes no lock and waits for
+nothing ([calls that share nothing written](proofs.md#calls-that-share-nothing-written)). So
+the scheduler doesn't look for a circle, and no call notes whom it waits for. A thread that waits forever for a lock is
+found by [the watch](proofs.md#threads-that-wait-for-each-other-forever-stop-the-program).
+
+**What it saves.** Looking for a circle walked over every started call at each step of each of them. A program with 1,500 calls that
+sleep at once took 3.3 seconds of processor time and takes 0.11.
+
+- **Checked by**: tests/a_started_call_waits_for_the_pool_and_goes_on.
 
 ## A function value waits through the functions that reach it
 
@@ -6567,7 +6594,8 @@ once grew it past 1024 threads).
 
 **What a program can observe:** the time. Pool work costs a lock, a queue entry and a wake when a pool thread is
 waiting, and the start of a thread only when none is; the threads the pool started wait until the program ends.
-A thread that cannot be started stops the program, naming `CreateThread`.
+A thread that cannot be started stops the program, with a message that says so (`started_a_thread=false`,
+tests/no_thread_for_a_call_beside_its_caller_stops_with_a_report).
 
 ## A thread looks for a moment before it sleeps
 

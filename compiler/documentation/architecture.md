@@ -1521,7 +1521,7 @@ A program never writes that a call runs beside another: the compiler starts such
 of the pool, and **frame work** takes turns with a frame loop on the program's own thread. In the source their handles have
 the kinds `Parallel` and `Concurrent`. Neither they nor their scheduler are Spite classes: the lowering writes them as low functions
 (`low_intermediary_representation/lowering/machine_writing.spite` is the kit). `scheduling.spite` writes the
-scheduler (`_scheduler_*`: the frames each thread steps, joins, sleeps, the poll limit and the circle of joins),
+scheduler (`_scheduler_*`: the frames each thread steps, joins and sleeps),
 `work_writing.spite` the functions of each handle and the table of calls in a row, and `cycle_guard_writing.spite`
 the guard that cuts a cycle of generated `equals` calls. A handle is a block the compiler lays out (`Spite.Work_of_<T>`: the frame
 it waits for, its answer and its presence); the resolver makes its class model with no source, and its functions

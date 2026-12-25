@@ -338,7 +338,7 @@ func lay_out_the_flights() {
     writer_state.start_from(layout, program, singleton_slots)
     var writer = FunctionLowering(writer_state)
     var machine = MachineWriting(writer)
-    program.in_flight_table = machine.zeroed_label(48)
+    program.in_flight_table = machine.zeroed_label(56)
     program.name_state(program.in_flight_table, "flights")
 }
 
@@ -829,6 +829,10 @@ func lower_the_start() {
     if high.makes_work {
         var beginning = Working(lowering)
         beginning.begin()
+    }
+    if high.in_flight_sites > 0 {
+        var starting = StartedCalls(lowering.state)
+        starting.note_the_programs_thread()
     }
     if not program.deferred_keys.is_empty {
         take_the_deferred_slot(lowering)

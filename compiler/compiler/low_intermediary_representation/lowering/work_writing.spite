@@ -62,13 +62,6 @@ func write_get_finished() {
     var thread_done = machine.loaded(block, 8)
     machine.copied(finished, thread_done)
     machine.closed(stepped_here)
-    var unfinished = machine.is_zero(finished)
-    var stepped = machine.is_zero(on_a_thread)
-    var counts = machine.both(unfinished, stepped)
-    var not_counted = machine.opened_when(counts)
-    var nothing = machine.none_listed()
-    machine.called_for_nothing("_scheduler_polled_unfinished", nothing)
-    machine.closed(not_counted)
     machine.answered(finished)
     machine.finish()
 }
@@ -146,14 +139,17 @@ func write_finished_value() {
     machine.finish()
 }
 
+# ../../../documentation/optimizations.md#a-frame-that-waits-for-the-pool-is-looked-at-again-soon
 func write_finished_or_waited() {
     machine.begin("{key}._finished_or_waited", 1)
     var asking = machine.one_listed(0)
     var finished = machine.called("{key}.get_finished", asking)
     var unfinished = machine.opened_unless(finished)
-    var running = machine.loaded(0, 16)
-    var noting = machine.one_listed(running)
-    machine.called_for_nothing("_scheduler_waits_on", noting)
+    var nothing = machine.none_listed()
+    var now = machine.called("_scheduler_ticks", nothing)
+    var soon = machine.plus_number(now, 1)
+    var noting = machine.one_listed(soon)
+    machine.called_for_nothing("_scheduler_note_deadline", noting)
     machine.closed(unfinished)
     machine.answered(finished)
     machine.finish()
