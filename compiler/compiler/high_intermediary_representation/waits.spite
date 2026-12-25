@@ -1600,18 +1600,23 @@ func note_a_shape_start(work: Values.ShapeCall) {
 }
 
 # ../../documentation/optimizations.md#a-counted-loop-of-reads-shares-its-singletons-lock
-func locks_only_itself(key: String): Boolean {
+func locks_only_itself(key: String, locks: LocksInsideAShare): Boolean {
+    fallback not locks.are_asked_for_by(key)
     var seen = List<String>()
     seen.append(key)
     var waiting = List<String>()
+    var held = owner_of(key)
     add_the_callees(key, waiting)
+    add_what_it_makes(key, held, waiting)
     while not waiting.is_empty {
         var next = waiting.remove_last()
         crash next.class == String
         if not seen.contains(next) {
             seen.append(next)
             fallback not is_locked(next) and not next.starts_with("$value") and not starts_itself.contains(next)
+            fallback not locks.are_asked_for_by(next)
             add_the_callees(next, waiting)
+            add_what_it_makes(next, held, waiting)
         }
     }
     return true

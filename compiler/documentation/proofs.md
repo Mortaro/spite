@@ -4809,9 +4809,13 @@ everywhere, each for a reason:
 ### Reading functions share the lock
 
 - **Status**: partly built (D988): only for a counted loop that holds the lock.
+- **Rule**: neither the loop, its condition included, nor anything it calls or makes writes the singleton's state or
+  asks for a lock, a read of a locked attribute from another class included. Taking the lock waits until every reader
+  is gone, so a thread that shares it and asks for it waits for itself.
 - **Falls back**: the lock alone.
-- **Lives in**: `high_intermediary_representation/waits.spite` and `coarse_loops.spite`.
-- **Checked by**: tests/singleton_reads.
+- **Lives in**: `high_intermediary_representation/waits.spite`, `coarse_loops.spite` and `locks_inside_a_share.spite`.
+- **Checked by**: tests/singleton_reads, tests/a_loop_that_shares_a_lock_never_asks_for_it_again,
+  tests/a_loop_whose_condition_fills_a_dictionary_locks_alone, tests/a_loop_that_only_reads_shares_its_lock.
 
 ### A counted loop takes a singleton's lock once
 
