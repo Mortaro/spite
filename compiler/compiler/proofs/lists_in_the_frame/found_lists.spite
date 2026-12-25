@@ -467,26 +467,26 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var listed = listed_receiver(call.receiver)
     var is_a_count = call.function.name == library_members.list_count and call.arguments.is_empty
     fallback listed.is_empty or not is_a_count or not is_the_library_list(call.function)
-    if listed.is_empty or not only_reads_its_receiver(call.function) {
+    if not is_handed_on_as_this(listed, call.function) {
         walk_a_value(call.receiver)
     }
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        if not is_handed_to_a_reader(argument, call.function, index) {
+        var handed = listed_receiver(argument)
+        if not is_handed_to_a_reader(handed, call.function, index) {
             walk_a_value(argument)
         }
         index = index + 1
     }
 }
 
-func only_reads_its_receiver(function: Model.FunctionModel): Boolean {
+func is_handed_on_as_this(listed: String, function: Model.FunctionModel): Boolean {
     fallback readers
-    return readers.only_reads_its_receiver(function)
+    return is_handed_to_a_reader(listed, function, readers.this_place)
 }
 
-func is_handed_to_a_reader(argument: Compiler.Value, function: Model.FunctionModel, place: Integer): Boolean {
-    var listed = listed_receiver(argument)
+func is_handed_to_a_reader(listed: String, function: Model.FunctionModel, place: Integer): Boolean {
     fallback not listed.is_empty
     fallback readers
     fallback readers.only_reads(function, place)

@@ -1,6 +1,7 @@
 var console = Console()
 
 var walker = Walker()
+
 var _seen = 0
 
 func AListHandedToAReaderLivesInTheFrame() {
@@ -50,9 +51,6 @@ func read_in_other_ways(round: Integer): Integer {
     var words = ["one", "three", "seventeen and more than fifteen bytes"]
     words.each(see)
     var found = 0
-    if words.contains("three") {
-        found = 1
-    }
     if words.any(is_long) {
         found = found + 1
     }
@@ -61,6 +59,11 @@ func read_in_other_ways(round: Integer): Integer {
     }
     var numbers = [round % 9, round % 4, round % 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     numbers.each(count_up)
+    if numbers.last.class == Integer {
+        found = found + numbers.last
+    }
+    var few = [round % 9, round % 4]
+    few.each(count_up)
     return found
 }
 
@@ -86,11 +89,18 @@ func those_that_leave() {
     var kept_count = walker.keep_when_done(held, 2)
     console.print("kept", kept_count)
     console.print("still there", walker.kept)
+    var waited = [round_of(3), 2, 3]
+    var waited_count = walker.count_after_a_rest(waited, 2)
+    console.print("counted after a rest", waited_count)
     var filled = [4, 5]
     var filled_count = walker.fill_when_done(filled, 2)
     console.print("filled", filled_count, filled)
     var back = handed_back()
     console.print("handed back", back)
+}
+
+func round_of(number: Integer): Integer {
+    return number + _seen % 2
 }
 
 func handed_back(): List<Integer> {

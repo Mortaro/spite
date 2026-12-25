@@ -11,9 +11,8 @@ var walked_entry = ""
 var walked_name = ""
 var mentions = 0
 var readings = 0
+var this_place = -1
 var high: HighIntermediaryRepresentation.HighProgram
-
-var _this = -1
 
 func Readers(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -23,10 +22,6 @@ func Readers(starting_high: HighIntermediaryRepresentation.HighProgram) {
         bodies[built.function.key] = built
         index = index + 1
     }
-}
-
-func only_reads_its_receiver(function: Model.FunctionModel): Boolean {
-    return only_reads(function, _this)
 }
 
 func only_reads(function: Model.FunctionModel, place: Integer): Boolean {
@@ -50,11 +45,19 @@ func stays_a_call(function: Model.FunctionModel, place: Integer, is_in_a_loop: B
     if hands_it_to_itself(entry) {
         return true
     }
-    fallback not is_in_a_loop
     var body = bodies[function.key]
     fallback body
     var statements = uses.statements_in(body.body)
-    return statements.any(is_a_loop)
+    fallback statements.any(is_a_loop)
+    if not is_in_a_loop {
+        return true
+    }
+    var values = uses.values_in(body.body)
+    return values.any(calls_what_it_was_given)
+}
+
+func calls_what_it_was_given(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
 }
 
 func is_a_loop(statement: Compiler.Statement): Boolean {
@@ -132,7 +135,7 @@ func read_the_body(function: Model.FunctionModel, place: Integer) {
     walked_entry = entry_of(function, place)
     var body = bodies[function.key]
     if not body {
-        if place != _this or not reads_an_item(function) {
+        if place != this_place or not reads_an_item(function) {
             refused[walked_entry] = true
         }
         return
@@ -142,7 +145,7 @@ func read_the_body(function: Model.FunctionModel, place: Integer) {
         return
     }
     walked_name = ""
-    if place != _this {
+    if place != this_place {
         var parameter = function.parameters[place]
         crash parameter
         walked_name = parameter.name
@@ -214,7 +217,7 @@ func holds_no_object(of_type: Model.Type): Boolean {
 
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     if is_the_walked(call.receiver) {
-        hand_it_to(call.function, _this)
+        hand_it_to(call.function, this_place)
     }
     var index = 0
     while index < call.arguments.count {

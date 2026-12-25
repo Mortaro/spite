@@ -3858,7 +3858,8 @@ data](#a-list-of-constant-numbers-nothing-changes-is-one-list-in-the-programs-da
 Its address is handed on like any list's. This is done late, after the passes that rewrite functions, and only where every
 function that is given the list only reads it: `each`, `contains`, `first`, a call of the program's own that isn't built in
 place, one that calls itself. A list of numbers that fits in the room of a `Buffer` (47 bytes) is written whole only when
-the function it is handed to stays a call: it calls itself, or it has a loop and isn't called in one. Otherwise the call is
+the function it is handed to stays a call: it calls itself, or it has a loop and isn't called in one, or its loop calls a
+function it was given, which is known too late for the list to become registers. Otherwise the call is
 [built in place](#small-functions-are-inlined), where the list becomes registers, which is better still.
 
 **When it does not apply:** a list that is appended to later, written to, answered, kept in an attribute or by a function
