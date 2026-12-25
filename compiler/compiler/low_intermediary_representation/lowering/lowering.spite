@@ -1330,17 +1330,23 @@ func know_a_running_singleton(state_name: String) {
 func note_the_exit_circles() {
     crash waits
     var order = ExitOrder(layout.program, waits)
+    var asked = Dictionary<String, Boolean>()
+    var wanted_functions = high.functions_to_lower
     var index = 0
-    while index < high.model.order.count {
-        var model = high.model.order[index]
-        if model.is_singleton {
-            note_an_exit_circle(order, model.key)
+    while index < wanted_functions.count {
+        var wanted = wanted_functions[index]
+        var owner_key = wanted.function.owner
+        if not asked.contains(owner_key) {
+            asked[owner_key] = true
+            note_an_exit_circle(order, owner_key)
         }
         index = index + 1
     }
 }
 
 func note_an_exit_circle(order: ExitOrder, class_key: String) {
+    var model = layout.program.class_named(class_key)
+    fallback model and model.is_singleton
     var circle = order.cycle_of(class_key)
     fallback circle.count > 1
     program.singletons_in_exit_circles.append(class_key)

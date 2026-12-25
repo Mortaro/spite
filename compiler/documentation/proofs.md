@@ -685,6 +685,19 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/a_drop_that_empties_a_proven_list_undoes_its_proof,
   conformance/a_drop_that_runs_another_drop_undoes_a_proof.
 
+### A block that answers before its crash is studied
+
+- **Status**: built.
+- **Rule**: a proof may leave out a block that only ends the program, such as a `crash` and the report it builds: no
+  pass and no caller goes on after it. A block that ends in a `crash` but holds a `return` further up is no such block,
+  since the program goes on from that `return`, so everything it writes and calls counts as in any other block. The
+  body of a function whose last line is a bare `crash` is the usual case. A crash that goes on, in a build that swaps
+  code, is no end either.
+- **Lives in**: `high_intermediary_representation/statements/block.spite` (`Block.only_ends_the_program`), asked by the
+  band proof, the quiet work, the thread counts, what a started call touches, what a call may write, and the weights
+  of passes.
+- **Checked by**: tests/bands_count_what_is_written_before_an_answer.
+
 ### A crash's report changes no proof
 
 - **Status**: built (mortaro/spite#1212), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
@@ -4369,15 +4382,16 @@ everywhere, each for a reason:
   the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
   attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
   with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
-  into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh); an object the pass did not make is
-  refused when it becomes a shape, since its shape may reach what the bands share.
+  into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh), and so does turning a number, a
+  Boolean or an enum value into one, as a text does with a value that may be null: nothing else holds it. An object the
+  pass did not make is refused when it becomes a shape, since its shape may reach what the bands share.
 - **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
   `header`, `rescue` and `check_pointing`, which the plan picks once (D4531) and the low passes read per function.
 - **Missing**: a shape value the pass did not make; a member a function the compiler supplies fills.
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
-- **Checked by**: tests/band_passes_call_through_a_shape.
+- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing.
 
 ### An observer the pass made tells no one
 

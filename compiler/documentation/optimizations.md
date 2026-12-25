@@ -3740,6 +3740,9 @@ every item it took. Freeing the room gives back the address it started at. The b
 (`high_intermediary_representation/building/front_forms.spite`), each only where the class is built anyway, so no
 walk over the program is added and a reload asks for nothing new.
 
+Moving the address is a write of that one `Buffer`, so a pass that fills a list only it holds still runs in a band
+(`Owned.Writes.supplied`): `tests/a_development_build_fills_lists_of_its_own_in_bands`.
+
 **What it costs:** one slot more in each `Buffer` of a development build. A release build asks neither question, and
 its `Buffer` has no such slot: it keeps the proven queue above, and any other list moves its items.
 

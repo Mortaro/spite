@@ -480,7 +480,7 @@ func supplied(
         note_a_read(items_key, this_origin)
         return 0
     }
-    var writes = name.starts_with("_write") or name.starts_with("_forget") or name.starts_with("_reserve") or name.starts_with("_resize") or name == "_copy_bytes"
+    var writes = name.starts_with("_write") or name.starts_with("_forget") or name.starts_with("_reserve") or name.starts_with("_resize") or name == "_copy_bytes" or name == library_members.buffer_move_the_start
     if not writes {
         give_up("it calls `{name}`, which the compiler supplies and the proof does not know")
         return shared
@@ -574,16 +574,9 @@ func note_a_local(current: Study, name: String, origin: Integer) {
     }
 }
 
-func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    if block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop {
-        return not block.statements.last.then
-    }
-    return false
-}
-
 func read_block(current: Study, block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
-    if ends_the_program(block) {
+    if block.only_ends_the_program {
         ending_blocks.append(block)
         return
     }
@@ -942,7 +935,7 @@ func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresen
 # ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
 func origin_of_a_shaped_object(current: Study, conversion: HighIntermediaryRepresentation.Values.Conversion): Integer {
     var converted_origin = origin_of(current, conversion.converted)
-    if converted_origin == fresh {
+    if converted_origin == fresh or is_plain(conversion.converted.value_type) {
         return fresh
     }
     give_up("it holds the conversion `into_shape` of an object it did not make")
