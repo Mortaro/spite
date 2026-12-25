@@ -947,6 +947,19 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
   conformance/check_always_holds, conformance/check_of_a_returned_local, conformance/check_of_a_copied_local.
 
+### A value that is always there is taken out of a condition
+
+- **Status**: built (mortaro/spite#1413).
+- **Rule**: a side of an `and` that only asks whether an object, a union or a value of a `type` is there, when it can't be null, says
+  nothing. So does a side that an earlier line or an earlier side of the same condition already proved. The fixer leaves the
+  other side: `fallback is_on and lamp` becomes `fallback is_on`. In an `or`, or as the whole of an `if` or a `while`, the condition is
+  always true and is judged as [a condition known while compiling](#a-condition-known-while-compiling-is-an-error).
+- **How**: `ConditionTests.plain_value_that_is_there` answers `true` for such a value and records a `CheckSite` that holds the
+  expression. `Building.AnsweredTest` finds what is left of the condition, as for a class test the type answers.
+- **Falls back**: a value read through a getter stays and is an error, since the getter may do something. In a generic class, a walk and the
+  library nothing is recorded, since the type may differ per copy.
+- **Checked by**: conformance/a_side_that_is_always_there_goes, conformance/a_condition_that_is_always_there.
+
 ### A copy made to narrow is an error
 
 - **Status**: built (D1447).
@@ -2059,11 +2072,13 @@ every build.
   that folds true is "Proving what is proven is an error"; a `crash` that folds false is the next section
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: no dead branch in the source.
+- **Kept**: a condition whose other side does something (`launch() or true`) isn't rewritten, since the call would go with it. The error says to move the
+  call to a line of its own.
 - **Falls back**: refused, "'if 2 > 1' is decided while compiling and is always true here, so it tells a reader
   nothing: remove the 'if' and keep the code it runs".
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`, from `build_if`, `build_while` and `build_assert`),
   judged by `proofs/proven_checks`; `reads.spite` counts each `Build` read it folds (`folded_build_read`).
-- **Checked by**: conformance/decided_if_true, conformance/decided_if_false, conformance/decided_while,
+- **Checked by**: conformance/decided_if_true, conformance/a_decided_condition_keeps_what_it_calls, conformance/decided_if_false, conformance/decided_while,
   conformance/decided_fallback_false; tests/decided_conditions_kept, tests/class_or_type_copies_keep_both_tests.
 
 ### A `crash` that folds false is a compile error

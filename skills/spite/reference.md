@@ -938,7 +938,7 @@ its read is the error everywhere.
   `return` of which cannot be null. Read it with nothing written; a `fallback`, `crash` or `if` on it is `is already
   narrowed by the proof that every value it can hold is present`. A `T?` parameter and what the library answers are
   narrowed as usual.
-- Proving what is already proven is a mistake too: `fallback` on a value that cannot be null here (`so 'fallback' on it
+- Proving what is already proven is a mistake too, also as one side of an `and`, which the compiler takes out: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count` (`'list[index]'
   was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), and `crash found.class == String` after
   `if found.class != String { return }`. The compiler deletes such a `crash` or `fallback` line, or
