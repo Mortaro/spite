@@ -6,7 +6,8 @@ func move(low: LowIntermediaryRepresentation.LoweredProgram, loads_only: Boolean
     var index = 0
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
-        if low.is_selected(function.key) {
+        var is_worth_it = not loads_only or function.has_lost_a_branch
+        if is_worth_it and low.is_selected(function.key) {
             var pass = Pass(function)
             pass.moves_loads_only = loads_only
             pass.uses_threads = low.uses_threads

@@ -6174,7 +6174,8 @@ After the last copies are merged the bounds are settled once more
 ([a test a dominating test already made](#a-test-a-dominating-test-already-made-is-not-made-again)). A test that goes
 there takes the branch behind it along, and with it often the only write or call of the loop. So what a loop does not
 change is looked for once more right after it (`loop_invariants/settled_loads.spite`), by the same rules, for loads
-only: a constant or a sum that left its loop this late would hold a register that is given out already.
+only: a constant or a sum that left its loop this late would hold a register that is given out already. Only a function
+that just lost a branch is looked at (`LowFunction.has_lost_a_branch`).
 
 ```spite
 while index < cells.count {
