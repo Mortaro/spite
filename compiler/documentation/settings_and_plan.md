@@ -50,7 +50,11 @@ of the same name. The few settings that need more said about them are named once
 - the outputs, which only choose what is written: a reload leaves them out, the program's `Build` reads their declared
   value, and a start given one builds again instead of running the kept build;
 - `build` and `executable_path`, outputs that a start leaves out too, since whoever starts the compile writes them;
-- `reload_at`, `compile_server` and `writes_the_start`, given only to a process the compiler starts.
+- `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program` and `writes_the_start`, given only to
+  a process the compiler starts;
+- the places a program's files may name, `executable_path`, `final_classes`, `optimization_report` and `cache_path`, which
+  must end up inside the program's folder when the program decides them
+  ([a place the program's files name](../../documentation/compiler.md#a-place-the-programs-files-name)).
 
 ### A setting as text
 
@@ -60,8 +64,8 @@ process the compiler starts is given. `Environment.setting_texts()` is the one w
 setting as given by the same rule (`BuildPlan.is_set`).
 `CommandLine.build_constants()` puts them beside the program's own `Build` fields, and `SettingKinds.flag_words` turns
 such a dictionary back into `--name=value` words, a setting that is `true` as the bare `--name`, leaving out what a
-reload or a start must not be given. The compile server, a reload and the reload code written into a development program
-all take their words from it.
+reload or a start must not be given. The compile server, its keeper and watcher, a start, a reload, the kept build's key
+and the reload code written into a development program all take their words from it.
 
 ### Runs that compile nothing
 
