@@ -783,9 +783,9 @@ func run_test(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
     fallback wanted.class == String
     var written_flags = optional_text(folder, "flags.txt")
-    if runs_elsewhere(folder) and asks_for_a_reload(written_flags) {
+    if runs_elsewhere(folder) and asks_for_a_session(written_flags) {
         refused_for_linux = refused_for_linux + 1
-        console.print("{_left_out_mark} {folder}: it reloads on another system only (runs_on.txt)")
+        console.print("{_left_out_mark} {folder}: it reloads or answers lines on another system only (runs_on.txt)")
         return
     }
     var copy = copy_of(folder)
@@ -1225,8 +1225,9 @@ func runs_elsewhere(folder: String): Boolean {
     return system != build.target_operating_system
 }
 
-func asks_for_a_reload(flags: String): Boolean {
-    return flags.contains("--hot-reload") and not flags.contains("--hot-reload=false")
+func asks_for_a_session(flags: String): Boolean {
+    var reloads = flags.contains("--hot-reload") and not flags.contains("--hot-reload=false")
+    return reloads or flags.contains("--repl")
 }
 
 # ../README.md#a-program-for-another-system-is-built-and-not-run
