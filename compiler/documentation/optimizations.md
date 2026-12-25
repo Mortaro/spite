@@ -5072,16 +5072,30 @@ call on it still runs is let go when that call ends; that one isn't counted.
 
 **How it waits.** `Rests.queue` makes the later call a piece. Its body begins with a loop: while `_waits_for_a_flight(…)` holds,
 join the work `_flight_to_wait_for(…)` answers. The table of running calls (`FlightWriting`) keeps for each one the bit of the
-place in the program that started it, the object it was called on, and a ticket, a number that only rises. A piece waits for the
-calls whose bit is in its mask, from the first ticket of this pass up to its own. So it never waits for a call of an earlier
-frame, or for one that waits for it. A call started by a started call takes over the ticket and the object of its starter,
-so whoever waits for the starter waits for it too. Where a started call starts two of its own next to each other, the second
-asks with `before` 0: it waits only for calls with the ticket it has, and never for its starter, whose own ticket is that number.
-Of those it waits only for the ones started before it: every running call keeps the number it was handed itself (`_own_ticket`)
-beside the ticket it took over, and that number has to be smaller than the asker's. In a loop the places in the program name each
-other, since the second pass of one follows the first pass of the other, so without that order two such calls waited for each other
-and the program stopped (tests/calls_started_by_a_started_call_wait_in_order).
+place in the program that started it, the object it was called on, and a ticket, a number that only rises.
 More than 62 such places share bits, which only waits for too much.
+
+**Which calls it waits for.** The rule holds for any depth, and for calls started before or after their starter's first wait:
+
+- The **starter** of a call is the innermost started call whose step runs at that moment, whether that one is in the table yet or not
+  (`starter_of_the_call` walks from the running step outwards).
+- The table is a list in the order of the program as it is written. A new call is put **directly before its starter**, so after
+  everything the starter started earlier, and a call without a starter is put last (`make_a_place`). No two entries ever change places.
+- A call waits only for calls that stand **before its own place** and share something with it. Of these a call that a frame loop started takes the ones of
+  its pass, by their tickets, and a call that a started call started takes the ones of its family: they all carry one ticket and the object
+  the family's first starter was called on, so whoever waits for that starter waits for the whole family.
+- So every wait points towards the front of one fixed list, and **no circle can form**. A call never waits for its starter, which stands behind it.
+  Nothing is compared to find the order but places, so no number can run over. (Tickets are 64 bits wide.)
+
+A call that starts others before its own first wait isn't in the table yet. What it starts is marked (`_has_no_family`), and joins its family
+when that call returns to its starter (`begin_a_family`). A started call that runs a frame loop of its own is a frame for what the loop starts: each such call begins a family.
+
+Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out
+(tests/a_call_waits_for_what_an_earlier_one_started), and two calls could wait for each other when the starter wasn't in the table yet
+(tests/a_call_started_before_the_first_wait_knows_its_starter). tests/calls_started_in_any_nesting_keep_their_order makes 300 nestings of up to four
+levels and compares each with the same calls run one after the other.
+
+A starter itself doesn't stop for what it started: a `drop()` can't pause, so its later lines run beside the call.
 
 **A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
 writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
