@@ -1509,8 +1509,8 @@ its read is the error everywhere.
   `while` among the children, a live block matched by `key` or position. In a
   `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
-  or removed assembles the running components again, each tag taking back the object it made by its count among the tags of
-  its class inside the tag around it (never by `key`; a tag wrapped in another one is made anew), and a reload
+  or removed assembles the running components again, each tag taking back the object it made by its `key`, or without one by
+  its count among the keyless tags of its class inside the tag around it (a tag wrapped in another one, or taken out of one, keeps its object), and a reload
   that runs a wrapper's brace again (the writer's save, the wrapper's save or its assembly) has each passed tag take
   back the object it made, so passed children keep their state too; every followed public attribute has
   its setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or

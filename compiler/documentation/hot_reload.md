@@ -182,10 +182,32 @@ tags. It also gets a number that is worked out from its text.
 
 After a reload, `_live_reloaded` compares the number with the one that the component was assembled with. If they differ, it takes the children out and runs
 `_live_assemble()` again. Each tag asks `_live_again_<name>()` for its object, which answers the one that it made before. So a tag that is still there keeps its
-object and its state, a new tag makes one, and an object that no tag asks for stays out of the tree. Tags are named by their path, such as
+object and its state, a new tag makes one, and an object that no tag asks for stays out of the tree. Such an object still lives and hears the
+same reload, after the component if it was made later. A wrapper would take its children back then, though the save took them out of it. So the component marks what
+no longer stands under it (`Spite.Tree.Place.leave_out`), and a marked object leaves out its pieces on a reload, until something places it again. Tags are named by their path, such as
 `panel_tag_2_caption_1`, so that adding one somewhere else doesn't change the others.
 
 The children that a wrapper is handed are taken back in the same way, for the place under which they stood.
+
+### A tag that moved is found again
+
+A component holds each tag's object in an attribute, `_live_site_<name>`, and [a reload keeps an attribute by its name](#a-reload-moves-objects-to-new-attributes). So the
+name says which tag is which (`TagNames`):
+
+| Tag | Name |
+|---|---|
+| the second `Row` in the first `Panel` | `panel_tag_1_row_2` |
+| `<Row key="b" />` in it | `panel_tag_1_row_keyed_kb`. It isn't counted, so its place doesn't matter (mortaro/spite#1442) |
+
+The key is taken as it is written: its text, or the text of the expression. A sign that a name can't hold becomes its number, such as `x32x` for a space. The `k`
+before it tells it from the count of a class named `Keyed`.
+
+A tag that a save wraps in another one gets another path, and so another name. Before the class is laid out anew, `MovedTags` compares the tags that are gone with those
+that are new, and a new one takes the place of one that is gone, if the class is the same (mortaro/spite#1443). It looks first for the same key, then for two without
+a key, in the order they are written, and last for a tag that got its key with this save or lost it. Two different keys never fit. All this happens while compiling, in
+`Layout.running_places`, so whoever asks what a class held gets the same answer.
+
+Tags in an `if` or a `while` aren't named this way. They are matched [at every run](markup.md).
 
 This works only if everything after the first tag is tags. A constructor that does other work there would do it twice, so a change of its tags is refused.
 

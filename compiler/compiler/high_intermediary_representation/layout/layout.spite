@@ -320,7 +320,24 @@ func running_places(model: Model.ClassModel): Dictionary<String, String> {
         }
         index = index + 1
     }
+    find_the_moved_tags(model, places)
     return places
+}
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func find_the_moved_tags(model: Model.ClassModel, places: Dictionary<String, String>) {
+    var names = List<String>()
+    var types = List<String>()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var shown = shown_attribute(attribute)
+        names.append(attribute.name)
+        types.append(shown)
+        index = index + 1
+    }
+    var moved = MovedTags(places)
+    moved.find_again(names, types)
 }
 
 func note_a_running_place(places: Dictionary<String, String>, entry: String) {
