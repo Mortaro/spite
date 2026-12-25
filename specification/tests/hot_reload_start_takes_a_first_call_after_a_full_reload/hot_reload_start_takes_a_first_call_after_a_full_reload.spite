@@ -2,30 +2,32 @@ var console = Console()
 var build = Build()
 var program = Program()
 
-var inner = "first_call"
+var inner: Path = "first_call"
 
 # ../../../compiler/documentation/development_builds.md#waiting-functions-and-reloads
 func HotReloadStartTakesAFirstCallAfterAFullReload() {
-    var outside = "{build.program}/inner"
+    var outside: Path? = "{build.program}/inner"
+    crash outside
     make_a_folder(outside)
-    var folder = "{outside}/{inner}"
+    var folder = outside.joined(inner)
     make_a_folder(folder)
     remove_a_file("{folder}/.spite/build/{inner}.compile_server")
     remove_a_file("{folder}/.spite/build/{inner}.compile_server.log")
-    remove_a_file("{folder}/badge.spite")
+    var badge_path = folder.joined("badge.spite")
+    remove_a_file(badge_path)
     write_the_inner_program(folder)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = folder
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     stop_the_compile_server(folder)
     var lines = printed.split("\n")
     var index = 0
@@ -40,10 +42,8 @@ func HotReloadStartTakesAFirstCallAfterAFullReload() {
     console.print("exit", code)
 }
 
-func make_a_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_a_folder(path: Path) {
+    var made = Directory(path)
     fallback not made.exists()
     crash made.create()
 }
@@ -56,7 +56,7 @@ func remove_a_file(path: String) {
     crash file.remove()
 }
 
-func write_the_inner_program(folder: String) {
+func write_the_inner_program(folder: Path) {
     copy_over(folder, "inner_first_call.txt", "first_call.spite")
     copy_over(folder, "inner_greeter.txt", "greeter.spite")
     copy_over(folder, "inner_counter.txt", "counter.spite")
@@ -65,25 +65,24 @@ func write_the_inner_program(folder: String) {
     copy_over(folder, "inner_badge_new.txt", "badge_new.txt")
 }
 
-func copy_over(folder: String, kept: String, named: String) {
+func copy_over(folder: Path, kept: String, named: Path) {
     var kept_path: Path? = "{build.program}/{kept}"
     crash kept_path
     var kept_file = File(kept_path)
     var text = kept_file.read_as_string()
-    crash text.class == String
-    var named_path: Path? = "{folder}/{named}"
-    crash named_path
+    crash text != null
+    var named_path = folder.joined(named)
     var named_file = File(named_path)
     crash named_file.write_string(text)
 }
 
-func stop_the_compile_server(folder: String) {
+func stop_the_compile_server(folder: Path) {
     var port_path: Path? = "{folder}/.spite/build/{inner}.compile_server"
     crash port_path
     var port_file = File(port_path)
     fallback port_file.exists()
     var told = port_file.read_as_string()
-    fallback told.class == String
+    fallback told != null
     var trimmed = told.trimmed
     var parts = trimmed.split(" ")
     fallback parts.count == 2
@@ -94,9 +93,8 @@ func stop_the_compile_server(folder: String) {
     fallback stop_file.write_string(id)
     var port_text = parts[0]
     var port: Integer? = port_text
-    fallback port.class == Integer
+    fallback port != null
     var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
-    }
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
 }

@@ -1,8 +1,8 @@
 var console = Console()
 var program = Program()
 
-var folder = ".spite/sealed_program"
-var store = ".spite/sealed_store"
+var folder: Path = ".spite/sealed_program"
+var store: Path = ".spite/sealed_store"
 
 var _digest_start: UnsignedLong = 14695981039346656037
 var _digest_prime: UnsignedLong = 1099511628211
@@ -14,18 +14,20 @@ var _bytes_of_a_long_number = 20
 # ../../../compiler/documentation/cache.md#a-damaged-entry-counts-as-missing
 func ASealedCacheEntryThatDoesNotReadIsMadeAgain() {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     remove_the_folder(store)
     remove_the_folder(folder)
     make_the_folder(".spite")
     make_the_folder(folder)
+    var sealed_program_path = folder.joined("sealed_program.spite")
     write_a_file(
-        "{folder}/sealed_program.spite",
+        sealed_program_path,
         "var console = Console()\n\nfunc SealedProgram() \{\n    var helper = Helper()\n    var greeting = helper.greeting\n    console.print(greeting)\n}\n",
     )
-    write_a_file("{folder}/helper.spite", "func get_greeting(): String \{\n    return \"hello\"\n}\n")
+    var helper_path = folder.joined("helper.spite")
+    write_a_file(helper_path, "func get_greeting(): String \{\n    return \"hello\"\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var store_path = "{here}/{store}"
     var first = checked(compiler, store_path)
     var entries = entries_in(store)
@@ -44,7 +46,7 @@ func ASealedCacheEntryThatDoesNotReadIsMadeAgain() {
     var value = 0
     while value < 256 {
         var byte: Byte? = value
-        crash byte.class == Byte
+        crash byte != null
         every_byte.append(byte)
         value = value + 1
     }
@@ -64,29 +66,29 @@ func checked(compiler: String, store_path: String): String {
     checking.working_directory = folder
     checking.environment_variables["CACHE_PATH"] = store_path
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var output = checking.read_output_as_string()
-    crash output.class == String
+    crash output != null
     return "{code}:{output}"
 }
 
-func entries_in(path: String): Integer {
+func entries_in(path: Path): Integer {
     var files = files_in(path)
     return files.count
 }
 
-func files_in(path: String): List<File> {
+func files_in(path: Path): List<File> {
     var found = List<File>()
-    var folder_path: Path? = path
-    crash folder_path
-    var holder = Directory(folder_path)
+    var holder = Directory(path)
     var inside = holder.entries()
-    crash inside.class == List<Directory.Entry>
+    crash inside != null
     var index = 0
     while index < inside.count {
         var entry = inside[index]
         if entry.class == Directory {
-            var deeper = files_in(entry.path)
+            var second_path: Path? = entry.path
+            crash second_path
+            var deeper = files_in(second_path)
             deeper.each(found.append)
         }
         var is_kept = entry.path.contains("/objects/") or entry.path.contains("/records/")
@@ -98,7 +100,7 @@ func files_in(path: String): List<File> {
     return found
 }
 
-func replace_every_entry(path: String, body: Buffer): Integer {
+func replace_every_entry(path: Path, body: Buffer): Integer {
     var files = files_in(path)
     var index = 0
     while index < files.count {
@@ -119,7 +121,7 @@ func sealed_copy(body: Buffer): Buffer {
     var at = 0
     while at + _word_bytes <= count {
         var word = body.read_unsigned_long_little_endian_at(at)
-        crash word.class == UnsignedLong
+        crash word != null
         mixed = mixed_word(mixed, word)
         at = at + _word_bytes
     }
@@ -136,7 +138,7 @@ func sealed_copy(body: Buffer): Buffer {
 
 func mixed_with(mixed: UnsignedLong, value: Integer): UnsignedLong {
     var word: UnsignedLong? = value
-    crash word.class == UnsignedLong
+    crash word != null
     return mixed_word(mixed, word)
 }
 
@@ -145,27 +147,19 @@ func mixed_word(mixed: UnsignedLong, word: UnsignedLong): UnsignedLong {
     return folded.wrapping_multiply(_digest_prime)
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func remove_the_folder(path: String) {
-    var removed_path: Path? = path
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

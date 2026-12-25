@@ -1,29 +1,27 @@
 var console = Console()
 var program = Program()
 
-var folder = ".spite/dot_folders"
+var folder: Path = ".spite/dot_folders"
 
 func CompilerSkipsDotFolders() {
     write_the_program()
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var release_arguments = ["--release"]
     var running = Process(compiler, release_arguments)
     running.working_directory = folder
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed_text = running.read_output_as_string()
-    crash printed_text.class == String
+    crash printed_text != null
     var printed = printed_text.trimmed
     console.print(printed)
     console.print("exit code", code)
 }
 
 func write_the_program() {
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
+    var made = Directory(folder)
     if not made.exists() {
         crash made.create()
     }
@@ -34,23 +32,21 @@ func write_the_program() {
     lines.append("    console.print(\"compiled\")")
     lines.append("}")
     lines.append("")
-    var entry_path: Path? = "{folder}/dot_folders.spite"
-    crash entry_path
+    var entry_path = folder.joined("dot_folders.spite")
     var entry = File(entry_path)
     var joined = lines.join("\n")
     crash entry.write_string(joined)
     var names = [".spite", ".spite-cache", ".git"]
     var index = 0
     while index < names.count {
-        var name = names[index]
-        var inner_path: Path? = "{folder}/{name}"
-        crash inner_path
+        var name: Path? = names[index]
+        crash name
+        var inner_path = folder.joined(name)
         var inner = Directory(inner_path)
         if not inner.exists() {
             crash inner.create()
         }
-        var broken_path: Path? = "{folder}/{name}/broken.spite"
-        crash broken_path
+        var broken_path = inner_path.joined("broken.spite")
         var broken = File(broken_path)
         crash broken.write_string("this is not a program\n")
         index = index + 1

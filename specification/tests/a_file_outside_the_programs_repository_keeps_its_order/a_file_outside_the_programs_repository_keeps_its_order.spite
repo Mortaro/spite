@@ -2,25 +2,34 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var root = ".spite/a_file_outside_the_programs_repository_keeps_its_order"
+var root: Path = ".spite/a_file_outside_the_programs_repository_keeps_its_order"
 var unordered = "var _count = 2\nvar label = \"NAME\"\n\nfunc _get_twice(): Integer \{\n    return _count * 2\n}\n\nfunc show() \{\n    console.print(label, _twice)\n}\n\nvar console = Console()\n"
 var grouped = "var console = Console()\n\nvar label = \"NAME\"\n\nvar _count = 2\n\nfunc show() \{\n    console.print(label, _twice)\n}\n\nfunc _get_twice(): Integer \{\n    return _count * 2\n}\n"
 
 func AFileOutsideTheProgramsRepositoryKeepsItsOrder() {
     reset()
-    make_directory("{root}/repository")
-    make_directory("{root}/repository/app")
-    make_directory("{root}/repository/near")
-    make_directory("{root}/far")
+    var repository_path = root.joined("repository")
+    make_directory(repository_path)
+    var app_path = root.joined("repository/app")
+    make_directory(app_path)
+    var near_path = root.joined("repository/near")
+    make_directory(near_path)
+    var far_path = root.joined("far")
+    make_directory(far_path)
     var near = unordered.replace("NAME", "near")
     var far = unordered.replace("NAME", "far")
-    write_file("{root}/repository/near/near.spite", near)
-    write_file("{root}/far/far.spite", far)
+    var other_near_path = root.joined("repository/near/near.spite")
+    write_file(other_near_path, near)
+    var other_far_path = root.joined("far/far.spite")
+    write_file(other_far_path, far)
     write_app()
     git("{root}/repository", ["init", "--quiet"])
-    compile("{root}/repository/app")
-    var near_now = read_file("{root}/repository/near/near.spite")
-    var far_now = read_file("{root}/far/far.spite")
+    var other_app_path = root.joined("repository/app")
+    compile(other_app_path)
+    var second_near_path = root.joined("repository/near/near.spite")
+    var near_now = read_file(second_near_path)
+    var second_far_path = root.joined("far/far.spite")
+    var far_now = read_file(second_far_path)
     var near_grouped = grouped.replace("NAME", "near")
     console.print("the file in the program's repository was grouped:", near_now == near_grouped)
     console.print("the file outside it was left as written:", far_now == far)
@@ -40,7 +49,8 @@ func write_app() {
     lines.append("}")
     lines.append("")
     var joined = lines.join("\n")
-    write_file("{root}/repository/app/app.spite", joined)
+    var second_app_path = root.joined("repository/app/app.spite")
+    write_file(second_app_path, joined)
 }
 
 func run_app() {
@@ -50,11 +60,11 @@ func run_app() {
         app = "./app"
     }
     var process = Process(app, no_arguments)
-    process.working_directory = "{root}/repository/app/.spite/build"
+    process.working_directory = root.joined("repository/app/.spite/build")
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var trimmed = output.trimmed
     console.print("the app printed", trimmed)
 }
@@ -62,33 +72,28 @@ func run_app() {
 func reset() {
     var clean = Process("rm", ["-rf", root])
     if build.target_operating_system == "windows" {
-        var windows_root = root.replace("/", "\\")
+        var root_text: String = root
+        var windows_root = root_text.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run().class == Integer
+    crash clean.run() != null
     make_directory(root)
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func read_file(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_file(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
@@ -96,20 +101,20 @@ func git(folder: String, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     crash code == 0
 }
 
-func compile(folder: String) {
+func compile(folder: Path) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var errors = process.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var fixed = errors.contains("near.spite:12: fixed: ")
     var far_told = errors.contains("far.spite")
     var refused = errors.contains("error:")

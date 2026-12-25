@@ -3,36 +3,39 @@ var program = Program()
 var build = Build()
 
 func CheckedReportListsLoopsRunInOrder() {
-    var outside = "{build.program}/kept_checked_report"
-    var child = "{outside}/tally"
+    var outside: Path? = "{build.program}/kept_checked_report"
+    crash outside
+    var child = outside.joined("tally")
     make_a_folder(outside)
     make_a_folder(child)
-    var source = read_a_text("{build.program}/tally.txt")
-    write_a_text("{child}/tally.spite", source)
-    var report = "{child}/report.md"
+    var third_tally_path: Path? = "{build.program}/tally.txt"
+    crash third_tally_path
+    var source = read_a_text(third_tally_path)
+    var second_tally_path = child.joined("tally.spite")
+    write_a_text(second_tally_path, source)
+    var report = child.joined("report.md")
     remove_a_file(report)
-    remove_a_file("{child}/.spite/build/tally.exe")
-    remove_a_file("{child}/.spite/build/tally")
+    var tally_path = child.joined(".spite/build/tally.exe")
+    remove_a_file(tally_path)
+    var other_tally_path = child.joined(".spite/build/tally")
+    remove_a_file(other_tally_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var named = program.environment("SPITE_COMPILER")
-    crash named.class == String
+    crash named != null
     var library = "{here}/../standard_library"
     var arguments = ["--validate-unreached", "--optimization-report=report.md", "--standard-library-path={library}"]
     var running = Process(named, arguments)
-    var child_path: Path? = child
-    crash child_path
-    running.working_directory = child_path
+    running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     console.print("check exit:", code)
     var written = read_a_text(report)
     var lines = written.replace("\r", "").split("\n")
     var listed = lines.filter(is_a_loop_run_in_order)
     listed.each(print_a_line)
-    var built_path: Path? = "{child}/.spite/build/tally.exe"
-    crash built_path
+    var built_path = child.joined(".spite/build/tally.exe")
     var built = File(built_path)
     var was_built = built.exists()
     console.print("built:", was_built)
@@ -44,48 +47,40 @@ func is_a_loop_run_in_order(line: String): Boolean {
 
 func print_a_line(line: String) {
     var start = line.index_of("tally.spite:")
-    crash start.class == Integer
+    crash start != null
     var link = line.index_of("](")
-    crash link.class == Integer
+    crash link != null
     var said = line.index_of("): ")
-    crash said.class == Integer
+    crash said != null
     var place = line.slice(start, link)
-    crash place.class == String
+    crash place != null
     var reason_start = said + 3
     var line_end = line.length
     var reason = line.slice(reason_start, line_end)
-    crash reason.class == String
+    crash reason != null
     console.print("{place}: {reason}")
 }
 
-func read_a_text(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_a_text(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func write_a_text(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }

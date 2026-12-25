@@ -1,37 +1,36 @@
 var console = Console()
 var program = Program()
 
-var folder = ".spite/a_loaded_file_is_judged_the_same_whoever_loads_it"
+var folder: Path = ".spite/a_loaded_file_is_judged_the_same_whoever_loads_it"
 
 func ALoadedFileIsJudgedTheSameWhoeverLoadsIt() {
     write_the_kit()
     write_the_small_program()
     write_the_big_program()
-    var holder_path: Path? = "{folder}/kit/kit/holder.spite"
-    crash holder_path
+    var holder_path = folder.joined("kit/kit/holder.spite")
     var holder = File(holder_path)
     var written = holder.read_as_string()
-    crash written.class == String
+    crash written != null
     var small = checked_in("small")
     console.print("the small program checks", small)
     var big = checked_in("big")
     console.print("the big program checks", big)
     var after = holder.read_as_string()
-    crash after.class == String
+    crash after != null
     console.print("the kit is as written", after == written)
 }
 
-func checked_in(program_folder: String): Integer {
+func checked_in(program_folder: Path): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--validate-unreached", "--release"]
     var checking = Process(compiler, arguments)
-    checking.working_directory = "{folder}/{program_folder}"
+    checking.working_directory = folder.joined(program_folder)
     checking.keeps_errors_apart = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var errors = checking.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     if not errors.is_empty {
         console.print(errors)
     }
@@ -108,29 +107,26 @@ func write_the_big_program() {
     write_lines("big", "mover.spite", mover)
 }
 
-func write_lines(inner_folder: String, file_name: String, lines: List<String>) {
+func write_lines(inner_folder: String, file_name: Path, lines: List<String>) {
     var parts = inner_folder.split("/")
     var reached = folder
     make(reached)
     var index = 0
     while index < parts.count {
-        var part = parts[index]
-        reached = "{reached}/{part}"
+        var part: Path? = parts[index]
+        crash part
+        reached = reached.joined(part)
         make(reached)
         index = index + 1
     }
-    var file_path: Path? = "{folder}/{inner_folder}/{file_name}"
-    crash file_path
+    var file_path = reached.joined(file_name)
     var file = File(file_path)
     var joined = lines.join("\n")
     crash file.write_string("{joined}\n")
 }
 
-func make(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }

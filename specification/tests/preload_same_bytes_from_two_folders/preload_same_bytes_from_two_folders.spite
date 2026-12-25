@@ -2,23 +2,26 @@ var console = Console()
 var program = Program()
 var compiled_for = Build()
 
-var root = ".spite/preload_same_bytes_from_two_folders"
+var root: Path = ".spite/preload_same_bytes_from_two_folders"
 
 func PreloadSameBytesFromTwoFolders() {
     reset()
     write_the_app("{root}/one/app")
     write_the_app("{root}/two/app")
-    compile("{root}/one/app")
-    compile("{root}/two/app")
-    var first = executable_of("{root}/one/app")
-    var second = executable_of("{root}/two/app")
+    var app_path = root.joined("one/app")
+    compile(app_path)
+    var other_app_path = root.joined("two/app")
+    compile(other_app_path)
+    var second_app_path = root.joined("one/app")
+    var first = executable_of(second_app_path)
+    var third_app_path = root.joined("two/app")
+    var second = executable_of(third_app_path)
     var same = first.filled_bytes == second.filled_bytes
     var index = 0
     while same and index < first.filled_bytes {
         var left = first[index]
         var right = second[index]
-        crash left.class == Byte
-        crash right.class == Byte
+        crash right != null
         same = left == right or names_the_folder(first, second, index)
         index = index + 1
     }
@@ -83,19 +86,17 @@ func write_the_app(folder: String) {
     write_file("{folder}/app.spite", joined)
 }
 
-func executable_of(folder: String): Buffer {
+func executable_of(folder: Path): Buffer {
     var built: Path? = "{folder}/.spite/build/app{executable_ending}"
     crash built
     var file = File(built)
     var bytes = file.read_as_buffer()
-    crash bytes.class == Buffer
+    crash bytes != null
     return bytes
 }
 
 func reset() {
-    var root_path: Path? = root
-    crash root_path
-    var last = Directory(root_path)
+    var last = Directory(root)
     if last.exists() {
         crash last.remove_all()
     }
@@ -118,13 +119,13 @@ func write_file(path: String, text: String) {
     crash file.write_string(text)
 }
 
-func compile(folder: String) {
+func compile(folder: Path) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     console.print("compile exit", code)
 }
 

@@ -3,10 +3,10 @@ var program = Program()
 var compiled_for = Build()
 
 var sources = [
-    "jsx_a_brace_takes_back_keyed_rows",
-    "a_live_block_run_takes_its_tags_back_in_order",
-    "jsx_a_brace_takes_back_rows_by_position",
-    "jsx_a_brace_takes_back_rows_in_a_tree",
+    "jsx_a_brace_takes_back_keyed_rows"
+    "a_live_block_run_takes_its_tags_back_in_order"
+    "jsx_a_brace_takes_back_rows_by_position"
+    "jsx_a_brace_takes_back_rows_in_a_tree"
 ]
 var printed_parent = ".spite/final_markup_printed"
 
@@ -16,31 +16,33 @@ func FinalClassesOfMarkupProgramsBuildQuietly() {
 
 func print_and_build(name: String) {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var printed = "{here}/{printed_parent}/{name}"
     var printing_arguments = ["--validate-unreached", "--final-classes={printed}", "--release"]
     var printing = Process(compiler, printing_arguments)
     printing.working_directory = "tests/{name}"
     printing.keeps_errors_apart = true
     var printed_code = printing.run()
-    crash printed_code.class == Integer
-    var compiler_made = folder_at("{printed}/spite")
+    crash printed_code != null
+    var spite_path: Path? = "{printed}/spite"
+    crash spite_path
+    var compiler_made = folder_at(spite_path)
     var building_arguments = ["--build", "--release"]
     var building = Process(compiler, building_arguments)
     building.working_directory = printed
     building.keeps_errors_apart = true
     var built_code = building.run()
-    crash built_code.class == Integer
+    crash built_code != null
     var said_while_building = building.read_errors_as_string()
-    crash said_while_building.class == String
-    var executable = "{printed}/.spite/build/{name}{executable_ending()}"
+    crash said_while_building != null
+    var executable = "{printed}/.spite/build/{name}{executable_ending}"
     var no_arguments = List<String>()
     var running = Process(executable, no_arguments)
     var ran_code = running.run()
     var said = running.read_output_as_string()
-    crash said.class == String
+    crash said != null
     var shown = said.trimmed
     console.print(shown)
     var holds_a_spite_folder = compiler_made.exists()
@@ -63,13 +65,11 @@ func print_and_build(name: String) {
     )
 }
 
-func folder_at(path: String): Directory {
-    var folder_path: Path? = path
-    crash folder_path
-    return Directory(folder_path)
+func folder_at(path: Path): Directory {
+    return Directory(path)
 }
 
-func executable_ending(): String {
+func get_executable_ending(): String {
     if compiled_for.target_operating_system == "windows" {
         return ".exe"
     }

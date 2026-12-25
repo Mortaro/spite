@@ -4,32 +4,39 @@ var build = Build()
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func HotReloadRefusesEnumValuesInsertedFirstOnBothPaths() {
-    var outside = "{build.program}/enum_values_on_both_paths"
-    var child = "{outside}/gauges"
+    var outside: Path? = "{build.program}/enum_values_on_both_paths"
+    crash outside
+    var child = outside.joined("gauges")
     make_a_folder(outside)
     make_a_folder(child)
-    remove_a_file("{child}/.spite/build/gauges.compile_server.log")
-    remove_a_file("{child}/.spite/build/gauges.compile_server")
-    copy_a_text("gauges.txt", "{child}/gauges.spite")
-    copy_a_text("gauge.txt", "{child}/gauge.spite")
-    copy_a_text("body_changed.txt", "{child}/body_changed.txt")
-    copy_a_text("function_added.txt", "{child}/function_added.txt")
+    var gauges_path = child.joined(".spite/build/gauges.compile_server.log")
+    remove_a_file(gauges_path)
+    var other_gauges_path = child.joined(".spite/build/gauges.compile_server")
+    remove_a_file(other_gauges_path)
+    var second_gauges_path = child.joined("gauges.spite")
+    copy_a_text("gauges.txt", second_gauges_path)
+    var gauge_path = child.joined("gauge.spite")
+    copy_a_text("gauge.txt", gauge_path)
+    var body_changed_path = child.joined("body_changed.txt")
+    copy_a_text("body_changed.txt", body_changed_path)
+    var function_added_path = child.joined("function_added.txt")
+    copy_a_text("function_added.txt", function_added_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.keeps_errors_apart = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
     var errors = running.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var error_lines = errors.split("\n")
     error_lines.each(print_a_refusal)
     console.print("exit {code}")
@@ -47,30 +54,24 @@ func print_a_refusal(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

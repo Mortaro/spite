@@ -1,0 +1,173 @@
+# ../../../../standard_library/documentation/files.md
+
+var writer = Fixes()
+
+var language = AbstractSyntaxTree.Lexer("", 0)
+var is_an_argument = false
+var context: Context
+var written: Compiler.Expression
+var walk: AbstractSyntaxTree.Walk
+
+var _first_names = ["other_", "second_", "third_", "fourth_", "fifth_"]
+
+func JoinedLocal(
+    starting_context: Context,
+    starting_written: Compiler.Expression,
+    starting_walk: AbstractSyntaxTree.Walk,
+) {
+    context = starting_context
+    written = starting_written
+    walk = starting_walk
+    walk.expressions.each(note_where_it_stands)
+}
+
+func note_where_it_stands(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var call = found.expression
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    if call.arguments.any(is_the_written) {
+        is_an_argument = true
+    }
+}
+
+func is_the_written(argument: Compiler.Expression): Boolean {
+    return argument === written
+}
+
+# ../../../../standard_library/documentation/files.md
+func get_may_stand_before(): Boolean {
+    if statement_to_stand_before {
+        return true
+    }
+    return false
+}
+
+# ../../../../standard_library/documentation/files.md
+func get_statement_to_stand_before(): AbstractSyntaxTree.Walk.Found.Statement? {
+    var place = place_of_the_statement
+    fallback place >= 0
+    var found = walk.statements[place]
+    fallback found
+    fallback found.statement and found.holder
+    fallback may_wait_for_a_line(found.statement) and calls_in(place) == 1
+    return found
+}
+
+func get_place_of_the_statement(): Integer {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression === written {
+            return found.statement_place
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func may_wait_for_a_line(statement: Compiler.WrittenStatement): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement {
+        return not statement.markup
+    }
+    var reads = Compared.Reads(context, "")
+    fallback reads.value_asked_first(statement)
+    return not reads.is_an_else_if(walk, statement)
+}
+
+func calls_in(place: Integer): Integer {
+    var count = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        var is_a_call = found.expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+        if is_a_call and found.statement_place == place {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+# ../../../../standard_library/documentation/files.md
+func name_for(rest: Compiler.Expression): String {
+    var spelling = Fixes.AbstractSyntaxTree.LocalNames.Fix()
+    var found_word = word_of(rest)
+    var word = spelling.spelled_out(found_word)
+    var plain = "path"
+    if is_a_name(word) and not word.ends_with("path") and not is_unclear(word) {
+        plain = "{word}_path"
+    }
+    var name = plain
+    var number = 0
+    while not is_free(name) {
+        var first = _first_names[number]
+        number = number + 1
+        if first.class == String {
+            name = "{first}{plain}"
+        } else {
+            name = "{plain}_{number}"
+        }
+    }
+    return name
+}
+
+# ../../../../documentation/style.md#the-words-of-a-name
+func is_unclear(word: String): Boolean {
+    var names = Validators.AbstractSyntaxTree.Names.Validator()
+    var words = names.words_of(word)
+    return words.any(has_several_meanings)
+}
+
+func has_several_meanings(word: String): Boolean {
+    var abbreviations = AbstractSyntaxTree.Names.Abbreviations()
+    var meanings = abbreviations.meanings_of(word)
+    return not meanings.is_empty
+}
+
+func word_of(rest: Compiler.Expression): String {
+    if rest.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return rest.name
+    }
+    fallback rest.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and rest.pieces.count == 1
+    var only = rest.pieces[0]
+    var folders = only.text.split("/")
+    fallback folders.last.class == String
+    var words = folders.last.split(".")
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        if not word.is_empty {
+            return word.snake_case
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_a_name(word: String): Boolean {
+    var lexer = AbstractSyntaxTree.Lexer(word, 1)
+    var tokens = lexer.tokens_of()
+    fallback tokens.first
+    return tokens.first.kind == 'name' and tokens.first.text == word
+}
+
+func is_free(name: String): Boolean {
+    fallback not language.keywords.contains(name) and not declares_a_local(name)
+    fallback not writer.declares_later(walk.file.path, name)
+    fallback context.current_function.declaration
+    fallback not context.current_function.declaration.parameters.find_by_name(name)
+    var owner = context.current_class
+    var is_a_member = owner.attribute_named(name) or owner.function_named(name) or owner.function_named("get_{name}")
+    return not is_a_member
+}
+
+func declares_a_local(name: String): Boolean {
+    var index = 0
+    while index < walk.statements.count {
+        var statement = walk.statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -1,7 +1,7 @@
 var console = Console()
 
-var root = "../compiler/compiler"
-var pages = "../compiler/documentation"
+var root: Path = "../compiler/compiler"
+var pages: Path = "../compiler/documentation"
 var section = "## Where to look"
 var table_head = "| What | In "
 var broken = 0
@@ -24,11 +24,9 @@ var stages = [
 # ../../../compiler/documentation/architecture.md#the-folders
 func CompilerPagesAreTrue() {
     stages.each(judge_a_stage)
-    var folder_path: Path? = pages
-    crash folder_path
-    var folder = Directory(folder_path)
+    var folder = Directory(pages)
     var entries = folder.entries()
-    crash entries.class == List<Entry>
+    crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
@@ -44,15 +42,14 @@ func CompilerPagesAreTrue() {
 
 func judge_a_stage(stage: String) {
     var entry_path = "{root}/{stage}/{stage}.spite"
-    if not is_there(entry_path) {
-        broken = broken + 1
-        console.print("{stage} has no entry file {stage}.spite")
-    }
+    fallback not is_there(entry_path)
+    broken = broken + 1
+    console.print("{stage} has no entry file {stage}.spite")
 }
 
 func judge_a_page(page: File) {
     var text = page.read_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.split("\n")
     var is_in_the_section = false
     var folder = ""
@@ -83,7 +80,8 @@ func judge_a_row(page_name: String, folder: String, line: String) {
     while index < parts.count {
         var named = parts[index]
         var is_a_place = named.ends_with(".spite") or named.ends_with("/")
-        var place = "../{folder}{named}"
+        var place: Path? = "../{folder}{named}"
+        crash place
         if is_a_place and not is_there(place) {
             broken = broken + 1
             console.print("{page_name} names {named}, which is not in {folder}")
@@ -101,7 +99,7 @@ func is_there(place: String): Boolean {
     }
     var folder = Directory(path)
     var entries = folder.entries()
-    if entries.class == List<Entry> {
+    if entries != null {
         return true
     }
     return false

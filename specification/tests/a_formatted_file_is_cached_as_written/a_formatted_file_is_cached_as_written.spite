@@ -1,24 +1,26 @@
 var console = Console()
 var program = Program()
 
-var folder = ".spite/formatted_program"
-var store = ".spite/formatted_store"
+var folder: Path = ".spite/formatted_program"
+var store: Path = ".spite/formatted_store"
 var unformatted = "var console = Console()\nfunc FormattedProgram() \{\n    console.print(\"formatted\")\n}\n"
 
 # ../../../compiler/documentation/cache.md
 func AFormattedFileIsCachedAsWritten() {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     remove_the_folder(store)
     remove_the_folder(folder)
     make_the_folder(".spite")
     make_the_folder(folder)
-    write_a_file("{folder}/formatted_program.spite", unformatted)
+    var formatted_program_path = folder.joined("formatted_program.spite")
+    write_a_file(formatted_program_path, unformatted)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var store_path = "{here}/{store}"
     checked(compiler, store_path)
-    var written = read_a_file("{folder}/formatted_program.spite")
+    var other_formatted_program_path = folder.joined("formatted_program.spite")
+    var written = read_a_file(other_formatted_program_path)
     var first_entries = entries_in(store)
     checked(compiler, store_path)
     var second_entries = entries_in(store)
@@ -33,26 +35,26 @@ func checked(compiler: String, store_path: String) {
     checking.environment_variables["CACHE_PATH"] = store_path
     checking.with_errors = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
 }
 
-func entries_in(path: String): Integer {
+func entries_in(path: Path): Integer {
     var files = files_in(path)
     return files.count
 }
 
-func files_in(path: String): List<File> {
+func files_in(path: Path): List<File> {
     var found = List<File>()
-    var folder_path: Path? = path
-    crash folder_path
-    var holder = Directory(folder_path)
+    var holder = Directory(path)
     var inside = holder.entries()
-    crash inside.class == List<Entry>
+    crash inside != null
     var index = 0
     while index < inside.count {
         var entry = inside[index]
         if entry.class == Directory {
-            var deeper = files_in(entry.path)
+            var second_path: Path? = entry.path
+            crash second_path
+            var deeper = files_in(second_path)
             deeper.each(found.append)
         }
         if entry.class == File and entry.path.contains("/objects/") {
@@ -63,36 +65,26 @@ func files_in(path: String): List<File> {
     return found
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func remove_the_folder(path: String) {
-    var removed_path: Path? = path
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }
 
-func read_a_file(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_a_file(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }

@@ -1,8 +1,8 @@
 var console = Console()
 var program = Program()
 
-var copy = ".spite/broken_layout"
-var compiler_copy = ".spite/broken_layout/compiler/compiler"
+var copy: Path = ".spite/broken_layout"
+var compiler_copy: Path = ".spite/broken_layout/compiler/compiler"
 var stage_folders = [
     "abstract_syntax_tree"
     "build_plan"
@@ -24,28 +24,34 @@ func CompilerFolderLayoutBroken() {
     remove_the_old_copy()
     make_a_folder(".spite")
     make_a_folder(copy)
-    make_a_folder("{copy}/compiler")
+    var compiler_path = copy.joined("compiler")
+    make_a_folder(compiler_path)
     make_a_folder(compiler_copy)
-    make_a_folder("{copy}/compiler/documentation")
+    var documentation_path = copy.joined("compiler/documentation")
+    make_a_folder(documentation_path)
     copy_the_layout_check()
     stage_folders.each(write_a_stage)
     write_the_entry()
-    var printer_folder = "{compiler_copy}/printers/folder_without_printer"
-    make_a_folder("{compiler_copy}/printers")
+    var printer_folder = compiler_copy.joined("printers/folder_without_printer")
+    var printers_path = compiler_copy.joined("printers")
+    make_a_folder(printers_path)
     write_a_folder(printer_folder, "helper")
     var wanted = wanted_error("crash has_a_printer", "Compiler.Printers.FolderWithoutPrinter")
     judge_a_refusal("--validate-unreached", wanted)
     judge_a_refusal("--build", wanted)
     remove_a_folder(printer_folder)
-    var low_pass_folder = "{compiler_copy}/low_optimization_passes/pass_without_entry"
+    var low_pass_folder = compiler_copy.joined("low_optimization_passes/pass_without_entry")
     write_a_folder(low_pass_folder, "pass")
     var wanted_entry = wanted_error("crash holds_its_entry", "Compiler.LowOptimizationPasses.PassWithoutEntry")
     judge_a_refusal("--validate-unreached", wanted_entry)
     remove_a_folder(low_pass_folder)
-    make_a_folder("{compiler_copy}/validators")
-    make_a_folder("{compiler_copy}/validators/command_line")
-    write_a_file("{compiler_copy}/validators/command_line", "every_rule")
-    var rule_folder = "{compiler_copy}/validators/command_line/rule_with_a_helper"
+    var validators_path = compiler_copy.joined("validators")
+    make_a_folder(validators_path)
+    var command_line_path = compiler_copy.joined("validators/command_line")
+    make_a_folder(command_line_path)
+    var other_command_line_path = compiler_copy.joined("validators/command_line")
+    write_a_file(other_command_line_path, "every_rule")
+    var rule_folder = compiler_copy.joined("validators/command_line/rule_with_a_helper")
     write_a_folder(rule_folder, "validator")
     write_a_file(rule_folder, "helper")
     var wanted_alone = wanted_error("crash is_the_rule", "Compiler.Validators.CommandLine.RuleWithAHelper.Helper")
@@ -55,30 +61,32 @@ func CompilerFolderLayoutBroken() {
 
 # ../../../compiler/documentation/architecture.md#the-folders
 func copy_the_layout_check() {
-    make_a_folder("{compiler_copy}/folder_layout")
+    var folder_layout_path = compiler_copy.joined("folder_layout")
+    make_a_folder(folder_layout_path)
     copy_a_text("folder_layout/folder_layout.spite", compiler_copy)
     copy_a_text("../documentation/architecture.md", compiler_copy)
 }
 
-func copy_a_text(name: String, into: String) {
+func copy_a_text(name: Path, into: Path) {
     var real_path: Path? = "../compiler/compiler/{name}"
     crash real_path
     var real = File(real_path)
     var text = real.read_as_string()
-    crash text.class == String
-    var copied_path: Path? = "{into}/{name}"
-    crash copied_path
+    crash text != null
+    var copied_path = into.joined(name)
     var copied = File(copied_path)
     crash copied.write_string(text)
 }
 
 func write_a_stage(name: String) {
-    write_a_folder("{compiler_copy}/{name}", name)
+    var name_path: Path? = name
+    crash name_path
+    var folder = compiler_copy.joined(name_path)
+    write_a_folder(folder, name)
 }
 
 func write_the_entry() {
-    var entry_path: Path? = "{compiler_copy}/compiler.spite"
-    crash entry_path
+    var entry_path = compiler_copy.joined("compiler.spite")
     var entry = File(entry_path)
     crash entry.write_string("func Compiler() \{\n    var layout = FolderLayout()\n    layout.check()\n}\n")
 }
@@ -87,31 +95,25 @@ func remove_the_old_copy() {
     remove_a_folder(copy)
 }
 
-func remove_a_folder(folder: String) {
-    var old_path: Path? = folder
-    crash old_path
-    var old = Directory(old_path)
+func remove_a_folder(folder: Path) {
+    var old = Directory(folder)
     fallback old.exists()
     crash old.remove_all()
 }
 
-func make_a_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_a_folder(path: Path) {
+    var made = Directory(path)
     fallback not made.exists()
     crash made.create()
 }
 
-func write_a_folder(folder: String, file_name: String) {
-    var made_path_text: Path? = folder
-    crash made_path_text
-    var made = Directory(made_path_text)
+func write_a_folder(folder: Path, file_name: String) {
+    var made = Directory(folder)
     crash made.create()
     write_a_file(folder, file_name)
 }
 
-func write_a_file(folder: String, file_name: String) {
+func write_a_file(folder: Path, file_name: String) {
     var file_path: Path? = "{folder}/{file_name}.spite"
     crash file_path
     var file = File(file_path)
@@ -119,11 +121,10 @@ func write_a_file(folder: String, file_name: String) {
 }
 
 func wanted_error(line_wanted: String, folder_shown: String): String {
-    var layout_path: Path? = "{compiler_copy}/folder_layout/folder_layout.spite"
-    crash layout_path
+    var layout_path = compiler_copy.joined("folder_layout/folder_layout.spite")
     var layout = File(layout_path)
     var text = layout.read_as_string()
-    crash text.class == String
+    crash text != null
     var lines = text.split("\n")
     var index = 0
     while index < lines.count {
@@ -140,21 +141,20 @@ func wanted_error(line_wanted: String, folder_shown: String): String {
 
 func judge_a_refusal(flag: String, wanted: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var arguments = [flag, "--standard-library-path={here}/../standard_library", "--release"]
     var compiling = Process(compiler, arguments)
     compiling.working_directory = compiler_copy
     compiling.with_errors = true
     var code = compiling.run()
-    crash code.class == Integer
+    crash code != null
     var printed = compiling.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var refused = code != 0
     var says_it = printed.contains(wanted)
     console.print(flag, "refuses", refused, "at the line of the crash", says_it)
-    if not says_it {
-        console.print(printed)
-    }
+    fallback not says_it
+    console.print(printed)
 }

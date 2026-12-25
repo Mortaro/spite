@@ -2,7 +2,7 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var root = "tests/remove_all_unlinks_a_link_to_a_folder/.spite/links"
+var root: Path = "tests/remove_all_unlinks_a_link_to_a_folder/.spite/links"
 
 func RemoveAllUnlinksALinkToAFolder() {
     var top = folder(root)
@@ -10,21 +10,27 @@ func RemoveAllUnlinksALinkToAFolder() {
         crash top.remove_all()
     }
     crash top.create()
-    var target = folder("{root}/target")
+    var target_path = root.joined("target")
+    var target = folder(target_path)
     crash target.create()
-    var kept = file("{root}/target/kept.txt")
+    var kept_path = root.joined("target/kept.txt")
+    var kept = file(kept_path)
     crash kept.write_string("kept")
-    var tree = folder("{root}/tree")
+    var tree_path = root.joined("tree")
+    var tree = folder(tree_path)
     crash tree.create()
-    var inner = folder("{root}/tree/inner")
+    var inner_path = root.joined("tree/inner")
+    var inner = folder(inner_path)
     crash inner.create()
-    var note = file("{root}/tree/inner/note.txt")
+    var note_path = root.joined("tree/inner/note.txt")
+    var note = file(note_path)
     crash note.write_string("note")
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var forward_here = here.replace("\\", "/")
     link("{root}/tree/linked", "{forward_here}/{root}/target")
-    var linked = folder("{root}/tree/linked")
+    var linked_path = root.joined("tree/linked")
+    var linked = folder(linked_path)
     var reads_as_a_folder = linked.exists()
     console.print("the link reads as a folder", reads_as_a_folder)
     var removed = tree.remove_all()
@@ -36,16 +42,12 @@ func RemoveAllUnlinksALinkToAFolder() {
     crash top.remove_all()
 }
 
-func folder(path: String): Directory {
-    var folder_path: Path? = path
-    crash folder_path
-    return Directory(folder_path)
+func folder(path: Path): Directory {
+    return Directory(path)
 }
 
-func file(path: String): File {
-    var file_path: Path? = path
-    crash file_path
-    return File(file_path)
+func file(path: Path): File {
+    return File(path)
 }
 
 func link(path: String, target: String) {
@@ -53,9 +55,9 @@ func link(path: String, target: String) {
         var windows_path = path.replace("/", "\\")
         var windows_target = target.replace("/", "\\")
         var junction = Process("cmd", ["/c", "mklink /J {windows_path} {windows_target} >nul"])
-        crash junction.run().class == Integer
+        crash junction.run() != null
         return
     }
     var symbolic_link = Process("ln", ["-s", target, path])
-    crash symbolic_link.run().class == Integer
+    crash symbolic_link.run() != null
 }

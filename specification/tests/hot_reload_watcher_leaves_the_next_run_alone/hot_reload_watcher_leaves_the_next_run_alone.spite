@@ -6,15 +6,19 @@ var _pause_milliseconds = 500
 var _most_pauses = 120
 
 func HotReloadWatcherLeavesTheNextRunAlone() {
-    var outside = "{build.program}/watched"
-    var child = "{outside}/greeter"
+    var outside: Path? = "{build.program}/watched"
+    crash outside
+    var child = outside.joined("greeter")
     make_a_folder(outside)
     make_a_folder(child)
-    var text = read_a_text("{build.program}/greeter.txt")
-    write_a_text("{child}/greeter.spite", text)
-    write_a_text("{outside}/typed.txt", "greet(1)\n")
-    var lived: Path? = "{outside}/lived.txt"
-    crash lived
+    var second_greeter_path: Path? = "{build.program}/greeter.txt"
+    crash second_greeter_path
+    var text = read_a_text(second_greeter_path)
+    var greeter_path = child.joined("greeter.spite")
+    write_a_text(greeter_path, text)
+    var typed_path = outside.joined("typed.txt")
+    write_a_text(typed_path, "greet(1)\n")
+    var lived = outside.joined("lived.txt")
     var lived_file = File(lived)
     if lived_file.exists() {
         crash lived_file.remove()
@@ -33,60 +37,50 @@ func HotReloadWatcherLeavesTheNextRunAlone() {
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func start_the_loop_of_another_run(child: String) {
+func start_the_loop_of_another_run(child: Path) {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var whole = "{here}/{child}/.spite/build/greeter.compile_server.cmd"
     var batch = whole.replace("/", "\\")
     var no_arguments = List<String>()
     var loop = Process("ping -n 30 127.0.0.1 >nul & echo lived>..\\lived.txt & rem {batch} 1", no_arguments)
-    var folder: Path? = child
-    crash folder
-    loop.working_directory = folder
+    loop.working_directory = child
     crash loop.start()
 }
 
-func run_once(child: String): Boolean {
+func run_once(child: Path): Boolean {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var no_arguments = List<String>()
     var running = Process(
         "{compiler} --repl --standard-library-path={here}/../standard_library <..\\typed.txt",
         no_arguments,
     )
-    var folder: Path? = child
-    crash folder
-    running.working_directory = folder
+    running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     return printed.contains("greeted")
 }
 
-func read_a_text(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_a_text(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func write_a_text(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

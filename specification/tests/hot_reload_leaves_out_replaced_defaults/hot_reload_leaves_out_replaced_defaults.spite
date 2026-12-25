@@ -4,34 +4,47 @@ var build = Build()
 
 # ../../../documentation/repl.md#how-it-works
 func HotReloadLeavesOutReplacedDefaults() {
-    var outside = "{build.program}/replaced_defaults"
-    var child = "{outside}/greeting"
+    var outside: Path? = "{build.program}/replaced_defaults"
+    crash outside
+    var child = outside.joined("greeting")
     make_a_folder(outside)
     make_a_folder(child)
-    remove_a_file("{child}/.spite/build/greeting.compile_server.log")
-    remove_a_file("{child}/.spite/build/greeting.compile_server")
-    remove_a_file("{child}/.spite/build/greeting.build_key")
-    copy_a_text("greeting.txt", "{child}/greeting.spite")
-    copy_a_text("holder.txt", "{child}/holder.spite")
-    copy_a_text("helper.txt", "{child}/helper.spite")
-    copy_a_text("crate.txt", "{child}/crate.spite")
-    copy_a_text("shelf.txt", "{child}/shelf.spite")
-    copy_a_text("tally.txt", "{child}/tally.spite")
-    copy_a_text("counted.txt", "{child}/counted.spite")
-    copy_a_text("lamp.txt", "{child}/lamp.spite")
-    copy_a_text("wick.txt", "{child}/wick.spite")
+    var greeting_path = child.joined(".spite/build/greeting.compile_server.log")
+    remove_a_file(greeting_path)
+    var other_greeting_path = child.joined(".spite/build/greeting.compile_server")
+    remove_a_file(other_greeting_path)
+    var second_greeting_path = child.joined(".spite/build/greeting.build_key")
+    remove_a_file(second_greeting_path)
+    var third_greeting_path = child.joined("greeting.spite")
+    copy_a_text("greeting.txt", third_greeting_path)
+    var holder_path = child.joined("holder.spite")
+    copy_a_text("holder.txt", holder_path)
+    var helper_path = child.joined("helper.spite")
+    copy_a_text("helper.txt", helper_path)
+    var crate_path = child.joined("crate.spite")
+    copy_a_text("crate.txt", crate_path)
+    var shelf_path = child.joined("shelf.spite")
+    copy_a_text("shelf.txt", shelf_path)
+    var tally_path = child.joined("tally.spite")
+    copy_a_text("tally.txt", tally_path)
+    var counted_path = child.joined("counted.spite")
+    copy_a_text("counted.txt", counted_path)
+    var lamp_path = child.joined("lamp.spite")
+    copy_a_text("lamp.txt", lamp_path)
+    var wick_path = child.joined("wick.spite")
+    copy_a_text("wick.txt", wick_path)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
     console.print("exit {code}")
@@ -43,30 +56,24 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+    crash text != null
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func remove_a_file(path: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func remove_a_file(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }

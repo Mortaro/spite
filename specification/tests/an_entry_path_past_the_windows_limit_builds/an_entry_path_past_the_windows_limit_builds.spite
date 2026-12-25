@@ -14,20 +14,25 @@ var _folder_length = 200
 func AnEntryPathPastTheWindowsLimitBuilds() {
     reset()
     var here = program.working_directory()
-    crash here.class == String
-    var folder = deep_folder(here)
+    crash here != null
+    var folder: Path? = deep_folder(here)
+    crash folder
     var entry_path = "{here}/{folder}/{entry_name}.spite"
     var is_long = entry_path.length > _classic_limit
     console.print("the entry path passes 260 characters:", is_long)
+    var spite_path: Path? = "{folder}/{entry_name}.spite"
+    crash spite_path
     write_file(
-        "{folder}/{entry_name}.spite",
+        spite_path,
         "var console = Console()\n\nfunc {class_name}() \{\n    console.print(\"built from a long path\")\n}\n",
     )
     var compiled = compile(folder)
     console.print(compiled)
-    var ending = executable_ending()
-    var built = "{folder}/.spite/build/{entry_name}{ending}"
-    var copied = "{copied_program}{ending}"
+    var ending = executable_ending
+    var built: Path? = "{folder}/.spite/build/{entry_name}{ending}"
+    crash built
+    var copied: Path? = "{copied_program}{ending}"
+    crash copied
     copy_file(built, copied)
     var printed = run_copy(here, copied)
     console.print(printed)
@@ -43,16 +48,16 @@ func deep_folder(here: String): String {
     return folder
 }
 
-func compile(folder: String): String {
+func compile(folder: Path): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var errors = process.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var refused = errors.contains("error:")
     var stopped = errors.contains("the program stopped")
     return "compile exit {code}, refused {refused}, stopped {stopped}"
@@ -66,31 +71,27 @@ func run_copy(here: String, copied: String): String {
     }
     var process = Process(runnable, no_arguments)
     var code = process.run()
-    if code.class != Integer {
+    if code == null {
         return "the built program did not run"
     }
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     return output.trimmed
 }
 
-func copy_file(from: String, to: String) {
-    var from_path: Path? = from
-    crash from_path
-    var to_path: Path? = to
-    crash to_path
-    var source = File(from_path)
+func copy_file(from: Path, to: Path) {
+    var source = File(from)
     var bytes = source.read_as_buffer()
-    if bytes.class != Buffer {
+    if bytes == null {
         console.print("the built program could not be read")
         return
     }
-    var target = File(to_path)
+    var target = File(to)
     crash target.write_buffer(bytes)
     target.is_executable = true
 }
 
-func executable_ending(): String {
+func get_executable_ending(): String {
     if build.target_operating_system == "windows" {
         return ".exe"
     }
@@ -114,22 +115,19 @@ func make_directories(path: String) {
     while index < parts.count {
         var part = parts[index]
         made.append(part)
-        var joined = made.join("/")
+        var joined: Path? = made.join("/")
+        crash joined
         make_directory(joined)
         index = index + 1
     }
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

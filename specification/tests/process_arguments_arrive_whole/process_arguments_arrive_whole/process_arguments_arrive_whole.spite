@@ -3,7 +3,7 @@ var environment = Environment()
 var program = Program()
 var build = Build()
 
-var folder = ".spite/process_arguments_arrive_whole"
+var folder: Path = ".spite/process_arguments_arrive_whole"
 var odd_name = "SPITE_ODD&echo injected>marker"
 
 var _most_waits = 400
@@ -16,23 +16,22 @@ func ProcessArgumentsArriveWhole() {
         var shown_lines = lines.join("\n")
         console.print(shown_lines)
         return
-    }
-    if environment.role == "odd" {
+    } else if environment.role == "odd" {
         var odd_value = variable(odd_name)
         console.print("odd name [{odd_value}]")
         return
-    }
-    if environment.role == "started" {
+    } else if environment.role == "started" {
         write_the_lines()
         return
     }
-    var folder_path = path_of(folder)
-    var made = Directory(folder_path)
+    var made = Directory(folder)
     if not made.exists() {
         crash made.create()
     }
-    remove("{folder}/marker")
-    remove("{folder}/started.txt")
+    var marker_path = folder.joined("marker")
+    remove(marker_path)
+    var started_path = folder.joined("started.txt")
+    remove(started_path)
     by_run()
     by_run_attached()
     by_start()
@@ -40,20 +39,9 @@ func ProcessArgumentsArriveWhole() {
     through_a_batch_file()
     refused_variables()
     a_missing_folder()
-    var marker = file_of("{folder}/marker")
+    var marker = File(marker_path)
     var injected = marker.exists()
     console.print("a second command ran:", injected)
-}
-
-func file_of(text: String): File {
-    var path = path_of(text)
-    return File(path)
-}
-
-func path_of(text: String): Path {
-    var path: Path? = text
-    crash path
-    return path
 }
 
 func nasty(): List<String> {
@@ -86,10 +74,10 @@ func settings(role: String): List<String> {
 
 func child(role: String): Process {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var given = settings(role)
     var made = Process(path, given)
-    made.working_directory = path_of(folder)
+    made.working_directory = folder
     made.environment_variables["SPITE_NASTY"] = "x\"&echo injected>marker&\" %PATH% !bang!"
     return made
 }
@@ -97,9 +85,9 @@ func child(role: String): Process {
 func by_run() {
     var running = child("child")
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var output = running.read_output_as_string()
-    crash output.class == String
+    crash output != null
     console.print("run answered", code, "and read_output_as_string:")
     var without_returns = output.replace("\r", "")
     var trimmed = without_returns.trimmed
@@ -110,19 +98,20 @@ func by_run_attached() {
     console.print("run_attached:")
     var running = child("child")
     var code = running.run_attached()
-    crash code.class == Integer
+    crash code != null
     console.print("run_attached answered", code)
 }
 
 func by_start() {
     var working = program.working_directory()
-    crash working.class == String
+    crash working != null
     var starting = child("started")
     starting.arguments.append("--into={working}/{folder}/started.txt")
     var started = starting.start()
     console.print("start answered", started)
     var waited = 0
-    var written = file_of("{folder}/started.txt")
+    var started_path = folder.joined("started.txt")
+    var written = File(started_path)
     var pause = Duration(50, 'milliseconds')
     while not written.exists() and waited < _most_waits {
         program.sleep(pause)
@@ -130,7 +119,7 @@ func by_start() {
     }
     program.sleep(pause)
     var text = written.read_as_string()
-    crash text.class == String
+    crash text != null
     var trimmed = text.trimmed
     console.print(trimmed)
 }
@@ -147,14 +136,14 @@ func through_the_shell() {
         index = index + 1
     }
     var echoing = Process("echo", plain)
-    echoing.working_directory = path_of(folder)
+    echoing.working_directory = folder
     var code = echoing.run()
-    var echoed = code.class == Integer
+    var echoed = code != null
     console.print("echo through the shell started:", echoed)
     var lines = Process("echo", ["one\ntwo"])
-    lines.working_directory = path_of(folder)
+    lines.working_directory = folder
     var lines_code = lines.run()
-    var lines_echoed = lines_code.class == Integer
+    var lines_echoed = lines_code != null
     console.print("echo of a line end through the shell started:", lines_echoed)
 }
 
@@ -163,67 +152,67 @@ func through_a_batch_file() {
         console.print("a batch file is Windows only")
         return
     }
-    var script = file_of("{folder}/show.cmd")
+    var script_path = folder.joined("show.cmd")
+    var script = File(script_path)
     crash script.write_string("@echo %*\r\n")
     var plain = Process("{folder}/show.cmd", ["a&b", "c|d", "(e)"])
     var plain_code = plain.run()
-    crash plain_code.class == Integer
+    crash plain_code != null
     var output = plain.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var trimmed = output.trimmed
     console.print("a batch file reads:", trimmed)
     var percent = Process("{folder}/show.cmd", ["%PATH%"])
     var percent_code = percent.run()
-    var percent_started = percent_code.class == Integer
+    var percent_started = percent_code != null
     console.print("a '%' to a batch file starts:", percent_started)
     var quote = Process("{folder}/show.cmd", ["say \"hi\""])
     var quote_code = quote.run()
-    var quote_started = quote_code.class == Integer
+    var quote_started = quote_code != null
     console.print("a '\"' to a batch file starts:", quote_started)
     var inside = Process("show.cmd", ["read from the folder"])
-    inside.working_directory = path_of(folder)
+    inside.working_directory = folder
     var inside_code = inside.run()
-    crash inside_code.class == Integer
+    crash inside_code != null
     var inside_output = inside.read_output_as_string()
-    crash inside_output.class == String
+    crash inside_output != null
     var inside_trimmed = inside_output.trimmed
     console.print("a batch file in the working directory reads:", inside_trimmed)
 }
 
 func a_missing_folder() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var lost = Process(path, ["--role=child"])
-    lost.working_directory = path_of("{folder}/no_such_folder")
+    lost.working_directory = folder.joined("no_such_folder")
     var code = lost.run()
-    var started = code.class == Integer
+    var started = code != null
     console.print("a child in a folder that does not exist starts:", started)
 }
 
 func refused_variables() {
     var path = program.executable_path()
-    crash path.class == String
+    crash path != null
     var with_equals = Process(path, ["--role=child"])
     with_equals.environment_variables["A=B"] = "x"
     var equals_code = with_equals.run()
-    var equals_started = equals_code.class == Integer
+    var equals_started = equals_code != null
     console.print("a name with '=' starts:", equals_started)
     var empty = Process(path, ["--role=child"])
     empty.environment_variables[""] = "x"
     var empty_code = empty.run()
-    var empty_started = empty_code.class == Integer
+    var empty_started = empty_code != null
     console.print("an empty name starts:", empty_started)
     var odd = Process(path, ["--role=odd"])
     odd.environment_variables[odd_name] = "odd"
     var odd_code = odd.run()
-    var odd_started = odd_code.class == Integer
+    var odd_started = odd_code != null
     console.print("a name with shell characters starts:", odd_started)
-    if odd_code.class == Integer {
-        var odd_output = odd.read_output_as_string()
-        crash odd_output.class == String
-        var odd_line = odd_output.trimmed
-        console.print(odd_line)
-    }
+    fallback odd_code != null
+    var odd_output = odd.read_output_as_string()
+    crash odd_output != null
+    var odd_line = odd_output.trimmed
+    console.print(odd_line)
 }
 
 func child_lines(): List<String> {
@@ -245,7 +234,7 @@ func child_lines(): List<String> {
 
 func variable(name: String): String {
     var value = program.environment(name)
-    fallback value.class == String
+    fallback value != null
     return shown(value)
 }
 
@@ -256,13 +245,15 @@ func shown(text: String): String {
 
 func write_the_lines() {
     var lines = child_lines()
-    var file = file_of(environment.into)
+    var into: Path? = environment.into
+    crash into
+    var file = File(into)
     var text = lines.join("\n")
     crash file.write_string(text)
 }
 
-func remove(path: String) {
-    var file = file_of(path)
+func remove(path: Path) {
+    var file = File(path)
     fallback file.exists()
     crash file.remove()
 }

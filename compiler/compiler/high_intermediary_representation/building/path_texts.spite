@@ -1,0 +1,84 @@
+# ../../../../standard_library/documentation/files.md
+
+var context: Context
+
+func PathTexts(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../../standard_library/documentation/files.md
+func note_a_join(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, value: Compiler.Value) {
+    fallback not literal.is_desugared
+    var folder = literal.pieces.first
+    fallback folder
+    if literal.pieces.count == 1 {
+        if folder.hole {
+            note_a_whole(literal, value)
+        }
+        return
+    }
+    var rest = literal.pieces[1]
+    fallback rest and folder.hole and folder.text.is_empty and rest.text.starts_with("/")
+    note('joined', literal, value)
+}
+
+# ../../../../standard_library/documentation/files.md
+func note_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, value: Compiler.Value) {
+    fallback call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.receiver
+    fallback value.receiver.value_type.kind == 'object' and value.receiver.value_type.name == "String"
+    var name = call.callee.name
+    var first = plain_text_at(call, 0)
+    fallback first.class == String
+    if name == "split" and call.arguments.count == 1 and (first == "/" or first == ".") {
+        value.asks_for_a_part = true
+        note('split', call, value)
+        return
+    }
+    if name == "ends_with" and is_an_ending(first) {
+        value.asks_for_a_part = true
+        note('ending', call, value)
+        return
+    }
+    fallback name == "replace" and first == "\\\\"
+    var second = plain_text_at(call, 1)
+    fallback second.class == String and second == "/"
+    note('replaced', call, value)
+}
+
+# ../../../../standard_library/documentation/files.md
+func note_a_whole(written: Compiler.Expression, value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var joined = value.only_value_joined
+    if joined.class == HighIntermediaryRepresentation.Values.Call {
+        fallback reads_a_path(joined)
+    } else {
+        fallback reads_a_path(value)
+    }
+    note('whole', written, value)
+}
+
+func reads_a_path(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.receiver
+    return call.receiver.value_type.kind == 'object' and call.receiver.value_type.name == "Path"
+}
+
+func note(kind: PathTextSite.Kind, written: Compiler.Expression, value: Compiler.Value) {
+    var site = PathTextSite(kind, context, written, value)
+    context.path_text_sites.append(site)
+}
+
+func is_an_ending(text: String): Boolean {
+    fallback text.starts_with(".") and text.length > 1
+    var parts = text.split(".")
+    return parts.count == 2 and not text.contains("/")
+}
+
+func plain_text_at(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, index: Integer): String? {
+    var argument = call.arguments[index]
+    fallback argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    var only = argument.pieces.first
+    fallback argument.pieces.count == 1 and only
+    fallback not only.hole
+    return only.text
+}

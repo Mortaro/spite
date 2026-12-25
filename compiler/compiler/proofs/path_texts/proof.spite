@@ -1,0 +1,485 @@
+# ../../../../standard_library/documentation/files.md
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
+var flow = Flow()
+var library = Mapping.LibraryFile()
+var told_places = Dictionary<String, Boolean>()
+var followed_back = Dictionary<String, Boolean>()
+var has_learned = false
+var member_names = Dictionary<String, Boolean>()
+var rule = Validators.HighIntermediaryRepresentation.PathText.Validator()
+var no_type = Model.Type('nothing', "")
+var no_value = HighIntermediaryRepresentation.Values.NullConstant(no_type)
+
+# ../../../../standard_library/documentation/files.md
+func check(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+    entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
+    flow = Flow()
+    told_places = Dictionary<String, Boolean>()
+    followed_back = Dictionary<String, Boolean>()
+    member_names = Dictionary<String, Boolean>()
+    flow.gather(context)
+    fallback not flow.paths_made.is_empty or not context.path_text_sites.is_empty
+    var shapes = context.program.shapes.values()
+    shapes.each(note_the_members)
+    flow.listed.each(judge_who_reaches_it)
+    has_learned = true
+    while has_learned {
+        has_learned = false
+        flow.follow_the_hands()
+        context.path_text_sites.each(note_what_is_joined)
+    }
+    keep_what_may_be_a_path()
+    has_learned = true
+    while has_learned {
+        has_learned = false
+        context.path_text_sites.each(hold_the_name_back)
+        keep_what_may_be_a_path()
+    }
+    flow.listed.each(check_a_slot)
+    context.path_text_sites.each(check_a_site)
+    flow.listed.each(fix_a_slot)
+    entered.leave()
+}
+
+func note_the_members(shape: Model.ShapeModel) {
+    var index = 0
+    while index < shape.members.count {
+        var name = shape.members[index].name
+        member_names[name] = true
+        index = index + 1
+    }
+}
+
+# ../../../../standard_library/documentation/files.md
+func note_what_is_joined(site: HighIntermediaryRepresentation.Building.PathTextSite) {
+    fallback site.kind == 'joined' and is_made_a_path(site.value)
+    flow.function = site.function
+    var folder = rule.first_value_of(site.value)
+    note_a_part(folder)
+    note_a_folder(folder)
+    var name = rule.name_joined(site)
+    note_a_part(name)
+    var slot = slot_of_the_name(site)
+    fallback slot
+    slot.is_joined_as_a_name = true
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func hold_the_name_back(site: HighIntermediaryRepresentation.Building.PathTextSite) {
+    fallback site.kind == 'joined' and is_made_a_path(site.value)
+    flow.function = site.function
+    var folder = rule.first_value_of(site.value)
+    fallback not flow.is_a_folder_of_paths(folder)
+    var slot = slot_of_the_name(site)
+    fallback slot
+    fallback not slot.waits_for_its_folder
+    slot.waits_for_its_folder = true
+    has_learned = true
+}
+
+func slot_of_the_name(site: HighIntermediaryRepresentation.Building.PathTextSite): TextSlot? {
+    var name = rule.name_joined(site)
+    fallback name
+    var value = flow.plain(name)
+    return flow.slot_read(value)
+}
+
+func note_a_folder(folder: Compiler.Value) {
+    var value = flow.plain(folder)
+    var slot = flow.slot_read(value)
+    fallback slot and not slot.is_made_a_path_here
+    slot.is_made_a_path_here = true
+    slot.is_a_whole_path = true
+    has_learned = true
+}
+
+func note_a_part(given: Compiler.Value?) {
+    fallback given
+    var value = flow.plain(given)
+    var slot = flow.slot_read(value)
+    fallback slot
+    if slot.is_no_longer_shown_by(value) {
+        slot.becomes_a_path = true
+        has_learned = true
+    }
+}
+
+# ../../../../standard_library/documentation/files.md
+func judge_who_reaches_it(slot: TextSlot) {
+    if slot.attribute {
+        var owner = context.program.class_named(slot.attribute.owner)
+        var is_the_programs = owner and not library.holds(owner.file.path) and not member_names.contains(slot.name)
+        if not is_the_programs or not is_declared_as_a_text(slot) or not names_the_librarys_path(slot.attribute.owner) {
+            slot.is_unknown = true
+        }
+        return
+    }
+    fallback slot.function
+    var function = slot.function
+    var may_be_written = function.is_the_authors_own and names_the_librarys_path(function.owner)
+    if not may_be_written or function.is_walked or is_the_librarys(function) {
+        slot.is_unknown = true
+        return
+    }
+    fallback slot.kind == 'parameter'
+    var origin = function.copy_origin
+    if flow.valued_functions.contains(origin) or member_names.contains(function.name) or not is_declared_as_a_text(slot) {
+        slot.is_unknown = true
+    }
+}
+
+# ../../../../documentation/classes_and_files.md
+func names_the_librarys_path(owner: String): Boolean {
+    var model = context.program.class_named(owner)
+    fallback model
+    var named = context.resolver.types.class_type_in(["Path"], [], model, 0)
+    return flow.is_a_path(named)
+}
+
+func is_the_librarys(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    return library.holds(function.declaration.path)
+}
+
+func is_declared_as_a_text(slot: TextSlot): Boolean {
+    var declared = flow.declared_type_of(slot)
+    if not declared {
+        return slot.kind != 'parameter'
+    }
+    return flow.is_the_plain_text(declared)
+}
+
+# ../../../../standard_library/documentation/files.md
+func keep_what_may_be_a_path() {
+    flow.listed.each(keep_at_first)
+    var changed = true
+    while changed {
+        changed = false
+        var index = 0
+        while index < flow.listed.count {
+            var slot = flow.listed[index]
+            if slot.is_kept and not stays_kept(slot) {
+                slot.is_kept = false
+                changed = true
+            }
+            index = index + 1
+        }
+        if not changed {
+            changed = let_go_what_nothing_proves()
+        }
+    }
+}
+
+# ../../../../standard_library/documentation/files.md
+func let_go_what_nothing_proves(): Boolean {
+    flow.listed.each(prove_what_it_is_itself)
+    var changed = true
+    while changed {
+        changed = false
+        var index = 0
+        while index < flow.listed.count {
+            var slot = flow.listed[index]
+            if slot.is_kept and is_proven_by_its_targets(slot) {
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+    var has_let_go = false
+    var let_go_index = 0
+    while let_go_index < flow.listed.count {
+        var held = flow.listed[let_go_index]
+        var is_proven = held.is_proven_a_whole_path or held.is_joined_as_a_name
+        if not held.is_kept_as_text_too {
+            is_proven = is_proven or held.is_proven_a_path
+        }
+        if held.is_kept and not is_proven {
+            held.is_kept = false
+            has_let_go = true
+        }
+        let_go_index = let_go_index + 1
+    }
+    return has_let_go
+}
+
+func prove_what_it_is_itself(slot: TextSlot) {
+    slot.is_proven_a_whole_path = slot.is_made_a_path_here
+    slot.is_proven_a_path = slot.is_made_a_path_here or slot.is_joined_as_a_name
+}
+
+func is_proven_by_its_targets(slot: TextSlot): Boolean {
+    var has_learned_more = false
+    var index = 0
+    while index < slot.handed_to.count {
+        var key = slot.handed_to[index]
+        var target = flow.slots[key]
+        if target and target.is_kept {
+            if target.is_proven_a_whole_path and not slot.is_proven_a_whole_path {
+                slot.is_proven_a_whole_path = true
+                has_learned_more = true
+            }
+            if target.is_proven_a_path and not slot.is_proven_a_path {
+                slot.is_proven_a_path = true
+                has_learned_more = true
+            }
+        }
+        index = index + 1
+    }
+    return has_learned_more
+}
+
+func keep_at_first(slot: TextSlot) {
+    slot.is_kept = slot.may_be_a_path and not slot.has_an_empty_default and not slot.waits_for_its_folder
+}
+
+func stays_kept(slot: TextSlot): Boolean {
+    var is_shown = slot.is_shown_as_text
+    var index = 0
+    while index < slot.handed_to.count {
+        var key = slot.handed_to[index]
+        if not is_kept(key) {
+            var target = flow.slots[key]
+            fallback target and flow.takes_a_path_as_its_text(target)
+            is_shown = true
+        }
+        index = index + 1
+    }
+    slot.is_kept_as_text_too = is_shown
+    fallback not is_shown or may_be_shown(slot)
+    index = 0
+    while index < slot.given.count {
+        var given = slot.given[index]
+        var may_be_one = given.kind == 'literal' or given.kind == 'path' or given.kind == 'slot' and is_kept(given.slot)
+        fallback may_be_one
+        fallback not is_shown or given.kind != 'literal' or given.is_written_like_its_path
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../standard_library/documentation/files.md
+func may_be_shown(slot: TextSlot): Boolean {
+    fallback not slot.may_be_null
+    var declared = flow.declared_type_of(slot)
+    if declared {
+        fallback not declared.is_nullable
+    }
+    if slot.attribute and slot.attribute.declaration {
+        return is_shown_by_its_default(slot.attribute.declaration.value)
+    }
+    return true
+}
+
+func is_shown_by_its_default(value: Compiler.Expression?): Boolean {
+    if not value {
+        return true
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and value.pieces.first
+    var given = GivenText('literal', no_value, flow.function, 0)
+    return given.reads_the_same(value.pieces.first.value)
+}
+
+func is_kept(key: String): Boolean {
+    var slot = flow.slots[key]
+    fallback slot
+    return slot.is_kept
+}
+
+# ../../../../standard_library/documentation/files.md
+func check_a_slot(slot: TextSlot) {
+    fallback not slot.is_kept and slot.kind != 'local' and slot.is_only_a_path and slot.is_a_whole_path
+    slot.is_told = true
+    if slot.has_an_empty_default {
+        tell_the_default(slot)
+    }
+    var index = 0
+    while index < slot.given.count {
+        var given = slot.given[index]
+        tell_where_it_comes_in(slot, given)
+        index = index + 1
+    }
+}
+
+func tell_the_default(slot: TextSlot) {
+    crash slot.attribute and slot.attribute.declaration
+    var owner = context.program.class_named(slot.attribute.owner)
+    crash owner
+    var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
+    entered.enter(owner, no_function, slot.attribute.declaration.line)
+    context.is_in_made_code = false
+    var answer = rule.check_an_empty_default(context, slot)
+    context.tell(answer)
+}
+
+func tell_where_it_comes_in(slot: TextSlot, given: GivenText) {
+    if given.kind == 'joined' {
+        flow.function = given.function
+        var folder = rule.first_value_of(given.value)
+        fallback not flow.is_a_folder_of_paths(folder)
+        tell(slot, given)
+        return
+    }
+    if given.kind == 'outside' or given.kind == 'empty' {
+        tell(slot, given)
+        return
+    }
+    fallback given.kind == 'slot'
+    var source = flow.slots[given.slot]
+    crash source
+    if not source.is_only_a_path {
+        tell(slot, given)
+        return
+    }
+    fallback source.kind == 'local' and not followed_back.contains(source.key)
+    followed_back[source.key] = true
+    var index = 0
+    while index < source.given.count {
+        var earlier = source.given[index]
+        tell_where_it_comes_in(source, earlier)
+        index = index + 1
+    }
+}
+
+func tell(slot: TextSlot, given: GivenText) {
+    fallback given.function.is_the_authors_own and not is_the_librarys(given.function)
+    var owner = context.program.class_named(given.function.owner)
+    fallback owner
+    var function_key = given.function.key
+    var place = "{function_key}:{given.line}:{slot.name}"
+    fallback not told_places.contains(place)
+    told_places[place] = true
+    entered.enter(owner, given.function, given.line)
+    context.is_in_made_code = false
+    var answer = rule.check_what_comes_in(context, slot, given)
+    context.tell(answer)
+}
+
+func fix_a_slot(slot: TextSlot) {
+    fallback slot.is_kept and not slot.waits_for_its_folder
+    var fixing = Fixes.AfterBuilding.PathText.Fix()
+    fixing.declared_as_a_path(context, flow, slot)
+}
+
+# ../../../../standard_library/documentation/files.md
+func check_a_site(site: HighIntermediaryRepresentation.Building.PathTextSite) {
+    fallback site.kind != 'whole' and not library.holds(site.owner.file.path)
+    entered.enter(site.owner, site.function, site.line)
+    flow.function = site.function
+    context.is_in_made_code = site.is_in_made_code
+    if site.kind == 'joined' {
+        fallback is_made_a_path(site.value)
+        var folder = rule.first_value_of(site.value)
+        fallback flow.is_a_folder_of_paths(folder) or is_a_text_to_declare(folder)
+        var name = rule.name_joined(site)
+        fallback not name or flow.is_a_text_by_itself(name)
+        var fixing = Fixes.AfterBuilding.PathText.Fix()
+        var held = fixing.joined_local_of(context, site.written)
+        var joined_answer = rule.check_a_join(context, flow, site, held)
+        settle_a_join(site, held, joined_answer)
+        return
+    }
+    fallback site.value.class == HighIntermediaryRepresentation.Values.Call and site.value.receiver
+    if site.kind == 'replaced' {
+        fallback is_made_a_path(site.value) or flow.is_a_whole_path(site.value.receiver)
+        var replaced_answer = rule.check_a_replacement(context, site)
+        settle(site, replaced_answer)
+        return
+    }
+    fallback is_a_path(site.value.receiver)
+    var answer = rule.check_a_part(context, flow, site)
+    settle(site, answer)
+}
+
+# ../../../../standard_library/documentation/files.md
+func is_a_text_to_declare(given: Compiler.Value): Boolean {
+    var value = flow.plain(given)
+    var slot = flow.slot_read(value)
+    fallback slot
+    return slot.kind != 'local' and not slot.is_unknown and not slot.is_told
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func settle_a_join(
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+    held: HighIntermediaryRepresentation.Building.JoinedLocal,
+    answer: Validators.Answer,
+) {
+    context.tell(answer)
+    fallback answer.is_fixable
+    if rule.may_be_joined(context, site.written, held) {
+        var fixing = Fixes.AfterBuilding.PathText.Fix()
+        fixing.joined(context, site, held, answer)
+        return
+    }
+    var slot = slot_of_the_name(site)
+    fallback slot
+    slot.waits_for_its_folder = true
+}
+
+func settle(site: HighIntermediaryRepresentation.Building.PathTextSite, answer: Validators.Answer) {
+    context.tell(answer)
+    var fixing = Fixes.AfterBuilding.PathText.Fix()
+    fixing.fixed(context, site, answer)
+}
+
+# ../../../../standard_library/documentation/files.md
+func is_a_path(value: Compiler.Value): Boolean {
+    var text = flow.plain(value)
+    if flow.is_a_whole_path(text) {
+        return true
+    }
+    var slot = flow.slot_read(text)
+    fallback slot
+    if holds_only_paths(slot) {
+        return true
+    }
+    fallback not slot.is_read_as_text
+    return slot.is_made_a_path_here or slot.is_a_whole_path and not slot.is_shown_as_text
+}
+
+func holds_only_paths(slot: TextSlot): Boolean {
+    fallback not slot.is_unknown and not slot.given.is_empty
+    var index = 0
+    while index < slot.given.count {
+        fallback slot.given[index].kind == 'path'
+        index = index + 1
+    }
+    return true
+}
+
+func is_made_a_path(value: Compiler.Value): Boolean {
+    var index = 0
+    while index < flow.paths_made.count {
+        if flow.paths_made[index] === value {
+            return true
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < flow.listed.count {
+        var slot = flow.listed[index]
+        if slot.is_only_a_path and is_given(slot, value) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_given(slot: TextSlot, value: Compiler.Value): Boolean {
+    var index = 0
+    while index < slot.given.count {
+        if slot.given[index].value === value {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

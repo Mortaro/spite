@@ -1,0 +1,323 @@
+var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
+
+var code = Printers.Spite.WrittenCode()
+var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+var rule = Validators.HighIntermediaryRepresentation.PathText.Validator()
+
+# ../../../../../standard_library/documentation/files.md
+func fixed(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+    answer: Validators.Answer,
+) {
+    fallback answer.is_fixable
+    if site.kind == 'split' {
+        read_the_name(context, site)
+        return
+    }
+    fallback site.kind == 'replaced'
+    took_the_replacing_away(context, site)
+}
+
+# ../../../../../standard_library/documentation/files.md
+func joined(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+    held: HighIntermediaryRepresentation.Building.JoinedLocal,
+    answer: Validators.Answer,
+) {
+    fallback answer.is_fixable
+    fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    crash site.written.pieces.first and site.written.pieces.first.hole
+    var folder = site.written.pieces.first.hole
+    var written_rest = rule.rest_of(site.written)
+    var rest = rule.argument_of(written_rest)
+    var callee = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(folder, "joined")
+    var path = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, [], [rest])
+    path.line = site.written.line
+    path.column = site.written.column
+    if held.is_an_argument {
+        hold_it_before_the_call(context, site.written, path, rest, held)
+        return
+    }
+    if rule.declares_what_is_there(context, site.written) {
+        join_in_its_declaration(context, site.written, path)
+        return
+    }
+    replace(context, site.written, path, "joins two paths as text")
+}
+
+# ../../../../../standard_library/documentation/files.md
+func joined_local_of(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression,
+): HighIntermediaryRepresentation.Building.JoinedLocal {
+    var path = context.path
+    var file = context.resolver.state.symbols.files[path]
+    if not file {
+        file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    }
+    var walk = AbstractSyntaxTree.Walk(file)
+    return HighIntermediaryRepresentation.Building.JoinedLocal(context, written, walk)
+}
+
+# ../../../../../standard_library/documentation/files.md
+func hold_it_before_the_call(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: Compiler.Expression,
+    path: Compiler.Expression,
+    rest: Compiler.Expression,
+    held: HighIntermediaryRepresentation.Building.JoinedLocal,
+) {
+    var found = held.statement_to_stand_before
+    crash found
+    crash found.statement and found.holder
+    var tree = sites.tree_of(context)
+    crash tree
+    var line = found.statement.line
+    var old_text = written_by(written)
+    var new_text = written_by(path)
+    var name = held.name_for(rest)
+    context.line = line
+    var problem = problem_at(
+        context,
+        "'{old_text}' joins two paths as text; wrote 'var {name} = {new_text}' on a line of its own before",
+    )
+    var local = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, null, path)
+    local.line = line
+    var local_read = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+    local_read.line = line
+    replacements.add(written, local_read)
+    var both: List<Compiler.WrittenStatement> = [local, found.statement]
+    var nothing_moved = List<Compiler.WrittenStatement>()
+    writer.replaced_later(tree, found.holder.statements, line, both, nothing_moved, problem)
+}
+
+func join_in_its_declaration(
+    context: HighIntermediaryRepresentation.Building.Context,
+    old: Compiler.Expression,
+    new: Compiler.Expression,
+) {
+    var statement = rule.statement_declaring(context, old)
+    crash statement
+    var tree = sites.tree_of(context)
+    crash tree
+    var before = code.of_a_statement(statement)
+    var old_text = written_by(old)
+    statement.declared_type = null
+    statement.value = new
+    var after = code.of_a_statement(statement)
+    var problem = problem_at(context, "'{old_text}' joins two paths as text; wrote '{after}'")
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
+func took_the_replacing_away(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+) {
+    fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var callee = site.written.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.target
+    replace(context, site.written, callee.target, "does what a path does by itself")
+}
+
+func read_the_name(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.PathTextSite,
+) {
+    fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var split = HighIntermediaryRepresentation.Building.SplitPath(context, site.written)
+    fallback split.last_read_at_once and site.written.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var text = site.written.callee.target
+    fallback text.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    crash text.pieces.first and text.pieces.first.hole
+    var path = text.pieces.first.hole
+    var name = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, "name")
+    replace(context, split.last_read_at_once, name, "is the name of a path")
+}
+
+func replace(
+    context: HighIntermediaryRepresentation.Building.Context,
+    old: Compiler.Expression,
+    new: Compiler.Expression,
+    reason: String,
+) {
+    fallback rule.may_be_replaced(context, old)
+    var tree = sites.tree_of_a_value(context, old)
+    fallback tree
+    sites.reach_the_value(context, old)
+    var old_text = written_by(old)
+    var new_text = written_by(new)
+    replacements.add(old, new)
+    var problem = problem_at(context, "'{old_text}' {reason}; wrote '{new_text}'")
+    writer.found_later(tree, problem)
+}
+
+# ../../../../../standard_library/documentation/files.md
+func declared_as_a_path(
+    context: HighIntermediaryRepresentation.Building.Context,
+    flow: Proofs.PathTexts.Flow,
+    slot: Proofs.PathTexts.TextSlot,
+) {
+    var index = 0
+    while index < slot.given.count {
+        var given = slot.given[index]
+        var writing = flow.writing_of(given.value)
+        if given.kind == 'path' and writing {
+            enter(context, given.function, given.line)
+            hand_the_path_on(context, writing)
+        }
+        index = index + 1
+    }
+    if slot.attribute {
+        fallback slot.attribute.declaration
+        declared_an_attribute(context, slot.attribute, slot.attribute.declaration)
+        return
+    }
+    fallback slot.function and slot.function.declaration
+    var declaration = slot.function.declaration
+    enter(context, slot.function, declaration.line)
+    if slot.kind == 'parameter' {
+        declared_a_parameter(context, declaration, slot.name)
+        return
+    }
+    declared_a_local(context, declaration, slot.name)
+}
+
+func enter(context: HighIntermediaryRepresentation.Building.Context, function: Model.FunctionModel, line: Integer) {
+    var owner = context.program.class_named(function.owner)
+    crash owner
+    context.current_class = owner
+    context.current_function = function
+    context.line = line
+}
+
+func hand_the_path_on(context: HighIntermediaryRepresentation.Building.Context, written: Compiler.Expression) {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and written.target {
+        replace(context, written, written.target, "is used as a path")
+        return
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    crash written.pieces.first and written.pieces.first.hole
+    var path = written.pieces.first.hole
+    replace(context, written, path, "is used as a path")
+}
+
+func declared_an_attribute(
+    context: HighIntermediaryRepresentation.Building.Context,
+    attribute: Model.AttributeModel,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+) {
+    var owner = context.program.class_named(attribute.owner)
+    fallback owner
+    var path = owner.file.path
+    var symbols = context.resolver.state.symbols
+    var as_written = Symbols.FixesAsWritten(symbols)
+    var tree = symbols.files[path]
+    fallback tree and as_written.may_fix_in(path, declaration)
+    var before = code.of_a_declaration(declaration)
+    declaration.declared_type = path_type(declaration.declared_type)
+    var after = code.of_a_declaration(declaration)
+    var text = said(declaration.name, after)
+    var problem = Diagnostics.Problem(path, declaration.line, text)
+    problem.class_name = naming.plain_class_name(owner.shown)
+    problem.is_fix = true
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
+func declared_a_parameter(
+    context: HighIntermediaryRepresentation.Building.Context,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+) {
+    var path = declaration.path
+    var symbols = context.resolver.state.symbols
+    var as_written = Symbols.FixesAsWritten(symbols)
+    var tree = symbols.files[path]
+    fallback tree and as_written.may_fix_in(path, declaration)
+    var index = 0
+    while index < declaration.parameters.count {
+        var parameter = declaration.parameters[index]
+        if parameter.name == name {
+            parameter.declared_type = path_type(parameter.declared_type)
+            var mark = mark_of(parameter.declared_type)
+            var problem = problem_at(context, "'{name}' is used as a path; declared it '{name}: Path{mark}'")
+            problem.rewrites("{name}: String{mark}", "{name}: Path{mark}")
+            writer.found_later(tree, problem)
+        }
+        index = index + 1
+    }
+}
+
+func declared_a_local(
+    context: HighIntermediaryRepresentation.Building.Context,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    name: String,
+) {
+    var tree = sites.tree_of(context)
+    fallback tree
+    var walk = rule.walk_of(declaration)
+    var statements = walk.statements
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            declare_the_local(context, tree, statement)
+        }
+        index = index + 1
+    }
+}
+
+func declare_the_local(
+    context: HighIntermediaryRepresentation.Building.Context,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+) {
+    var is_a_literal = statement.value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    fallback statement.declared_type or is_a_literal
+    context.line = statement.line
+    var before = code.of_a_statement(statement)
+    statement.declared_type = path_type(statement.declared_type)
+    var after = code.of_a_statement(statement)
+    var text = said(statement.name, after)
+    var problem = problem_at(context, text)
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
+func path_type(declared: AbstractSyntaxTree.Shapes.Types.NamedType?): AbstractSyntaxTree.Shapes.Types.NamedType {
+    var made = AbstractSyntaxTree.Shapes.Types.NamedType(["Path"], [])
+    if declared {
+        made.is_nullable = declared.is_nullable
+    }
+    return made
+}
+
+func mark_of(declared: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
+    if declared and declared.is_nullable {
+        return "?"
+    }
+    return ""
+}
+
+func said(name: String, after: String): String {
+    return "'{name}' is used as a path; wrote '{after}'"
+}
+
+func written_by(value: Compiler.Expression?): String {
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}
+
+func problem_at(context: HighIntermediaryRepresentation.Building.Context, text: String): Diagnostics.Problem {
+    var path = context.path
+    var problem = Diagnostics.Problem(path, context.line, text)
+    problem.class_name = naming.plain_class_name(context.current_class.shown)
+    problem.function_name = naming.shown_function_name(context.current_function)
+    problem.is_fix = true
+    return problem
+}

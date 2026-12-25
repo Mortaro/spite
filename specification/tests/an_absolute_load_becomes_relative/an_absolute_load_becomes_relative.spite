@@ -2,15 +2,18 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var here: String
-var folder: String
+var here: Path
+var folder: Path
 var other: String
 
 # ../../../documentation/packages.md
 func AnAbsoluteLoadBecomesRelative() {
-    here = build.program.replace("\\", "/")
-    folder = "{here}/loading"
-    other = another_drive()
+    var program_path: Path? = build.program
+    crash program_path
+    here = program_path
+    var loading_path = here.joined("loading")
+    folder = loading_path
+    other = another_drive
     make_the_folder()
     check_a_program("load", "{here}/kit")
     check_a_program("preload", "{here}/kit")
@@ -18,8 +21,9 @@ func AnAbsoluteLoadBecomesRelative() {
     check_a_program("preload", "{other}/kit")
 }
 
-func another_drive(): String {
-    var lowered = here.lower_case
+func get_another_drive(): String {
+    var here_text: String = here
+    var lowered = here_text.lower_case
     if lowered.starts_with("q:") {
         return "P:"
     }
@@ -28,21 +32,20 @@ func another_drive(): String {
 
 func check_a_program(keyword: String, path: String) {
     var text = "var console = Console()\n\nfunc Loading() \{\n    {keyword} \"{path}\"\n    console.print(\"never built\")\n}\n"
-    var source: Path? = "{folder}/loading.spite"
-    crash source
+    var source = folder.joined("loading.spite")
     var file = File(source)
     crash file.write_string(text)
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var library = program.working_directory()
-    crash library.class == String
+    crash library != null
     var checking = Process(compiler, ["--validate-unreached", "--standard-library-path={library}/../standard_library"])
     checking.working_directory = folder
     checking.with_errors = true
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var printed = checking.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var forward = printed.replace("\\", "/").replace(here, "<here>")
     var shown = forward.replace(other, "<another drive>").trimmed
     console.print(shown)
@@ -50,9 +53,7 @@ func check_a_program(keyword: String, path: String) {
 }
 
 func make_the_folder() {
-    var path: Path? = folder
-    crash path
-    var made = Directory(path)
+    var made = Directory(folder)
     fallback not made.exists()
     crash made.create()
 }

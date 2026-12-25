@@ -2,7 +2,7 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var root = ".spite/a_class_made_only_under_a_build_flag"
+var root: Path = ".spite/a_class_made_only_under_a_build_flag"
 var build_text = "var serve = false\n"
 var app_text = "type Piece \{\n    start: Function<Integer>\n}\n\ntype Driver \{\n    claims: Function<Piece, Boolean>\n    started: Function<Piece, Integer>\n}\n\nvar console = Console()\nvar build = Build()\nvar drivers = List<Driver>()\nvar kept: LootRoll? = null\n\nfunc App() \{\n    load \"../spite\"\n    Class.instances.each(bind)\n    var pieces = List<Piece>()\n    var coin = Coin()\n    pieces.append(coin)\n    if build.serve \{\n        var roll = LootRoll()\n        pieces.append(roll)\n    }\n    add_the_kept(pieces)\n    var total = 0\n    var index = 0\n    while index < pieces.count \{\n        var piece = pieces[index]\n        var own = piece.start()\n        var driven = started_by_its_driver(piece)\n        total = total + own + driven\n        index = index + 1\n    }\n    console.print(\"total\", total)\n}\n\nfunc add_the_kept(pieces: List<Piece>) \{\n    var roll = kept\n    if roll \{\n        pieces.append(roll)\n    }\n}\n\nfunc bind(part: Class) \{\n    if part.satisfies_type(Piece) \{\n        var binding = Binding<part>()\n        drivers.append(binding)\n    }\n}\n\nfunc started_by_its_driver(piece: Piece): Integer \{\n    var index = 0\n    while index < drivers.count \{\n        var driver = drivers[index]\n        if driver.claims(piece) \{\n            return driver.started(piece)\n        }\n        index = index + 1\n    }\n    return 0\n}\n"
 var binding_text = "generic $kind\n\nfunc claims(value: Piece): Boolean \{\n    return value.class == $kind\n}\n\nfunc started(value: Piece): Integer \{\n    crash value.class == $kind\n    var own = value.start()\n    return own * 10\n}\n"
@@ -14,40 +14,44 @@ func AClassMadeOnlyUnderABuildFlagLeavesNothingInTheOtherBuild() {
     remove(root)
     make_directories("{root}/spite")
     make_directories("{root}/app")
-    write_file("{root}/spite/build.spite", build_text)
-    write_file("{root}/app/app.spite", app_text)
-    write_file("{root}/app/binding.spite", binding_text)
-    write_file("{root}/app/coin.spite", coin_text)
-    write_file("{root}/app/loot_roll.spite", loot_roll_text)
+    var build_path = root.joined("spite/build.spite")
+    write_file(build_path, build_text)
+    var app_path = root.joined("app/app.spite")
+    write_file(app_path, app_text)
+    var binding_path = root.joined("app/binding.spite")
+    write_file(binding_path, binding_text)
+    var coin_path = root.joined("app/coin.spite")
+    write_file(coin_path, coin_text)
+    var loot_roll_path = root.joined("app/loot_roll.spite")
+    write_file(loot_roll_path, loot_roll_text)
     built_and_run("client", "--serve=false")
     built_and_run("server", "--serve=true")
 }
 
 func built_and_run(side: String, flag: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var process = Process(compiler, ["--release", flag, "--build"])
-    process.working_directory = "{root}/app"
+    process.working_directory = root.joined("app")
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var errors = process.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     var refused = errors.contains("error:")
     console.print(side, "compile exit", code, "refused:", refused)
-    var map = text_of("{root}/app/.spite/build/app.functions")
+    var other_app_path = root.joined("app/.spite/build/app.functions")
+    var map = text_of(other_app_path)
     var keeps_its_functions = map.contains("\tApp.LootRoll.")
     console.print(side, "keeps a function of LootRoll:", keeps_its_functions)
     var printed = run_app()
     console.print(side, "printed", printed)
 }
 
-func text_of(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func text_of(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
@@ -58,11 +62,11 @@ func run_app(): String {
         app = "./app"
     }
     var process = Process(app, no_arguments)
-    process.working_directory = "{root}/app/.spite/build"
+    process.working_directory = root.joined("app/.spite/build")
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     var lines = output.trimmed.split("\n")
     var trimmed = List<String>()
     var index = 0
@@ -75,13 +79,10 @@ func run_app(): String {
     return trimmed.join(" | ")
 }
 
-func remove(folder: String) {
-    var removed_path: Path? = folder
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove(folder: Path) {
+    var removed = Directory(folder)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
 func make_directories(path: String) {
@@ -93,22 +94,20 @@ func make_directories(path: String) {
         made.append(part)
         var joined = made.join("/")
         if not joined.is_empty {
-            make_directory(joined)
+            var joined_path: Path? = joined
+            crash joined_path
+            make_directory(joined_path)
         }
         index = index + 1
     }
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

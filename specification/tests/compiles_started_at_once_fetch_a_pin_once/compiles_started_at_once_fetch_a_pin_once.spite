@@ -2,33 +2,43 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var root = ".spite/compiles_started_at_once_fetch_a_pin_once"
+var root: Path = ".spite/compiles_started_at_once_fetch_a_pin_once"
 
 func CompilesStartedAtOnceFetchAPinOnce() {
     reset()
-    make_directory("{root}/repo")
-    make_directory("{root}/repo/kit")
-    write_file("{root}/repo/kit/widget.spite", "var size = 4\n")
+    var repository_path = root.joined("repo")
+    make_directory(repository_path)
+    var kit_path = root.joined("repo/kit")
+    make_directory(kit_path)
+    var widget_path = root.joined("repo/kit/widget.spite")
+    write_file(widget_path, "var size = 4\n")
     git(["init", "--quiet"])
     git(["add", "."])
     git(["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
     var commit = head()
-    make_directory("{root}/app")
+    var app_path = root.joined("app")
+    make_directory(app_path)
     var app = "var console = Console()\n\nfunc App() \{\n    load \"../repo@{commit}/kit\"\n    var widget = Widget()\n    console.print(widget.size)\n}\n"
-    write_file("{root}/app/app.spite", app)
-    var script = compiles_at_once()
-    write_file("{root}/app/compile.sh", script)
+    var other_app_path = root.joined("app/app.spite")
+    write_file(other_app_path, app)
+    var script = compiles_at_once
+    var compile_path = root.joined("app/compile.sh")
+    write_file(compile_path, script)
     start_the_compiles()
     var fetches = 0
     var compiles = ["first", "second", "third"]
     var index = 0
     while index < compiles.count {
         var name = compiles[index]
-        var printed = read_file("{root}/app/{name}.txt")
+        var second_app_path: Path? = "{root}/app/{name}.txt"
+        crash second_app_path
+        var printed = read_file(second_app_path)
         if printed.contains("fetched ../repo@{commit} into ") {
             fetches = fetches + 1
         }
-        var code = read_file("{root}/app/{name}_code.txt")
+        var code_path: Path? = "{root}/app/{name}_code.txt"
+        crash code_path
+        var code = read_file(code_path)
         console.print(name, "compile exit", code.trimmed)
         index = index + 1
     }
@@ -38,18 +48,21 @@ func CompilesStartedAtOnceFetchAPinOnce() {
 func reset() {
     var clean = Process("rm", ["-rf", root])
     if build.target_operating_system == "windows" {
-        var windows_root = root.replace("/", "\\")
+        var root_text: String = root
+        var windows_root = root_text.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run().class == Integer
+    crash clean.run() != null
     make_directory(root)
 }
 
-func compiles_at_once(): String {
+func get_compiles_at_once(): String {
     var lines = List<String>()
     lines.append("unset GIT_DIR GIT_PREFIX GIT_WORK_TREE")
     lines.append("cd \"$(dirname \"$0\")\" || exit 1")
-    lines.append("compile() \{ \"$SPITE_COMPILER\" --validate-unreached > \"$1.txt\" 2>&1; echo $? > \"$1_code.txt\"; }")
+    lines.append(
+        "compile() \{ \"$SPITE_COMPILER\" --validate-unreached > \"$1.txt\" 2>&1; echo $? > \"$1_code.txt\"; }",
+    )
     lines.append("compile first &")
     lines.append("compile second &")
     lines.append("compile third &")
@@ -60,51 +73,45 @@ func compiles_at_once(): String {
 
 func start_the_compiles() {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var forward = "{here}/{root}".replace("\\", "/")
     var both = Process("git", ["-c", "alias.together=!sh '{forward}/app/compile.sh'", "together"])
     var code = both.run()
-    crash code.class == Integer
+    crash code != null
     console.print("together", code)
 }
 
 func git(arguments: List<String>) {
     var process = Process("git", arguments)
-    process.working_directory = "{root}/repo"
+    process.working_directory = root.joined("repo")
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     crash code == 0
 }
 
 func head(): String {
     var process = Process("git", ["rev-parse", "--short=7", "HEAD"])
-    process.working_directory = "{root}/repo"
+    process.working_directory = root.joined("repo")
     var code = process.run()
-    crash code.class == Integer
+    crash code != null
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     return output.trimmed
 }
 
-func read_file(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_file(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func make_directory(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
+func make_directory(path: Path) {
+    var made = Directory(path)
     crash made.create()
 }
 
-func write_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

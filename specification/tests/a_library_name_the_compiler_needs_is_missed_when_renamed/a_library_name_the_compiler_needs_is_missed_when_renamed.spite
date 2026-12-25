@@ -2,19 +2,20 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var root: String
+var root: Path
 
 func ALibraryNameTheCompilerNeedsIsMissedWhenRenamed() {
-    root = build.program.replace("\\", "/")
+    var program_path: Path? = build.program
+    crash program_path
+    root = program_path
     copy_the_library()
-    var app_path: Path? = "{root}/app"
-    crash app_path
+    var app_path = root.joined("app")
     var app = Directory(app_path)
     crash app.create()
     write_file("{root}/app/app.spite", "var console = Console()\n\nfunc App() \{\n    console.print(1)\n}\n")
     var whole = compiled_errors()
     console.print("the library as it is:", whole.is_empty)
-    var list_path = "{root}/library/common/spite/list.spite"
+    var list_path = root.joined("library/common/spite/list.spite")
     var written = read_file(list_path)
     var renamed = written.replace("func _shrink_to(", "func _cut_down_to(")
     write_file(list_path, renamed)
@@ -26,34 +27,32 @@ func ALibraryNameTheCompilerNeedsIsMissedWhenRenamed() {
 
 func copy_the_library() {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var library = "{here}/../standard_library".replace("\\", "/")
     var copying = Process("git", ["-c", "alias.copied=!cp -r '{library}' '{root}/library'", "copied"])
     var code = copying.run()
-    crash code.class == Integer
+    crash code != null
     crash code == 0
 }
 
 func compiled_errors(): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var compiling = Process(compiler, ["--validate-unreached", "--standard-library-path={root}/library"])
-    compiling.working_directory = "{root}/app"
+    compiling.working_directory = root.joined("app")
     compiling.keeps_errors_apart = true
     var code = compiling.run()
-    crash code.class == Integer
+    crash code != null
     var errors = compiling.read_errors_as_string()
-    crash errors.class == String
+    crash errors != null
     console.print("exit code", code)
     return errors
 }
 
-func read_file(path: String): String {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func read_file(path: Path): String {
+    var file = File(path)
     var text = file.read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 

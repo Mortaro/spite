@@ -519,6 +519,31 @@ func replaced_later(
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func declares_later(path: String, name: String): Boolean {
+    var index = 0
+    while index < later_changes.count {
+        var change = later_changes[index]
+        if change.path == path and declares_a_local(change.written, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_a_local(written: List<Compiler.WrittenStatement>, name: String): Boolean {
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func cut_later(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     block: List<Compiler.WrittenStatement>,
