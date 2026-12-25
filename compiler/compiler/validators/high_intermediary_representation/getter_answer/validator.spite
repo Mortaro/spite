@@ -4,6 +4,7 @@ var shadowed = Validators.AbstractSyntaxTree.ShadowedFunction.Validator()
 var answers_a_member = Validators.AbstractSyntaxTree.OnlyAnswersAMember.Validator()
 var names = Model.AccessorNames()
 var dictated = AbstractSyntaxTree.UnusedNames.Dictated()
+var language_names = Model.LanguageNames()
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func check_a_getter(
@@ -85,7 +86,7 @@ func reason_to_be_a_function(
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func is_a_getter(function: Model.FunctionModel): Boolean {
     fallback is_judged(function)
-    return not names.read_by(function.name).is_empty and not dictated.operator_names.contains(function.name)
+    return not names.read_by(function.name).is_empty
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
@@ -115,7 +116,7 @@ func is_judged(function: Model.FunctionModel): Boolean {
     fallback function.answer and function.answer.kind != 'nothing'
     fallback not function.is_synthetic and not function.is_written_by_the_compiler
     fallback not function.is_a_constructor and not function.is_a_member_template
-    return function.name != "drop"
+    return not language_names.is_called_by_the_language(function.name, 0)
 }
 
 func what_keeps_the_name(

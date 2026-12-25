@@ -811,14 +811,44 @@ func is_a_new_member_call(
     studying: List<String>,
 ): Boolean {
     var language_names = Model.LanguageNames()
-    if callee.name == language_names.copy_name or callee.name == language_names.deep_copy_name {
+    var is_a_copy = callee.name == language_names.copy_name or callee.name == language_names.deep_copy_name
+    var held_model = class_held_by(context, model, callee.target, studying)
+    if is_a_copy and not may_be_an_own_copy(context, held_model, callee.name) {
         return true
     }
-    var held_model = class_held_by(context, model, callee.target, studying)
     fallback held_model
     var function = held_model.function_named(callee.name)
     fallback function
     return answers_new(context, held_model, function, studying)
+}
+
+# ../../../../documentation/memory.md#do-call-copydeep_copy-for-an-independent-object
+func may_be_an_own_copy(
+    context: HighIntermediaryRepresentation.Building.Context,
+    held_model: Model.ClassModel?,
+    name: String,
+): Boolean {
+    if held_model {
+        return declares_its_own(held_model, name)
+    }
+    var models = context.program.order
+    var index = 0
+    while index < models.count {
+        if declares_its_own(models[index], name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_its_own(model: Model.ClassModel, name: String): Boolean {
+    var function = model.function_named(name)
+    fallback function
+    fallback function.declaration and function.parameters.is_empty
+    var library = Mapping.LibraryFile()
+    var written = Symbols.Written.Members()
+    return not library.holds(function.declaration.path) and not written.is_a_written_member(function.declaration)
 }
 
 func class_held_by(
