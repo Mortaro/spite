@@ -980,13 +980,13 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/a_copy_is_judged_in_its_own_file,
   tests/a_loaded_file_is_judged_the_same_whoever_loads_it.
 
-### A literal that converts is a `T`
+### A cast literal is a `T`
 
 - **Status**: built (D1874, D1888).
-- **Rule**: a conversion that answers `T?` is worked out while compiling when the value it reads is written at that
-  very place: literal text with no hole, or a literal number with its sign. A conversion that answers a value is a
-  present `T`; one that answers `null` is a compile error naming the literal and the conversion. An enum read by the
-  compiler's own conversion is decided where it is written, with no evaluation.
+- **Rule**: a cast constructor that answers `T?` is worked out while compiling when the value it reads is written at that
+  very place: literal text with no hole, or a literal number with its sign. A cast that answers a value is a
+  present `T`; one that answers `null` is a compile error naming the literal and the cast constructor. An enum read by the
+  compiler's own cast constructor is decided where it is written, with no evaluation.
 - **Buys**: `var paint: Color = "#ff8000"` and `client.connect("127.0.0.1", 8080)` need no narrowing, and a mistyped
   literal cannot reach a run.
 - **Falls back**: the evaluator (`proofs/literal_conversions/evaluator.spite`) walks the high representation over its
@@ -1001,7 +1001,7 @@ long chain still reads each left side once, as below. The building itself reads 
   makes up (a reflected class's `source_files` and `source_directories` paths) counts no steps at all, in any class:
   its text is where the program's folder sits, so no budget may depend on it (mortaro/spite#801). The program's
   20 000 000 are spent only by text the program wrote, so its literals are proven the same wherever its folder sits.
-  A literal is remembered by its conversion, its text and the budget it ran under, so a program literal past the
+  A literal is remembered by its cast constructor, its text and the budget it ran under, so a program literal past the
   program's budget never leaves the compiler's path with the same text unproven. A local holding a literal is not
   a literal, an interpolated text is not one, and neither is text joined with `+`. A check of one such value is the
   "already narrowed" error of the next section.
@@ -1015,7 +1015,7 @@ long chain still reads each left side once, as below. The building itself reads 
 
 ### A value proven present is a `T`
 
-- **Status**: built (D1719): locals, attributes and answers, and the literal conversions the proof above decides.
+- **Status**: built (D1719): locals, attributes and answers, and the cast literals the proof above decides.
 - **Rule**: a `T?` the compiler proves present is a `T` where it is read, with nothing written: a local every
   assignment of which in its function is present, an attribute of a program class whose default and every
   assignment anywhere in the built program are present, and a function of the program every `return` of which is
@@ -1070,7 +1070,7 @@ long chain still reads each left side once, as below. The building itself reads 
   folded, its answer is still tested where it is read, so a proof that is wrong halts with
   `spite: 'tree_node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
   object was read before its tag placed it, at ...` (D3545).
-- **Lives in**: `proofs/placed_lookups`, run by `proven_present` right after the literal conversions; it marks the
+- **Lives in**: `proofs/placed_lookups`, run by `proven_present` right after the cast literals; it marks the
   call (`Values.Call.is_proven_placed`, read by `PresenceFacts.is_present`) and hands each root placement to
   `validators/high_intermediary_representation/placed_lookup`. The desugarer marks what tags wrote
   (`CallExpression.is_written_by_the_compiler`, carried to `Values.Call` and `Values.MakeObject`), and what a brace of
@@ -4638,7 +4638,7 @@ everywhere, each for a reason:
 - **Rule**: a name, parameter or attribute only written and never read is refused
   ([style.md](../../documentation/style.md#nothing-unused)). An attribute is read when a built function
   reads it, counted for the class that owns it (every `AttributeRead` of the high representation, whatever made
-  it: the program's code, a template's walk, a conversion to Json or Buffer, `equals`, `copy`), so another class's attribute
+  it: the program's code, a template's walk, a cast to Json or Buffer, `equals`, `copy`), so another class's attribute
   of the same name never hides it. A read the builder folds away, as `leaf.size` in `leaf.size.class == Integer`, still
   counts (`HighFunction.dropped_reads`): the source names the attribute, so removing it would leave a file that no
   longer compiles. A folded read of a walk's item (`x.attributes[attribute].value.class`) does not: no line names the
@@ -4749,7 +4749,7 @@ everywhere, each for a reason:
   refused ([classes_and_files.md](../../documentation/classes_and_files.md#objects-that-make-each-other-in-a-circle)),
   at the line that begins it in the first class the walk reaches: "'Flow' makes 'Grid', which makes 'Flow': objects
   that make each other in a circle never finish being made, ...". A link is a call named like the class it makes,
-  not a preset or a one-argument conversion; a singleton ends the walk, so a circle through one is the singleton rule's.
+  not a preset constructor or a cast constructor; a singleton ends the walk, so a circle through one is the singleton rule's.
 - **Falls back**: a making under a condition, inside a function the constructor calls, or after a statement that
   may leave is not followed, and such a circle overflows the stack when it runs.
 - **Lives in**: `validators/name_resolution/making_circle`.
@@ -4841,7 +4841,7 @@ everywhere, each for a reason:
 - **Constructors and variadic parameters**: a constructor is copied like any function (`Calls.constructed_as`, the
   copy keeps the constructor's `declared`), and a variadic parameter is copied when every value given to it is of one
   class (`Collections.gathered_list_by_class` gathers a `List` of that class, each value's own statements kept in
-  order). A conversion is met only by the class it names and a preset takes no argument, so neither has a copy.
+  order). A cast constructor is met only by the class it names and a preset constructor takes no argument, so neither has a copy.
 - **Missing**: a value whose class is known only while running, and a variadic list of values of several classes,
   reach the function as written.
 - **Falls back**: the copy's mistake with ", in its copy for (Link, Chain) that the call at line 10 in Zoo.Zoo makes".

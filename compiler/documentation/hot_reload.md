@@ -449,7 +449,7 @@ server lowers and writes for it (`LineReach`), before anything new is studied:
   The server keeps what it set aside, and the checks after the swap still look at it. The first line or save that reaches such a function takes it out again, and
   it is then studied and written like a function built that moment. A call the search did not see is answered `full`.
 - **What waits for its first call comes along.** In a development build a function the line reaches may still wait for
-  its first call ([development_builds.md](development_builds.md#what-waits-for-the-first-call)). Left waiting, each one
+  its first call ([development_builds.md](development_builds.md#a-function-waits-for-its-first-call)). Left waiting, each one
   stops the line and asks the server for a library of its own. The answer writes all of them into the line's one
   library. A save does not do this: its new code may never run.
 

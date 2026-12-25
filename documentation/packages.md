@@ -24,7 +24,7 @@ work.
 - **Your own folder needs no `load`**, and neither does the standard library.
 - **`load` takes a text**, on a line of its own. The path starts at the folder of the file it is written in, and is never an absolute one.
 - **Any file can load**, a package's files too.
-- **Folder names are `snake_case`.** Your own are renamed for you.
+- **Folder names are `snake_case`.**
 
 **Which class a name means.** From inside a class, a name is looked up from near to far: what the class declares itself, then each folder around it, then
 the standard library, then the other loaded folders. The nearest one wins. A package never sees the classes of the program that loads it, so it means the
@@ -55,14 +55,8 @@ An enum, a union or a `type` belongs to the class that declares it. Other classe
 
 ## A class of its own folder is named plainly
 
-Inside a folder, its classes are named without it. In `sidebar/editor.spite` you write `Picker()` and not `Sidebar.Picker()`. The compiler shortens the
-longer form for you:
-
-```
-sidebar/editor.spite:2: fixed: 'Sidebar.Picker' is written inside the class 'Sidebar', where 'Picker' already names it; wrote 'Picker' (in Editor)
-```
-
-It stays if the short name would mean something else there.
+Inside a folder, its classes are named without it. In `sidebar/editor.spite` you write `Picker()` and not `Sidebar.Picker()`. The longer
+form is for where the short name would mean something else.
 
 ## Monkey patching (mods)
 
@@ -229,7 +223,7 @@ HELLO!
   [`list.spite`](collections.md#write-your-own-member-template).
 - Several programs in one folder can share the `spite/` beside them.
 - A package brings its own `spite/` along the same way.
-- If you put `spite/` inside the program's folder, the compiler moves it out and adds the `load`. Where it can't, the error says what to do.
+- `spite/` stands beside the program's folder, never inside it.
 - A program can't be named `spite`.
 
 Each operating system's part of the library works like this too ([foreign_libraries.md](foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
@@ -384,7 +378,7 @@ If a package needs to know something from your program, such as where its files 
 
 Files of a package that nothing names are not compiled, and a mistake in them doesn't stop your build. `--validate-unreached` looks at all of them.
 
-A `load` of a package from which you use nothing is removed.
+Load a package only where you use something from it.
 
 ## A package declares its own `Build` fields
 
@@ -395,18 +389,9 @@ Name such a setting after the package. Two packages that both declare `debug` wo
 
 ## A package is fixed by its own compile
 
-The compiler [fixes and formats](style.md) the files of your program, and never those of a package. A mistake there is an error, with the package's file
-and line. To fix it, compile the package itself: run `spite --validate-unreached` in its folder.
-
-So your build never changes a file that somebody else uses as well, and what is right in a package doesn't depend on who loads it. For example, a check
-that isn't needed in your program stays in a package without an error, since another program may need it.
-A local made only to be checked, such as `var last = numbers.last`, stays there too when a call stands between it and where it is read.
-
-### A file of the program's repository is grouped by its compile
-
-If a folder you load is in the same git repository as your program, it is yours, so its declarations are put
-[in order](style.md#a-file-is-ordered) as well. A small test program can so keep the sources it loads in shape. Files outside of your repository are never
-refused because of their order.
+Your build reads the files of a package and never changes them, since somebody else may use them as well. A mistake there is an error, with the
+package's file and line. To work on a package, compile it on its own: run `spite --validate-unreached` in its folder. So what is right in a package
+doesn't depend on who loads it.
 
 ## Why a dependency is a line in `load`
 
