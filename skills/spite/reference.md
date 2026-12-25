@@ -1025,7 +1025,7 @@ its read is the error everywhere.
   program), `tests/tests.spite` (`load "../spite"`, `load "../shop"`), `spite/` (what both change in the library)
   ([testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)).
 - Every way through a test reaches a `crash`, else it is an error under `--test`: write `crash price`, not `fallback price`, before the first
-  check. A `crash` in a function the test always calls counts; one in a loop that may run zero times does not. A `fallback` decided
+  check. `program.exit()` before it is refused too. A `crash` in a function the test always calls counts; one in a loop that may run zero times does not. A `fallback` decided
   while compiling (`fallback build.target_operating_system == "linux"`) skips the test, counted as `skipped`.
 - `var tester = Test(Checks)` then `tester.run()` runs the tests of one folder (a `Class`; nested ones too, the entry class's not) from inside a program.
   A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder that loads it

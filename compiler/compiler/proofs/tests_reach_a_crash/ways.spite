@@ -1,5 +1,7 @@
 # ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
 
+var _library_names = Symbols.LibraryNames()
+
 var sees_a_crash = false
 var has_a_way_out = false
 var way_out = 0
@@ -55,7 +57,7 @@ func follow_a_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.Assign: evaluate(statement.value, statement.line)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: evaluate(statement.value, statement.line)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: evaluate(statement.value, statement.line)
-        HighIntermediaryRepresentation.Statements.Evaluate: evaluate(statement.value, statement.line)
+        HighIntermediaryRepresentation.Statements.Evaluate: follow_a_call(statement)
         HighIntermediaryRepresentation.Statements.Return: follow_a_return(statement)
         HighIntermediaryRepresentation.Statements.If: follow_an_if(statement)
         HighIntermediaryRepresentation.Statements.While: follow_a_while(statement)
@@ -67,6 +69,15 @@ func follow_a_statement(statement: Compiler.Statement) {
 func reach_a_stop() {
     sees_a_crash = true
     _is_open = false
+}
+
+# ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
+func follow_a_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    evaluate(evaluated.value, evaluated.line)
+    fallback not _is_checked
+    var call = evaluated.value
+    fallback call.class == HighIntermediaryRepresentation.Values.Call and call.function.key == _library_names.exit
+    leave(_line)
 }
 
 func follow_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {

@@ -1244,6 +1244,8 @@ goes on, and whether it has reached a `crash`.
   until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found so far is
   worked out again, since it may rest on that one.
 - A `return` before that is the way out, and its line is the one in the error. Without one the error is at the test itself.
+- `Program.exit` is a way out like a `return`, in the test and in a function that should reach the `crash` for it. A call to a function that ends the
+  program somewhere inside isn't followed: much of what a program tests may do that when something is wrong.
 
 A `fallback` that was false already while compiling is a block marked `is_a_decided_fallback`. When the test always comes to it before its first `crash`, the test
 is skipped. The names and places of all of them are written into the text that `Spite.TestRun` hands to `Test._take_the_notes`. Only a build with `--test` registers this proof.

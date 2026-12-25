@@ -152,7 +152,8 @@ func test_the_price_is_kept() {
 }
 ```
 
-If there is no apple, the `fallback` lets the test end, and nobody hears that the price is missing. Write `crash price` there. A `crash` counts wherever the
+If there is no apple, the `fallback` lets the test end, and nobody hears that the price is missing. Write `crash price` there. A `program.exit()` before the
+first `crash` is an error for the same reason. A `crash` counts wherever the
 test always comes by: also in a function that the test always calls, but not in a loop that may run zero times, unless there is another one outside of it.
 
 **To skip a test on some systems**, start it with a `fallback` that is decided while compiling:
