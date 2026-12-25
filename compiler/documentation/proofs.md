@@ -1753,6 +1753,9 @@ nothing. An object made on any path, the answer of a function value, and a funct
 are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
 
+What a function writes is known only once everything it reaches is studied. So a function that makes a new object, or whose
+own lines change its object or a singleton, is left out before that study: it stays a function whatever it calls.
+
 A function that is used as a value stays a function: one that is handed on, that a wrapper wraps, that a walk calls
 through its declaration (`door.route()`), that is looked up by its name (`troll.functions["alive"]`), or that a question
 names (`part.has_function("render")`). A rename there would change what the program finds and prints, and a lookup by a name

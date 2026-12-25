@@ -27,11 +27,12 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     var no_exclusions = List<String>()
     var facts = HighIntermediaryRepresentation.Building.Facts(context.program, high.built_functions, no_exclusions)
     var purity = HighIntermediaryRepresentation.Building.Purity(facts)
+    var origins = HighIntermediaryRepresentation.Building.AnswerOrigins(context.program, high.built_functions)
+    leave_out_who_can_be_no_getter(origins, purity)
     var studied = List<Model.FunctionModel>()
     add_the_copies(studied, getters)
     add_the_copies(studied, plain_functions)
     purity.study(studied)
-    var origins = HighIntermediaryRepresentation.Building.AnswerOrigins(context.program, high.built_functions)
     var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
     var index = 0
     while index < getters.count {
@@ -116,6 +117,23 @@ func note_what_is_taken(function: Model.FunctionModel) {
     var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(function.declaration)
     var place = copies.place
     values_taken[place] = true
+}
+
+# ../../../../documentation/proofs.md#whether-an-answer-is-already-there
+func leave_out_who_can_be_no_getter(
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+) {
+    var left = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
+    var index = 0
+    while index < plain_functions.count {
+        var copies = plain_functions[index]
+        if copies.copied.all(origins.gives_what_is_there) and copies.copied.all(purity.changes_nothing_by_itself) {
+            left.append(copies)
+        }
+        index = index + 1
+    }
+    plain_functions = left
 }
 
 func add_the_copies(
