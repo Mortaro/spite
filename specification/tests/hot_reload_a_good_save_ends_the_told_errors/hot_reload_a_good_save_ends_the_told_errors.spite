@@ -1,0 +1,76 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 2400
+var _pauses = 10
+
+# ../../../documentation/repl.md#which-errors-still-count
+func HotReloadAGoodSaveEndsTheToldErrors() {
+    var good = text_of("greeter.spite")
+    var broken = good.replace("\"hello\"", "missing_name")
+    show()
+    save(broken)
+    save(good)
+    show()
+    program.exit(0)
+}
+
+func show() {
+    console.print(greeter.greeting)
+}
+
+func save(text: String) {
+    var answered = answers_logged()
+    var file = file_at("{build.program}/greeter.spite")
+    crash file.write_string(text)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while answers_logged() == answered and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var pauses = 0
+    while pauses < _pauses {
+        program.sleep(fifty_milliseconds)
+        pauses = pauses + 1
+    }
+}
+
+func answers_logged(): Integer {
+    var told = log_text()
+    var lines = told.split("\n")
+    return lines.count_where(is_an_answer)
+}
+
+func is_an_answer(line: String): Boolean {
+    return line.starts_with("answered ")
+}
+
+func text_of(name: String): String {
+    var file = file_at("{build.program}/{name}")
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func log_text(): String {
+    var file = file_at("{stem}.compile_server.log")
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}
+
+func get_stem(): String {
+    var executable = program.executable_path()
+    crash executable.class == String
+    return executable.replace(".exe", "")
+}
+
+func file_at(path: String): File {
+    var file_path: Path? = path
+    crash file_path
+    return File(file_path)
+}

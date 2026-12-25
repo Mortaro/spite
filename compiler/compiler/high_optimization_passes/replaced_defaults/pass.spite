@@ -152,7 +152,7 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
     if made.constructor {
         var constructor_key = made.constructor.key
         var constructor = constructors[constructor_key]
-        fallback constructor and leaves_unread(constructor.body, written)
+        fallback constructor and leaves_unread(constructor, written)
         var known = skipped_attributes[constructor_key]
         if known.class == List<String> {
             left_out_by_the_constructor = known
@@ -167,14 +167,16 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
     if not trimmed_keys.contains(key) {
         var body = body_without(found.body, skipped)
         var variant = HighIntermediaryRepresentation.HighFunction(found.function, body)
+        variant.defaults = body
         trimmed.append(variant)
         trimmed_keys.append(key)
     }
     made.trimmed_defaults_key = key
 }
 
-func leaves_unread(constructor: HighIntermediaryRepresentation.Statements.Block, written: List<String>): Boolean {
-    note_the_leading_writes(constructor)
+func leaves_unread(constructor: HighIntermediaryRepresentation.HighFunction, written: List<String>): Boolean {
+    var rest = constructor.rest_after_the_defaults()
+    note_the_leading_writes(rest)
     fallback not escaped
     var index = 0
     while index < written.count {
@@ -190,7 +192,7 @@ func note_a_default(function: HighIntermediaryRepresentation.HighFunction) {
         var constructor_key = function.function.key
         constructors[constructor_key] = function
     }
-    if function.function.name == "_attribute_defaults" {
+    if function.runs_only_its_defaults {
         defaults[function.function.owner] = function
         note_defaults_that_read_too_soon(function)
     }
@@ -231,7 +233,8 @@ func trim_for_a_constructor(constructor: HighIntermediaryRepresentation.HighFunc
     fallback found
     fallback defaults_can_be_left_out(found.body)
     replaced = List<String>()
-    note_the_leading_writes(constructor.body)
+    var rest = constructor.rest_after_the_defaults()
+    note_the_leading_writes(rest)
     fallback not replaced.is_empty
     var skipped = attributes_left_out(found.body)
     fallback not skipped.is_empty
@@ -242,6 +245,7 @@ func trim_for_a_constructor(constructor: HighIntermediaryRepresentation.HighFunc
     }
     var body = body_without(found.body, skipped)
     var variant = HighIntermediaryRepresentation.HighFunction(found.function, body)
+    variant.defaults = body
     defaults_left[key] = variant
     skipped_attributes[key] = skipped
     crash quiet

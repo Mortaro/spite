@@ -182,7 +182,7 @@ func note_the_functions() {
 func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var key = function.function.key
     built_by_key[key] = function
-    if function.function.name == "_attribute_defaults" {
+    if function.runs_only_its_defaults {
         defaults[function.function.owner] = function
     }
 }
@@ -302,7 +302,8 @@ func replaces_it(made: HighIntermediaryRepresentation.Values.MakeObject): Boolea
     var constructor_key = made.constructor.key
     var built = built_by_key[constructor_key]
     fallback built
-    return replaces_it_first(built.body)
+    var rest = built.rest_after_the_defaults()
+    return replaces_it_first(rest)
 }
 
 func replaces_it_first(body: HighIntermediaryRepresentation.Statements.Block): Boolean {

@@ -1,0 +1,78 @@
+var console = Console()
+var program = Program()
+
+var outer = ".spite/relaunch_words"
+var folder = ".spite/relaunch_words/words"
+
+# ../../../compiler/documentation/settings_and_plan.md#a-setting-as-text
+func ARelaunchKeepsATextGivenTrue() {
+    write_the_program()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var flags = ["--build", "--high-ir", "--hot-reload", "--title=true", "--serve"]
+    var compiling = Process(compiler, flags)
+    compiling.working_directory = folder
+    compiling.with_errors = true
+    var code = compiling.run()
+    var said = compiling.read_output_as_string()
+    crash said.class == String
+    if code != 0 {
+        console.print("the build was refused:", said.trimmed)
+        return
+    }
+    var line = arguments_line()
+    var title_as_text = line.contains("\"--title=true\"")
+    var title_bare = line.contains("\"--title\"")
+    var serve_bare = line.contains("\"--serve\"")
+    console.print("title given as text:", title_as_text)
+    console.print("title given bare:", title_bare)
+    console.print("serve given bare:", serve_bare)
+}
+
+func arguments_line(): String {
+    var file_path: Path? = "{folder}/.spite/build/spite/reload_point.spite"
+    crash file_path
+    var file = File(file_path)
+    if not file.exists() {
+        return "no reload point"
+    }
+    var text = file.read_as_string()
+    crash text.class == String
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index].trimmed
+        if line.starts_with("var arguments = [") {
+            return line
+        }
+        index = index + 1
+    }
+    return "no arguments"
+}
+
+func write_the_program() {
+    make_a_folder(outer)
+    make_a_folder("{outer}/spite")
+    make_a_folder(folder)
+    write_text("{outer}/spite/build.spite", "var title = \"plain\"\nvar serve = false\n")
+    write_text(
+        "{folder}/words.spite",
+        "var console = Console()\nvar build = Build()\n\nfunc Words() \{\n    load \"../spite\"\n    console.print(build.title, build.serve)\n}\n",
+    )
+}
+
+func make_a_folder(place: String) {
+    var made_path: Path? = place
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func write_text(place: String, text: String) {
+    var file_path: Path? = place
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

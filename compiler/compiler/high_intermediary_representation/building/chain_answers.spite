@@ -1,0 +1,36 @@
+# ../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+
+var asked: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
+var asked_runs_a_call = false
+var quiet_test: HighIntermediaryRepresentation.Values.MachineOperation? = null
+
+func remember_the_side(side: Compiler.Expression?, runs_a_call: Boolean) {
+    if side.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        asked = side
+        asked_runs_a_call = runs_a_call
+        return
+    }
+    forget_the_call()
+}
+
+func forget_the_call() {
+    asked = null
+    asked_runs_a_call = false
+}
+
+func answers_for(side: Compiler.Expression?): Boolean {
+    fallback asked and side
+    return side === asked
+}
+
+func is_known_to_call(side: Compiler.Expression?): Boolean {
+    fallback side.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return asked_runs_a_call and answers_for(side.left)
+}
+
+func part_to_ask(side: Compiler.Expression?): Compiler.Expression? {
+    if side.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and answers_for(side.left) {
+        return side.right
+    }
+    return side
+}

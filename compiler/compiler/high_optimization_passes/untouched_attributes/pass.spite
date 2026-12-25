@@ -68,7 +68,7 @@ func shrink_a_class(model: Model.ClassModel) {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
         crash span.class == List<Compiler.Statement>
-        var key = uses.key_of(attribute)
+        var key = attribute.key
         var leaves = false
         if program.absent_attributes.contains(key) {
             leaves = true
@@ -91,7 +91,7 @@ func shrink_a_class(model: Model.ClassModel) {
 
 # ../../../../documentation/values_and_types.md#named-numbers
 func leaves_out_a_named_number(attribute: Model.AttributeModel, span: List<Compiler.Statement>): Boolean {
-    var key = uses.key_of(attribute)
+    var key = attribute.key
     fallback attribute.name.starts_with("_") and uses.is_never_written(attribute)
     fallback not uses.read_keys.contains(key)
     fallback is_pure(span)
@@ -100,12 +100,12 @@ func leaves_out_a_named_number(attribute: Model.AttributeModel, span: List<Compi
 }
 
 func keeps(attribute: Model.AttributeModel): Boolean {
-    var key = uses.key_of(attribute)
+    var key = attribute.key
     return kept_keys.contains(key)
 }
 
 func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>): Boolean {
-    var key = uses.key_of(attribute)
+    var key = attribute.key
     fallback uses.is_never_written(attribute)
     fallback known_number(key) or is_pure(span)
     if not uses.read_keys.contains(key) {
@@ -146,7 +146,7 @@ func is_one_list_in_the_data(attribute: Model.AttributeModel, span: List<Compile
     fallback constant_lists
     var shared = constant_lists.shared_list_of(attribute, span)
     fallback shared
-    var key = uses.key_of(attribute)
+    var key = attribute.key
     program.absent_attributes[key] = true
     program.folded_attributes[key] = shared
     return true
@@ -161,7 +161,7 @@ func is_unchanging(of_type: Model.Type): Boolean {
 }
 
 func stand_in(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
-    var key = uses.key_of(attribute)
+    var key = attribute.key
     crash span.first
     var number = known_number(key)
     if number {
@@ -237,7 +237,7 @@ func is_a_constant(value: Compiler.Value?): Boolean {
 }
 
 func rebuild(model: Model.ClassModel, attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
-    var key = uses.key_of(attribute)
+    var key = attribute.key
     var is_synthetic = true
     var made = Model.FunctionModel(
         "_rebuilt_{attribute.name}",
@@ -393,7 +393,7 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     fallback not quiet_on_the_way.contains(model.key)
     var outer_locals = span_locals
     quiet_on_the_way.append(model.key)
-    var quiet = makes_only_its_own(model.key, "_attribute_defaults")
+    var quiet = its_defaults_make_only_their_own(model.key)
     if quiet and made.constructor {
         quiet = makes_only_its_own(model.key, made.constructor.name)
     }
@@ -406,6 +406,20 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     return quiet
 }
 
+func its_defaults_make_only_their_own(owner: String): Boolean {
+    var index = 0
+    while index < program.built_functions.count {
+        var function = program.built_functions[index]
+        var declared = function.function
+        if declared.owner == owner and function.runs_only_its_defaults {
+            fallback declared.parameters.is_empty
+            return runs_only_quiet_statements(function)
+        }
+        index = index + 1
+    }
+    return true
+}
+
 func makes_only_its_own(owner: String, name: String): Boolean {
     var index = 0
     while index < program.built_functions.count {
@@ -413,11 +427,18 @@ func makes_only_its_own(owner: String, name: String): Boolean {
         var declared = function.function
         if declared.owner == owner and declared.name == name {
             fallback declared.parameters.is_empty
-            return function.body.statements.all(is_a_quiet_statement)
+            return runs_only_quiet_statements(function)
         }
         index = index + 1
     }
-    return name == "_attribute_defaults"
+    return false
+}
+
+# ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func runs_only_quiet_statements(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback not function.defaults or function.defaults.statements.all(is_a_quiet_statement)
+    var rest = function.rest_after_the_defaults()
+    return rest.statements.all(is_a_quiet_statement)
 }
 
 func is_a_quiet_statement(statement: Compiler.Statement): Boolean {

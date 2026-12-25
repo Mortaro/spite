@@ -79,6 +79,46 @@ func only_adds_private_parts(kept_skeleton: String, now_skeleton: String, privat
     return true
 }
 
+# ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
+func only_changes_private_parts(kept_skeleton: String, now_skeleton: String): Boolean {
+    var kept_lines = kept_skeleton.split("\n")
+    var now_lines = now_skeleton.split("\n")
+    var index = 0
+    while index < kept_lines.count {
+        var kept_line = kept_lines[index]
+        fallback now_lines.contains(kept_line) or only_takes_back(kept_line) or kept_line.starts_with("func _")
+        index = index + 1
+    }
+    return adds_only_private_lines(kept_lines, now_lines)
+}
+
+func adds_only_private_lines(kept_lines: List<String>, now_lines: List<String>): Boolean {
+    var index = 0
+    while index < now_lines.count {
+        var now_line = now_lines[index]
+        var is_private = now_line.starts_with("var _") or now_line.starts_with("func _")
+        fallback kept_lines.contains(now_line) or is_private
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
+func removed_private_functions(kept_skeleton: String, now_skeleton: String): List<String> {
+    var kept_lines = kept_skeleton.split("\n")
+    var now_lines = now_skeleton.split("\n")
+    var removed = List<String>()
+    var index = 0
+    while index < kept_lines.count {
+        var kept_line = kept_lines[index]
+        if kept_line.starts_with("func _") and not now_lines.contains(kept_line) {
+            removed.append(kept_line)
+        }
+        index = index + 1
+    }
+    return removed
+}
+
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func only_takes_back(kept_line: String): Boolean {
     return kept_line.starts_with("var _taken_") or kept_line.starts_with("var _taking:")

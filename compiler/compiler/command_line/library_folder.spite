@@ -4,29 +4,26 @@ var environment = Environment()
 var systems = ["windows", "linux", "mac"]
 var written = ""
 var is_given = false
-var is_bare = false
 var folder = ""
 var exists = false
 var missing = ""
 var system = "windows"
 
 # ../../../documentation/compiler.md#where-the-standard-library-comes-from
-func find(bare_flags: List<String>, program_folder: String) {
+func find(program_folder: String) {
     var target = environment.target_operating_system
     if systems.contains(target) {
         system = target
     }
     var given = environment.standard_library_path
-    var is_bare_flag = bare_flags.contains("standard_library_path")
-    if is_bare_flag or not given.is_empty {
+    if not given.is_empty {
         is_given = true
         written = given
-        is_bare = is_bare_flag or given.is_empty
         folder = resolved(given, program_folder)
     } else {
         folder = "{library.name}:/"
     }
-    fallback not is_bare and not folder.is_empty
+    fallback not folder.is_empty
     exists = holds_a_folder("{folder}/")
     fallback exists
     if not holds_a_folder("{folder}/common") {
