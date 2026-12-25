@@ -7176,7 +7176,8 @@ of threads that ran at the same time come in the order the trails took turns, as
 
 **Lives in:** `lowering/fallback_trails.spite`, `high_optimization_passes/trail_readers`. **Checked by:**
 tests/fallback_lines_keep_their_order_across_threads, tests/fallback_ring_threads, tests/fallback_ring_earlier,
-tests/fallback_counts_past_the_integer_range, tests/band_fallbacks_replayed.
+tests/fallback_counts_past_the_integer_range, tests/band_fallbacks_replayed,
+tests/a_taken_fallback_is_noted_without_a_lock, tests/a_loop_notes_its_taken_fallback_without_a_call.
 
 ## A loop whose passes write only their own item runs in bands
 
