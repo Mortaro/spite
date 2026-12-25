@@ -5,6 +5,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
 var is_on_its_own_line = false
+var asks_who_stands = false
 var language_names = Model.LanguageNames()
 var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 
@@ -301,7 +302,7 @@ func converted_by_its_class(value: Compiler.Value, wanted: Model.Type): Compiler
     return null
 }
 
-# ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+# ../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func converted_by_a_conversion(value: Compiler.Value, wanted: Model.Type): Compiler.Value? {
     if wanted.kind == 'enumeration' or wanted.kind == 'union' {
         return converted_by_its_owner(value, wanted)
@@ -383,7 +384,7 @@ func called_in(
     return HighIntermediaryRepresentation.Values.Call(conversion, receiver, given, "", "")
 }
 
-# ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
 func is_a_written_literal(value: Compiler.Value): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
         return value.is_written
@@ -418,7 +419,7 @@ func shown_literal_of(value: Compiler.Value): String {
     return ""
 }
 
-# ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
 func note_a_literal_conversion(
     value: Compiler.Value,
     conversion_call: HighIntermediaryRepresentation.Values.Call,
@@ -439,7 +440,7 @@ func note_a_literal_conversion(
     context.note_a_literal_site(site)
 }
 
-# ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
 func number_literal_read_into_an_enum(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
     var enumeration = values.enum_model_of(wanted)
     var number: Long = 0
@@ -617,7 +618,7 @@ func fill_with_the_fitting(given: Model.Type, wanted: Model.Type) {
     while index < fillers.count {
         var filler = fillers[index]
         var is_held = filler.kind != 'shape' and filler.name != "Spite.Absent"
-        if is_held and not is_a_filler(already, filler.name) and has_the_shape_members(filler, wanted) {
+        if is_held and not is_a_filler(already, filler.name) and satisfies(filler, wanted) {
             filled_shape(filler, wanted)
         }
         index = index + 1
@@ -708,8 +709,9 @@ func fits_as_an_enum(shape: Model.ShapeModel, shown: String) {
 func fits_as_a_class(shape: Model.ShapeModel, given: Model.Type, shown: String) {
     var filler = context.class_of(given)
     if shape.member_named(tree_names.place) and given.kind == 'object' {
-        context.placed_by_a_fit.append(filler.key)
-        TreePlaces(context, values).grow(filler)
+        var tree_places = TreePlaces(context, values)
+        tree_places.note_a_fit(filler, shape)
+        tree_places.grow(filler)
     }
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var rule_answer = rule.check_a_class(context, given, shown, shape)
@@ -1216,7 +1218,11 @@ func answer_a_function_value_through(
 
 # ../../../../documentation/reflection.md#whether-a-class-satisfies-a-type
 func satisfies(found: Model.Type, needed: Model.Type): Boolean {
-    return fits_the_needed_type(found, needed)
+    var asked_already = asks_who_stands
+    asks_who_stands = true
+    var answer = fits_the_needed_type(found, needed)
+    asks_who_stands = asked_already
+    return answer
 }
 
 # ../../../documentation/proofs.md#a-value-fits-a-type
@@ -1347,6 +1353,7 @@ func has_each_member(found: Model.Type, model: Model.ClassModel, shape: Model.Sh
         var member = shape.members[index]
         var is_the_place = found.kind == 'object' and tree_places.is_met_by_growing(model, member)
         fallback is_the_place or member.name != tree_names.place
+        fallback not is_the_place or not asks_who_stands or tree_places.stands_in_a_tree(model)
         fallback is_the_place or not is_a_written_member(member) or has_the_member(found, model, member, shape)
         index = index + 1
     }

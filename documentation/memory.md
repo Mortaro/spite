@@ -172,12 +172,16 @@ func CopiedBranch() {
     world.tree_node.append_child(tower)
     tower.tree_node.append_child(door)
     var twin = tower.deep_copy()
-    console.print("a deep copy:", twin.tree_node.root.name, twin.tree_node.children().count)
+    var twin_children = twin.tree_node.children()
+    console.print("a deep copy:", twin.tree_node.root.name, twin_children.count)
     world.tree_node.append_child(twin)
-    console.print("placed:", twin.tree_node.root.name, world.tree_node.children().count)
+    var world_children = world.tree_node.children()
+    console.print("placed:", twin.tree_node.root.name, world_children.count)
     var single = tower.copy()
-    console.print("a copy:", single.tree_node.root.name, single.tree_node.children().count)
-    console.print("the original:", tower.tree_node.root.name, tower.tree_node.children().count)
+    var single_children = single.tree_node.children()
+    console.print("a copy:", single.tree_node.root.name, single_children.count)
+    var tower_children = tower.tree_node.children()
+    console.print("the original:", tower.tree_node.root.name, tower_children.count)
 }
 ```
 ```output
@@ -1100,7 +1104,7 @@ func less_than(other: Integer): Boolean {
 }
 ```
 
-Each number class has a conversion from each of the others ([values_and_types.md](values_and_types.md#the-casts-between-numbers)).
+Each number class has a cast constructor for each of the others ([values_and_types.md](values_and_types.md#the-casts-between-numbers)).
 
 ### The string
 

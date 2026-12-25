@@ -37,13 +37,7 @@ func bridge_every_class() {
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func build(): HighProgram {
     var symbols = context.resolver.state.symbols
-    if symbols.wrapping_classes.is_empty {
-        context.builds_whole = true
-        var alone = built_once()
-        context.builds_whole = false
-        check_the_body_reads()
-        return alone
-    }
+    var is_wrapping = not symbols.wrapping_classes.is_empty
     var model_before = Building.ModelCheckpoint(context.program)
     var problem_count = gathering.problems.count
     var place_count = gathering.told_places.count
@@ -52,9 +46,9 @@ func build(): HighProgram {
     var reading_broke = gathering.reading_broke
     var rounds = 1
     context.builds_whole = true
-    context.late_wrappers_start_again = true
+    context.late_wrappers_start_again = is_wrapping
     var built = built_once()
-    while not context.wrapped_late.is_empty {
+    while must_start_again {
         model_before.put_back()
         gathering.problems.truncate(problem_count)
         gathering.told_places.truncate(place_count)
@@ -66,7 +60,7 @@ func build(): HighProgram {
         start_again()
         rounds = rounds + 1
         context.builds_whole = true
-        context.late_wrappers_start_again = rounds < most_wrapping_rounds
+        context.late_wrappers_start_again = is_wrapping and rounds < most_wrapping_rounds
         built = built_once()
     }
     context.late_wrappers_start_again = false
@@ -75,8 +69,15 @@ func build(): HighProgram {
     return built
 }
 
+# ../../documentation/architecture.md#which-classes-stand-in-a-tree
+func get_must_start_again(): Boolean {
+    var standing = context.program.standing
+    return not context.wrapped_late.is_empty or not standing.came_late.is_empty
+}
+
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func start_again() {
+    context.program.standing.ask_again()
     var plan = context.plan
     var constants = context.build_constants
     var judges = context.site_judges
@@ -143,7 +144,7 @@ func built_once(): HighProgram {
         }
     }
     context.follows_the_comparisons = false
-    if not context.wrapped_late.is_empty {
+    if must_start_again {
         return program
     }
     call_the_writes()
@@ -151,8 +152,10 @@ func built_once(): HighProgram {
     default_order.judge(program)
     var placeholders = Building.PlaceholderDefaults(context)
     placeholders.confirm()
+    var placed_before = context.program.standing.placed.copy()
     unreached_checking.check_the_unreached(this)
     judge_the_tree_reads()
+    context.program.standing.placed = placed_before
     var unbuilt = Building.UnbuiltClassTests(context)
     unbuilt.check()
     if gathering.has_found_something {
@@ -182,7 +185,7 @@ func judge_the_tree_reads() {
         var reading_function = context.tree_read_functions[index]
         crash line.class == Integer and reading_class and reading_function
         var owner = context.program.class_named(class_key)
-        if owner and not context.placed_by_a_fit.contains(class_key) {
+        if owner and not context.program.standing.stands(class_key) {
             context.current_class = reading_class
             context.current_function = reading_function
             context.line = line
@@ -1157,6 +1160,8 @@ func leave_out_an_earlier(function: Model.FunctionModel) {
     while index < program.built_functions.count {
         var built = program.built_functions[index]
         if built.function === function {
+            context.left_out.append(built)
+            context.left_out_places.append(index)
             program.built_functions.remove_at(index)
             return
         }
@@ -1204,7 +1209,7 @@ func build_defaults(class_key: String) {
     default_order.note(owner, groups, body)
 }
 
-# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+# ../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function
 func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
     var values = Building.Values(context)
     var literals = Building.Literals(values.context, values)
