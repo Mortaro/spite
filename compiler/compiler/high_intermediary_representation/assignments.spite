@@ -60,6 +60,7 @@ var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
 var shared_reaches = SharedReaches()
+var ways_out = WaysOut()
 var waiting: List<String>
 
 func Assignments(high: HighProgram) {
@@ -328,6 +329,7 @@ func read_a_function(function: HighFunction) {
         current_writes.append(anything)
     }
     bodies[key] = function
+    ways_out.keep_the_function(key)
     if keeps_the_reads {
         reads_of[key] = current_reads
         answer_makings.keep_what_is_made(key)
@@ -421,7 +423,7 @@ func is_the_typed_line(function: Model.FunctionModel): Boolean {
 }
 
 func attribute_key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
+    return attribute.key
 }
 
 func leaves_alone(statements: List<Compiler.Statement>, from: Integer, watched: List<String>): Boolean {
@@ -907,18 +909,12 @@ func gather_from_an_if(branch: Statements.If) {
 
 func read_a_block(block: Statements.Block?) {
     fallback block
-    fallback not skipping_ends or not ends_the_program(block)
+    fallback not skipping_ends or not block.only_ends_the_program
     block.statements.each(read_a_statement)
 }
 
-func ends_the_program(block: Statements.Block): Boolean {
-    if block.statements.last and block.statements.last.class == Statements.Stop {
-        return not block.statements.last.then
-    }
-    return false
-}
-
 func read_a_statement(statement: Compiler.Statement) {
+    ways_out.note(statement, is_in_the_library)
     switch statement {
         Statements.Declare: read_a_declaration(statement)
         Statements.Assign: read_an_assignment(statement)
@@ -1669,6 +1665,7 @@ func read_an_attribute(read: Values.AttributeRead) {
 
 func read_a_foreign_call(call: Values.ForeignCall) {
     current_calls.append("$foreign")
+    ways_out.note_a_foreign_call(call.function_name, is_in_the_library)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]

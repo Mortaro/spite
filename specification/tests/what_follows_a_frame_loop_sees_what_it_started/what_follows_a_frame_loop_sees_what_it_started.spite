@@ -1,0 +1,70 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var counter = Counter()
+var left_counter = Counter()
+var held_counter = Counter()
+var slow_counter = Counter()
+var frames = 0
+var other_frames = 0
+var last_frames = 0
+
+var _at_once = 200
+
+func WhatFollowsAFrameLoopSeesWhatItStarted() {
+    while frames < 3 {
+        frames = frames + 1
+        counter.count_later()
+        rest()
+    }
+    console.print("the next line:", counter.count)
+    count_until_it_returns()
+    console.print("in the caller, after a return:", left_counter.count)
+    var held = held_counter
+    count_what_is_held()
+    if frames == 3 {
+        console.print("in a branch, under another name:", held.count)
+    }
+    var started = clock.elapsed()
+    count_slowly()
+    var took = clock.elapsed() - started
+    var milliseconds = took.total('milliseconds')
+    console.print("nothing to do with it, so at once:", milliseconds < _at_once)
+    console.print("and what it changed:", slow_counter.count)
+}
+
+func count_until_it_returns() {
+    while other_frames < 100 {
+        other_frames = other_frames + 1
+        left_counter.count_later()
+        fallback other_frames != 2
+        rest()
+    }
+}
+
+func count_what_is_held() {
+    var counted = 0
+    while counted < 4 {
+        counted = counted + 1
+        held_counter.count_later()
+        rest()
+    }
+}
+
+func count_slowly() {
+    while last_frames < 2 {
+        last_frames = last_frames + 1
+        if last_frames == 1 {
+            slow_counter.count_much_later()
+        }
+        rest()
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

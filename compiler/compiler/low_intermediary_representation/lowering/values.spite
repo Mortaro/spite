@@ -107,7 +107,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
         singletons.unlock_a_singleton(owner_key)
     }
     if state.layout.is_back(read.attribute) and not read.value_type.is_nullable {
-        conversions.stop_if_gone(loaded, "{read.attribute.owner}.{read.attribute.name}")
+        conversions.stop_if_gone(loaded, read.attribute.key)
     }
     var is_a_temporary = lowering.may_point(read.object.value_type) and object.owned
     if state.gathers_for_the_statement and is_a_temporary {
@@ -121,7 +121,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
 # ../../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
 func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered? {
     fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
+    var register = state.read_first[read.attribute.key]
     fallback register.class == Integer
     var lowering = FunctionLowering(state)
     var class_word = state.class_words[register]
@@ -158,7 +158,7 @@ func is_a_plain_read(value: Compiler.Value): Boolean {
 
 func region_of(object_type: Model.Type, attribute: Model.AttributeModel): String {
     fallback object_type.kind == 'object' and object_type.name == attribute.owner
-    return "{attribute.owner}.{attribute.name}"
+    return attribute.key
 }
 
 func load_attribute(object_register: Integer, attribute: Model.AttributeModel): Lowered {
@@ -265,7 +265,7 @@ func copy_a_number(from: Integer, into: Integer, copied: Model.AttributeModel) {
     crash state.layout.class_word_offset_of(copied) < 0
     var offset = state.layout.offset_of(copied)
     var width = lowering.width_of(copied.attribute_type)
-    var region = "{copied.owner}.{copied.name}"
+    var region = copied.key
     var number = lowering.new_register()
     var signed = lowering.is_signed(copied.attribute_type)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(number, from, offset, width, signed, region, false)

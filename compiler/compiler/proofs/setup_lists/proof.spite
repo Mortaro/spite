@@ -62,7 +62,7 @@ func count_an_attribute_write(
 ) {
     count_both(written.object, written.value)
     fallback not is_defaults
-    var key = "{written.attribute.owner}.{written.attribute.name}"
+    var key = written.attribute.key
     var before = writes[key]
     var counted = 1
     if before.class == Integer {
@@ -207,7 +207,7 @@ func count_a_made_object(made: HighIntermediaryRepresentation.Values.MakeObject)
 
 func count_an_attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     count_a_value(read.object)
-    var key = "{read.attribute.owner}.{read.attribute.name}"
+    var key = read.attribute.key
     var before = reads[key]
     var counted = 1
     if before.class == Integer {
@@ -476,7 +476,7 @@ func is_a_shape_call_through(
 }
 
 func record_a_walk(walk: HighIntermediaryRepresentation.SetupListWalk) {
-    var key = "{walk.attribute.owner}.{walk.attribute.name}"
+    var key = walk.attribute.key
     var made = made_by_the_setup(walk.attribute)
     fallback made.class == List<Compiler.Model.Type>
     var loops = 0
@@ -496,7 +496,7 @@ func record_a_walk(walk: HighIntermediaryRepresentation.SetupListWalk) {
 }
 
 func made_by_the_setup(attribute: Model.AttributeModel): List<Model.Type>? {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     if studied.contains(key) {
         return made_lists[key]
     }

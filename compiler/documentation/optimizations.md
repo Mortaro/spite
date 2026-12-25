@@ -1423,8 +1423,30 @@ go of an object starts a list of its own, so what it frees is freed before it re
 branches, a tree whose first child holds the next level, and a list whose items hold lists all free in the stack of one
 free, and nothing limits the depth but memory.
 
-**When it does not apply:** a `FunctionValue`, a `Work` and a box are freed as before: a structure deep through what a
-function value holds still takes a frame per level. The pending list costs 144 bytes of the stack while a structure is freed, a heap
+A function value holds one thing, the object its function is called on, and lets go of it last, after its own memory is
+given back, so a chain held through function values is freed by jumps like any other
+([Freeing a chain takes no stack per link](#freeing-a-chain-takes-no-stack-per-link)). In a program with a class freed onto
+a pending list, a function value found on that list puts the object on it too (`_free_onto_Spite.FunctionValue`), in place
+of starting a second list inside the first. A chain of a million `Link`s, each holding `reach` of the one before, is let go
+in the stack of one free (`tests/free_a_long_chain_of_function_values`); it overflowed the stack before.
+
+```spite
+var held: Function<Integer>?
+
+func Link(given: Function<Integer>?) {
+    held = given
+}
+
+func reach(): Integer {
+    if held {
+        return 1
+    }
+    return 0
+}
+```
+
+**When it does not apply:** a `Work` and a box are freed as before: a structure deep through what a waiting function
+holds still takes a frame per level. The pending list costs 144 bytes of the stack while a structure is freed, a heap
 block when more than 16 links wait, and a call per link that is not a list's item.
 
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
@@ -2440,8 +2462,9 @@ or of objects is made as before, and so is every list of a development, hot-relo
 
 ## Dense, aligned slots
 
-Each class's remaining attributes are packed by size, 8 bytes first (references, enums, `Long`, `Double`), then
-4 (`Integer`, `Float`), 2 and 1 (`Boolean`, `Byte`, `Tiny`), each at its natural alignment; the presence of a
+Each class's remaining attributes are packed by size, 8 bytes first (references, `Long`, `Double`, an enum with a
+number past 255), then 4 (`Integer`, `Float`), 2 and 1 (`Boolean`, `Byte`, `Tiny`, [an enum of few
+numbers](#an-enum-of-few-numbers-takes-one-byte)), each at its natural alignment; the presence of a
 `T?` number is one byte, and the object rounds up to 8 bytes. Within one size the declared order holds. A class
 whose layout the generated code knows by offset keeps its declared layout: `Buffer`, `ForeignCallback`, the
 number classes and the compiler's own `Spite.` classes.
@@ -2455,6 +2478,39 @@ var target: Monster? = null
 
 Declared order would take 8 bytes a slot, 32 after the header; packed, `target` takes 8, `health` 4 and the two
 `Boolean`s one each, 16 after the header.
+
+## An enum of few numbers takes one byte
+
+An enum whose numbers are all between 0 and 255 is one byte wherever it is kept: an attribute, an item of a list, a
+slot of a column. It is read as an unsigned byte and compared, switched on and passed as the number it always was, in
+a register of its own. Most enums count their values from 0, so most enums are one byte.
+
+```spite
+enum Phase {
+    'idle'
+    'running'
+    'done'
+}
+
+var phase: Phase = 'idle'
+var visible = true
+var health = 100
+```
+
+Packed, `health` takes 4 bytes and `phase` and `visible` one each, where `phase` took 8 before. A `List<Phase>` of a
+thousand values holds 1,000 bytes, not 8,000.
+
+What stays 8 bytes, and why:
+
+- **An enum with a number past 255 or below 0**, such as a C constant numbered `0x80000000`: its numbers need the
+  room.
+- **A `Phase?`**: it travels as two words, a value and its presence, and its list items stay 9 bytes.
+- **A build that swaps code in, `--hot-reload` or a development build**: a reload may add values to an enum, and the
+  objects and lists of the running program keep their widths, so such a build keeps every enum at 8 bytes.
+
+A C function still gets the number in a whole register, so what crosses to C does not change.
+`Model.ByteEnums` decides once per build, before anything is built, and the layout, the loads and stores, the list
+items and what the compiler works out while compiling all ask it.
 
 ## Attributes read together through a union share one block
 
@@ -2807,7 +2863,8 @@ var maybe: Tiny? = masked
 crash maybe
 ```
 
-is the narrowing alone. It is proven on every compilation, per function and per copy of a generic class, and never
+is the narrowing alone. In a file the compiler may correct, the simple form of such a check doesn't stay written either
+([proofs.md](proofs.md#a-check-of-a-number-that-always-fits-is-taken-out)). It is proven on every compilation, per function and per copy of a generic class, and never
 read from the source. When it applies: every build that lowers. What a user can observe: the executable's size; the
 output is unchanged (`tests/fitted_narrowing_check_is_not_made`).
 
@@ -3742,6 +3799,9 @@ every item it took. Freeing the room gives back the address it started at. The b
 (`high_intermediary_representation/building/front_forms.spite`), each only where the class is built anyway, so no
 walk over the program is added and a reload asks for nothing new.
 
+Moving the address is a write of that one `Buffer`, so a pass that fills a list only it holds still runs in a band
+(`Owned.Writes.supplied`): `tests/a_development_build_fills_lists_of_its_own_in_bands`.
+
 **What it costs:** one slot more in each `Buffer` of a development build. A release build asks neither question, and
 its `Buffer` has no such slot: it keeps the proven queue above, and any other list moves its items.
 
@@ -4056,7 +4116,7 @@ made in the same block.
 
 ```spite
 func label(count: Integer): String {
-    var plural = "cactus".pluralize()
+    var plural = "cactus".plural
     return "{count} {plural}"
 }
 
@@ -4066,13 +4126,13 @@ func turn(point: Point) {
 }
 ```
 
-`"cactus".pluralize()` is the text `cacti` made in three allocations, with none of the inflection tables built or
+`"cactus".plural` is the text `cacti` made in three allocations, with none of the inflection tables built or
 searched; `0.5.cosine()` and `0.5.sine()` are the constants whose bits are `0x3f60a940` and `0x3ef57744`.
-Measured on `a_word_inflected_while_compiling`, which calls `label` a million times: 4.3 s while the inflection ran
-every time, 67 ms with it answered while compiling.
+Measured on a loop that reads `"cactus".plural` a million times: 1.74 s while the inflection ran every time, 8 ms with it
+answered while compiling (`tests/a_call_that_lets_objects_go_is_worked_out_while_compiling`).
 
 How it works (`low_optimization_passes/compile_time_evaluation`): the pass runs twice, once before inlining (so a
-call like `"cactus".pluralize()` is answered while it is still one call, before its body is spread into the
+call like `"cactus".plural` is answered while it is still one call, before its body is spread into the
 caller) and once after it (for the calls inlining leaves with known arguments); before the first run each function's
 constants are folded and its jumps threaded. Each block is followed from its start with a model of memory in which
 only the objects the block itself allocates exist, and the model carries on into the next block when that block is
@@ -4084,13 +4144,16 @@ the compiler's interpreter of the low representation (`machine.spite`), instruct
 machine's own semantics: the same wrapping and the same checks for whole numbers, the same IEEE operations for
 decimals, the C library's own functions for the maths, every allocation zeroed as `HeapAlloc` zeroes it, and a
 copy of bytes from a constant text or from another known object (pointers it copies stay pointers when they sit
-on whole words). Then:
+on whole words). An object
+let go inside the call is freed there too: its class number is read from
+[the allocator's tag](#the-allocators-tag-carries-the-class-number), which for an object the call made is the class it was
+allocated with. Then:
 
 - when the call changed none of the objects that existed before it, its answer replaces it, and the objects it
   made are written out as allocations and stores (a pointer to another of them becomes its register, a pointer to
   a text the address of that text);
 - when it changed objects the block made, and nothing else, the call stays, and the block goes on knowing what the
-  call left in them, so `"cactus"` built by its `_append_code` calls is known when `pluralize` is called on it.
+  call left in them, so `"cactus"` built by its `_append_code` calls is known when `plural` is asked of it.
 
 A third evaluation, after these two, follows each function over all its paths and through its loops (see [what a
 function knows is followed through all its paths](#what-a-function-knows-is-followed-through-all-its-paths)), so a
@@ -4756,13 +4819,78 @@ What counts there is narrower than elsewhere, since moving a line that has nothi
   list), not what the library's functions do inside;
 - everything a line reaches, when it mentions an object the call was handed (`store.begin(job)`, then `print("{job.name}")`).
 
-A call on another object that is started on its own, or starts one further in, is a piece beside this one and doesn't count: calls
-that stand next to each other in a frame overlap.
+A call on another object that is started on its own, or starts one further in, is a piece beside this one and doesn't count here:
+calls that stand next to each other in a frame overlap, unless
+[they share something](#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with).
 
 The body of the frame loop itself polls. There only a line that mentions an object the call was handed counts. So after
 `worker.work()` the loop may set the flag `worker` waits for (`worker.is_let_through = true`), or look at how far it is: moved
 behind the call, that flag would never be set (tests/crash_under_a_resumable_function,
 tests/a_waiting_getter_behind_a_type_gives_way).
+
+## A started call waits for the ones before it that it shares something with
+
+mortaro/spite#1421. `writer.write(letter)` and `reader.read(letter)` in one frame were both started at once, and `read`
+finished before `write` had changed the letter. Now the second call is started too, and its first step waits until the first
+call is done. The frames go on meanwhile, and no other line moves.
+
+**What is compared.** `Frame.Turns` walks each pass of a frame loop in order and collects the statements that start a call or
+reach one that does. `Frame.Touches` lists what each of them reads and writes, and of a started call also what it writes after
+its first wait (`late_writes`): what it writes before that is there when the next line runs. The later call waits when it reads
+or writes something the earlier one may still write.
+
+**Which object.** Two loaders each write `Loader.loaded`, and must overlap. So what is touched carries a place, not only the
+name of the attribute:
+
+| Place | Means |
+| --- | --- |
+| `this` | the object of the frame loop |
+| `local …` | an object made in this function that nothing else holds |
+| `receiver` | the object the statement is called on; which one is compared while the program runs |
+| `any` | nothing is known about it, so it may be the same as every other place |
+
+`Frame.Handings` finds which locals, parameters and attributes hold an object that nothing else gets: it follows each one through
+assignments, arguments and answers. An attribute that keeps its object to itself adds a step (`receiver/Loader.names`), so the
+lists of two loaders differ as soon as the loaders do. What a call makes for itself, and what happens inside the library's own
+singletons, counts for nothing. Files are one place.
+
+An object that may be let go when the call ends counts with everything its `drop()` touches, and so does what the call lets go on
+its way. A singleton is never let go before the program ends, so its `drop()` doesn't count. An object taken out of a list while a
+call on it still runs is let go when that call ends; that one isn't counted.
+
+**How it waits.** `Rests.queue` makes the later call a piece. Its body begins with a loop: while `_waits_for_a_flight(…)` holds,
+join the work `_flight_to_wait_for(…)` answers. The table of running calls (`FlightWriting`) keeps for each one the bit of the
+place in the program that started it, the object it was called on, and a ticket, a number that only rises. A piece waits for the
+calls whose bit is in its mask, from the first ticket of this pass up to its own. So it never waits for a call of an earlier
+frame, or for one that waits for it. A call started by a started call takes over the ticket and the object of its starter,
+so whoever waits for the starter waits for it too. Where a started call starts two of its own next to each other, the second
+asks with `before` 0: it waits only for calls with the ticket it has, and never for its starter, whose own ticket is that number.
+More than 62 such places share bits, which only waits for too much.
+
+**What the earlier call only reads doesn't count.** `keeper.keep(letter)` and then `eraser.erase(letter)`: if `keep` reads the letter
+after a wait, it reads what `erase` left (tests/frame_starts_past_an_object_a_call_makes relies on it).
+
+**A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
+writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
+(`Touches.lets_it_end`), unless that call writes it too.
+
+A started call that follows never makes the earlier one wait in place: the queue keeps their order. Where the later call can't become
+a piece, the earlier one waits in place, and "Waits that hold the frame" names it. A call that waits in place inside a started piece
+holds only that piece, so the report leaves it out (`Rests.runs_beside_the_frame`).
+
+## What follows a frame loop waits for what it started
+
+mortaro/spite#1420. After `while frames < 3 { counter.count_later() … }` the line `console.print(counter.count)` ran before the
+calls were done. `AfterLoops` looks at every statement after a frame loop: in its block, in the blocks around it, and in each function that calls
+the one with the loop. Before the first one that reads or writes what a started call may still write it puts the same loop of waits
+as above, for calls of every frame. It waits in place, since no frame is running any more.
+
+- A statement that shares nothing with those calls doesn't wait.
+- A call that never ends holds nothing, unless a later line needs what it writes. Then that line waits for it.
+- A line that tells such a call to stop runs at once, as above.
+- A second frame loop doesn't wait: its body looks again each frame.
+
+In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.
 
 ## A moved line never decides whether its call runs again
 
@@ -7385,6 +7513,8 @@ spite.frame	jobs/jobs.spite:38	Jobs	run_or_stop
 spite.frame	jobs/jobs.spite:73	Jobs	run_all
 spite.frame	jobs/jobs.spite:13	Jobs	Jobs
 ```
+A loop over a list of numbers needn't read its item first: `speeds[index] = speeds[index] + pulls[index] * step` is such a
+pass, as long as it reads [no other slot of the list it writes](proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list).
 
 - **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
   calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in
@@ -8341,17 +8471,25 @@ The decision is made for the whole program while compiling (the high pass
 from the functions the program can reach (a function made from a template only when something calls it):
 
 - the held class is the program's own, holds only plain numbers (no object, text, nullable value or type argument),
-  has no `drop()` and fills no shape; the holder is the program's own, not a singleton, the entry class or generic,
-  and fills no shape;
-- the attribute is written only by the holder's defaults with a new object of the class, or by a constructor,
-  outside any `if` or loop, from a parameter it takes (see [an object handed to the place that keeps it is not
-  counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere else, when every call of
-  that constructor hands it a new object: made in the call, or a local made in the same block and read only there;
+  has no `drop()`, fills no shape and is held by no link that keeps no count (a [link to a
+  parent](proofs.md#a-held-child-keeps-its-parent) reads `null` once its object is gone, and a room is never let go on its
+  own); the holder is the program's own, not a singleton, the entry class or generic, and fills no shape;
+- the attribute is written with a new object of the class made in the write itself (`style.margin = Length(3)`), anywhere
+  when no [other thread counts the holder](proofs.md#no-other-thread-counts-a-class) and in the holder's defaults and
+  constructor always; or by a constructor, outside any `if` or loop, from a parameter it takes (see [an object handed to
+  the place that keeps it is not counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere
+  else, when every call of that constructor hands it a new object: made in the call, or a local made in the same block and
+  read only there;
+- the held class's constructor uses `this` only for its own attributes, so the new object is known nowhere else;
+- no call made on the attribute, and no value written into a part of it, can write the attribute meanwhile;
 - every read of the attribute is a part of it (`item.owner.age`, `item.owner.age = 3`, or a call of a function of
   the class that uses `this` only for its own attributes), or a name declared from it in a block that uses the name
   only that way and in which nothing can write the attribute, the list slot or any attribute on the path it was
   read through;
 - no reflection names either class.
+
+A `Style` whose thirty attributes are `Length`s is one allocation, where it was 31
+(`tests/an_object_only_its_holder_holds_lives_inside_it`).
 
 **When it does not apply:** anything else refuses the attribute, which stays a counted pointer as before: a read of
 it kept anywhere (a list, another attribute, an answer), compared, passed to a function, copied with `copy()`, a

@@ -66,7 +66,7 @@ func note_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.
 }
 
 func note_an_attribute(attribute: Model.AttributeModel) {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     touched_attributes[key] = true
 }
 
@@ -125,7 +125,7 @@ func writes_one_of(statement: Compiler.Statement, names: List<String>): Boolean 
 
 func holds_an_untouched_observer(attribute: Model.AttributeModel): Boolean {
     fallback is_never_told(attribute)
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     return not touched_attributes.contains(key)
 }
 
@@ -227,7 +227,7 @@ func note_the_mentions_of(built: HighIntermediaryRepresentation.HighFunction) {
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func writes_an_absent_attribute(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
-    var key = "{statement.attribute.owner}.{statement.attribute.name}"
+    var key = statement.attribute.key
     return program.absent_attributes.contains(key)
 }
 
@@ -235,7 +235,7 @@ func note_the_attribute_types(model: Model.ClassModel) {
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
-        var key = "{attribute.owner}.{attribute.name}"
+        var key = attribute.key
         if not program.absent_attributes.contains(key) {
             note_a_type(attribute.attribute_type)
         }

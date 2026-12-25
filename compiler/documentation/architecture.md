@@ -158,6 +158,8 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    see `proofs.md`.
 17. `calls_that_never_end`: a function whose every path calls itself again, directly or through others, is a compile
    error; see `proofs.md`.
+18. `loops_that_never_end`: a loop whose condition nothing in it can change and nothing in it can leave is a compile
+   error, through the calls it makes; see `proofs.md`.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
 their narrowed types, the block and the statement's place in it); `proofs.md` lists them.
 
@@ -926,6 +928,9 @@ A class nobody declared a place for gets one when something asks for it (`TreePl
 checkpoint can take the place out again, with the comparison written before it and the defaults built before it (`Context.left_out`). `DefaultOrder` judges
 only the defaults built for the attributes the class has at the end.
 
+A class read while the build runs may tag one that is filled already, and that one's file grows (`Live.Watches.grown`). The files stay as they were read when a
+checkpoint is put back, so what they grew by is filled into the models again (`TreeStanding.grown_by_reading`, `Instances.fill_the_growth_again`).
+
 ### A note is told once a build
 
 A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,
@@ -1204,6 +1209,28 @@ and `compiler/systems/linux`, one class of the same name and functions in each (
 folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
 `--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
 
+### A file beside the executable
+
+A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on
+a system (`.exe` on Windows, nothing on Linux) is known in one place, `command_line/executable_name.spite`, which gives
+the ending a build writes and the name of a file beside an executable (#841).
+
+### A Windows program takes the system's libraries from the system's folder
+
+Windows looks for a library in the program's own folder first. It protects a few, such as `kernel32.dll`, but not `bcrypt.dll`, so a file of that name beside
+a program would run inside it. Three things prevent that, in every build:
+
+- **What the executable imports.** Its load configuration sets `DependentLoadFlags` to `0x800`: only the system's folder is searched. Windows reads the flag
+  since version 10 (1607), and only from a load configuration of at least 148 bytes; ours has 320.
+- **What redirects a name.** A folder `shop.exe.local` or a file `shop.exe.manifest` beside the program is stronger than that flag. Windows ignores both when the
+  executable holds a manifest of its own, so each one holds an empty one. `TrustedLoading` writes it and the load configuration.
+- **What is opened by name.** `load_file` asks `_is_a_system_library`, in the library's `windows` folder. A name in that list becomes a call of `LoadLibraryExA` with the
+  same flag. Every other name, and every path, goes to `LoadLibraryA`, which finds the library that a program brings beside it. A reload finds the system functions
+  that new code needs in the same way.
+
+A library of the system that programs often bring themselves, such as `d3dcompiler_47.dll` or `vulkan-1.dll`, is not in the list, since nothing tells a brought one from a
+planted one. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until it does.
+
 ### What a target's folder holds
 
 Each file a target keeps, and the system detail that keeps it there (D5058, mortaro/spite#969):
@@ -1213,11 +1240,13 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 | `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: the plan gives it the target (`BuildPlan.windows_generator(low)`, `linux_generator(low)`), and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
 | `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, and an import of a system library by name |
 | `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, and the fault signals a crash rescue unblocks |
-| `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810) |
+| `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810), and which of them come back at once, for [the proof of endless loops](proofs.md#a-loop-that-can-never-end-is-an-error) |
+| `linux_x64/system_names.spite` | which system calls come back at once, for the same proof |
 | `linux_x64/system_routines.spite` | the routines a Windows build imports from kernel32, written with Linux system calls (`clone` threads, futex locks and waits, `mmap`, signals and their stacks) |
 | `linux_x64/refusals.spite` | what a Linux system does not have: a foreign function of a Windows library, a system routine Linux does not carry, code swapped in a running program |
 | `windows_x64/portable_executable.spite` | the PE headers and sections, the import descriptors and their hint tables, the unwind tables' directory |
 | `windows_x64/unwind_information.spite` | the unwind entries and information Windows' unwinder reads (`RUNTIME_FUNCTION`, `UNWIND_INFO`) |
+| `windows_x64/trusted_loading.spite` | [the load configuration and the manifest](#a-windows-program-takes-the-systems-libraries-from-the-systems-folder) that keep Windows from loading a planted library |
 | `linux_x64/executable_and_linkable_format.spite` | the ELF headers, segments and sections, and the table of routine addresses |
 
 Everything else, the low IR's translation to x64, the generator, the emitter, the instructions, the frames, the crash
@@ -2304,7 +2333,9 @@ is going is not let go again, so singletons that use each other stop there: the 
 fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
 attributes, so the use is mostly a call, not a fetch: each function of a singleton in such a circle, other than its
 constructor and `drop()`, starts by reading its slot's turn (`Singletons.halt_once_let_go`), and a call after its
-turn halts the same way, before reading an attribute already let go.
+turn halts the same way, before reading an attribute already let go. Which singletons stand in a circle is asked only
+for the classes whose functions are being lowered, so a save or a typed line asks for one class, not for the whole
+program (`Lowering.note_the_exit_circles`).
 
 ### Work a condition needs runs where the condition reaches it
 

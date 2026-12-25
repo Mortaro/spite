@@ -1,0 +1,32 @@
+# ../../documentation/optimizations.md#an-enum-of-few-numbers-takes-one-byte
+
+singleton
+
+var byte_wide = Dictionary<String, Boolean>()
+
+var _largest_byte = 255
+
+# ../../documentation/optimizations.md#an-enum-of-few-numbers-takes-one-byte
+func settle(program: ProgramModel, is_whole: Boolean) {
+    byte_wide = Dictionary<String, Boolean>()
+    fallback is_whole
+    program.order.each(settle_a_class)
+}
+
+func settle_a_class(model: ClassModel) {
+    model.enums.each(settle_an_enum)
+}
+
+func settle_an_enum(made: EnumModel) {
+    fallback not made.numbers.is_empty and made.numbers.all(fits_a_byte)
+    byte_wide[made.key] = true
+}
+
+func fits_a_byte(number: Long): Boolean {
+    return number >= 0 and number <= _largest_byte
+}
+
+func holds(of_type: Type): Boolean {
+    fallback of_type.kind == 'enumeration' and not of_type.is_nullable
+    return byte_wide.contains(of_type.name)
+}

@@ -41,7 +41,7 @@ func object_read_by(
     var is_quiet = read.object.class == HighIntermediaryRepresentation.Values.LocalRead or read.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback is_quiet
     var attribute = read.attribute
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     fallback not spoiled.contains(key) and not shape_members.contains(attribute.name)
     fallback not skipping_owners.contains(attribute.owner)
     var written = default_writes[key]
@@ -93,7 +93,7 @@ func is_a_default_write(statement: Compiler.Statement): Boolean {
 
 # ../../../documentation/proofs.md#an-attribute-only-its-defaults-give-a-class-object-holds-it
 func note_a_default(written: HighIntermediaryRepresentation.Statements.Assign.Attribute, is_escaped: Boolean) {
-    var key = "{written.attribute.owner}.{written.attribute.name}"
+    var key = written.attribute.key
     var object = written_object_of(written.value)
     if is_escaped or not object {
         spoiled[key] = true
@@ -150,7 +150,7 @@ func may_reach_the_object(statement: Compiler.Statement, is_a_default: Boolean):
 
 func spoil_the_writes(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-        spoiled["{statement.attribute.owner}.{statement.attribute.name}"] = true
+        spoiled[statement.attribute.key] = true
     } else if statement.class == HighIntermediaryRepresentation.Statements.If {
         spoil_an_if(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {

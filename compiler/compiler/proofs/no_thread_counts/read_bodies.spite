@@ -159,7 +159,7 @@ func count_a_type(of_type: Model.Type) {
 
 # ../../../documentation/proofs.md#no-other-thread-counts-a-class
 func has_a_slot(attribute: Model.AttributeModel): Boolean {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     return not high.absent_attributes.contains(key)
 }
 
@@ -199,18 +199,11 @@ func holds_nothing(shape_key: String): Boolean {
 func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var was_halting = is_halting
-    if ends_the_program(block) {
+    if block.only_ends_the_program {
         is_halting = true
     }
     block.statements.each(read_a_statement)
     is_halting = was_halting
-}
-
-func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    if block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop {
-        return not block.statements.last.then
-    }
-    return false
 }
 
 func read_a_statement(statement: Compiler.Statement) {

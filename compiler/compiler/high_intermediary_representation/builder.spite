@@ -1,5 +1,6 @@
 var gathering = Diagnostics.Gathering()
 var scalar_answers = Model.ScalarAnswers()
+var byte_enums = Model.ByteEnums()
 var error_lines = Diagnostics.ErrorLines()
 var awaited = Diagnostics.Awaited()
 
@@ -52,6 +53,7 @@ func build(): HighProgram {
     var built = built_once()
     while must_start_again {
         model_before.put_back()
+        context.resolver.monomorphiser.fill_the_growth_again(model_before.growth_by_reading)
         gathering.problems.truncate(problem_count)
         gathering.told_places.truncate(place_count)
         gathering.failed_checks.truncate(failed_count)
@@ -102,6 +104,7 @@ func start_again() {
 func built_once(): HighProgram {
     bridge_every_class()
     scalar_answers.settle(context.program)
+    byte_enums.settle(context.program, not context.plan.holds)
     find_the_wrapped_functions()
     var entry_class = context.program.class_named(context.program.entry)
     crash entry_class
@@ -1011,6 +1014,7 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_function = function
     context.body_reads.start(context.plan.checks_the_body_reads)
     context.object_count = 0
+    context.build_reads_before_the_body = context.folded_build_reads
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
     context.reported_texts = Dictionary<String, String>()
@@ -1087,6 +1091,7 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     var made = HighFunction(function, body)
     made.is_from_the_source = true
     made.dropped_reads = context.dropped_reads
+    made.rests_on_one_build = context.folded_build_reads > context.build_reads_before_the_body
     program.built_functions.append(made)
     keep_the_reads(function)
 }

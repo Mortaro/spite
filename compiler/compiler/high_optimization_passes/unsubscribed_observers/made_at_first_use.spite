@@ -47,7 +47,7 @@ func is_made_at_first_use(attribute: Model.AttributeModel): Boolean {
 
 # ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
 func has_a_slot_to_leave_empty(attribute: Model.AttributeModel): Boolean {
-    var key = key_of(attribute)
+    var key = attribute.key
     fallback not program.attributes_through_shapes.contains(key) and not program.absent_attributes.contains(key)
     fallback not program.rebuilt_attributes.contains(key) and not program.folded_attributes.contains(key)
     if program.layout {
@@ -101,10 +101,6 @@ func asks_whether_made(read: HighIntermediaryRepresentation.Values.AttributeRead
     return read.value_type.is_nullable and not read.attribute.attribute_type.is_nullable
 }
 
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
-}
-
 func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     var known = made_here.count
@@ -138,7 +134,7 @@ func told_only_when_made(statement: Compiler.Statement): Compiler.Statement? {
     fallback receiver and receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback receiver.object and receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback is_made_at_first_use(receiver.attribute)
-    var key = key_of(receiver.attribute)
+    var key = receiver.attribute.key
     fallback not made_here.contains(key)
     fallback statement.value.arguments.all(is_a_local_read)
     var telling = HighIntermediaryRepresentation.Statements.Block(statement.line)
@@ -256,7 +252,7 @@ func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     fallback not asks_whether_made(read) and is_made_at_first_use(read.attribute)
     crash read.object
     var object = read.object
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     if object.class == HighIntermediaryRepresentation.Values.ThisRead {
         fallback not made_here.contains(key)
     } else {
@@ -319,7 +315,7 @@ func made_by_the_test(branch: HighIntermediaryRepresentation.Statements.If): Str
     fallback branch.condition.tested and branch.condition.tested.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback branch.condition.tested.object and branch.condition.tested.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback is_made_at_first_use(branch.condition.tested.attribute)
-    return key_of(branch.condition.tested.attribute)
+    return branch.condition.tested.attribute.key
 }
 
 # ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
@@ -330,6 +326,6 @@ func note_what_is_made(statement: Compiler.Statement) {
     fallback statement.else_branch and statement.else_branch.statements.count == 1
     var filling = statement.else_branch.statements[0]
     fallback filling.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
-    fallback key_of(filling.attribute) == tested
+    fallback filling.attribute.key == tested
     made_here.append(tested)
 }

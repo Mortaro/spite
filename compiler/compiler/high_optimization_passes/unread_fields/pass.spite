@@ -65,7 +65,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func note_a_read(value: Compiler.Value) {
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
-    read["{value.attribute.owner}.{value.attribute.name}"] = true
+    read[value.attribute.key] = true
 }
 
 func note_a_making(value: Compiler.Value) {
@@ -102,7 +102,7 @@ func leave_out_what_is_unread(class_key: String) {
 }
 
 func leave_out_when_unread(attribute: Model.AttributeModel) {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     fallback not read.contains(key) and not shape_members.contains(attribute.name)
     fallback not program.model.keeps_its_parent(attribute)
     unread[key] = true
@@ -181,7 +181,7 @@ func take_out_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func is_unread(attribute: Model.AttributeModel): Boolean {
-    return unread.contains("{attribute.owner}.{attribute.name}")
+    return unread.contains(attribute.key)
 }
 
 func note_a_name_read(value: Compiler.Value) {

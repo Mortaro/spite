@@ -1,0 +1,95 @@
+# ../../../documentation/control_flow.md
+
+var console = Console()
+var program = Program()
+
+var ticks = 0
+var running = true
+var ticker = Ticker()
+
+func LoopsEndedByWhatTheyCall() {
+    an_attribute_a_call_writes()
+    an_attribute_a_function_value_writes()
+    an_attribute_of_an_object_written_elsewhere()
+    an_object_replaced()
+    a_return_inside()
+    a_program_that_exits()
+}
+
+func an_attribute_a_call_writes() {
+    while running {
+        tick()
+    }
+    console.print("a call ended it at", ticks)
+}
+
+func an_attribute_a_function_value_writes() {
+    running = true
+    var step: Function<Nothing> = tick
+    while running {
+        step()
+    }
+    console.print("a function value ended it at", ticks)
+}
+
+func an_attribute_of_an_object_written_elsewhere() {
+    var same = ticker
+    while ticker.is_going {
+        same.tick()
+    }
+    console.print("another name of the object ended it at", same.ticks)
+}
+
+func an_object_replaced() {
+    ticker = Ticker()
+    while ticker.is_going {
+        ticker = stopped_ticker()
+    }
+    console.print("another object ended it at", ticker.ticks)
+}
+
+func a_return_inside() {
+    var found = first_over(3)
+    console.print("a return ended it at", found)
+}
+
+func first_over(limit: Integer): Integer {
+    var going = limit > 0
+    while going {
+        tick()
+        if ticks > limit {
+            return ticks
+        }
+    }
+    return 0
+}
+
+func a_program_that_exits() {
+    var going = ticks > 0
+    while going {
+        leave_after_nine()
+    }
+}
+
+func leave_after_nine() {
+    ticks = ticks + 1
+    if ticks == 9 {
+        console.print("the program ended it at", ticks)
+        program.exit(0)
+    }
+}
+
+func tick() {
+    ticks = ticks + 1
+    if ticks % 3 == 0 {
+        running = false
+    }
+}
+
+func stopped_ticker(): Ticker {
+    var stopped = Ticker()
+    while stopped.is_going {
+        stopped.tick()
+    }
+    return stopped
+}
