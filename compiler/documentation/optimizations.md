@@ -7590,7 +7590,9 @@ frames; when several would crash, the one reported may be another than the first
 
 **When it does not band**, `--optimization-report` lists the loop under "Loops run in order" with what refused it
 (`` a loop over the positions of a `List<Shape>` runs in order: it writes into a `List<Integer>` it does not own (in
-`List_of_Integer._reserve`, reached from `Worker.tallied`) ``). Only loops of this shape that weigh enough for bands are listed.
+`List_of_Integer._reserve`, reached from `Worker.tallied`) ``). A loop that counts over a list's positions in another
+shape is listed as well: one over a list of a `type`, a union or a nullable item, and one whose passes do not begin by
+reading their item into a name (`total = total + voices[index].sing()`). Only loops that weigh enough for bands are listed.
 
 ## A walk given a named function runs in bands
 

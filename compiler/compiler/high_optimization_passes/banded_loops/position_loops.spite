@@ -213,21 +213,23 @@ func banded_loop(
     var list_class = passed_walks.walked_class_of(loop.condition.right.function.owner)
     fallback list_class
     var element = passed_walks.element_of(list_class)
-    fallback element and not element.is_nullable
-    var element_class = program.model.class_named(element.name)
-    fallback walks_its_own_element(element, element_class)
+    fallback element
     var body = loop.body
-    var count = body.statements.count
-    fallback count >= 2
     var first = body.statements.first
     fallback first and body.statements.last
-    var item_name = shape.item_read_by(first, list_place, index_name)
-    if item_name.is_empty {
-        fallback element.kind == 'scalar'
-    } else {
-        fallback count >= 3
-    }
     fallback shape.steps(body.statements.last, index_name)
+    var element_class = program.model.class_named(element.name)
+    if element.is_nullable or not walks_its_own_element(element, element_class) {
+        note_passed_over(loop, list_class, "its items are not all of one class, nor all numbers that are there")
+        return null
+    }
+    var item_name = shape.item_read_by(first, list_place, index_name)
+    var reads_numbers_in_place = item_name.is_empty and element.kind == 'scalar'
+    if not reads_numbers_in_place and (item_name.is_empty or body.statements.count < 3) {
+        note_passed_over(loop, list_class, "its passes do not begin by reading their item into a name")
+        return null
+    }
+    fallback body.statements.count >= 2
     var names = DeclaredNames()
     names.read_block(body)
     var middle = shape.middle_of(body, not item_name.is_empty)
@@ -507,6 +509,17 @@ func note_in_order(
 ) {
     fallback listed_weight >= weights.lightest_banded
     list_in_order(loop, list_class, reason)
+}
+
+# ../../../documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
+func note_passed_over(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    list_class: Model.ClassModel,
+    reason: String,
+) {
+    fallback not library.holds(owner.file.path)
+    listed_weight = weights.weight_of_block(loop.body)
+    note_in_order(loop, list_class, reason)
 }
 
 func list_in_order(
