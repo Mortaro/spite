@@ -1,0 +1,52 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../../documentation/compiler.md#how-many-errors-are-listed
+func HotReloadASaveWithManyErrorsTellsEveryOne() {
+    var outside = "{build.program}/many_errors"
+    var child = "{outside}/crowded"
+    make_a_folder(outside)
+    make_a_folder(child)
+    copy_a_text("crowded.txt", "{child}/crowded.spite")
+    copy_a_text("shelf.txt", "{child}/shelf.spite")
+    copy_a_text("shelf_with_errors.txt", "{child}/shelf_with_errors.txt")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload", "--standard-library-path={build.program}/../../../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code == 0
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    var told = lines.count_where(is_an_error)
+    var is_cut = printed.contains(" more in ")
+    console.print("errors told: {told}, some left out: {is_cut}")
+}
+
+func is_an_error(line: String): Boolean {
+    return line.contains("shelf.spite:") and line.contains(": error: ")
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
