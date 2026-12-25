@@ -15,13 +15,17 @@ func get_only_ends_the_program(): Boolean {
 }
 
 func may_answer(statement: Compiler.Statement): Boolean {
-    switch statement {
-        Return: return true
-        If: return answers_in(statement.then_branch) or answers_in(statement.else_branch)
-        While: return answers_in(statement.body)
-        Block: return answers_in(statement)
+    if statement.class == Return {
+        return true
     }
-    return false
+    if statement.class == If {
+        return answers_in(statement.then_branch) or answers_in(statement.else_branch)
+    }
+    if statement.class == While {
+        return answers_in(statement.body)
+    }
+    fallback statement.class == Block
+    return answers_in(statement)
 }
 
 func answers_in(block: Block?): Boolean {
