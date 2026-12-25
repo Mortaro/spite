@@ -23,10 +23,8 @@ var goes_on = false
 var failure_telling: FailureTelling = ToldAtTheEnd()
 var answers_a_question = false
 var reading_broke = false
-var looked_at_everything = true
 var program_folder = ""
 var entry_path = ""
-var map = Mapping.FolderMap()
 var reload_changed = List<String>()
 var reload_running = List<String>()
 var shown_lines = ShownLines("")
@@ -97,7 +95,7 @@ func show(problem: Problem) {
 
 # ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
 func print_once(problem: Problem) {
-    fallback not problem.is_a_count and not problem.is_shown
+    fallback not problem.is_shown
     problem.is_shown = true
     var full = printed_line_of(problem)
     fallback not shown_lines.has_shown(full)
@@ -261,8 +259,8 @@ func tell() {
         tell_what_is_left()
         fixes.take_back_what_was_refused(problems)
     } else {
-        var listing = Listing(problems, program_folder, map, looked_at_everything)
-        var report = listing.report()
+        var report = Report()
+        report.add_all(problems)
         var printer = Printers.Diagnostics.Printer(report)
         var text = printer.text()
         error_lines.tell(text)
@@ -279,16 +277,14 @@ func tell_what_is_left() {
     var index = 0
     while index < problems.count {
         var problem = problems[index]
-        if not problem.is_a_count {
-            var line = printed_line_of(problem)
-            print_once(problem)
-            if not problem.is_fix and not problem.is_note {
-                var place = place_in(line)
-                places.append(place)
-                left = left + 1
-                if not problem.typed_line.is_empty {
-                    typed_left = typed_left + 1
-                }
+        var line = printed_line_of(problem)
+        print_once(problem)
+        if not problem.is_fix and not problem.is_note {
+            var place = place_in(line)
+            places.append(place)
+            left = left + 1
+            if not problem.typed_line.is_empty {
+                typed_left = typed_left + 1
             }
         }
         index = index + 1

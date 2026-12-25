@@ -8,6 +8,7 @@ type ClassPlacing {
 }
 
 var scalars = Model.ScalarAnswers()
+var byte_enums = Model.ByteEnums()
 var error_lines = Diagnostics.ErrorLines()
 
 var program = Model.ProgramModel()
@@ -320,7 +321,24 @@ func running_places(model: Model.ClassModel): Dictionary<String, String> {
         }
         index = index + 1
     }
+    find_the_moved_tags(model, places)
     return places
+}
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func find_the_moved_tags(model: Model.ClassModel, places: Dictionary<String, String>) {
+    var names = List<String>()
+    var types = List<String>()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var shown = shown_attribute(attribute)
+        names.append(attribute.name)
+        types.append(shown)
+        index = index + 1
+    }
+    var moved = MovedTags(places)
+    moved.find_again(names, types)
 }
 
 func note_a_running_place(places: Dictionary<String, String>, entry: String) {
@@ -600,6 +618,9 @@ func take(bytes: List<Boolean>, offset: Integer, width: Integer) {
 }
 
 func width_in_bytes(of_type: Model.Type): Integer {
+    if byte_enums.holds(of_type) {
+        return 1
+    }
     if of_type.kind != 'scalar' {
         return slot_size
     }
@@ -894,10 +915,6 @@ func is_back(attribute: Model.AttributeModel): Boolean {
     return back_attributes.contains(attribute.key)
 }
 
-func get_has_back_references(): Boolean {
-    return not back_attributes.is_empty
-}
-
 func get_holds_anything_back(): Boolean {
     return not back_held.is_empty
 }
@@ -1117,6 +1134,15 @@ func known_class_of(of_type: Model.Type): String {
     var model = program.class_named(of_type.name)
     fallback model and not model.is_singleton
     return of_type.name
+}
+
+# ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func known_class_id(class_key: String): Integer {
+    var known = class_ids[class_key]
+    if known.class == Integer {
+        return known
+    }
+    return -1
 }
 
 func class_id_of(class_key: String): Integer {

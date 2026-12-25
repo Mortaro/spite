@@ -208,6 +208,21 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/a_function_of_more_than_32768_blocks_is_built (its time), tests/leaving_or_narrows,
   conformance/while_or_proves_nothing.
 
+### A chain is asked about each side once
+
+- **Status**: built (mortaro/spite#1160), beside [A chain of `or` reads each left side once](#a-chain-of-or-reads-each-left-side-once).
+- **Rule**: each link of `a or b or c ...` (and of `and`) asks three things about everything to its left: does it run
+  a call, is it quiet (does reading it again change nothing), and is its answer known while compiling. A link's left
+  side is the link below plus one more side, so the builder keeps the answer it gave for the link below and asks only
+  about the side that was added. A chain of n links is asked in n steps, not n squared.
+- **Falls back**: the whole left side is asked when the last answer was about another expression: a chain inside a
+  right side leaves the outer chain's answer as it was, a side that folded forgets it, and what was found unknown is
+  kept only until the next expression that is not the next link down is built.
+- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`,
+  `is_known_to_call`, `part_to_ask`, `remember_the_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
+  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
+- **Checked by**: tests/a_large_function_compiles_in_the_time_its_size_asks, tests/a_function_of_more_than_32768_blocks_is_built.
+
 ### An `if` that leaves proves the rest
 
 - **Status**: built.
@@ -465,13 +480,17 @@ long chain still reads each left side once, as below. The building itself reads 
   type, a fresh list made inside the call, and a text are never the proven list. A type the compiler can't follow
   (a function value, a shape, a handle, a union with no members, a class it doesn't know), a foreign call, a call
   through a function value, a callee it doesn't know, a reached function that may write anything, and the work a wait
-  reaches all count as reaching it.
+  reaches all count as reaching it. In what the called functions touch, a type like that counts only while some
+  singleton holds the class: with none, nothing they come by was the proven object. A list's own observer holds
+  function values too, and they don't count there: when somebody listens, the functions told are read themselves.
 - **Buys**: a proof on a list stays across a call that only works with other values (`sum`, a text built from parts),
   where before any call that wrote a list of that type anywhere took it back.
 - **Falls back**: the proof is taken back, as before.
 - **Lives in**: `high_intermediary_representation/call_reach.spite`, asked by `Path.Changes.may_assign_there`.
 - **Checked by**: tests/a_call_that_cannot_reach_a_list_keeps_its_proof,
+  tests/a_call_filling_its_own_list_keeps_a_proof_beside_a_singleton,
   conformance/a_call_handed_an_alias_of_a_list_undoes_its_proof,
+  conformance/a_call_that_fills_a_heard_list_undoes_a_proof_its_listener_changes,
   conformance/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof,
   conformance/a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof,
   conformance/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` some reached code subscribes to holds function values, which reach
@@ -1494,7 +1513,7 @@ long chain still reads each left side once, as below. The building itself reads 
 
 ### A check of a number that always fits is taken out
 
-- **Status**: built (D-next, #596).
+- **Status**: built (D5498, #596).
 - **Rule**: a check of a `T?` whose number the ranges prove always fits tells a reader nothing, so the compiler writes
   the declaration without its `?` and says so in a `fixed:` line. The next compile then takes out the check, which is
   now a check of a plain number. Only the declaration of a local is written, and only when all of this holds:
@@ -1656,6 +1675,21 @@ long chain still reads each left side once, as below. The building itself reads 
   right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
   are merged, since a function with facts left on it is never folded.
 - **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers.
+
+### A round looks only where something was learned
+
+- **Status**: built (mortaro/spite#1160), for [The range of a register](#the-range-of-a-register).
+- **Rule**: a round asks every register that has no bounds yet for the bounds its writes prove, in a fixed order, and
+  a round that learned something is followed by another. Bounds that travel along a chain of copies against that order
+  move one register a round, so a function of n such registers took n rounds of n. After four rounds the proof keeps
+  the registers to ask in a heap, ordered by the round and the place in it: learning a register's bounds adds only the
+  registers whose writes read it, or are bounded by a test against it, to this round when their place is still ahead
+  and to the next when it has passed. A register none of whose sources changed would answer what it answered before,
+  so every register is given the same bounds in the same order as by whole rounds.
+- **Falls back**: four rounds over everything come first, since nearly every function settles in them and needs no
+  list of readers.
+- **Lives in**: `proofs/register_ranges` (`Study.learn_where_something_was_learned`, `WaitingPlaces`, `Readers`).
+- **Checked by**: tests/a_large_function_compiles_in_the_time_its_size_asks, tests/proven_ranges.
 
 ### A wider operand is written first
 
@@ -2074,12 +2108,13 @@ every build.
   ([reflection.md](../../documentation/reflection.md#who-calls-whom)).
 - **How**: the study (`building/facts.spite`, with `follows_attributes`) lists each function's direct callees; a
   declaration's callees are those of the function and of its typed copies, and its callers every studied function
-  listing it, each mapped to the written function (`Facts.written_slot_of`). At each quiet point the builder settles
+  listing it, each mapped to the written function (`WrittenCalls.slot_of`). The callers of every function are listed
+  together, once per study. At each quiet point the builder settles
   them (`Wrappers.settle_the_calls`) and fills each list from those found, each guarded by a fact, by a function of
   its own on the list (`_calls_calls_<function>`, `_calls_called_by_<function>`); the proof answers every fact on the
   finished program and halts the compiler if a callee or caller it finds was not among those built.
 - **Falls back**: a listed declaration carries no lists of its own and halts when asked them.
-- **Lives in**: `building/facts.spite` (`written_callees`, `written_callers`), `building/wrappers.spite`
+- **Lives in**: `building/facts.spite` (`written_callees`, `written_callers`), `building/written_calls.spite`, `building/wrappers.spite`
   (`add_the_calls`, `settle_the_calls`), `proofs/compile_time_facts`.
 - **Checked by**: tests/function_calls_and_callers.
 
@@ -3453,7 +3488,7 @@ refuses nothing (D1781).
 - **Rule**: an attribute path from `this` or a held name whose callee may assign none of its attributes is passed
   uncounted; see `optimizations.md`.
 - **Falls back**: counted before the call and let go after.
-- **Lives in**: the lowering, `calls.spite` (`is_a_steady_attribute`), `high_intermediary_representation/assignments.spite`
+- **Lives in**: the lowering, `calls.spite` (`keeps_the_attribute`), `high_intermediary_representation/assignments.spite`
   (`may_assign`).
 - **Checked by**: tests/held_paths.
 
@@ -3518,7 +3553,7 @@ refuses nothing (D1781).
 
 - **Status**: partly built.
 - **Rule**: a presence test of `list[index]` tests the slot in place.
-- **Missing**: lists of nullable items, and a test of a path through the item.
+- **Missing**: lists of nullable items.
 - **Falls back**: a counted read and its release.
 - **Lives in**: the lowering, `values.spite` (`lower_presence_test`), `list_reads.spite`.
 - **Checked by**: tests/tested_items.
@@ -3526,14 +3561,30 @@ refuses nothing (D1781).
 ### An item used at once is not counted
 
 - **Status**: partly built.
-- **Rule**: a proven `list[index]` used once, as a receiver or passed to a call that cannot change the list, is
-  read in its slot.
-- **Missing**: indices and arguments that are not plain reads (or such item reads), and a call through a function
-  value.
-- **Falls back**: a counted read.
-- **Lives in**: the lowering, `calls.spite` (`is_a_held_receiver`, `is_a_held_item`,
-  `is_a_held_argument`).
-- **Checked by**: tests/held_item_arguments.
+- **Rule**: a proven `list[index]`, or an attribute or an item reached through one (`tracks[at].name`,
+  `tracks[at].marks[other]`), used once, as a receiver or passed to a call, is read in its slot. The list is reached by
+  steady places only, the index is a path of names, attributes, numbers and such items, the call can write neither an
+  item of a list of that class nor an attribute on the path, and
+  [what is read after it for the same call](#a-value-read-for-a-call-is-there-when-the-call-runs) can't either. Where
+  nothing runs between the read of the item and the read through it (a number, a count, an item of the item), the
+  index alone decides.
+- **Missing**: an index that is computed, a call through a function value, and a function that waits.
+- **Falls back**: a counted read. An item whose list was itself counted for the read (a singleton's list read under its
+  lock) is counted too.
+- **Lives in**: the lowering, `item_paths.spite`.
+- **Checked by**: tests/held_item_arguments, tests/a_path_through_an_item_is_not_counted.
+
+### A value read for a call is there when the call runs
+
+- **Status**: built.
+- **Rule**: the receiver and the arguments of a call are read one after the other. One read from an attribute or an item
+  goes uncounted only when the ones read after it can't write that place: they are plain reads, or no call in them
+  reaches a write of the attribute or of an item of a list of that class. In `name == renamed()`, where `renamed()`
+  gives `name` a new text, the old text is counted until the comparison is done.
+- **Falls back**: counted before the next value is read, and let go after the call.
+- **Lives in**: the lowering, `item_paths.spite` (`stays_until_the_call`),
+  `high_intermediary_representation/assignments.spite` (`values_leave_alone`).
+- **Checked by**: tests/a_value_compared_with_an_answer_that_replaces_it.
 
 ### A list held only in a slot of another list
 
@@ -4788,17 +4839,27 @@ everywhere, each for a reason:
 
 ### A loop that can never end is an error
 
-- **Status**: partly built.
+- **Status**: built (mortaro/spite#202).
 - **Rule**: every `while true` is refused, since a loop states the condition it runs under (D1746, "A condition
-  known while compiling is an error"). A loop whose condition reads only locals
-  (and parameters) that nothing inside it assigns, and that has no `return`, `fallback` or `crash`, is endless too:
-  when it also calls nothing it is refused on its own ("'while running' never ends: nothing inside it changes
-  'running', ..."). A condition reading an attribute, a member or a call is not judged.
-- **Missing**: a call through a function value, a `type` or a union is not followed.
-- **Missing**: a loop on an attribute nothing in it changes is not read as endless, since another thread may set it.
-- **Falls back**: refused, "'while true' is decided while compiling and is always true here: ...".
-- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`
-- **Checked by**: conformance/spinning_loop, conformance/unchanged_loop; tests/parallel_loop_that_leaves.
+  known while compiling is an error"). A loop whose condition nothing in it can change, and that nothing in it can leave,
+  is endless too. A loop that calls nothing is told from the text alone ("'while running' never ends: ..."), one that
+  calls something once the whole program is built ("once this loop starts, it never ends: ...").
+- **How**: `loops_that_never_end` looks at each `while` of the program's own functions. Its condition may read numbers,
+  Booleans and enum values that are locals, parameters or attributes reached from `this` or a local. Then it asks the
+  study that follows [what a call may assign](#a-call-keeps-a-proof-it-cannot-change), through function values, `type`s
+  and drops: nothing in the loop or in what it calls writes one of them, or an attribute on the way to it.
+- **What leaves a loop**: a `return`, `fallback` or `crash` in the loop; a `crash` in a function of the program that the
+  loop reaches; a foreign call the program makes itself; and a call of the library that asks the system for anything but
+  writing out or reading a clock, since that may wait (a sleep, a read, a connection) or end the program (`exit`). The
+  report of a library function's own `crash` is a failure and no way out.
+- **When it does not apply**: a condition with a call, a getter, a text or an object in it; a program with a foreign
+  callback, which may change an attribute or end the program from another thread; an attribute in a build with a prompt, a
+  `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
+- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,
+  `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
+  and `system_names.spite` of each target (`calls_that_come_back`).
+- **Checked by**: conformance/spinning_loop, conformance/unchanged_loop, conformance/a_loop_that_calls_and_never_ends;
+  tests/loops_ended_by_what_they_call, tests/parallel_loop_that_leaves, tests/repl_port_check_point_in_a_spin_loop.
 
 ### A write to an object only this function holds must be read
 
@@ -4992,12 +5053,15 @@ everywhere, each for a reason:
 
 - **Status**: built.
 - **Rule**: a flag's value, a variable's and a `.env` line's has its field's type, a field's type is one a text becomes, an unknown flag is refused, and an `if` around a `load` is decided
-  from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)).
-- **Lives in**: `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
+  from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)). A
+  setting of the compiler's own is checked once, by the library's `Environment` as it reads it
+  ([settings](settings_and_plan.md#what-it-answers)); `known_flag` checks the program's own `Build` fields.
+- **Lives in**: the library's `Environment`, `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
 - **Checked by**: conformance/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
   build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
-  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
+  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag, repl_port_not_a_number,
+  optimization_report_given_bare.
 
 ### A value fits a `type`
 
@@ -5067,7 +5131,9 @@ everywhere, each for a reason:
   which the builder builds from the same declaration. In the copy a class test on a value of one class is decided
   (`Operators.copied_class_test`) and a `switch` on such a parameter builds the case naming its class
   (`Switches.case_of_the_copied_class`); neither is a decided condition to fix, since the copy is walked. Copies whose
-  lowered code is the same are folded by `identical_functions`, which compares that code. A parameter the body
+  lowered code is the same are joined before the first low pass and folded again after the last one by
+  `identical_functions`, which compares that code
+  ([optimizations.md](optimizations.md#copies-per-type-that-are-the-same-are-joined-first)). A parameter the body
   assigns or copies into an untyped local keeps its declared type (`TypedCopies.keeps_its_type`), `==` on a copied
   parameter compares it as its declared type (`TypedCopies.as_declared`), and the function as written is built
   first and dropped by `unreached_functions` when no call reaches it.

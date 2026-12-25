@@ -1,0 +1,44 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var bell = Bell()
+var desk = Desk()
+var frames = 0
+
+# ../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
+func AHeldCallNamesTheFunctionThatGoesOn() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    var shelf = Shelf()
+    var loans = 0
+    while loans == 0 {
+        frames = frames + 1
+        bell.ring()
+        loans = desk.give(shelf)
+        program.sleep(one_millisecond)
+    }
+    console.print("the frame waited for {loans} loan:", frames == 1)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/a_held_call_names_the_function_that_goes_on.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    var printing = false
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            printing = line.starts_with("## Waits that hold") or line.starts_with("## Frame work that may end")
+            if printing {
+                console.print(line)
+            }
+        } else if printing and line.starts_with("- [") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

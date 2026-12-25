@@ -15,10 +15,26 @@ func add_the_classes(host: Model.ReloadHost, high: HighIntermediaryRepresentatio
             var text = layout.described(model)
             host.add_a_class(model.key, id, text)
         }
+        note_a_standard_class(host, model)
         add_the_enums(host, model)
         index = index + 1
     }
     add_the_compilers_classes(host, layout)
+}
+
+# ../../documentation/hot_reload.md#a-save-names-only-what-you-wrote
+func note_a_standard_class(host: Model.ReloadHost, model: Model.ClassModel) {
+    var paths = model.file.written_paths()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        if not library.holds(path) {
+            host.standard_classes.remove_at(model.key)
+            return
+        }
+        index = index + 1
+    }
+    host.add_a_standard_class(model.key)
 }
 
 # ../../documentation/hot_reload.md#the-manifest

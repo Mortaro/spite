@@ -23,7 +23,6 @@ var logged_function_key = ""
 var reached_through_values = Dictionary<String, Boolean>()
 var current_calls = List<String>()
 var current_writes = List<String>()
-var reassigned = List<String>()
 var anything = "*"
 var bodies = Dictionary<String, HighFunction>()
 var skipping_ends = false
@@ -60,6 +59,7 @@ var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
 var shared_reaches = SharedReaches()
+var ways_out = WaysOut()
 var waiting: List<String>
 
 func Assignments(high: HighProgram) {
@@ -304,7 +304,11 @@ func read_a_function(function: HighFunction) {
     parameter_calls = List<String>()
     calls_only_its_parameters = true
     calls_an_unwritten_function = false
-    read_a_block(function.body)
+    held_drops.begin_the_defaults()
+    read_a_block(function.defaults)
+    held_drops.end_the_defaults()
+    var rest = function.rest_after_the_defaults()
+    read_a_block(rest)
     if may_let_go_of_its_items {
         held_drops.note_the_items_of(function.function.owner)
     }
@@ -316,14 +320,14 @@ func read_a_function(function: HighFunction) {
     if reads_on_what_it_made {
         key = "{key}@made"
     }
-    var function_key = function.function.key
-    if untold_observers.contains(function_key) {
+    if untold_observers.contains(function.function.key) {
         current_calls = List<String>()
     }
     if is_the_typed_line(function.function) {
         current_writes.append(anything)
     }
     bodies[key] = function
+    ways_out.keep_the_function(key)
     if keeps_the_reads {
         reads_of[key] = current_reads
         answer_makings.keep_what_is_made(key)
@@ -336,7 +340,7 @@ func read_a_function(function: HighFunction) {
         drops.append(key)
     }
     held_drops.keep_what_is_held(key)
-    var made_here = local_drops.drops_made_by(function_key)
+    var made_here = local_drops.drops_made_by(function.function.key)
     made_here.each(current_calls.append)
     add_a_function(key, current_calls, current_writes)
 }
@@ -421,15 +425,34 @@ func attribute_key_of(attribute: Model.AttributeModel): String {
 }
 
 func leaves_alone(statements: List<Compiler.Statement>, from: Integer, watched: List<String>): Boolean {
-    current_calls = List<String>()
-    current_writes = List<String>()
-    held_drops.hold_nothing_yet()
+    forget_what_was_read()
     var index = from
     while index < statements.count {
         var statement = statements[index]
         read_a_statement(statement)
         index = index + 1
     }
+    return touches_none_of(watched)
+}
+
+# ../../documentation/proofs.md#a-value-read-for-a-call-is-there-when-the-call-runs
+func values_leave_alone(values: List<Compiler.Value>, from: Integer, watched: List<String>): Boolean {
+    forget_what_was_read()
+    var index = from
+    while index < values.count {
+        read_a_value(values[index])
+        index = index + 1
+    }
+    return touches_none_of(watched)
+}
+
+func forget_what_was_read() {
+    current_calls = List<String>()
+    current_writes = List<String>()
+    held_drops.hold_nothing_yet()
+}
+
+func touches_none_of(watched: List<String>): Boolean {
     note_the_drops_reached(drops)
     var watched_index = 0
     while watched_index < watched.count {
@@ -856,51 +879,6 @@ func resolve(node: Integer) {
     is_resolved[node] = true
 }
 
-func names_assigned_in(block: Statements.Block): List<String> {
-    reassigned = List<String>()
-    gather_from_a_block(block)
-    return reassigned
-}
-
-func gather_from_a_block(block: Statements.Block?) {
-    fallback block
-    block.statements.each(gather_from_a_statement)
-}
-
-func gather_from_a_statement(statement: Compiler.Statement) {
-    switch statement {
-        Statements.Assign: reassigned.append(statement.name)
-        Statements.Declare: gather_a_hidden(statement)
-        Statements.If: gather_from_an_if(statement)
-        Statements.While: gather_from_a_block(statement.body)
-        Statements.Block: gather_from_a_block(statement)
-        Statements.Assign.Attribute: return
-        Statements.Assign.ThroughShape: return
-        Statements.Evaluate: return
-        Statements.Return: return
-        Statements.Stop: return
-    }
-}
-
-func gather_a_hidden(declare: Statements.Declare) {
-    if declare.hides != "" {
-        reassigned.append(declare.hides)
-    }
-}
-
-# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func gather_from_an_if(branch: Statements.If) {
-    var link: Statements.If? = branch
-    while link {
-        var current = link
-        gather_from_a_block(current.then_branch)
-        link = current.else_if
-        if not link {
-            gather_from_a_block(current.else_branch)
-        }
-    }
-}
-
 func read_a_block(block: Statements.Block?) {
     fallback block
     fallback not skipping_ends or not block.only_ends_the_program
@@ -908,6 +886,7 @@ func read_a_block(block: Statements.Block?) {
 }
 
 func read_a_statement(statement: Compiler.Statement) {
+    ways_out.note(statement, is_in_the_library)
     switch statement {
         Statements.Declare: read_a_declaration(statement)
         Statements.Assign: read_an_assignment(statement)
@@ -1658,6 +1637,7 @@ func read_an_attribute(read: Values.AttributeRead) {
 
 func read_a_foreign_call(call: Values.ForeignCall) {
     current_calls.append("$foreign")
+    ways_out.note_a_foreign_call(call.function_name, is_in_the_library)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]

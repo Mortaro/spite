@@ -8,6 +8,7 @@ var changed = Dictionary<String, Boolean>()
 var given_from = Dictionary<String, String>()
 var reassigned = Dictionary<String, Boolean>()
 var walked: Model.FunctionModel? = null
+var notes_the_defaults = false
 
 func check(high_program: HighIntermediaryRepresentation.HighProgram) {
     high = high_program
@@ -48,7 +49,11 @@ func note_a_shape_member(member: Model.FunctionModel) {
 func note_the_writes(function: HighIntermediaryRepresentation.HighFunction) {
     walked = function.function
     var is_a_kinds_constructor = function.function.is_a_constructor and kinds.contains(function.function.owner)
-    note_a_block(function.body, is_a_kinds_constructor)
+    notes_the_defaults = true
+    note_a_block(function.defaults, false)
+    notes_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    note_a_block(rest, is_a_kinds_constructor)
 }
 
 func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?, is_the_top: Boolean) {
@@ -108,13 +113,9 @@ func note_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
             return
         }
     }
-    var is_its_defaults = walked.owner == owner and is_a_defaults_function(walked)
+    var is_its_defaults = walked.owner == owner and notes_the_defaults
     fallback not is_its_defaults
     changed[key] = true
-}
-
-func is_a_defaults_function(function: Model.FunctionModel): Boolean {
-    return function.name == "_attribute_defaults" or function.name.ends_with("$defaults")
 }
 
 func parameter_written(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): String {

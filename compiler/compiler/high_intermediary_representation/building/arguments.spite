@@ -128,7 +128,7 @@ func fitted_plainly(
         return fitted_or_kept(given, parameter)
     }
     var casts = HighIntermediaryRepresentation.Desugaring.ArgumentCasts()
-    var plain = casts.plain_argument(argument, given, parameter.parameter_type, context)
+    var plain = casts.plain_argument(argument, given, parameter.parameter_type, context, values)
     if not plain {
         var kept = fitted_or_kept(given, parameter)
         var converted = casts.converted_argument(argument, given, kept)
@@ -140,13 +140,10 @@ func fitted_plainly(
     crash argument
     context.note_a_plain_form(argument, plain)
     var fitting = Fitting(context, values)
-    var outer_written = context.prebuilt_written
-    var outer_value = context.prebuilt_value
-    context.prebuilt_written = argument
-    context.prebuilt_value = given
+    var kept_count = context.prebuilt_written.count
+    context.stand_for(argument, given)
     var value = fitting.fitted_value_of(plain, parameter.parameter_type)
-    context.prebuilt_written = outer_written
-    context.prebuilt_value = outer_value
+    context.let_go_of_prebuilt_after(kept_count)
     return value
 }
 

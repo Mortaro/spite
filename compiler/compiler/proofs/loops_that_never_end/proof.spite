@@ -1,0 +1,97 @@
+# ../../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var rule = Validators.HighIntermediaryRepresentation.LoopThatNeverEnds.Validator()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var calls = Proofs.CallsThatNeverEnd.Proof()
+var assignments: HighIntermediaryRepresentation.Assignments? = null
+var others_write_attributes = false
+var calls_that_come_back = List<String>()
+var steady = SteadyCondition()
+
+func check(checked: HighIntermediaryRepresentation.HighProgram) {
+    crash checked.context
+    context = checked.context
+    high = checked
+    assignments = null
+    checked.built_functions.each(look_at)
+}
+
+func look_at(built: HighIntermediaryRepresentation.HighFunction) {
+    var owner = context.program.class_named(built.function.owner)
+    fallback owner and calls.is_the_programs(built.function, owner)
+    context.current_class = owner
+    context.current_function = built.function
+    look_in(built.body)
+}
+
+func look_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at_a_statement)
+}
+
+func look_at_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Block: look_in(statement)
+        HighIntermediaryRepresentation.Statements.If: look_in_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: judge(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        look_in(link.then_branch)
+        var next = link.else_if
+        if not next {
+            look_in(link.else_branch)
+        }
+        link = next
+    }
+}
+
+func judge(loop: HighIntermediaryRepresentation.Statements.While) {
+    if not never_ends(loop) {
+        look_in(loop.body)
+        return
+    }
+    var answer = rule.check(context, loop.line, steady.names)
+    context.tell(answer)
+}
+
+func never_ends(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    steady = SteadyCondition()
+    fallback loop.condition and steady.reads_only_what_can_be_followed(loop.condition)
+    fallback not others_write_attributes or steady.watched.is_empty
+    var study = study_of_the_program()
+    fallback study.callbacks.is_empty
+    var assigned_names = HighIntermediaryRepresentation.AssignedNames()
+    var assigned = assigned_names.assigned_in(loop.body)
+    fallback not steady.locals.any(assigned.contains)
+    fallback not study.ways_out.may_leave(loop.body.statements, context.current_function.key, study)
+    return study.leaves_alone(loop.body.statements, 0, steady.watched)
+}
+
+func study_of_the_program(): HighIntermediaryRepresentation.Assignments {
+    if assignments {
+        return assignments
+    }
+    var nothing_yet = HighIntermediaryRepresentation.HighProgram(no_program)
+    var study = HighIntermediaryRepresentation.Assignments(nothing_yet)
+    study.ways_out.calls_that_come_back = calls_that_come_back
+    study.read_for_narrowings(high)
+    assignments = study
+    return study
+}

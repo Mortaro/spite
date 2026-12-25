@@ -425,6 +425,7 @@ check and can only say what a line may let go: a build may still keep some of th
 | Copies not elided | copies that need one | |
 | Overflow checks kept | arithmetic whose result may not fit | a wider type, or a bound on the value where it is made |
 | Waits that hold the frame | waits that could not happen beside [the frame's other work](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) | read a value again after the wait |
+| Frame work that may end in a later frame | the calls, and the rests of blocks, that [go on beside the frames](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) when they wait | |
 | Text literals made on each evaluation | texts written in the code that are made new every time, because something writes into them | write into a copy |
 | Loops run in order | big loops over a list that could not be [split over the processors](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands), with the first thing that stops it | |
 | Singletons other threads reach | which lock each one has and with which others it shares it, or why it needs none | |

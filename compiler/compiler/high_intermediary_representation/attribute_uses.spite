@@ -284,11 +284,14 @@ func read_a_function(function: HighFunction) {
     if function.function.name == "_attribute_defaults" {
         defaults[function.function.owner] = function
     }
-    in_defaults = function.function.name == "_attribute_defaults"
     held_locals = Dictionary<String, String>()
     declared_names = List<String>()
     loop_depth = 0
-    read_a_block(function.body)
+    in_defaults = true
+    read_a_block(function.defaults)
+    in_defaults = false
+    var rest = function.rest_after_the_defaults()
+    read_a_block(rest)
 }
 
 func read_a_block(block: Statements.Block?) {

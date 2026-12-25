@@ -45,7 +45,7 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
 
 The listener has no authentication: any program on the machine can run code in the program through it, so it listens
 on `127.0.0.1` only; a connection that opens like a browser's request (`POST / HTTP/1.1`) is closed before any line
-of it runs, so a web page cannot.
+of it runs, so a web page cannot, and one that sends no whole first line within ten seconds is dropped.
 
 Never reach for `spite --validate-unreached` or a full build to validate a change while a program can run. They compile
 everything the program loads, every time. If the loop fails (a reload refuses what `--validate-unreached` accepts, hangs, crashes,
@@ -69,7 +69,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    changed, keeping every object's state. A development build accepts every program a `--release` build accepts
    once its server has proved it (the program starts first, and the server's proof report follows on its console);
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
-   running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
+   running its old code. A save that changes function bodies or defaults, or adds a private attribute, or adds or removes a private function, swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
    that keeps no `var` (a typed line with a mistake is refused at once, with the full compile's words); the server compiles any other save or line in full first (the program never starts a
@@ -115,8 +115,8 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
 3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
    attributes keep their values, new ones take their defaults. Adding, removing or moving tags in a
    constructor assembles its running components again: each tag takes back the object it made, with its state, by its
-   count among the tags of its class inside the tag around it (a `key` doesn't count here, and a tag wrapped in another one
-   is made anew), a new tag is made, a removed one leaves the tree; only a constructor doing
+   `key`, or without one by its count among the keyless tags of its class inside the tag around it (a tag wrapped in another
+   one, or taken out of one, keeps its object), a new tag is made, a removed one leaves the tree; only a constructor doing
    more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
    default reaches every object still holding the old default, while the other threads wait at their next check
    point or wait. An enum's values changed other
@@ -293,7 +293,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
   class of yours may be called `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
-  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
+  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it. Add up
+  a list of numbers with `var total: Integer = prices.sum()`.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. Presence
   alone is `x.class == T` (`if count.class == Integer` holds for `0`); see reference.md.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop

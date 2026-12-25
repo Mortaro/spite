@@ -1,4 +1,4 @@
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -6,8 +6,9 @@ var library = Mapping.LibraryFile()
 var made_here = List<String>()
 var needed = List<HighIntermediaryRepresentation.Values.AttributeRead>()
 var needed_keys = List<String>()
+var sweeping = false
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
     high.makes_observers_at_first_use = true
@@ -20,18 +21,27 @@ func make_at_first_use_in(
     functions: List<HighIntermediaryRepresentation.HighFunction>,
 ) {
     program = high
+    sweeping = true
+    functions.each(find_what_cannot_wait)
+    sweeping = false
     functions.each(make_at_first_use)
 }
 
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
+func find_what_cannot_wait(function: HighIntermediaryRepresentation.HighFunction) {
+    var walking = HighOptimizationPasses.Rewriting(this)
+    walking.rewrite_block(function.body)
+}
+
 func make_at_first_use(function: HighIntermediaryRepresentation.HighFunction) {
-    if function.function.name == "_attribute_defaults" {
-        leave_out_the_defaults(function)
+    if function.defaults {
+        leave_out_the_defaults(function.defaults)
     }
     made_here = List<String>()
     guard_a_block(function.body)
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func is_made_at_first_use(attribute: Model.AttributeModel): Boolean {
     var library_members = Symbols.LibraryMembers()
     var of_type = attribute.attribute_type
@@ -45,9 +55,10 @@ func is_made_at_first_use(attribute: Model.AttributeModel): Boolean {
     return has_a_slot_to_leave_empty(attribute)
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func has_a_slot_to_leave_empty(attribute: Model.AttributeModel): Boolean {
     var key = attribute.key
+    fallback not program.observers_made_with_their_holder.contains(key)
     fallback not program.attributes_through_shapes.contains(key) and not program.absent_attributes.contains(key)
     fallback not program.rebuilt_attributes.contains(key) and not program.folded_attributes.contains(key)
     if program.layout {
@@ -60,17 +71,17 @@ func is_a_constructor(function: Model.FunctionModel): Boolean {
     return function.is_a_constructor
 }
 
-func leave_out_the_defaults(function: HighIntermediaryRepresentation.HighFunction) {
+func leave_out_the_defaults(defaults: HighIntermediaryRepresentation.Statements.Block) {
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < function.body.statements.count {
-        var statement = function.body.statements[index]
+    while index < defaults.statements.count {
+        var statement = defaults.statements[index]
         if not is_a_left_out_default(statement) {
             kept.append(statement)
         }
         index = index + 1
     }
-    function.body.statements = kept
+    defaults.statements = kept
 }
 
 func is_a_left_out_default(statement: Compiler.Statement): Boolean {
@@ -82,7 +93,7 @@ func is_a_left_out_default(statement: Compiler.Statement): Boolean {
     return true
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func note_an_empty_slot(attribute: Model.AttributeModel) {
     var names = program.empty_slots[attribute.owner]
     if names.class != List<String> {
@@ -96,7 +107,7 @@ func note_an_empty_slot(attribute: Model.AttributeModel) {
     }
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func asks_whether_made(read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
     return read.value_type.is_nullable and not read.attribute.attribute_type.is_nullable
 }
@@ -123,7 +134,7 @@ func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     made_here.truncate(known)
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func told_only_when_made(statement: Compiler.Statement): Compiler.Statement? {
     var library_members = Symbols.LibraryMembers()
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
@@ -162,7 +173,7 @@ func copied(object: Compiler.Value): Compiler.Value {
     return HighIntermediaryRepresentation.Values.LocalRead(object.value_type, object.name)
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func guards_before(statement: Compiler.Statement): List<Compiler.Statement> {
     needed = List<HighIntermediaryRepresentation.Values.AttributeRead>()
     needed_keys = List<String>()
@@ -241,13 +252,27 @@ func look_at_a_stop(
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+    if sweeping and value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        keep_with_the_holder_if_unguarded(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         note_a_read(value)
     }
     return value
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
+func keep_with_the_holder_if_unguarded(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    fallback read.object and not is_named_plainly(read.object)
+    fallback is_made_at_first_use(read.attribute)
+    var key = read.attribute.key
+    program.observers_made_with_their_holder.append(key)
+}
+
+func is_named_plainly(object: Compiler.Value): Boolean {
+    return object.class == HighIntermediaryRepresentation.Values.ThisRead or is_a_local_read(object)
+}
+
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     fallback not asks_whether_made(read) and is_made_at_first_use(read.attribute)
     crash read.object
@@ -264,7 +289,7 @@ func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     needed.append(read)
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func made_first(read: HighIntermediaryRepresentation.Values.AttributeRead, line: Integer): Compiler.Statement {
     crash read.object
     var attribute = read.attribute
@@ -309,7 +334,7 @@ func guard_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     }
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func made_by_the_test(branch: HighIntermediaryRepresentation.Statements.If): String? {
     fallback branch.condition and branch.condition.class == HighIntermediaryRepresentation.Values.PresenceTest
     fallback branch.condition.tested and branch.condition.tested.class == HighIntermediaryRepresentation.Values.AttributeRead
@@ -318,7 +343,7 @@ func made_by_the_test(branch: HighIntermediaryRepresentation.Statements.If): Str
     return branch.condition.tested.attribute.key
 }
 
-# ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
+# ../../../documentation/optimizations.md#a-list-makes-its-observer-at-its-first-subscription
 func note_what_is_made(statement: Compiler.Statement) {
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
     var tested = made_by_the_test(statement)

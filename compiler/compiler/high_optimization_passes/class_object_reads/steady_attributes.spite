@@ -52,19 +52,26 @@ func object_read_by(
 func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     walked = function.function
     var owner = function.function.owner
-    if is_a_defaults_function(function.function) {
+    if function.defaults {
         var counted = defaults_counts[owner]
         if counted.class == Integer {
             defaults_counts[owner] = counted + 1
         } else {
             defaults_counts[owner] = 1
         }
+        note_the_statements(function.defaults, true)
     }
+    var rest = function.rest_after_the_defaults()
+    note_the_statements(rest, false)
+}
+
+# ../../../documentation/proofs.md#an-attribute-only-its-defaults-give-a-class-object-holds-it
+func note_the_statements(block: HighIntermediaryRepresentation.Statements.Block, are_the_defaults: Boolean) {
     var is_escaped = false
     var index = 0
-    while index < function.body.statements.count {
-        var statement = function.body.statements[index]
-        var is_a_default = is_a_default_write(statement)
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var is_a_default = are_the_defaults and is_a_default_write(statement)
         if is_a_default and statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
             note_a_default(statement, is_escaped)
         } else {
@@ -77,13 +84,8 @@ func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     }
 }
 
-func is_a_defaults_function(function: Model.FunctionModel): Boolean {
-    return function.name == "_attribute_defaults" or function.name.ends_with("$defaults")
-}
-
 func is_a_default_write(statement: Compiler.Statement): Boolean {
     crash walked
-    fallback is_a_defaults_function(walked)
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback statement.attribute.owner == walked.owner
     return statement.object and statement.object.class == HighIntermediaryRepresentation.Values.ThisRead

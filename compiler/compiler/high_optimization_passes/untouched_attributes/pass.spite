@@ -393,7 +393,7 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     fallback not quiet_on_the_way.contains(model.key)
     var outer_locals = span_locals
     quiet_on_the_way.append(model.key)
-    var quiet = makes_only_its_own(model.key, "_attribute_defaults")
+    var quiet = its_defaults_make_only_their_own(model.key)
     if quiet and made.constructor {
         quiet = makes_only_its_own(model.key, made.constructor.name)
     }
@@ -406,6 +406,20 @@ func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject
     return quiet
 }
 
+func its_defaults_make_only_their_own(owner: String): Boolean {
+    var index = 0
+    while index < program.built_functions.count {
+        var function = program.built_functions[index]
+        var declared = function.function
+        if declared.owner == owner and function.runs_only_its_defaults {
+            fallback declared.parameters.is_empty
+            return runs_only_quiet_statements(function)
+        }
+        index = index + 1
+    }
+    return true
+}
+
 func makes_only_its_own(owner: String, name: String): Boolean {
     var index = 0
     while index < program.built_functions.count {
@@ -413,11 +427,18 @@ func makes_only_its_own(owner: String, name: String): Boolean {
         var declared = function.function
         if declared.owner == owner and declared.name == name {
             fallback declared.parameters.is_empty
-            return function.body.statements.all(is_a_quiet_statement)
+            return runs_only_quiet_statements(function)
         }
         index = index + 1
     }
-    return name == "_attribute_defaults"
+    return false
+}
+
+# ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func runs_only_quiet_statements(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback not function.defaults or function.defaults.statements.all(is_a_quiet_statement)
+    var rest = function.rest_after_the_defaults()
+    return rest.statements.all(is_a_quiet_statement)
 }
 
 func is_a_quiet_statement(statement: Compiler.Statement): Boolean {

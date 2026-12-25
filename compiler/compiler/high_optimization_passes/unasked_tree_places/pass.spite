@@ -87,20 +87,33 @@ func leave_out_the_places(built: HighIntermediaryRepresentation.HighFunction) {
     fallback not gives_a_place(built)
     var rewriting = HighOptimizationPasses.Rewriting(this)
     rewriting.rewrite_block(built.body)
+    if built.defaults {
+        built.defaults.statements = statements_left(built.defaults, true)
+    }
+    if not built.runs_only_its_defaults {
+        built.body.statements = statements_left(built.body, false)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-tree-nobody-asks-about-is-not-kept
+func statements_left(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    are_the_defaults: Boolean,
+): List<Compiler.Statement> {
     var kept = List<Compiler.Statement>()
     var index = 0
-    while index < built.body.statements.count {
-        var statement = built.body.statements[index]
+    while index < block.statements.count {
+        var statement = block.statements[index]
         var placed = place_given_in(statement)
         if not placed {
             kept.append(statement)
-        } else if built.function.name == "_attribute_defaults" {
+        } else if are_the_defaults {
             var written = no_place(placed, statement.line)
             kept.append(written)
         }
         index = index + 1
     }
-    built.body.statements = kept
+    return kept
 }
 
 func place_given_in(statement: Compiler.Statement): Model.AttributeModel? {

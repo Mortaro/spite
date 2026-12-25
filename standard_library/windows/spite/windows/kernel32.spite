@@ -140,7 +140,7 @@ func Kernel32() {
     _library.declarations["create_process_in"] = DynamicLibrary.FunctionDeclaration(
         "CreateProcessW",
         [
-            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("application", Buffer),
             DynamicLibrary.Argument("command_line", Buffer),
             DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
@@ -156,7 +156,7 @@ func Kernel32() {
     _library.declarations["create_process_with_a_block"] = DynamicLibrary.FunctionDeclaration(
         "CreateProcessW",
         [
-            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("application", Buffer),
             DynamicLibrary.Argument("command_line", Buffer),
             DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
@@ -344,6 +344,15 @@ func Kernel32() {
         "LoadLibraryW",
         [
             DynamicLibrary.Argument("name", DynamicLibrary.CWideString),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["load_library_extended"] = DynamicLibrary.FunctionDeclaration(
+        "LoadLibraryExW",
+        [
+            DynamicLibrary.Argument("name", DynamicLibrary.CWideString),
+            DynamicLibrary.Argument("reserved", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
         ],
         DynamicLibrary.CPointer,
     )
@@ -1092,6 +1101,17 @@ func load_library(name: String): Long {
     return call.call()
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
+func _load_a_system_library(name: String): Long {
+    var nothing: Long = 0
+    var from_the_system_folder = 2048
+    var call = DynamicLibrary.Call(_library.declarations["load_library_extended"])
+    call.arguments["name"] = name
+    call.arguments["reserved"] = nothing
+    call.arguments["flags"] = from_the_system_folder
+    return call.call()
+}
+
 func lock_file(
     handle: Long,
     flags: Integer,
@@ -1347,6 +1367,7 @@ func set_console_mode(handle: Long, mode: Integer): Integer {
 }
 
 func _create_process_in(
+    application: Buffer,
     command: Buffer,
     inherits_handles: Integer,
     flags: Integer,
@@ -1356,7 +1377,7 @@ func _create_process_in(
 ): Integer {
     var no_value: Long = 0
     var call = DynamicLibrary.Call(_library.declarations["create_process_in"])
-    call.arguments["application"] = no_value
+    call.arguments["application"] = application
     call.arguments["command_line"] = command
     call.arguments["process_security"] = no_value
     call.arguments["thread_security"] = no_value
@@ -1370,6 +1391,7 @@ func _create_process_in(
 }
 
 func _create_process_with_a_block(
+    application: Buffer,
     command: Buffer,
     inherits_handles: Integer,
     flags: Integer,
@@ -1380,7 +1402,7 @@ func _create_process_with_a_block(
 ): Integer {
     var no_value: Long = 0
     var call = DynamicLibrary.Call(_library.declarations["create_process_with_a_block"])
-    call.arguments["application"] = no_value
+    call.arguments["application"] = application
     call.arguments["command_line"] = command
     call.arguments["process_security"] = no_value
     call.arguments["thread_security"] = no_value

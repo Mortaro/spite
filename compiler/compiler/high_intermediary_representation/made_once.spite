@@ -1,10 +1,11 @@
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 
 var made_by_default = List<String>()
+var made_by_these_defaults = List<String>()
 var written_elsewhere = List<String>()
 var shape_members = List<String>()
-var current_function = ""
 var current_owner = ""
+var in_the_defaults = false
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func MadeOnce(high: HighProgram) {
@@ -19,9 +20,13 @@ func holds_what_it_made(attribute: Model.AttributeModel): Boolean {
 }
 
 func walk_a_function(function: HighFunction) {
-    current_function = function.function.name
     current_owner = function.function.owner
-    walk_a_block(function.body)
+    made_by_these_defaults = List<String>()
+    in_the_defaults = true
+    walk_a_block(function.defaults)
+    in_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    walk_a_block(rest)
 }
 
 func walk_a_block(block: Statements.Block?) {
@@ -53,18 +58,21 @@ func walk_an_if(branch: Statements.If) {
 func note_a_write(written: Statements.Assign.Attribute) {
     var key = written.attribute.key
     if is_made_by_its_default(written) {
-        if made_by_default.contains(key) {
+        if made_by_these_defaults.contains(key) {
             note_elsewhere(key)
             return
         }
-        made_by_default.append(key)
+        made_by_these_defaults.append(key)
+        if not made_by_default.contains(key) {
+            made_by_default.append(key)
+        }
         return
     }
     note_elsewhere(key)
 }
 
 func is_made_by_its_default(written: Statements.Assign.Attribute): Boolean {
-    fallback current_function == "_attribute_defaults" and current_owner == written.attribute.owner
+    fallback in_the_defaults and current_owner == written.attribute.owner
     fallback written.object and written.object.class == Values.ThisRead
     fallback written.value
     return written.value.class == Values.MakeObject

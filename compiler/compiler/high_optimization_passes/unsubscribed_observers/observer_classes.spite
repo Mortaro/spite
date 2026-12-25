@@ -8,7 +8,6 @@ var candidates = List<String>()
 var is_a_candidate = Dictionary<String, Boolean>()
 var kept_candidates = Dictionary<String, Boolean>()
 var library = Mapping.LibraryFile()
-var defaults_by_class = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 
 func ObserverClasses(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
@@ -29,11 +28,8 @@ func note_the_touched_attributes() {
         var built = program.built_functions[index]
         var rewriting = HighOptimizationPasses.Rewriting(this)
         rewriting.rewrite_block(built.body)
-        if built.function.name == "_attribute_defaults" {
-            defaults_by_class[built.function.owner] = built
-        } else {
-            note_the_writes(built.body)
-        }
+        var rest = built.rest_after_the_defaults()
+        note_the_writes(rest)
         index = index + 1
     }
 }
@@ -98,18 +94,27 @@ func leave_out_unread_observer_attributes(model: Model.ClassModel) {
     }
     fallback not left_out.is_empty
     model.declared_attributes = kept
-    var defaults = defaults_by_class[model.key]
-    fallback defaults
+    var every_defaults = program.defaults_blocks_of(model.key)
+    var defaults_index = 0
+    while defaults_index < every_defaults.count {
+        var defaults = every_defaults[defaults_index]
+        leave_out_the_writes(defaults, left_out)
+        defaults_index = defaults_index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
+func leave_out_the_writes(defaults: HighIntermediaryRepresentation.Statements.Block, left_out: List<String>) {
     var kept_defaults = List<Compiler.Statement>()
     var statement_index = 0
-    while statement_index < defaults.body.statements.count {
-        var statement = defaults.body.statements[statement_index]
+    while statement_index < defaults.statements.count {
+        var statement = defaults.statements[statement_index]
         if not writes_one_of(statement, left_out) {
             kept_defaults.append(statement)
         }
         statement_index = statement_index + 1
     }
-    defaults.body.statements = kept_defaults
+    defaults.statements = kept_defaults
 }
 
 func writes_one_of(statement: Compiler.Statement, names: List<String>): Boolean {
