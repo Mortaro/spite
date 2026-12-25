@@ -4848,6 +4848,10 @@ after this study, and `Buffer._reserve`, called before each write of `filled_byt
 every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
 (tests/frame_starts_past_an_object_a_call_makes).
 
+Each function is read once for this, once for a `this` its caller made and once for any other, and gets a number
+(`Frame.Starts.read_a_step`, `Frame.ReachedStep`). What a call reaches is then a walk over numbers: the study asks it for
+thousands of calls, and most of them reach the same functions.
+
 A value read from an object only this function has is no value the frame could write meanwhile, whatever the call
 writes (`Frame.Starts.shared_reads`). Such an object is made here, or answered by a function that made it and kept it
 nowhere (`answers_its_own`), nobody it is handed to keeps it, and it is no singleton. Without this a `Tls.Connection` that sends fills
