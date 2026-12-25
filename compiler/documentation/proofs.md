@@ -3980,13 +3980,12 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   plain count beside another thread. A band's `<key>$logged` copy
   ([a call that only changes a singleton waits for the join](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
   never counts alone, whatever its function's mark: only bands call it, and they run at once.
-  A function both kinds of code call is written twice: from every function that runs alone (and `_start`, which
-  runs before any thread), each direct call the generator writes to a function that does not run alone reaches a
-  copy of it, `<key>$alone`, written from the same low function with no `lock` on its count updates (a retain, and
-  a count a release takes down), whose own calls reach copies the same way. A function that starts work (a call of
-  `_pool_submit` or a thread start), a resumable step and the end of a thread get no copy: the code that calls them
-  runs alone again once they answer. A function value always points to the copy with locked counts, and a stop's
-  words name the function as written.
+  A function both kinds of code call is written once and
+  [asks before it locks](optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks): from every function that runs
+  alone (and `_start`, which runs before any thread), each function a direct call reaches and that does not run alone asks the
+  pool, at each count, whether a work is unfinished. The answer is what is so at that moment, whoever called, so a
+  function that starts work may ask too: its next count reads that the work it just gave the pool is unfinished. A function that starts a
+  thread of its own, a resumable step and the end of a thread don't ask, and lock.
 - **Buys**: [plain counts in code no other thread runs](optimizations.md#a-function-only-one-thread-runs-counts-plainly).
 - **Missing**: inside a band, an object made and let go there, or held once through its item, still counts
   atomically unless its class does not reach another thread
@@ -3994,8 +3993,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the counts of [no other thread counts a class](#no-other-thread-counts-a-class).
 - **Lives in**: the proof `proofs/alone_counts`, registered last among the high passes, which marks
   `HighFunction.runs_alone`; the lowering (`counting.spite`) counts plainly where `FunctionLoweringState.counts_alone`
-  holds, and `lowering/alone_counts.spite` checks the calls it wrote; the copies are
-  `low_intermediary_representation/alone_copies.spite`, written by the emitter after every other function.
+  holds, and `lowering/alone_counts.spite` checks the calls it wrote; the functions that
+  ask are found by `low_intermediary_representation/asking_counts.spite`, and `generators/x64/count_locks.spite` writes the question.
 - **Checked by**: tests/plain_counts_alone (a function only the program's thread runs lets go of a class the bands
   count without a locked count, while one the bands call too keeps its locked counts; read from the low
   representation), tests/set_searched_in_bands, tests/band_passes (the same output on every run).

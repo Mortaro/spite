@@ -1090,9 +1090,10 @@ functions and blocks. Its fields live in one object, `x64/emitter_state.spite`'s
 (`instructions/decimal/` the decimal ones), and `x64`'s `fixups`, `frames`, `edge_moves`, `block_analysis`, `places`,
 `runtime_routines`, `decimals`, `cold_stops` and `division` hold what several of them share. A constant two classes
 use lives in `opcodes.spite`. A jump is written in the emitter, since a rotated loop emits the test of its head again.
-After every function, the emitter writes the copies `low_intermediary_representation/alone_copies.spite` finds: a
-function that both code run at once and code run alone call, written again with no lock on its counts for the code
-run alone. Which copies there are is decided once for every target, as every decision about parallelism is (D4431):
+Before the first function, `low_intermediary_representation/asking_counts.spite` finds the functions that both code run at
+once and code run alone call. Their counts
+[ask before they lock](optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks). Which functions those are is
+decided once for every target, as every decision about parallelism is (D4431):
 a target's folder holds only the primitives of threads (starting one, its block, its waits and wakes).
 
 The allocator never names a register a convention decides. It reads the target's `X64.CallingConvention`, a table

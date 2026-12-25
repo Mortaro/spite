@@ -1697,11 +1697,42 @@ program that hands a function to C (`ForeignCallback`), keeps work running past 
 built for the prompt or hot reload counts as before.
 
 A function both the bands and the code around them call (the library's list and text functions, mostly) is written
-twice: the bands call it as it is, with locked counts, and the code around them calls a copy whose count updates
-take no lock (`<key>$alone` in the `.functions` map).
+once, and [asks before it locks](#a-function-both-kinds-of-code-call-asks-before-it-locks).
 
-**What a program can observe:** the time, and a larger executable. A count is still the read and write of one word,
+**What a program can observe:** the time. A count is still the read and write of one word,
 so the gain is the lock: about twenty cycles a count on Mortaro's machine.
+
+## A function both kinds of code call asks before it locks
+
+A band and the code around the bands often call the same function: `append`, `slice`, a tree's `each`. In the band its
+counts need a lock, around it they don't. Such a function is written once, and each of its counts asks the pool first:
+
+```
+cmp dword [pool.unfinished_works], 0
+je  over the next byte
+lock
+inc dword [object + 8]
+```
+
+The pool counts the works it was given and that aren't finished (`_unfinished_works` in `lowering/pool_writing.spite`). While it
+says 0 the jump passes over the `lock` byte, and the same instruction counts plainly.
+
+**Why it is right.** The number goes up before a work can be taken, and a work takes it down after the last thing it lets
+go of. So code that runs beside a work, or in one, never reads 0. Code that reads 0 runs on the program's own thread, which is
+the only one that can start a work, and it is busy counting. This holds only in a program where every other
+thread is one of the pool's, which is what [the proof](proofs.md#a-function-only-one-thread-runs-counts-plainly) asks for the
+whole program before it says anything about a function.
+
+**When it applies:** to each function that code run alone calls and other code reaches as well (`AskingCounts` in
+`low_intermediary_representation/asking_counts.spite`). A function only the pool's works reach locks without asking, and a function
+only code run alone reaches counts plainly without asking. The function that hands a loop to the bands asks as well, and so does what
+its passes call, since a list too short for bands runs in order on the program's own thread. A list of one worker, which moved
+5,000,000 references, took 140 milliseconds there with locked counts, and takes 27 ms without.
+
+**What it costs.** Nine bytes for each count, a load and a jump the processor guesses right. Before, each of these functions was
+written twice, and in the compiler itself the second copies were a third of its code.
+
+**What a program can observe:** the time and the size of the executable.
 
 ## Registers are given out ahead of the writing
 
@@ -1713,9 +1744,6 @@ byte on any number of threads.
 
 - **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
   functions, never for the whole program.
-- **The copies that count plainly** ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly))
-  have the values of the function they copy, so they take its registers too. Each stretch ends with the copies of its own
-  functions, and no register is given out twice.
 
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
