@@ -295,8 +295,8 @@ binding away, and it reads like Spite. A binding is a small class that wraps the
 Spite enums and objects come out of it.
 [foreign_libraries.md](foreign_libraries.md#a-binding-speaks-spite)
 
-**How do I test?** A test is a function that `crash`es when a fact is wrong, and a test program beside the project
-runs them with `Test(Folder).run()`, which builds each test class with its constructor as the setup and runs
+**How do I test?** A test is a function that `crash`es when a fact is wrong, and `spite --test` runs those of
+the program in this folder: it builds each test class with its constructor as the setup and runs
 every test on its own. There is no framework and no assertion prose: a test stops at its first broken fact, so
 failures never cascade, and the report points at the line and shows the values there, which an AI reads directly. Whatever the compiler can prove is a compile error instead of a test.
 [testing.md](testing.md)

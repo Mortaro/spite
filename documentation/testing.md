@@ -16,91 +16,6 @@ func test_append_and_prepend_keep_order() {
 If one of them is wrong, the test stops there and [reports](failure.md#what-a-crash-reports) the file, the line and the values. There is nothing to register
 and no other statement to learn.
 
-## A test program runs `Test`
-
-Tests live in classes in a folder. A small program of its own runs them with `Test`:
-
-```gdscript title=test_package/checks/text_tests.spite
-func test_trim_removes_the_spaces_around_text() {
-    var trimmed = "  spite  ".trimmed
-    crash trimmed == "spite"
-}
-
-func test_split_keeps_empty_pieces() {
-    var pieces = "a,,b".split(",")
-    crash pieces.count == 3
-}
-```
-```gdscript title=test_package/test_package.spite entry
-func TestPackage() {
-    var tester = Test(Checks)
-    tester.run()
-}
-```
-```output
-pass TestPackage.Checks.TextTests.test_trim_removes_the_spaces_around_text
-pass TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
-2 tests, 2 passed, 0 failed
-```
-
-- `Test(Checks)` takes the class of a folder. `run()` runs every test in it and in the folders below. A path such as `Test(Shop.Tools)` picks one folder.
-- To test your program, `load` it in the test program. Its entry class isn't started.
-- Don't write tests in the entry class. They aren't found there.
-- The name is exactly `test`, or it starts with `test_`. A test has no parameters.
-
-Each test gets a new object of its class. So the constructor prepares what all tests of the class need:
-
-```gdscript title=test_setup/bank/account.spite
-var balance = 0
-
-func deposit(amount: Integer) {
-    balance = balance + amount
-}
-
-func withdraw(amount: Integer) {
-    balance = balance - amount
-}
-```
-```gdscript title=test_setup/bank/account_tests.spite
-var account = Account()
-
-func AccountTests() {
-    account.deposit(100)
-}
-
-func test_withdraws() {
-    account.withdraw(30)
-    crash account.balance == 70
-}
-
-func test_starts_from_its_own_setup() {
-    crash account.balance == 100
-}
-```
-```gdscript title=test_setup/test_setup.spite entry
-func TestSetup() {
-    var tester = Test(Bank)
-    tester.run()
-}
-```
-```output
-pass TestSetup.Bank.AccountTests.test_withdraws
-pass TestSetup.Bank.AccountTests.test_starts_from_its_own_setup
-2 tests, 2 passed, 0 failed
-```
-
-### Tests in a loaded package
-
-If a package has its tests in a folder `tests`, load the package and name that folder:
-
-```gdscript
-func PkgCheck() {
-    load "../packages/pkg"
-    var tester = Test(Pkg.Tests)
-    tester.run()
-}
-```
-
 ## Run the tests of a program
 
 `spite --test` builds the program of this folder, starts it, and then runs its tests. A test program is a program like any other. It can
@@ -164,6 +79,51 @@ Name a folder, a class or one test after `--test=`:
 The front of a name can be left out. If what is left fits several places, all of them run and a `note:` names them. If it fits none, that's an error
 that names the closest ones. Once a test passes, run them all again, since a fix can break something else.
 
+## Each test gets a new object
+
+A test runs on a new object of its class. So the constructor prepares what all tests of the class need:
+
+```gdscript title=test_setup/bank/account.spite
+var balance = 0
+
+func deposit(amount: Integer) {
+    balance = balance + amount
+}
+
+func withdraw(amount: Integer) {
+    balance = balance - amount
+}
+```
+```gdscript title=test_setup/bank/account_tests.spite
+var account = Account()
+
+func AccountTests() {
+    account.deposit(100)
+}
+
+func test_withdraws() {
+    account.withdraw(30)
+    crash account.balance == 70
+}
+
+func test_starts_from_its_own_setup() {
+    crash account.balance == 100
+}
+```
+```gdscript title=test_setup/test_setup.spite entry
+func TestSetup() {
+    var tester = Test(Bank)
+    tester.run()
+}
+```
+```output
+pass TestSetup.Bank.AccountTests.test_withdraws
+pass TestSetup.Bank.AccountTests.test_starts_from_its_own_setup
+2 tests, 2 passed, 0 failed
+```
+
+A test in the entry class runs on the object that the program was started with.
+
 ## Each test runs on its own
 
 Every test runs in a process of its own. No test sees what another one did, not even in a singleton, and the others go on when one fails. What a test prints is
@@ -178,9 +138,7 @@ fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
 2 tests, 1 passed, 1 failed
 ```
 
-The test says `pieces.count == 2` and the report says `pieces.count=3`. The program ends with status 1 if a test failed and with 0 if none did.
-
-To look around while a test program runs, [send it lines](repl.md#remote---repl-port).
+The test says `pieces.count == 2` and the report says `pieces.count=3`. To look around while a program runs, [send it lines](repl.md#remote---repl-port).
 
 ## Every way through a test reaches a `crash`
 
@@ -215,6 +173,38 @@ On Windows the test isn't started, and it counts as skipped, not as passed:
 skip Tests.SystemTests.test_only_on_linux (system_tests.spite:4)
 5 tests, 4 passed, 0 failed, 1 skipped
 ```
+
+## Run tests from a program
+
+A program can also run tests by itself, with [`Test`](../standard_library/documentation/testing.md):
+
+```gdscript title=test_package/checks/text_tests.spite
+func test_trim_removes_the_spaces_around_text() {
+    var trimmed = "  spite  ".trimmed
+    crash trimmed == "spite"
+}
+
+func test_split_keeps_empty_pieces() {
+    var pieces = "a,,b".split(",")
+    crash pieces.count == 3
+}
+```
+```gdscript title=test_package/test_package.spite entry
+func TestPackage() {
+    var tester = Test(Checks)
+    tester.run()
+}
+```
+```output
+pass TestPackage.Checks.TextTests.test_trim_removes_the_spaces_around_text
+pass TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
+2 tests, 2 passed, 0 failed
+```
+
+`Test(Checks)` takes the class of a folder. `run()` runs every test in it and in the folders below. A path such as `Test(Shop.Tools)` picks one folder, and
+`Test(Pkg.Tests)` the folder `tests` of a loaded package. The entry class is no folder, so its own tests are not among them.
+
+With `spite --test` such a program does what it always does, and then come the tests that it didn't run itself.
 
 ## A number a test expects
 

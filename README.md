@@ -225,7 +225,7 @@ with a link to the next.
     `--development`, and which build to measure.
 22. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
     socket with `spite --connect`, and live reload.
-23. [testing.md](documentation/testing.md): a test is a function that crashes; `Test(Folder).run()` finds and runs them, each on its own.
+23. [testing.md](documentation/testing.md): a test is a function that crashes; `spite --test` finds and runs them, each on its own.
 24. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
     anything) you could notice.
 25. [proofs.md](documentation/proofs.md): every fact the compiler proves while compiling, what each one buys, and when it does
