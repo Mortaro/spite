@@ -1,5 +1,7 @@
 # ../../documentation/hot_reload.md#the-manifest
 
+var clock = Clock()
+
 var library = Mapping.LibraryFile()
 var built_digests = Dictionary<String, String>()
 var read_digests = Dictionary<String, String>()
@@ -82,6 +84,22 @@ func built_digest_of(path: String): String {
         return built
     }
     return digest_of_file(path)
+}
+
+# ../../documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
+func files_still_as_compiled(changed: List<String>, compiled: Model.ReloadHost): List<String> {
+    var told = List<String>()
+    var looked = clock.elapsed()
+    var at = looked.total('nanoseconds')
+    var index = 0
+    while index < changed.count {
+        var path = changed[index]
+        if compiled.file_digests[path] == digest_of_file(path) {
+            told.append("holds {at} {path}")
+        }
+        index = index + 1
+    }
+    return told
 }
 
 func digest_of_file(path: String): String {
