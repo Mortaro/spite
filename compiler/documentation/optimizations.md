@@ -4645,23 +4645,29 @@ tests/a_waiting_getter_behind_a_type_gives_way).
 ## A moved line never decides whether its call runs again
 
 mortaro/spite#1319. `if not started { step() }`, and in `step()` a `store.begin(job)`, a read of `job.loans.count` and then
-`started = true`. Moved with the call, the flag would be set some frames later, and every frame until then would start the call again:
-37 starts in 60 frames instead of one. So before a rest is moved, for either kind of piece, `Frame.Reruns` asks what the moved
-lines write, also through the functions they call, and compares it with what the routes to the call ask. A route (`Frame.Routes`) holds every condition
-around the call, every one that left the function earlier (`fallback not started`), and what the locals in them were given, and goes on
-through each caller up to the condition of the frame loop. If one of them asks what a moved line writes, nothing moves: the call waits in place, the
-frame with it, and the report says so.
+`started = true`. When the whole of `step()` goes on in later frames, the flag is set some frames late, and every frame until then starts
+the call again: 37 starts in 60 frames instead of one. So `Frame.Reruns` compares what the program's own lines write after the wait,
+also through the functions they call, with what the way to that wait asks. If they meet, the call waits in place, the frame with it,
+and the report says which attribute decides.
 
-What the first statement's own call writes isn't counted, since it is written after the wait in any case. Attributes count as in
-[the block after a started call](#what-stands-after-a-started-call-goes-with-it): a class of the library only through the
-object a line names.
+It asks twice: before a rest is cut into a piece (`Rests.make_a_piece`), and for every call about to be started
+(`Starts.hold_a_hazard`), since a started function has its own lines after its wait (`Frame.StartedWork`).
 
-A route that can't come again counts for nothing, or `if frames == 1 { var note = reader.read()` … `finished = true }` in a
-`while not finished` would hold the frame for no reason. Two are proven:
+A way (`Frame.Routes`) holds every condition around the call, every one that left the function earlier (`fallback not started`)
+and what the locals in them were given, through each caller up to the frame loop, and on into the called function to its first wait. What
+is asked behind that wait is asked by the call already running, never by a second one.
 
-- a counter that every write in the frame only raises (`frames = frames + 1`, `Frame.Steps`) equals a number in one pass alone, unless a
-  moved line raises it;
-- a flag the lines before the call set to a constant (`started = true` under `if not started`) already closes the route.
+What doesn't count:
+
+- **The condition of the frame loop itself.** It decides whether there is another frame, for every line in it. Counted, a call
+  that can end the program would stop its frames.
+- **A way the lines before the wait closed already.** `busy = true` under `if not busy` lets no second call begin, whatever `busy = false`
+  after the wait does. A constant given to an attribute of the own object is known until something may change it.
+- **A way through one frame alone.** A counter that every write in the frame only raises (`frames = frames + 1`, `Frame.Steps`) equals
+  a number once, so nothing behind `if frames == 1` runs again, unless a line after the wait writes the counter.
+- **What the library writes inside its own functions.** A list or a text of the program counts through the attribute that holds it:
+  `fallback names.is_empty`, a wait, `names.append(name)`.
+- **What is written to an object the function made itself.**
 
 ## A loop whose only wait is started keeps it
 

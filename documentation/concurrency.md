@@ -210,8 +210,9 @@ What to know about it:
 
 - **The work itself is done in the order you wrote.** It only ends in a later frame.
 - **It may be started more than once.** If a frame gets to the line again before the last one has finished, a second one starts. The program doesn't end
-  before all have finished. A flag you set after the call keeps its meaning:
-  if a line that would move decides whether the call runs again, the frame waits for the call instead, and it's started once.
+  before all have finished.
+- **A flag you set after the wait still works.** With `if not started { step() }` and `started = true` at the end of `step()`, the frame waits for the
+  call, so it's started once. Set the flag before the wait, and the frames go on.
 - **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so a call waits where it stands: a file loaded before the
   loop is there on the next line.
 - **What follows still sees what it needs.** `save()` and then `load()` means that the load sees the save, and what a call answers or was handed is finished

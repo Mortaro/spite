@@ -223,6 +223,7 @@ func hold_the_hazards(reach: Reach) {
     }
     reach.decide_the_starts()
     var order = Order(context.program, bodies, reach)
+    var reruns = Reruns(context.program, bodies, reach)
     var held_more = true
     while held_more {
         var held_before = held_count(reach)
@@ -230,7 +231,7 @@ func hold_the_hazards(reach: Reach) {
         while site_index < reach.sites.count {
             var site = reach.sites[site_index]
             if not site.is_dropped and site.held.is_empty {
-                hold_a_hazard(site, reach, order, owner_reasons, any_reason)
+                hold_a_hazard(site, reach, order, reruns, owner_reasons, any_reason)
             }
             site_index = site_index + 1
         }
@@ -257,6 +258,7 @@ func hold_a_hazard(
     site: Site,
     reach: Reach,
     order: Order,
+    reruns: Reruns,
     owner_reasons: Dictionary<String, String>,
     any_reason: String,
 ) {
@@ -269,6 +271,9 @@ func hold_a_hazard(
     }
     if reason.is_empty and reach.waits_in_place(site) {
         reason = order.reason_for(site)
+    }
+    if reason.is_empty and reach.waits_in_place(site) {
+        reason = reruns.reason_for_a_start(site)
     }
     if not reason.is_empty {
         site.hold(reason)

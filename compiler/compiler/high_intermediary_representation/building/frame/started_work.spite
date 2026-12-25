@@ -1,0 +1,193 @@
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+var visited = Dictionary<String, Boolean>()
+var has_waited = false
+var is_on_a_made_object = false
+var walked_key = ""
+var program: Model.ProgramModel
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var reach: Reach
+var order: Order
+var later: Accesses
+var lines: Accesses
+
+func StartedWork(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_reach: Reach,
+    starting_order: Order,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    reach = starting_reach
+    order = starting_order
+    later = Accesses(starting_program)
+    lines = Accesses(starting_program)
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func gather_what_follows_a_wait(key: String, on_a_made_object: Boolean) {
+    var mark = "{key} {on_a_made_object}"
+    fallback not visited.contains(mark) and has_waiting_lines(key)
+    visited[mark] = true
+    var high = bodies[key]
+    crash high
+    var outer_key = walked_key
+    var outer_has_waited = has_waited
+    var outer_is_made = is_on_a_made_object
+    var outer_lines = lines
+    walked_key = key
+    has_waited = false
+    is_on_a_made_object = on_a_made_object
+    lines = Accesses(program)
+    lines.function_key = key
+    walk_block(high.body)
+    var kept = kept_of(lines, key, on_a_made_object)
+    later.add(kept)
+    walked_key = outer_key
+    has_waited = outer_has_waited
+    is_on_a_made_object = outer_is_made
+    lines = outer_lines
+}
+
+func has_waiting_lines(key: String): Boolean {
+    fallback reach.waiting.contains(key) and bodies.contains(key)
+    return not order.is_of_the_library(key)
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func kept_of(from: Accesses, key: String, on_a_made_object: Boolean): Accesses {
+    var whole = order.summary_of(key)
+    var kept = Accesses(program)
+    kept.function_key = key
+    kept.join_names(from.reads, kept.reads)
+    var names = from.writes.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var is_lasting = whole.writes.contains(name)
+        if on_a_made_object {
+            is_lasting = whole.outer_writes.contains(name)
+        }
+        if is_lasting {
+            kept.writes[name] = key
+        }
+        index = index + 1
+    }
+    from.value_call_arities.each(kept.note_an_arity)
+    from.made_callees.each(kept.made_callees.append)
+    if not on_a_made_object {
+        from.own_callees.each(kept.own_callees.append)
+    }
+    index = 0
+    while index < from.outer_callees.count {
+        var callee = from.outer_callees[index]
+        if is_called_on_a_made_object(callee, key) {
+            kept.made_callees.append(callee)
+        } else {
+            kept.outer_callees.append(callee)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func is_called_on_a_made_object(callee: String, caller: String): Boolean {
+    var whole = order.summary_of(caller)
+    fallback whole.made_callees.contains(callee)
+    return not whole.outer_callees.contains(callee) and not whole.own_callees.contains(callee)
+}
+
+func walk_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(walk_statement)
+}
+
+func walk_statement(statement: Compiler.Statement) {
+    if has_waited {
+        lines.gather_statement(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        walk_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        walk_a_while(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        walk_block(statement)
+    } else {
+        walk_a_line(statement)
+    }
+}
+
+func walk_a_line(statement: Compiler.Statement) {
+    var made = own_values_of(statement, walked_key)
+    fallback waits_at(statement, made)
+    note_a_wait_in(made)
+    fallback statement.class != HighIntermediaryRepresentation.Statements.Evaluate
+    lines.join_names(made.writes, lines.writes)
+}
+
+func note_a_wait_in(made: Accesses) {
+    has_waited = true
+    var index = 0
+    while index < made.callees.count {
+        var callee = made.callees[index]
+        var is_on_its_own = made.own_callees.contains(callee) and is_on_a_made_object
+        var is_made = is_on_its_own or is_called_on_a_made_object(callee, walked_key)
+        gather_what_follows_a_wait(callee, is_made)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var any_waited = false
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        walk_a_condition(current)
+        var had_waited = has_waited
+        walk_block(current.then_branch)
+        any_waited = any_waited or has_waited
+        has_waited = had_waited
+        link = current.else_if
+        if not link {
+            walk_block(current.else_branch)
+        }
+    }
+    has_waited = has_waited or any_waited
+}
+
+func walk_a_condition(statement: Compiler.Statement) {
+    var made = own_values_of(statement, walked_key)
+    fallback waits_at(statement, made)
+    note_a_wait_in(made)
+}
+
+func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    walk_a_condition(loop)
+    walk_block(loop.body)
+    if has_waited {
+        lines.gather_statement(loop)
+    }
+}
+
+func own_values_of(statement: Compiler.Statement, key: String): Accesses {
+    var made = Accesses(program)
+    made.function_key = key
+    made.follows_its_parameters = true
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        made.gather(statement.condition)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        made.gather(statement.condition)
+    } else if statement.class != HighIntermediaryRepresentation.Statements.Block {
+        made.gather_statement(statement)
+    }
+    return made
+}
+
+func waits_at(statement: Compiler.Statement, made: Accesses): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        var number = reach.site_number_of(statement)
+        fallback number < 0 or not reach.is_a_started_site(number)
+    }
+    return made.waits or reach.reaches_any(made.callees, reach.waiting)
+}

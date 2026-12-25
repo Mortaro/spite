@@ -1683,8 +1683,8 @@ finish), and all of them finish before the program ends. What follows a call, in
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
 then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Only the body of the frame loop itself
 polls (`while report.text.is_empty { … }`, or a flag set for the call on the next line): there only a line that mentions an
-object the call was handed goes with it. When a line after the call writes what decides
-whether it runs again (`started = true`), the frame waits for the call, so it starts once; set before the call, it doesn't hold the frame. A piece waits in place, and the frame with it, when
+object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
+the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition doesn't count. A piece waits in place, and the frame with it, when
 that rest can't move (it returns, or sets a name declared before the wait), when it would let a non-counted loop
 spin, or when a value read before a wait is written back; `--optimization-report` lists each under "Waits that hold
 the frame", naming both functions. Write the IO plainly where it is used.

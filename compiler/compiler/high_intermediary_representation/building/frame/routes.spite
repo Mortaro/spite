@@ -1,44 +1,39 @@
 # ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
 
-enum Outcome {
-    'holds'
-    'fails'
-    'unknown'
-}
-
-var no_block = HighIntermediaryRepresentation.Statements.Block(0)
 var target_place = 0
 var target_callee = ""
+var target_line: Compiler.Statement? = null
+var wants_the_waits = false
+var has_waited = false
+var target_block = HighIntermediaryRepresentation.Statements.Block(0)
 var conditions = List<Compiler.Value>()
-var outcomes = List<Outcome>()
+var outcomes = List<Route.Outcome>()
 var settled = Dictionary<String, Long>()
 var is_in_the_loop = false
 var found = List<Route>()
 var program: Model.ProgramModel
 var reach: Reach
 var order: Order
+var work: StartedWork
 var steps: Steps
-var moved: Accesses
 var high: HighIntermediaryRepresentation.HighFunction
 var key: String
-var target_block: HighIntermediaryRepresentation.Statements.Block
 
 func Routes(
     starting_program: Model.ProgramModel,
     starting_reach: Reach,
     starting_order: Order,
+    starting_work: StartedWork,
     starting_steps: Steps,
-    starting_moved: Accesses,
     starting_high: HighIntermediaryRepresentation.HighFunction,
 ) {
     program = starting_program
     reach = starting_reach
     order = starting_order
+    work = starting_work
     steps = starting_steps
-    moved = starting_moved
     high = starting_high
     key = starting_high.function.key
-    target_block = no_block
 }
 
 func to_a_block(block: HighIntermediaryRepresentation.Statements.Block, place: Integer): List<Route> {
@@ -48,9 +43,21 @@ func to_a_block(block: HighIntermediaryRepresentation.Statements.Block, place: I
     return found
 }
 
+func to_a_line(statement: Compiler.Statement): List<Route> {
+    target_line = statement
+    walk_the_function()
+    return found
+}
+
 func to_the_calls_of(callee: String): List<Route> {
     target_callee = callee
     walk_the_function()
+    return found
+}
+
+func to_the_waits(): List<Route> {
+    wants_the_waits = true
+    walk_block(high.body)
     return found
 }
 
@@ -64,9 +71,8 @@ func walk_the_function() {
     while index < reach.loop_holders.count {
         if reach.loop_holders[index] == key {
             var body = reach.loop_bodies[index]
-            crash body
             forget_the_conditions()
-            walk_to_the_loop(high.body, body)
+            walk_block(body)
         }
         index = index + 1
     }
@@ -74,44 +80,11 @@ func walk_the_function() {
 
 func forget_the_conditions() {
     conditions = List<Compiler.Value>()
-    outcomes = List<Outcome>()
+    outcomes = List<Route.Outcome>()
     settled = Dictionary<String, Long>()
 }
 
-func walk_to_the_loop(
-    block: HighIntermediaryRepresentation.Statements.Block?,
-    body: HighIntermediaryRepresentation.Statements.Block,
-) {
-    fallback block
-    var index = 0
-    while index < block.statements.count {
-        var statement = block.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.While {
-            walk_a_loop_on_the_way(statement, body)
-        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
-            walk_to_the_loop(statement.then_branch, body)
-            walk_to_the_loop(statement.else_branch, body)
-        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
-            walk_to_the_loop(statement, body)
-        }
-        index = index + 1
-    }
-}
-
-func walk_a_loop_on_the_way(
-    loop: HighIntermediaryRepresentation.Statements.While,
-    body: HighIntermediaryRepresentation.Statements.Block,
-) {
-    if loop.body !== body {
-        walk_to_the_loop(loop.body, body)
-        return
-    }
-    open(loop.condition, 'holds')
-    walk_block(body)
-    forget_the_conditions()
-}
-
-func open(condition: Compiler.Value?, outcome: Outcome) {
+func open(condition: Compiler.Value?, outcome: Route.Outcome) {
     fallback condition
     conditions.append(condition)
     outcomes.append(outcome)
@@ -138,8 +111,10 @@ func walk_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 }
 
 func walk_statement(statement: Compiler.Statement) {
-    if not target_callee.is_empty and calls_the_target(statement) {
+    fallback not has_waited
+    if is_a_target(statement) {
         note_a_route(statement)
+        has_waited = wants_the_waits
     }
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         walk_an_if(statement)
@@ -147,11 +122,24 @@ func walk_statement(statement: Compiler.Statement) {
         walk_a_while(statement)
     } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
         walk_block(statement)
+        return
     } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
         settle(statement)
         return
     }
     forget_what_changed(statement)
+}
+
+func is_a_target(statement: Compiler.Statement): Boolean {
+    if target_line === statement {
+        return true
+    }
+    fallback wants_the_waits or not target_callee.is_empty
+    var made = work.own_values_of(statement, key)
+    if wants_the_waits {
+        return work.waits_at(statement, made)
+    }
+    return made.called.contains(target_callee)
 }
 
 func forget_what_changed(statement: Compiler.Statement) {
@@ -164,39 +152,30 @@ func forget_what_changed(statement: Compiler.Statement) {
     names.each(settled.remove_at)
 }
 
-func calls_the_target(statement: Compiler.Statement): Boolean {
-    var made = Accesses(program)
-    made.function_key = key
-    made.follows_its_parameters = true
-    made.walked_target = target_callee
-    if statement.class == HighIntermediaryRepresentation.Statements.If {
-        made.gather(statement.condition)
-    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
-        made.gather(statement.condition)
-    } else if statement.class != HighIntermediaryRepresentation.Statements.Block {
-        made.gather_statement(statement)
-    }
-    return made.called.contains(target_callee)
-}
-
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     var opened = conditions.count
     var before = settled
+    var every_way_waited = not has_waited
+    var had_waited = has_waited
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
         open(current.condition, 'holds')
         settled = before.copy()
         walk_block(current.then_branch)
-        crash outcomes.remove_last()
-        outcomes.append('fails')
+        every_way_waited = every_way_waited and (has_waited or leaves(current.then_branch))
+        has_waited = had_waited
+        close_to(opened)
+        open_what_failed(branch, current)
         link = current.else_if
         if not link {
             settled = before.copy()
             walk_block(current.else_branch)
+            every_way_waited = every_way_waited and has_waited
         }
     }
+    has_waited = had_waited or every_way_waited
     settled = before
     close_to(opened)
     if leaves(branch) {
@@ -205,8 +184,22 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func open_what_failed(
+    branch: HighIntermediaryRepresentation.Statements.If,
+    last: HighIntermediaryRepresentation.Statements.If,
+) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        open(current.condition, 'fails')
+        fallback current !== last
+        link = current.else_if
+    }
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func note_what_left(branch: HighIntermediaryRepresentation.Statements.If) {
-    var is_alone = not branch.else_branch
+    var is_alone = not branch.else_branch and leaves(branch.then_branch)
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
@@ -227,119 +220,92 @@ func leaves(statement: Compiler.Statement): Boolean {
 }
 
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
-    if reach.is_a_frame_loop(loop.body) {
-        var was_in_the_loop = is_in_the_loop
-        var outer_conditions = conditions
-        var outer_outcomes = outcomes
-        var outer_settled = settled
-        forget_the_conditions()
-        is_in_the_loop = true
-        open(loop.condition, 'holds')
-        walk_block(loop.body)
-        is_in_the_loop = was_in_the_loop
-        conditions = outer_conditions
-        outcomes = outer_outcomes
-        settled = outer_settled
-        return
-    }
     var opened = conditions.count
-    open(loop.condition, 'unknown')
+    if not reach.is_a_frame_loop(loop.body) {
+        open(loop.condition, 'unknown')
+    }
     var before = settled
     settled = Dictionary<String, Long>()
+    var had_waited = has_waited
     walk_block(loop.body)
+    has_waited = had_waited
     settled = before
     close_to(opened)
 }
 
 # ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
 func settle(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
-    var name = "{write.attribute.owner}.{write.attribute.name}"
-    settled.remove_at(name)
+    forget_what_changed(write)
     fallback write.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var constant = write.value
     fallback constant.class == HighIntermediaryRepresentation.Values.WholeNumber
-    settled[name] = constant.number
+    settled["{write.attribute.owner}.{write.attribute.name}"] = constant.number
 }
 
 func note_a_route(calling: Compiler.Statement?) {
-    var route = Route(program)
+    var route = Route()
     route.calling = calling
     route.is_in_the_loop = is_in_the_loop
-    route.asked.function_key = key
-    var index = 0
-    while index < conditions.count {
-        var condition = conditions[index]
-        var outcome = outcomes[index]
-        crash condition and outcome
-        route.asked.gather(condition)
-        if is_true_once(condition, outcome) {
-            route.is_run_once = true
-        }
-        index = index + 1
-    }
-    add_what_the_locals_hold(route.asked)
+    route.conditions = conditions.copy()
+    route.outcomes = outcomes.copy()
+    route.settled = settled.copy()
+    note_the_counters(route)
+    var asked = Accesses(program)
+    asked.function_key = key
+    conditions.each(asked.gather)
+    add_what_the_locals_hold(asked)
+    route.asked = order.near_to(asked)
     found.append(route)
 }
 
-func add_what_the_locals_hold(asked: Accesses) {
-    var known = 0
-    while known < asked.locals.count {
-        known = asked.locals.count
-        var names = asked.locals.copy()
-        var given = LocalValues(names, asked)
-        given.gather_block(high.body)
-    }
-}
-
 # ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
-func is_true_once(condition: Compiler.Value?, outcome: Outcome): Boolean {
-    fallback condition and outcome != 'unknown'
-    var holds = outcome == 'holds'
-    if condition.class == HighIntermediaryRepresentation.Values.Negation {
-        var flipped: Outcome = 'holds'
-        if holds {
-            flipped = 'fails'
+func note_the_counters(route: Route) {
+    var index = 0
+    while index < conditions.count {
+        var outcome = outcomes[index]
+        if outcome == 'holds' {
+            note_a_counter(conditions[index], route)
         }
-        return is_true_once(condition.negated, flipped)
+        index = index + 1
     }
-    if condition.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var wanted: Long = 0
-        if holds {
-            wanted = 1
-        }
-        return is_settled_against(condition, wanted)
-    }
+}
+
+func note_a_counter(condition: Compiler.Value?, route: Route) {
     fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
-    var is_both = condition.operator == 'and' and holds
-    var is_neither = condition.operator == 'or' and not holds
-    if is_both or is_neither {
-        return is_true_once(condition.left, outcome) or is_true_once(condition.right, outcome)
+    if condition.operator == 'and' {
+        note_a_counter(condition.left, route)
+        note_a_counter(condition.right, route)
+        return
     }
-    var is_equal = condition.operator == 'equal' and holds
-    var is_not_unequal = condition.operator == 'not_equal' and not holds
-    fallback is_equal or is_not_unequal
-    return is_one_number(condition.left, condition.right) or is_one_number(condition.right, condition.left)
+    fallback condition.operator == 'equal'
+    fallback condition.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    var name = counter_named_by(condition.left)
+    if not name.is_empty and steps.only_rises(name) {
+        route.counters.append(name)
+    }
 }
 
-func is_one_number(asked: Compiler.Value?, number: Compiler.Value?): Boolean {
-    fallback asked and number
-    fallback number.class == HighIntermediaryRepresentation.Values.WholeNumber
-    if asked.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return is_in_the_loop and steps.only_rises("{key}|{asked.name}")
+func counter_named_by(value: Compiler.Value?): String {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        fallback is_in_the_loop
+        return "{key}|{value.name}"
     }
-    fallback asked.class == HighIntermediaryRepresentation.Values.AttributeRead
-    if is_settled_against(asked, number.number) {
-        return true
-    }
-    fallback asked.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback reach.frame_owners.contains(high.function.owner)
-    var name = "{asked.attribute.owner}.{asked.attribute.name}"
-    return not moved.writes.contains(name) and steps.only_rises(name)
+    return "{value.attribute.owner}.{value.attribute.name}"
 }
 
-func is_settled_against(read: HighIntermediaryRepresentation.Values.AttributeRead, wanted: Long): Boolean {
-    fallback read.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var given = settled["{read.attribute.owner}.{read.attribute.name}"]
-    fallback given.class == Long
-    return given != wanted
+func add_what_the_locals_hold(asked: Accesses) {
+    var followed = List<String>()
+    var index = 0
+    while index < asked.locals.count {
+        var name = asked.locals[index]
+        if not followed.contains(name) {
+            followed.append(name)
+            var given = LocalValues(name, asked)
+            given.gather_block(high.body)
+        }
+        index = index + 1
+    }
 }
