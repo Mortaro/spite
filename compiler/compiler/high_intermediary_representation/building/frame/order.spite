@@ -26,6 +26,7 @@ var in_a_constructor = false
 var walked_key = ""
 var handing_keys = List<String>()
 var keeping_keys = List<String>()
+var touches: Touches? = null
 
 func Order(
     starting_program: Model.ProgramModel,
@@ -54,12 +55,36 @@ func reason_for(site: Site): String {
     if conflict.is_empty {
         conflict = conflict_in_the_block(work, rest)
         if not conflict.is_empty and not site.keeps_what_follows {
+            fallback not is_never_waited_for(site, work, rest)
             site.takes_its_rest = reason_with(conflict)
             return ""
         }
     }
     fallback not conflict.is_empty
     return reason_with(conflict)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func is_never_waited_for(site: Site, work: Accesses, rest: Following): Boolean {
+    var lines = reached_with_its_own(rest.polled)
+    var both_talk = work.uses_the_network and lines.uses_the_network
+    if both_talk and (work.waits_for_a_client or lines.waits_for_a_client) {
+        return true
+    }
+    var looking = known_touches()
+    var touched = looking.of_a_statement(site.evaluate, site.holder, null)
+    return not touched.endless_sites.is_empty or looking.runs_until_it_is_told(touched)
+}
+
+func known_touches(): Touches {
+    if touches {
+        return touches
+    }
+    var handings = Handings(program, bodies)
+    handings.follow_the_program()
+    var made = Touches(program, bodies, reach, handings)
+    touches = made
+    return made
 }
 
 # ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
@@ -475,6 +500,7 @@ func walk_function(key: String) {
     }
     in_a_frame = true
     in_the_loop_itself = true
+    in_a_constructor = false
     var index = 0
     while index < reach.loop_holders.count {
         if reach.loop_holders[index] == key {
@@ -604,6 +630,7 @@ func mentions(summary: Accesses, handed: Accesses): Boolean {
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func forget_what_follows() {
     followings = Dictionary<String, Following>()
+    touches = null
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
@@ -736,12 +763,15 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While, after: 
     if reach.is_a_frame_loop(loop.body) {
         var was_in_a_frame = in_a_frame
         var was_in_the_loop = in_the_loop_itself
+        var was_in_a_constructor = in_a_constructor
+        in_a_constructor = false
         in_a_frame = true
         in_the_loop_itself = true
         var pass_end = Accesses(program)
         walk_block(loop.body, pass_end)
         in_a_frame = was_in_a_frame
         in_the_loop_itself = was_in_the_loop
+        in_a_constructor = was_in_a_constructor
         return
     }
     walk_block(loop.body, again)

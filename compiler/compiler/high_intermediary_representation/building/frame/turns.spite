@@ -3,6 +3,11 @@
 var turns = List<Turn>()
 var started_keys = List<String>()
 var queue = List<Queued>()
+var lines = List<Turn>()
+var noted = List<Turn>()
+var noted_in = Dictionary<String, List<Turn>>()
+var in_the_loop_itself = false
+var counts = 0
 var plans_always = List<List<Integer>>()
 var plans_on_the_same = List<List<Integer>>()
 var bits = Dictionary<String, Integer>()
@@ -41,6 +46,9 @@ func look_again(latest_reach: Reach) {
     handings.follow_the_program()
     touches = Touches(program, bodies, reach, handings)
     turns.clear()
+    lines.clear()
+    noted = List<Turn>()
+    noted_in = Dictionary<String, List<Turn>>()
     started_keys.clear()
     var index = 0
     while index < reach.loop_bodies.count {
@@ -49,11 +57,15 @@ func look_again(latest_reach: Reach) {
         walked_loop = index
         walked_holder = holder
         visits = Dictionary<String, Integer>()
-        walk_a_pass(reach.loop_bodies[index])
+        in_the_loop_itself = true
+        var nothing_before = List<Turn>()
+        walk_a_pass(reach.loop_bodies[index], nothing_before)
+        in_the_loop_itself = false
         index = index + 1
     }
     walk_what_was_started()
     turns.each(study_a_turn)
+    lines.each(study_a_line)
     plan()
 }
 
@@ -83,14 +95,125 @@ func note_what_is_started(site: Site) {
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
-func walk_a_pass(block: HighIntermediaryRepresentation.Statements.Block?) {
+func walk_a_pass(block: HighIntermediaryRepresentation.Statements.Block?, led_by: List<Turn>) {
     fallback block
+    var leading = led_by.copy()
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
+        if not leading.is_empty {
+            if is_the_pace(statement) {
+                leading.clear()
+            } else {
+                note_a_line(statement, block, leading)
+            }
+        }
+        var noted_before = noted.count
         walk_a_statement(statement, block)
+        if noted.count > noted_before and calls_an_own_function(statement) {
+            if in_the_loop_itself {
+                note_what_is_given(statement, noted_before)
+            }
+            add_the_noted(noted_before, leading)
+        }
         index = index + 1
     }
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func add_the_noted(from: Integer, into: List<Turn>) {
+    counts = counts + 1
+    var index = from
+    while index < noted.count {
+        var turn = noted[index]
+        if turn.is_new_to(counts) {
+            into.append(turn)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func note_what_is_given(statement: Compiler.Statement, from: Integer) {
+    var found = own_values_of(statement)
+    var names = found.reads.keys()
+    found.locals.each(names.append)
+    fallback not names.is_empty
+    var index = from
+    while index < noted.count {
+        var turn = noted[index]
+        names.each(turn.given.append)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func calls_an_own_function(statement: Compiler.Statement): Boolean {
+    var found = own_values_of(statement)
+    return found.own_callees.any(reach.frame_keys.contains)
+}
+
+func own_values_of(statement: Compiler.Statement): Accesses {
+    var found = Accesses(program)
+    found.function_key = walked_holder
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        found.gather(statement.condition)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        found.gather(statement.condition)
+    } else if statement.class != HighIntermediaryRepresentation.Statements.Block {
+        found.gather_statement(statement)
+    }
+    return found
+}
+
+func is_the_pace(statement: Compiler.Statement): Boolean {
+    var high = bodies[walked_holder]
+    fallback high
+    fallback reach.frame_owners.contains(high.function.owner)
+    var found = Accesses(program)
+    found.function_key = walked_holder
+    found.gather_statement(statement)
+    return found.sleeps or reach.reaches_any(found.own_callees, reach.sleeping)
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func note_a_line(
+    statement: Compiler.Statement,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    leading: List<Turn>,
+) {
+    fallback not is_started_or_queued(statement)
+    var line = turn_in(lines, statement)
+    if not line {
+        line = Turn(statement, walked_holder, block)
+        lines.append(line)
+    }
+    var mentioned = List<String>()
+    if in_the_loop_itself {
+        var found = Accesses(program)
+        found.function_key = walked_holder
+        found.gather_statement(statement)
+        mentioned = found.reads.keys()
+        found.locals.each(mentioned.append)
+    }
+    counts = counts + 1
+    var index = 0
+    while index < leading.count {
+        var before = leading[index]
+        if before.is_new_to(counts) and (not in_the_loop_itself or before.given.any(mentioned.contains)) {
+            line.led_by.append(before)
+        }
+        index = index + 1
+    }
+}
+
+func is_started_or_queued(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    if queued_at(statement) {
+        return true
+    }
+    var number = reach.site_number_of(statement)
+    return number >= 0 and reach.is_a_started_site(number)
 }
 
 func walk_a_statement(statement: Compiler.Statement, block: HighIntermediaryRepresentation.Statements.Block) {
@@ -101,7 +224,8 @@ func walk_a_statement(statement: Compiler.Statement, block: HighIntermediaryRepr
     } else if statement.class == HighIntermediaryRepresentation.Statements.While {
         walk_a_while(statement, block)
     } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
-        walk_a_pass(statement)
+        var nothing_before = List<Turn>()
+        walk_a_pass(statement, nothing_before)
     } else {
         walk_what_is_called(statement, statement, block)
     }
@@ -113,13 +237,18 @@ func walk_an_if(
     block: HighIntermediaryRepresentation.Statements.Block,
 ) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
+    var led_by = List<Turn>()
     while link {
         var current = link
+        var noted_before = noted.count
         walk_a_condition(current.condition, current.line, branch, block)
-        walk_a_pass(current.then_branch)
+        if noted.count > noted_before and calls_an_own_function(current) {
+            add_the_noted(noted_before, led_by)
+        }
+        walk_a_pass(current.then_branch, led_by)
         link = current.else_if
         if not link {
-            walk_a_pass(current.else_branch)
+            walk_a_pass(current.else_branch, led_by)
         }
     }
 }
@@ -143,8 +272,13 @@ func walk_a_while(
     fallback not reach.is_a_frame_loop(loop.body)
     var passes = 0
     while passes < 2 {
+        var led_by = List<Turn>()
+        var noted_before = noted.count
         walk_a_condition(loop.condition, loop.line, loop, block)
-        walk_a_pass(loop.body)
+        if noted.count > noted_before and calls_an_own_function(loop) {
+            add_the_noted(noted_before, led_by)
+        }
+        walk_a_pass(loop.body, led_by)
         passes = passes + 1
     }
 }
@@ -198,12 +332,27 @@ func walk_into(key: String) {
         times = visited
     }
     var high = bodies[key]
-    fallback high and times < _most_visits
+    fallback high
+    if times >= _most_visits {
+        var known = noted_in[key]
+        if known.class == List<Turn> {
+            known.each(noted.append)
+        }
+        return
+    }
     visits[key] = times + 1
     var outer = walked_holder
+    var was_in_the_loop = in_the_loop_itself
+    var noted_before = noted.count
+    var nothing_before = List<Turn>()
     walked_holder = key
-    walk_a_pass(high.body)
+    in_the_loop_itself = false
+    walk_a_pass(high.body, nothing_before)
+    in_the_loop_itself = was_in_the_loop
     walked_holder = outer
+    var noted_inside = List<Turn>()
+    add_the_noted(noted_before, noted_inside)
+    noted_in[key] = noted_inside
 }
 
 func note_a_turn(
@@ -213,20 +362,48 @@ func note_a_turn(
     queued: Queued?,
 ) {
     position = position + 1
-    var turn = turn_of(statement)
+    var turn = turn_in(turns, statement)
     if not turn {
         turn = Turn(statement, walked_holder, block)
         turn.may_wait = may_wait
         turn.queued = queued
+        turn.given = given_by(statement)
         turns.append(turn)
     }
     turn.note_a_place(position, walked_loop)
+    noted.append(turn)
 }
 
-func turn_of(statement: Compiler.Statement): Turn? {
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func given_by(statement: Compiler.Statement): List<String> {
+    var given = Accesses(program)
+    given.function_key = walked_holder
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        var value = statement.value
+        if value.class == HighIntermediaryRepresentation.Values.Call {
+            gather_the_given(value.arguments, given)
+        } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+            gather_the_given(value.arguments, given)
+        }
+    }
+    return given.reads.keys()
+}
+
+func gather_the_given(arguments: List<Compiler.Value>, into: Accesses) {
     var index = 0
-    while index < turns.count {
-        var turn = turns[index]
+    while index < arguments.count {
+        var argument = arguments[index]
+        if argument.value_type.may_be_changed {
+            into.gather(argument)
+        }
+        index = index + 1
+    }
+}
+
+func turn_in(among: List<Turn>, statement: Compiler.Statement): Turn? {
+    var index = 0
+    while index < among.count {
+        var turn = among[index]
         if turn.statement === statement {
             return turn
         }
@@ -263,6 +440,11 @@ func study_a_turn(turn: Turn) {
     fallback touches.is_told_apart
     turn.receiver = receiver
     turn.hands_its_receiver = not turn.queued or turn.queued.calling === statement
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func study_a_line(line: Turn) {
+    line.touched = touches.of_the_lines_of(line.statement, line.holder)
 }
 
 func told_receiver_of(value: Compiler.Value?): Compiler.Value? {
@@ -358,7 +540,50 @@ func puts_calls_in_the_queue(waits: FlightWaits): Boolean {
         }
         index = index + 1
     }
-    return is_changed
+    return is_changed or puts_lines_in_the_queue(waits)
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func puts_lines_in_the_queue(waits: FlightWaits): Boolean {
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var always = numbers_before(line)
+        if not always.is_empty {
+            put_a_line_in_the_queue(line, always, waits)
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func numbers_before(line: Turn): List<Integer> {
+    var always = List<Integer>()
+    var index = 0
+    while index < line.led_by.count {
+        var before = line.led_by[index]
+        if not touches.runs_until_it_is_told(before.touched) {
+            var shared = touches.shared_between(before.touched, line.touched, false)
+            add_what_to_wait_for(before, line, shared, always, always)
+        }
+        index = index + 1
+    }
+    return always
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-call-to-an-own-function-follows-what-it-started
+func put_a_line_in_the_queue(line: Turn, always: List<Integer>, waits: FlightWaits) {
+    var queued = rests.queue_the_lines(line, waits)
+    if queued {
+        queue.append(queued)
+        return
+    }
+    hold_the_sites(
+        always,
+        "what stands after the function that makes it touches what it touches too, and can't wait on its own",
+    )
 }
 
 func waits_for_something(index: Integer): Boolean {
@@ -377,17 +602,18 @@ func put_in_the_queue(turn: Turn, index: Integer, waits: FlightWaits) {
     var always = plans_always[index]
     var on_the_same = plans_on_the_same[index]
     crash always.class == List<Integer> and on_the_same.class == List<Integer>
-    hold_the_sites(always)
-    hold_the_sites(on_the_same)
+    var reason = "a call after it touches what it touches too, and can't wait on its own"
+    hold_the_sites(always, reason)
+    hold_the_sites(on_the_same, reason)
 }
 
-func hold_the_sites(numbers: List<Integer>) {
+func hold_the_sites(numbers: List<Integer>, reason: String) {
     var index = 0
     while index < numbers.count {
         var number = numbers[index]
         var site = reach.sites[number]
         crash site
-        site.hold("a call after it touches what it touches too, and can't wait on its own")
+        site.hold(reason)
         index = index + 1
     }
 }

@@ -39,6 +39,8 @@ var sleep_key = ""
 var function_key = ""
 var follows_its_parameters = false
 var walked_target = ""
+var uses_the_network = false
+var waits_for_a_client = false
 var program: Model.ProgramModel
 
 func Accesses(starting_program: Model.ProgramModel) {
@@ -94,6 +96,8 @@ func join_the_outside(other: Accesses) {
         file_writer = other.file_writer
     }
     uses_the_console = uses_the_console or other.uses_the_console
+    uses_the_network = uses_the_network or other.uses_the_network
+    waits_for_a_client = waits_for_a_client or other.waits_for_a_client
 }
 
 func join_names(from: Dictionary<String, String>, into: Dictionary<String, String>) {
@@ -517,6 +521,10 @@ func note_a_called_key(key: String) {
     }
     if key.starts_with("File.") or key.starts_with("Directory.") {
         note_a_file_use(key)
+    }
+    if key.starts_with("Tcp.") or key.starts_with("Udp.") {
+        uses_the_network = true
+        waits_for_a_client = waits_for_a_client or library_names.waits_for_a_client.contains(key)
     }
     if key.starts_with("Console.") {
         uses_the_console = true
