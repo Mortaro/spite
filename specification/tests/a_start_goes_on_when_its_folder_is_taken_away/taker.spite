@@ -1,0 +1,50 @@
+var build = Build()
+var program = Program()
+
+var request_name = "TAKES_THE_FOLDER"
+
+var _most_looks = 6000
+
+func is_asked(): Boolean {
+    var asked = program.environment(request_name)
+    return asked.class == String and not asked.is_empty
+}
+
+func get_child_folder(): String {
+    return "{build.program}/started"
+}
+
+func take_the_folder() {
+    var pause = Duration(10, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not is_watched() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    fallback is_watched()
+    var made_path: Path? = "{child_folder}/.spite"
+    crash made_path
+    var made = Directory(made_path)
+    while looks < _most_looks and made.exists() and not made.remove_all() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    var taken_path: Path? = "{child_folder}/taken.txt"
+    crash taken_path
+    var taken = File(taken_path)
+    crash taken.write_string("taken")
+}
+
+func is_watched(): Boolean {
+    var folder_path: Path? = "{child_folder}/.spite/build"
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    var entries = folder.entries()
+    fallback entries.class == List<Directory.Entry>
+    return entries.any(is_a_watch)
+}
+
+func is_a_watch(entry: Directory.Entry): Boolean {
+    return entry.class == File and entry.path.contains("compile_server_watch_")
+}

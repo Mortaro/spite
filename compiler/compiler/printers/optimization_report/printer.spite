@@ -13,7 +13,9 @@ var waits = Section("Waits that hold the frame")
 var later_work = Section("Frame work that may end in a later frame")
 var chains = Section("Chains run step by step")
 var literals = Section("Text literals made on each evaluation")
+var unset_rooms = Section("Loops whose room grows as they fill")
 var ordered_loops = Section("Loops run in order")
+var list_forms = Section("Lists code run at once keeps as written")
 var singletons = Section("Singletons other threads reach")
 var fixpoint_loops = Section("Fixed-point loops that run every pass")
 var lookups = Section("Lookups that walk their parents")
@@ -68,7 +70,9 @@ func text(): String {
     add_the_later_work()
     add_the_kept_chains()
     add_the_fresh_literals()
+    add_the_unset_rooms()
     add_the_ordered_loops()
+    add_the_list_forms()
     add_the_singleton_forms()
     add_the_fixpoint_loops()
     add_the_setter_loops()
@@ -88,7 +92,9 @@ func text(): String {
     add_a_section(written, later_work)
     add_a_section(written, chains)
     add_a_section(written, literals)
+    add_a_section(written, unset_rooms)
     add_a_section(written, ordered_loops)
+    add_a_section(written, list_forms)
     add_a_section(written, singletons)
     add_a_section(written, fixpoint_loops)
     add_a_section(written, lookups)
@@ -938,6 +944,24 @@ func add_the_programs_own(into: Section, places: List<String>, lines: List<Integ
     }
 }
 
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func add_the_unset_rooms() {
+    var index = 0
+    while index < high.unset_room_texts.count {
+        var kept_text = high.unset_room_texts[index]
+        var path = high.unset_room_paths[index]
+        var line = high.unset_room_lines[index]
+        crash path.class == String
+        crash line.class == Integer
+        if not symbols.is_library_path(path) {
+            var forward = path.replace("\\", "/")
+            var shown = resolved(forward)
+            unset_rooms.add(shown, line, kept_text)
+        }
+        index = index + 1
+    }
+}
+
 func add_the_kept_chains() {
     var index = 0
     while index < high.unfused_chain_texts.count {
@@ -1038,6 +1062,24 @@ func add_the_ordered_loops() {
     }
 }
 
+# ../../../../documentation/compiler.md#read-what-was-not-optimised
+func add_the_list_forms() {
+    var index = 0
+    while index < high.list_form_texts.count {
+        var kept_text = high.list_form_texts[index]
+        var path = high.list_form_paths[index]
+        var line = high.list_form_lines[index]
+        crash path.class == String
+        crash line.class == Integer
+        if not symbols.is_library_path(path) {
+            var forward = path.replace("\\", "/")
+            var shown = resolved(forward)
+            list_forms.add(shown, line, kept_text)
+        }
+        index = index + 1
+    }
+}
+
 # ../../../documentation/optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form
 func add_the_singleton_forms() {
     fallback high.waits
@@ -1095,10 +1137,13 @@ func lock_form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String
         return "takes no lock: what changes is whole numbers or `Boolean`s each function touches once, updated atomically"
     }
     if waits.is_a_locked_class(class_key) and waits.shares_the_lock(class_key) {
-        return "takes its lock, which a counted loop of reads shares"
+        return "takes its lock, which what only reads it shares"
     }
     if waits.is_a_locked_class(class_key) {
         return "takes its lock: nothing cheaper is proven for how its functions change it"
+    }
+    if waits.no_band_writes(class_key) {
+        return "takes no lock: nothing that runs at once changes it"
     }
     return "takes no lock: nothing another thread runs touches what changes in it"
 }

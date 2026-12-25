@@ -168,7 +168,7 @@ func is_a_check_that_fits(block: LowIntermediaryRepresentation.LowBlock, index: 
     var checked = block.instructions[index - 1]
     crash checked
     if checked.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        return not checked.wraps and fits_its_width(checked)
+        return not checked.wraps and (ranges.settled.contains(checked.target) or fits_its_width(checked))
     }
     return false
 }
@@ -190,6 +190,10 @@ func answer_a_decided_compare(
     at: Integer,
     compared: LowIntermediaryRepresentation.Instructions.Compare,
 ) {
+    if ranges.settled.contains(compared.target) {
+        block.instructions[at] = LowIntermediaryRepresentation.Instructions.Constant(compared.target, 1)
+        return
+    }
     fallback is_known(compared.left) and is_known(compared.right)
     var left_low = low_of(compared.left)
     var left_high = high_of(compared.left)

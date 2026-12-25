@@ -1,0 +1,54 @@
+func total_of(bytes: Buffer, count: Integer): Long {
+    crash count * 16 <= bytes.filled_bytes
+    var total: Long = 0
+    var index = 0
+    while index < count {
+        total = total + second_number(bytes, index)
+        index = index + 1
+    }
+    return total
+}
+
+func numbers_of(bytes: Buffer, count: Integer): Long {
+    crash count * 16 <= bytes.filled_bytes
+    var total: Long = 0
+    var index = 0
+    while index < count {
+        total = total + bytes.read_integer_little_endian_at(index * 16 + 4)
+        total = total + bytes.read_long_little_endian_at(index * 16 + 8)
+        index = index + 1
+    }
+    return total
+}
+
+func corners_of(cells: List<Integer>, count: Integer): Long {
+    fallback count * 3 <= cells.count
+    var total: Long = 0
+    var index = 0
+    while index < count {
+        total = total + cells[index * 3] + cells[index * 3 + 2]
+        index = index + 1
+    }
+    return total
+}
+
+func area_of(cells: List<Integer>, rows: Integer, stride: Integer): Long {
+    crash rows * stride <= cells.count
+    var total: Long = 0
+    var row = 0
+    while row < rows {
+        var column = 0
+        while column < stride {
+            total = total + cells[row * stride + column]
+            column = column + 1
+        }
+        row = row + 1
+    }
+    return total
+}
+
+func second_number(bytes: Buffer, index: Integer): Integer {
+    var number = bytes.read_integer_little_endian_at(index * 16)
+    crash number.class == Integer
+    return number
+}

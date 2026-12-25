@@ -1,0 +1,52 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+var build = Build()
+
+var note = Note()
+var writer = Writer()
+var reader = Reader()
+var frames = 0
+
+var _fewest_frames_meanwhile = 40
+var _frames_at_most = 500
+
+func ThreeCallsInARowLetTheFramesGoOn() {
+    while reader.seen.length < 3 and frames < _frames_at_most {
+        frames = frames + 1
+        if frames == 1 {
+            writer.write(note, "1")
+            writer.write(note, "2")
+            writer.write(note, "3")
+            reader.read(note)
+        }
+        var pause = Duration(1, 'milliseconds')
+        program.sleep(pause)
+    }
+    console.print("in order:", reader.seen)
+    console.print("the frames went on:", frames > _fewest_frames_meanwhile)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/three_calls_in_a_row_let_the_frames_go_on.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    var printing = false
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            printing = line.starts_with("## Waits that hold the frame")
+            if printing {
+                console.print(line)
+            }
+        } else if printing and line.starts_with("- [") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

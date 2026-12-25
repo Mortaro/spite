@@ -28,6 +28,9 @@ var _continue_searching = 0
 var _frame_continues_the_search = 1
 var _unwinding_flags = 6
 var _foreign_slots_size = 16
+var _trail_bytes = 1088
+var _trail_key = "_trail_note"
+var _flights_table_size = 72
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -89,6 +92,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     program.static_class_objects = high.static_class_objects
     program.counts_every_class_atomically = high.counts_every_class_atomically
     program.counts_alone_outside_the_work = high.counts_alone_outside_the_work
+    lay_out_the_trails()
     note_the_deferred()
     crash high.context
     program.hot_reload = high.context.plan.swaps
@@ -146,6 +150,12 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.first_call_lock_label, "first_call.lock")
     }
     know_the_running_singletons()
+    if not high.constant_tables.is_empty {
+        var table_state = FunctionLoweringState()
+        table_state.start_from(layout, program, singleton_slots)
+        var tables = ConstantTables(table_state)
+        tables.keep_the_whole(high.constant_tables)
+    }
     study_the_cycles()
     note_the_exit_circles()
     write_the_whole_class_objects()
@@ -169,6 +179,13 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         var watch_writer = FunctionLowering(watch_writer_state)
         var watching = WaitWatchWriting(watch_writer)
         watching.write_the_watch()
+    }
+    if program.notes_on_trails {
+        var trail_writer_state = FunctionLoweringState()
+        trail_writer_state.start_from(layout, program, singleton_slots)
+        var trail_writer = FunctionLowering(trail_writer_state)
+        var trails = FallbackTrails(trail_writer)
+        trails.write_the_trails()
     }
     if not program.deferred_keys.is_empty {
         var deferred_writer_state = FunctionLoweringState()
@@ -341,7 +358,7 @@ func lay_out_the_flights() {
     writer_state.start_from(layout, program, singleton_slots)
     var writer = FunctionLowering(writer_state)
     var machine = MachineWriting(writer)
-    program.in_flight_table = machine.named_state(48, "flights")
+    program.in_flight_table = machine.named_state(_flights_table_size, "flights")
 }
 
 func write_the_work() {
@@ -353,7 +370,8 @@ func write_the_work() {
     var works = WorkWriting(writer)
     works.write_every_work()
     if high.in_flight_sites > 0 {
-        works.write_let_go_of_every_flight()
+        var flights = FlightWriting(writer, "")
+        flights.write_let_go_of_every_flight()
     }
 }
 
@@ -461,7 +479,7 @@ func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermed
 func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIntermediaryRepresentation.LoweredUnit {
     var unit = LowIntermediaryRepresentation.LoweredUnit()
     var function_key = function.function.key
-    if program.whole_class_object_fills.contains(function_key) {
+    if program.whole_class_object_fills.contains(function_key) or program.constant_tables.contains(function_key) {
         return unit
     }
     var owner = high.model.class_named(function.function.owner)
@@ -485,7 +503,12 @@ func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIn
 }
 
 func lower_the_unguarded_bodies() {
-    program.unguarded_keys.each(lower_an_unguarded_body)
+    var index = 0
+    while index < program.unguarded_keys.count {
+        var key = program.unguarded_keys[index]
+        lower_an_unguarded_body(key)
+        index = index + 1
+    }
 }
 
 func lower_an_unguarded_body(key: String) {
@@ -514,6 +537,9 @@ func lower_unguarded(function: HighIntermediaryRepresentation.HighFunction) {
     lowering.state.taken = taken
     lowering.state.fresh_by_constructor = fresh_by_constructor
     lowering.state.skips_the_lock = true
+    if waits and waits.is_read_as_a_whole(function.function.owner) {
+        lowering.state.coarse_class = function.function.owner
+    }
     var made = lowering.lowered(function, owner.file.path)
     program.lowered_functions.append(made)
 }
@@ -581,12 +607,35 @@ func note_the_wordless_classes() {
     }
 }
 
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func lay_out_the_trails() {
+    var library_members = Symbols.LibraryMembers()
+    var failing = is_built("Spite.Asserts.{library_members.asserts_failed}")
+    var reporting = is_built("Spite.Asserts.{library_members.asserts_report}")
+    var leaving_out = is_built("Spite.Asserts.{library_members.asserts_left_out}")
+    var repeating = is_built("Spite.Asserts.{library_members.asserts_repeated}")
+    fallback failing and reporting and leaving_out and repeating
+    fallback high.shares_its_texts and layout.holds_texts_whole and not program.settings.keeps_every_fallback
+    program.notes_on_trails = true
+    program.trail_room = zeroed_room(_trail_bytes)
+    program.name_state(program.trail_room, "fallbacks.trail")
+    fallback program.uses_threads
+    program.trail_slot = zeroed_count()
+    program.name_state(program.trail_slot, "fallbacks.slot")
+    program.trail_epoch = zeroed_count()
+    program.name_state(program.trail_epoch, "fallbacks.epoch")
+    program.trail_writer = zeroed_count()
+    program.name_state(program.trail_writer, "fallbacks.writer")
+}
+
 func note_the_deferred() {
     var index = 0
     while index < high.deferred_functions.count {
         var function = high.deferred_functions[index]
         var key = function.key
-        if is_built(key) {
+        if program.notes_on_trails and not is_not_the_ring(key) {
+            note_the_trail_as_deferred()
+        } else if is_built(key) {
             program.deferred_keys.append(key)
             var arguments = function.parameters.count
             program.deferred_argument_counts.append(arguments)
@@ -607,15 +656,27 @@ func note_the_ring() {
     var library_members = Symbols.LibraryMembers()
     var ring_key = "Spite.Asserts.{library_members.asserts_failed}"
     var keeps_every_line = program.settings.keeps_every_fallback or not is_built("Spite.Asserts.{library_members.asserts_left_out}")
-    fallback not keeps_every_line and program.deferred_keys.contains(ring_key)
+    var noted_key = ring_key
+    if program.notes_on_trails {
+        noted_key = _trail_key
+    }
+    fallback not keeps_every_line and program.deferred_keys.contains(noted_key)
     var others = program.deferred_keys.filter(is_not_the_ring)
     fallback not waits.any_reaches(others, ring_key)
-    program.deferred_ring_key = ring_key
+    program.deferred_ring_key = noted_key
+}
+
+func note_the_trail_as_deferred() {
+    program.deferred_keys.append(_trail_key)
+    program.deferred_argument_counts.append(1)
+    var objects = List<Boolean>()
+    objects.append(false)
+    program.deferred_objects.append(objects)
 }
 
 func is_not_the_ring(key: String): Boolean {
     var library_members = Symbols.LibraryMembers()
-    return key != "Spite.Asserts.{library_members.asserts_failed}"
+    return key != "Spite.Asserts.{library_members.asserts_failed}" and key != _trail_key
 }
 
 func is_an_object(parameter: Model.ParameterModel): Boolean {
@@ -759,11 +820,11 @@ func copy_the_defaults(name: String, reaching: Dictionary<String, Integer>) {
     program.lowered_functions.append(made)
 }
 
-func take_the_deferred_slot(lowering: FunctionLowering) {
+func take_a_thread_slot(lowering: FunctionLowering, kept_in: Integer) {
     var machine = MachineWriting(lowering)
     var no_arguments = machine.none_listed()
     var slot = machine.answered_by_the_system("thread_slot", no_arguments)
-    var label = machine.data_at(program.deferred_slot)
+    var label = machine.data_at(kept_in)
     machine.stored(label, 0, slot)
 }
 
@@ -826,7 +887,10 @@ func lower_the_start() {
         beginning.begin()
     }
     if not program.deferred_keys.is_empty {
-        take_the_deferred_slot(lowering)
+        take_a_thread_slot(lowering, program.deferred_slot)
+    }
+    if program.trail_slot >= 0 {
+        take_a_thread_slot(lowering, program.trail_slot)
     }
     var class_objects = StaticClassObjects(lowering.state)
     class_objects.fill_them_all()
@@ -859,6 +923,7 @@ func lower_the_start() {
     var exited = LowIntermediaryRepresentation.Instructions.Exit(code)
     lowering.emit(exited)
     lowering.state.function.counts_alone = program.counts_alone_outside_the_work
+    lowering.state.function.counts_alone_beside_callbacks = high.counts_alone_beside_callbacks
     program.lowered_functions.append(lowering.state.function)
 }
 

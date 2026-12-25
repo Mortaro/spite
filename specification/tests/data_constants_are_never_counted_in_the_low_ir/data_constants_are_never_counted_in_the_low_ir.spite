@@ -128,7 +128,7 @@ func counted_in(lines: List<String>, start: Integer, end: Integer): Integer {
     var constant_index = 0
     while constant_index < constants.count {
         var constant = constants[constant_index]
-        if not others.contains(constant) {
+        if not others.contains(constant) and not is_the_trail(lines, start, end, constant) {
             counted = counted + updates_of(lines, start, end, constant)
         }
         constant_index = constant_index + 1
@@ -167,4 +167,19 @@ func updates_of(lines: List<String>, start: Integer, end: Integer, register: Str
         index = index + 1
     }
     return found
+}
+
+# ../../../compiler/documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func is_the_trail(lines: List<String>, start: Integer, end: Integer, register: String): Boolean {
+    var moved_on = "bits_64 at {register} + 0 = "
+    var index = start + 1
+    while index < end {
+        var line = lines[index]
+        crash line.class == String
+        if line.contains(moved_on) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }

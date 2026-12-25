@@ -1,19 +1,103 @@
 var console = Console()
+var program = Program()
 var build = Build()
 
-var greeter = Greeter()
+var compiler = ""
+var child = ""
 
+# ../../../documentation/repl.md#what-a-reload-can-change
 func HotReloadAddsAndRemovesFunctions() {
-    var said = greeter.greeting
-    console.print(said)
-    var changed_path: Path? = "{build.program}/changed.txt"
-    var saved_path: Path? = "{build.program}/greeter.spite"
-    crash changed_path and saved_path
-    var changed = File(changed_path)
-    var text = changed.read_as_string()
-    crash text.class == String
-    var saved = File(saved_path)
-    if not saved.write_string(text) {
-        console.print("greeter.spite could not be written")
+    var outside = "{build.program}/served_lines"
+    child = "{outside}/lines"
+    make_a_folder(outside)
+    make_a_folder(child)
+    make_a_folder("{outside}/spite")
+    copy_a_text("lines.txt", "{child}/lines.spite")
+    copy_a_text("greeter.txt", "{child}/greeter.spite")
+    copy_a_text("setting.txt", "{outside}/spite/build.spite")
+    copy_a_text("typed.txt", "{outside}/typed.txt")
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    var here = program.working_directory()
+    crash here.class == String
+    var given = "\"--pattern=a\\b\" --standard-library-path={here}/../standard_library"
+    run("{compiler} --repl --hot-reload=false --build {given}")
+    copy_a_text("changed.txt", "{child}/greeter.spite")
+    var started = "./.spite/build/lines <../typed.txt"
+    if build.target_operating_system == "windows" {
+        started = ".spite\\build\\lines.exe <..\\typed.txt"
     }
+    run(started)
+    stop_the_compile_server("{child}/.spite/build")
+    run("{compiler} --hot-reload {given}")
+}
+
+func run(command: String) {
+    var no_arguments = List<String>()
+    var running = Process(command, no_arguments)
+    var child_path: Path? = child
+    crash child_path
+    running.working_directory = child_path
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var prompts_apart = printed.replace("spite> ", "\n")
+    var lines = prompts_apart.split("\n")
+    lines.each(print_a_line)
+}
+
+func stop_the_compile_server(folder: String) {
+    var port_path: Path? = "{folder}/lines.compile_server"
+    crash port_path
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    write_a_text("{folder}/lines.compile_server_stop_{id}", id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port.class == Integer
+    var socket = Tcp.Client()
+    if socket.connect_locally(port) and socket.write_line("stop") {
+        socket.close()
+    }
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.starts_with("spite: ")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
 }

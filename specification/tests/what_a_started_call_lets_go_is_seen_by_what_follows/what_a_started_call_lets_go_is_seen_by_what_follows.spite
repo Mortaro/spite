@@ -1,0 +1,42 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+
+var note = Note()
+var other_note = Note()
+var reader = Reader()
+var filler = Filler()
+var shown = -1
+var frames = 0
+
+func WhatAStartedCallLetsGoIsSeenByWhatFollows() {
+    while frames < 90 {
+        frames = frames + 1
+        if frames == 1 {
+            fill_a_box()
+            reader.read(note)
+        }
+        if frames == 1 {
+            step()
+        }
+        rest()
+    }
+    console.print("the next call:", reader.seen)
+    console.print("the next line:", shown)
+}
+
+func fill_a_box() {
+    var box = Box(note)
+    filler.fill_later(box)
+}
+
+func step() {
+    filler.fill_one(other_note)
+    shown = other_note.words
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

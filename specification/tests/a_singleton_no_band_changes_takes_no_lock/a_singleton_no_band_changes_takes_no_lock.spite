@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+var accounts = Accounts()
+
+var _reader_count = 8
+var _name_count = 100
+var _lock_mark = " swap "
+
+# ../../../compiler/documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func ASingletonNoBandChangesTakesNoLock() {
+    var number = 0
+    while number < _name_count {
+        accounts.pay("name {number}", number)
+        number = number + 1
+    }
+    read_all()
+    accounts.pay("name 3", 30)
+    accounts.pay("name 100", 7)
+    read_all()
+    show()
+}
+
+func read_all() {
+    var readers = List<Reader>()
+    while readers.count < _reader_count {
+        var reader = Reader("name {readers.count}")
+        readers.append(reader)
+    }
+    readers.each_read()
+    var total = readers.sum_total()
+    console.print("read", total, "of", accounts.paid, "paid")
+}
+
+func show() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var parts = written.split("\nfunction ")
+    var locks = 0
+    var bands = 0
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var is_a_band = part.contains("Reader._each_range_read$bands$band1: ")
+        if is_a_band {
+            bands = bands + 1
+        }
+        if is_a_band or part.starts_with("ASingletonNoBandChangesTakesNoLock.") {
+            locks = locks + part.split(_lock_mark).count - 1
+        }
+        index = index + 1
+    }
+    console.print("bands that read the accounts:", bands)
+    console.print("locks taken by the bands, the accounts and what pays:", locks)
+}

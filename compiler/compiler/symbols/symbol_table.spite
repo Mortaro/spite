@@ -298,7 +298,7 @@ func text_of_the_class(path: String): String {
     if bytes.class == Buffer {
         text = bytes.read_as_string()
         if plan.swaps {
-            read_digests.note(path, bytes)
+            read_digests.note_the_first(path, bytes)
         }
     }
     var readable_answer = Validators.Mapping.ReadableFile.Validator().check(path, bytes, text)
@@ -417,6 +417,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     fallback not gathering.has_failed(reading_check)
     var text = source_texts.text_of(class_file.path)
     fallback text.class == String
+    note_the_asked(class_file.path)
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var is_generated = generated_texts.contains(class_file.path) or class_file.is_implicit
     if may_rewrite(class_file.path, is_generated) {
@@ -931,6 +932,14 @@ func follow_a_files_loads(class_file: Mapping.ClassFile) {
     var tree = tree_to_ask_about(class_file)
     fallback tree
     read_the_loads(class_file, tree)
+}
+
+# ../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func note_the_asked(path: String) {
+    fallback plan.swaps and not standard_library.holds(path)
+    var bytes = source_texts.bytes_of(path)
+    fallback bytes.class == Buffer
+    read_digests.note_the_first(path, bytes)
 }
 
 # ../../documentation/architecture.md#mentioned-classes-are-read-from-a-stack
