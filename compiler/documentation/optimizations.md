@@ -1941,6 +1941,14 @@ sixteen times that is more than all the thread asked for and let go of: the larg
 small block its lists gained or lost between two looks. A phase that ends once pays nothing and is swept at once. A
 program that repeats itself sweeps in its first rounds and then about once for every sixteen times it lets go of as much.
 
+A sweep can find only what was let go of since the one before it, and it walks every free block to look. A program that kept
+one object in 64 of eight million has free blocks on every page and no page that is free. There, 200 lists of a million
+numbers took 9 to 11 seconds instead of 0.7, because each doubling of a list counted as enough to look again
+(mortaro/spite#1441). So a sweep notes how many free blocks it left on the lists, and the next one waits until it is paid
+for: four for each small block let go of since, and one for each 256 bytes of large blocks and new chunks asked for, must
+come to as many. Objects that go little by little add up until then, so at most a quarter as many blocks again wait as the
+last sweep left. It costs one counter in the thread's state, written by a sweep alone.
+
 **When it does not apply:** a chunk with a block still live, or one another thread let go of and the owner has
 not taken back, stays; a thread that never asks for a large block never sweeps; a sweep walks the thread's free
 lists once to count and once to keep, so it waits until the thread has asked for an eighth of what it holds again.
