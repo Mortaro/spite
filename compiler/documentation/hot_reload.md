@@ -602,7 +602,9 @@ A changed function may write an attribute that it didn't write before: the first
 That matters only to a running function that holds what the attribute gave while it calls the changed one. `HeldWrites` looks for such a function once a new write
 is found, and the save compiles everything only when there is one:
 
-- A write to an object that the function has just made counts for nothing. No running function has that object.
+- A write to an object that the function has just made counts for nothing. No running function has that object. This holds for the functions it calls on the object
+  too, so a body that starts to make a text is swapped in quickly (`MadeObjects`). Once the object is handed on, someone else can have it, but only while the function that
+  made it waits. So in a program that starts work side by side only texts are treated this way: a text is complete before anyone else gets it.
 - A running function can hold what an attribute gave if it reads the attribute itself, or calls a function that reads it and answers something. It is asked whether it
   reaches the changed function.
 
