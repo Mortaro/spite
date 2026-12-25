@@ -57,7 +57,7 @@ One fact on each line, with tabs between the fields:
 | `state <name> <address>` | a singleton, a static object, a counter |
 | `import <name> <address>`, `library <name> <address>` | the system functions it can call |
 | `class <key> <id> <layout>`, `enum <key> <values>` | so that objects and values keep their meaning |
-| `default <attribute> <bits> <bytes>` | a default that is a literal |
+| `default <attribute> <bits> <bytes>` | a default that is a literal, or [how a setting of `Build` is written](#a-changed-setting-of-build-is-made-again) |
 | `held <type> <class>` | a class the `type` [was given](#a-type-keeps-every-class-the-running-program-gave-it) |
 | `unread <attribute>` | a default that is [never made](#a-reload-makes-a-default-it-reads-again) |
 | `quick <name> <kinds> <answer>` | a function that a line can [call without a compile](#a-line-that-only-calls-a-function) |
@@ -590,6 +590,12 @@ out only a default that the running program left out as well (`ReloadHost.makes_
 A default that [nothing ever reads](optimizations.md#a-default-only-left-out-defaults-read-is-never-made) isn't made at all, and its place holds null. When a save or a line
 starts to read it, `_reload_settle` first makes it in every object of the class. For that, a quick answer also lowers `_attribute_defaults` of the class
 (`lower_the_defaults_read_again`), though nothing in it changed.
+
+### A changed setting of Build is made again
+
+A field of `Build` can hold an object, such as a `Color` made from a text. There is no old value to compare with then, but none is needed: a program can't write a field of
+`Build`, so it always holds its default. The manifest therefore keeps how such a default is written (`default Build.paint made "#ffffff"`). If the text differs after a save,
+the default is made again, as for [one that is read again](#a-reload-makes-a-default-it-reads-again) (mortaro/spite#1446). Whoever took the old object keeps it.
 
 ## Lines
 
