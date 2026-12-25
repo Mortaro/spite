@@ -1,0 +1,54 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _most_waits = 1200
+
+func Shared() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var each_its_own = counted_twice(1)
+    console.print("shared: each its own", each_its_own)
+    var waited = 0
+    while not the_server_listens() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    write_over("tally.spite", "singleton_tally.txt")
+    waited = 0
+    var together = counted_twice(1)
+    while together == 2 and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        together = counted_twice(1)
+        waited = waited + 1
+    }
+    console.print("shared: one for all", together)
+}
+
+func counted_twice(step: Integer): Integer {
+    var first = count_once(step)
+    return first + count_once(step)
+}
+
+func count_once(step: Integer): Integer {
+    var tally = Tally()
+    return tally.count_up(step)
+}
+
+func the_server_listens(): Boolean {
+    var server_path: Path? = "{build.program}/.spite/build/shared.compile_server"
+    crash server_path
+    var server_file = File(server_path)
+    return server_file.exists()
+}
+
+func write_over(target: String, source: String) {
+    var source_path: Path? = "{build.program}/../../{source}"
+    crash source_path
+    var source_file = File(source_path)
+    var text = source_file.read_as_string()
+    crash text.class == String
+    var target_path: Path? = "{build.program}/{target}"
+    crash target_path
+    var target_file = File(target_path)
+    crash target_file.write_string(text)
+}
