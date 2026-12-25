@@ -130,7 +130,11 @@ author included. It is said with affection, and the language is built so a moron
 ## Try it
 
 [Getting started](documentation/getting_started.md) walks through a first program, and says how to get the compiler, which
-runs on Windows on x64 and needs no C toolchain. Then put `monster.spite` and `battle.spite` from above in a `battle` folder and run `spite` inside it.
+runs on Windows and on Linux (x64) and needs no C toolchain. Then put `monster.spite` and `battle.spite` from above in a `battle` folder and run
+`spite` inside it.
+
+Your system or processor is missing? What differs per system is one small folder of the compiler, so
+[adding one](CONTRIBUTING.md#add-a-system-or-a-processor) is a good first contribution.
 
 Writing Spite with an AI? Give it the skill in [skills/spite/](skills/spite/SKILL.md), with the whole language on one
 page in [reference.md](skills/spite/reference.md).

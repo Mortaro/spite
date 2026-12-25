@@ -279,10 +279,9 @@ keeps running while you work and compiles only what a save changed. [compiler.md
 **Is it production-ready?** No. There is no release, the language changes daily, and syntax still changes when a decision
 calls for it. The compiler is real and compiles itself, but treat Spite as an experiment.
 
-**Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
-A Linux build is a static executable that runs files, sockets and processes on raw system calls and opens a
-self-contained shared object with Spite's own loader. A compiler built for Linux hot-reloads there and serves the REPL
-([compiler.md](compiler.md#linux-builds)).
+**Which platforms?** Windows and Linux on x64, for the compiler and for the programs it builds. Hot reload and the REPL work on both.
+A Linux program is one file that needs no C library, and Windows can build it too ([compiler.md](compiler.md#linux-builds)). What differs per
+system is one small folder of the compiler, so [another system or processor](../CONTRIBUTING.md#add-a-system-or-a-processor) is easy to add.
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
 that writes the executable itself. [getting_started.md](getting_started.md)

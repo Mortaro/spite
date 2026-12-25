@@ -10,6 +10,7 @@ var conditions = List<Compiler.Value>()
 var outcomes = List<Route.Outcome>()
 var settled = Dictionary<String, Long>()
 var is_in_the_loop = false
+var loop_condition: Compiler.Value? = null
 var found = List<Route>()
 var program: Model.ProgramModel
 var reach: Reach
@@ -72,6 +73,7 @@ func walk_the_function() {
         if reach.loop_holders[index] == key {
             var body = reach.loop_bodies[index]
             forget_the_conditions()
+            loop_condition = reach.condition_of_the_loop(body)
             walk_block(body)
         }
         index = index + 1
@@ -221,7 +223,10 @@ func leaves(statement: Compiler.Statement): Boolean {
 
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     var opened = conditions.count
-    if not reach.is_a_frame_loop(loop.body) {
+    var outer_condition = loop_condition
+    if reach.is_a_frame_loop(loop.body) {
+        loop_condition = loop.condition
+    } else {
         open(loop.condition, 'unknown')
     }
     var before = settled
@@ -230,6 +235,7 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     walk_block(loop.body)
     has_waited = had_waited
     settled = before
+    loop_condition = outer_condition
     close_to(opened)
 }
 
@@ -250,12 +256,21 @@ func note_a_route(calling: Compiler.Statement?) {
     route.outcomes = outcomes.copy()
     route.settled = settled.copy()
     note_the_counters(route)
+    route.asked = asked_in(conditions)
+    if loop_condition {
+        var of_the_loop = List<Compiler.Value>()
+        of_the_loop.append(loop_condition)
+        route.asked_by_the_loop = asked_in(of_the_loop)
+    }
+    found.append(route)
+}
+
+func asked_in(tests: List<Compiler.Value>): Accesses {
     var asked = Accesses(program)
     asked.function_key = key
-    conditions.each(asked.gather)
+    tests.each(asked.gather)
     add_what_the_locals_hold(asked)
-    route.asked = order.near_to(asked)
-    found.append(route)
+    return order.near_to(asked)
 }
 
 # ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
