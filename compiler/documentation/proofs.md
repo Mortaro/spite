@@ -4970,6 +4970,30 @@ everywhere, each for a reason:
   tests/attribute_read_by_an_uncalled_function, attribute_read_by_an_uncalled_template,
   attributes_read_only_by_written_code_are_kept, a_class_test_reads_its_attribute.
 
+#### A listed attribute is read
+
+A program that lists the attributes of a class shows them, so taking one away changes what it does even where nothing
+reads its value. The proof mostly asks the built functions (`proofs/every_attribute_is_read/listed_reads.spite`), in four forms:
+
+- **A copy made for one attribute** (`show_over_Monster_health`, or a member template's copy) reads that attribute when
+  its body does something: calls, prints, writes something else. A copy whose guard was folded to nothing, one that only
+  writes the walked attribute, and a walk that skips the attribute because its class doesn't fit
+  (`Attribute<Integer>`) read nothing.
+- **A list that exists while the program runs** (`Monster.attributes.keys()`, a filter, a stored list) is a call of the
+  getter `attributes` of a class object. On a class named in the code it reads every listed attribute of that class,
+  and with a name in `[]` that one only. On a class known only at run time it reads those of every class described.
+- **A count folded while compiling** (`Monster.attributes.count`) leaves no call, so the builder notes the counted
+  attributes in `Context.numbered_attributes`, beside those of a fingerprint.
+- **A walk in a function nobody calls** isn't built, so it is read from its syntax tree: `Monster.attributes` there, or an
+  object of a known class with `.attributes`, reads every listed attribute, whatever the walked function leaves out.
+
+A line that only binds a singleton is in no list, so it stays unread
+([a walk skips it](../../documentation/reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute)).
+
+- **Checked by**: tests/a_listed_attribute_stays_in_its_file, tests/a_listed_attribute_stays_in_a_development_build,
+  conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_reads_its_attributes,
+  conformance/unused_marker.
+
 ### A constructed object must be kept and used
 
 - **Status**: built.
