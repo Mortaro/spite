@@ -1,0 +1,132 @@
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+
+var context: Context
+
+func LoopTests(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func open(base: Integer, body: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    var assigned = AssignedPaths()
+    assigned.read_block(body)
+    context.loop_bases.append(base)
+    context.loop_writes.append(assigned.written)
+}
+
+func close() {
+    crash context.loop_bases.remove_last().class == Integer
+    crash context.loop_writes.remove_last().class == List<String>
+    var kept = List<CheckSite>()
+    var index = 0
+    while index < context.loop_tests.count {
+        var site = context.loop_tests[index]
+        if site.loop_depth < context.loop_bases.count {
+            kept.append(site)
+        }
+        index = index + 1
+    }
+    context.loop_tests = kept
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func is_asked_again(internal_name: String, name: String): Boolean {
+    var loop = loop_after_the_proof_of(internal_name)
+    fallback loop.class == Integer
+    var written = context.loop_writes[loop]
+    crash written.class == List<String>
+    return written.contains(name)
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func is_asked_in_a_loop(written: Compiler.Expression, path: String): Boolean {
+    fallback not context.loop_bases.is_empty and context.scope.narrowed_type_of(path)
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and is_a_local(path) {
+        return is_asked_again(path, written.name)
+    }
+    var loop = loop_after_the_proof_of(path)
+    return loop.class == Integer
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func is_reported_as_declared(path: String): Boolean {
+    fallback context.writes_a_report and context.rechecked_paths.contains(path)
+    var loop = loop_after_the_proof_of(path)
+    return loop.class == Integer
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func path_asked_again(test: Compiler.Expression?): String {
+    fallback not context.loop_bases.is_empty and test.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    var left = test.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.name == "class" and left.target
+    var printer = Printers.Spite.ExpressionPrinter(left.target)
+    var path = printer.text()
+    if left.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        var internal_name = context.scope.internal_name_of(left.target.name)
+        path = "this.{left.target.name}"
+        if internal_name.class == String {
+            path = internal_name
+        }
+    }
+    fallback is_asked_in_a_loop(left.target, path)
+    return path
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func start_asking(test: Compiler.Expression?): String {
+    var outer_path = context.rechecked_path
+    var path = path_asked_again(test)
+    if not path.is_empty {
+        context.rechecked_path = path
+        context.rechecked_site = null
+    }
+    return outer_path
+}
+
+func stop_asking(outer_path: String) {
+    context.rechecked_path = outer_path
+}
+
+func is_a_local(path: String): Boolean {
+    if context.scope.types[path] {
+        return true
+    }
+    return false
+}
+
+func value_as_declared(internal_name: String): Compiler.Value {
+    var declared_type = context.scope.types[internal_name]
+    crash declared_type
+    return HighIntermediaryRepresentation.Values.LocalRead(declared_type, internal_name)
+}
+
+func value_asked_again(internal_name: String): Compiler.Value {
+    if not context.rechecked_paths.contains(internal_name) {
+        context.rechecked_paths.append(internal_name)
+    }
+    return value_as_declared(internal_name)
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func note(site: CheckSite, path: String, narrowed_type: Model.Type) {
+    var loop = loop_after_the_proof_of(path)
+    fallback loop.class == Integer
+    site.tested_path = path
+    site.narrowed_type = narrowed_type
+    site.loop_depth = loop
+    context.loop_tests.append(site)
+}
+
+func loop_after_the_proof_of(path: String): Integer? {
+    var frame = context.scope.frame_of(path)
+    fallback frame >= 0
+    var index = 0
+    while index < context.loop_bases.count {
+        if context.loop_bases[index] > frame {
+            return index
+        }
+        index = index + 1
+    }
+    return null
+}

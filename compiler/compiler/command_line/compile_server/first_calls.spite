@@ -17,7 +17,6 @@ var put_backs = PutBacks()
 
 var _most_written = 2000
 var _profile_milliseconds: Long = 10000
-var _alone_copy = "$alone"
 
 func FirstCalls(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -117,10 +116,9 @@ func answered(quick: QuickReload, words: List<String>): List<String> {
         note_the_libraries(address, from_the_start)
         return from_the_start.filter(quick.is_not_of_the_session)
     }
-    var key = without_the_copy(asked_key)
-    var chosen = chosen_from(key, command_line.reload_host, quick)
+    var chosen = chosen_from(asked_key, command_line.reload_host, quick)
     if chosen.is_empty {
-        told.append("the compile server holds no built function {key}")
+        told.append("the compile server holds no built function {asked_key}")
         return told
     }
     var wrote = quick.wrote_the_reload(command_line.reload_host, chosen)
@@ -195,7 +193,6 @@ func written_from_the_start(host: Model.ReloadHost, keys: List<String>, quick: Q
     var low = start_low
     var every = low.lowered_functions
     var running_keys = low.running_keys
-    var running_alone_keys = low.running_alone_keys
     var digests = low.lowered_digests
     var waiting = low.compiled_on_first_call
     var written = List<LowIntermediaryRepresentation.LowFunction>()
@@ -213,7 +210,6 @@ func written_from_the_start(host: Model.ReloadHost, keys: List<String>, quick: Q
     }
     low.lowered_functions = written
     low.running_keys = Dictionary<String, Boolean>()
-    low.running_alone_keys = List<String>()
     low.lowered_digests = written_digests
     low.compiled_on_first_call = Dictionary<String, Boolean>()
     var unchanged = LowIntermediaryRepresentation.UnchangedFunctions(low)
@@ -226,7 +222,6 @@ func written_from_the_start(host: Model.ReloadHost, keys: List<String>, quick: Q
     var answer = quick.outputs.written_reload(quick.high, generator)
     low.lowered_functions = every
     low.running_keys = running_keys
-    low.running_alone_keys = running_alone_keys
     low.lowered_digests = digests
     low.compiled_on_first_call = waiting
     var finished = clock.now()
@@ -254,17 +249,6 @@ func key_starting_at(host: Model.ReloadHost, start: Long): String {
         index = index + 1
     }
     return ""
-}
-
-func without_the_copy(key: String): String {
-    if not key.ends_with(_alone_copy) {
-        return key
-    }
-    var length = key.length
-    var copy_length = _alone_copy.length
-    var base = key.slice(0, length - copy_length)
-    crash base.class == String
-    return base
 }
 
 # ../../../documentation/development_builds.md#a-function-waits-for-its-first-call

@@ -69,6 +69,7 @@ func release_counted_at(register: Integer, of_type: Model.Type, site: LowInterme
     var plainly = counts_plainly(of_type)
     var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
     released.frees_no_suspect = holds_no_suspect(of_type)
+    released.freed_class = state.layout.known_class_of(of_type)
     var counted = count_clause(released.frees_no_suspect)
     site.reason = "{site.reason}{counted}"
     released.dropping = site
@@ -200,6 +201,7 @@ func is_marked(register: Integer, flag: Integer): Boolean {
 }
 
 func note_the_count(register: Integer, of_type: Model.Type) {
+    note_the_freed_class(register, of_type)
     if state.program.collects_cycles and holds_no_suspect(of_type) {
         mark_a_register(register, _free_of_suspects)
     }
@@ -208,6 +210,24 @@ func note_the_count(register: Integer, of_type: Model.Type) {
     } else {
         state.atomic_registers.append(register)
     }
+}
+
+# ../../../documentation/optimizations.md#letting-go-of-an-object-of-a-known-class-is-direct
+func note_the_freed_class(register: Integer, of_type: Model.Type) {
+    var key = state.layout.known_class_of(of_type)
+    var noted = state.freed_classes[register]
+    if noted.class == String and noted != key {
+        key = ""
+    }
+    state.freed_classes[register] = key
+}
+
+func freed_class_of(register: Integer): String {
+    var noted = state.freed_classes[register]
+    fallback noted.class == String
+    var held_type = state.held_types[register]
+    fallback not held_type or state.layout.known_class_of(held_type) == noted
+    return noted
 }
 
 # ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
@@ -276,6 +296,7 @@ func release_because(register: Integer, reason: String) {
     }
     var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
     released.frees_no_suspect = is_marked(register, _free_of_suspects)
+    released.freed_class = freed_class_of(register)
     var counted = count_clause(released.frees_no_suspect)
     released.dropping = drop_site(register, null, "{reason}{counted}")
     lowering.emit(released)

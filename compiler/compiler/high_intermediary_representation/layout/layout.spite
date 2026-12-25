@@ -1122,6 +1122,15 @@ func box_key_of(filler: Model.Type): String {
     return filler.name
 }
 
+# ../../../documentation/optimizations.md#letting-go-of-an-object-of-a-known-class-is-direct
+func known_class_of(of_type: Model.Type): String {
+    fallback of_type.kind == 'object' and not of_type.is_a_walked_name and class_ids.contains(of_type.name)
+    fallback not of_type.name.starts_with("Spite.")
+    var model = program.class_named(of_type.name)
+    fallback model and not model.is_singleton
+    return of_type.name
+}
+
 func class_id_of(class_key: String): Integer {
     var found = class_ids[class_key]
     if found.class == Integer {

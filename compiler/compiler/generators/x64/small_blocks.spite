@@ -497,6 +497,8 @@ func emit_the_sweeping_routine() {
     var little_of_all = encoder.jump_if(_jump_if_less_opcode)
     code("49 8B 83 B8 05 00 00 48 C1 E0 04 49 3B 83 B0 05 00 00")
     var much_was_fetched_again = encoder.jump_if(_jump_if_greater_opcode)
+    code("49 8B 43 28 49 03 43 38 48 C1 E8 08 4D 8B 43 40 4A 8D 04 80 49 3B 83 D0 05 00 00")
+    var it_would_find_little = encoder.jump_if(_jump_if_less_opcode)
     code("49 C7 43 28 00 00 00 00 49 C7 43 38 00 00 00 00 49 C7 43 40 00 00 00 00 49 C7 83 C8 05 00 00 00 00 00 00")
     code("4C 89 5C 24 40 31 C0 48 89 44 24 20")
     code("48 C7 44 24 50 01 00 00 00 49 8B 43 10 48 2D 00 00 01 00 48 89 44 24 28")
@@ -508,6 +510,7 @@ func emit_the_sweeping_routine() {
     land(little_carved)
     land(little_of_all)
     land(much_was_fetched_again)
+    land(it_would_find_little)
     no_state.each(land)
     code("48 8B 4C 24 30 48 8B 54 24 38 48 83 C4 78 C3")
     described_from(sweeping_routine, _sweeping_room)
@@ -641,8 +644,9 @@ func give_back_the_pages_all_free() {
     code("4C 8B 5C 24 40")
 }
 
+# ../../../documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
 func clear_the_counts_of_the_kept_chunks() {
-    code("41 BA 01 00 00 00")
+    code("45 31 C9 41 BA 01 00 00 00")
     var each_class = encoder.position
     code("4B 8B 44 D3 40")
     var each_block = encoder.position
@@ -650,11 +654,12 @@ func clear_the_counts_of_the_kept_chunks() {
     var class_done = encoder.jump_if(_jump_if_equal_opcode)
     code("48 8D 48 F8 48 89 CA 48 81 E1 00 00 FF FF 48 C7 01 00 00 00 00")
     code("48 C1 EA 0C 48 83 E2 0F C7 44 91 20 00 00 00 00")
-    code("4D 89 D0 49 C1 E0 03 48 8D 50 F7 4C 01 C2 48 C1 EA 0C 48 83 E2 0F C7 44 91 20 00 00 00 00 48 8B 00")
+    code("4D 89 D0 49 C1 E0 03 48 8D 50 F7 4C 01 C2 48 C1 EA 0C 48 83 E2 0F C7 44 91 20 00 00 00 00 48 8B 00 49 FF C1")
     encoder.jump_to(each_block)
     land(class_done)
     code("49 83 C2 01 49 81 FA 80 00 00 00")
     encoder.jump_if_to(_jump_if_below_or_equal_opcode, each_class)
+    code("4D 89 8B D0 05 00 00")
 }
 
 func give_back_the_chunks_all_free() {
@@ -1147,7 +1152,12 @@ func call_the_slow_half(jumps: List<Integer>, size: Long) {
 
 func write_a_slow_half(half: SlowHalf) {
     call_the_slow_half(half.jumps, half.size)
-    encoder.jump_to(half.going_on)
+    if half.allocates {
+        encoder.test_rax()
+        encoder.jump_if_to(_jump_if_not_equal_opcode, half.going_on)
+    } else {
+        encoder.jump_to(half.going_on)
+    }
 }
 
 # ../../../documentation/optimizations.md#small-blocks-come-from-the-compilers-own-free-lists

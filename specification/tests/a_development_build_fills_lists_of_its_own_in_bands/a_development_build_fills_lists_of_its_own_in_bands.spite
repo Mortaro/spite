@@ -1,0 +1,43 @@
+var console = Console()
+var program = Program()
+
+var _shelf_count = 64
+var _word_count = 400
+
+# ../../../compiler/documentation/proofs.md#passes-that-write-only-what-they-alone-reach
+func ADevelopmentBuildFillsListsOfItsOwnInBands() {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < _shelf_count {
+        numbers.append(index)
+        index = index + 1
+    }
+    var shelves = numbers.map(shelf_text)
+    var letters = 0
+    index = 0
+    while index < shelves.count {
+        var shelf = shelves[index]
+        letters = letters + shelf.length
+        index = index + 1
+    }
+    console.print("letters:", letters)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var is_in_bands = text.contains("_parallel_ADevelopmentBuildFillsListsOfItsOwnInBands")
+    console.print("the shelves are written in bands:", is_in_bands)
+}
+
+func shelf_text(number: Integer): String {
+    var words = List<String>()
+    var index = 0
+    while index < _word_count {
+        words.append("{number}-{index}")
+        index = index + 1
+    }
+    return words.join(" ")
+}

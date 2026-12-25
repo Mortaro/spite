@@ -985,11 +985,19 @@ func attach_a_child(
     }
     placing_children = names_the_children
     if live.is_a_list(child.expression) {
+        note_what_the_list_holds(child)
         attach_the_list(entry.name, name, child)
     } else {
         attach(entry.name, name, child.line)
     }
     placing_children = false
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func note_what_the_list_holds(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    var item = live.item_of_a_list(child.expression)
+    fallback not item.is_empty and not library.is_named(item, "String")
+    file.note_a_tree_tag(item, child.line)
 }
 
 # ../../../../documentation/markup.md#a-list-in-a-brace-is-followed

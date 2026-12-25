@@ -15,13 +15,17 @@ func emit(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
     if state.allocation.answers.constant_of(allocate.size) {
         size = state.allocation.answers.value_of(allocate.size)
     }
+    var checks_in_the_slow_half = false
     if state.small_blocks.inlines_size(size) {
         state.small_blocks.allocate_inline(size)
+        checks_in_the_slow_half = state.small_blocks.sets_slow_halves_apart
     } else {
         frames.read_into(encoder.rcx, allocate.size)
         state.small_blocks.call_allocate()
     }
-    runtime_routines.check_memory()
+    if not checks_in_the_slow_half {
+        runtime_routines.check_memory()
+    }
     if state.program.fills_fresh_memory and (size < 0 or size > allocate.zeroed_bytes) {
         state.small_blocks.fill_the_fresh_bytes(allocate.zeroed_bytes)
     }
