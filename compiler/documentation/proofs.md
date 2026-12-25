@@ -3604,6 +3604,8 @@ refuses nothing (D1781).
   low pass. A function the lowering writes itself (`_free_...`, `_make_...`) is not in the study and is read from its own
   body; one that calls through an address there may write everything. Copies per type that were joined count as all of
   them.
+- **How it is followed**: each function gets a row of bits, one for each attribute, and takes over the rows of what it calls.
+  What is called comes first, so a round over all functions settles nearly everything and the last one finds nothing new.
 - **Buys**: `while index < limit` with `total = total + weight_of(words[index]) * factor` reads `factor` and the count and storage
   of `words` once, before the loop, and keeps them in registers.
 - **Falls back**: the read stays in the loop. So does a read of an item of a list, of an attribute of an object laid out inside
