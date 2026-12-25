@@ -8672,7 +8672,7 @@ above, and one of each group stays (`IdenticalFunctions.TypedCopies`, mortaro/sp
 on one body where it worked on several, and a caller that inlines it inlines the same one.
 
 **What is compared:** more than at the end, since passes still read the code: the names of the places in memory, whether a read can fault, what is known of
-a call's arguments, and which class an address stands for. Two copies that read an attribute of two classes stay
+a call's arguments, which class a release frees, and which class an address stands for. Two copies that read an attribute of two classes stay
 apart here, and may be folded at the end.
 
 **What a user can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.
