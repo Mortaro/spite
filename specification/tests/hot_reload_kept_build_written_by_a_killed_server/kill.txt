@@ -12,8 +12,8 @@ $arguments = @('--hot-reload', "--standard-library-path=$library")
 $first = Start-Process -FilePath $compiler -ArgumentList $arguments -WorkingDirectory $folder -WindowStyle Hidden -PassThru
 $first.WaitForExit()
 'the first run ended'
-Here | Where-Object { $_.Name -eq 'cmd.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Here | Where-Object { $_.CommandLine.Contains('--writes-the-start') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Here | Where-Object { $_.CommandLine.Contains('--keeps-the-compile-server') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Here | Where-Object { $_.CommandLine.Contains('--writes-the-start') -and $_.CommandLine.Contains('--compile-server=') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 'the server writing the start is killed'
 $clock = [System.Diagnostics.Stopwatch]::StartNew()
 $second = Start-Process -FilePath $compiler -ArgumentList $arguments -WorkingDirectory $folder -WindowStyle Hidden -PassThru

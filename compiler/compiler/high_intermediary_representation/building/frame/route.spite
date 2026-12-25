@@ -1,0 +1,113 @@
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+enum Outcome {
+    'holds'
+    'fails'
+    'unknown'
+}
+
+var conditions = List<Compiler.Value>()
+var outcomes = List<Outcome>()
+var settled = Dictionary<String, Long>()
+var counters = List<String>()
+var is_in_the_loop = false
+var calling: Compiler.Statement? = null
+var asked: Accesses? = null
+var asked_by_the_loop: Accesses? = null
+
+func get_calls_its_own_object(): Boolean {
+    var value = called_value
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func get_called_value(): Compiler.Value? {
+    var line = calling
+    if line.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        return line.value
+    }
+    if line.class == HighIntermediaryRepresentation.Statements.Declare {
+        return line.value
+    }
+    if line.class == HighIntermediaryRepresentation.Statements.Assign {
+        return line.value
+    }
+    if line.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        return line.value
+    }
+    return null
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func is_closed_by(known: Dictionary<String, Long>): Boolean {
+    var index = 0
+    while index < conditions.count {
+        var condition = conditions[index]
+        var outcome = outcomes[index]
+        crash outcome.class == Outcome
+        if is_against(condition, outcome, known) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func runs_in_one_frame(written: Accesses): Boolean {
+    var index = 0
+    while index < counters.count {
+        var counter = counters[index]
+        if not written.writes.contains(counter) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_against(condition: Compiler.Value?, outcome: Outcome, known: Dictionary<String, Long>): Boolean {
+    fallback condition and outcome != 'unknown'
+    var holds = outcome == 'holds'
+    if condition.class == HighIntermediaryRepresentation.Values.Negation {
+        var flipped: Outcome = 'holds'
+        if holds {
+            flipped = 'fails'
+        }
+        return is_against(condition.negated, flipped, known)
+    }
+    if condition.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var wanted: Long = 0
+        if holds {
+            wanted = 1
+        }
+        return is_known_not_to_be(condition, wanted, known)
+    }
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var is_both = condition.operator == 'and' and holds
+    var is_neither = condition.operator == 'or' and not holds
+    if is_both or is_neither {
+        return is_against(condition.left, outcome, known) or is_against(condition.right, outcome, known)
+    }
+    var is_equal = condition.operator == 'equal' and holds
+    var is_not_unequal = condition.operator == 'not_equal' and not holds
+    fallback is_equal or is_not_unequal
+    return is_another_number(condition.left, condition.right, known) or is_another_number(condition.right, condition.left, known)
+}
+
+func is_another_number(read: Compiler.Value?, number: Compiler.Value?, known: Dictionary<String, Long>): Boolean {
+    fallback read and number
+    fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback number.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return is_known_not_to_be(read, number.number, known)
+}
+
+func is_known_not_to_be(
+    read: HighIntermediaryRepresentation.Values.AttributeRead,
+    wanted: Long,
+    known: Dictionary<String, Long>,
+): Boolean {
+    fallback read.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var given = known["{read.attribute.owner}.{read.attribute.name}"]
+    fallback given.class == Long
+    return given != wanted
+}

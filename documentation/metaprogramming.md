@@ -430,7 +430,7 @@ func show_attribute(attribute: AttributeDeclaration, label: Label)
 var text = "fragile"
 var copies = 2
 
-func urgent(): Boolean {
+func get_urgent(): Boolean {
     return copies > 1
 }
 ```
@@ -455,7 +455,7 @@ func double_attribute(attribute: AttributeDeclaration, label: Label) {
 ```
 ```output
 text is fragile
-urgent is true
+get_urgent is true
 copies is 4
 ```
 
@@ -463,7 +463,7 @@ The parameter's type says what the word can stand for:
 
 | Type | The word stands for |
 |---|---|
-| `AttributeDeclaration` | an attribute, or a function that takes nothing |
+| `AttributeDeclaration` | an attribute, or a [getter](functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter), whose `attribute.name` is `get_urgent` for `show_urgent` |
 | `FunctionDeclaration` | a function whose name fits a pattern |
 | `Argument` | an argument of a function |
 

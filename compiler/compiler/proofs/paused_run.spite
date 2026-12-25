@@ -1,0 +1,43 @@
+# ../../documentation/hot_reload.md#the-checks-run-after-the-swap
+
+var clock = Clock()
+
+var proofs: List<Compiler.Proof>
+var high: HighIntermediaryRepresentation.HighProgram
+
+var _next = 0
+var _slowest: Long = 0
+var _slowest_name = ""
+
+func PausedRun(starting_proofs: List<Compiler.Proof>, starting_high: HighIntermediaryRepresentation.HighProgram) {
+    proofs = starting_proofs
+    high = starting_high
+}
+
+func get_is_finished(): Boolean {
+    return _next >= proofs.count
+}
+
+func check_the_next() {
+    var proof = proofs[_next]
+    fallback proof
+    var started = clock.now()
+    proof.check(high)
+    var finished = clock.now()
+    var spent_on_it = finished - started
+    var took = spent_on_it.total('milliseconds')
+    _next = _next + 1
+    if took > _slowest {
+        _slowest = took
+        _slowest_name = "{_next} of {proofs.count}"
+    }
+}
+
+func judge_the_session() {
+    var unread_judge = EveryAttributeIsRead.Proof()
+    unread_judge.judge_the_session(high)
+}
+
+func get_spent(): String {
+    return "the slowest check, {_slowest_name}, {_slowest} ms"
+}

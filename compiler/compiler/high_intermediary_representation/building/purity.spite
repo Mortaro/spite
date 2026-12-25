@@ -1,9 +1,6 @@
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 
-var no_program = Model.ProgramModel()
-var no_built = List<HighIntermediaryRepresentation.HighFunction>()
-var no_exclusions = List<String>()
-var facts = Facts(no_program, no_built, no_exclusions)
+var facts: Facts
 
 func Purity(starting_facts: Facts) {
     facts = starting_facts
@@ -24,6 +21,17 @@ func leave_out_a_hold(key: String) {
 func study(functions: List<Model.FunctionModel>) {
     var keys = functions.map(key_of)
     facts.study(keys)
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func changes_nothing_by_itself(function: Model.FunctionModel): Boolean {
+    var key = function.key
+    var waiting = facts.pending
+    facts.pending = List<String>()
+    facts.read_function(key)
+    facts.pending = waiting
+    var writes_itself = facts.lists_a_write(key, "this") or facts.lists_a_write(key, "h:this")
+    return not writes_itself and not facts.singleton_writes_seen.contains(key)
 }
 
 func key_of(function: Model.FunctionModel): String {

@@ -36,14 +36,21 @@ func HotReloadWatcherLeavesTheNextRunAlone() {
 func start_the_loop_of_another_run(child: String) {
     var here = program.working_directory()
     crash here.class == String
-    var whole = "{here}/{child}/.spite/build/greeter.compile_server.cmd"
-    var batch = whole.replace("/", "\\")
     var no_arguments = List<String>()
-    var loop = Process("ping -n 30 127.0.0.1 >nul & echo lived>..\\lived.txt & rem {batch} 1", no_arguments)
+    var line = line_of_the_loop("{here}/{child}/.spite/build/greeter")
+    var loop = Process(line, no_arguments)
     var folder: Path? = child
     crash folder
     loop.working_directory = folder
     crash loop.start()
+}
+
+func line_of_the_loop(stem: String): String {
+    if build.target_operating_system != "windows" {
+        return "sleep 29; echo lived > ../lived.txt # --executable-path={stem} --keeps-the-compile-server=1"
+    }
+    var executable = stem.replace("/", "\\")
+    return "ping -n 30 127.0.0.1 >nul & echo lived>..\\lived.txt & rem --executable-path={executable}.exe --keeps-the-compile-server=1"
 }
 
 func run_once(child: String): Boolean {
@@ -51,9 +58,13 @@ func run_once(child: String): Boolean {
     crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler.class == String
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
     var no_arguments = List<String>()
     var running = Process(
-        "{compiler} --repl --standard-library-path={here}/../standard_library <..\\typed.txt",
+        "{compiler} --repl --standard-library-path={here}/../standard_library <{typed}",
         no_arguments,
     )
     var folder: Path? = child

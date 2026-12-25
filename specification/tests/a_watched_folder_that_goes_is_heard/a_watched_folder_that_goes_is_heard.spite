@@ -1,0 +1,24 @@
+var console = Console()
+var program = Program()
+
+var _most_tries = 250
+
+func AWatchedFolderThatGoesIsHeard() {
+    var folder = Directory(".spite/watched_and_gone")
+    crash folder.create()
+    var inner = Directory(".spite/watched_and_gone/inner")
+    crash inner.create()
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(folder)
+    crash inner.remove()
+    var changed = watcher.changes()
+    var tries = 0
+    var twenty_milliseconds = Duration(20, 'milliseconds')
+    while changed.is_empty and tries < _most_tries {
+        program.sleep(twenty_milliseconds)
+        changed = watcher.changes()
+        tries = tries + 1
+    }
+    var changed_paths = changed.join(", ")
+    console.print("changed:", changed_paths)
+}

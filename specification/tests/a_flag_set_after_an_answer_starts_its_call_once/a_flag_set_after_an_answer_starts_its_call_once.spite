@@ -1,0 +1,29 @@
+# ../../../compiler/documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+var console = Console()
+var program = Program()
+
+var store = Store()
+var frames = 0
+var is_answered = false
+
+func AFlagSetAfterAnAnswerStartsItsCallOnce() {
+    while frames < 60 {
+        frames = frames + 1
+        step()
+        rest()
+    }
+    console.print("starts:", store.starts, "frames:", frames)
+}
+
+func step() {
+    fallback not is_answered
+    var answer = store.ask()
+    is_answered = true
+    console.print("answer:", answer)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

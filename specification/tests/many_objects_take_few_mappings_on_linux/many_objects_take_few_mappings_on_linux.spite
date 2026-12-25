@@ -1,0 +1,69 @@
+var console = Console()
+var records = SystemRecords()
+
+var _links = 4_000_000
+var _numbers = 200_000
+var _megabytes_at_least = 60
+var _left_at_most = 20
+var _mappings_at_most = 150
+
+# ../../../compiler/documentation/architecture.md#the-pages-of-a-linux-build
+func ManyObjectsTakeFewMappingsOnLinux() {
+    var before = records.resident_megabytes()
+    var chain = chain_of(_links)
+    var full = records.resident_megabytes() - before
+    var mappings = mapping_count()
+    console.print("four million links take room:", full > _megabytes_at_least)
+    console.print("in few mappings:", mappings < _mappings_at_most)
+    var sum = sum_of(chain)
+    console.print("they hold", sum)
+    chain = null
+    var last = chain_of(1)
+    var counted = let_a_list_go()
+    console.print("a list let go starts the sweep:", counted)
+    var left = records.resident_megabytes() - before
+    console.print("most of it went back:", left < _left_at_most)
+    var again = chain_of(_links)
+    var again_sum = sum_of(again)
+    var mappings_again = mapping_count()
+    console.print("made again they hold", again_sum, "in few mappings:", mappings_again < _mappings_at_most)
+    var last_sum = sum_of(last)
+    console.print("the last one holds", last_sum)
+}
+
+func chain_of(count: Integer): Link? {
+    var first: Link? = null
+    var number = 0
+    while number < count {
+        first = Link(first, number)
+        number = number + 1
+    }
+    return first
+}
+
+# ../../../compiler/documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
+func let_a_list_go(): Integer {
+    var numbers = List<Long>()
+    var number = 0
+    while number < _numbers {
+        numbers.append(number)
+        number = number + 1
+    }
+    return numbers.count
+}
+
+func sum_of(first: Link?): Long {
+    var sum: Long = 0
+    var link = first
+    while link {
+        sum = sum + link.number
+        link = link.next
+    }
+    return sum
+}
+
+func mapping_count(): Integer {
+    var text = records.text_of("/proc/self/maps")
+    var lines = text.lines()
+    return lines.count
+}

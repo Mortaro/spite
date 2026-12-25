@@ -2,7 +2,7 @@
 # run_on_linux.sh [FOLDER]: on Linux, runs every test of FOLDER (default: here; linux_suite.sh gives the copied .linux_suite) built
 # for Linux (tests/<name>/.spite/build/<name>, or tests/<name>/<name>/.spite/...), and compares its exit code and
 # both streams with expected_exit_code.txt and expected_output.txt as the runner does (trimmed, `...` stands for any
-# text; `allocations: A frees: A`, or any `allocations: A frees: F` line with A equal to F, asks only that, as the system's own library objects differ;
+# text; the lines of ../README.md#which-build-a-test-is are left out; `allocations: A frees: A`, or any `allocations: A frees: F` line with A equal to F, asks only that, as the system's own library objects differ;
 # arguments.txt is split with the shell's quoting; the copy's folder named in built_in.txt, beside the test or in its .spite
 # folder, reads as the test's). Runs SPITE_JOBS tests at once (default 4), then those with runs_alone.txt one at a time, and
 # prints in that order FAIL per failing test, a count every 50 tests and one at the end; exits 1 on a failure. With
@@ -42,6 +42,7 @@ function line_matches(got, wanted,   at, rest, piece, found, start) {
   }
 }
 FNR == 1 { file++ }
+index($0, "spite: repl listening on 127.0.0.1:") == 1 || index($0, "spite: the compile server is still reading the program") == 1 { next }
 { text[file] = text[file] $0 "\n" }
 END {
   got_count = split(trimmed(text[1]), got_lines, "\n")

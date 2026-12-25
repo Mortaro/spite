@@ -1,0 +1,125 @@
+var scalars = Model.Scalars()
+
+var tree_path = ""
+var namespace = ""
+var function_name = ""
+var line = 0
+var found_here = List<Diagnostics.Problem>()
+var symbols: Symbols.SymbolTable
+var types: Types
+
+# ../../../documentation/compiler.md#how-many-errors-are-listed
+func AmbiguousNames(starting_symbols: Symbols.SymbolTable, starting_types: Types) {
+    symbols = starting_symbols
+    types = starting_types
+}
+
+# ../../../documentation/compiler.md#how-many-errors-are-listed
+func every_other(): Validators.Answer {
+    var gathered = Validators.Answer()
+    gathered.tells_every_mistake = true
+    var library = Mapping.LibraryFile()
+    var index = 0
+    while index < symbols.walks.count {
+        var read = symbols.walks[index]
+        if not library.holds(read.file.path) and not symbols.generated_texts.contains(read.file.path) {
+            read_a_file(read)
+            var in_order = found_here.sort_by_line()
+            in_order.each(gathered.mistakes.append)
+        }
+        index = index + 1
+    }
+    return gathered
+}
+
+func read_a_file(read: AbstractSyntaxTree.Walk) {
+    tree_path = read.file.path
+    namespace = read.file.namespace
+    function_name = ""
+    found_here = List<Diagnostics.Problem>()
+    read.attribute_declarations.each(read_an_attribute)
+    read.function_declarations.each(read_a_function)
+    read.statements.each(read_a_statement)
+    read.expressions.each(read_an_expression)
+}
+
+func read_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    line = attribute.line
+    read_a_type(attribute.declared_type)
+}
+
+func read_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback function.source == "written"
+    line = function.line
+    function_name = function.name
+    function.parameters.each(read_a_parameter)
+    read_a_type(function.result)
+}
+
+func read_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    read_a_type(parameter.declared_type)
+}
+
+func read_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    line = statement.line
+    function_name = found.function_name
+    read_a_type(statement.declared_type)
+}
+
+func read_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    fallback found.expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    line = found.line
+    function_name = found.function_name
+    found.expression.generic_arguments.each(read_an_argument)
+}
+
+func read_an_argument(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument) {
+    read_a_type(argument.type_reference)
+}
+
+func read_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType?) {
+    fallback written
+    written.arguments.each(read_an_argument)
+    fallback written.path.count == 1
+    var name = written.path[0]
+    fallback not name.starts_with("$") and not scalars.of(name)
+    var carried_types = Symbols.CarriedTypes(symbols)
+    fallback not symbols.find(name, namespace) and carried_types.owner_of(written.path, namespace).is_empty
+    var owners = types.classes_declaring(name)
+    fallback owners.count > 1
+    var namings = List<String>()
+    var index = 0
+    while index < owners.count {
+        var owner = owners[index]
+        var named = shortest_name_of(owner, namespace)
+        namings.append("{named}.{name}")
+        index = index + 1
+    }
+    var place = Place(tree_path, line, namespace, function_name, symbols.walks)
+    var rule = Validators.NameResolution.ClassMember.Validator()
+    var answer = rule.check(name, owners, namings, "", place)
+    answer.mistakes.each(found_here.append)
+}
+
+func shortest_name_of(owner: String, from_namespace: String): String {
+    var segments = owner.split(".")
+    var start = segments.count - 1
+    while start > 0 {
+        var shorter = List<String>()
+        var index = start
+        while index < segments.count {
+            var segment = segments[index]
+            shorter.append(segment)
+            index = index + 1
+        }
+        var written = shorter.join(".")
+        var found = symbols.find(written, from_namespace)
+        if found and found.namespace == owner {
+            return symbols.map.root_keys.shown(written)
+        }
+        start = start - 1
+    }
+    return symbols.map.root_keys.shown(owner)
+}

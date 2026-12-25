@@ -8,15 +8,23 @@ func check_the_late(
     var clashes = MemberClash.Validator()
     var clashes_answer = clashes.check_the_files(map, symbols, paths)
     clashes_answer.tell()
+    check_the_repeats(repeats)
+    check_the_passed_singletons(symbols, paths)
+}
+
+# ../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
+func check_the_repeats(repeats: List<Symbols.Repetition>) {
     var repeated = RepeatedDeclaration.Validator()
+    var gathered = Validators.Answer()
+    gathered.tells_every_mistake = true
     var index = 0
     while index < repeats.count {
         var repeat = repeats[index]
-        var repeated_answer = repeated.check(repeat)
-        repeated_answer.tell()
+        var answer = repeated.check(repeat)
+        gathered.take(answer)
         index = index + 1
     }
-    check_the_passed_singletons(symbols, paths)
+    gathered.tell()
 }
 
 # ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
@@ -68,13 +76,6 @@ func check(map: Mapping.FolderMap, symbols: Symbols.SymbolTable) {
     var clashes = MemberClash.Validator()
     var clashes_answer = clashes.check(map, symbols)
     clashes_answer.tell()
-    var repeated = RepeatedDeclaration.Validator()
-    index = 0
-    while index < symbols.repeated_declarations.count {
-        var repeat = symbols.repeated_declarations[index]
-        var repeated_answer = repeated.check(repeat)
-        repeated_answer.tell()
-        index = index + 1
-    }
+    check_the_repeats(symbols.repeated_declarations)
     check_the_passed_singletons(symbols, symbols.paths_read)
 }

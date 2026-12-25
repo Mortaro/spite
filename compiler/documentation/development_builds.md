@@ -1,6 +1,6 @@
 # Development builds
 
-A plain `spite` on Windows makes a development build. It is meant to be on screen quickly and to stay there while you change
+A plain `spite` makes a development build. It is meant to be on screen quickly and to stay there while you change
 the program:
 
     spite                    the program starts, and listens for lines of Spite on a port
@@ -33,6 +33,9 @@ does the building and stays there to answer questions.
 3. While the program runs, the server works out what a later reload needs to know about it. A save made meanwhile waits
    for that and is then a change like any other.
 
+What the server says about the program goes into a file beside it (`Diagnostics.ErrorLines`), since it goes on running and the process you started has to
+know when all of it is there. Every process is started with a list of its arguments and no line for a shell, so a folder may have any name.
+
 When the server finds a mistake, there is no program to start. The first process then builds the program itself, so that
 errors are told in the same way as by any build. It does the same when a fix was written after the reading, whose tree is
 still the one from before it (`Fixes.wrote_after_reading`): the server ends, and the program is built from the corrected files, so
@@ -40,7 +43,7 @@ what runs is always what is on the disk. A file the formatter or a fix rewrote w
 tree read back from the text it wrote, so its lines and its digest are those on the disk (`ReadDigests.note_the_written`,
 `tests/a_start_builds_a_formatted_file_once`).
 
-With `--build`, `--release` or for Linux nothing starts this way, and the executable is whole.
+With `--build` or `--release`, and for another system than the compiler's, nothing starts this way, and the executable is whole.
 
 ### What is written whole at the start
 

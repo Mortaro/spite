@@ -29,7 +29,7 @@ func run_attached(): Integer? {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func start(): Boolean {
     fallback _runs_on_the_disk()
-    var child = _started(" > /dev/null 2>&1 < /dev/null", -1, -1, true)
+    var child = _started("exec > /dev/null 2>&1 < /dev/null; ", -1, -1, true)
     return child > 0
 }
 
@@ -74,12 +74,12 @@ func _run_child(): Integer? {
     return code
 }
 
-func _started(ending: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
+func _started(opening: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
     var line = _command_line()
     if line.class != String {
         return -1
     }
-    var block = _command_block("{line}{ending}")
+    var block = _command_block("{opening}{line}")
     if block.class != Buffer {
         return -1
     }
@@ -198,6 +198,9 @@ func _command_line(): String? {
     if working_directory {
         var folder = working_directory.written
         fallback not _holds_a_zero(folder) and Directory(working_directory).exists()
+        if not folder.starts_with("/") {
+            folder = "./{folder}"
+        }
         var changed = _quoted_text(folder)
         line = "cd {changed} && {line}"
     }
