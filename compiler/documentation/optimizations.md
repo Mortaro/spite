@@ -2667,7 +2667,8 @@ These run in this order on the low representation, then in the x64 generator:
    [dead code](#a-value-nobody-reads-is-not-computed) (`dead_code`),
    [counted pairs](#a-count-taken-and-let-go-with-nothing-between-is-never-taken) (`counted_pairs`),
    [common subexpressions](#the-same-computation-in-a-block-is-made-once) (`common_subexpressions`), copy propagation
-   again, [proven bounds](#a-bound-a-signed-test-already-proved-is-not-tested-again) (`proven_bounds`), constant
+   again, [checks of lists an object has of its own](#a-list-an-object-has-of-its-own-is-not-checked-again) (`own_lists`),
+   [proven bounds](#a-bound-a-signed-test-already-proved-is-not-tested-again) (`proven_bounds`), constant
    folding and jump threading again,
    [remainder tests](#a-remainder-by-a-power-of-two-tested-against-zero-is-a-mask) (`remainder_tests`),
    [loop invariants](#what-a-loop-does-not-change-is-computed-before-it) with
@@ -3663,6 +3664,50 @@ apart, since a read for `===` makes it. `drop()` runs as before, as an empty lis
 The pass `high_optimization_passes/shared_empty_lists` decides it, last among those that fill the layout, and records it
 there (`Layout.shared_empty_lists`) and at each default and read (`MakeObject.is_the_shared_empty_list`,
 `AttributeRead.only_looks`). `lowering/shared_lists.spite` writes the shared list and the function that makes one.
+
+## A list an object has of its own is not checked again
+
+```spite
+func add(number: Integer) {
+    numbers.append(number)
+    if numbers.count > _most {
+        numbers.clear()
+    }
+}
+```
+
+`numbers.append` checks whether `numbers` still holds [the shared empty list](#an-empty-list-an-object-holds-is-not-made).
+After it the object has a list of its own, so `numbers.clear()` needs no second check. The pass
+`low_optimization_passes/own_lists` follows each such attribute of each object a function holds through its blocks and
+turns a check that can't be true into the constant `false`, which [constant
+folding](#maths-left-on-constants-after-lowering-is-worked-out-too) and [jump
+threading](#jumps-to-jumps-go-straight-to-the-end) then take out.
+
+**An object never goes back to the shared list.** Only its class's defaults write the shared address into the attribute, and
+they run on an object nobody else has yet. Any other assignment stores a list that was made, or one read from an attribute
+for more than looking, which made it. The function that makes the list, on this thread or another, stores its own. An
+object is never made anew where a living one with such a list lies: the objects [inside their
+holder](#an-object-only-its-holder-holds-lives-inside-it) or [inside a list's
+storage](#a-lists-objects-sit-inside-its-storage) hold no lists. So once a check has failed, or the list has been made, the
+attribute has its own on every way from there, whatever the calls in between do.
+
+One place is used again: an object [in the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame)
+that a loop makes in every pass. So what is known about every object is forgotten
+
+- at a store into the attribute whose value isn't known to be an own list, which is how defaults look once they are inlined;
+- at a call that is given an address in the frame, which may be the constructor of such an object;
+- at a call through an address, a copy of bytes and a call into a library;
+- at any other store of eight bytes whose attribute isn't named, unless it goes into a list just made.
+
+What is known about one object is forgotten where the register that holds it is written. So a loop that reads its object
+again in each pass checks once in each pass.
+
+**The check that is left** is one comparison and one jump that is never taken once the list is there: the code that makes
+the list is [written after the function](#what-rarely-runs-is-written-after-the-function).
+
+**When it applies:** to every function of at most 400 blocks that doesn't wait, in a build that shares empty lists.
+
+**What a program can observe:** only the time.
 
 ## A list's objects sit inside its storage
 
@@ -6386,7 +6431,7 @@ The pass decides from the code alone. A block is rare when it can only be reache
 - **A list, a text or a buffer out of room.** The arm taken when the count passes `_capacity` or `reserved_bytes`, if it makes
   the room bigger.
 - **The first use of something made late:** the call that makes a [singleton](#a-singleton-the-entry-class-makes-is-never-tested-again), or an attribute that is
-  `null` and is filled in that arm.
+  `null`, or holds [the shared empty list](#a-list-an-object-has-of-its-own-is-not-checked-again), and is filled in that arm.
 - **A wait:** the arm that pauses because another thread holds a lock.
 - **A missing value that ends the function.** `fallback parcel` answers at once when `parcel` is `null`. This counts only
   when the arm does nothing but answer and the function itself ends there: once the function is [inlined](#small-functions-are-inlined) and its `null` goes on in the caller, as in a

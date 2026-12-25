@@ -1,0 +1,84 @@
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+
+var own_slots = List<Boolean>()
+var own_values = List<Boolean>()
+var read_from = List<Integer>()
+
+func Known(slot_count: Integer, value_count: Integer) {
+    var index = 0
+    while index < slot_count {
+        own_slots.append(false)
+        index = index + 1
+    }
+    index = 0
+    while index < value_count {
+        own_values.append(false)
+        read_from.append(-1)
+        index = index + 1
+    }
+}
+
+func same(): Known {
+    var made = Known(0, 0)
+    made.own_slots = own_slots.copy()
+    made.own_values = own_values.copy()
+    made.read_from = read_from.copy()
+    return made
+}
+
+func is_the_same(other: Known): Boolean {
+    var same_values = own_values == other.own_values and read_from == other.read_from
+    return same_values and own_slots == other.own_slots
+}
+
+func keep_what_holds_there_too(other: Known) {
+    var index = 0
+    while index < own_slots.count {
+        if other.own_slots[index] != true {
+            own_slots[index] = false
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < own_values.count {
+        if other.own_values[index] != true {
+            own_values[index] = false
+        }
+        if other.read_from[index] != read_from[index] {
+            read_from[index] = -1
+        }
+        index = index + 1
+    }
+}
+
+func forget_the_slot(slot: Integer) {
+    own_slots[slot] = false
+    var index = 0
+    while index < read_from.count {
+        if read_from[index] == slot {
+            read_from[index] = -1
+        }
+        index = index + 1
+    }
+}
+
+func forget_every_slot() {
+    var index = 0
+    while index < own_slots.count {
+        own_slots[index] = false
+        index = index + 1
+    }
+    index = 0
+    while index < read_from.count {
+        read_from[index] = -1
+        index = index + 1
+    }
+}
+
+func learn_its_value_is_own(value: Integer) {
+    own_values[value] = true
+    var slot = read_from[value]
+    if slot.class == Integer and slot >= 0 {
+        own_slots[slot] = true
+    }
+}

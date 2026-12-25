@@ -1,0 +1,580 @@
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+
+var operands = LowOptimizationPasses.Operands()
+var flow = LowOptimizationPasses.Flow()
+var regions = List<String>()
+var slots = List<Slot>()
+var values = List<Integer>()
+var value_of = Dictionary<Integer, Integer>()
+var shared_registers = Dictionary<Integer, Boolean>()
+var frame_registers = Dictionary<Integer, Boolean>()
+var written_otherwise = Dictionary<Integer, Boolean>()
+var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
+var leaving = List<Known>()
+var visited = List<Boolean>()
+var known = Known(0, 0)
+var function: LowIntermediaryRepresentation.LowFunction
+var program: LowIntermediaryRepresentation.LoweredProgram
+
+var _largest_function = 400
+var _count_place = 8
+
+func Pass(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_program: LowIntermediaryRepresentation.LoweredProgram,
+) {
+    function = starting_function
+    program = starting_program
+}
+
+func leave_out_the_known_checks() {
+    fallback not function.is_resumable and function.blocks.count <= _largest_function
+    find_the_shared_registers()
+    fallback not shared_registers.is_empty
+    find_the_tracked_regions()
+    function.blocks.each(note_what_a_block_tracks)
+    fallback not slots.is_empty
+    follow_the_copies()
+    find_the_frame_registers()
+    flow.find_the_edges(function)
+    settle()
+    var index = 0
+    while index < function.blocks.count {
+        leave_out_the_check_ending(index)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+func find_the_shared_registers() {
+    var parameter = 0
+    while parameter < function.parameter_count {
+        written_otherwise[parameter] = true
+        parameter = parameter + 1
+    }
+    function.blocks.each(note_the_shared_registers_of)
+    var changed = true
+    while changed {
+        changed = false
+        var index = 0
+        while index < copies.count {
+            var copy = copies[index]
+            if shared_registers.contains(copy.target) and not holds_the_shared_list(copy.source) {
+                written_otherwise[copy.target] = true
+                shared_registers.remove_at(copy.target)
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func note_the_shared_registers_of(block: LowIntermediaryRepresentation.LowBlock) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        note_what_is_written(instruction)
+        index = index + 1
+    }
+}
+
+func note_what_is_written(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress and program.shared_empty_lists.contains(instruction.label) {
+        may_hold_the_shared_list(instruction.target)
+        return
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        copies.append(instruction)
+        may_hold_the_shared_list(instruction.target)
+        return
+    }
+    operands.read(instruction)
+    operands.defines.each(note_another_write)
+}
+
+func may_hold_the_shared_list(register: Integer) {
+    if not written_otherwise.contains(register) {
+        shared_registers[register] = true
+    }
+}
+
+func note_another_write(register: Integer) {
+    written_otherwise[register] = true
+    if shared_registers.contains(register) {
+        shared_registers.remove_at(register)
+    }
+}
+
+func holds_the_shared_list(register: Integer): Boolean {
+    return shared_registers.contains(register)
+}
+
+func find_the_tracked_regions() {
+    var index = 0
+    while index < program.own_list_makers.count {
+        var region = region_of_a_maker(program.own_list_makers[index])
+        if not regions.contains(region) {
+            regions.append(region)
+        }
+        index = index + 1
+    }
+}
+
+func region_of_a_maker(maker: String?): String {
+    crash maker
+    var parts = maker.split("_make_own_beside_others_")
+    if parts.count == 1 {
+        parts = maker.split("_make_own_alone_")
+    }
+    var region = parts.last
+    crash region
+    return region
+}
+
+func note_what_a_block_tracks(block: LowIntermediaryRepresentation.LowBlock) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+            if instruction.width == 'bits_64' and regions.contains(instruction.region) {
+                track_a_slot(instruction.address, instruction.offset, instruction.region)
+                track_a_value(instruction.target)
+            }
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+            if regions.contains(instruction.region) {
+                track_a_slot(instruction.address, instruction.offset, instruction.region)
+                track_a_value(instruction.source)
+            }
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.CompareExchange {
+            if regions.contains(instruction.region) {
+                track_a_slot(instruction.address, instruction.offset, instruction.region)
+                track_a_value(instruction.desired)
+            }
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+            track_what_is_compared(instruction)
+        }
+        index = index + 1
+    }
+}
+
+func track_what_is_compared(compare: LowIntermediaryRepresentation.Instructions.Compare) {
+    var tested = tested_by(compare)
+    if tested >= 0 {
+        track_a_value(tested)
+    }
+}
+
+func tested_by(compare: LowIntermediaryRepresentation.Instructions.Compare): Integer {
+    if compare.comparison != 'equal' {
+        return -1
+    }
+    if holds_the_shared_list(compare.right) {
+        return compare.left
+    }
+    if holds_the_shared_list(compare.left) {
+        return compare.right
+    }
+    return -1
+}
+
+func track_a_slot(object: Integer, offset: Integer, region: String) {
+    if slot_at(object, offset, region) < 0 {
+        var slot = Slot(object, offset, region)
+        slots.append(slot)
+    }
+}
+
+func slot_at(object: Integer, offset: Integer, region: String): Integer {
+    var index = 0
+    while index < slots.count {
+        var slot = slots[index]
+        if slot.object == object and slot.offset == offset and slot.region == region {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func track_a_value(register: Integer) {
+    fallback not value_of.contains(register)
+    value_of[register] = values.count
+    values.append(register)
+}
+
+func follow_the_copies() {
+    var before = -1
+    while before != values.count {
+        before = values.count
+        var index = 0
+        while index < copies.count {
+            var copy = copies[index]
+            if value_of.contains(copy.target) {
+                track_a_value(copy.source)
+            } else if value_of.contains(copy.source) {
+                track_a_value(copy.target)
+            }
+            index = index + 1
+        }
+    }
+}
+
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+func find_the_frame_registers() {
+    var before = -1
+    while before != frame_registers.count {
+        before = frame_registers.count
+        function.blocks.each(note_the_frame_registers_of)
+    }
+}
+
+func note_the_frame_registers_of(block: LowIntermediaryRepresentation.LowBlock) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if leads_into_the_frame(instruction) {
+            operands.read(instruction)
+            operands.defines.each(note_a_frame_register)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_frame_register(register: Integer) {
+    frame_registers[register] = true
+}
+
+func leads_into_the_frame(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.FrameAddress or instruction.class == LowIntermediaryRepresentation.Instructions.FrameRoom {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        return frame_registers.contains(instruction.source)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        return frame_registers.contains(instruction.left) or frame_registers.contains(instruction.right)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        return frame_registers.contains(instruction.when_true) or frame_registers.contains(instruction.when_false)
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
+func settle() {
+    var index = 0
+    while index < function.blocks.count {
+        var nothing_known = Known(slots.count, values.count)
+        leaving.append(nothing_known)
+        visited.append(false)
+        index = index + 1
+    }
+    var changed = true
+    while changed {
+        changed = false
+        index = 0
+        while index < function.blocks.count {
+            if flows_through(index) {
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func flows_through(block_index: Integer): Boolean {
+    fallback enter_the_block(block_index)
+    var block = function.blocks[block_index]
+    crash block
+    block.instructions.each(follow)
+    var before = leaving[block_index]
+    crash before
+    fallback visited[block_index] != true or not known.is_the_same(before)
+    leaving[block_index] = known
+    visited[block_index] = true
+    return true
+}
+
+func enter_the_block(block_index: Integer): Boolean {
+    known = Known(slots.count, values.count)
+    if block_index == 0 {
+        return true
+    }
+    var arrives = false
+    var coming = flow.predecessors_of(block_index)
+    var index = 0
+    while index < coming.count {
+        var from = coming[index]
+        if visited[from] == true {
+            var there = known_on_the_way(from, block_index)
+            if arrives {
+                known.keep_what_holds_there_too(there)
+            } else {
+                known = there
+            }
+            arrives = true
+        }
+        index = index + 1
+    }
+    return arrives
+}
+
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+func known_on_the_way(from: Integer, to: Integer): Known {
+    var there = leaving[from]
+    crash there
+    var passed = there.same()
+    var block = function.blocks[from]
+    crash block
+    var tested = tested_at_the_end_of(block, to)
+    if tested >= 0 {
+        var value = value_of[tested]
+        crash value.class == Integer
+        passed.learn_its_value_is_own(value)
+    }
+    return passed
+}
+
+func tested_at_the_end_of(block: LowIntermediaryRepresentation.LowBlock, to: Integer): Integer {
+    var last = block.instructions.last
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        if last.when_false != to or last.when_true == to {
+            return -1
+        }
+        return tested_before_the_end(block, last.condition)
+    }
+    return -1
+}
+
+func tested_before_the_end(block: LowIntermediaryRepresentation.LowBlock, condition: Integer): Integer {
+    var written_after = List<Integer>()
+    var index = block.instructions.count - 1
+    while index >= 0 {
+        var instruction = block.instructions[index]
+        crash instruction
+        operands.read(instruction)
+        if operands.defines.contains(condition) {
+            var tested = tested_in(instruction)
+            if tested == condition or written_after.contains(tested) {
+                return -1
+            }
+            return tested
+        }
+        operands.defines.each(written_after.append)
+        index = index - 1
+    }
+    return -1
+}
+
+func tested_in(instruction: Compiler.Instruction): Integer {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+        return tested_by(instruction)
+    }
+    return -1
+}
+
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+func follow(instruction: Compiler.Instruction) {
+    switch instruction {
+        LowIntermediaryRepresentation.Instructions.Load: follow_a_load(instruction)
+        LowIntermediaryRepresentation.Instructions.Copy: follow_a_copy(instruction)
+        LowIntermediaryRepresentation.Instructions.Allocate: follow_an_allocation(instruction)
+        LowIntermediaryRepresentation.Instructions.Store: follow_a_store(instruction)
+        LowIntermediaryRepresentation.Instructions.CompareExchange: follow_an_exchange(instruction)
+        LowIntermediaryRepresentation.Instructions.Call: follow_a_call(instruction)
+        LowIntermediaryRepresentation.Instructions.Constant: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.Arithmetic: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.Check: return
+        LowIntermediaryRepresentation.Instructions.Compare: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.DataAddress: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.FunctionAddress: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.Retain: return
+        LowIntermediaryRepresentation.Instructions.Free: return
+        LowIntermediaryRepresentation.Instructions.Jump: return
+        LowIntermediaryRepresentation.Instructions.Branch: return
+        LowIntermediaryRepresentation.Instructions.Return: return
+        LowIntermediaryRepresentation.Instructions.Stop: return
+        LowIntermediaryRepresentation.Instructions.Exit: return
+        LowIntermediaryRepresentation.Instructions.FrameAddress: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.FrameRoom: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.ThreadIdentity: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.Select: forget_the_defined(instruction)
+        LowIntermediaryRepresentation.Instructions.CallAt: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.ForeignAddress: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.Resize: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.CopyBytes: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.OpenLibrary: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.StartThread: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.JoinThread: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.ImportCall: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: forget_the_slots(instruction)
+        LowIntermediaryRepresentation.Instructions.VectorLoop: forget_the_slots(instruction)
+    }
+}
+
+func forget_the_slots(instruction: Compiler.Instruction) {
+    known.forget_every_slot()
+    forget_the_defined(instruction)
+}
+
+func forget_the_defined(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    operands.defines.each(forget_the_register)
+}
+
+func forget_the_register(register: Integer) {
+    var value = value_of[register]
+    if value.class == Integer {
+        known.own_values[value] = false
+        known.read_from[value] = -1
+    }
+    var index = 0
+    while index < slots.count {
+        var slot = slots[index]
+        if slot.object == register {
+            known.forget_the_slot(index)
+        }
+        index = index + 1
+    }
+}
+
+func follow_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
+    var slot = -1
+    if loaded.width == 'bits_64' and loaded.address != loaded.target {
+        slot = slot_at(loaded.address, loaded.offset, loaded.region)
+    }
+    forget_the_register(loaded.target)
+    var value = value_of[loaded.target]
+    fallback slot >= 0 and value.class == Integer
+    known.read_from[value] = slot
+    if known.own_slots[slot] == true {
+        known.own_values[value] = true
+    }
+}
+
+func follow_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
+    fallback copy.target != copy.source
+    forget_the_register(copy.target)
+    var value = value_of[copy.target]
+    var from = value_of[copy.source]
+    fallback value.class == Integer and from.class == Integer
+    var slot = known.read_from[from]
+    crash slot.class == Integer
+    known.read_from[value] = slot
+    known.own_values[value] = known.own_values[from] == true
+}
+
+func follow_an_allocation(made: LowIntermediaryRepresentation.Instructions.Allocate) {
+    forget_the_register(made.target)
+    var value = value_of[made.target]
+    fallback value.class == Integer
+    known.own_values[value] = true
+}
+
+func is_an_own_value(register: Integer): Boolean {
+    var value = value_of[register]
+    fallback value.class == Integer
+    return known.own_values[value] == true
+}
+
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+func follow_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
+    if stored.region.is_empty {
+        var may_be_an_attribute = stored.width == 'bits_64' and stored.offset != _count_place
+        if may_be_an_attribute and not is_an_own_value(stored.address) {
+            known.forget_every_slot()
+        }
+        return
+    }
+    fallback regions.contains(stored.region)
+    var slot = slot_at(stored.address, stored.offset, stored.region)
+    if not is_an_own_value(stored.source) {
+        forget_the_slots_in(stored.region)
+    } else if slot >= 0 {
+        known.own_slots[slot] = true
+    }
+    var value = value_of[stored.source]
+    fallback value.class == Integer
+    known.read_from[value] = slot
+}
+
+func follow_an_exchange(exchanged: LowIntermediaryRepresentation.Instructions.CompareExchange) {
+    var keeps_own = is_an_own_value(exchanged.desired) and holds_the_shared_list(exchanged.expected)
+    if not regions.contains(exchanged.region) or not keeps_own {
+        forget_the_slots(exchanged)
+        return
+    }
+    forget_the_register(exchanged.target)
+    var slot = slot_at(exchanged.address, exchanged.offset, exchanged.region)
+    if slot >= 0 and exchanged.address != exchanged.target {
+        known.own_slots[slot] = true
+    }
+}
+
+func forget_the_slots_in(region: String) {
+    var index = 0
+    while index < slots.count {
+        var slot = slots[index]
+        if slot.region == region {
+            known.forget_the_slot(index)
+        }
+        index = index + 1
+    }
+}
+
+func follow_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
+    if program.own_list_makers.contains(call.function) {
+        follow_a_maker(call)
+        return
+    }
+    if call.arguments.any(frame_registers.contains) {
+        known.forget_every_slot()
+    }
+    forget_the_defined(call)
+}
+
+func follow_a_maker(call: LowIntermediaryRepresentation.Instructions.Call) {
+    var object = call.arguments[0]
+    crash object.class == Integer
+    forget_the_defined(call)
+    var region = region_of_a_maker(call.function)
+    var value = value_of[call.target]
+    if value.class == Integer {
+        known.own_values[value] = true
+    }
+    fallback object != call.target
+    var index = 0
+    while index < slots.count {
+        var slot = slots[index]
+        if slot.object == object and slot.region == region {
+            known.own_slots[index] = true
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
+func leave_out_the_check_ending(block_index: Integer) {
+    fallback enter_the_block(block_index)
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if is_a_known_check(instruction) and instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+            var never = LowIntermediaryRepresentation.Instructions.Constant(instruction.target, 0)
+            block.instructions[index] = never
+        }
+        follow(instruction)
+        index = index + 1
+    }
+}
+
+func is_a_known_check(instruction: Compiler.Instruction): Boolean {
+    var tested = tested_in(instruction)
+    return tested >= 0 and is_an_own_value(tested)
+}
