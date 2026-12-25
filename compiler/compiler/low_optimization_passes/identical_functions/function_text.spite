@@ -3,10 +3,10 @@
 var folded = FoldedKeys()
 var own_key = ""
 var pieces = List<String>()
-var shows_places: Boolean
 var joins_the_copies = false
 var is_split = false
 var region_numbers = Dictionary<String, Integer>()
+var shows_places: Boolean
 
 func FunctionText(starting_folded: FoldedKeys, starting_shows_places: Boolean) {
     folded = starting_folded
@@ -141,20 +141,20 @@ func constant_text(known: LowIntermediaryRepresentation.Instructions.Constant): 
 }
 
 func compare_text(comparing: LowIntermediaryRepresentation.Instructions.Compare): String {
-    var written = "compare {comparing.target} {comparing.comparison} {comparing.left} {comparing.right} {comparing.is_signed}"
+    var shown = "compare {comparing.target} {comparing.comparison} {comparing.left} {comparing.right} {comparing.is_signed}"
     if joins_the_copies {
-        return "{written} {comparing.compares_integers}"
+        return "{shown} {comparing.compares_integers}"
     }
-    return written
+    return shown
 }
 
 func load_text(reading: LowIntermediaryRepresentation.Instructions.Load): String {
     var region = region_text(reading.region)
-    var written = "load {reading.target} {reading.address} {reading.offset} {reading.width} {reading.is_signed} {reading.is_swapped} {reading.is_invariant} {region}"
+    var shown = "load {reading.target} {reading.address} {reading.offset} {reading.width} {reading.is_signed} {reading.is_swapped} {reading.is_invariant} {region}"
     if joins_the_copies {
-        return "{written} {reading.cannot_fault}"
+        return "{shown} {reading.cannot_fault}"
     }
-    return written
+    return shown
 }
 
 func store_text(writing: LowIntermediaryRepresentation.Instructions.Store): String {
@@ -163,11 +163,11 @@ func store_text(writing: LowIntermediaryRepresentation.Instructions.Store): Stri
 }
 
 func allocate_text(taking: LowIntermediaryRepresentation.Instructions.Allocate): String {
-    var written = "allocate {taking.target} {taking.size} {taking.class_id} {taking.zeroed_bytes}"
+    var shown = "allocate {taking.target} {taking.size} {taking.class_id} {taking.zeroed_bytes}"
     if joins_the_copies {
-        return "{written} {taking.class_key}"
+        return "{shown} {taking.class_key}"
     }
-    return written
+    return shown
 }
 
 func arithmetic_text(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): String {
@@ -183,12 +183,12 @@ func call_text(call: LowIntermediaryRepresentation.Instructions.Call): String {
     var arguments = numbers_text(call.arguments)
     var frames = call.frames.join("\t")
     var callee = callee_text(call.function)
-    var written = "call {call.target} {call.presence} {callee} {arguments} {call.line} {call.place} [{frames}]"
+    var shown = "call {call.target} {call.presence} {callee} {arguments} {call.line} {call.place} [{frames}]"
     if joins_the_copies {
         var known = known_arguments_text(call)
-        return "{written} {call.is_guarded} {call.frees_no_suspect} {call.hands_over} {call.counts_plainly} {known}"
+        return "{shown} {call.is_guarded} {call.frees_no_suspect} {call.hands_over} {call.counts_plainly} {known}"
     }
-    return written
+    return shown
 }
 
 func known_arguments_text(call: LowIntermediaryRepresentation.Instructions.Call): String {
