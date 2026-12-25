@@ -3416,25 +3416,35 @@ object can change is made when the attribute is read for anything but looking, a
 
 **While it is empty** the slot holds the shared list, a whole `List` with the count 0, [the shared empty
 room](#an-empty-list-holds-no-room-of-its-own) and a count no release brings to zero. So a read that only looks needs no
-test: `parts.count`, `parts[0]`, `parts.contains(3)`, a loop over the positions and `parts == other.parts` run the code
-that reads any list, on the shared one, and make nothing.
+test: `parts.count`, `parts[0]`, a loop over the positions and `parts == other.parts` run the code that reads any list,
+on the shared one, and make nothing.
 
-**Every other read makes it first** (`append`, a `var` or an argument that keeps it, an answer, `===`, reflection, a
-conversion, a passed function): it compares what it loaded with the shared address and, only when they are the same,
-makes a list and stores it in the attribute. That is one comparison for each such read. Which reads only look is a
+**Every other read makes it first** (`append`, a `var` or an argument that keeps it, an answer, `===`, `copy()` of its
+object, reflection, a conversion to `Json` or bytes, a passed function): it compares what it loaded with the shared
+address and, only when they are the same, calls a function that makes a list and stores it in the attribute. That is one
+comparison for each such read. Which reads only look is a
 [proof](proofs.md#a-function-only-looks-at-an-empty-list); a read it says nothing about makes the list, so a read no pass
-knows is slower and never wrong.
+knows is slower and never wrong. `contains` on a list that may get
+[an index](#a-list-used-as-a-set-keeps-a-hash-index) makes it too, since that counts how often it was asked.
 
-**When it applies:** in a release build that swaps no code, to an attribute whose default is `List()` in an ordinary
-class (no singleton, not the entry class, of which there is one), when the attribute is a slot of its own: not read
-through a `type`, [not left out or rebuilt](#untouched-attributes-have-no-slot), not [inside the
-object](#a-list-of-fixed-size-lies-inside-its-object), not the place of a child that refers back to its holder, and when
-the list has no observer someone subscribes to. A default the constructor replaces is still [never
-made](#defaults-the-constructor-replaces-are-never-made): both leave the default out of the object, one by proof and one
-by sharing.
+**When it applies:** in a release build that swaps no code, to an attribute whose default is `List()`, a slot of its own:
+not read through a `type`, [not left out or rebuilt](#untouched-attributes-have-no-slot), not [inside the
+object](#a-list-of-fixed-size-lies-inside-its-object), not the place of a child that refers back to its holder. The list
+class must start as nothing but zeros beside its `Buffer`, so one with an observer somebody subscribes to is left as it
+was. And its holder must be a class the program may hold many of: an item of a collection, held as a union or a `type`,
+or held by an object of such a class. An object that only ever is a local, or that a singleton holds, is one at a time:
+sharing saves nothing there, and a local's list
+[lives in registers](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) only while nothing else may
+be in its place.
 
-**Threads.** Where [another thread may count](proofs.md#no-other-thread-counts-a-class) a list of that class, two may ask
-for the list at the same moment. The first one stores its list with one compare and exchange, the other lets go of its
+A `Dictionary` is such a class too: its lists of keys and values are shared while it is empty, so an empty one is two
+allocations (itself and its table) instead of four. The `Dictionary` itself and a `Buffer` are still made with their
+object: their functions read their parts, which the proof doesn't follow yet.
+
+A default the constructor replaces is still [never made](#defaults-the-constructor-replaces-are-never-made).
+
+**Threads.** Where [other code may run at once](proofs.md#a-function-only-one-thread-runs-counts-plainly), two threads may
+ask for the list at the same moment. The first one stores its list with one compare and exchange, the other lets go of its
 own and takes the first one's.
 
 **What a program can observe:** fewer allocations and less memory under `--debug-memory`; `live_bytes()` grows when the
@@ -3443,7 +3453,7 @@ apart, since a read for `===` makes it. `drop()` runs as before, as an empty lis
 
 The pass `high_optimization_passes/shared_empty_lists` decides it, last among those that fill the layout, and records it
 there (`Layout.shared_empty_lists`) and at each default and read (`MakeObject.is_the_shared_empty_list`,
-`AttributeRead.only_looks`). The lowering is `lowering/shared_lists.spite`.
+`AttributeRead.only_looks`). `lowering/shared_lists.spite` writes the shared list and the function that makes one.
 
 ## A list's objects sit inside its storage
 

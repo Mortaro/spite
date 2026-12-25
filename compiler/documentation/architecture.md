@@ -314,7 +314,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    Then the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
    on the final representation and marks each function that runs alone (`HighFunction.runs_alone`), which the
    lowering counts plainly. After it, `lists_in_the_frame` runs a second time and takes the local lists handed to functions
-   that only read them, as each of those functions now stands. Last, the proof `constant_text_holders` follows every text from where it is made to
+   that only read them, as each of those functions now stands. Then `shared_empty_lists` lets an attribute whose default
+   is an empty list start with one list of the program's data and marks the reads that only look at it
+   ([optimizations.md](optimizations.md#an-empty-list-an-object-holds-is-not-made)). Last, the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
    ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).
