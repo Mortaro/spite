@@ -1,0 +1,119 @@
+enum Mood {
+    'calm'
+    'angry'
+}
+
+union Anything {
+    Integer
+    Tiny
+    Byte
+    Short
+    UnsignedShort
+    UnsignedInteger
+    Long
+    UnsignedLong
+    Float
+    Double
+    Boolean
+    String
+    Mood
+    Monster
+    Path
+    List<Integer>
+    Dictionary<String, Integer>
+}
+
+var console = Console()
+
+func AUnionHoldsEveryKind() {
+    var tiny: Tiny = -5
+    var byte: Byte = 9
+    var short: Short = -9
+    var wide_short: UnsignedShort = 9
+    var unsigned: UnsignedInteger = 9
+    var long: Long = 9
+    var unsigned_long: UnsignedLong = 7
+    var double: Double = 2.5
+    var mood: Mood = 'angry'
+    var imp = Monster("imp")
+    var path: Path = "../notes"
+    var numbers = [1, 2, 3]
+    var ages = {"ada": 36}
+    var things = List<Anything>()
+    things.append(1)
+    things.append(tiny)
+    things.append(byte)
+    things.append(short)
+    things.append(wide_short)
+    things.append(unsigned)
+    things.append(long)
+    things.append(unsigned_long)
+    things.append(1.5)
+    things.append(double)
+    things.append(true)
+    things.append("text")
+    things.append(mood)
+    things.append(imp)
+    things.append(path)
+    things.append(numbers)
+    things.append(ages)
+    things.each(show)
+    var index = 0
+    while index < things.count {
+        var holder = Holder(things[index])
+        console.print(holder.shown)
+        index = index + 1
+    }
+    maybe(null)
+    maybe(3)
+    maybe("three")
+    var first = first_text(things)
+    crash first != null
+    console.print(first)
+    var kept: Anything = 1
+    kept = "now a text"
+    if kept.class != Integer {
+        console.print("changed", kept.class)
+    }
+    crash kept.class == String
+    console.print(kept.upper_case)
+}
+
+func show(thing: Anything) {
+    switch thing {
+        Integer: console.print("Integer", thing + 1)
+        Tiny: console.print("Tiny", thing)
+        Byte: console.print("Byte", thing)
+        Short: console.print("Short", thing)
+        UnsignedShort: console.print("UnsignedShort", thing)
+        UnsignedInteger: console.print("UnsignedInteger", thing)
+        Long: console.print("Long", thing + 1)
+        UnsignedLong: console.print("UnsignedLong", thing)
+        Float: console.print("Float", thing)
+        Double: console.print("Double", thing * 2.0)
+        Boolean: console.print("Boolean", not thing)
+        String: console.print("String", thing.length)
+        Mood: console.print("Mood", thing == 'angry')
+        Monster: console.print("Monster", thing.name)
+        Path: console.print("Path", thing.name)
+        List<Integer>: console.print("List", thing.count)
+        Dictionary<String, Integer>: console.print("Dictionary", thing.count)
+    }
+}
+
+func maybe(thing: Anything?) {
+    fallback thing.class == Integer
+    console.print("maybe", thing + 1)
+}
+
+func first_text(things: List<Anything>): String? {
+    var index = 0
+    while index < things.count {
+        var thing = things[index]
+        if thing.class == String {
+            return thing
+        }
+        index = index + 1
+    }
+    return null
+}
