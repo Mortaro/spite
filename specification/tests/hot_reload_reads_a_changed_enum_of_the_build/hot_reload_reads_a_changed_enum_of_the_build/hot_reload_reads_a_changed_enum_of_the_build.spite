@@ -1,0 +1,39 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+
+var _most_waits = 600
+
+# ../../../../documentation/programs.md#compile-time-settings-build
+func HotReloadReadsAChangedEnumOfTheBuild() {
+    load "../spite"
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    show()
+    write_the_build()
+    var waited = 0
+    while reload.generation() == 0 and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    show()
+}
+
+func show() {
+    var side = "the calm side"
+    if build.mood == 'angry' {
+        side = "the angry side"
+    }
+    switch build.mood {
+        'calm': console.print(side, "calm", build.paint.green)
+        'angry': console.print(side, "angry", build.paint.green)
+    }
+}
+
+func write_the_build() {
+    var file_path: Path? = "{build.program}/../spite/build.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "enum Mood \{\n    'calm'\n    'angry'\n}\n\nvar mood: Mood = 'angry'\nvar paint: Color = \"#ff0000\"\n"
+    crash file.write_string(text)
+}

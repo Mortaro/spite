@@ -260,8 +260,70 @@ This is `spite --serve=true`, with `NAME=tester` in the environment. Since `buil
 executable at all.
 
 A field of `Build` takes the first value it finds: the flag, the environment (`SERVE=true`), a `.env` file in the program's folder, the
-default. The default also says the type, as in `Environment`: any number, `true` or `false`, a text, or a
-[`Path`](../standard_library/documentation/files.md). The text that is given is cast to it. A flag that names no field is an error:
+default.
+
+A field may have every type a setting of `Environment` may have, and a text becomes its value the same way:
+
+| Type | In `spite/build.spite` | Given |
+|---|---|---|
+| `Boolean` | `var serve = false` | `--serve` or `--serve=true` |
+| any number | `var workers = 1` | `--workers=4` |
+| `String` | `var name = "client"` | `--name=server` |
+| an enum | `var mood: Mood = 'calm'` | `--mood=angry` |
+| a class [a text converts to](classes_and_files.md#a-cast-constructor) | `var paint: Color = "#ffffff"` | `--paint=#ff0000` |
+
+```gdscript title=spite/build.spite
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+var paint: Color = "#ffffff"
+```
+```gdscript title=build_types/build_types.spite entry build=mood:angry,paint:#ff0000
+var console = Console()
+var build = Build()
+
+func BuildTypes() {
+    load "../spite"
+    switch build.mood {
+        'calm': console.print("not in this build")
+        'angry': console.print("angry, with this much green:", build.paint.green)
+    }
+}
+```
+```output
+angry, with this much green: 0
+```
+
+A field may also be `null` until somebody gives a value: `var limit: Integer? = null` and `--limit=4`. A setting of `Environment` can't.
+
+An `if` or a `switch` on an enum keeps one branch, as on a `Boolean`. A value that doesn't fit is an error that says what to write, wherever
+it was given:
+
+```gdscript title=spite/build.spite
+enum Mood {
+    'calm'
+    'angry'
+}
+
+var mood: Mood = 'calm'
+```
+```gdscript title=build_wrong_value/build_wrong_value.spite entry error build=mood:furious
+var console = Console()
+var build = Build()
+
+func BuildWrongValue() {
+    load "../spite"
+    console.print(build.mood)
+}
+```
+```diagnostic
+the setting Build.mood was given 'furious', which is not one of its values: calm, angry
+```
+
+A flag that names no field is an error too:
 
 ```gdscript title=unknown_flag_error/unknown_flag_error.spite entry error build=verbos:true
 var console = Console()

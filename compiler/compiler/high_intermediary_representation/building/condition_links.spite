@@ -91,6 +91,10 @@ func denied_with_its_links(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExp
     if unary.written {
         return unary
     }
+    var joined = joined_in_brackets(unary)
+    if joined {
+        return plain_with_its_links(unary, joined)
+    }
     crash unary.operand
     var operand = with_links_where_missing(unary.operand)
     if operand === unary.operand {
@@ -100,6 +104,60 @@ func denied_with_its_links(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExp
     made.line = unary.line
     made.column = unary.column
     made.written = unary
+    return made
+}
+
+# ../../../documentation/proofs.md#a-not-in-front-of-brackets-is-its-plain-form
+func joined_in_brackets(
+    unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    fallback unary.operator == 'not' and not unary.written
+    var operand = unary.operand
+    fallback operand.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback operand.operator == 'and' or operand.operator == 'or'
+    return operand
+}
+
+# ../../../documentation/proofs.md#a-not-in-front-of-brackets-is-its-plain-form
+func plain_with_its_links(
+    unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
+    joined: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Compiler.Expression {
+    var plain = plain_opposite_of_joined(joined)
+    var linked = with_links_where_missing(plain)
+    crash linked.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    linked.written = unary
+    return linked
+}
+
+# ../../../documentation/proofs.md#a-not-in-front-of-brackets-is-its-plain-form
+func plain_opposite_of_joined(
+    joined: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    crash joined.left
+    crash joined.right
+    var opposite = AbstractSyntaxTree.DefaultGuard.Opposite()
+    var left = plain_opposite(joined.left)
+    var swapped = opposite.swapped_joiner(joined.operator)
+    var right = plain_opposite(joined.right)
+    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, swapped, right)
+    made.line = joined.line
+    made.column = joined.column
+    return made
+}
+
+# ../../../documentation/proofs.md#a-not-in-front-of-brackets-is-its-plain-form
+func plain_opposite(condition: Compiler.Expression): Compiler.Expression {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and (condition.operator == 'and' or condition.operator == 'or') {
+        return plain_opposite_of_joined(condition)
+    }
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not' {
+        crash condition.operand
+        return condition.operand
+    }
+    var made = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', condition)
+    made.line = condition.line
+    made.column = condition.column
     return made
 }
 
@@ -114,6 +172,9 @@ func target_of_a_path(asked: Compiler.Expression?): Compiler.Expression? {
 # ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
 func asks_behind_a_link(condition: Compiler.Expression?): Boolean {
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        if joined_in_brackets(condition) {
+            return true
+        }
         return condition.operator == 'not' and asks_behind_a_link(condition.operand)
     }
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {

@@ -218,22 +218,6 @@ func joined_thread(thread: Integer) {
     writing.emit(made)
 }
 
-func imported(name: String, arguments: List<Integer>): Integer {
-    var target = writing.new_register()
-    var made = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "", 0)
-    writing.emit(made)
-    return target
-}
-
-# ../../../documentation/hot_reload.md#a-reload-settles-with-every-other-thread-stopped
-func waited_for(name: String, arguments: List<Integer>): Integer {
-    var target = writing.new_register()
-    var made = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "", 0)
-    made.waits_outside = true
-    writing.emit(made)
-    return target
-}
-
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func system_primitive(primitive: String, arguments: List<Integer>) {
     var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, primitive, arguments)
@@ -272,18 +256,11 @@ func heap_block_given_back(block: Integer) {
     system_primitive("heap_block_given_back", asked)
 }
 
-func call_imported(name: String, arguments: List<Integer>) {
-    var target = writing.new_register()
-    var made = LowIntermediaryRepresentation.Instructions.ImportCall(target, name, arguments, "", 0)
-    writing.emit(made)
-}
-
 # ../../../../documentation/failure.md#every-thread-keeps-room-for-the-report
 func keep_room_for_a_report() {
-    var asked = room(8)
-    stored_number(asked, 0, _room_for_a_report)
+    var asked = constant_of(_room_for_a_report)
     var guaranteeing = one_listed(asked)
-    call_imported("SetThreadStackGuarantee", guaranteeing)
+    system_primitive("report_stack_kept", guaranteeing)
 }
 
 func answered(value: Integer) {

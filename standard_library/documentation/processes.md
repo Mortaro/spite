@@ -27,6 +27,9 @@ So never put a text from outside into it, such as a name someone typed: in the c
 A program is found the way your terminal finds it. What your terminal knows by itself, such as `echo`, works too. A path with a `/` in
 it, such as `tools/build.exe`, is a file.
 
+The shell itself is always the system's own: `/bin/sh` on Linux, and on Windows the `cmd.exe` in the folder Windows names as its system
+folder. Another `cmd.exe`, in the folder your program was started in or the one the child runs in, is never taken for it.
+
 ## Run it
 
 | Write | It does |
@@ -44,6 +47,9 @@ It also couldn't be started if:
 
 A program that doesn't exist isn't a `null`: the shell answers with a code of its own, 1 on Windows and 127 on Linux. On Linux a
 program that was ended by a signal answers 128 and the number of the signal.
+
+Whatever way you start it, the program gets none of the files and connections your program has open. A port you listen on is free
+once your program ends, also while the other one still runs.
 
 `run` and `run_attached` hold up the whole thread. In a game or a server nothing else happens until the program is done.
 

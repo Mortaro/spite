@@ -28,12 +28,6 @@ var _address_offset = 16
 var _detail_offset = 32
 var _accessed_offset = 40
 var _chain_offset = 8192
-var _read_alone: Long = 2147483648
-var _shared_with_readers = 1
-var _an_existing_file = 3
-var _a_mapping_read_alone = 2
-var _a_view_read_alone = 4
-var _found_without_holding = 6
 
 func FaultReportWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -97,12 +91,8 @@ func callers_here(): Integer {
 
 func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Integer {
     var most_steps = most_callers * _steps_per_caller
-    var nothing = machine.constant_of(0)
-    var asking = machine.one_listed(nothing)
-    var own = machine.imported("GetModuleHandleA", asking)
+    var own = image_start()
     var base_room = machine.room(8)
-    var handler_data = machine.room(8)
-    var establisher = machine.room(8)
     var count = machine.variable(0)
     var steps = machine.variable(0)
     var note = first_note()
@@ -116,8 +106,8 @@ func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Int
     var bounded = machine.both(short, room_left)
     var going = machine.both(running, bounded)
     var done = machine.loop_while(going)
-    var looking = machine.three_listed(instruction, base_room, nothing)
-    var entry = machine.imported("RtlLookupFunctionEntry", looking)
+    var looking = machine.two_listed(instruction, base_room)
+    var entry = machine.answered_by_the_system("unwind_entry", looking)
     var unknown = machine.is_zero(entry)
     var described = machine.opened_unless(unknown)
     var base = machine.loaded(base_room, 0)
@@ -127,13 +117,8 @@ func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Int
     var recording = machine.opened_when(a_caller)
     record_a_caller(chain, count, instruction)
     machine.closed(recording)
-    var unwinding = machine.three_listed(nothing, base, instruction)
-    unwinding.append(entry)
-    unwinding.append(walked)
-    unwinding.append(handler_data)
-    unwinding.append(establisher)
-    unwinding.append(nothing)
-    machine.call_imported("RtlVirtualUnwind", unwinding)
+    var unwinding = machine.three_listed(walked, entry, base)
+    machine.system_primitive("caller_unwound", unwinding)
     machine.closed(described)
     var swapped = is_swapped_in(instruction)
     var reloaded = machine.both(unknown, swapped)
@@ -251,7 +236,7 @@ func copied_context(context: Integer): Integer {
 func captured_context(): Integer {
     var aligned = context_room()
     var capturing = machine.one_listed(aligned)
-    machine.call_imported("RtlCaptureContext", capturing)
+    machine.system_primitive("context_captured", capturing)
     return aligned
 }
 
@@ -339,10 +324,10 @@ func report_room(): Integer {
     return machine.loaded(held, 0)
 }
 
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func image_start(): Integer {
-    var nobody = machine.constant_of(0)
-    var asking = machine.one_listed(nobody)
-    return machine.imported("GetModuleHandleA", asking)
+    var asking = List<Integer>()
+    return machine.answered_by_the_system("own_image", asking)
 }
 
 func write_the_errors(at: Integer, length: Integer) {
@@ -355,39 +340,16 @@ func write_the_errors(at: Integer, length: Integer) {
 
 func module_path(module: Integer, path: Integer, size: Integer): Integer {
     var arguments = machine.three_listed(module, path, size)
-    return machine.imported("GetModuleFileNameA", arguments)
+    return machine.answered_by_the_system("image_path", arguments)
 }
 
 func find_the_module(address: Integer, module_at: Integer) {
-    var flags = machine.constant_of(_found_without_holding)
-    var arguments = machine.three_listed(flags, address, module_at)
-    machine.call_imported("GetModuleHandleExA", arguments)
+    var arguments = machine.two_listed(address, module_at)
+    machine.system_primitive("image_holding", arguments)
 }
 
 # ../../../../documentation/failure.md#a-report-needs-no-memory
 func mapped_file(path: Integer, size_at: Integer): Integer {
-    var nothing = machine.constant_of(0)
-    var access = machine.constant_of(_read_alone)
-    var sharing = machine.constant_of(_shared_with_readers)
-    var opening = machine.three_listed(path, access, sharing)
-    var existing = machine.constant_of(_an_existing_file)
-    opening.append(nothing)
-    opening.append(existing)
-    opening.append(nothing)
-    opening.append(nothing)
-    var file = machine.imported("CreateFileA", opening)
-    var measuring = machine.two_listed(file, nothing)
-    var size = machine.imported("GetFileSize", measuring)
-    machine.stored(size_at, 0, size)
-    var protection = machine.constant_of(_a_mapping_read_alone)
-    var mapping_arguments = machine.three_listed(file, nothing, protection)
-    mapping_arguments.append(nothing)
-    mapping_arguments.append(nothing)
-    mapping_arguments.append(nothing)
-    var mapping = machine.imported("CreateFileMappingA", mapping_arguments)
-    var view = machine.constant_of(_a_view_read_alone)
-    var viewing = machine.three_listed(mapping, view, nothing)
-    viewing.append(nothing)
-    viewing.append(size)
-    return machine.imported("MapViewOfFile", viewing)
+    var arguments = machine.two_listed(path, size_at)
+    return machine.answered_by_the_system("file_mapped", arguments)
 }

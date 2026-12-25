@@ -1,0 +1,135 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var outer = ".spite/every_type"
+var folder = ".spite/every_type/shop"
+var nothing_given = Dictionary<String, String>()
+
+# ../../../documentation/programs.md#compile-time-settings-build
+func ABuildSettingTakesEveryTypeATextBecomes() {
+    write_the_program()
+    show("nothing given", [], nothing_given)
+    show("an enum", ["--mood=angry"], nothing_given)
+    show("a class", ["--paint=#ff0000"], nothing_given)
+    show("numbers", ["--speed=2", "--far=5000000000", "--near=-7"], nothing_given)
+    show("a class of the program", ["--size=small"], nothing_given)
+    show(
+        "a development build",
+        ["--development", "--hot-reload=false", "--mood=angry", "--paint=#ff0000"],
+        nothing_given,
+    )
+    show("fields that may be null", ["--limit=4", "--temper=angry", "--tint=#00ff00", "--title=mine"], nothing_given)
+    show(
+        "fields that may be null in a development build",
+        ["--development", "--hot-reload=false", "--limit=4", "--temper=angry", "--tint=#00ff00", "--title=mine"],
+        nothing_given,
+    )
+    var variables = Dictionary<String, String>()
+    variables["MOOD"] = "angry"
+    variables["PAINT"] = "#ff0000"
+    show("the environment", [], variables)
+    write_text("{folder}/.env", "MOOD=angry\nPAINT=#ff0000\n")
+    show(".env", [], nothing_given)
+    write_text("{folder}/.env", "MOOD=furious\n")
+    show("a wrong line of .env", [], nothing_given)
+    write_text("{folder}/.env", "PAINT=blueish\n")
+    show("a wrong class in .env", [], nothing_given)
+    write_text("{folder}/.env", "")
+    variables["MOOD"] = "furious"
+    show("a wrong variable", [], variables)
+    show("an enum with no such value", ["--mood=furious"], nothing_given)
+    show("a bare flag", ["--mood"], nothing_given)
+    show("a text that is no color", ["--paint=blueish"], nothing_given)
+    show("a text that is no size", ["--size=huge"], nothing_given)
+    show("a text for a decimal", ["--speed=fast"], nothing_given)
+    show("a number too large", ["--count=5000000000"], nothing_given)
+    show("a number too small", ["--near=-40000"], nothing_given)
+    show("a text for a number that may be null", ["--limit=many"], nothing_given)
+    show("an enum that may be null", ["--temper=furious"], nothing_given)
+    show("a class that may be null", ["--tint=blueish"], nothing_given)
+    show("a value nothing reads", ["--unread=blueish"], nothing_given)
+}
+
+func show(name: String, given: List<String>, variables: Dictionary<String, String>) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var flags = ["--build", "--high-ir"]
+    if not given.contains("--development") {
+        flags.append("--release")
+    }
+    given.each(flags.append)
+    var compiling = Process(compiler, flags)
+    compiling.working_directory = folder
+    compiling.environment_variables = variables
+    compiling.with_errors = true
+    var code = compiling.run()
+    var said = compiling.read_output_as_string()
+    crash said.class == String
+    if code != 0 {
+        console.print("{name}:", said.trimmed)
+        return
+    }
+    var kept = text_of("{folder}/.spite/build/shop.high_ir.txt")
+    var keeps_calm = kept.contains("the calm side")
+    var keeps_angry = kept.contains("the angry side")
+    var printed = output_of_the_shop()
+    console.print("{name}:", printed, "| keeps calm:", keeps_calm, "angry:", keeps_angry)
+}
+
+func output_of_the_shop(): String {
+    var executable = ".\\shop.exe"
+    if build.target_operating_system != "windows" {
+        executable = "./shop"
+    }
+    var running = Process(executable, [])
+    running.working_directory = "{folder}/.spite/build"
+    running.with_errors = true
+    crash running.run().class == Integer
+    var output = running.read_output_as_string()
+    crash output.class == String
+    var lines = output.trimmed.lines()
+    return lines.join(" ")
+}
+
+func write_the_program() {
+    make_a_folder(outer)
+    make_a_folder("{outer}/spite")
+    make_a_folder(folder)
+    write_text(
+        "{outer}/spite/build.spite",
+        "enum Mood \{\n    'calm'\n    'angry'\n}\n\nvar mood: Mood = 'calm'\nvar paint: Color = \"#ffffff\"\nvar unread: Color = \"#ffffff\"\nvar size: Size = \"enormous\"\nvar speed = 1.5\nvar far: Long = 3\nvar near: Short = 2\nvar count = 1\nvar limit: Integer? = null\nvar temper: Mood? = null\nvar tint: Color? = null\nvar title: String? = null\n",
+    )
+    write_text(
+        "{folder}/size.spite",
+        "var letters: Integer\n\nfunc Size(starting_letters: Integer) \{\n    letters = starting_letters\n}\n\nfunc Size(from: String): Size? \{\n    fallback from == \"small\" or from == \"enormous\"\n    return Size(from.length)\n}\n",
+    )
+    write_text(
+        "{folder}/shop.spite",
+        "var console = Console()\nvar build = Build()\n\nfunc Shop() \{\n    load \"../spite\"\n    if build.mood == 'angry' \{\n        be_angry(1)\n    } else \{\n        be_calm(1)\n    }\n    switch build.mood \{\n        'calm': be_calm(2)\n        'angry': be_angry(2)\n    }\n    var green = build.paint.green\n    var size = build.size.letters\n    console.print(build.mood, green, size, build.speed, build.far, build.near, build.count)\n    show_what_may_be_null()\n}\n\nfunc show_what_may_be_null() \{\n    if build.limit.class == Integer \{\n        console.print(\"limit\", build.limit)\n    }\n    if build.temper.class == Build.Mood \{\n        console.print(\"temper\", build.temper)\n    }\n    if build.tint.class == Color \{\n        console.print(\"tint\", build.tint.green)\n    }\n    if build.title.class == String \{\n        console.print(\"title\", build.title)\n    }\n}\n\nfunc be_calm(times: Integer) \{\n    console.print(\"the calm side\", times)\n}\n\nfunc be_angry(times: Integer) \{\n    console.print(\"the angry side\", times)\n}\n",
+    )
+    write_text("{folder}/.env", "")
+}
+
+func make_a_folder(place: String) {
+    var made_path: Path? = place
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func write_text(place: String, text: String) {
+    var file_path: Path? = place
+    crash file_path
+    crash File(file_path).write_string(text)
+}
+
+func text_of(place: String): String {
+    var file_path: Path? = place
+    crash file_path
+    var text = File(file_path).read_as_string()
+    crash text.class == String
+    return text
+}

@@ -1,4 +1,5 @@
 var root_keys = Mapping.RootKeys()
+var awaited = Diagnostics.Awaited()
 
 var state = EmitterState()
 var encoder = Encoder()
@@ -135,6 +136,7 @@ func emit_in_stretches(functions: List<LowIntermediaryRepresentation.LowFunction
             index = index + 1
         }
         emit_a_stretch(stretch)
+        awaited.look()
         start = start + _functions_ahead
     }
 }
@@ -194,6 +196,9 @@ func emit_as(
     state.span_starts.append(span_start)
     state.current_place = function.place
     var start = encoder.position
+    if state.code_marks {
+        state.code_marks.start_a_function(function, key, start)
+    }
     var shown_place = function.place
     if shown_place.is_empty {
         shown_place = "-\t-\t-"
@@ -205,6 +210,7 @@ func emit_as(
     if first_calls.waits_for_its_first_call(function.key) {
         first_calls.call_the_stub()
         state.function_ends[key] = encoder.position
+        end_the_marks()
         return
     }
     var prologue_start = encoder.position - start
@@ -263,6 +269,9 @@ func emit_as(
         position = position + 1
     }
     var cold = encoder.position
+    if state.code_marks {
+        state.code_marks.note_what_follows_the_blocks(cold)
+    }
     places.note_the_place(cold, state.current_place)
     state.current_block = state.allocation.state.written.count + 1
     cold_stops.emit_the_cold_stops()
@@ -271,6 +280,7 @@ func emit_as(
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
     state.function_ends[key] = encoder.position
+    end_the_marks()
     var allocated = 0
     if function.is_resumable {
         allocated = state.current_outgoing
@@ -282,6 +292,12 @@ func emit_as(
         state.resumable_ends.append(end)
         state.resumable_rooms.append(state.current_outgoing)
     }
+}
+
+# ../../../documentation/executable.md#how-the-machine-code-is-printed
+func end_the_marks() {
+    fallback state.code_marks
+    state.code_marks.end_the_function(encoder.position)
 }
 
 # ../../../documentation/optimizations.md#the-slow-half-of-an-allocation-is-written-after-the-function
@@ -303,6 +319,9 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     crash block
     var here = encoder.position
     state.block_offsets[block_index] = here
+    if state.code_marks {
+        state.code_marks.note_a_block(block_index, here)
+    }
     var wanted = block.place
     if wanted.is_empty {
         wanted = state.current_place
@@ -344,6 +363,9 @@ func emit_instruction(instruction: Compiler.Instruction) {
     }
     var compares = instruction.class == LowIntermediaryRepresentation.Instructions.Compare
     var keeps_flags = keeps_the_flags(instruction)
+    if state.code_marks {
+        state.code_marks.note_an_instruction(instruction, encoder.position)
+    }
     emit_an_instruction(instruction)
     if not compares and not keeps_flags {
         state.flags_register = -1

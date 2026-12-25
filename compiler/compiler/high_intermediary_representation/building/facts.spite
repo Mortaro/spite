@@ -8,10 +8,10 @@ var studied = Dictionary<String, Boolean>()
 var pending = List<String>()
 var studied_callees = Dictionary<String, List<String>>()
 var waits_callees = Dictionary<String, List<String>>()
+var more = MoreThanAnAnswer()
 var reaching_a_wait = Reaching()
 var reaching_a_value = Reaching()
 var reaching_the_system = Reaching()
-var more = MoreThanAnAnswer()
 var written = Dictionary<String, List<String>>()
 var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
@@ -136,7 +136,7 @@ func does_more_than_answer(key: String): Boolean {
     var asked = List<String>()
     asked.append(key)
     study(asked)
-    return more.is_met_from(key, studied_callees)
+    return more.reaching.found.contains(key)
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -769,6 +769,7 @@ func add_callee(key: String) {
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func note_a_system_call(key: String) {
+    more.note_a_call(current_key, key)
     fallback not is_the_compilers_report(current_key)
     reaching_the_system.note_a_call(current_key, key)
 }
@@ -1167,6 +1168,7 @@ func look_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func look_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
     reaching_the_system.start_from(current_key)
+    more.note(current_key)
     call.arguments.each(look_a_foreign_argument)
 }
 

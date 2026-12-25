@@ -9,12 +9,26 @@ func HotReloadRefusedStartStopsItsWatcher() {
     make_a_folder(outside)
     make_a_folder(child)
     copy_a_text("quick.txt", "{child}/quick.spite")
-    copy_a_text("runs.txt", "{outside}/runs.ps1")
     var here = program.working_directory()
     crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler.class == String
     var library = "{here}/../standard_library"
+    var running = script_run(outside, compiler, library, child)
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+}
+
+func script_run(outside: String, compiler: String, library: String, child: String): Process {
+    if build.target_operating_system != "windows" {
+        copy_a_text("runs_on_linux.txt", "{outside}/runs.sh")
+        return Process("sh", ["{outside}/runs.sh", compiler, library, child])
+    }
+    copy_a_text("runs.txt", "{outside}/runs.ps1")
     var script = "{outside}/runs.ps1".replace("/", "\\")
     var folder = child.replace("/", "\\")
     var arguments = [
@@ -30,13 +44,7 @@ func HotReloadRefusedStartStopsItsWatcher() {
         "-folder"
         folder
     ]
-    var running = Process("powershell.exe", arguments)
-    var code = running.run()
-    crash code.class == Integer
-    var printed = running.read_output_as_string()
-    crash printed.class == String
-    var lines = printed.split("\n")
-    lines.each(print_a_line)
+    return Process("powershell.exe", arguments)
 }
 
 func print_a_line(line: String) {

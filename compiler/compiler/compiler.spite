@@ -126,15 +126,22 @@ type LowProof {
     proved: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
 }
 
+var build = Build()
 var fixes = Fixes()
 var gathering = Diagnostics.Gathering()
 var cache = Cache()
+var awaited = Diagnostics.Awaited()
 
 var progress = Diagnostics.Progress()
 
 func Compiler() {
     preload "../../standard_library"
     load "../spite"
+    if build.target_operating_system == "windows" {
+        load "../systems/windows"
+    } else {
+        load "../systems/linux"
+    }
     var layout = FolderLayout()
     layout.check()
     var connecting = CommandLine.Connect()
@@ -144,27 +151,45 @@ func Compiler() {
     }
     var command_line = CommandLine()
     command_line.run()
+    var keeper = CommandLine.CompileServer.Keeper(command_line)
+    if keeper.asks {
+        keeper.run()
+        return
+    }
     progress.show_for(command_line.plan)
     var server = CommandLine.CompileServer.Server(command_line)
     if server.asks {
         server.serve()
         return
     }
+    var restarts = Fixes.Restarts()
+    var is_the_first = restarts.compiles_in_a_child()
     var quick_call = CommandLine.QuickCall(command_line)
-    if quick_call.asks() {
+    if is_the_first and quick_call.asks() {
         quick_call.answer_the_line()
         return
     }
     var server_client = CommandLine.CompileServer.Client(command_line)
-    if server_client.answers() {
+    if is_the_first and server_client.answers() {
         server_client.print_the_answer()
         return
     }
-    var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
-    kept_build.run_if_kept()
+    if is_the_first {
+        var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
+        kept_build.run_if_kept()
+    }
     var asked = command_line.build_constants()
     var starting = BuildPlan(asked)
     starting.ask_for_the_checks()
+    if is_the_first {
+        var handed = CommandLine.CompileServer.Launch(command_line)
+        handed.started_id = restarts.run_the_compiles(command_line.program_folder, 0)
+        var compiled = Outputs(command_line)
+        compiled.run_the_started_program(handed)
+        return
+    }
+    awaited.waiting_port = restarts.waiting_port()
+    awaited.stop_path = restarts.stop_path()
     if starting.starts_through_the_server {
         var serving = CommandLine.CompileServer.Launch(command_line)
         if serving.starts_through_a_server() {
@@ -208,16 +233,8 @@ func Compiler() {
         }
     }
     progress.showing.reached("writing the executable")
-    var generator = made_generator(command_line, low)
+    var generator = command_line.generator_for(low)
     outputs.run(high, low, generator)
-}
-
-# ../documentation/architecture.md#the-targets
-func made_generator(command_line: CommandLine, low: LowIntermediaryRepresentation.LoweredProgram): Outputs.Generator {
-    if command_line.environment.target_operating_system != "linux" {
-        return command_line.plan.windows_generator(low)
-    }
-    return command_line.plan.linux_generator(low)
 }
 
 # ../documentation/architecture.md#the-order

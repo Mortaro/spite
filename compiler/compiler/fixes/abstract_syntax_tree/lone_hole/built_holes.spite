@@ -1,24 +1,44 @@
-var present_at = Dictionary<String, Boolean>()
+enum Known {
+    'wanted'
+    'convertible'
+    'kept'
+}
 
-# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+var known_at = Dictionary<String, Known>()
+
+# ../../../../documentation/architecture.md#a-text-of-one-value-is-taken-out-where-the-place-wants-a-text
 func BuiltHoles(places: List<String>) {
     places.each(note_a_place)
 }
 
 func note_a_place(place: String) {
     var parts = place.split("|")
-    var known = parts[0]
+    var written = parts[0]
     var at = parts[1]
-    crash known.class == String and at.class == String
-    if known == "missing" {
-        present_at[at] = false
-    } else if not present_at.contains(at) {
-        present_at[at] = true
+    crash written.class == String and at.class == String
+    var known: Known? = written
+    crash known
+    var before = known_at[at]
+    if before {
+        known_at[at] = the_stricter(before, known)
+    } else {
+        known_at[at] = known
     }
 }
 
-# ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
-func is_built_present(path: String, literal: Compiler.Expression?): Boolean {
+func the_stricter(before: Known, known: Known): Known {
+    if before == 'kept' or known == 'kept' {
+        return 'kept'
+    }
+    if before == 'convertible' {
+        return before
+    }
+    return known
+}
+
+# ../../../../documentation/architecture.md#a-text-of-one-value-is-taken-out-where-the-place-wants-a-text
+func may_be_taken_out(path: String, literal: Compiler.Expression?, becomes_a_text: Boolean): Boolean {
     fallback literal.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
-    return present_at["{path}:{literal.line}:{literal.column}"] == true
+    var known = known_at["{path}:{literal.line}:{literal.column}"]
+    return known == 'wanted' or becomes_a_text and known == 'convertible'
 }

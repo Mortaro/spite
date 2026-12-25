@@ -145,6 +145,21 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/links_of_a_while_end_with_a_write, conformance/links_of_a_while_prove_nothing_after_the_loop,
   conformance/a_denied_is_empty_behind_a_link_proves_no_item, conformance/a_link_before_a_test_for_null_is_still_asked.
 
+### A `not` in front of brackets is its plain form
+
+- **Status**: built (mortaro/spite#1399).
+- **Rule**: before anything is proven, a `not` in front of an `and` or an `or` goes into the brackets: `not (A or B)` is read
+  as `not A and not B`, `not (A and B)` as `not A or not B`, at every depth, and a side that is `not A` becomes `A`. A side that
+  compares keeps its `not`, since a decimal that is NaN fails both `a < b` and `a >= b`. What a `not` in front of a single
+  question proves is what the question [proves where it is false](#an-else-starts-with-the-opposite-of-its-condition).
+- **Buys**: `if not (not first or not second) { }` proves what `if first and second { }` does, in an `if`, an `else if`, a
+  `while`, a `fallback` and a `crash`.
+- **Falls back**: `not (A and B)` proves nothing where it holds, since either side may be the false one, and a read of it is
+  refused.
+- **Lives in**: `condition_links.spite` (`plain_with_its_links`, before the links are written out; the file and every message keep
+  what was written), `statements.spite` (`read_what_a_not_proves`).
+- **Checked by**: tests/a_not_in_front_of_brackets_is_the_plain_form; conformance/a_not_in_front_of_an_and_proves_nothing.
+
 ### Every side of an `and` narrows
 
 - **Status**: built, wider than the old rule.
@@ -218,7 +233,7 @@ long chain still reads each left side once, as below. The building itself reads 
   ([failure.md](../../documentation/failure.md#nothing-fails-silently),
   [control_flow.md](../../documentation/control_flow.md#switch-over-values)).
 - **Buys**: guards read as answers: `if not monster { return }` and the rest reads `monster`, and `if not found or
-  found.count() == 0 { return }` proves `found[0]`.
+  found.count == 0 { return }` proves `found[0]`.
 - **Falls back**: the rest stays unproven, and a read of it is refused.
 - **Lives in**: embedded, `statements.spite` (`build_if`, `read_a_negated_fact`, `read_a_negated_binary`,
   `go_on_with_the_opposite`), `endings.spite` (`always_leaves`), `ranges.spite` (`prove_an_if`).
@@ -307,6 +322,26 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/path_narrow_loop, conformance/narrowed_path_undone_below, conformance/narrowed_local_undone_in_loop,
   conformance/assigned_start_undoes_narrowing, conformance/index_store_undoes_narrowing.
 
+### An error names the way that leaves a value unproven
+
+- **Status**: built.
+- **Rule**: where an `if` ends and a path is proven on one way through it and not on the other, the scope remembers a
+  way that leaves it unproven: the line that assigned the path on that way, or else the `if` and whether its condition
+  was true or false there. A "may be null" error about that path says it beside the type, "it is a String?, which line 12
+  leaves unproven" or "it is a String?, which the 'if' on line 9 leaves unproven when it is false". The words of one place
+  don't make it another mistake (`Problem.says_of_this_place`), so the next error is still
+  [one short line](../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line). A way that always leaves is never named, and a new
+  proof, an assignment after the `if` or a call that undoes the path forgets what was remembered.
+- **Buys**: the reader is told which way to repair, and gets no second error.
+- **Falls back**: with nothing remembered, the error is worded as without it: for a value no way proved, and for one a
+  loop, a `switch` or a call left unproven.
+- **Lives in**: `unproven_ways.spite` finds the ways when `Ifs.close_the_other_branch` joins the branches, `scope.spite`
+  keeps them for each frame (`note_an_unproven_way`, `lift_the_ways`, `drop_the_ways_between`), a read hands its way to
+  the `PresenceSite` (`Context.note_an_unproven_read`, `way_left_unproven`), and the validator `present_value` words it.
+- **Checked by**: conformance/an_error_names_the_way_that_leaves_a_value_unproven,
+  conformance/a_way_that_leaves_is_never_the_unproven_one, conformance/a_way_that_ends_unproven_leaves_a_maybe,
+  conformance/a_write_in_a_branch_undoes_what_was_proven_before_it.
+
 ### A call handed what holds a path may change it
 
 - **Status**: built (D2703 to D2706, to confirm; mortaro/spite#666).
@@ -349,8 +384,8 @@ long chain still reads each left side once, as below. The building itself reads 
   own `drop()` on Linux undoes no proof of another list (mortaro/spite#1272). A call on the object leaves it unhanded
   when the callee only reads and writes its attributes (`system._open_the_kernel()`, `KeptLists.keeps_its_receiver`; an
   answer that leaned on a function still being walked, as in two that call each other, is forgotten when that one
-  turns out to hand its object on). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program that makes no `Concurrent` or
-  `Parallel`, and in one that does it reaches the work the compiler started (every call it starts, through what
+  turns out to hand its object on). A call the constructor makes on that object, a setter's included (`workshop.hero = this` through `set_hero`), reaches what the callee calls, but its writes to its own object are writes to the new object (`Assignments.key_on_what_it_made`, read again as `<function>@made`); a wait writes nothing in a program without frame work or
+  pool work, and in one that has some it reaches the work the compiler started (every call it starts, through what
   that call reaches), which may run while it waits, so what that work writes counts and nothing else does
   (`Assignments.note_a_wait`, `note_the_started`, shown as "work the compiler started"; a started call on an
   object its starter made counts all it writes, since it runs after that object was made, so it is never read as a call on what was made); a call through a function value reaches only the functions that can
@@ -370,7 +405,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Buys**: no re-check after a harmless call; a call that may null what was proven is never read past.
   A read proven by a `[]` or count proof (`NarrowedRead.watched_lists`) is refused past a call that may shrink its list, whatever the call's answer is used for: `Assignments.note_a_moved_item` writes a key for each shrinking call in the program's own code, by the attribute that holds the list, or by the list's class when a parameter or another list's item reaches it. A `fallback`, `crash` or `if` on the same read after a call tests the list again and proves it anew. A local made in the function and not handed on is not counted, and neither is what the library does inside its own functions, since a call of a library function that shrinks is itself the shrinking call.
   A local that may hold a list held elsewhere (a parameter, a local given anything but a list made there or answered new by the library (a `copy()`, a `split`, not an item), and a made list once it is stored, passed or given to another local: `HandedLists`, `Context.shared_lists`) is watched by every read of a list of its type, judged against every such local of the whole function, and a local list nothing else can hold is watched only through its own name, so `var alias = items`, `alias.clear()` and `given.clear()` on a parameter that is the attribute are refused before `items[0]`. A call or a write that may assign the attribute holding the list, or an attribute on the way to it, counts as a shrink (`shelf.renew()` assigning `items`; `Writes.renews_a_list`). A count kept in a `var` proves from the line it was counted (`Context.counted_starts`, `Statements.stamp_the_kept_counts`), so a shrink between the count and the read, or anywhere in a loop around the read, is refused.
-  A call counts from where it runs in its statement: every call, a getter's included, is logged as it is built (`Context.log_a_call_as_it_is_built`, from `Values.value_of`), so `cleared(alias) + rack.item.number`, a comparison, a text hole, a list item, an index after the list, or an argument of a call on an earlier call's answer is refused like a read on the next line, while a read before the call in the same statement keeps its proof. A getter on a later side of a condition counts like a call (`WrittenGetters`).
+  A call counts from where it runs in its statement: every call, a getter's included, is logged as it is built (`Context.log_a_call_as_it_is_built`, from `Values.value_of`), so `cleared(alias) + rack.item.number`, a comparison, a text hole, a list item, an index after the list, or an argument of a call on an earlier call's answer is refused like a read on the next line, while a read before the call in the same statement keeps its proof. A getter on a later side of a condition counts like a call.
   A call or a write in a `then` does not reach a read in its `else` (`NarrowedRead.is_on_another_branch`), unless the read was proven before a loop around both.
 - **Falls back**: refused, "'keeper.target' was proven before line 12, where 'forget(...)' may assign 'target'
   again, so this read would use what the call left there, unproven: prove 'keeper.target' again after that line"
@@ -687,7 +722,7 @@ long chain still reads each left side once, as below. The building itself reads 
   singleton or holds anything but numbers, enums, texts and singletons, since freeing it would let go of objects
   made elsewhere, whose drops run there; when its drop reaches a function that makes its objects (a cycle through
   drops); and when a function that makes them may run on another thread or in the middle of a call, reached from
-  started work (a started call, a `Parallel`, a filler's member started) or from a function handed to a
+  started work (a started call, pool work, a filler's member started) or from a function handed to a
   `ForeignCallback`, which C may call back from anywhere. A function value alone does not count: what it calls runs
   on the caller's thread, where it is called, and the call reaches the functions that flow into it, their drops
   included (the `--repl` session's `answer_a_line`, which `loop.start` takes, reaches every entry function this way). A proof inside a function
@@ -750,7 +785,7 @@ long chain still reads each left side once, as below. The building itself reads 
   the block, a call or an assignment, which already count, so the block's end adds nothing for it and the ordinary
   case keeps its proof. The refusal names "the block's end, letting go of its locals, runs '<Class>.drop', which ...".
   A loop body hands no proof on, so a pass's end needs no mark.
-- **Buys**: `shrinker = null` between `if registry.names.count() > 0` and `registry.names[0]`, where the
+- **Buys**: `shrinker = null` between `if registry.names.count > 0` and `registry.names[0]`, where the
   `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
 - **Falls back**: a write through a `type` and a block's end count every drop that may run in their function, since
   what they let go of is not followed.
@@ -969,6 +1004,19 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/known_fact_next_line, conformance/known_fact_class_never, conformance/class_test_never_true, conformance/known_fact_class_again,
   conformance/proven_element_by_count, conformance/proven_element_by_earlier_check,
   conformance/check_always_holds, conformance/check_of_a_returned_local, conformance/check_of_a_copied_local.
+
+### A value that is always there is taken out of a condition
+
+- **Status**: built (mortaro/spite#1413).
+- **Rule**: a side of an `and` that only asks whether an object, a union or a value of a `type` is there, when it can't be null, says
+  nothing. So does a side that an earlier line or an earlier side of the same condition already proved. The fixer leaves the
+  other side: `fallback is_on and lamp` becomes `fallback is_on`. In an `or`, or as the whole of an `if` or a `while`, the condition is
+  always true and is judged as [a condition known while compiling](#a-condition-known-while-compiling-is-an-error).
+- **How**: `ConditionTests.plain_value_that_is_there` answers `true` for such a value and records a `CheckSite` that holds the
+  expression. `Building.AnsweredTest` finds what is left of the condition, as for a class test the type answers.
+- **Falls back**: a value read through a getter stays and is an error, since the getter may do something. In a generic class, a walk and the
+  library nothing is recorded, since the type may differ per copy.
+- **Checked by**: conformance/a_side_that_is_always_there_goes, conformance/a_condition_that_is_always_there.
 
 ### A copy made to narrow is an error
 
@@ -1200,20 +1248,20 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A proven count or bound proves a read
 
 - **Status**: built.
-- **Rule**: `index < list.count()` (also `- k`, `count() > index`, a count kept in a `var`), with any call-free
-  index (`code - 32 < glyphs.count()` proves `glyphs[code - 32]`), `base + k < list.count()` for k from 1 to 63, and
+- **Rule**: `index < list.count` (also `- k`, `count() > index`, a count kept in a `var`), with any call-free
+  index (`code - 32 < glyphs.count` proves `glyphs[code - 32]`), `base + k < list.count` for k from 1 to 63, and
   the count facts `== k`, `>= k`, `> k`, `!= 0` and `not is_empty()` (at most 64 indices) prove `list[...]`, in
   `fallback`, `crash`, `if`, `while`, the right of an `and`, and after an `if` that leaves
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: a proven read answers `T`, not `T?`.
-- **Bounds written with `<=`**: `crash p + k <= list.count()` (in a `fallback`, a `crash` or an `if`), and the `if
-  p + k > list.count()` that leaves, prove `list[p]` to `list[p + k - 1]`, as `p + (k - 1) < list.count()` would.
+- **Bounds written with `<=`**: `crash p + k <= list.count` (in a `fallback`, a `crash` or an `if`), and the `if
+  p + k > list.count` that leaves, prove `list[p]` to `list[p + k - 1]`, as `p + (k - 1) < list.count` would.
 - **In a `while`** (D1448): a `<=` bound and the count facts prove the reads of its body as they do after a `crash`:
-  `while at + 3 <= values.count()` proves `values[at]` to `values[at + 2]`, `while queue.count() > 1` proves
+  `while at + 3 <= values.count` proves `values[at]` to `values[at + 2]`, `while queue.count > 1` proves
   `queue[0]` and `queue[1]`, and `while not queue.is_empty` proves `queue[0]`, until the body takes an item.
 - **A count kept in a `var`** proves only until a call that may shrink its list: past one, the read is refused as in [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
 - **Falls back**: an unproven read is a `T?`; where a `T` is needed it is refused, "'...' may be missing, since every
-  '[ ]' answers a 'T?' ...: ..., or prove the count first, 'crash list.count() > 2'".
+  '[ ]' answers a 'T?' ...: ..., or prove the count first, 'crash list.count > 2'".
 - **Lives in**: the proving is building, since it decides whether a read is a `T`: `loops.spite`
   (`read_a_binary_bound`, `read_a_counted_list`, `whole_index_of`), `statements.spite` (`read_a_counted_member`,
   `read_a_turned_bound`, `note_a_counted_list`, `forget_after_a_shrinking_call`), `collections.spite` (`index_value`, `proven_by_its_path`); the
@@ -1244,7 +1292,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built.
 - **Rule**: `buffer.read_<number>_at(p)` of width w (1 for `tiny` and `byte`, 2 for `short`, 4 for `integer` and
   `float`, 8 for `long` and `double`) answers the number, not a `T?`, where `buffer[p + w - 1]` is proven: by a
-  bound (`while p + 3 < bytes.count()`), a count, or a `<=` bound (`crash body + 10 <= header.count()` proves the
+  bound (`while p + 3 < bytes.count`), a count, or a `<=` bound (`crash body + 10 <= header.count` proves the
   reads at `body`, `body + 4` and `body + 8` up to a short). The position is a name, a name plus a literal, or a
   literal ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: a header or a record is read with one bound, and each read is a number.
@@ -1258,8 +1306,8 @@ long chain still reads each left side once, as below. The building itself reads 
 ### An index built from loop counters is proven by one guard
 
 - **Status**: partly built (D1449): not the reads of a width.
-- **Rule**: the guard `rows * stride <= list.count()` (a `fallback`, a `crash`, or the `if rows * stride >
-  list.count()` that leaves), with `while row < rows` and inside it `while column < stride`, proves
+- **Rule**: the guard `rows * stride <= list.count` (a `fallback`, a `crash`, or the `if rows * stride >
+  list.count` that leaves), with `while row < rows` and inside it `while column < stride`, proves
   `list[row * stride + column]` in the inner loop: `row * stride + column` is below `rows * stride`. The four are
   names. Assigning `rows` or `stride`, or a call that shrinks the list, forgets the guard; assigning `row` or
   `column` forgets the read ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
@@ -1275,8 +1323,8 @@ long chain still reads each left side once, as below. The building itself reads 
 ### An index offset by a base is proven by one guard
 
 - **Status**: built.
-- **Rule**: the guard `base + width <= list.count()` (a `fallback` or a `crash`), or the `if base + width >
-  list.count()` that leaves, with `while counter < width`, proves `list[base + counter]` inside the loop, base and
+- **Rule**: the guard `base + width <= list.count` (a `fallback` or a `crash`), or the `if base + width >
+  list.count` that leaves, with `while counter < width`, proves `list[base + counter]` inside the loop, base and
   width and counter being names. Assigning `base` or `width`, or a call that shrinks the list, forgets the guard
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: a slice of a list is read with one guard.
@@ -1289,11 +1337,11 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A counted loop reads its items unchecked
 
 - **Status**: partly built (done differently).
-- **Rule**: inside `while index < values.count()` with the counter stepped last, the count is read once and the
+- **Rule**: inside `while index < values.count` with the counter stepped last, the count is read once and the
   items with no test; a second list indexed by the counter is tested once before the loop
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)). A window read
   `values[at + k]` is proven by a test of `at + m` against the same count on the one way into it, `k <= m`, with
-  `at` never negative and not written in between, so `while at + 2 < values.count()` proves `values[at]`,
+  `at` never negative and not written in between, so `while at + 2 < values.count` proves `values[at]`,
   `values[at + 1]` and `values[at + 2]`; and a test of a compare's answer against zero (what `crash values[pick]`
   writes) proves as the compare does, its sides turned around.
 - **Buys**: a tight loop over numbers costs a load per item.
@@ -1720,7 +1768,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built (D1134, D1253).
 - **Rule**: waiting spreads from `sleep`, console, file and socket reads and joins, through calls, function values
   (to every function taken as a value with the same signature) and `type` dispatch, to a fixed point; letting go of
-  a `Concurrent` waits; where it cannot tell, the answer is true
+  frame work waits; where it cannot tell, the answer is true
   ([metaprogramming.md](../../documentation/metaprogramming.md#walking-a-programs-structure),
   [concurrency.md](../../documentation/concurrency.md)).
   A call or a read through a `type` reaches what each class fills the member with: its function, its getter, or the
@@ -1728,12 +1776,12 @@ long chain still reads each left side once, as below. The building itself reads 
   reaches each class's setter. A read that isn't followed into a getter that waits would hold up the whole program.
 - **Buys**: `function_waits` and `is_resumable` fold.
 - **How**: a function that assigns a local again, assigns an attribute or clears a list, where what it replaces may
-  hold a `Concurrent` (the handle itself, an object or a list holding one), lets one go, so it waits (D1134; the
+  hold frame work (the handle itself, an object or a list holding one), lets one go, so it waits (D1134; the
   test of what holds one is `high_intermediary_representation/held_work.spite`, which the lowering's own study reads
   for every handle). A call through a function value the study
   cannot name reaches every function taken as a value anywhere in the program with as many parameters as the call
   passes: the first such call reads every body once.
-  A local whose value may hold a `Concurrent` waits when it is let go at the end of its scope, unless the function
+  A local whose value may hold frame work waits when it is let go at the end of its scope, unless the function
   hands it on: passes it as an argument, stores it in an attribute, names it again or returns it (D1253).
   The fixed point is reached from what changed (mortaro/spite#737): a question about functions with no body to read
   (or left out) adds no fact and runs no pass; after the newly asked bodies are read, a body
@@ -2102,11 +2150,13 @@ every build.
   that folds true is "Proving what is proven is an error"; a `crash` that folds false is the next section
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: no dead branch in the source.
+- **Kept**: a condition whose other side does something (`launch() or true`) isn't rewritten, since the call would go with it. The error says to move the
+  call to a line of its own.
 - **Falls back**: refused, "'if 2 > 1' is decided while compiling and is always true here, so it tells a reader
   nothing: remove the 'if' and keep the code it runs".
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`, from `build_if`, `build_while` and `build_assert`),
   judged by `proofs/proven_checks`; `reads.spite` counts each `Build` read it folds (`folded_build_read`).
-- **Checked by**: conformance/decided_if_true, conformance/decided_if_false, conformance/decided_while,
+- **Checked by**: conformance/decided_if_true, conformance/a_decided_condition_keeps_what_it_calls, conformance/decided_if_false, conformance/decided_while,
   conformance/decided_fallback_false; tests/decided_conditions_kept, tests/class_or_type_copies_keep_both_tests.
 
 ### A `crash` that folds false is a compile error
@@ -3508,8 +3558,8 @@ refuses nothing (D1781).
   until its searches index it.
   A family is never a set when code that may run at once with other code searches it, appends to it or walks it
   in a search loop, since `contains$set` writes the list's count of items read and builds and stores its index:
-  code that may run at once is every function the compiler starts on the pool (a `Parallel`: a band of a banded
-  loop, a call of overlapped work; and a `Concurrent` of a frame loop), what its starter does from the start to
+  code that may run at once is every function the compiler starts on the pool (a band of a banded
+  loop, a call of overlapped work) and the frame work of a frame loop, what its starter does from the start to
   the join that answers it in the same block (the whole starter when that join is anywhere else), and everything
   that code reaches: every function it calls, every filler's member of a shape it calls through, every
   constructor and attribute defaults of what it makes, every function handed straight to the parameter whose value
@@ -3589,7 +3639,7 @@ refuses nothing (D1781).
 - **Rule**: the walk of [a list used only as a set](#a-list-used-only-as-a-set), with its families of places, also
   looks for a take of the smallest: declarations of `chosen = 0` and a counter from `0` or `1` (and, when the key
   is kept in a name, of items read at `0` or `chosen`, crashes on them and the kept key read from one of them),
-  then `while counter < list.count()` whose body only reads `list[counter]` and `list[chosen]` into names, crashes
+  then `while counter < list.count` whose body only reads `list[counter]` and `list[chosen]` into names, crashes
   on them, steps the counter by one and holds one `if` that sets `chosen = counter` (and the kept key to the key of
   the item read at the counter) when the key of that item is less than the key of the item read at `chosen`, or
   than the kept key (`<` or `>` the other way round: the first of equal keys stays chosen; `<=` or `>=`: the last of
@@ -3629,7 +3679,7 @@ refuses nothing (D1781).
 - **Status**: built (mortaro/spite#976).
 - **Rule**: the same walk looks for a take of the smallest entry: declarations of `nodes = dictionary.keys()`,
   `best = nodes[0]`, a counter from `0` or `1`, optionally a kept value `best_value = dictionary[best]`, and crashes
-  on them, then `while counter < nodes.count()` whose body reads `nodes[counter]` into a name, the dictionary at
+  on them, then `while counter < nodes.count` whose body reads `nodes[counter]` into a name, the dictionary at
   that name (and, with no kept value, at `best`) into names, crashes on them, steps the counter and holds one `if`
   that sets `best` to the key read at the counter (and the kept value to its value) when its value is less than the
   held one (`<`, `>`, `<=`, `>=` as for a list), or less, or equal with a smaller key
@@ -3863,7 +3913,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   answer list the compiler made just before the loop (`set_at` at the counter): no other code holds that list yet.
 - **Buys**: [bands](optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) for a pass that
   makes objects, lists and texts per element and writes any attribute of its element.
-- **Missing** (mortaro/spite#411): a `Vector`; writes through objects the element alone reaches (a run-time walk that every
+- **Missing** (mortaro/spite#411): writes through objects the element alone reaches (a run-time walk that every
   one is held once), function values, the compiler's
   own form of a loop over a list's positions that hands each item to a fresh worker and writes its answer back
   to the item's slot, and appends to shared lists joined in item order.
@@ -3906,7 +3956,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### No other thread counts a class
 
 - **Status**: built.
-- **Rule**: code that can run on another thread is every function a `Parallel` or a `Concurrent` starts (a band of
+- **Rule**: code that can run on another thread is every function pool work or frame work starts (a band of
   a banded loop among them: the compiler starts it with the same IR node), every function those call, every constructor and attribute defaults of what they make, and, where they call a function
   value, every function that can flow into it ([A call through a function value reaches what flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), the one `Waits.reach`). A class is counted by another thread when that code names a
   value, a local, a parameter, an answer or an attribute of it, or of anything that holds it (an attribute that has
@@ -3974,7 +4024,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Buys**: a loop in a class that holds much (a game's world, a program's entry) no longer locks every class the
   object can reach: a [copy nothing changes](#a-copy-nothing-changes-is-the-original) and a lent attribute of the other
   classes keep their proofs, and their counts take no lock.
-- **Falls back**: the whole class, for code a `Parallel`, a `Concurrent` or a callback starts: it may hold the object
+- **Falls back**: the whole class, for code that pool work, frame work or a callback starts: it may hold the object
   longer than the function that started it.
 - **Lives in**: `proofs/no_thread_counts/thread_reach.spite` (`add_a_band_root`, `read_the_object`,
   `count_the_object_alone`).
@@ -4462,7 +4512,7 @@ everywhere, each for a reason:
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
   is walked whole.
-- **Missing**: calls from overlapped work and `Parallel` (they keep the lock); arguments other than numbers and
+- **Missing**: calls from overlapped work (they keep the lock); arguments other than numbers and
   texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
@@ -4846,11 +4896,12 @@ everywhere, each for a reason:
 ### Build settings are constants
 
 - **Status**: built.
-- **Rule**: a flag's value has its field's type, an unknown flag is refused, and an `if` around a `load` is decided
+- **Rule**: a flag's value, a variable's and a `.env` line's has its field's type, a field's type is one a text becomes, an unknown flag is refused, and an `if` around a `load` is decided
   from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)).
-- **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
+- **Lives in**: `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
-- **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
+- **Checked by**: conformance/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
+  build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
   flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
 
 ### A value fits a `type`

@@ -2,6 +2,8 @@ singleton
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
 var _library = DynamicLibrary()
+var _kernel = Windows.Kernel32()
+var _inherits_handle = 1
 
 func Ws2() {
     var opened = _library.load_file("ws2_32.dll")
@@ -194,7 +196,9 @@ func accept(socket: Long, address: Buffer, length: Buffer): Long {
     call.arguments["socket"] = socket
     call.arguments["address"] = address
     call.arguments["length"] = length
-    return call.call()
+    var opened: Long = call.call()
+    _keep_from_started_programs(opened)
+    return opened
 }
 
 func address_information(node: String, service: Long, hints: Buffer, found: Buffer): Integer {
@@ -335,7 +339,9 @@ func open_socket(family: Integer, kind: Integer, protocol: Integer): Long {
     call.arguments["family"] = family
     call.arguments["kind"] = kind
     call.arguments["protocol"] = protocol
-    return call.call()
+    var opened: Long = call.call()
+    _keep_from_started_programs(opened)
+    return opened
 }
 
 func socket_last_error(): Integer {
@@ -363,4 +369,10 @@ func _end_sending(socket: Long) {
     call.arguments["socket"] = socket
     call.arguments["direction"] = 1
     call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _keep_from_started_programs(socket: Long) {
+    fallback socket != -1
+    _kernel.set_handle_information(socket, _inherits_handle, 0)
 }

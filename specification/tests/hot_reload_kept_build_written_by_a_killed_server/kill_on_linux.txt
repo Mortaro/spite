@@ -1,0 +1,39 @@
+script=$0
+compiler=$1
+library=$2
+folder=$3
+build="$folder/.spite/build"
+own() {
+  for process in /proc/[0-9]*; do
+    line=$({ tr '\0' ' ' < "$process/cmdline"; } 2> /dev/null)
+    case "$line" in *"$script"*) continue ;; esac
+    case "$line" in *"$folder"*) ;; *) continue ;; esac
+    case "$line" in *"$1"*) echo "${process#/proc/}" ;; esac
+  done
+}
+stop() {
+  for process in $(own "$1"); do kill -9 "$process" 2> /dev/null; done
+}
+run() {
+  (cd "$folder" && exec "$compiler" --hot-reload "--standard-library-path=$library" > /dev/null 2>&1)
+}
+for name in quick quick.build_key quick.build_kept quick.development_start quick.development_start_kept quick.development_start_ended; do
+  rm -f "$build/$name"
+done
+run
+echo 'the first run ended'
+stop --keeps-the-compile-server
+for process in $(own --writes-the-start); do
+  case " $(own --compile-server= | tr '\n' ' ')" in *" $process "*) kill -9 "$process" 2> /dev/null ;; esac
+done
+echo 'the server writing the start is killed'
+started=$(date +%s)
+run
+code=$?
+seconds=$(($(date +%s) - started))
+echo "the second run ended with exit $code"
+[ "$seconds" -lt 60 ] && patient=True || patient=False
+echo "it did not wait out the patience: $patient"
+case "$(cat "$build/quick.build_kept")" in 'started the kept build'* | 'built again:'*) why=True ;; *) why=False ;; esac
+echo "it said why: $why"
+stop ''

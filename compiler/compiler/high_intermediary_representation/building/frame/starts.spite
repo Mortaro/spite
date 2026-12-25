@@ -953,10 +953,10 @@ func callees_of(key: String): List<String> {
 }
 
 func first_carried_write(keys: List<String>): String {
+    var waiting = mentions()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        var waiting = mentions()
         var is_studied = is_a_built_function(key) and waiting.waits_inside_by_key(key)
         if is_studied and carries_a_write(key) {
             return key
@@ -1336,11 +1336,12 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
     var here = gathered_of(current_key)
     var place = here.place_of(call.receiver)
     var is_made = is_made_here(current_key, place, false)
-    var reached = writes_reached_from(key, is_made)
+    var reached = writes_reached(key, is_made)
+    var names = source.split(",")
     var index = 0
     while index < reached.count {
         var attribute = reached[index]
-        if matches(source, attribute) {
+        if names.contains(attribute) {
             note_found(attribute)
         }
         index = index + 1
@@ -1350,22 +1351,27 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
     }
 }
 
-# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func writes_reached_from(key: String, is_made: Boolean): List<String> {
-    var asked = "{key} {is_made}"
-    var known = known_writes[asked]
+func writes_reached(key: String, is_made: Boolean): List<String> {
+    var visit = "{key} {is_made}"
+    var known = known_writes[visit]
     if known.class == List<String> {
         return known
     }
-    var reached = List<String>()
+    var written = Dictionary<String, Boolean>()
     var visited = Dictionary<String, Boolean>()
-    add_the_writes(key, is_made, reached, visited)
-    known_writes[asked] = reached
+    add_the_writes(key, is_made, written, visited)
+    var reached = written.keys()
+    known_writes[visit] = reached
     return reached
 }
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: Dictionary<String, Boolean>) {
+func add_the_writes(
+    key: String,
+    is_made: Boolean,
+    into: Dictionary<String, Boolean>,
+    visited: Dictionary<String, Boolean>,
+) {
     var visit = "{key} {is_made}"
     fallback not visited.contains(visit) and is_a_built_function(key)
     visited[visit] = true
@@ -1376,7 +1382,7 @@ func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: 
         var written_place = effects.written_on[write_index]
         crash written_place.class == String
         if not is_made_here(key, written_place, is_made) {
-            into.append(attribute)
+            into[attribute] = true
         }
         write_index = write_index + 1
     }

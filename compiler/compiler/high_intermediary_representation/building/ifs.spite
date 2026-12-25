@@ -60,7 +60,9 @@ func close_an_else_if(link: ElseIfLink) {
     state.context.block_statements = link.statements.written
     statements.close_the_statements(link.statements)
     var else_branch = statements.closed_branch(link.block)
-    close_the_other_branch(link.then_branch, else_branch)
+    crash link.statement.else_branch
+    var other_line = link.statement.else_branch.line
+    close_the_other_branch(link.statement.line, other_line, link.then_branch, else_branch)
     var made = HighIntermediaryRepresentation.Statements.If(
         link.condition,
         link.then_branch,
@@ -94,7 +96,7 @@ func other_branch_of(
     narrow_by_the_denied_condition(statement)
     statements.build_all(else_branch.statements)
     var made = statements.closed_branch(block)
-    close_the_other_branch(then_branch, made)
+    close_the_other_branch(statement.line, else_branch.line, then_branch, made)
     return made
 }
 
@@ -107,6 +109,7 @@ func join_the_skipped_way(
 ) {
     var statements = Statements(state)
     if state.endings.always_leaves(then_branch) {
+        state.context.scope.drop_the_ways_between(statement.line, -1)
         state.context.scope.let_go_of_the_narrowings(false)
         return
     }
@@ -121,7 +124,7 @@ func join_the_skipped_way(
     state.context.scope.lift_the_branch()
     state.context.scope.leave()
     var skipped = HighIntermediaryRepresentation.Statements.Block(statement.line)
-    close_the_other_branch(then_branch, skipped)
+    close_the_other_branch(statement.line, -1, then_branch, skipped)
 }
 
 func open_the_other_branch(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, then_start: Integer) {
@@ -141,13 +144,18 @@ func narrow_by_the_denied_condition(statement: AbstractSyntaxTree.Shapes.Stateme
 }
 
 func close_the_other_branch(
+    if_line: Integer,
+    other_line: Integer,
     then_branch: HighIntermediaryRepresentation.Statements.Block,
     else_branch: HighIntermediaryRepresentation.Statements.Block,
 ) {
     state.context.leave_the_other_branch()
     var then_leaves = state.endings.always_leaves(then_branch)
     var else_leaves = state.endings.always_leaves(else_branch)
+    var ways = UnprovenWays(state.context.scope, if_line, other_line)
+    ways.find(then_leaves, else_leaves)
     state.context.scope.join_the_branches(then_leaves, else_leaves)
+    ways.note_what_stayed_unproven()
 }
 
 func build_a_decided_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, holds: Boolean) {

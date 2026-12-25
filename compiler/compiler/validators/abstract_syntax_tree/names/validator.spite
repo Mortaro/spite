@@ -6,6 +6,7 @@ var namespace = ""
 var function_name = ""
 var line = 0
 var abbreviations = AbstractSyntaxTree.Names.Abbreviations()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var lowest_lower_letter = 97
 var highest_lower_letter = 122
 var lowest_upper_letter = 65
@@ -56,12 +57,16 @@ func check_enum_value(value: AbstractSyntaxTree.Shapes.Declarations.EnumValue) {
     check_value_name(value.name, "enum value")
 }
 
+# ../../../../../documentation/markup.md#generated-names
 func check_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    fallback not tree_names.is_made(declaration.name)
     check_value_name(declaration.name, "attribute")
     check_reflection_name(declaration.name, "attribute")
 }
 
+# ../../../../../documentation/markup.md#generated-names
 func check_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback declaration.source == "written"
     var is_built_by_name = declaration.is_a_conversion or declaration.is_a_preset_of(class_name)
     if is_built_by_name and declaration.name != class_name {
         check_type_name(declaration.name, "preset")
@@ -78,9 +83,11 @@ func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter
     check_value_name(parameter.name, "parameter")
 }
 
+# ../../../../../documentation/markup.md#generated-names
 func check_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback not statement.is_written_by_the_compiler
     function_name = found.function_name
     line = statement.line
     check_value_name(statement.name, "variable")

@@ -46,6 +46,10 @@ func build_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatemen
     }
     check_the_rest_of_values(statement, subject.value_type, path)
     state.context.line = statement.line
+    if subject.class == HighIntermediaryRepresentation.Values.WholeNumber and is_a_decided_kind(subject.value_type) {
+        build_the_decided_case(statement, subject)
+        return
+    }
     var narrowed_path = statements.path_of(statement.value, path)
     if statements.holds_a_call(statement.value) {
         narrowed_path = ""
@@ -63,6 +67,48 @@ func build_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatemen
         check_the_nullable_cover(statement, subject.value_type, path)
     }
     statements.add(chain)
+}
+
+func is_a_decided_kind(subject_type: Model.Type): Boolean {
+    fallback not subject_type.is_nullable
+    return subject_type.kind == 'enumeration' or is_a_boolean_type(subject_type)
+}
+
+# ../../../documentation/optimizations.md#build-settings-are-constants
+func build_the_decided_case(
+    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
+    subject: HighIntermediaryRepresentation.Values.WholeNumber,
+) {
+    var statements = Statements(state)
+    var chosen: AbstractSyntaxTree.Shapes.Statements.SwitchCase? = null
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        if is_the_decided_case(switch_case, subject) and not chosen {
+            chosen = switch_case
+        }
+        index = index + 1
+    }
+    state.context.note_a_folded_branch()
+    fallback chosen
+    var body = statements.block_of(chosen.body)
+    name_the_case(body, chosen.value, statement.line)
+    statements.add(body)
+    state.rest_is_folded_away = state.endings.always_leaves(body)
+}
+
+func is_the_decided_case(
+    switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase,
+    subject: HighIntermediaryRepresentation.Values.WholeNumber,
+): Boolean {
+    var written = switch_case.value
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and written.name == "_" {
+        return true
+    }
+    state.context.line = switch_case.line
+    var constant = state.values.value_of(written, subject.value_type)
+    fallback constant.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return constant.number == subject.number
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-built-in-a-loop

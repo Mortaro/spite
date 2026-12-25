@@ -2,6 +2,7 @@ var found = List<String>()
 var noted = Dictionary<String, Boolean>()
 var ignored = Dictionary<String, Boolean>()
 var repository = ""
+var linked_pages = LinkedSources()
 var map: FolderMap
 
 var _marks_of_a_pattern = ["*", "?", "[", "\\", "#"]
@@ -14,15 +15,22 @@ func MarkdownPages(starting_map: FolderMap) {
 # ../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func paths(): List<String> {
     crash map.roots.first
+    linked_pages.note_a_root(map.roots.first.path)
     read_a_folder(map.roots.first.path)
     var around = map.programs_repository()
     if not around.is_empty {
         read_a_repository(around)
     }
-    return found
+    return found.filter(is_the_programs)
+}
+
+# ../../documentation/reading.md#a-source-file-that-is-a-link
+func is_the_programs(path: String): Boolean {
+    return not linked_pages.holds(path)
 }
 
 func read_a_folder(folder: String) {
+    linked_pages.note(folder)
     var folder_path: Path? = folder
     crash folder_path
     var directory = Directory(folder_path)
@@ -117,5 +125,6 @@ func note_a_page(path: String) {
     var place = resolved_path.lower_case
     fallback not noted.contains(place)
     noted[place] = true
+    linked_pages.note(path)
     found.append(path)
 }
