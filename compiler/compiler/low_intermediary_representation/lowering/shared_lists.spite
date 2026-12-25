@@ -64,6 +64,7 @@ func its_own(object: Integer, attribute: Model.AttributeModel, held: Integer): I
     var is_shared = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(is_shared, 'equal', held, shared, true)
     lowering.emit(compared)
+    var tested = lowering.state.current
     var making = lowering.new_block()
     var done = lowering.new_block()
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_shared, making, done)
@@ -75,8 +76,28 @@ func its_own(object: Integer, attribute: Model.AttributeModel, held: Integer): I
     var called = LowIntermediaryRepresentation.Instructions.Call(own, maker, arguments, -1, false)
     lowering.emit(called)
     lowering.jump_to(done)
+    var before = lowering.state.made_before_block
     lowering.switch_to(done)
+    note_it_is_made(object, attribute, before == tested)
     return own
+}
+
+# ../../../documentation/optimizations.md#a-default-that-makes-many-objects-waits-for-its-first-read
+func is_made_before(object: Integer, attribute: Model.AttributeModel): Boolean {
+    var state = lowering.state
+    fallback object == state.locals["this"] and state.made_before_block == state.current
+    return state.made_before.contains("{attribute.owner}.{attribute.name}")
+}
+
+func note_it_is_made(object: Integer, attribute: Model.AttributeModel, goes_on: Boolean) {
+    var state = lowering.state
+    if not goes_on {
+        state.made_before = List<String>()
+    }
+    state.made_before_block = state.current
+    if object == state.locals["this"] {
+        state.made_before.append("{attribute.owner}.{attribute.name}")
+    }
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made

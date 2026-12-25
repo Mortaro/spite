@@ -3614,7 +3614,8 @@ changed since.
 
 **How it works.** The default stores a zero. Each read of the attribute compares what it loaded with zero and, only then,
 calls a function that makes the object and stores it, the same one [an empty list](#an-empty-list-an-object-holds-is-not-made)
-gets its own list from. `copy()`, `==`, `===`, reflection, a conversion to `Json` or bytes and `drop()` are reads like any
+gets its own list from. A second read through `this` in the same straight line of code has no test, since nothing
+turns the attribute back into a zero. `copy()`, `==`, `===`, reflection, a conversion to `Json` or bytes and `drop()` are reads like any
 other, so they find the object. Letting go of a zero does nothing, as for any attribute that may hold `null`, and an
 assignment before the first read replaces the zero, so the default is never made.
 
@@ -3623,7 +3624,8 @@ made with nothing or with numbers and texts written out, when
 
 - the making stands on its own, as above;
 - it makes at least two objects, the class itself included. One object is what it costs to begin with, and a `Buffer` read
-  in a loop shouldn't pay for a test;
+  in a loop shouldn't pay for a test. When the program reads or writes a number right through the attribute
+  (`mover.place.across`), it must make eight, since such reads stand in the loops that count;
 - neither another default nor every constructor of the holder reads it straight away, since it would be made anyway;
 - the holder is a class the program may hold many of, as for the empty list;
 - the attribute has a slot of its own: it isn't read through a `type`, doesn't lie [inside its

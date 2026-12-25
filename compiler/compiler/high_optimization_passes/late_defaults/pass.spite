@@ -13,8 +13,10 @@ var makings = Dictionary<String, List<HighIntermediaryRepresentation.Values.Make
 var refused = List<String>()
 var constructors = Dictionary<String, Integer>()
 var constructors_reading = Dictionary<String, Integer>()
+var read_for_a_number = Dictionary<String, Boolean>()
 
 var _enough_objects = 2
+var _enough_for_a_number = 8
 
 # ../../../documentation/optimizations.md#a-default-that-makes-many-objects-waits-for-its-first-read
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -26,6 +28,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     kept_classes.find()
     note_the_bodies()
     high.built_functions.each(note_what_is_read_at_once)
+    high.built_functions.each(note_the_numbers_read_through)
     high.built_functions.each(note_the_defaults_in)
     high.trimmed_defaults.each(note_the_defaults_in)
     layout.taken_by_late_makings = high.taken_parameters
@@ -99,6 +102,31 @@ func own_reads_in(block: HighIntermediaryRepresentation.Statements.Block): List<
     return found
 }
 
+# ../../../documentation/optimizations.md#a-default-that-makes-many-objects-waits-for-its-first-read
+func note_the_numbers_read_through(function: HighIntermediaryRepresentation.HighFunction) {
+    var values = uses.values_in(function.body)
+    values.each(note_a_number_read)
+    var statements = uses.statements_in(function.body)
+    statements.each(note_a_number_written)
+}
+
+func note_a_number_read(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead and value.value_type.kind == 'scalar'
+    note_the_holder_of_a_number(value.object)
+}
+
+func note_a_number_written(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    if statement.attribute.attribute_type.kind == 'scalar' {
+        note_the_holder_of_a_number(statement.object)
+    }
+}
+
+func note_the_holder_of_a_number(holder: Compiler.Value?) {
+    fallback holder.class == HighIntermediaryRepresentation.Values.AttributeRead
+    read_for_a_number["{holder.attribute.owner}.{holder.attribute.name}"] = true
+}
+
 func count_one_more(counts: Dictionary<String, Integer>, key: String) {
     var known = counts[key]
     if known.class == Integer {
@@ -152,7 +180,7 @@ func may_be_late(attribute: Model.AttributeModel, made: HighIntermediaryRepresen
     fallback held.kind == 'object' and not held.is_nullable and held.name == made.value_type.name
     fallback is_a_plain_making(made) and has_a_place_of_its_own(attribute)
     fallback not is_read_by_every_constructor(attribute.owner, "{attribute.owner}.{attribute.name}")
-    fallback may_wait(held.name) and is_worth_a_test(made)
+    fallback may_wait(held.name) and is_worth_a_test(attribute, made)
     return closed.stands_alone(made)
 }
 
@@ -196,10 +224,14 @@ func is_a_list(class_key: String): Boolean {
 }
 
 # ../../../documentation/optimizations.md#a-default-that-makes-many-objects-waits-for-its-first-read
-func is_worth_a_test(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+func is_worth_a_test(attribute: Model.AttributeModel, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    var enough = _enough_objects
+    if read_for_a_number.contains("{attribute.owner}.{attribute.name}") {
+        enough = _enough_for_a_number
+    }
     var waiting = [made]
     var seen = 0
-    while not waiting.is_empty and seen < _enough_objects {
+    while not waiting.is_empty and seen < enough {
         var next = waiting.remove_last()
         crash next
         seen = seen + 1
@@ -209,7 +241,7 @@ func is_worth_a_test(made: HighIntermediaryRepresentation.Values.MakeObject): Bo
             gather_what_is_made(next.constructor.key, waiting)
         }
     }
-    return seen >= _enough_objects
+    return seen >= enough
 }
 
 func gather_what_is_made(key: String, waiting: List<HighIntermediaryRepresentation.Values.MakeObject>) {
