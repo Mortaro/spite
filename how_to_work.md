@@ -30,7 +30,7 @@
 
 **Every landing brings a faster compiler from now on.** When a message says that a new one is offered, take it at the next pause, not at the end of your list. The manual teaches the language only: write what you add to `documentation/` in the same plain way, and mention what the compiler repairs only in `documentation/self_healing.md` (D5443).
 
-**A newer compiler, 2026-12-25 04:55.** `next` is 2af77f1fd: landing 10. The offered Linux compiler is built from it and builds the compiler itself. Its Windows tests are through, its whole Linux run follows. At your next pause: push, merge `next`, get the compiler again. If your last build before finishing is running already, let it end: no need to start over.
+**A newer compiler, 2026-12-25 08:35.** `next` is a64c16723: landing 11, which is `master` and installed. The offered Linux compiler is built from it and builds the compiler itself. All 5,409 tests went through on Windows without a step back; its whole Linux run has just begun. At your next pause: push, merge `next`, get the compiler again. If your last build or your whole Linux run before finishing is going already, let it end: no need to start over.
 
 **Build the compiler with `--development` while you work, 2026-12-25 03:45.** With landing 9's compiler (`latest`) this works again on Linux: about 9 minutes and 4.5 GB on a small machine, where `--release` takes 26. Use it for every build in between and for the near tests. Only the last build of a pull request, the one the whole suite runs with, is a `--release` build. A development build is slower to run, so measure time with a release build only. The older compiler refuses this with five wrong errors: get the new one first.
 
