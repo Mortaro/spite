@@ -2667,8 +2667,7 @@ These run in this order on the low representation, then in the x64 generator:
    [dead code](#a-value-nobody-reads-is-not-computed) (`dead_code`),
    [counted pairs](#a-count-taken-and-let-go-with-nothing-between-is-never-taken) (`counted_pairs`),
    [common subexpressions](#the-same-computation-in-a-block-is-made-once) (`common_subexpressions`), copy propagation
-   again, [checks of lists an object has of its own](#a-list-an-object-has-of-its-own-is-not-checked-again) (`own_lists`),
-   [proven bounds](#a-bound-a-signed-test-already-proved-is-not-tested-again) (`proven_bounds`), constant
+   again, [proven bounds](#a-bound-a-signed-test-already-proved-is-not-tested-again) (`proven_bounds`), constant
    folding and jump threading again,
    [remainder tests](#a-remainder-by-a-power-of-two-tested-against-zero-is-a-mask) (`remainder_tests`),
    [loop invariants](#what-a-loop-does-not-change-is-computed-before-it) with
@@ -3562,152 +3561,6 @@ Three passes know the shared address, so a list that starts with it is optimised
 (`tests/empty_lists_share_their_room`, `tests/local_lists_share_their_room`), and the memory; a list that grows
 makes its own `Buffer` at its first item instead of when it is made, and in the frame when the list never leaves its
 function (`tests/buffers_in_the_frame`, `tests/a_held_list_grows_in_the_frame`).
-
-## An empty list an object holds is not made
-
-```spite
-var name = ""
-var parts = List<Integer>()
-var notes = List<String>()
-
-func add(part: Integer) {
-    parts.append(part)
-}
-
-func size(): Integer {
-    return parts.count + notes.count
-}
-```
-
-Most lists an object holds never get an item, and each was still a list of its own: an object with eight of them was nine
-allocations. Now such an attribute starts with the address of one empty list in the program's data, shared by every
-object of the program that holds a list of that class. An object with eight empty lists is one allocation. A list the
-object can change is made when the attribute is read for anything but looking, and stays in the attribute from then on.
-
-**While it is empty** the slot holds the shared list, a whole `List` with the count 0, [the shared empty
-room](#an-empty-list-holds-no-room-of-its-own) and the count every object in the data starts with, `2^60`, which says it is
-never let go of. So a read that only looks needs no test: `parts.count`, `parts[0]`, a loop over the positions and
-`parts == other.parts` run the code that reads any list, on the shared one, and make nothing.
-
-**Every other read makes it first** (`append`, a `var` or an argument that keeps it, an answer, `===`, `copy()` of its
-object, reflection, a conversion to `Json` or bytes, a passed function): it compares what it loaded with the shared
-address and, only when they are the same, calls a function that makes a list and stores it in the attribute. That is one
-comparison for each such read. Which reads only look is a
-[proof](proofs.md#a-function-only-looks-at-an-empty-list); a read it says nothing about makes the list, so a read no pass
-knows is slower and never wrong. `contains` on a list that may get
-[an index](#a-list-used-as-a-set-keeps-a-hash-index) makes it too, since that counts how often it was asked.
-
-**Letting go of it does nothing.** Whoever lets go of the value of such an attribute (its holder is freed, cleared or takes
-another list) compares it with the shared address first and passes it over, so nothing is ever taken off the shared count.
-Counting it down would be wrong and slow:
-
-- The count is one 64-bit word. Bits 61 and 62 are the colors of [the search for
-  cycles](#a-cycle-is-freed-by-a-count-that-knows-it) and the sign marks a suspect, so `2^60` is the highest place to start,
-  and a count from `2^60` up is what says "never let go of". The first release would bring it below that. A start halfway up
-  to bit 61 lasts 18 years at a billion releases a second: that moves the fault away and doesn't end it.
-- A text in the data and the shared empty room start at `2^60` too and are counted down by the lists and texts that hold
-  them. That is right for them, as nobody asks whether they are below the limit: only zero would free them, 36 years away at
-  a billion releases a second. A held list is asked, by the readers below.
-- Every thread would write to the same word. Bands that make and drop 30 million objects with four empty lists each take
-  1.8 seconds with a list of their own, 1.1 with a shared list that is counted and 0.27 with one that is passed over (four
-  cores).
-
-What else reads the count or a mark of a list an object holds, and what it does with the shared one:
-
-| Reader | With the shared list |
-| --- | --- |
-| [the search for cycles](#a-cycle-is-freed-by-a-count-that-knows-it) | steps over it: it doesn't walk what counts from `2^58` up |
-| a release put off until [the bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) are done | never gets it; its replay also leaves alone what counts from `2^60` up |
-| [children that keep their parent](proofs.md#a-held-child-keeps-its-parent) | never meet it: a list of them is not shared |
-| a back reference to the holder | is counted in the holder, never in its lists |
-| `drop()` | reads as any function: a look sees the shared list, anything else makes the object's own first |
-| an object [in registers or the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | its release passes the shared list over too (`Call.passes_over`) |
-| a chain [freed without the stack](#freeing-a-deep-structure-takes-no-stack-per-level) | doesn't put it on the list of what is left to free |
-| a list grown or written in place because it is held once | never the shared one: `2^60` is not one, and a write made the object's own |
-| `--debug-memory` | sees no allocation and no free, as it lies in the data |
-
-**What it costs:** a loop of 100 million passes that does nothing but append to a filled list of a kept object, count it and
-take the item back takes 0.76 seconds instead of 0.65. Making 777 000 objects with four empty lists each takes 0.02 instead
-of 0.18.
-
-**When it applies:** in a release build that swaps no code, to an attribute whose default is `List()`, a slot of its own:
-not read through a `type`, [not left out or rebuilt](#untouched-attributes-have-no-slot), not [inside the
-object](#a-list-of-fixed-size-lies-inside-its-object), not the place of a child that refers back to its holder, and not a
-list of [children that keep their parent](proofs.md#a-held-child-keeps-its-parent), whoever holds it: the parent marks those
-lists, and one made later would miss the mark. The list
-class must start as nothing but zeros beside its `Buffer`, so one with an observer somebody subscribes to is left as it
-was. And its holder must be a class the program may hold many of: an item of a collection, held as a union or a `type`,
-or held by an object of such a class. An object that only ever is a local, or that a singleton holds, is one at a time:
-sharing saves nothing there, and a local's list
-[lives in registers](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) only while nothing else may
-be in its place.
-
-A `Dictionary` is such a class too: its lists of keys and values are shared while it is empty, so an empty one is two
-allocations (itself and its table) instead of four. The `Dictionary` itself and a `Buffer` are still made with their
-object: their functions read their parts, which the proof doesn't follow yet.
-
-It fits beside what else leaves a list out: a default the constructor replaces is still [never
-made](#defaults-the-constructor-replaces-are-never-made), a list of fixed size still lies inside its object, and [a list in
-the frame](#a-local-list-of-known-size-lives-in-the-frame) is a local's, which no attribute holds. A build for `--repl` or
-`--hot-reload` and a development build make each list with its object, so a reload finds every slot as it always was.
-
-**Threads.** Where [other code may run at once](proofs.md#a-function-only-one-thread-runs-counts-plainly), two threads may
-ask for the list at the same moment. The first one stores its list with one compare and exchange, the other lets go of its
-own and takes the first one's. Nothing is stored after the exchange, or a list another thread assigns in between would be
-overwritten; the exchange names the attribute (`CompareExchange.region`), since the study of what a loop's lists hold
-(`vector_loops/holders.spite`) learns it from the stores.
-
-**What a program can observe:** fewer allocations and less memory under `--debug-memory`; `live_bytes()` grows when the
-list is first changed or handed on instead of when the object is made. Two objects never share a list a program can tell
-apart, since a read for `===` makes it. `drop()` runs as before, as an empty list holds nothing to let go of.
-
-The pass `high_optimization_passes/shared_empty_lists` decides it, last among those that fill the layout, and records it
-there (`Layout.shared_empty_lists`) and at each default and read (`MakeObject.is_the_shared_empty_list`,
-`AttributeRead.only_looks`). `lowering/shared_lists.spite` writes the shared list and the function that makes one.
-
-## A list an object has of its own is not checked again
-
-```spite
-func add(number: Integer) {
-    numbers.append(number)
-    if numbers.count > _most {
-        numbers.clear()
-    }
-}
-```
-
-`numbers.append` checks whether `numbers` still holds [the shared empty list](#an-empty-list-an-object-holds-is-not-made).
-After it the object has a list of its own, so `numbers.clear()` needs no second check. The pass
-`low_optimization_passes/own_lists` follows each such attribute of each object a function holds through its blocks and
-turns a check that can't be true into the constant `false`, which [constant
-folding](#maths-left-on-constants-after-lowering-is-worked-out-too) and [jump
-threading](#jumps-to-jumps-go-straight-to-the-end) then take out.
-
-**An object never goes back to the shared list.** Only its class's defaults write the shared address into the attribute, and
-they run on an object nobody else has yet. Any other assignment stores a list that was made, or one read from an attribute
-for more than looking, which made it. The function that makes the list, on this thread or another, stores its own. An
-object is never made anew where a living one with such a list lies: the objects [inside their
-holder](#an-object-only-its-holder-holds-lives-inside-it) or [inside a list's
-storage](#a-lists-objects-sit-inside-its-storage) hold no lists. So once a check has failed, or the list has been made, the
-attribute has its own on every way from there, whatever the calls in between do.
-
-One place is used again: an object [in the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame)
-that a loop makes in every pass. So what is known about every object is forgotten
-
-- at a store into the attribute whose value isn't known to be an own list, which is how defaults look once they are inlined;
-- at a call that is given an address in the frame, which may be the constructor of such an object;
-- at a call through an address, a copy of bytes and a call into a library;
-- at any other store of eight bytes whose attribute isn't named, unless it goes into a list just made.
-
-What is known about one object is forgotten where the register that holds it is written. So a loop that reads its object
-again in each pass checks once in each pass.
-
-**The check that is left** is one comparison and one jump that is never taken once the list is there: the code that makes
-the list is [written after the function](#what-rarely-runs-is-written-after-the-function).
-
-**When it applies:** to every function of at most 400 blocks that doesn't wait, in a build that shares empty lists.
-
-**What a program can observe:** only the time.
 
 ## A list's objects sit inside its storage
 
@@ -6431,7 +6284,7 @@ The pass decides from the code alone. A block is rare when it can only be reache
 - **A list, a text or a buffer out of room.** The arm taken when the count passes `_capacity` or `reserved_bytes`, if it makes
   the room bigger.
 - **The first use of something made late:** the call that makes a [singleton](#a-singleton-the-entry-class-makes-is-never-tested-again), or an attribute that is
-  `null`, or holds [the shared empty list](#a-list-an-object-has-of-its-own-is-not-checked-again), and is filled in that arm.
+  `null` and is filled in that arm.
 - **A wait:** the arm that pauses because another thread holds a lock.
 - **A missing value that ends the function.** `fallback parcel` answers at once when `parcel` is `null`. This counts only
   when the arm does nothing but answer and the function itself ends there: once the function is [inlined](#small-functions-are-inlined) and its `null` goes on in the caller, as in a

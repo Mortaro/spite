@@ -10,7 +10,6 @@ var built = List<String>()
 var destroyed = List<String>()
 var last_link = -1
 var last_link_type = Model.Type('object', "")
-var last_link_attribute: Model.AttributeModel? = null
 var no_site = LowIntermediaryRepresentation.DropSite("", "")
 var releasing_site: LowIntermediaryRepresentation.DropSite = no_site
 var last_link_site: LowIntermediaryRepresentation.DropSite = no_site
@@ -481,7 +480,7 @@ func clear_an_attribute(attribute: Model.AttributeModel, object: Integer) {
     var nothing_there = lowering.single(zero)
     two_words.store_the_class_word(object, attribute, nothing_there, "")
     releasing_site = attribute_site(attribute, "its holder is cleared")
-    release_unless_shared(attribute, held)
+    release_known(held, attribute.attribute_type)
     releasing_site = no_site
 }
 
@@ -922,18 +921,14 @@ func hold_the_last_link(attribute: Model.AttributeModel, object: Integer) {
     lowering.emit(loaded)
     var two_words = TwoWordValues(lowering.state)
     two_words.note_the_old_class_word(object, attribute, last_link, "")
-    last_link_attribute = attribute
+    last_link_type = attribute.attribute_type
     last_link_site = attribute_site(attribute, "its holder is freed, and it goes last so a long chain takes no stack")
 }
 
 func release_the_last_link() {
     fallback last_link >= 0
     releasing_site = last_link_site
-    if last_link_attribute {
-        release_unless_shared(last_link_attribute, last_link)
-    } else {
-        release_known(last_link, last_link_type)
-    }
+    release_known(last_link, last_link_type)
     releasing_site = no_site
     last_link_site = no_site
     last_link = -1
@@ -980,18 +975,9 @@ func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
         let_go_back_at(held, slot, site)
     } else {
         releasing_site = attribute_site(attribute, "its holder is freed")
-        release_unless_shared(attribute, held)
+        release_known(held, attribute.attribute_type)
         releasing_site = no_site
     }
-}
-
-# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
-func release_unless_shared(attribute: Model.AttributeModel, held: Integer) {
-    var counting = Counting(lowering.state)
-    var shared_lists = SharedLists(lowering)
-    var skipped = shared_lists.skip_the_shared(attribute, held)
-    release_known(held, attribute.attribute_type)
-    counting.close_the_skip(skipped)
 }
 
 func release_known(held: Integer, of_type: Model.Type) {
@@ -1226,7 +1212,6 @@ func hold_the_last_item(storage: Integer, position: Integer, length: Integer, el
         lowering.state.class_words[last_link] = last_class
     }
     last_link_type = element
-    last_link_attribute = null
     last_link_site = LowIntermediaryRepresentation.DropSite(
         "the last item of the freed list",
         "its list is freed, and it goes last so a long chain takes no stack",
@@ -1465,10 +1450,7 @@ func leave_an_attribute_pending(attribute: Model.AttributeModel, object: Integer
     two_words.note_the_old_class_word(object, attribute, held, "")
     var counting = Counting(lowering.state)
     var skipped = counting.skip_unless_it_points(held)
-    var shared_lists = SharedLists(lowering)
-    var stays = shared_lists.skip_the_shared(attribute, held)
     leave_pending(held)
-    counting.close_the_skip(stays)
     counting.close_the_skip(skipped)
 }
 

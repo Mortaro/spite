@@ -8,7 +8,6 @@ var written_again = Dictionary<Integer, Boolean>()
 var arm = List<Integer>()
 var on_true = -1
 var on_false = -1
-var shared_empty_lists = List<Integer>()
 
 var _sets_missing_values_apart = true
 var _largest_arm = 64
@@ -193,9 +192,6 @@ func arm_of_nothing(
     if compare.compares_integers {
         return -1
     }
-    if is_the_shared_list(compare.right, block) and is_filled_in(compare.left, block, missing) {
-        return missing
-    }
     var tested = -1
     if is_zero(compare.right, block) {
         tested = compare.left
@@ -209,15 +205,6 @@ func arm_of_nothing(
         return missing
     }
     return missing_arm(missing, present)
-}
-
-# ../../../documentation/optimizations.md#a-list-an-object-has-of-its-own-is-not-checked-again
-func is_the_shared_list(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    var made = definition_of(register, block)
-    if made.class == LowIntermediaryRepresentation.Instructions.DataAddress {
-        return shared_empty_lists.contains(made.label)
-    }
-    return false
 }
 
 func may_be_missing(
@@ -280,9 +267,6 @@ func fills_the_region(block: LowIntermediaryRepresentation.LowBlock, region: Str
     while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.region == region {
-            return true
-        }
-        if instruction.class == LowIntermediaryRepresentation.Instructions.CompareExchange and instruction.region == region {
             return true
         }
         index = index + 1
@@ -357,7 +341,9 @@ func ends_in_a_return(block_index: Integer): Boolean {
 
 func follow_the_arm(start: Integer) {
     arm.clear()
-    fallback edges.reachable_predecessor_count(start) == 1
+    var arriving = edges.predecessors[start]
+    crash arriving.class == List<Integer>
+    fallback arriving.count == 1
     arm.append(start)
     arm.each(add_what_follows)
 }
@@ -378,11 +364,11 @@ func add_what_follows(held: Integer) {
 func is_entered_only_from_the_arm(block_index: Integer): Boolean {
     var arriving = edges.predecessors[block_index]
     crash arriving.class == List<Integer>
-    return arriving.all(is_in_the_arm_or_never_runs)
+    return arriving.all(is_in_the_arm)
 }
 
-func is_in_the_arm_or_never_runs(block_index: Integer): Boolean {
-    return arm.contains(block_index) or not edges.is_reachable(block_index)
+func is_in_the_arm(block_index: Integer): Boolean {
+    return arm.contains(block_index)
 }
 
 func definition_of(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Compiler.Instruction? {
