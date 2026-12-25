@@ -973,7 +973,7 @@ its read is the error everywhere.
     the program's folder (`shop/orders/cart.spite`), a loaded package's folder or `spite_standard_library://`, never
     where it was built, the function and the values the ones you wrote (a crash inside a tag's block names the
     constructor), followed by the
-    fallbacks that failed before it (each with `returned=nothing`, `null` or `empty`, what its function gave back;
+    fallbacks that failed before it (each with `returned=` what its function gave back: `nothing`, `null`, `0`, `false`, `""`, `empty` or `Point()`;
     its `earlier=` and `repeated=` counts are `Long`s, so a run taking billions of fallbacks never overflows them)
     and the call chain as `spite.frame` lines, innermost first (walked with the unwind data, so a stop in or under a
     resumable function also lists the line whose wait stepped it; a function the compiler writes is named by what it stands for: a getter or setter at its attribute, a tag, brace or attribute default as the constructor at its own line, once however many functions it became, otherwise its class's file and line 1; one that stands for nothing written is left out; a crash inside `drop()` lists the line that let the object go, the same in both builds). Every name and call the condition read is there with its value, whatever its

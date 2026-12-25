@@ -88,6 +88,9 @@ The plain form is made of the shapes of the syntax tree, but it is never put int
 can't write it into your file, and two copies of a generic function each get their own. Each node carries `is_desugared`, so
 a rule about what the program wrote does not judge it, and errors speak about the written form.
 
+Nothing of it is cached. It is made again for each copy on every build, so what it reads from the build's settings (the
+short site names of `--optimized`, the `--trace-fallbacks` flag a fallback hands `failed`) is always this build's.
+
 ### A fallback is an if that notes and returns
 
 ```gdscript
@@ -106,6 +109,34 @@ if not count > 0 {
 `failed` notes where the program gave up, which a later crash report shows. The library's own fallbacks note nothing. What
 is returned is `null` for a `T?`, the zero of a number, `false`, an empty text, and an object made with no arguments for a
 class that can be made so. Any other answer type has no plain default, and a rule refuses the `fallback`.
+
+The builder builds the condition itself before it asks for the failure branch. Whether the failure is noted, and so which
+number its site gets, depends on whether the build decided the condition: a part a build setting decides false, or one
+decided false in a walk's copy, notes nothing. The checks that speak about the written `fallback`, such as one that always
+holds or a `not` that goes into a comparison of whole numbers, need the condition's types, so they are told there too.
+From the high representation on, the guard is an `if` like any other, and a pass that cares about a failure knows it by
+the call to `Spite.Asserts.failed`.
+
+### A fallback of several parts is an if per part
+
+```gdscript
+fallback index >= 0 and index < names.count
+```
+
+in a function that answers nothing is built as
+
+```gdscript
+if not index >= 0 {
+    Spite.Asserts().failed("...", false)
+    return
+}
+if not index < names.count {
+    Spite.Asserts().failed("...", false)
+    return
+}
+```
+
+so a site, and a trace line, names the part that failed. A fallback in the library stays one `if`.
 
 ### A variadic call hands a list
 
