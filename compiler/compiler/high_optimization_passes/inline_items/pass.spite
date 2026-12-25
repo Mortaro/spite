@@ -540,7 +540,8 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
         rule_out(list_key)
     }
     if is_a_room(written.attribute) {
-        keep_out_of_columns(list_holding(written.object))
+        var holding_list = list_holding(written.object)
+        keep_out_of_columns(holding_list)
     }
     walk_an_object(written.object)
     walk_a_value(written.value)
@@ -710,9 +711,11 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
 func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
-    keep_out_of_columns(list_holding(receiver))
+    var holding_list = list_holding(receiver)
+    keep_out_of_columns(holding_list)
     if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and is_a_room(receiver.attribute) {
-        keep_out_of_columns(list_holding(receiver.object))
+        var outer_list = list_holding(receiver.object)
+        keep_out_of_columns(outer_list)
     }
 }
 
