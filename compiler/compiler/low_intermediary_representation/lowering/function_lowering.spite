@@ -6,6 +6,8 @@ var made_functions = Diagnostics.MadeFunctions()
 var library = Mapping.LibraryFile()
 var state = FunctionLoweringState()
 
+var _word = 8
+
 func FunctionLowering(starting_state: FunctionLoweringState) {
     state = starting_state
 }
@@ -442,6 +444,18 @@ func new_register(): Integer {
 
 func reserve_registers(count: Integer) {
     state.function.register_count = state.function.register_count + count
+}
+
+# ../../../documentation/proofs.md#a-started-call-holds-the-frame-while-its-bands-run
+func frame_room(size: Integer, zeroed_bytes: Integer): Integer {
+    var room = new_register()
+    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, size, zeroed_bytes)
+    if state.resumable_mode {
+        reserve_registers((size + _word - 1) / _word)
+        taken.slot = state.function.register_count - 1
+    }
+    emit(taken)
+    return room
 }
 
 func new_block(): Integer {
