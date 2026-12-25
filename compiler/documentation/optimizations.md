@@ -5404,6 +5404,9 @@ made, forgetting loads at every write of memory, and forgetting a computation wh
 written again), a repeat in that block copies the answer. A computation over a loop's counter (written before the
 loop and on every pass) is shared between two blocks of one pass, since nothing writes the counter between them.
 The following runs until it settles ([every loop after lowering settles](#every-loop-after-lowering-settles-with-no-round-limit)).
+A block is visited after one that leads to it. A function copied in has its blocks behind the ones it leads to, and
+in the order they are written a block would be read before anything about the ways into it is known. It would then
+note an address or a load of its own as the first one, and the earlier one would be lost for every block after it.
 `list.count` read before a loop and again in the loop's bound test is one load when the loop writes nothing.
 The sharing runs again after [what a loop does not change is computed before
 it](#what-a-loop-does-not-change-is-computed-before-it), so two loads of one singleton's slot moved out of a loop

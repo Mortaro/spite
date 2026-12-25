@@ -10,6 +10,7 @@ var offsets = List<Integer>()
 var regions = List<String>()
 var most_kept = 64
 var flow = LowOptimizationPasses.Flow()
+var ways = LowOptimizationPasses.Dominance()
 var definitions = List<Integer>()
 var leaving_keys = List<List<String>>()
 var leaving_targets = List<List<Integer>>()
@@ -53,18 +54,20 @@ func share_across_blocks() {
         visited.append(false)
         index = index + 1
     }
+    ways.read_the_edges(flow.successors, flow.predecessors)
     var changed = true
     while changed {
         changed = false
-        var block_index = 0
-        while block_index < count {
+        index = 0
+        while index < ways.order.count {
+            var block_index = ways.order[index]
             if flow_through(block_index, false) {
                 changed = true
             }
-            block_index = block_index + 1
+            index = index + 1
         }
     }
-    (0..count - 1).each(rewrite_the_block)
+    ways.order.each(rewrite_the_block)
 }
 
 func count_the_definitions() {
