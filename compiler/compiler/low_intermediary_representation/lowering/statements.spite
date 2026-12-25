@@ -610,6 +610,11 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         counting.discard(object, assign.object.value_type)
         return
     }
+    if fresh and is_made_inside(assign) and assign.value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        values.make_the_part_inside(object.value, assign.attribute, assign.value)
+        counting.discard(object, assign.object.value_type)
+        return
+    }
     var kept_value = lowered_or_shared(assign)
     if state.layout.is_embedded(assign.attribute) {
         values.store_the_part_inside(object.value, assign.attribute, kept_value)
@@ -628,6 +633,15 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         note_an_unreached_holder(object.value)
     }
     counting.discard(object, assign.object.value_type)
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func is_made_inside(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    fallback state.layout.is_embedded(assign.attribute) and not state.resumable_mode
+    var made = assign.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback not made.lives_in_data and not made.is_never_made
+    return made.value_type.name == assign.attribute.attribute_type.name
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own

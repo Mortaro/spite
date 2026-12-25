@@ -8444,6 +8444,11 @@ an item is one allocation instead of two, and reading `item.owner.age` is one lo
 `template_chains_run_as_one_loop`: 22.6 ms before, 18.2 ms after). The room's header holds the class and a count no
 release brings to zero, so the code that reads an `Owner` is the code that reads any `Owner`.
 
+An object made in the holder's first write of the attribute (`var owner = Owner(0)`, or a constructor's
+`margin = Length(3)`) is made in the room itself: the room gets its header, and the constructor runs with the room's address.
+Nothing is copied, and the defaults stay small enough to be inlined where the holder is made, so the holder can live in
+registers. A later write copies, because its value may still read the old numbers.
+
 The decision is made for the whole program while compiling (the high pass
 `high_optimization_passes/embedded_attributes`),
 from the functions the program can reach (a function made from a template only when something calls it):
