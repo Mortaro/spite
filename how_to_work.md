@@ -6,6 +6,8 @@
 
 **One branch for each session, 2026-12-24 23:05:** push only to the `claude/...` branch this session was given, and keep one pull request for everything you do, also for the next issues. No second branch and no second pull request, whatever an earlier message said: they make the app ask the owner for permission, and he isn't there to answer. The main session takes your work by commit, so finished commits land while you go on. When you have nothing left to do but ask, write the question on the pull request instead.
 
+**For the session that builds the language changes, 2026-12-25:** mortaro/spite#1429 belongs to your work too, after mortaro/spite#1411: a negative index counts from the end, an index that is not proven has to be narrowed, and `first` and `last` leave `List` (D5461 on master). Begin with its measurement: how many reads in the compiler and the library the new proof would refuse. Leave the rewrite of the source for later, as with the other issues.
+
 **For the session that builds the language changes, 2026-12-24 21:10:** mortaro/spite#1411 belongs to your work too: `uses console = Console()` binds a singleton instead of `var`. Design it together with #1409, #1406, #1403 and #1404, build it as its own commit, and let it be part of the one rewrite at the end.
 
 **News, 2026-12-24 22:25:** `next` is now 8aec475fc: everything that is on `master`, with the rewritten manual. A new compiler that fits it is offered, as `latest` and as `next`: get it again. If your branch started before, run `git fetch origin next && git merge origin/next` once. The manual teaches the language only: write what you add to `documentation/` in the same plain way, and mention what the compiler repairs only in `documentation/self_healing.md` (D5443).
