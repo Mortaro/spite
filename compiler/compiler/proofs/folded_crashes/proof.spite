@@ -1,3 +1,5 @@
+var gathering = Diagnostics.Gathering()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -16,7 +18,10 @@ var found_texts = List<String>()
 func check(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
-    known_values = HighIntermediaryRepresentation.Closed.KnownValues(high)
+    known_values = null
+    if gathering.problems.is_empty {
+        known_values = HighIntermediaryRepresentation.Closed.KnownValues(high)
+    }
     high.built_functions.each(check_a_function)
     fallback not found_functions.is_empty
     var reach = Reach(high, this)

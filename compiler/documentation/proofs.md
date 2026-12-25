@@ -2178,6 +2178,8 @@ every build.
 - **Never runs an effect**: the run has no foreign call, no console, no clock and no file of the disk. It gives up there, and the `crash` is asked
   when the program runs, as it is after 100000 steps, 48 calls deep, over a decimal, or over anything it doesn't know. The same
   code without `preload` reads the disk, so it is asked at run time.
+- **Only in a program without another error**: a file of a volume nothing preloads isn't there, so a `crash` over it would be told beside the
+  error that names the volume. The first error is mended first.
 - **A filled default waits**: a default that fills a list or a dictionary, that nothing writes again and that comes to its end alone, without
   `this` and without a singleton, is run when something reads it. Every `String` has such tables for its plurals, and running them for each text
   took thousands of steps.
