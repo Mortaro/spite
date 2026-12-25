@@ -865,6 +865,28 @@ routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, 
 and the members the language gives a function value, a walk or a stored attribute rather than a library class
 (`instance`, `value`, `declaration`, `map_names`).
 
+### What a pass may know a member by
+
+An optimisation that goes by a member's name helps only the library's form of it, so a pass or proof knows a form a
+program could write itself by what the member does, and a name stays only where it tells what no body can
+(mortaro/spite#1143):
+
+- **A walk** (`each`, `each_with_index`, `map`, `map_with_index`, `each_<member>`, on a `List` or a `Range`) is known
+  by [its loop](optimizations.md#a-walk-is-known-by-its-loop), so a member a reopening writes the same way is banded
+  and proven as the library's is.
+- **A list's storage** is named: `_length`, `_read_value`, `_write_value`, `append`, `get_at`, `set_at` and the
+  members that move or take items. Every walk calls these, the library's and one written by hand, and what they do
+  to the storage is not in any body a pass could read.
+- **A layout that changes a list's storage** ([a set's index](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index),
+  a queue's ring, a heap) names each member it writes again for that layout. A call of any other member on such a
+  list, a reopening's own included, refuses the layout, so a member written by hand is always right, only not
+  faster.
+- **[A list's objects inside its storage](optimizations.md#a-lists-objects-sit-inside-its-storage)** names the five
+  members whose handling of items no body can say.
+- **A chain of member templates** (`filter_<member>`, `sum_<member>`, ...) is fused from the templates' own
+  syntax, since a template is written out per member. Each step is known by its template's loop, not its name
+  (`fused_chains/list_loop.spite`).
+
 ### A getter with a wrapper is called
 
 A getter that only answers its attribute is read in place, so whether it has a wrapper is decided before any reader is

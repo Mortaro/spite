@@ -1646,8 +1646,8 @@ touches only its own element and what it made, and a `while index < list.count` 
 first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
 made and its own slot (checked held once when it runs); a pass that adds to or takes from the walked list runs as written, new items included; `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
-holding a function), and `map` still answers in order (a map is known by its loop, so a `List` reopening that writes
-the same loop bands too); a pass may take `fallback`s and call a singleton's
+holding a function), and `map` still answers in order (each of these walks, `each_<member>()` too, is known by its loop, so a `List` or `Range` reopening that writes
+the same loop under its own name bands too); a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
 calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
 order); a `while` pass may also write attributes of the

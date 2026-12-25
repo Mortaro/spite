@@ -1,0 +1,102 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var numbers = List<Integer>()
+var points = List<Point>()
+var counter = Counter()
+var total: Long = 0
+
+var _count = 4000
+var _steps = 300
+var _largest_mix = 1000003
+
+# ../../../../compiler/documentation/optimizations.md#a-walk-is-known-by-its-loop
+func OwnWalksAreBandedAsTheLibrarys() {
+    load "../spite"
+    var index = 0
+    while index < _count {
+        numbers.append(index)
+        index = index + 1
+    }
+    numbers.each(add)
+    numbers.visit(add)
+    numbers.each_with_index(add_at)
+    numbers.visit_with_place(add_at)
+    var mapped = numbers.map(mixed_and_added)
+    var turned = numbers.turned(mixed_and_added)
+    var range = 0.._count
+    range.each(add)
+    range.visit(add)
+    index = 0
+    while index < _count {
+        var point = Point(index, counter)
+        points.append(point)
+        index = index + 1
+    }
+    points.each_settle()
+    points.visit_shift()
+    console.print(total, mapped.count, turned.count, counter.total)
+    print_the_walks_in_order()
+    print_the_member_walks_in_bands()
+}
+
+func add(value: Integer) {
+    total = total + mix(value)
+}
+
+func add_at(value: Integer, place: Integer) {
+    total = total + mix(value + place)
+}
+
+func mixed_and_added(value: Integer): Integer {
+    var mixed = mix(value)
+    total = total + mixed
+    return mixed
+}
+
+func mix(value: Integer): Integer {
+    var mixed = value
+    var step = 0
+    while step < _steps {
+        mixed = (mixed * 31 + step) % _largest_mix
+        step = step + 1
+    }
+    return mixed
+}
+
+func print_the_walks_in_order() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("/own_walks_are_banded_as_the_librarys.spite:") and line.contains("` over a `") {
+            print_the_walk_of(line)
+        }
+        index = index + 1
+    }
+}
+
+func print_the_walk_of(line: String) {
+    var parts = line.split("`")
+    fallback parts.count > 3
+    console.print(parts[1], "over", parts[3])
+}
+
+func print_the_member_walks_in_bands() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var settled = text.contains("_each_range_settle$bands")
+    console.print("each_settle in bands:", settled)
+    var shifted = text.contains("_each_range_shift$bands")
+    console.print("visit_shift in bands:", shifted)
+}
