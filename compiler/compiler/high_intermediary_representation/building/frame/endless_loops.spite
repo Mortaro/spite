@@ -1,0 +1,126 @@
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+
+var known = Dictionary<String, Boolean>()
+var assigned = List<String>()
+var walked_key = ""
+var program: Model.ProgramModel
+var handings: Handings
+
+func EndlessLoops(starting_program: Model.ProgramModel, starting_handings: Handings) {
+    program = starting_program
+    handings = starting_handings
+}
+
+func is_endless(loop: HighIntermediaryRepresentation.Statements.While, key: String): Boolean {
+    var mark = "{key} {loop.line}"
+    var answered = known[mark]
+    if answered.class == Boolean {
+        return answered
+    }
+    var found = Accesses(program)
+    found.function_key = key
+    found.gather_statement(loop)
+    assigned = found.assigned
+    walked_key = key
+    var never_ends = is_settled(loop.condition) and not returns_in(loop.body)
+    known[mark] = never_ends
+    return never_ends
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func is_settled(value: Compiler.Value?): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead or value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not assigned.contains(value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var name = handings.attribute_name_of(value.attribute)
+        return not handings.is_written_again(name) and is_settled(value.object)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Negation {
+        return is_settled(value.negated)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        return is_settled(value.tested)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.kind != 'join' and is_settled(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return moves_away_from_its_end(value) or is_a_settled_chain(value)
+    }
+    return is_a_singleton(value)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func moves_away_from_its_end(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    if operation.operator == 'greater' or operation.operator == 'greater_or_equal' {
+        return only_grows(operation.left) and is_settled(operation.right)
+    }
+    fallback operation.operator == 'less' or operation.operator == 'less_or_equal'
+    return only_grows(operation.right) and is_settled(operation.left)
+}
+
+func only_grows(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var local = handings.local_named(walked_key, value.name)
+        return handings.only_grows(local)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var name = handings.attribute_name_of(value.attribute)
+    return handings.only_grows(name) and is_settled(value.object)
+}
+
+func is_a_singleton(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    return handings.is_a_singleton(value.value_type)
+}
+
+# ../../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func is_a_settled_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var link: Compiler.Value? = operation
+    while link.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        var current = link
+        fallback is_settled(current.right)
+        link = current.left
+    }
+    return is_settled(link)
+}
+
+func returns_in(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block
+    return block.statements.any(may_return)
+}
+
+func may_return(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        return true
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return returns_in(statement)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        return returns_in(statement.body)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    return returns_in_branches(statement)
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func returns_in_branches(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        if returns_in(current.then_branch) or returns_in(current.else_branch) {
+            return true
+        }
+        link = current.else_if
+    }
+    return false
+}

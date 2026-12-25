@@ -1,0 +1,416 @@
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var value_targets = ValueTargets()
+var library_names = Symbols.LibraryNames()
+
+var flows = Dictionary<String, List<String>>()
+var settled = Dictionary<String, Boolean>()
+var renamed = Dictionary<String, Boolean>()
+var callers = Dictionary<String, List<String>>()
+var replaced = Dictionary<String, Boolean>()
+var falling = Dictionary<String, Boolean>()
+var in_a_constructor = false
+var walked_key = ""
+var program: Model.ProgramModel
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func Handings(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    program = starting_program
+    bodies = starting_bodies
+}
+
+func follow_the_program() {
+    var keys = bodies.keys()
+    keys.each(follow_a_function)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func is_handed_on(name: String): Boolean {
+    var known = settled[name]
+    if known.class == Boolean {
+        return known
+    }
+    var seen = Dictionary<String, Boolean>()
+    var pending = [name]
+    var is_found = false
+    while not pending.is_empty and not is_found {
+        var next = pending.remove_last()
+        crash next.class == String
+        var answered = settled[next]
+        if answered == true {
+            is_found = true
+        } else if answered.class != Boolean and not seen.contains(next) {
+            seen[next] = true
+            var targets = flows[next]
+            if targets.class == List<String> {
+                targets.each(pending.append)
+            }
+        }
+    }
+    if is_found {
+        settled[name] = true
+        return true
+    }
+    var names = seen.keys()
+    names.each(note_it_is_kept)
+    return false
+}
+
+func note_it_is_kept(name: String) {
+    settled[name] = false
+}
+
+func note_it_is_handed_on(name: String) {
+    settled[name] = true
+}
+
+func local_named(key: String, name: String): String {
+    return "{key} {name}"
+}
+
+func object_of(key: String): String {
+    return "{key} this"
+}
+
+func attribute_name_of(attribute: Model.AttributeModel): String {
+    return attribute.key
+}
+
+func is_renamed(key: String, name: String): Boolean {
+    var local = local_named(key, name)
+    return renamed.contains(local)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func is_kept_by(attribute: Model.AttributeModel): Boolean {
+    var name = attribute_name_of(attribute)
+    return not replaced.contains(name)
+}
+
+func is_written_again(attribute_name: String): Boolean {
+    return replaced.contains(attribute_name)
+}
+
+func follow_a_function(key: String) {
+    var high = bodies[key]
+    crash high
+    walked_key = key
+    in_a_constructor = high.function.is_a_constructor or high.runs_only_its_defaults
+    follow_a_block(high.body)
+}
+
+# ../../../../documentation/optimizations.md#the-first-crash-stops-every-thread
+func follow_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var ending = block.statements.last
+    fallback ending.class != HighIntermediaryRepresentation.Statements.Stop
+    block.statements.each(follow_a_statement)
+}
+
+func follow_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: follow_a_naming(statement.name, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: follow_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: follow_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: follow_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: use(statement.value)
+        HighIntermediaryRepresentation.Statements.Return: hand(statement.value, "")
+        HighIntermediaryRepresentation.Statements.If: follow_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: follow_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Block: follow_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+func follow_a_naming(name: String, value: Compiler.Value?) {
+    var local = local_named(walked_key, name)
+    hand(value, local)
+}
+
+func follow_an_assignment(assignment: HighIntermediaryRepresentation.Statements.Assign) {
+    var local = local_named(walked_key, assignment.name)
+    renamed[local] = true
+    if not grows_from_a_local(assignment) {
+        falling[local] = true
+    }
+    hand(assignment.value, local)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func follow_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    use(write.object)
+    var name = attribute_name_of(write.attribute)
+    if not in_a_constructor {
+        replaced[name] = true
+        if not grows_from_itself(write) {
+            falling[name] = true
+        }
+    }
+    if write.attribute.attribute_type.may_be_changed and not is_made_here(write.value) {
+        note_it_is_handed_on(name)
+        hand(write.value, "")
+        return
+    }
+    hand(write.value, name)
+}
+
+func is_made_here(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return is_made_here(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return not is_a_singleton(value.value_type)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.NullConstant
+}
+
+func is_a_singleton(of_type: Model.Type): Boolean {
+    var made = program.class_named(of_type.name)
+    fallback made
+    return made.is_singleton
+}
+
+func follow_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    use(write.object)
+    var fillers = program.fillers_of(write.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        var name = "{filler.name}.{write.member}"
+        note_it_is_handed_on(name)
+        replaced[name] = true
+        falling[name] = true
+        index = index + 1
+    }
+    hand(write.value, "")
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func only_grows(name: String): Boolean {
+    return not falling.contains(name)
+}
+
+func grows_from_a_local(assignment: HighIntermediaryRepresentation.Statements.Assign): Boolean {
+    var grown = grown_in(assignment.value)
+    fallback grown.class == HighIntermediaryRepresentation.Values.LocalRead
+    return grown.name == assignment.name
+}
+
+func grows_from_itself(write: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    var grown = grown_in(write.value)
+    fallback grown.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback grown.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback write.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var name = attribute_name_of(grown.attribute)
+    return name == attribute_name_of(write.attribute)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func grown_in(value: Compiler.Value?): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return grown_in(value.converted)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback value.operator == 'add'
+    var added = value.right
+    fallback added.class == HighIntermediaryRepresentation.Values.WholeNumber and added.number >= 0
+    return value.left
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        use(current.condition)
+        follow_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            follow_a_block(current.else_branch)
+        }
+    }
+}
+
+func follow_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    use(loop.condition)
+    follow_a_block(loop.body)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func hand(value: Compiler.Value?, target: String) {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        hand(value.converted, target)
+        return
+    }
+    use(value)
+    fallback value.value_type.may_be_changed
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var local = local_named(walked_key, value.name)
+        flow(local, target)
+    } else if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        var own = object_of(walked_key)
+        flow(own, target)
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var attribute = attribute_name_of(value.attribute)
+        flow(attribute, target)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        hand_a_made_object(value, target)
+    }
+}
+
+func hand_a_made_object(made: HighIntermediaryRepresentation.Values.MakeObject, target: String) {
+    fallback made.constructor and not target.is_empty
+    var constructed = object_of(made.constructor.key)
+    flow(target, constructed)
+}
+
+func flow(from: String, target: String) {
+    if target.is_empty {
+        note_it_is_handed_on(from)
+        return
+    }
+    if not flows.contains(from) {
+        flows[from] = List<String>()
+    }
+    var targets = flows[from]
+    crash targets.class == List<String>
+    if not targets.contains(target) {
+        targets.append(target)
+    }
+}
+
+func use(value: Compiler.Value?) {
+    fallback value
+    switch value {
+        HighIntermediaryRepresentation.Values.Call: use_a_call(value)
+        HighIntermediaryRepresentation.Values.ShapeCall: use_a_shape_call(value)
+        HighIntermediaryRepresentation.Values.AttributeRead: use(value.object)
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.Conversion: use(value.converted)
+        HighIntermediaryRepresentation.Values.Class.OfValue: use(value.described)
+        HighIntermediaryRepresentation.Values.Class.Membership: use(value.tested)
+        HighIntermediaryRepresentation.Values.ForeignCall: value.arguments.each(hand_away)
+        HighIntermediaryRepresentation.Values.Function.Value: hand(value.receiver, "")
+        HighIntermediaryRepresentation.Values.Function.ValueCall: use_a_value_call(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: use_a_chain(value)
+        HighIntermediaryRepresentation.Values.MakeObject: use_a_making(value)
+        HighIntermediaryRepresentation.Values.Negation: use(value.negated)
+        HighIntermediaryRepresentation.Values.NumberRoom: use(value.number)
+        HighIntermediaryRepresentation.Values.PresenceTest: use(value.tested)
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+    }
+}
+
+func hand_away(value: Compiler.Value) {
+    hand(value, "")
+}
+
+# ../../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func use_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var link: Compiler.Value? = operation
+    while link.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        var current = link
+        use(current.right)
+        link = current.left
+    }
+    use(link)
+}
+
+func use_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var key = call.function.key
+    fallback key != library_names.sleep
+    note_a_caller(key)
+    if bodies.contains(key) {
+        var called = object_of(key)
+        hand(call.receiver, called)
+    } else {
+        use(call.receiver)
+    }
+    hand_the_arguments(call.arguments, key)
+}
+
+func hand_the_arguments(arguments: List<Compiler.Value>, key: String) {
+    var high = bodies[key]
+    if not high {
+        arguments.each(hand_away)
+        return
+    }
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        var target = ""
+        var parameter = high.function.parameters[index]
+        if parameter {
+            target = local_named(key, parameter.name)
+        }
+        hand(argument, target)
+        index = index + 1
+    }
+}
+
+func use_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    var filling = program.functions_filling(call.shape.key, call.member.name)
+    use(call.receiver)
+    call.arguments.each(use_a_present)
+    var index = 0
+    while index < filling.count {
+        var key = filling[index]
+        note_a_caller(key)
+        var called = object_of(key)
+        hand(call.receiver, called)
+        hand_the_arguments(call.arguments, key)
+        index = index + 1
+    }
+}
+
+func use_a_present(value: Compiler.Value) {
+    use(value)
+}
+
+func use_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    crash call.called
+    use(call.called)
+    call.arguments.each(hand_away)
+    var targets = value_targets.targets_of(call.called, walked_key)
+    targets.each(note_a_caller)
+}
+
+func use_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    if made.constructor {
+        var key = made.constructor.key
+        note_a_caller(key)
+        hand_the_arguments(made.arguments, key)
+        return
+    }
+    made.arguments.each(hand_away)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func note_a_caller(key: String) {
+    if not callers.contains(key) {
+        callers[key] = List<String>()
+    }
+    var calling = callers[key]
+    crash calling.class == List<String>
+    if calling.last != walked_key {
+        calling.append(walked_key)
+    }
+}
+
+func callers_of(key: String): List<String> {
+    var calling = callers[key]
+    if calling.class == List<String> {
+        return calling
+    }
+    return List<String>()
+}

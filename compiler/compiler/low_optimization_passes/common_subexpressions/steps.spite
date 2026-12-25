@@ -22,13 +22,17 @@ var has_a_repeat = false
 
 var _key_numbers = Dictionary<String, Integer>()
 var _region_numbers = Dictionary<String, Integer>()
+var _holds_items = List<Boolean>()
+var _places = LowIntermediaryRepresentation.Regions()
 var _is_named = List<Boolean>()
 var _no_load = -1
 var _any_region = 0
+var _bytes_of_a_buffer = 1
 var _count_offset = 8
 
 func Steps(register_total: Integer) {
-    _region_numbers[""] = _any_region
+    crash _region_number("") == _any_region
+    crash _region_number(_places.bytes_of_a_buffer) == _bytes_of_a_buffer
     var index = 0
     while index < register_total {
         _is_named.append(false)
@@ -96,7 +100,7 @@ func loses(step: Integer, key: Integer, target: Integer): Boolean {
         'offer': return false
         'forget_every_load': return region != _no_load
         'forget_the_counts': return region != _no_load and counts[key] == true
-        'forget_a_region': return region == number or region == _any_region
+        'forget_a_region': return _may_share_memory(region, number)
         'forget_a_register': return target == number or lefts[key] == number or rights[key] == number
     }
 }
@@ -143,5 +147,17 @@ func _region_number(region: String): Integer {
     }
     var number = _region_numbers.count
     _region_numbers[region] = number
+    var holds = _places.holds_items(region)
+    _holds_items.append(holds)
     return number
+}
+
+# ../../../documentation/optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory
+func _may_share_memory(first: Integer, second: Integer): Boolean {
+    fallback first != _no_load
+    if first == _any_region or second == _any_region or first == second {
+        return true
+    }
+    var is_a_buffers = first == _bytes_of_a_buffer or second == _bytes_of_a_buffer
+    return is_a_buffers and _holds_items[first] == true and _holds_items[second] == true
 }

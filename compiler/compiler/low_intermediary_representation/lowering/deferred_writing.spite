@@ -6,8 +6,6 @@ var machine = MachineWriting(lowering)
 
 var _block_bytes = 4096
 var _block_header = 16
-var _entry_bytes = 40
-var _entries_per_block = 102
 var _word = 8
 var _count = 8
 var _log_head = 0
@@ -21,9 +19,8 @@ var _entry_number = 0
 var _entry_times = 8
 var _entry_receiver = 16
 var _entry_first = 24
-var _entry_second = 32
 var _table_count = 16
-var _logged_words = 2
+var _fewest_words = 2
 
 func DeferredWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -40,6 +37,26 @@ func write_the_logs() {
         write_the_lines_let_go()
     }
     write_replay("_deferred_replay", "")
+}
+
+# ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func get_logged_words(): Integer {
+    var most = _fewest_words
+    var counts = lowering.state.program.deferred_argument_counts
+    var index = 0
+    while index < counts.count {
+        most = most.maximum(counts[index])
+        index = index + 1
+    }
+    return most
+}
+
+func get_entry_bytes(): Integer {
+    return _entry_first + logged_words * _word
+}
+
+func get_entries_per_block(): Integer {
+    return (_block_bytes - _block_header) / entry_bytes
 }
 
 func get_has_a_ring(): Boolean {
@@ -71,7 +88,7 @@ func write_a_logged_call(name: String, parameter_count: Integer) {
     var receiver = 0
     var passed = machine.three_listed(log, number, receiver)
     var index = 1
-    while index <= _logged_words {
+    while index <= logged_words {
         var argument = index
         if index >= parameter_count {
             argument = machine.constant_of(0)
@@ -227,27 +244,34 @@ func word_at(base: Integer, index: Integer): Integer {
 }
 
 func entry_at(block: Integer, index: Integer): Integer {
-    var size = machine.constant_of(_entry_bytes)
+    var size = machine.constant_of(entry_bytes)
     var offset = machine.product_of(index, size)
     var entries = machine.plus_number(block, _block_header)
     return machine.sum_of(entries, offset)
 }
 
-func write_entry(entry: Integer, number: Integer, receiver: Integer, first: Integer, second: Integer) {
+func write_entry(entry: Integer, number: Integer, receiver: Integer, words: List<Integer>) {
     machine.stored(entry, _entry_number, number)
     machine.stored_number(entry, _entry_times, 1)
     machine.stored(entry, _entry_receiver, receiver)
-    machine.stored(entry, _entry_first, first)
-    machine.stored(entry, _entry_second, second)
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        machine.stored(entry, _entry_first + index * _word, word)
+        index = index + 1
+    }
 }
 
 func write_record() {
-    machine.begin("_deferred_record", 5)
+    var first_word = 3
+    machine.begin("_deferred_record", first_word + logged_words)
     var log = 0
     var number = 1
     var receiver = 2
-    var first = 3
-    var second = 4
+    var words = List<Integer>()
+    while words.count < logged_words {
+        words.append(first_word + words.count)
+    }
     var tail = machine.loaded(log, _log_tail)
     var no_tail = machine.is_zero(tail)
     var has_tail = machine.opened_unless(no_tail)
@@ -258,15 +282,17 @@ func write_record() {
     var last = entry_at(tail, last_index)
     var last_number = machine.loaded(last, _entry_number)
     var last_receiver = machine.loaded(last, _entry_receiver)
-    var last_first = machine.loaded(last, _entry_first)
-    var last_second = machine.loaded(last, _entry_second)
     var same_number = machine.compared('equal', last_number, number)
     var same_receiver = machine.compared('equal', last_receiver, receiver)
-    var same_first = machine.compared('equal', last_first, first)
-    var same_second = machine.compared('equal', last_second, second)
-    var same_call = machine.both(same_number, same_receiver)
-    var same_arguments = machine.both(same_first, same_second)
-    var repeated = machine.both(same_call, same_arguments)
+    var repeated = machine.both(same_number, same_receiver)
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        var last_word = machine.loaded(last, _entry_first + index * _word)
+        var same_word = machine.compared('equal', last_word, word)
+        repeated = machine.both(repeated, same_word)
+        index = index + 1
+    }
     var counting = machine.opened_when(repeated)
     var times = machine.loaded(last, _entry_times)
     var more_times = machine.plus_number(times, 1)
@@ -274,10 +300,10 @@ func write_record() {
     machine.answered_nothing()
     machine.closed(counting)
     machine.closed(has_entries)
-    var room_left = machine.compared_to('less', used, _entries_per_block)
+    var room_left = machine.compared_to('less', used, entries_per_block)
     var appending = machine.opened_when(room_left)
     var entry = entry_at(tail, used)
-    write_entry(entry, number, receiver, first, second)
+    write_entry(entry, number, receiver, words)
     var one_more = machine.plus_number(used, 1)
     machine.stored(tail, _block_used, one_more)
     machine.answered_nothing()
@@ -288,7 +314,7 @@ func write_record() {
     machine.stored_number(block, _block_used, 1)
     var zero = machine.constant_of(0)
     var first_entry = entry_at(block, zero)
-    write_entry(first_entry, number, receiver, first, second)
+    write_entry(first_entry, number, receiver, words)
     var no_tail_now = machine.is_zero(tail)
     var linking = machine.opened_unless(no_tail_now)
     machine.stored(tail, _block_next, block)
@@ -348,9 +374,13 @@ func replay_an_entry(entry: Integer, suffix: String) {
     var number = machine.loaded(entry, _entry_number)
     var times = machine.loaded(entry, _entry_times)
     var receiver = machine.loaded(entry, _entry_receiver)
-    var first = machine.loaded(entry, _entry_first)
-    var second = machine.loaded(entry, _entry_second)
-    var passed = machine.three_listed(receiver, first, second)
+    var passed = machine.one_listed(receiver)
+    var word_index = 0
+    while word_index < logged_words {
+        var word = machine.loaded(entry, _entry_first + word_index * _word)
+        passed.append(word)
+        word_index = word_index + 1
+    }
     var other = -1
     if has_a_ring {
         other = opened_after_the_ring(number, times, passed, suffix)
@@ -388,6 +418,15 @@ func replay_a_call(place: Integer, words: List<Integer>, suffix: String) {
     let_go_of_what_the_log_held(objects, passed)
 }
 
+func replay_every_time(place: Integer, words: List<Integer>, site: Integer, times: Integer) {
+    if lowering.state.program.notes_on_trails {
+        var counted = machine.two_listed(site, times)
+        machine.called_for_nothing("_trail_count$cold", counted)
+    } else {
+        replay_every_round(place, words, times)
+    }
+}
+
 # ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>, suffix: String): Integer {
     var place = lowering.state.program.deferred_keys.index_of(lowering.state.program.deferred_ring_key)
@@ -404,13 +443,7 @@ func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>
         leave_out(receiver, times)
         machine.closed(leaving)
         var staying = machine.opened_unless(is_left_out)
-        var round = machine.variable(0)
-        var top = machine.loop_top()
-        var more = machine.compared('less', round, times)
-        var done = machine.loop_while(more)
-        replay_a_call(place, words, suffix)
-        machine.step_by(round, 1)
-        machine.loop_back(top, done)
+        replay_every_time(place, words, site, times)
         machine.closed(staying)
     } else {
         var says_nothing = machine.is_zero(times)
@@ -424,12 +457,27 @@ func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>
     return machine.opened_unless(is_ringing)
 }
 
+func replay_every_round(place: Integer, words: List<Integer>, times: Integer) {
+    var round = machine.variable(0)
+    var top = machine.loop_top()
+    var more = machine.compared('less', round, times)
+    var done = machine.loop_while(more)
+    replay_a_call(place, words, "")
+    machine.step_by(round, 1)
+    machine.loop_back(top, done)
+}
+
 func leave_out(receiver: Integer, lines: Integer) {
     var library_members = Symbols.LibraryMembers()
     var has_none = machine.is_zero(lines)
     var leaving = machine.opened_unless(has_none)
-    var passed = machine.two_listed(receiver, lines)
-    machine.called_for_nothing("Spite.Asserts.{library_members.asserts_left_out}", passed)
+    if lowering.state.program.notes_on_trails {
+        var gone = machine.one_listed(lines)
+        machine.called_for_nothing("_trail_leave_out", gone)
+    } else {
+        var passed = machine.two_listed(receiver, lines)
+        machine.called_for_nothing("Spite.Asserts.{library_members.asserts_left_out}", passed)
+    }
     machine.closed(leaving)
 }
 
@@ -480,10 +528,11 @@ func write_the_ring_record() {
     machine.stored(last, _entry_times, more_times)
     machine.answered_nothing()
     machine.closed(counting)
-    var room_left = machine.compared_to('less', used, _entries_per_block)
+    var room_left = machine.compared_to('less', used, entries_per_block)
     var appending = machine.opened_when(room_left)
     var entry = entry_at(tail, used)
-    write_entry(entry, number, receiver, site, no_site)
+    var sites = machine.two_listed(site, no_site)
+    write_entry(entry, number, receiver, sites)
     machine.stored(entry, _entry_times, times)
     var one_more = machine.plus_number(used, 1)
     machine.stored(tail, _block_used, one_more)
@@ -502,7 +551,7 @@ func write_the_ring_record() {
     machine.stored(log, _log_ring_head, block)
     machine.closed(heading)
     var new_entry = entry_at(block, place)
-    write_entry(new_entry, number, receiver, site, no_site)
+    write_entry(new_entry, number, receiver, sites)
     machine.stored(new_entry, _entry_times, times)
     var now_used = machine.plus_number(place, 1)
     machine.stored(block, _block_used, now_used)
@@ -518,7 +567,8 @@ func write_room_for_the_left_out(block: Integer, number: Integer, receiver: Inte
     while index < 2 {
         var place = machine.constant_of(index)
         var entry = entry_at(block, place)
-        write_entry(entry, number, receiver, nothing, nothing)
+        var nothings = machine.two_listed(nothing, nothing)
+        write_entry(entry, number, receiver, nothings)
         machine.stored(entry, _entry_times, nothing)
         index = index + 1
     }

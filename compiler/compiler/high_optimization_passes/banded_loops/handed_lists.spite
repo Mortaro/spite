@@ -1,0 +1,58 @@
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+
+var enclosing: Model.FunctionModel
+var body: HighIntermediaryRepresentation.Statements.Block?
+var item_name: String
+
+func HandedLists(
+    starting_enclosing: Model.FunctionModel,
+    starting_body: HighIntermediaryRepresentation.Statements.Block?,
+    starting_item_name: String,
+) {
+    enclosing = starting_enclosing
+    body = starting_body
+    item_name = starting_item_name
+}
+
+func stands_before_the_loop(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name != item_name and is_never_null(value.name)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var held_type = value.attribute.attribute_type
+    fallback held_type.kind == 'object' and not held_type.is_nullable
+    fallback value.object
+    return stands_before_the_loop(value.object)
+}
+
+func is_never_null(name: String): Boolean {
+    var is_known = false
+    var index = 0
+    while index < enclosing.parameters.count {
+        var parameter = enclosing.parameters[index]
+        if parameter.name == name {
+            fallback is_an_object(parameter.parameter_type)
+            is_known = true
+        }
+        index = index + 1
+    }
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var statements = walk.statements_in(body)
+    index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
+            fallback is_an_object(statement.declared_type)
+            is_known = true
+        }
+        index = index + 1
+    }
+    return is_known
+}
+
+func is_an_object(of_type: Model.Type): Boolean {
+    return of_type.kind == 'object' and not of_type.is_nullable
+}

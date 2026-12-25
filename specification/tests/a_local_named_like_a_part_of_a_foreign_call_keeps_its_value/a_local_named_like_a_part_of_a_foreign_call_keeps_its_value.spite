@@ -1,0 +1,44 @@
+var console = Console()
+var library = DynamicLibrary()
+var build = Build()
+
+type Parts {
+    whole: Integer
+    rest: Integer
+}
+
+func ALocalNamedLikeAPartOfAForeignCallKeepsItsValue() {
+    var name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        name = "libc.so.6"
+    }
+    var opened = library.load_file(name)
+    crash opened
+    library.declarations["divide"] = DynamicLibrary.FunctionDeclaration(
+        "div",
+        [DynamicLibrary.Argument("number", DynamicLibrary.CInt), DynamicLibrary.Argument("by", DynamicLibrary.CInt)],
+        Parts,
+    )
+    var words = "b a c".split(" ")
+    divide(words)
+}
+
+func divide(words: List<String>) {
+    var call_declaration = "own {words.count}"
+    var call_number = "own {words.count}"
+    var call_by = "own {words.count}"
+    var answered_1 = "own {words.count}"
+    var compared_1 = "own {words.count}"
+    var declared = library.declarations["divide"]
+    fallback declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["number"] = words.count + 14
+    call.arguments["by"] = 5
+    var parts = call.call()
+    console.print(parts.whole, parts.rest)
+    console.print(call_declaration)
+    console.print(call_number)
+    console.print(call_by)
+    console.print(answered_1)
+    console.print(compared_1)
+}

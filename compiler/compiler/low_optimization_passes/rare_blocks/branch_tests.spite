@@ -9,6 +9,7 @@ var arm = List<Integer>()
 var on_true = -1
 var on_false = -1
 var nothing = -1
+var places = LowIntermediaryRepresentation.Regions()
 
 var _sets_missing_values_apart = true
 var _largest_arm = 64
@@ -321,7 +322,7 @@ func is_work_of_its_own(instruction: Compiler.Instruction): Boolean {
         return not tidies_up(instruction.function)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        return not instruction.region.is_empty
+        return places.is_one_owners_place(instruction.region)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt or instruction.class == LowIntermediaryRepresentation.Instructions.ImportCall {
         return true
@@ -333,7 +334,7 @@ func is_work_of_its_own(instruction: Compiler.Instruction): Boolean {
 }
 
 func tidies_up(name: String): Boolean {
-    return name.starts_with("Spite.Asserts.") or name.starts_with("_make_") or name.starts_with("_free")
+    return name.starts_with("Spite.Asserts.") or name.starts_with("_trail_") or name.starts_with("_make_") or name.starts_with("_free")
 }
 
 func ends_in_a_return(block_index: Integer): Boolean {

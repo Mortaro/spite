@@ -1,0 +1,59 @@
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+
+var makers = Dictionary<String, Boolean>()
+var links = Dictionary<String, Boolean>()
+var ruled_out = Dictionary<String, Boolean>()
+var link_places = Dictionary<String, Integer>()
+var handed = Dictionary<String, Boolean>()
+var handed_otherwise = Dictionary<String, Boolean>()
+var seen_count = 0
+var allowed_count = 0
+var leaves = false
+var key: String
+
+func Helper(starting_key: String) {
+    key = starting_key
+}
+
+func note_a_link(name: String, constructor: String, place: Integer) {
+    links[name] = true
+    var at = "{constructor}|{name}"
+    var known = link_places[at]
+    if known.class == Integer and known != place {
+        ruled_out[name] = true
+    }
+    link_places[at] = place
+}
+
+func note_what_was_handed(constructor: String, place: Integer, is_the_maker: Boolean) {
+    var at = "{constructor}|{place}"
+    if is_the_maker {
+        handed[at] = true
+    } else {
+        handed_otherwise[at] = true
+    }
+}
+
+func get_stays(): Boolean {
+    return not leaves and seen_count == allowed_count
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func leads_only_to_its_maker(name: String): Boolean {
+    fallback not ruled_out.contains(name)
+    var is_handed = false
+    var places = link_places.keys()
+    var index = 0
+    while index < places.count {
+        var at = places[index]
+        if at.ends_with("|{name}") {
+            var constructor = at.replace("|{name}", "")
+            var place = link_places[at]
+            crash place.class == Integer
+            fallback not handed_otherwise.contains("{constructor}|{place}")
+            is_handed = is_handed or handed.contains("{constructor}|{place}")
+        }
+        index = index + 1
+    }
+    return is_handed
+}

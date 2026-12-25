@@ -1,0 +1,64 @@
+var console = Console()
+
+var _ring_size = 2000
+
+func AHelperItsMakerKeepsIsFreedWithIt() {
+    var ring = a_ring()
+    run_a_pass()
+    console.print("after the pass")
+    run_a_nullable_pass()
+    console.print("after the nullable pass")
+    run_an_adder()
+    console.print("after the adder")
+    run_a_doubler()
+    console.print("after the doubler")
+    run_a_pass_twice()
+    console.print("after the pass that ran twice")
+    crash ring.next
+    ring.next = null
+}
+
+func a_ring(): RingPiece {
+    var first = RingPiece()
+    var last = first
+    var made = 1
+    while made < _ring_size {
+        var piece = RingPiece()
+        last.next = piece
+        last = piece
+        made = made + 1
+    }
+    last.next = first
+    return first
+}
+
+func run_a_pass() {
+    var pass = CountingPass("a pass")
+    pass.run()
+    console.print("counted", pass.counted)
+}
+
+func run_a_pass_twice() {
+    var pass = CountingPass("a pass that ran twice")
+    pass.run()
+    pass.run()
+    console.print("counted", pass.counted)
+}
+
+func run_a_nullable_pass() {
+    var pass = NullablePass()
+    pass.run()
+    console.print("counted", pass.counted)
+}
+
+func run_an_adder() {
+    var adder = Adder()
+    var answer = adder.worked_out(4)
+    console.print("added", answer)
+}
+
+func run_a_doubler() {
+    var doubler = Doubler()
+    var answer = doubler.worked_out(4)
+    console.print("doubled", answer)
+}

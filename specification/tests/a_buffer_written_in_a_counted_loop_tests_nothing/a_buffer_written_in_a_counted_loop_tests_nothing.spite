@@ -1,0 +1,53 @@
+var console = Console()
+var program = Program()
+
+var written = Written()
+
+var _byte_count = 5001
+
+# ../../../compiler/documentation/optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory
+func ABufferWrittenInACountedLoopTestsNothing() {
+    var bytes = Buffer()
+    var index = 0
+    while index < _byte_count {
+        bytes.append(7)
+        index = index + 1
+    }
+    written.up_to_its_size(bytes)
+    var first_text = bytes.read_as_string()
+    crash first_text.class == String
+    var is_filled = first_text.replace("A", "").is_empty
+    console.print("up to its size:", first_text.length, is_filled)
+    written.up_to_the_size_before(bytes)
+    var second_text = bytes.read_as_string()
+    crash second_text.class == String
+    var is_filled_again = second_text.replace("B", "").is_empty
+    console.print("up to the size before:", second_text.length, is_filled_again)
+    var functions = _low_ir().split("\nfunction ")
+    var writing = functions.filter(_is_the_writing)
+    crash writing.count > 0
+    var is_tested = writing.any(_tests_a_bound)
+    console.print("counted loops testing a bound:", is_tested)
+}
+
+func _is_the_writing(function: String): Boolean {
+    return function.contains("ABufferWrittenInACountedLoopTestsNothing.ABufferWrittenInACountedLoopTestsNothing: ")
+}
+
+func _tests_a_bound(function: String): Boolean {
+    return function.contains("filled_bytes - width")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

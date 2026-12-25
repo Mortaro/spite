@@ -664,6 +664,8 @@ search runs less often as the structure grows, so at worst three times as much w
 freed.
 
 Objects that can't be part of a cycle pay nothing for this.
+Neither does a cycle of an object and a helper that it makes with itself and that never leaves it (`walk = Walk(this)`): it is freed when the object is let go,
+without a search.
 
 ## `--debug-memory`
 

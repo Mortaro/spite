@@ -1,0 +1,124 @@
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var declared = Dictionary<String, Compiler.Value>()
+
+func RoomsAsked(high: HighIntermediaryRepresentation.HighProgram) {
+    high.built_functions.each(note_a_body)
+}
+
+func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key
+    bodies[key] = function
+}
+
+func body_of(function: Model.FunctionModel): HighIntermediaryRepresentation.Statements.Block? {
+    var key = function.key
+    var built = bodies[key]
+    fallback built
+    return built.body
+}
+
+func room_added_by(function: Model.FunctionModel): AddedRoom? {
+    var body = body_of(function)
+    fallback body
+    declared = Dictionary<String, Compiler.Value>()
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+            return room_reserved_by(statement.value)
+        }
+        fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
+        declared[statement.name] = statement.value
+        index = index + 1
+    }
+    return null
+}
+
+func room_reserved_by(value: Compiler.Value?): AddedRoom? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.name == "_reserve" and value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    var wanted = behind(value.arguments[0])
+    fallback wanted.class == HighIntermediaryRepresentation.Values.MachineOperation and wanted.operator == 'add'
+    var counted = behind(wanted.left)
+    fallback counted.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback counted.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var added = wanted.right
+    fallback added.class == HighIntermediaryRepresentation.Values.WholeNumber and added.number > 0
+    return AddedRoom(value.function, counted.attribute, added.number)
+}
+
+func behind(value: Compiler.Value?): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return declared[value.name]
+    }
+    return value
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func count_read_by(function: Model.FunctionModel): Model.AttributeModel? {
+    var body = body_of(function)
+    fallback body and body.statements.count == 1
+    var only = body.statements[0]
+    fallback only.class == HighIntermediaryRepresentation.Statements.Return
+    return attribute_of_this(only.value)
+}
+
+func attribute_of_this(value: Compiler.Value?): Model.AttributeModel? {
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return value.attribute
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func count_walked_by(function: Model.FunctionModel): Model.AttributeModel? {
+    var body = body_of(function)
+    fallback body and body.statements.count == 2 and function.parameters.count == 1
+    var starting = body.statements[0]
+    var loop = body.statements[1]
+    var handed = function.parameters[0]
+    fallback starting.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback starting.value.class == HighIntermediaryRepresentation.Values.WholeNumber and starting.value.number == 0
+    fallback loop.class == HighIntermediaryRepresentation.Statements.While
+    fallback loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback loop.condition.operator == 'less' and is_the_local(loop.condition.left, starting.name)
+    fallback calls_it_each_time(loop.body, handed.name) and steps_by_one(loop.body, starting.name)
+    return attribute_of_this(loop.condition.right)
+}
+
+func is_the_local(value: Compiler.Value?, name: String): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name
+}
+
+func calls_it_each_time(body: HighIntermediaryRepresentation.Statements.Block, name: String): Boolean {
+    var calls = 0
+    var index = 0
+    while index < body.statements.count - 1 {
+        var statement = body.statements[index]
+        if calls_the_local(statement, name) {
+            calls = calls + 1
+        } else {
+            fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+        }
+        index = index + 1
+    }
+    return calls == 1
+}
+
+func calls_the_local(statement: Compiler.Statement, name: String): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and not statement.waited
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
+    return is_the_local(statement.value.called, name)
+}
+
+func steps_by_one(body: HighIntermediaryRepresentation.Statements.Block, name: String): Boolean {
+    var stepping = body.statements.last
+    fallback stepping.class == HighIntermediaryRepresentation.Statements.Assign and stepping.name == name
+    fallback stepping.value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback stepping.value.operator == 'add' and is_the_local(stepping.value.left, name)
+    var step = stepping.value.right
+    fallback step.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return step.number == 1
+}

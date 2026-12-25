@@ -1,0 +1,24 @@
+singleton
+
+var console = Console()
+var wrapped_owner = "own owner"
+var call_count = "own count"
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "spark"
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    console.print(wrapped_owner)
+    console.print(call_count)
+    call.call()
+}

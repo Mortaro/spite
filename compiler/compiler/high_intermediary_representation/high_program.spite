@@ -36,9 +36,16 @@ var keys_keeping_a_chain = List<String>()
 var fresh_literal_paths = List<String>()
 var fresh_literal_lines = List<Integer>()
 var fresh_literal_texts = List<String>()
+var unset_room_paths = List<String>()
+var unset_room_lines = List<Integer>()
+var unset_room_texts = List<String>()
 var ordered_loop_paths = List<String>()
 var ordered_loop_lines = List<Integer>()
 var ordered_loop_texts = List<String>()
+var list_form_paths = List<String>()
+var list_form_lines = List<Integer>()
+var list_form_texts = List<String>()
+var band_searches = List<BandSearch>()
 var fixpoint_loop_paths = List<String>()
 var fixpoint_loop_lines = List<Integer>()
 var fixpoint_loop_texts = List<String>()
@@ -52,6 +59,7 @@ var writes_walks_ask_about = List<String>()
 var band_held_types = Dictionary<String, List<Model.Type>>()
 var band_ending_blocks = List<Statements.Block>()
 var deferred_functions = List<Model.FunctionModel>()
+var shares_its_texts = false
 var confined_deferrals = List<String>()
 var deferred_reads = Dictionary<String, List<String>>()
 var unconfined_deferrals = List<String>()
@@ -75,6 +83,8 @@ var quiet_singletons = List<String>()
 var packs_layouts = false
 var had_callers = Dictionary<String, Boolean>()
 var rebuilt_attributes = Dictionary<String, Model.FunctionModel>()
+var constant_tables = Dictionary<String, ConstantTable>()
+var hashed_by_content = List<String>()
 var folded_attributes = Dictionary<String, Compiler.Value>()
 var numbers_nothing_writes = Dictionary<String, Compiler.Value>()
 var narrowed_reads = List<NarrowedRead>()
@@ -100,6 +110,9 @@ var taken_parameters: Ownership.TakenParameters? = null
 var embedding_live = List<String>()
 var thread_counted_classes = List<String>()
 var lone_atomic_attributes = List<String>()
+var links_to_a_maker = List<String>()
+var helper_classes = List<String>()
+var maker_classes = List<String>()
 var steady_singleton_attributes = List<String>()
 var steady_class_object_values = Dictionary<String, Compiler.Value>()
 var split_parameter_keys = List<String>()
@@ -108,6 +121,7 @@ var static_singletons = List<String>()
 var static_class_objects = List<String>()
 var counts_every_class_atomically = true
 var counts_alone_outside_the_work = false
+var counts_alone_beside_callbacks = false
 
 func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model
@@ -140,6 +154,19 @@ func with_only_its_crash_sites(): HighProgram {
 # ../../documentation/proofs.md#a-program-that-replaces-a-function-of-a-list-keeps-its-own
 func get_collections_are_the_librarys(): Boolean {
     return not replaced_library_classes.any(collections.contains)
+}
+
+func take_out_a_function(key: String): HighFunction? {
+    var index = 0
+    while index < built_functions.count {
+        var function = built_functions[index]
+        if function.function.key == key {
+            built_functions.remove_at(index)
+            return function
+        }
+        index = index + 1
+    }
+    return null
 }
 
 # ../../../documentation/compiler.md#read-what-was-not-optimised

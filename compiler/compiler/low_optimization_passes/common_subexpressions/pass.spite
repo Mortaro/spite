@@ -1,6 +1,7 @@
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
+var places = LowIntermediaryRepresentation.Regions()
 var keys = List<String>()
 var targets = List<Integer>()
 var lefts = List<Integer>()
@@ -625,7 +626,7 @@ func forget_the_loads_in(region: String) {
         var is_a_load = loaded[index] == true
         var other = regions[index]
         crash other.class == String
-        if is_a_load and (other.is_empty or other == region) {
+        if is_a_load and places.may_share_memory(other, region) {
             forget_at(index)
         }
         index = index - 1

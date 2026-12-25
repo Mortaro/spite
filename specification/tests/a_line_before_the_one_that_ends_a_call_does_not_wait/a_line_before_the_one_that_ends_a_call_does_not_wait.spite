@@ -1,0 +1,25 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+
+var console = Console()
+var program = Program()
+
+var server = Server()
+var frames = 0
+
+func ALineBeforeTheOneThatEndsACallDoesNotWait() {
+    while frames < 5 {
+        frames = frames + 1
+        if frames == 1 {
+            server.serve()
+        }
+        rest()
+    }
+    console.print("it serves:", server.passes >= 0)
+    server.close()
+    console.print("it is done:", server.has_ended)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

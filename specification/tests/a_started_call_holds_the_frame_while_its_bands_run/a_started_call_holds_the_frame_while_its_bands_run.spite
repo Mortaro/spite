@@ -1,0 +1,48 @@
+var console = Console()
+var program = Program()
+
+var names = List<String>()
+var counter = Counter(names)
+var journal = Journal()
+var frame = 0
+var frames_before = 0
+var frames_among_the_bands = 0
+var known = 0
+
+var _name_count = 2000
+
+# ../../../compiler/documentation/proofs.md#a-started-call-holds-the-frame-while-its-bands-run
+func AStartedCallHoldsTheFrameWhileItsBandsRun() {
+    var number = 0
+    while number < _name_count {
+        names.append("name{number * 2}")
+        number = number + 1
+    }
+    draw_until_counted()
+    console.print("the frames went on while it slept:", frames_before > 1)
+    console.print("frames among the bands:", frames_among_the_bands)
+    console.print("the frame found a name each time:", known == frame)
+    var found = counter.items.sum_found()
+    console.print("found by the bands:", found)
+    console.print("noted by the bands:", journal.notes)
+}
+
+func draw_until_counted() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    while not counter.is_done {
+        frame = frame + 1
+        if frame == 1 {
+            counter.count()
+        }
+        if not counter.is_counting and not counter.is_done {
+            frames_before = frames_before + 1
+        }
+        if counter.is_counting {
+            frames_among_the_bands = frames_among_the_bands + 1
+        }
+        if names.contains("name{frame * 2}") {
+            known = known + 1
+        }
+        program.sleep(one_millisecond)
+    }
+}
