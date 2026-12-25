@@ -3856,7 +3856,7 @@ the list, at the end of the block, at a `return` and at the end of each pass of 
 and its items in one room, laid out like [a list in the program's
 data](#a-list-of-constant-numbers-nothing-changes-is-one-list-in-the-programs-data), with counts that never reach zero.
 Its address is handed on like any list's. This is done late, after the passes that rewrite functions, and only where every
-function that is given the list only reads it: `each`, `contains`, `first`, a call of the program's own that isn't built in
+function that is given the list only reads it: `each`, `any`, `first`, a call of the program's own that isn't built in
 place, one that calls itself. A list of numbers that fits in the room of a `Buffer` (47 bytes) is written whole only when
 the function it is handed to stays a call: it calls itself, or it has a loop and isn't called in one, or its loop calls a
 function it was given, which is known too late for the list to become registers. Otherwise the call is
@@ -3867,7 +3867,8 @@ it is handed to, or held by a function that waits is made as before, and so is a
 than once (in two blocks, say), and one of objects that sit [inside its
 storage](#a-lists-objects-sit-inside-its-storage) or [in one array per
 attribute](#a-lists-objects-sit-in-one-array-per-attribute). Handed on, a list whose items can lead back to themselves is
-made too, since the cycle collector could remember its address. A development build and one that swaps code place
+made too, since the cycle collector could remember its address, and so is one searched through [a hash
+index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list. A development build and one that swaps code place
 only lists of numbers that are counted and read by index.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
