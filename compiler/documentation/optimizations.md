@@ -4839,8 +4839,26 @@ frame to keep running, so there the call waits where it is written. The compiler
 the statement, so the running program does, with one test at each started call: the table of started work counts the
 frame loops that run (`StartedCalls.enter_a_frame_loop`, `leave_a_frame_loop`, and every `return` out of the loop,
 which leaves it before its answer is worked out), and a started call that finds none runs the plain call kept beside
-it (`Evaluate.waited`). A loop on another thread counts too, so a call is started whenever any frame loop runs. After
-the last one ends, a call waits in place again. A program that starts nothing has no table and no count.
+it (`Evaluate.waited`). After the last loop ends, a call waits in place again. A program that starts nothing has no
+table and no count.
+
+Only the thread the program began on starts calls, and only its loops are counted, because it alone goes on with started
+calls until they end (`_scheduler_drain`). A thread of a C library that calls back into the program waits in place, whatever
+loops run elsewhere, also in a frame loop of its own. It used to start the call too: that call stopped at its first wait
+for good, and the program was stopped with it (mortaro/spite#1428). Such a thread begins no pass (`_begin_a_pass`) and
+waits for no running call (`FlightWriting.work_to_wait_for`), since those belong to the program's thread. The table keeps that
+thread's number, which `_start` notes.
+
+**Calls that wait for each other** would stand still for ever, so the program stops with a message. After a step that left a
+call waiting for another started call, the scheduler follows whom that one waits for, and stops when it comes back to the
+first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and nothing sleeps, it stops too
+(`every_started_call_waits_for_another=true`). A call that only sleeps waits for nobody, so its steps look for nothing:
+looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
+
+- **Checked by**: tests/a_call_from_another_thread_ends_there and tests/a_call_from_a_thread_c_made_ends_there (a call from a
+  thread the system or a C library made, on Windows and on Linux), tests/two_threads_each_run_a_frame_loop (a frame loop on
+  such a thread beside the program's, whose own calls keep their order), tests/a_started_call_waits_for_the_pool_and_goes_on
+  (a started call beside work on the pool).
 
 ## A function value waits through the functions that reach it
 
@@ -6893,7 +6911,8 @@ once grew it past 1024 threads).
 
 **What a program can observe:** the time. Pool work costs a lock, a queue entry and a wake when a pool thread is
 waiting, and the start of a thread only when none is; the threads the pool started wait until the program ends.
-A thread that cannot be started stops the program, naming `CreateThread`.
+A thread that cannot be started stops the program, with a message that says so (`started_a_thread=false`,
+tests/no_thread_for_a_call_beside_its_caller_stops_with_a_report).
 
 ## A thread looks for a moment before it sleeps
 
