@@ -1,0 +1,345 @@
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+var library_members = Symbols.LibraryMembers()
+
+var _newest = 0
+var _pushed = 8
+var _left_out = 16
+var _next = 24
+var _cursor = 32
+var _taken = 40
+var _header = 64
+var _entry_shift = 5
+var _site = 0
+var _times = 8
+var _epoch = 16
+var _lines = 32
+var _last_place = 31
+var _trail_bytes = 1088
+
+func FallbackTrails(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+}
+
+func write_the_trails() {
+    fallback not machine.is_written("_trail_note")
+    if is_per_thread {
+        write_the_making()
+        write_the_asking()
+        write_the_giving_back()
+    }
+    write_the_note()
+    write_the_count()
+    write_what_is_left_out()
+    write_the_gathering()
+}
+
+func get_is_per_thread(): Boolean {
+    return lowering.state.program.trail_slot >= 0
+}
+
+func write_the_note() {
+    machine.begin("_trail_note", 2)
+    var trail = current_trail()
+    var one = machine.constant_of(1)
+    write_a_line(trail, 1, one)
+}
+
+func write_the_count() {
+    machine.begin("_trail_count", 2)
+    var trail = current_trail()
+    write_a_line(trail, 0, 1)
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func write_a_line(trail: Integer, site: Integer, times: Integer) {
+    var newest = machine.loaded(trail, _newest)
+    var last = machine.sum_of(trail, newest)
+    var last_site = machine.loaded(last, _site)
+    var is_the_same = machine.compared('equal', last_site, site)
+    var counting = machine.opened_when(is_the_same)
+    var before = machine.loaded(last, _times)
+    var more_times = machine.sum_of(before, times)
+    machine.stored(last, _times, more_times)
+    machine.answered_nothing()
+    machine.closed(counting)
+    var pushed = machine.loaded(trail, _pushed)
+    var offset = offset_of(pushed)
+    var entry = machine.sum_of(trail, offset)
+    machine.stored(entry, _site, site)
+    machine.stored(entry, _times, times)
+    if is_per_thread {
+        var epoch_label = machine.data_at(lowering.state.program.trail_epoch)
+        var epoch = machine.loaded(epoch_label, 0)
+        machine.stored(entry, _epoch, epoch)
+    }
+    machine.stored(trail, _newest, offset)
+    var one_more = machine.plus_number(pushed, 1)
+    machine.stored(trail, _pushed, one_more)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func offset_of(line: Integer): Integer {
+    var last_place = machine.constant_of(_last_place)
+    var place = machine.arithmetic('bits_and', line, last_place)
+    var shift = machine.constant_of(_entry_shift)
+    var bytes = machine.arithmetic('shift_left', place, shift)
+    return machine.plus_number(bytes, _header)
+}
+
+func current_trail(): Integer {
+    if not is_per_thread {
+        return machine.data_at(lowering.state.program.trail_room)
+    }
+    var known = known_trail()
+    var trail = machine.kept(known)
+    var is_missing = machine.is_zero(known)
+    var making = machine.opened_when(is_missing)
+    var nothing = machine.none_listed()
+    var made = machine.called("_trail_made", nothing)
+    machine.copied(trail, made)
+    machine.closed(making)
+    return trail
+}
+
+func thread_slot(): Integer {
+    var label = machine.data_at(lowering.state.program.trail_slot)
+    return machine.loaded(label, 0)
+}
+
+func known_trail(): Integer {
+    var slot = thread_slot()
+    var asking = machine.one_listed(slot)
+    return machine.answered_by_the_system("thread_slot_read", asking)
+}
+
+func keep_the_trail(trail: Integer) {
+    var slot = thread_slot()
+    var setting = machine.two_listed(slot, trail)
+    machine.system_primitive("thread_slot_written", setting)
+}
+
+func exchanged(address: Integer, offset: Integer, expected: Integer, desired: Integer): Integer {
+    var before = machine.writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        address,
+        offset,
+        expected,
+        desired,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(made)
+    return before
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func write_the_making() {
+    machine.begin("_trail_made", 0)
+    var head = machine.data_at(lowering.state.program.trail_room)
+    var free = machine.constant_of(0)
+    var one = machine.constant_of(1)
+    var first = machine.loaded(head, 0)
+    var trail = machine.kept(first)
+    var walk = machine.loop_top()
+    var is_present = machine.compared_to('not_equal', trail, 0)
+    var walked = machine.loop_while(is_present)
+    var before = exchanged(trail, _taken, free, one)
+    var was_free = machine.is_zero(before)
+    var taking = machine.opened_when(was_free)
+    keep_the_trail(trail)
+    machine.answered(trail)
+    machine.closed(taking)
+    step_to_the_next(trail)
+    machine.loop_back(walk, walked)
+    var size = machine.constant_of(_trail_bytes)
+    var made = machine.zeroed_heap_block(size)
+    machine.stored(made, _taken, one)
+    var is_waiting = machine.variable(1)
+    var linking = machine.loop_top()
+    var goes_on = machine.compared_to('not_equal', is_waiting, 0)
+    var linked = machine.loop_while(goes_on)
+    var top = machine.loaded(head, 0)
+    machine.stored(made, _next, top)
+    var found = exchanged(head, 0, top, made)
+    var has_changed = machine.compared('not_equal', found, top)
+    machine.copied(is_waiting, has_changed)
+    machine.loop_back(linking, linked)
+    keep_the_trail(made)
+    machine.answered(made)
+    machine.finish()
+}
+
+func write_the_asking() {
+    machine.begin("_trail_here", 0)
+    var known = known_trail()
+    machine.answered(known)
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func write_the_giving_back() {
+    machine.begin("_trail_given_back", 1)
+    var trail = known_trail()
+    var had_one = machine.compared_to('not_equal', 0, 0)
+    var is_missing = machine.is_zero(trail)
+    var is_kept = machine.either(had_one, is_missing)
+    var leaving = machine.opened_when(is_kept)
+    machine.answered_nothing()
+    machine.closed(leaving)
+    var free = machine.constant_of(0)
+    keep_the_trail(free)
+    machine.stored(trail, _taken, free)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_what_is_left_out() {
+    machine.begin("_trail_leave_out", 1)
+    var trail = current_trail()
+    var before = machine.loaded(trail, _left_out)
+    var more_lines = machine.sum_of(before, 0)
+    machine.stored(trail, _left_out, more_lines)
+    var pushed = machine.loaded(trail, _pushed)
+    var is_empty = machine.is_zero(pushed)
+    var blanking = machine.opened_unless(is_empty)
+    var newest = machine.loaded(trail, _newest)
+    var last = machine.sum_of(trail, newest)
+    var joins = TextJoins(machine.writing)
+    var nothing = joins.constant_text("")
+    machine.stored(last, _site, nothing.value)
+    machine.closed(blanking)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-crash-report-joins-the-trails
+func write_the_gathering() {
+    machine.begin("_trail_gather", 1)
+    leave_out_what_is_gone(0)
+    var is_going_on = machine.variable(1)
+    var top = machine.loop_top()
+    var goes_on = machine.compared_to('not_equal', is_going_on, 0)
+    var done = machine.loop_while(goes_on)
+    var oldest = machine.variable(0)
+    var oldest_trail = machine.variable(0)
+    var trail = first_trail()
+    var walk = machine.loop_top()
+    var is_present = machine.compared_to('not_equal', trail, 0)
+    var walked = machine.loop_while(is_present)
+    look_at_the_next_line(trail, oldest, oldest_trail)
+    step_to_the_next(trail)
+    machine.loop_back(walk, walked)
+    var has_none = machine.is_zero(oldest)
+    var stopping = machine.opened_when(has_none)
+    var no_more = machine.constant_of(0)
+    machine.copied(is_going_on, no_more)
+    machine.closed(stopping)
+    var handing = machine.opened_unless(has_none)
+    var cursor = machine.loaded(oldest_trail, _cursor)
+    var one_further = machine.plus_number(cursor, 1)
+    machine.stored(oldest_trail, _cursor, one_further)
+    hand_a_line_on(0, oldest)
+    machine.closed(handing)
+    machine.loop_back(top, done)
+    start_the_trails_again()
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func first_trail(): Integer {
+    var room = machine.data_at(lowering.state.program.trail_room)
+    if is_per_thread {
+        var first = machine.loaded(room, 0)
+        return machine.kept(first)
+    }
+    return machine.kept(room)
+}
+
+func step_to_the_next(trail: Integer) {
+    var next = machine.loaded(trail, _next)
+    machine.copied(trail, next)
+}
+
+func leave_out_what_is_gone(ring: Integer) {
+    var gone = machine.variable(0)
+    var trail = first_trail()
+    var walk = machine.loop_top()
+    var is_present = machine.compared_to('not_equal', trail, 0)
+    var walked = machine.loop_while(is_present)
+    var left_out = machine.loaded(trail, _left_out)
+    var with_these = machine.sum_of(gone, left_out)
+    machine.copied(gone, with_these)
+    var pushed = machine.loaded(trail, _pushed)
+    var overwritten = machine.plus_number(pushed, -_lines)
+    var start = machine.variable(0)
+    var is_past = machine.compared_to('greater', overwritten, 0)
+    var skipping = machine.opened_when(is_past)
+    machine.copied(start, overwritten)
+    machine.closed(skipping)
+    machine.stored(trail, _cursor, start)
+    var with_the_overwritten = machine.sum_of(gone, start)
+    machine.copied(gone, with_the_overwritten)
+    step_to_the_next(trail)
+    machine.loop_back(walk, walked)
+    var has_none = machine.is_zero(gone)
+    var telling = machine.opened_unless(has_none)
+    var passed = machine.two_listed(ring, gone)
+    machine.called_for_nothing("Spite.Asserts.{library_members.asserts_left_out}", passed)
+    machine.closed(telling)
+}
+
+func look_at_the_next_line(trail: Integer, oldest: Integer, oldest_trail: Integer) {
+    var cursor = machine.loaded(trail, _cursor)
+    var pushed = machine.loaded(trail, _pushed)
+    var has_more = machine.compared('less', cursor, pushed)
+    var looking = machine.opened_when(has_more)
+    var offset = offset_of(cursor)
+    var entry = machine.sum_of(trail, offset)
+    var epoch = machine.loaded(entry, _epoch)
+    var is_older = machine.variable(1)
+    var is_first = machine.is_zero(oldest)
+    var comparing = machine.opened_unless(is_first)
+    var oldest_epoch = machine.loaded(oldest, _epoch)
+    var comes_before = machine.compared('less', epoch, oldest_epoch)
+    machine.copied(is_older, comes_before)
+    machine.closed(comparing)
+    var is_chosen = machine.compared_to('not_equal', is_older, 0)
+    var choosing = machine.opened_when(is_chosen)
+    machine.copied(oldest, entry)
+    machine.copied(oldest_trail, trail)
+    machine.closed(choosing)
+    machine.closed(looking)
+}
+
+func hand_a_line_on(ring: Integer, entry: Integer) {
+    var site = machine.loaded(entry, _site)
+    var times = machine.loaded(entry, _times)
+    var streams = machine.constant_of(0)
+    var passed = machine.three_listed(ring, site, streams)
+    machine.called_for_nothing("Spite.Asserts.{library_members.asserts_failed}", passed)
+    var repeats = machine.plus_number(times, -1)
+    var is_once = machine.is_zero(repeats)
+    var repeating = machine.opened_unless(is_once)
+    var counted = machine.two_listed(ring, repeats)
+    machine.called_for_nothing("Spite.Asserts.{library_members.asserts_repeated}", counted)
+    machine.closed(repeating)
+}
+
+func start_the_trails_again() {
+    var trail = first_trail()
+    var walk = machine.loop_top()
+    var is_present = machine.compared_to('not_equal', trail, 0)
+    var walked = machine.loop_while(is_present)
+    machine.stored_number(trail, _newest, 0)
+    machine.stored_number(trail, _pushed, 0)
+    machine.stored_number(trail, _left_out, 0)
+    step_to_the_next(trail)
+    machine.loop_back(walk, walked)
+}

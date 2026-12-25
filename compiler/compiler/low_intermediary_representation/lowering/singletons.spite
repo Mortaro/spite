@@ -466,6 +466,38 @@ func count_a_task(amount: Long) {
     lowering.emit(counted)
 }
 
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func turn_the_epoch() {
+    fallback state.program.trail_epoch >= 0
+    var lowering = FunctionLowering(state)
+    var epoch = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(epoch, state.program.trail_epoch)
+    lowering.emit(addressed)
+    var turned = lowering.new_register()
+    var counted = LowIntermediaryRepresentation.Instructions.AtomicAdd(turned, epoch, 0, 1)
+    lowering.emit(counted)
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func note_the_trail_here() {
+    fallback state.program.trail_slot >= 0
+    var lowering = FunctionLowering(state)
+    state.trail_before = lowering.new_register()
+    var nothing = List<Integer>()
+    var asked = LowIntermediaryRepresentation.Instructions.Call(state.trail_before, "_trail_here", nothing, -1, false)
+    lowering.emit(asked)
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func give_the_trail_back() {
+    fallback state.trail_before >= 0
+    var lowering = FunctionLowering(state)
+    var passed = List<Integer>()
+    passed.append(state.trail_before)
+    var given_back = LowIntermediaryRepresentation.Instructions.Call(-1, "_trail_given_back", passed, -1, false)
+    lowering.emit(given_back)
+}
+
 func unlock_the_singleton() {
     unlock_a_singleton(state.locked_class)
 }

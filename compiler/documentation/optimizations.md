@@ -7125,6 +7125,52 @@ replayed, so its lines come in the same order, all at once when the loop ends (D
 the ring as replayed so far: the fallbacks of the loop's positions before the crash may be missing from it (D1747
 already lets a banded crash report a later position first).
 
+## A taken fallback is noted on a trail of the thread
+
+A taken `fallback` calls `Spite.Asserts.failed(site, streams)`, a plain singleton that keeps the last 32 places in two
+lists (mortaro/spite#1445). In an optimized build the compiler writes the place into a small room of its own instead,
+the trail, and the lists take the lines over only when somebody reads them, which is a crash report.
+
+```spite
+func settle() {
+    fallback corner
+    total = total + corner.weight
+}
+```
+
+**What the compiler writes.** A trail is 1088 bytes: where its newest line is, how many lines were written, and room for
+32 lines, each a place, how often it was taken in a row, and an epoch. `_trail_note` compares the place with the newest
+line's and adds one to its count, or writes the next line over the oldest. Nothing is counted, no lock is taken and no
+list position is checked: a place is the address of a [text in the program's
+data](#a-text-literal-is-made-once-in-the-programs-data). In a program without threads the trail is a room in the data.
+With threads each thread has its own, found through a thread slot, so no thread waits for another.
+
+**Threads.** A thread takes a trail with its first line and gives it back when its work ends, with its lines still in
+it, so there are never more trails than threads that ran at once. A thread that waits and runs other work meanwhile
+keeps the trail it had. A callback from C on a thread of its own does the same.
+
+**When it does not apply:** a build that keeps every line (`--trace-fallbacks`), a program whose text literals are made
+on each evaluation, and a `--development`, `--repl` or `--hot-reload` build call the library as written.
+
+**What a program can observe:** the time. Inside bands a place goes to the [log of the
+chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
+thread that started the bands.
+
+## A crash report joins the trails
+
+Before `Spite.Asserts.report` runs, `_trail_gather` hands the lines of every trail to the library: how many are gone
+(`_left_out`), then each line, oldest first (`failed`), with its count at once (`_repeated`). The library then prints
+what it would have printed if it had kept them itself.
+
+**The order between threads.** The epoch is one number of the program that rises when pool work starts and when it
+ends, and a line keeps the one it was written in. So what a thread did before it started work comes before that
+work's lines, and what it does after waiting for it comes after them. Lines of threads that ran at the same time and
+have the same epoch come thread by thread. Under the lock they came in the order the threads happened to win it.
+
+**Lives in:** `lowering/fallback_trails.spite`, `high_optimization_passes/trail_readers`. **Checked by:**
+tests/fallback_lines_keep_their_order_across_threads, tests/fallback_ring_threads, tests/fallback_ring_earlier,
+tests/fallback_counts_past_the_integer_range, tests/band_fallbacks_replayed.
+
 ## A loop whose passes write only their own item runs in bands
 
 `orbits.each_advance()` on a `List` of a class of the program runs on several threads at once, one band of the
