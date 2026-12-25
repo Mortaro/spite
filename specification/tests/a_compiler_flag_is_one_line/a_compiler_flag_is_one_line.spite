@@ -1,0 +1,45 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var plain = ".spite/a_flag_plain"
+var with_the_line = ".spite/a_flag_more"
+
+# ../../../compiler/documentation/settings_and_plan.md#the-settings
+func ACompilerFlagIsOneLine() {
+    make(plain, "")
+    make(with_the_line, "var spare_flag = false\n")
+    tell("without the line", plain, "--spare-flag")
+    tell("with it", with_the_line, "--spare-flag")
+    tell("with it", with_the_line, "--spare-flag=false")
+    tell("with it", with_the_line, "--spare-flag=maybe")
+    tell("with it", with_the_line, "--other-flag")
+}
+
+func make(folder: String, line: String) {
+    var made = MadeSettings(folder)
+    made.write(line)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var building = Process(compiler, ["--release", "--build"])
+    building.working_directory = made.program_folder
+    building.with_errors = true
+    var code = building.run()
+    fallback code != 0
+    var said = building.read_output_as_string()
+    console.print("the settings do not build:", code, said)
+}
+
+func tell(when: String, folder: String, flag: String) {
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var asking = Process("{folder}/reading/.spite/build/reading{ending}", [flag])
+    asking.with_errors = true
+    var code = asking.run()
+    crash code.class == Integer
+    var said = asking.read_output_as_string()
+    crash said.class == String
+    console.print("{when}: {flag}\n  {said.trimmed}")
+}

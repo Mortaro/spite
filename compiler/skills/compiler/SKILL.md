@@ -28,8 +28,8 @@ is changed there too.
   `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
 - **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
   list in `build_plan/`, or hand the stage a setting or an implementation
-  ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). `scripts/no_mode_in_stages.sh`
-  must say 0.
+  ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
+  `compiler_stages_never_test_the_mode` lists the places that still do: never add one.
 
 ## How the code is laid out
 

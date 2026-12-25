@@ -20,7 +20,7 @@ var cache_path = ""
 
 The library fills each from its flag or its variable (`--cache-path=...`, `CACHE_PATH`), checks its type, and refuses a
 word given by position. Beside the settings, that file holds only how they are read and handed on: no list sorts them.
-`compiler/scripts/flag_is_one_line.sh` shows that adding a flag takes that one line.
+The test `a_compiler_flag_is_one_line` shows that adding a flag takes that one line.
 
 A flag that is no setting of the compiler may be a field of the program's own `Build`. Only the program's code can tell, so
 it is judged once the program's `Build` has been read. For that, the file replaces the library's `_refuse_the_undeclared`: here it refuses only words
@@ -121,8 +121,8 @@ Which files are read (`ProgramReading`) is chosen the same way: the ones the pro
 session without hot reload, all of them.
 
 So every stage can be read without knowing which builds exist, and a new kind of build is a new plan and not a new `if` in
-every stage. `compiler/scripts/no_mode_in_stages.sh` counts the tests of the mode outside the plan and fails when there is
-one.
+every stage. The test `compiler_stages_never_test_the_mode` reads the compiler's source and fails when a stage tests the mode.
+It names the few places that still do. A place that is gone comes off its list, and none is added.
 
 ### Checks for whoever works on the compiler
 

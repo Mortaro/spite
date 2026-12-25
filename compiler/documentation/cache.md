@@ -24,7 +24,7 @@ meets what an old one wrote:
 
 No entry holds an absolute path or anything else of the machine. A cache folder can be copied to another path or another
 computer and used there, and an entry made on Windows is used on Linux
-(`compiler/scripts/cache_moves_with_its_folder.sh` checks a moved folder).
+(the test `a_cache_folder_moves_to_another_place` checks a moved folder).
 
 In a program's own folder, or one its `.env` names, a folder in here may have come as a link to somewhere else. A build asks about each
 folder right before it first writes or removes something in it (`check_once`), and refuses one that leads outside the program. A start that
@@ -84,7 +84,8 @@ Many builds may write one cache at the same moment, and there is no lock. That w
   treated as missing. Which sum depends on who could have written the folder
   ([sealed by this machine](#sealed-by-this-machine)).
 
-Two builds that need the same new entry both make it. That costs a little time once.
+Two builds that need the same new entry both make it. That costs a little time once. The test
+`two_compiles_at_once_share_one_cache` runs two compiles on one empty cache.
 
 ## Sealed by this machine
 
