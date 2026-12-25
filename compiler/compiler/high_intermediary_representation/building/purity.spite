@@ -25,7 +25,13 @@ func study(functions: List<Model.FunctionModel>) {
 
 # ../../../documentation/proofs.md#whether-an-answer-is-already-there
 func changes_nothing_by_itself(function: Model.FunctionModel): Boolean {
-    return not facts.writes_by_itself(function.key)
+    var key = function.key
+    var waiting = facts.pending
+    facts.pending = List<String>()
+    facts.read_function(key)
+    facts.pending = waiting
+    var writes_itself = facts.lists_a_write(key, "this") or facts.lists_a_write(key, "h:this")
+    return not writes_itself and not facts.singleton_writes_seen.contains(key)
 }
 
 func key_of(function: Model.FunctionModel): String {
