@@ -276,7 +276,7 @@ A typed line needs its code before it can run, but the program doesn't (mortaro/
 session and returns, and each later check point asks `answered_line` whether the answer is there. The line runs at the check point that takes the answer.
 
 - **Saves go first.** While a save is asked, waits or compiles, the line isn't sent, so it always runs with the code that was saved before it. A save that comes while the
-  line is asked waits until the line is answered.
+  line is asked waits until the line is answered. If the save takes long, because it is compiled in full or no server listens, the program says that the line waits for it.
 - **The session is written when the line is sent**, not when it is typed, since the compiler of a save reads that file too.
 - **A server that isn't there** is looked for every 100 ms, for ten minutes at most. After a full compile that is the normal case: the next server first builds what runs now.
 - **One line at a time.** While a line waits, no other is read, from the console or from the port.

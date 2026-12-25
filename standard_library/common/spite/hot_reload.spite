@@ -47,6 +47,7 @@ var _line_heard = List<String>()
 var _line_waits_since: Long = -1
 var _line_tried_at: Long = 0
 var _said_the_line_waits = false
+var _said_a_save_goes_first = false
 var _room_size: Long = 1006632960
 var _room_step = 65536
 var _room_places = 64
@@ -484,12 +485,13 @@ func answered_line(session: String): String? {
     if _line_waits_since < 0 {
         _line_waits_since = now
         _said_the_line_waits = false
+        _said_a_save_goes_first = false
     }
     var told: String? = null
     if _asks_for_a_line {
         told = _heard_for_the_line()
     } else if _a_save_goes_first() {
-        told = null
+        _say_a_save_goes_first()
     } else if now - _line_tried_at >= _server_pause_milliseconds {
         _line_tried_at = now
         told = _asked_for_the_line(session)
@@ -507,6 +509,14 @@ func answered_line(session: String): String? {
 func _a_save_goes_first(): Boolean {
     fallback lost_the_manifest.is_empty
     return _asks or _a_save_waits or _waits_for_the_server
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _say_a_save_goes_first() {
+    fallback _said_it_compiles or _waits_for_the_server
+    fallback not _said_a_save_goes_first
+    _said_a_save_goes_first = true
+    console.error("spite: the line waits for the save before it, and runs with the new code")
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
