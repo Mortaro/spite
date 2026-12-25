@@ -2802,7 +2802,8 @@ every build.
 - **What a program can observe**: the time and the memory of a deep copy.
 - **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
   `is_looked_up_at_the_end`).
-- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold and the deep copy tests above.
+- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold,
+  tests/a_deep_copied_list_keeps_what_others_hold_and_name, the same one in development, and the deep copy tests above.
 
 ### A deep copy is written when every class is known
 
@@ -4658,7 +4659,8 @@ everywhere, each for a reason:
   which starts work while it holds its lock, so that [they can't share one](#singletons-whose-locks-cross-share-one-lock)),
   tests/singletons_crossed_beside_started_work_share_a_lock_in_development (the same program in a development build, which
   starts no such work: they share a lock and nothing waits forever),
-  tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross).
+  tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross),
+  tests/crossed_singletons_stop_with_a_report_on_windows (two such singletons, crossed by a thread that Windows started).
 
 ### Singletons whose locks cross share one lock
 
