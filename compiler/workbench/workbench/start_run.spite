@@ -3,6 +3,7 @@ var program = Program()
 var environment = Environment()
 var disk = Disk()
 var processes = RunningProcesses()
+var leftovers = Leftovers()
 
 var first_output: Duration? = null
 var first_line = ""
@@ -21,10 +22,6 @@ var errors_path = ""
 var _started = clock.elapsed()
 var _answered_at: Duration? = null
 var _bytes_now: Long = 0
-var _every = List<RunningProcess>()
-var _callers = List<Long>()
-var _family = List<Long>()
-var _own = List<RunningProcess>()
 var _is_running = false
 var _low_rounds = 0
 var _port = 0
@@ -170,26 +167,9 @@ func is_the_compiler(process: RunningProcess): Boolean {
 
 # ../../documentation/workbench.md#which-processes-it-looks-at
 func processes_of_the_run(): List<RunningProcess> {
-    _every = processes.listed()
-    _callers = processes.callers_of(_every, processes.own_identifier)
-    _family = List<Long>()
-    _own = List<RunningProcess>()
-    _every.each(note_what_it_started)
-    _every.each(keep_when_it_is_ours)
-    return _own
-}
-
-func note_what_it_started(process: RunningProcess) {
-    fallback process.command.contains(ended_path) and not _callers.contains(process.identifier)
-    var started = processes.started_by(_every, process.identifier)
-    started.each(_family.append)
-}
-
-func keep_when_it_is_ours(process: RunningProcess) {
-    fallback not _callers.contains(process.identifier)
-    if _family.contains(process.identifier) or processes.names(process, _folder) {
-        _own.append(process)
-    }
+    var every = processes.listed()
+    leftovers.note(every)
+    return leftovers.ours(every)
 }
 
 func goes_on(settle: Integer): Boolean {
@@ -269,18 +249,6 @@ func close() {
     }
     ended_after = clock.elapsed() - before
     if not has_ended() {
-        stop_everything()
-    }
-}
-
-# ../../documentation/workbench.md#which-processes-it-looks-at
-func stop_everything() {
-    var a_second = Duration(1, 'seconds')
-    var tries = 0
-    while tries < 3 {
-        var own = processes_of_the_run()
-        own.each(processes.stop)
-        program.sleep(a_second)
-        tries = tries + 1
+        leftovers.end_what_was_started()
     }
 }

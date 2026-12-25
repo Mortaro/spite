@@ -117,8 +117,8 @@ file is named from the program's folder.
 
 ### Which processes it looks at
 
-A start is several processes: the compiler, its compile server and the program. They are what the shell it began with has started, and
-every process that names the program's folder. A process with `--compile-server` is the server, one whose executable lies in the
+A start is several processes: the compiler, its compile server and the program. They are [what the workbench has
+started](#nothing-is-left-running), whatever else is open in the program's folder. A process with `--compile-server` is the server, one whose executable lies in the
 folder's `.spite/build` is the program, and one that is the compiler you named is the compiler. Only these are ever stopped.
 
 On Linux the numbers come from `/proc`: the most memory a process had in use at once. On Windows PowerShell tells them, and they are
@@ -178,8 +178,13 @@ kinds this way: a copy of itself that notes the memory of a build, copies that b
 the workbench's window or pressing Ctrl-C would leave them behind, where nobody sees them.
 
 So it holds a lock on a file in `compiler/.spite/running/` as long as it runs, and one more copy, `end_what_is_left`, waits for that
-lock. The system lets go of the lock however the workbench ends. Then the copy ends every process that names the task's folder, and
-itself. It never ends the shell the workbench was started from, nor what started that one. Waiting for the lock takes no time of a processor.
+lock. The system lets go of the lock however the workbench ends. Then the copy ends what the workbench started, and itself. Waiting
+for the lock takes no time of a processor.
+
+What the workbench started is written down beside the lock: the number of each process and the moment it began, for the processes it
+started and for those they started. Only a process with both the same is ended, and what it started itself: neither one that took over a number nor
+an editor or a shell that is open in the same folder. A task that waits for a long build lets the copy that notes the memory write it down,
+once a second.
 
 ## Folders it makes
 

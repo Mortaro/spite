@@ -2,6 +2,7 @@ var program = Program()
 var environment = Environment()
 var disk = Disk()
 var processes = RunningProcesses()
+var leftovers = Leftovers()
 
 var _notes = ""
 var _megabyte: Long = 1048576
@@ -12,8 +13,12 @@ func start(watched: String, notes: String) {
     var own = program.executable_path()
     crash own.class == String
     disk.write("{_notes}.watching", "")
-    var watching = Process(own, ["--task=note_the_memory", "--watched=--executable-path={watched}", "--until={_notes}"])
+    var watching = Process(
+        own,
+        ["--task=note_the_memory", "--watched={watched}", "--until={_notes}", "--starter={leftovers.starter}"],
+    )
     crash watching.start()
+    leftovers.note_what_was_started()
 }
 
 func stop(): String {
@@ -43,10 +48,12 @@ func run(): Boolean {
 
 func peak_now(): Long {
     var every = processes.listed()
+    leftovers.note(every)
+    var own = leftovers.ours(every)
     var most: Long = 0
     var index = 0
-    while index < every.count {
-        var process = every[index]
+    while index < own.count {
+        var process = own[index]
         var is_watched = process.command.contains(environment.watched) and not process.command.contains("--watched=")
         if is_watched and process.peak_bytes > most {
             most = process.peak_bytes

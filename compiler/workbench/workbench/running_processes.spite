@@ -8,7 +8,8 @@ var own_identifier: Long = 0
 
 var _found = List<RunningProcess>()
 var _kilobyte: Long = 1024
-var _question = "[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; $own = (Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; $free = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory; Write-Output ('system|' + $own + '|' + $free); Get-CimInstance Win32_Process | ForEach-Object \{ Write-Output ((@($_.ProcessId, $_.ParentProcessId, $_.PeakPageFileUsage, [long]($_.PrivatePageCount / 1024), $_.ExecutablePath, $_.CommandLine) -join '|') -replace '\\s', ' ') }"
+var _place_of_the_start = 19
+var _question = "[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; $own = (Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; $free = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory; Write-Output ('system|' + $own + '|' + $free); Get-CimInstance Win32_Process | ForEach-Object \{ Write-Output ((@($_.ProcessId, $_.ParentProcessId, $_.PeakPageFileUsage, [long]($_.PrivatePageCount / 1024), $(if ($_.CreationDate) \{ $_.CreationDate.ToUniversalTime().Ticks } else \{ 0 }), $_.ExecutablePath, $_.CommandLine) -join '|') -replace '\\s', ' ') }"
 
 # ../../documentation/workbench.md#which-processes-it-looks-at
 func listed(): List<RunningProcess> {
@@ -33,39 +34,26 @@ func stop(process: RunningProcess) {
 }
 
 # ../../documentation/workbench.md#nothing-is-left-running
-func names(process: RunningProcess, text: String): Boolean {
-    return process.command.contains(text) and not process.command.contains("--task=end_what_is_left")
+func waits_for_the_end(process: RunningProcess): Boolean {
+    return process.command.contains("--task=end_what_is_left")
 }
 
-func callers_of(every: List<RunningProcess>, identifier: Long): List<Long> {
-    var callers = [identifier]
-    var is_climbing = true
-    while is_climbing {
-        crash callers.last.class == Long
-        var process = every.find_by_identifier(callers.last)
-        is_climbing = false
-        if process and process.parent > 0 and not callers.contains(process.parent) {
-            callers.append(process.parent)
-            is_climbing = true
-        }
-    }
-    return callers
-}
-
-func started_by(every: List<RunningProcess>, identifier: Long): List<Long> {
-    var family = [identifier]
-    var is_growing = true
-    while is_growing {
-        var before = family.count
-        var index = 0
-        while index < every.count {
-            var process = every[index]
-            if family.contains(process.parent) and not family.contains(process.identifier) {
-                family.append(process.identifier)
+# ../../documentation/workbench.md#nothing-is-left-running
+func started_by(every: List<RunningProcess>, first: RunningProcess): List<RunningProcess> {
+    var family = [first]
+    var index = 0
+    while index < family.count {
+        var parent = family[index]
+        var place = 0
+        while place < every.count {
+            var process = every[place]
+            var is_a_child = process.parent == parent.identifier and process.started >= parent.started
+            if is_a_child and not waits_for_the_end(process) and not family.contains(process) {
+                family.append(process)
             }
-            index = index + 1
+            place = place + 1
         }
-        is_growing = family.count > before
+        index = index + 1
     }
     return family
 }
@@ -86,19 +74,20 @@ func _read_a_line_of_windows(line: String) {
         available_bytes = _number(parts[2]) * _kilobyte
         return
     }
-    fallback parts.count > 5
-    var command = parts[5].replace("\\", "/")
-    var index = 6
+    fallback parts.count > 6
+    var command = parts[6].replace("\\", "/")
+    var index = 7
     while index < parts.count {
         command = "{command}|{parts[index]}"
         index = index + 1
     }
-    var executable = parts[4].replace("\\", "/")
+    var started = _number(parts[4])
+    var executable = parts[5].replace("\\", "/")
     var identifier = _number(parts[0])
     var parent = _number(parts[1])
     var peak = _number(parts[2]) * _kilobyte
     var bytes = _number(parts[3]) * _kilobyte
-    var process = RunningProcess(identifier, parent, executable, command, peak, bytes)
+    var process = RunningProcess(identifier, parent, started, executable, command, peak, bytes)
     _found.append(process)
 }
 
@@ -127,8 +116,18 @@ func _read_a_process_of_linux(folder: Directory) {
     var parent = _number_after(status, "PPid:")
     var peak = _kilobytes_in(status, "VmHWM:")
     var bytes = _kilobytes_in(status, "VmRSS:")
-    var process = RunningProcess(identifier, parent, executable, line, peak, bytes)
+    var started = _start_on_linux("{folder}/stat")
+    var process = RunningProcess(identifier, parent, started, executable, line, peak, bytes)
     _found.append(process)
+}
+
+# ../../documentation/workbench.md#nothing-is-left-running
+func _start_on_linux(path: String): Long {
+    var after_the_name = disk.text_of(path).split(") ")
+    var last = after_the_name.last
+    fallback last.class == String
+    var fields = last.split(" ")
+    return _number(fields[_place_of_the_start])
 }
 
 func _kilobytes_in(path: String, name: String): Long {

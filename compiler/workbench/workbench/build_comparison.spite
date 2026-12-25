@@ -24,7 +24,7 @@ func run(): Boolean {
     var old = given(environment.old_compiler, "--old-compiler")
     var new = given(environment.new_compiler, "--new-compiler")
     disk.clear_folder(_work)
-    leftovers.end_with_this_one("{_work}/")
+    leftovers.end_with_this_one()
     disk.copy_fresh(checkout.library, "{_work}/repositories/standard_library")
     disk.copy_fresh("{checkout.root}/documentation", "{_work}/repositories/documentation")
     var tests = names()
@@ -100,7 +100,11 @@ func build_with(compiler: String, side: String) {
     if not environment.leave_out_the_compiler {
         var copy = "{_work}/repositories/compiler"
         disk.copy_fresh("{checkout.root}/compiler", copy)
+        var watching = MemoryNotes()
+        watching.start(shared_compiler, "{_work}/{side}_compiler")
         build_one("compiler", "{copy}/compiler", "", side)
+        var peak = watching.stop()
+        console.print("  the compiler took at most {peak} MB")
         disk.remove_folder(copy)
     }
     var share = 0
@@ -108,6 +112,7 @@ func build_with(compiler: String, side: String) {
         start_a_share(share, side)
         share = share + 1
     }
+    leftovers.note_what_was_started()
     share = 0
     while share < environment.jobs {
         wait_for_a_share(share)
@@ -134,7 +139,6 @@ func start_a_share(share: Integer, side: String) {
             "--jobs={environment.jobs}"
             "--side={side}"
             "--tests={environment.tests}"
-            "--watched={_work}/"
         ],
     )
     building.working_directory = checkout.root
