@@ -7372,11 +7372,20 @@ func run(): Integer {
 ```
 
 Eight threads running `run` read `Transforms` together; `insert`, called between ticks, waits for them
-(`a_singletons_reading_functions_do_not_exclude_each_other`).
+(`a_loop_that_only_reads_shares_its_lock`).
+
+A thread that shares the lock must not ask for it again: whoever takes the lock waits until no reader is left, and the
+thread itself is one. So nothing the loop runs may take a lock while it shares one. That covers its condition, its
+arguments, each function it calls and each object made on the way, also where they only read an attribute of the
+singleton from another class. Such a read takes the lock unless one load of the attribute is whole and as good as a
+locked one ([read-only and atomic singletons](proofs.md#read-only-and-atomic-singletons)), so `while row < transforms.rows`
+shares when `rows` is written once. The condition is held to the same rule as the body: it changes nothing either. A loop
+that breaks the rule takes the lock alone, and taking it again is then free. `LocksInsideAShare` asks, when the loop is lowered.
 
 **What a program can observe:** only the time: readers run in an order they could already run in, and nothing they
 read changes while they run. **When it does not apply:** a loop that calls a function writing anything, or one
-reaching another lock, takes the lock alone.
+reaching another lock, takes the lock alone; a single call outside such a loop takes it alone too. In a program with a `drop()`
+that calls C, which every program that opens a `DynamicLibrary` has, no loop shares.
 
 ## A function that changes nothing shares its singleton's lock
 

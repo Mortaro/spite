@@ -265,6 +265,11 @@ A program the compiler can't build for Linux, because it uses something only Win
 fail. Two things are compared differently there. An exit code is cut to its last 8 bits, as Linux does. And where a test
 expects `allocations: 12 frees: 12`, any other two equal numbers will do, since the library makes different objects there.
 
+### A test says what it expects
+
+A program under `tests/` without `expected_exit_code.txt`, or one under `conformance/` without `expected_errors.txt`, fails, on Linux as
+on Windows. A folder that holds only what an earlier run built is no test.
+
 ## The documentation's programs
 
 Many code blocks in the documentation, the [library's pages](../standard_library/documentation/README.md) and the skills are
