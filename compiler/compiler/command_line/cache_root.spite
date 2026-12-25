@@ -13,6 +13,9 @@ func folder(program_folder: String): String {
         is_keyed = true
         return "{program_folder}/.spite/cache"
     }
+    if environment.cache_path.is_empty {
+        check_the_place(program_folder, given)
+    }
     var named = place_of(given, program_folder)
     var paths = Outputs.RelativePaths(program_folder)
     var link = paths.link(program_folder, named)
@@ -31,6 +34,15 @@ func place_of(given: String, program_folder: String): String {
         return forward
     }
     return "{program_folder}/{forward}"
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func check_the_place(program_folder: String, given: String) {
+    var place = WrittenPlace(program_folder, given)
+    var line = settings_file.line_of_a_setting(setting_name)
+    var rule = Validators.CommandLine.OutsidePlace.Validator()
+    var answer = rule.check(setting_name.upper_case, settings_file.name, line, place)
+    answer.tell()
 }
 
 # ../../../documentation/compiler.md#the-content-cache

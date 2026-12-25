@@ -274,6 +274,13 @@ func take_an_option(build: Model.ClassModel, name: String) {
     var written = declared_text(attribute.declaration)
     var is_off = written.is_empty or written == "false" or written == "0"
     fallback not is_off
+    if environment.is_a_place(name) {
+        crash attribute.declaration
+        var place = WrittenPlace(program_folder, written)
+        var place_rule = Validators.CommandLine.OutsidePlace.Validator()
+        var place_answer = place_rule.check(name, attribute.declaration.path, attribute.declaration.line, place)
+        place_answer.tell()
+    }
     decided_by_the_program.append(name)
     environment.take_an_option(name, written)
 }

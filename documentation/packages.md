@@ -444,6 +444,8 @@ func Game() {
 - **The copy can't be changed.** A file that was changed there is an error. To change a package, change its repository and pin the new commit. To fetch
   it again, delete its folder.
 - **A repository on your disk isn't touched.** You can go on working in it.
+- **A folder on another computer is refused**, with a commit and without: `load "file://server/share@a3f2c91"`, `load "//server/share"`.
+  Compiling would contact that computer. Load the repository by its `https://` or `ssh://` address.
 - **If something is wrong**, the error is on the `load` line and says what: no `git`, no such repository, commit or folder.
 
 A package may pin others. If you publish a package, name its dependencies by their address on the internet, since a path on your disk means nothing to
