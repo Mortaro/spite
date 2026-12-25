@@ -4518,7 +4518,7 @@ everywhere, each for a reason:
 - **Rule**: every `while true` is refused, since a loop states the condition it runs under (D1746, "A condition
   known while compiling is an error"). A loop whose condition nothing in it can change, and that nothing in it can leave,
   is endless too. A loop that calls nothing is told from the text alone ("'while running' never ends: ..."), one that
-  calls something once the whole program is built ("this loop never ends: ...").
+  calls something once the whole program is built ("once this loop starts, it never ends: ...").
 - **How**: `loops_that_never_end` looks at each `while` of the program's own functions. Its condition may read numbers,
   Booleans and enum values that are locals, parameters or attributes reached from `this` or a local. Then it asks the
   study that follows [what a call may assign](#a-call-keeps-a-proof-it-cannot-change), through function values, `type`s
@@ -4528,12 +4528,13 @@ everywhere, each for a reason:
   writing out or reading a clock, since that may wait (a sleep, a read, a connection) or end the program (`exit`). The
   report of a library function's own `crash` is a failure and no way out.
 - **When it does not apply**: a condition with a call, a getter, a text or an object in it; a program with a foreign
-  callback, which may change an attribute or end the program from another thread; an attribute while files are reloaded,
-  since a line typed at the prompt may write it. Those loops build as before.
+  callback, which may change an attribute or end the program from another thread; an attribute in a build with a prompt, a
+  `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,
-  `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`).
+  `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
+  and `system_names.spite` of each target (`calls_that_come_back`).
 - **Checked by**: conformance/spinning_loop, conformance/unchanged_loop, conformance/a_loop_that_calls_and_never_ends;
-  tests/loops_ended_by_what_they_call, tests/parallel_loop_that_leaves.
+  tests/loops_ended_by_what_they_call, tests/parallel_loop_that_leaves, tests/repl_port_check_point_in_a_spin_loop.
 
 ### A write to an object only this function holds must be read
 

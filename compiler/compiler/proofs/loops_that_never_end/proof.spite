@@ -9,7 +9,8 @@ var rule = Validators.HighIntermediaryRepresentation.LoopThatNeverEnds.Validator
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var calls = Proofs.CallsThatNeverEnd.Proof()
 var assignments: HighIntermediaryRepresentation.Assignments? = null
-var in_a_session = false
+var others_write_attributes = false
+var calls_that_come_back = List<String>()
 var steady = SteadyCondition()
 
 func check(checked: HighIntermediaryRepresentation.HighProgram) {
@@ -73,7 +74,7 @@ func judge(loop: HighIntermediaryRepresentation.Statements.While) {
 func never_ends(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
     steady = SteadyCondition()
     fallback loop.condition and steady.reads_only_what_can_be_followed(loop.condition)
-    fallback not in_a_session or steady.watched.is_empty
+    fallback not others_write_attributes or steady.watched.is_empty
     var study = study_of_the_program()
     fallback study.callbacks.is_empty
     var assigned = study.names_assigned_in(loop.body)
@@ -88,6 +89,7 @@ func study_of_the_program(): HighIntermediaryRepresentation.Assignments {
     }
     var nothing_yet = HighIntermediaryRepresentation.HighProgram(no_program)
     var study = HighIntermediaryRepresentation.Assignments(nothing_yet)
+    study.ways_out.calls_that_come_back = calls_that_come_back
     study.read_for_narrowings(high)
     assignments = study
     return study
