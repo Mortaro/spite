@@ -2777,7 +2777,9 @@ every build.
   something new, and what that reading didn't meet stands behind.
 - **Measured** on the compiler's own source, 59,441 functions, `--validate-unreached` on Linux: the readings after the
   first go from 80,061 in 32 rounds to 8,791, and their time from 36.6 s to 10.2 s. The 944,359 stores and every link are
-  the same.
+  the same, and the compiler builds itself to the same bytes as the compiler before it does. Nothing of the study is
+  kept between builds, so a second one with one changed file takes as long (13.5 s and 14.8 s, both with two other
+  checks or a build beside them).
 
 ### The back-reference study ends
 
