@@ -107,6 +107,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
     return value
 }
 
+# ../../../documentation/architecture.md#what-a-copy-leaves-out
 func keep_the_first_uses(
     block: HighIntermediaryRepresentation.Statements.Block,
     place: Integer,
@@ -116,7 +117,10 @@ func keep_the_first_uses(
     var index = 0
     while index < uses.count {
         var made = uses[index]
-        var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(made, line)
+        var again = made.copy()
+        again.foreign_place = ""
+        again.skips_the_defaults = false
+        var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(again, line)
         block.statements.insert(place + index, evaluated)
         index = index + 1
     }
