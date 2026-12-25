@@ -1417,10 +1417,12 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Buys**: a check that can't fail isn't written down as if it could. The executable stays the same: `answered_facts`
   already left the check out ([optimizations.md](optimizations.md#a-check-of-a-narrowing-the-ranges-prove-is-not-made)).
 - **Falls back**: the source stays as it is and the check is left out silently, as it was.
+- **Measured**: of the compiler's own source it took out 13 checks, each behind a mask, a remainder or a bound written
+  just above it.
 - **Lives in**: `proofs/fitted_checks`, which reads the `NarrowingSite`s that `proofs/ranges` recorded,
   `validators/high_intermediary_representation/fitted_check` and `fixes/after_building/fitted_check`. A function whose
   ranges or folded code rest on this build alone is marked by `HighFunction.rests_on_one_build`.
-- **Checked by**: conformance/check_of_a_number_that_always_fits, tests/check_of_a_number_left_alone.
+- **Checked by**: conformance/check_of_a_number_that_always_fits.
 
 ### A range proves arithmetic fits
 
