@@ -1952,19 +1952,6 @@ program on under its own name, is never judged.
 - **Checked by**: conformance/a_getter_called_in_a_copy_is_read_there, conformance/union_named_outside,
   conformance/a_getter_read_in_a_copy_beside_another_getter.
 
-### Whether a class fits a vector
-
-- **Status**: partly built.
-- **Rule**: every attribute is a number, a Boolean, a text, an enum, a symbol, a singleton or a `T?` of those; no
-  `drop()`; no function uses `this` as a value; not a generic template. `fits_vector()`, `is_fixed_size` and
-  `any_attribute_fits_vector` fold.
-- **Buys**: a branch chosen while compiling.
-- **Falls back**: the question answers `false`.
-- **Lives in**: `constraints.spite` (`fits_a_vector`, with `uses_this_as_a_value`, and `is_kept_inline` for each
-  attribute), asked while building by `reads.spite` and `fills.spite` (`is_fixed_size`).
-- **Checked by**: tests/folded_checks, tests/folded_lends, tests/lent_list_elements,
-  tests/reflection_objects; conformance/folded_crash.
-
 ### Whether a function writes a parameter
 
 - **Status**: built.
@@ -2347,8 +2334,7 @@ every build.
   fill handed that parameter. Where that is a whole number, a decimal, a text, `null` or another class object, it is
   known while compiling. The facts are proven from the built program at each compile, never taken from the library
   ([reflection.md](../../documentation/reflection.md#the-spite-classes)).
-- **Buys**: a call of a function that only answers such an attribute (`get_name`, `get_is_singleton`, a value's text,
-  `fits_vector`), on a class object written in the code, on another such answer (`Monster.outer_class.name`) or on a
+- **Buys**: a call of a function that only answers such an attribute (`get_name`, `get_is_singleton`, a value's text), on a class object written in the code, on another such answer (`Monster.outer_class.name`) or on a
   local given one and never assigned again, is the attribute's value, with no test of the object's slot and no fill
   (`high_optimization_passes/class_object_reads`).
 - **Keeps the order**: a class object is let go at exit, after the program's own singletons

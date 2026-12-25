@@ -2207,28 +2207,25 @@ crashes with; they change only its time and its memory.
 
 ## A question on a codegen type folds
 
-`$T.is_fixed_size` and `$T.is_singleton`, asked of a class a generic class is specialised for, are answered while
-compiling, so an `if` on them keeps only its taken branch in each specialisation, and the other branch is never
-built: in `Store<List<Integer>>` the first branch below is not made, and so not refused.
+`$T.is_singleton`, asked of a class a generic class is specialised for, is answered while compiling, so an `if` on it
+keeps only its taken branch in each specialisation, and the other branch is never built: in `Store<Pet>` the first branch
+below is not made, and so not refused though a `Pet` has no `points`.
 
 ```
 generic $component_type
 
 func describe(): String {
-    if $component_type.is_fixed_size {
-        var packed = List<$component_type>()
-        var packed_count = packed.count
-        return "inline, {packed_count} so far"
+    var component = $component_type()
+    if $component_type.is_singleton {
+        return "one for the whole program, with {component.points} points"
     }
-    var listed = List<$component_type>()
-    var listed_count = listed.count
-    return "as references, {listed_count} so far"
+    return "one of many, called {component.name}"
 }
 ```
 
 When it does not apply: a codegen type bound to a number, a text or a `T?`, and the other questions, are read from
 the class object at run time. What a user can observe: nothing but the time, and a branch that could not be built
-for that class is no longer refused (`tests/fits_vector_doc`).
+for that class is no longer refused (`tests/a_question_on_a_codegen_type_folds`).
 
 ## Layouts by use (the design)
 
