@@ -425,8 +425,10 @@ func _child_line(ending: String, found: String?): String? {
     var line = command
     if found {
         var spelled = _system_spelling(found)
+        fallback spelled.index_of("%") == spelled.last_index_of("%")
         line = _quoted_text(spelled)
     }
+    fallback _names_can_stand_beside_the_shell()
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
@@ -443,7 +445,7 @@ func _child_line(ending: String, found: String?): String? {
     fallback shell
     var quoted_shell = _quoted_text(shell)
     var shell_line = _shell_line("{line}{ending}")
-    return "{quoted_shell} /d /c {shell_line}"
+    return "{quoted_shell} /d /v:off /c {shell_line}"
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
@@ -477,16 +479,29 @@ func _is_split_by_a_batch(argument: String): Boolean {
     return argument.contains(",") or argument.contains(";") or argument.contains("=")
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _names_can_stand_beside_the_shell(): Boolean {
+    var names = environment_variables.keys()
+    return not names.any(_starts_like_an_escaped_name)
+}
+
+func _starts_like_an_escaped_name(name: String): Boolean {
+    return name.starts_with("^") or name.starts_with(" ")
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func _escaped_for_the_shell(text: String): String {
     var escaped = ""
+    var follows_a_percent = false
     var index = 0
     while index < text.length {
         var character_rune = text[index]
         crash character_rune.class == Rune
         var character: String = character_rune
-        if _shell_characters.contains(character) {
+        if follows_a_percent or _shell_characters.contains(character) {
             escaped = "{escaped}^"
         }
+        follows_a_percent = character == "%"
         escaped = "{escaped}{character}"
         index = index + character.length
     }
