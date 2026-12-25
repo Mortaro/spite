@@ -1226,11 +1226,11 @@ item. The same holds after an unsigned test that already passed, so `crash value
 index once.
 
 ```spite
-func add_up(values: List<Float>): Float {
+func add_up_doubled(values: List<Float>): Float {
     var total = 0.0
     var index = 0
     while index < values.count {
-        total = total + values[index]
+        total = total + values[index] * 2.0
         index = index + 1
     }
     return total
