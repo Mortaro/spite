@@ -258,6 +258,7 @@ var undecided_guards = List<String>()
 var undecided_fallback = ""
 var undecided_guard_starts = List<Integer>()
 var getter_templates: Templates? = null
+var boolean_conversions: DefaultConversions? = null
 
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
     program = starting_program
@@ -285,6 +286,7 @@ func templates_for_getters(): Templates {
 func let_go_of_its_readers() {
     constants = null
     getter_templates = null
+    boolean_conversions = null
 }
 
 # ../../../documentation/proofs.md#unused-is-an-error
@@ -942,7 +944,23 @@ func can_count_as_false(of_type: Model.Type): Boolean {
     var truth = program.class_named("Boolean")
     fallback truth
     var cast = truth.conversion_from(of_type)
-    return cast.class == Model.FunctionModel
+    if cast {
+        return true
+    }
+    var conversions = truth_conversions()
+    return conversions.surely_converts(truth, of_type)
+}
+
+# ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
+func truth_conversions(): DefaultConversions {
+    var held = boolean_conversions
+    if held {
+        return held
+    }
+    var values = Values(this)
+    var made = DefaultConversions(this, values)
+    boolean_conversions = made
+    return made
 }
 
 # ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
