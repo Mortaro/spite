@@ -124,6 +124,9 @@ If you change `var health = 30` to `50`, the objects that still have 30 get 50. 
 stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
 defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
 
+Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
+class's constructors again with it (`QuickReload.starts_with_a_changed_default`).
+
 `_reload_settle` runs once for each reload. The library reaches it through `_settle_the_reload()`, a function without a body that means nothing in other builds.
 
 ### A reload settles with every other thread stopped
