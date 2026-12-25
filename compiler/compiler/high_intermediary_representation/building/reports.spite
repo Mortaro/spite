@@ -47,7 +47,9 @@ func report_of(
         var reads_before = state.context.narrowed_reads.count
         var logged_before = state.context.logged_calls.count
         state.context.scope.enter()
+        state.context.writes_a_report = true
         write_the_report(message, condition, mentioned, line)
+        state.context.writes_a_report = false
         state.context.scope.leave()
         forget_the_reads_since(reads_before)
         state.context.leave_behind_from(logged_before)
@@ -405,7 +407,10 @@ func tested_of_an_asked_class(binary: AbstractSyntaxTree.Shapes.Expressions.Bina
     var kept = state.context.pending
     state.context.pending = List<Compiler.Statement>()
     condition_links.enter_the_links_of(binary)
+    var loop_tests = LoopTests(state.context)
+    var outer_path = loop_tests.start_asking(binary)
     var tested = tested_behind_its_links(operators, binary)
+    loop_tests.stop_asking(outer_path)
     state.context.scope.leave()
     state.context.pending = kept
     return tested

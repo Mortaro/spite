@@ -1,0 +1,180 @@
+union Thing {
+    Lamp
+    Box
+}
+
+var console = Console()
+
+var names = List<String>()
+var held: String? = null
+var shown_lamp: Lamp? = null
+
+func ALoopThatWritesItsNameAsksAgain() {
+    each_name()
+    each_name_in_an_if()
+    each_name_two_at_a_time()
+    each_name_tested_in_the_body()
+    each_name_with_an_answer()
+    each_held_name()
+    each_held_name_through_a_function()
+    each_lamp()
+    each_shown_lamp()
+    each_lamp_in_a_box()
+    until_it_is_a_box()
+}
+
+func fill() {
+    names = ["ann", "bob", "cyd"]
+}
+
+func each_name() {
+    fill()
+    var name = names.first
+    crash name.class == String
+    while name.class == String {
+        console.print("name", name)
+        names.remove_at(0)
+        name = names.first
+    }
+}
+
+func each_name_in_an_if() {
+    fill()
+    var name = names.first
+    crash name.class == String
+    var turn = 0
+    while name.class == String {
+        turn = turn + 1
+        if turn > 2 {
+            console.print("from turn 3", name)
+            names.remove_at(0)
+            name = names.first
+        }
+    }
+    console.print("turns", turn)
+}
+
+func each_name_two_at_a_time() {
+    fill()
+    var name = names.first
+    crash name.class == String
+    while name.class == String {
+        var turn = 0
+        while turn < 2 and name.class == String {
+            console.print("pair", turn, name)
+            names.remove_at(0)
+            name = names.first
+            turn = turn + 1
+        }
+    }
+}
+
+func each_name_tested_in_the_body() {
+    fill()
+    var name = names.first
+    crash name.class == String
+    var is_over = false
+    while not is_over {
+        if name.class == String {
+            console.print("in the body", name)
+            names.remove_at(0)
+        } else {
+            console.print("nobody is left")
+            is_over = true
+        }
+        name = names.first
+    }
+}
+
+func each_name_with_an_answer() {
+    fill()
+    var name = names.first
+    crash name.class == String
+    var turn = 0
+    while turn < 4 {
+        var is_there = name.class == String
+        console.print("is there", is_there)
+        if not names.is_empty {
+            names.remove_at(0)
+        }
+        name = names.first
+        turn = turn + 1
+    }
+}
+
+func each_held_name() {
+    fill()
+    held = names.first
+    crash held.class == String
+    while held.class == String {
+        console.print("held", held)
+        names.remove_at(0)
+        held = names.first
+    }
+}
+
+func each_held_name_through_a_function() {
+    fill()
+    held = names.first
+    crash held.class == String
+    while held.class == String {
+        console.print("through a function", held)
+        hold_the_next()
+    }
+}
+
+func hold_the_next() {
+    names.remove_at(0)
+    held = names.first
+}
+
+func two_lamps(): Lamp {
+    var last = Lamp("last")
+    var first = Lamp("first")
+    first.next = last
+    return first
+}
+
+func each_lamp() {
+    var first = two_lamps()
+    var lamp = first.next
+    crash lamp
+    lamp.next = Lamp("added")
+    while lamp {
+        console.print("lamp", lamp.name)
+        lamp = lamp.next
+    }
+}
+
+func each_shown_lamp() {
+    shown_lamp = two_lamps()
+    crash shown_lamp
+    while shown_lamp {
+        console.print("shown lamp", shown_lamp.name)
+        shown_lamp = shown_lamp.next
+    }
+}
+
+func each_lamp_in_a_box() {
+    var box = Box()
+    box.lamp = two_lamps()
+    crash box.lamp
+    while box.lamp {
+        console.print("in a box", box.lamp.name)
+        box.lamp = box.lamp.next
+    }
+}
+
+func until_it_is_a_box() {
+    var thing: Thing = Lamp("thing")
+    crash thing.class == Lamp
+    var turn = 0
+    while thing.class == Lamp {
+        turn = turn + 1
+        console.print("a lamp", thing.name, turn)
+        if turn == 2 {
+            thing = Box()
+        }
+    }
+    console.print("a box", thing.class == Box)
+}

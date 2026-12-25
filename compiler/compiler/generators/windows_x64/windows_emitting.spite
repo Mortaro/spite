@@ -1,6 +1,7 @@
 # ../../../documentation/architecture.md#the-targets
 
 var names = SystemNames()
+var thread_slots = ThreadSlots()
 var emitter_state = Generators.X64.EmitterState()
 var system_libraries = List<String>()
 var system_imports = List<List<String>>()
@@ -69,7 +70,9 @@ func reload_library_of(from_the_library: Boolean): String {
     return names.reload_kernel_library
 }
 
-func emit_the_start(_state: Generators.X64.EmitterState) { }
+func emit_the_start(state: Generators.X64.EmitterState) {
+    thread_slots.emit_the_routines(state)
+}
 
 func emit_the_system_routines(_state: Generators.X64.EmitterState) { }
 
@@ -144,6 +147,10 @@ func call_a_primitive(name: String) {
         fixups.call_import("CreateEventA")
     } else if name == "prompt_woken" {
         fixups.call_import("SetEvent")
+    } else if name == "thread_slot_read" {
+        fixups.call_routine(thread_slots.reading_routine)
+    } else if name == "thread_slot_written" {
+        fixups.call_routine(thread_slots.writing_routine)
     } else if name == "thread_started" {
         routine_code.code(_entry_and_value_into_r8_and_r9)
         fixups.call_import("CreateThread")

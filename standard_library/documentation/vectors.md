@@ -41,6 +41,23 @@ Every result is a new vector. In a loop that costs nothing, as long as you don't
 | `a.absolute()` | each part without its sign |
 | `a == b` | whether all parts are the same |
 
+```gdscript title=two_steps/two_steps.spite entry
+var console = Console()
+
+func TwoSteps() {
+    var step = Vector2(3.0, -4.0)
+    var other = Vector2(1.0, 2.0)
+    console.print(step + other, step - other, step * other, step / other)
+    var lowest = step.minimum(other)
+    var highest = step.maximum(other)
+    console.print(-step, step.negated == -step, lowest, highest)
+}
+```
+```output
+(4, -2) (2, -6) (3, -8) (3, -2)
+(-3, 4) true (1, -4) (3, 2)
+```
+
 ## Measure
 
 | Write | You get |
@@ -49,6 +66,25 @@ Every result is a new vector. In a loop that costs nothing, as long as you don't
 | `a.distance_to(b)` | how far it is from point to point |
 | `a.length_squared`, `a.distance_squared_to(b)` | the same before the square root. Enough to find out which is longer, and quicker |
 | `a.dot(b)` | above 0 when both point roughly the same way, 0 at a right angle, below 0 when they point apart |
+
+```gdscript title=nearest_door/nearest_door.spite entry
+var console = Console()
+
+func NearestDoor() {
+    var player = Vector2(0.0, 0.0)
+    var front = Vector2(3.0, 4.0)
+    var back = Vector2(-6.0, 0.0)
+    var is_nearer = player.distance_squared_to(front) < player.distance_squared_to(back)
+    var distance = player.distance_to(front)
+    console.print(is_nearer, distance, front.length_squared)
+    var angle = front.dot(back)
+    console.print("behind each other:", angle < 0.0)
+}
+```
+```output
+true 5 25
+behind each other: true
+```
 
 ## Only on some of them
 
@@ -63,6 +99,31 @@ Every result is a new vector. In a loop that costs nothing, as long as you don't
 | `a[1]` | `Vector3` | a part by its number, here `y`. `null` for any other number than 0, 1 and 2 |
 
 *Counterclockwise* is for y pointing up. On a screen, where y points down, it is the other way around.
+
+```gdscript title=turned_arrow/turned_arrow.spite entry
+var console = Console()
+
+func TurnedArrow() {
+    var arrow = Vector2(2.0, 1.0)
+    var up = arrow.perpendicular()
+    var pi = Float.Pi()
+    var half_turn = arrow.rotated(pi).x.rounded
+    var side = arrow.cross(up)
+    console.print(up, half_turn, side)
+    var wall_end = Vector2(4.0, 0.0)
+    var ball = Vector2(3.0, 2.0)
+    var origin = Vector2(0.0, 0.0)
+    var touched = ball.closest_point_on_segment(origin, wall_end)
+    console.print(touched)
+    var size = Vector3(2.0, 5.0, 1.0)
+    console.print(size.largest_component, size.smallest_component, size[1], size[3])
+}
+```
+```output
+(-1, 2) -2 5
+(3, 0)
+5 1 5 null
+```
 
 ## Which numbers it holds
 
@@ -141,3 +202,23 @@ func height_of(angle: Radians, length: Float): Float {
 To get an angle from its sine or from a direction, ask the number: [`arc_sine()` and the others](numbers.md#angles).
 
 Vectors, matrices and rotations take a plain number for an angle, always in radians: give them `angle.amount` of `Radians`.
+
+```gdscript title=clock_hands/clock_hands.spite entry
+var console = Console()
+
+func ClockHands() {
+    var quarter = Degrees(90.0)
+    var half = quarter * 2.0
+    var eighth = quarter / 2.0
+    console.print(half, eighth, quarter + eighth, quarter - eighth)
+    var back = eighth.negated
+    console.print(back.amount, -eighth == back, half > quarter)
+    var level = Radians(0.0)
+    console.print(level.tangent, level.sine, level.cosine)
+}
+```
+```output
+180 45 135 45
+-45 true true
+0 0 1
+```

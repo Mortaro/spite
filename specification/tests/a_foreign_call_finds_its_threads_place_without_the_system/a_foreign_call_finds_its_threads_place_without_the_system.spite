@@ -1,0 +1,80 @@
+var console = Console()
+var program = Program()
+
+var kernel = DynamicLibrary()
+var fixture = DynamicLibrary()
+
+var _written_error = 1234
+var _calls = 2000000
+var _half_of_the_name: Long = 3506960724007695914
+
+func AForeignCallFindsItsThreadsPlaceWithoutTheSystem() {
+    var kernel_opened = kernel.load_file("kernel32.dll")
+    crash kernel_opened
+    var fixture_opened = fixture.load_file(
+        "tests/a_foreign_call_finds_its_threads_place_without_the_system/fixture.dll",
+    )
+    crash fixture_opened
+    kernel.declarations["set_error"] = DynamicLibrary.FunctionDeclaration(
+        "SetLastError",
+        [DynamicLibrary.Argument("error", Integer)],
+        Integer,
+    )
+    kernel.declarations["get_error"] = DynamicLibrary.FunctionDeclaration("GetLastError", [], Integer)
+    fixture.declarations["add_numbers"] = DynamicLibrary.FunctionDeclaration(
+        "add_numbers",
+        [DynamicLibrary.Argument("first", Integer), DynamicLibrary.Argument("second", Integer)],
+        Integer,
+    )
+    var answered = write_the_error(_written_error)
+    crash answered >= 0
+    var sum = add_numbers(2, 3)
+    var error = error_of_the_thread()
+    console.print("added", sum, "and the last error is still", error)
+    var total = 0
+    var index = 0
+    while index < _calls {
+        total = add_numbers(total, 1)
+        index = index + 1
+    }
+    console.print("called", total)
+    var asks_the_system = names_the_question()
+    console.print("asks the system for its place:", asks_the_system)
+}
+
+func names_the_question(): Boolean {
+    var path = program.executable_path()
+    crash path.class == String
+    var executable_path: Path? = path
+    crash executable_path
+    var bytes = File(executable_path).read_as_buffer()
+    crash bytes
+    var at = 0
+    while at + 8 < bytes.filled_bytes {
+        var letters = bytes.read_long_little_endian_at(at)
+        crash letters.class == Long
+        if letters / 2 == _half_of_the_name {
+            return true
+        }
+        at = at + 1
+    }
+    return false
+}
+
+func write_the_error(error: Integer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["set_error"])
+    call.arguments["error"] = error
+    return call.call()
+}
+
+func error_of_the_thread(): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["get_error"])
+    return call.call()
+}
+
+func add_numbers(first: Integer, second: Integer): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["add_numbers"])
+    call.arguments["first"] = first
+    call.arguments["second"] = second
+    return call.call()
+}

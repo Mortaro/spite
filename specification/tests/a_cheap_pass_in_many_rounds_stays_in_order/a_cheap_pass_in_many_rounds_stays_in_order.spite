@@ -1,0 +1,58 @@
+var console = Console()
+var clock = Clock()
+
+var points = List<Point>()
+var short_count = 1000
+var long_count = 10000
+var rounds = 100000
+var slowest_times = 2
+var allowed_milliseconds = 10
+
+func ACheapPassInManyRoundsStaysInOrder() {
+    var short_time = turned(short_count, rounds)
+    var short_sum = summed
+    var long_time = turned(long_count, rounds / 10)
+    var long_sum = summed
+    console.print("turned", short_sum, long_sum)
+    var allowed = short_time * slowest_times + allowed_milliseconds
+    var is_as_quick = long_time <= allowed
+    console.print("as quick for a longer list:", is_as_quick)
+}
+
+func turned(count: Integer, times: Integer): Long {
+    points = List<Point>()
+    var index = 0
+    while index < count {
+        var point = Point(index)
+        points.append(point)
+        index = index + 1
+    }
+    var started = clock.elapsed()
+    var round = 0
+    while round < times {
+        points.each(turn)
+        round = round + 1
+    }
+    var ended = clock.elapsed()
+    var taken = ended - started
+    return taken.total('milliseconds')
+}
+
+func turn(point: Point) {
+    var angle = Radians(0.5)
+    var x = point.x * angle.cosine - point.y * angle.sine
+    var y = point.x * angle.sine + point.y * angle.cosine
+    point.x = x
+    point.y = y
+}
+
+func get_summed(): Float {
+    var total = 0.0
+    var index = 0
+    while index < points.count {
+        var point = points[index]
+        total = total + point.x
+        index = index + 1
+    }
+    return total
+}

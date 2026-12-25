@@ -27,9 +27,10 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     if state.context.loop_bases.last.class == Integer {
         since = state.context.loop_bases.last
     }
-    statements.note_a_proven_condition(written_condition)
     state.context.loop_condition_since = since
-    state.context.loop_bases.append(base)
+    var loop_tests = LoopTests(state.context)
+    loop_tests.open(base, statement.body)
+    statements.note_a_proven_condition(written_condition)
     var log_start = state.context.logged_calls.count
     state.context.loop_log_starts.append(log_start)
     var reads_start = state.context.narrowed_reads.count
@@ -58,7 +59,7 @@ func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement)
     var body = statements.loop_body_of(statement.body, paths, types, noted, reads_start)
     ask_the_template_walk(statement)
     statements.extend_the_reads_over_the_loop(base, log_start, reads_start)
-    crash state.context.loop_bases.remove_last().class == Integer
+    loop_tests.close()
     crash state.context.loop_log_starts.remove_last().class == Integer
     if state.context.loop_bases.is_empty {
         state.context.loop_reads = List<String>()

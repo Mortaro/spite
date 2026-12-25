@@ -84,6 +84,7 @@ func fill_the_program_data() {
 func patch_the_program_code() {
     emitter.state.import_fixups.each(fix_an_import)
     emitter.state.data_fixups.each(fix_a_label)
+    emitter.state.work_tests.each(fix_a_work_test)
     emitter.state.slot_fixups.each(fix_a_slot)
 }
 
@@ -246,6 +247,15 @@ func fix_a_label(fixup: Fixup) {
     crash label_offset.class == Integer
     var distance = relative(fixup.at, data_address + label_offset)
     code.write_integer_little_endian_at(fixup.at, distance)
+}
+
+# ../../../documentation/optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks
+func fix_a_work_test(at: Integer) {
+    var program = emitter.state.program
+    var pool_offset = label_offsets[program.pool_state]
+    crash pool_offset.class == Integer
+    var distance = relative(at + 1, data_address + pool_offset + program.unfinished_works)
+    code.write_integer_little_endian_at(at, distance)
 }
 
 func fix_a_slot(fixup: Fixup) {

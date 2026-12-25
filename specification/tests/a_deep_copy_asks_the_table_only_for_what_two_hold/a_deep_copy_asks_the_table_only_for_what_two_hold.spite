@@ -1,0 +1,125 @@
+var console = Console()
+var clock = Clock()
+
+var _orders = 20000
+var _tries = 7
+
+func ADeepCopyAsksTheTableOnlyForWhatTwoHold() {
+    orders_alone()
+    a_line_two_orders_hold()
+    a_tree()
+    a_circle()
+    the_start_held_by_a_part()
+}
+
+func orders_alone() {
+    var orders = List<Order>()
+    var index = 0
+    while index < _orders {
+        var order = Order(index)
+        orders.append(order)
+        index = index + 1
+    }
+    var alone = fastest_copy(orders)
+    var others = orders.copy()
+    var held_twice = fastest_copy(others)
+    var copied = orders.deep_copy()
+    var last_copy = copied.last
+    crash last_copy
+    crash orders.last
+    orders.last.line.amount = 0
+    var is_its_own = last_copy.line !== orders.last.line
+    console.print("orders:", copied.count, last_copy.number, last_copy.line.amount, is_its_own, others.count)
+    var is_faster = alone * 5 < held_twice * 4
+    console.print("faster than held twice:", is_faster)
+}
+
+func fastest_copy(orders: List<Order>): Long {
+    var fastest: Long = -1
+    var copies = 0
+    var round = 0
+    while round < _tries {
+        var started = clock.elapsed()
+        var copied = orders.deep_copy()
+        var ended = clock.elapsed()
+        copies = copies + copied.count
+        var taken = ended - started
+        var time = taken.total('microseconds')
+        if fastest < 0 or time < fastest {
+            fastest = time
+        }
+        round = round + 1
+    }
+    crash copies == orders.count * _tries
+    return fastest
+}
+
+func a_line_two_orders_hold() {
+    var first = Order(1)
+    var second = Order(2)
+    second.line = first.line
+    var orders = [first, second]
+    var copied = orders.deep_copy()
+    var one = copied[0]
+    var other = copied[1]
+    crash one
+    crash other
+    var is_shared = one.line === other.line
+    var is_the_original = one.line === first.line
+    console.print("one line in two orders:", is_shared, is_the_original)
+}
+
+func a_tree() {
+    var root = Branch("root")
+    var left = Branch("left")
+    var right = Branch("right")
+    var leaf = Branch("leaf")
+    left.branches.append(leaf)
+    right.branches.append(leaf)
+    root.branches.append(left)
+    root.branches.append(right)
+    var copied = root.deep_copy()
+    var copied_left = copied.branches[0]
+    var copied_right = copied.branches[1]
+    crash copied_left
+    crash copied_right
+    var left_leaf = copied_left.branches[0]
+    var right_leaf = copied_right.branches[0]
+    crash left_leaf
+    var is_shared = left_leaf === right_leaf
+    var is_the_original = left_leaf === leaf
+    console.print("a leaf on two branches:", left_leaf.name, is_shared, is_the_original)
+}
+
+func a_circle() {
+    var here = Stop("here")
+    var there = Stop("there")
+    here.next = there
+    there.next = here
+    var copied = here.deep_copy()
+    crash copied.next
+    var is_closed = copied.next.next === copied
+    var is_the_original = copied.next === there
+    console.print("a circle:", copied.next.name, is_closed, is_the_original)
+    here.next = null
+    copied.next = null
+}
+
+func the_start_held_by_a_part() {
+    var here = Stop("here")
+    var there = Stop("there")
+    here.next = there
+    there.next = here
+    var is_met_again = closes_after(here)
+    console.print("the start, held by a part:", is_met_again)
+    here.next = null
+}
+
+func closes_after(stop: Stop): Boolean {
+    crash stop.next
+    var copied = stop.next.deep_copy()
+    crash copied.next
+    var is_closed = copied.next.next === copied
+    copied.next = null
+    return is_closed
+}

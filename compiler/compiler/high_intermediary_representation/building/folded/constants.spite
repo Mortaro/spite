@@ -600,12 +600,32 @@ func known_listed_owner(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
         return named.items[0]
     }
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var walk_copy = context.current_function.walk_copy_or_empty()
+    var function = context.current_function
+    if target.name == function.bound_parameter and not function.bound_parameter.is_empty {
+        var walked_owner = owner_of_the_walked()
+        if walked_owner {
+            return walked_owner
+        }
+    }
+    var walk_copy = function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[target.name]
     fallback described.class == String
     var parts = described.split("|")
     fallback parts.count == 2
     var owner_key = parts[0]
+    fallback context.program.class_named(owner_key)
+    return reflected('class', owner_key)
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func owner_of_the_walked(): Model.KnownValue? {
+    var function = context.current_function
+    var binding = function.binding_or_empty()
+    var pattern = binding.pattern_or_empty()
+    var owner_key = function.walked_class
+    if pattern.binds_a_function_declaration {
+        owner_key = pattern.class_key
+    }
     fallback context.program.class_named(owner_key)
     return reflected('class', owner_key)
 }

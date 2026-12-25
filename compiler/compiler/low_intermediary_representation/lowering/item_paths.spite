@@ -13,8 +13,24 @@ func is_held_by_its_list(
     after: Integer,
 ): Boolean {
     fallback given and not lowering.state.resumable_mode and not called_keys.contains("$unknown")
+    if given.class == HighIntermediaryRepresentation.Values.Call {
+        return is_a_held_slot(given, called_keys) and are_plain_paths(values, after)
+    }
     fallback lowering.may_point(given.value_type) and goes_through_an_item(given)
     return is_steady(given, called_keys) and stays_until_the_call(given, values, after)
+}
+
+# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func is_a_held_slot(read: HighIntermediaryRepresentation.Values.Call, called_keys: List<String>): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    fallback not read.function.has_a_body and read.receiver
+    fallback read.function.name == library_members.list_read_value and read.value_type.kind == 'object'
+    var list_key = read.function.owner
+    var columns = ColumnLists(lowering)
+    fallback not columns.is_columnar(list_key) and lowering.state.layout.inline_stride_of(list_key) == 0
+    var calls = Calls(lowering.state)
+    fallback calls.is_steady(read.receiver, called_keys) and are_plain_paths(read.arguments, 0)
+    return calls.leaves_the_items(called_keys, list_key)
 }
 
 func goes_through_an_item(given: Compiler.Value?): Boolean {
