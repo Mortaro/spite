@@ -3120,9 +3120,10 @@ the same function, the call becomes a plain call to it, with the same arguments.
 what the function's body costs. This runs after the first cleanup of every function, before inlining runs once
 more.
 
-It does not apply when the address can come from more than one function, from a parameter or from memory the
-compiler cannot see, nor to a function that waits, or takes or answers a decimal in a register (one handed to
-foreign code).
+Where the address comes from a parameter or from memory, the call is direct when
+[the flow of the whole program](proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it) lets only one
+function reach it, and [one of two is tested](#a-call-through-one-of-two-functions-tests-which-it-is). It does not
+apply to a function that waits, or takes or answers a decimal in a register (one handed to foreign code).
 
 What a user can observe: nothing; the function value still describes its arguments when asked.
 
@@ -3164,6 +3165,19 @@ on, or used in any other way; reading and writing its attributes at fixed offset
    next), every attribute the function touches is one register, shared by the whole group. A read is that
    register, a write sets it, the allocation sets them all to zero (what fresh memory holds), and the object is
    never made. Its count is a register too when the class releases attributes when it is freed (a row of items):
+## A call through one of two functions tests which it is
+
+Where the flow of the whole program is known and lets exactly two functions reach a function value, a call through it
+compares the address it holds with the first one and calls that function directly, and the second one otherwise. Both
+calls can then be [inlined](#a-function-called-in-a-loop-is-inlined-into-it). The functions are asked for while
+lowering (`FunctionValueReach.known_to_reach`), and `low_optimization_passes/direct_calls` writes the test. A value
+whose flow is not known (cast from a union, answered by foreign code) and one that three functions or more reach are
+called by address.
+
+Measured on 500 million calls of one of two small functions: 1.85 s before, 1.18 s after.
+
+What a user can observe: only time.
+
    a retain adds one, a release takes one away and, when it reaches zero, releases those attributes, exactly as
    freeing the object would have.
 2. **Several objects, each in its own registers.** When objects of the group overlap in time (a velocity added to
