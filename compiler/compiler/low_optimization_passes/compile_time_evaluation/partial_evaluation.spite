@@ -6,6 +6,7 @@ var known_program = LowOptimizationPasses.KnownProgram(program)
 var operands = LowOptimizationPasses.Operands()
 var never_pure = Dictionary<String, Boolean>()
 var candidates = List<Known.Candidate>()
+var worked_out = List<Known.Candidate>()
 var most_instructions = 20000
 var most_cells = 600000
 var most_clones = 64
@@ -176,12 +177,28 @@ func take_the_evaluated(evaluated: EvaluatedFunction, index: Integer) {
     var lowered = program.lowered_functions[index]
     crash lowered
     evaluated.hand_over_to(lowered)
-    evaluated.candidates.each(candidates.append)
+    evaluated.candidates.each(take_the_candidate)
+}
+
+# ../../../documentation/optimizations.md#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee
+func take_the_candidate(candidate: Known.Candidate) {
+    if candidate.is_worked_out {
+        worked_out.append(candidate)
+    } else {
+        candidates.append(candidate)
+    }
+}
+
+func takes_the_worked_out(): Boolean {
+    fallback not worked_out.is_empty
+    worked_out.each(candidates.append)
+    worked_out = List<Known.Candidate>()
+    return true
 }
 
 func specialize_the_calls() {
     var index = 0
-    while index < candidates.count and clone_keys.count < most_clones {
+    while clone_keys.count < most_clones and (index < candidates.count or takes_the_worked_out()) {
         specialize(index)
         index = index + 1
     }
@@ -229,7 +246,7 @@ func specialize(index: Integer) {
     var evaluated = evaluation.evaluated(clone)
     fallback evaluated.is_evaluated and evaluated.strong_changes > 0
     evaluated.hand_over_to(clone)
-    evaluated.candidates.each(candidates.append)
+    evaluated.candidates.each(take_the_candidate)
     program.lowered_functions.append(clone)
     known_program.add_function(clone)
     if never_pure[callee.key] == true {
@@ -390,7 +407,7 @@ func split_a_call(
     var evaluated = evaluation.evaluated(clone)
     fallback evaluated.is_evaluated and evaluated.decided_tests > 0
     evaluated.hand_over_to(clone)
-    evaluated.candidates.each(candidates.append)
+    evaluated.candidates.each(take_the_candidate)
     program.lowered_functions.append(clone)
     known_program.add_function(clone)
     if never_pure[callee.key] == true {

@@ -4077,8 +4077,8 @@ a list on the heap is lost. A small function that is copied only where it is giv
 The evaluation while compiling (`Machine`, `Flow`) takes the room for a new object that holds zeros, which is what the room is
 when the function reaches it, and lets go of it where the function that has it in its frame ends: a call given a constant
 list is still worked out, and a loop over one still unrolled (`tests/a_condition_of_two_parts_tests_each_once`), and writing the
-list makes nothing else unknown, such as a function value handed on after it (`tests/walked_lists`). The other rooms a
-function takes stay unknown to it.
+list makes nothing else unknown, such as a function value handed on after it. The other rooms a function takes stay unknown
+to it.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
 the program with the same report.
@@ -4420,6 +4420,11 @@ function is called directly, and the copy is inlined into like any function, so 
 argument let the evaluation make a call direct, decide a test or read a known value; at most 64 copies are made
 in a program, each of a function of at most 4 000 instructions, and a chain of copies ends where it would copy a
 function it already copied on its way (#601).
+
+A call the evaluation could work out, but which stays because it changes an object the caller goes on with (a walk that
+adds known items to a new list), gets its copy too, after all the others, so it takes no place among the 64 from a call
+that is made with other values each time. Before, it got none, and the closure was made for each such call
+(`tests/a_walk_worked_out_while_compiling_makes_no_function_value`).
 
 ```spite
 func turn_all(points: List<Point>) {
