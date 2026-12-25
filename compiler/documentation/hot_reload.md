@@ -351,12 +351,10 @@ needs it, with `Process.start()`, and that server ends with it.
 
 #### One reload waits at a time
 
-The program waits for this server with short pauses, up to ten minutes. On Linux such a pause is a `Program.sleep`, and that is a check point like any other. So a check
-point begins no reload while one waits for its answer (`_waits_for_an_answer`). A second one inside the pause would take the room the first has asked for, and the
-first would then lay its own code over it: the next call would run into empty room and end the program. A save that arrives meanwhile is noticed right after.
-
-A typed line would begin a reload of its own there, so the REPL takes none either while a reload waits: the line runs with the new code. When new code crashes while it
-waits, the program goes on with the code it ran before, and `_put_back_the_swap` ends the wait too. Otherwise no later save would ever come in.
+The program waits for this server with short pauses, up to ten minutes. `_pause` only rests: it is never a `Program.sleep`, since that is a check point. A save or a typed
+line noticed inside the pause would begin a second reload in the room the first has asked for, and the first would then lay its own code over it: the next call would run
+into empty room and end the program. A save or a line that arrives meanwhile is noticed right after. [A test](systems.md) keeps it
+so on every system.
 
 ### A program started alone runs its build
 
