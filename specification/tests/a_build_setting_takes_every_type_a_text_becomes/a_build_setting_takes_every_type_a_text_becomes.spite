@@ -19,6 +19,12 @@ func ABuildSettingTakesEveryTypeATextBecomes() {
         ["--development", "--hot-reload=false", "--mood=angry", "--paint=#ff0000"],
         nothing_given,
     )
+    show("fields that may be null", ["--limit=4", "--temper=angry", "--tint=#00ff00", "--title=mine"], nothing_given)
+    show(
+        "fields that may be null in a development build",
+        ["--development", "--hot-reload=false", "--limit=4", "--temper=angry", "--tint=#00ff00", "--title=mine"],
+        nothing_given,
+    )
     var variables = Dictionary<String, String>()
     variables["MOOD"] = "angry"
     variables["PAINT"] = "#ff0000"
@@ -39,6 +45,9 @@ func ABuildSettingTakesEveryTypeATextBecomes() {
     show("a text for a decimal", ["--speed=fast"], nothing_given)
     show("a number too large", ["--count=5000000000"], nothing_given)
     show("a number too small", ["--near=-40000"], nothing_given)
+    show("a text for a number that may be null", ["--limit=many"], nothing_given)
+    show("an enum that may be null", ["--temper=furious"], nothing_given)
+    show("a class that may be null", ["--tint=blueish"], nothing_given)
     show("a value nothing reads", ["--unread=blueish"], nothing_given)
 }
 
@@ -89,7 +98,7 @@ func write_the_program() {
     make_a_folder(folder)
     write_text(
         "{outer}/spite/build.spite",
-        "enum Mood \{\n    'calm'\n    'angry'\n}\n\nvar mood: Mood = 'calm'\nvar paint: Color = \"#ffffff\"\nvar unread: Color = \"#ffffff\"\nvar size: Size = \"enormous\"\nvar speed = 1.5\nvar far: Long = 3\nvar near: Short = 2\nvar count = 1\n",
+        "enum Mood \{\n    'calm'\n    'angry'\n}\n\nvar mood: Mood = 'calm'\nvar paint: Color = \"#ffffff\"\nvar unread: Color = \"#ffffff\"\nvar size: Size = \"enormous\"\nvar speed = 1.5\nvar far: Long = 3\nvar near: Short = 2\nvar count = 1\nvar limit: Integer? = null\nvar temper: Mood? = null\nvar tint: Color? = null\nvar title: String? = null\n",
     )
     write_text(
         "{folder}/size.spite",
@@ -97,7 +106,7 @@ func write_the_program() {
     )
     write_text(
         "{folder}/shop.spite",
-        "var console = Console()\nvar build = Build()\n\nfunc Shop() \{\n    load \"../spite\"\n    if build.mood == 'angry' \{\n        be_angry(1)\n    } else \{\n        be_calm(1)\n    }\n    switch build.mood \{\n        'calm': be_calm(2)\n        'angry': be_angry(2)\n    }\n    var green = build.paint.green\n    var size = build.size.letters\n    console.print(build.mood, green, size, build.speed, build.far, build.near, build.count)\n}\n\nfunc be_calm(times: Integer) \{\n    console.print(\"the calm side\", times)\n}\n\nfunc be_angry(times: Integer) \{\n    console.print(\"the angry side\", times)\n}\n",
+        "var console = Console()\nvar build = Build()\n\nfunc Shop() \{\n    load \"../spite\"\n    if build.mood == 'angry' \{\n        be_angry(1)\n    } else \{\n        be_calm(1)\n    }\n    switch build.mood \{\n        'calm': be_calm(2)\n        'angry': be_angry(2)\n    }\n    var green = build.paint.green\n    var size = build.size.letters\n    console.print(build.mood, green, size, build.speed, build.far, build.near, build.count)\n    show_what_may_be_null()\n}\n\nfunc show_what_may_be_null() \{\n    if build.limit.class == Integer \{\n        console.print(\"limit\", build.limit)\n    }\n    if build.temper.class == Build.Mood \{\n        console.print(\"temper\", build.temper)\n    }\n    if build.tint.class == Color \{\n        console.print(\"tint\", build.tint.green)\n    }\n    if build.title.class == String \{\n        console.print(\"title\", build.title)\n    }\n}\n\nfunc be_calm(times: Integer) \{\n    console.print(\"the calm side\", times)\n}\n\nfunc be_angry(times: Integer) \{\n    console.print(\"the angry side\", times)\n}\n",
     )
     write_text("{folder}/.env", "")
 }

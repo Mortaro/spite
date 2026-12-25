@@ -249,6 +249,8 @@ func BuildTypes() {
 angry, with this much green: 0
 ```
 
+A field may also be `null` until somebody gives a value: `var limit: Integer? = null` and `--limit=4`. A setting of `Environment` can't.
+
 An `if` or a `switch` on an enum keeps one branch, as on a `Boolean`. A value that doesn't fit is an error that says what to write, wherever
 it was given:
 

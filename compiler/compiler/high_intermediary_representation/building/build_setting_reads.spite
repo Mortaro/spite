@@ -72,7 +72,13 @@ func folded_setting_named(name: String): Compiler.Value? {
 
 # ../../../../documentation/programs.md#compile-time-settings-build
 func value_of_a_text(field: Model.AttributeModel, given: String): Compiler.Value {
-    var field_type = field.attribute_type
+    var present = field.attribute_type.present()
+    var fitting = Fitting(context, values)
+    var value = present_value_of_a_text(field, present, given)
+    return fitting.fitted(value, field.attribute_type)
+}
+
+func present_value_of_a_text(field: Model.AttributeModel, field_type: Model.Type, given: String): Compiler.Value {
     var setting = Model.SettingText(context.program, field, given)
     if setting.is_a_text {
         return values.described_text(given)

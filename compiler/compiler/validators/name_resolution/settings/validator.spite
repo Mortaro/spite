@@ -61,10 +61,11 @@ func check_the_types(build: Model.ClassModel): Validators.Answer {
 
 func check_the_type(attribute: Model.AttributeModel): Validators.Answer {
     fallback is_a_setting_of_the_program(attribute) and not attribute.name.starts_with("_")
-    var held = attribute.attribute_type
-    var is_an_enum = held.kind == 'enumeration' and not held.is_nullable
-    fallback not is_an_enum and not is_read_from_text(attribute)
     crash attribute.declaration
+    var held = attribute.attribute_type.present()
+    var has_a_default = attribute.attribute_type.is_nullable or attribute.declaration.value
+    var is_an_enum = held.kind == 'enumeration'
+    fallback not is_an_enum and not (has_a_default and is_made_from_text(held))
     return mistake_of_a_type(attribute.declaration.path, attribute, "Build", "compiler")
 }
 
@@ -166,6 +167,10 @@ func is_read_from_text(attribute: Model.AttributeModel): Boolean {
     fallback attribute.declaration and attribute.declaration.value
     var held = attribute.attribute_type
     fallback not held.is_nullable
+    return is_made_from_text(held)
+}
+
+func is_made_from_text(held: Model.Type): Boolean {
     if held.kind == 'scalar' or held.name == "String" {
         return true
     }
