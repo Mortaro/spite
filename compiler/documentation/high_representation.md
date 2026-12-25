@@ -34,8 +34,9 @@ Some things are simpler in the high representation than in the language:
 
 - `a[b]` is a call of `get_at(b)`, and `a[b] = c` one of `set_at(b, c)`.
 - `crash` and a failed check are one statement, `Stop`, with the text it prints.
-- An argument is fitted to its parameter by the two types alone (widened, made nullable, put into a union). Where the value
-  came from decides only how it is counted, never what is passed.
+- An argument is fitted to its parameter by the two types alone (widened, made nullable, put into a union), a cast with a
+  plain call [as that call](#an-argument-cast-is-its-plain-call). Where the value came from decides only how it is counted,
+  never what is passed.
 
 ### A function is built the same whatever was built before it
 
@@ -113,10 +114,50 @@ class that can be made so. Any other answer type has no plain default, and a rul
 
 ### An argument cast is its plain call
 
-`show(index)`, where `show` takes a `String` and `index` is an `Integer`, is `show(String(index))`, and `paint(text)`, where
-`Color` has a constructor that converts a `String`, is `paint(Color(text))`. The builder keeps the written argument beside its
-plain form. A rule that asks what a loop does with its items reads the plain form and sees that a call is made. A fix that
-prints the code prints the written one.
+An argument that its parameter casts is handed as the conversion call it means, written into the copy being built:
+
+| Written | The parameter takes | Plain form |
+| --- | --- | --- |
+| `show(index)` | `String`, `index` an `Integer` | `show(Spite.String(index))` |
+| `take_long(index)` | `Long` or `Long?`, `index` an `Integer` | `take_long(Spite.Long(index))` |
+| `take_number(shade)` | `Integer`, `shade` a `Shade` | `take_number(Spite.Integer(shade))` |
+| `paint(2)`, `paint(text)` | `Shade` of the class `Game`, `text` a `String` | `paint(Game.Shade(2))`, `paint(Game.Shade(text))` |
+| `paint(text)` | `Color`, which declares `Color(from: String)` | `paint(Game.Color(text))` |
+
+The class is named by its whole name, with `Spite.` before a class of the library, so a program's own `String` or `Long`
+never stands in for it; when that name would find another class from here, the argument stays as written. The plain call is
+built like any cast by name: the builder sees a conversion to the class its place wants and fits the argument into it, so
+the plain form answers exactly what the argument answered before. It is written only where the class surely has that
+conversion, so a refusal that follows (a number that may not fit, a conversion that may answer null) is told once, at the
+argument, in the same words.
+
+The builder keeps the written argument beside its plain form. A rule that asks what a loop does with its items reads the
+plain form and sees that a call is made: `while` over `numbers` calling `take_long(numbers[index])` is not turned into
+`numbers.each(take_long)`, which would hand `take_long` an `Integer`. A fix that prints the code prints the written one.
+
+#### What the builder still fits
+
+These argument casts have no plain call the stage can write, so the builder's fitting adds them, as it does for every other
+place a value meets a type (a `var`, a `return`, an item of a list):
+
+- **A value handed to a `type` or a union.** A `type` and a union make no object, so `Printable(x)` is no call; the value
+  is handed in as it is.
+- **A null answer.** `T` where `T?` is wanted, and `T?` where a proof says it is there, change no value, so there is no call
+  to write.
+- **An enum's text.** `String(shade)` names no conversion of `String`: the text comes from the enum's owner, so the call
+  would be read as making a `String` from nothing it takes.
+- **A value that may be null.** A `T?` handed to a number or a class needs its presence proven or its zero taken first, and
+  neither is a conversion of the class it meets.
+- **A parameter a copy is made for.** For a parameter of a union or a type parameter, the type it casts to is the copy's,
+  known only once the call has chosen the copy.
+- **A conversion through a `type` parameter.** `Color(from: Printable)` is chosen among the conversions that take an open
+  type, which can refuse two that both take it and makes a typed copy of the one it picks; asking it twice would tell that
+  refusal twice.
+- **A conversion of a generic class, or into or out of `Json` or `Buffer`.** The first needs its class's type arguments
+  written, and the builder writes the second itself when the class declares none, so no call by name reaches it.
+
+A conversion the builder still makes this way is noted beside the written argument like a plain form, so the loop rule sees
+it as well.
 
 ### A form a list answers is a plain member
 
