@@ -991,6 +991,11 @@ in place (`text = "{text}more"`) starts from the literal in the data and copies 
 its count is never 1. The compile-time evaluation reads such a text as a copy with the same count, so it copies it
 at the first append too.
 
+The report of a crash or a fault is the exception: the literals of `Spite.Fault` lie in the data in every build
+(`MadeEachTime.keep_the_texts_of_a_report`), since [a report needs no memory](../../documentation/failure.md#a-report-needs-no-memory) and nothing in it writes into a
+text. A hot-reload build made each of them anew, so a program with a damaged memory ended without a word
+(mortaro/spite#1460).
+
 **What a program can observe:** fewer allocations under `--debug-memory`, `program.live_allocations()` and
 `program.live_bytes()`, and the time. Two evaluations of one literal answer the same object. `--optimization-report`
 lists each literal of the program still made, under "Text literals made on each evaluation", with the local it
