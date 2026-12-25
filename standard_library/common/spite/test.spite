@@ -5,6 +5,8 @@ var _passed = 0
 var _failed = 0
 var _leaves_out_what_ran = false
 var _has_run = "has run"
+var _is_unwanted = "unwanted"
+var _is_not_named = "not named"
 var _tested: Spite.Class?
 var _chosen: String?
 
@@ -22,14 +24,12 @@ func run() {
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
 func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_tests: String) {
     crash _tested
-    var notes = _notes()
-    crash notes
-    var is_the_first = notes.is_empty
+    var is_the_first = not _some_ran()
     _leaves_out_what_ran = true
     _run_the_entry_class(_tested, started)
     _run_nested(_tested)
     loaded.each(_run_class)
-    if notes.is_empty and _runs_them_all() {
+    if not _some_ran() and _runs_them_all() {
         console.print(without_tests)
         program.exit(1)
     }
@@ -41,6 +41,7 @@ func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_t
 func _tell_the_count() {
     fallback _runs_them_all()
     var total = _passed + _failed
+    fallback total > 0 or not _is_a_test_run()
     console.print(total, "tests,", _passed, "passed,", _failed, "failed")
     if _failed > 0 {
         program.exit(1)
@@ -106,9 +107,39 @@ func _is_test(name: String): Boolean {
 func _is_left_out(named: String): Boolean {
     var notes = _notes()
     fallback notes.class == Dictionary<String, String>
-    var has_run = notes[named] == _has_run
+    var note = notes[named]
+    if note == _is_unwanted or note == _is_not_named and _leaves_out_what_ran {
+        return true
+    }
+    var has_run = note == _has_run
     notes[named] = _has_run
     return has_run and _leaves_out_what_ran
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-some-of-the-tests
+func _take_the_notes(written: String) {
+    var lines = written.split("\n")
+    lines.each(_take_a_note)
+}
+
+func _take_a_note(line: String) {
+    var notes = _notes()
+    var parts = line.split("\t")
+    fallback notes.class == Dictionary<String, String> and parts.count == 2
+    var named = parts[0]
+    notes[named] = parts[1]
+}
+
+func _is_a_test_run(): Boolean {
+    var notes = _notes()
+    return notes.class == Dictionary<String, String>
+}
+
+func _some_ran(): Boolean {
+    var notes = _notes()
+    fallback notes.class == Dictionary<String, String>
+    var said = notes.values()
+    return said.contains(_has_run)
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program

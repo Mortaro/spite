@@ -1,7 +1,9 @@
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
 
 var root_keys = Mapping.RootKeys()
+var environment = Environment()
 
+var every_test = "true"
 var run_name = "Spite.TestRun"
 var notes_name = "Spite.TestNotes"
 var library_members = Symbols.LibraryMembers()
@@ -19,7 +21,8 @@ func start(builder: HighIntermediaryRepresentation.Builder) {
         symbols.library_folders.append(run_folder)
     }
     var loaded = Loaded(symbols.map)
-    var text = source(entry, loaded)
+    var named = named_tests(builder.context, entry, loaded)
+    var text = source(entry, loaded, named)
     symbols.add_a_generated_class(run_name, "{run_folder}/test_run.spite", text)
     var notes_text = "singleton\n\nvar notes = Dictionary<String, String>()\n"
     symbols.add_a_generated_class(notes_name, "{run_folder}/test_notes.spite", notes_text)
@@ -43,15 +46,54 @@ func notes(context: HighIntermediaryRepresentation.Building.Context, answer: Mod
     return read
 }
 
-func source(entry: Model.ClassModel, loaded: Loaded): String {
+# ../../../documentation/testing.md#run-some-of-the-tests
+func named_tests(
+    context: HighIntermediaryRepresentation.Building.Context,
+    entry: Model.ClassModel,
+    loaded: Loaded,
+): NamedTests {
+    var roots = loaded.roots()
+    var tests = ProgramTests(context, roots)
+    tests.gather(entry.key)
+    var index = 0
+    while index < roots.count {
+        tests.gather(roots[index].namespace)
+        index = index + 1
+    }
+    var named = NamedTests(environment.test, tests)
+    if environment.test == every_test {
+        return named
+    }
+    named.find()
+    var rule = Validators.CommandLine.NamedTest.Validator()
+    var answer = rule.check(environment.test, named)
+    answer.tell()
+    return named
+}
+
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+func source(entry: Model.ClassModel, loaded: Loaded, named: NamedTests): String {
     var written = root_keys.named_in_the_library(entry.key, entry.shown)
     var without_tests = "no test ran: {entry.shown} has no function whose name starts with 'test_'"
-    var example = loaded.example
-    if not example.is_empty {
-        without_tests = "{without_tests}; the tests of a loaded program run when they are named, like --test={example}"
+    if not loaded.example.is_empty {
+        without_tests = "{without_tests}; the tests of a loaded program run when they are named, like --test={loaded.example}"
     }
     var tester = "Spite.{Test.name}"
-    return ["func TestRun() \{", "    var started = {written}()", "    var tester = {tester}({written})", "    tester.{library_members.test_run_a_program}(started, [], \"{without_tests}\")", "}"].join(
-        "\n",
-    )
+    var beginning = named.notes()
+    var notes_text = beginning.join("\\n")
+    var classes = named.loaded_classes().map(as_a_class)
+    var class_list = classes.join(", ")
+    var lines = [
+        "func TestRun() \{"
+        "    var tester = {tester}({written})"
+        "    tester.{library_members.test_take_the_notes}(\"{notes_text}\")"
+        "    var started = {written}()"
+        "    tester.{library_members.test_run_a_program}(started, [{class_list}], \"{without_tests}\")"
+        "}"
+    ]
+    return lines.join("\n")
+}
+
+func as_a_class(model: Model.ClassModel): String {
+    return root_keys.named_in_the_library(model.key, model.shown)
 }

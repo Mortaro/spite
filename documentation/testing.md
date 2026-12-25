@@ -145,9 +145,24 @@ These places are a habit, not a rule. A program can hold its tests itself, and t
 - **The constructor of the program runs first.** There it loads what it tests, and prepares what all tests need. It runs again for each test, since
   [every test has a process of its own](#each-test-runs-on-its-own).
 - **The tests are the functions named `test`, or `test_` and something**, in every class of the program. A test has no parameters.
-- **The tests of a loaded program run only when you name them.** `load "../shop"` doesn't start the shop's entry class either.
+- **The tests of a loaded program run only when you [name them](#run-some-of-the-tests).** `load "../shop"` doesn't start the shop's entry class either.
 - **The command ends after one run**, with status 1 if a test failed and with 0 if none did. If the program has no test, it says so and ends with
   status 1. `--release` runs the tests in a [release build](compiler.md#development-and-release-builds).
+
+## Run some of the tests
+
+Name a folder, a class or one test after `--test=`:
+
+| Command | Runs |
+|---|---|
+| `spite --test` | every test of the program in this folder |
+| `spite --test=Tests.Prices` | the tests in that folder and below it |
+| `spite --test=CartTests` | the tests of that class |
+| `spite --test=test_a_new_cart_is_free` | that test |
+| `spite --test=Shop.Tests` | the tests in the folder `tests` of the loaded program `shop` |
+
+The front of a name can be left out. If what is left fits several places, all of them run and a `note:` names them. If it fits none, that's an error
+that names the closest ones. Once a test passes, run them all again, since a fix can break something else.
 
 ## Each test runs on its own
 
@@ -165,8 +180,7 @@ fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
 
 The test says `pieces.count == 2` and the report says `pieces.count=3`. The program ends with status 1 if a test failed and with 0 if none did.
 
-**To run one test**, set `SPITE_TEST` to its full name, for example `SPITE_TEST=TestPackage.Checks.TextTests.test_split_keeps_empty_pieces`. Once it passes, run them
-all again, since a fix can break something else. To look around while a test program runs, [send it lines](repl.md#remote---repl-port).
+To look around while a test program runs, [send it lines](repl.md#remote---repl-port).
 
 ## A number a test expects
 

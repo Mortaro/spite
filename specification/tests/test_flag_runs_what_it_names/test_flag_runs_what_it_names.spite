@@ -1,0 +1,27 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+func TestFlagRunsWhatItNames() {
+    show("Tests.Prices")
+    show("OrderTests")
+    show("test_a_new_order_is_open")
+    show("CartTests")
+    show("Tests.test_in_the_entry_class")
+    show("Shop.Tests")
+    show("ShelfTests")
+}
+
+func show(name: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, ["--test={name}"])
+    running.working_directory = "{build.program}/programs/tests"
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    console.print("--test={name}")
+    console.print(printed.trimmed)
+    console.print("ended with", code)
+}

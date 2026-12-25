@@ -135,8 +135,9 @@ stage knows of it, and a build without the flag has the same bytes as before.
 
 ```gdscript
 func TestRun() {
-    var started = Shop()
     var tester = Spite.Test(Shop)
+    tester._take_the_notes("Shop.Orders.OrderTests.test_is_open\tunwanted")
+    var started = Shop()
     tester._run_a_program(started, [], "no test ran: ...")
 }
 ```
@@ -144,8 +145,18 @@ func TestRun() {
 What a run has to remember, such as which tests the program already ran by itself, lies in a second written class, the singleton
 `Spite.TestNotes`. `Test._notes` has no body: the compiler answers it with those notes, and with `null` in a build without the flag.
 
+Which tests `--test=name` means is settled while compiling, by `testing/named_tests.spite`, since the compiler knows every name. The
+notes then begin with the tests that are not wanted.
+
 The executable is called `<program>_test`, so a test run takes nothing away from the program that may be running beside it.
 `Test._start` in the library is the one place that decides how a test is started.
+
+### A loaded folder may reopen the test program
+
+A loaded folder named like the program [adds to it](../../documentation/packages.md#monkey-patching-mods), so in a program `tests` that loads
+`../shop`, the classes of `shop/tests` are classes of `Tests`. The name can't tell whose tests they are. `testing/program_tests.spite` goes by the file a
+test is written in: below a loaded folder it is a loaded test, called after that folder (`Shop.Tests.CartTests`), whatever its class is named. The notes
+hand it to `Test` as `not named`, and a run of the whole program leaves it out.
 
 ### Checks for whoever works on the compiler
 
