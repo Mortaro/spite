@@ -4726,7 +4726,7 @@ everywhere, each for a reason:
 
 ### No attribute is read past the lock
 
-- **Status**: partly built (D1138, D1254).
+- **Status**: built (D1138, D1254).
 - **Rule**: no attribute of a locked singleton is read or written directly from another class, except a lone atomic
   one, without its lock.
 - **How**: the lowering takes the singleton's lock (re-entered by the thread that holds it) around a load of a
@@ -4735,7 +4735,6 @@ everywhere, each for a reason:
   made (outside its constructor and defaults) is read with no lock, since it holds the same value for the rest of
   the program. A counted attribute (an object, a list, a text) read this way is counted before the lock is let go,
   so a write on another thread cannot let it go between the load and the count (D1254).
-- **Missing**: the old compiler's plain attributes under the lock and atomic attributes are not built.
 - **Lives in**: `low_intermediary_representation/lowering/singletons.spite` (`locks_from_outside`), reading
   `waits.spite` (`is_a_locked_class`).
 - **Checked by**: tests/singleton_outside_writes.
