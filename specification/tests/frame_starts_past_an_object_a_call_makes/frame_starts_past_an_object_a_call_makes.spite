@@ -7,6 +7,7 @@ var host = Host()
 var keeper = Keeper()
 var lender = Lender()
 var frames = 0
+var overlaps = false
 
 var _written_by_the_frame = 10
 
@@ -26,35 +27,46 @@ func start_a_clerk() {
             clerk.serve()
             clerk.visitor.visit()
         }
+        if clerk.visitor.arrived and not clerk.done {
+            overlaps = true
+        }
         wait_a_frame()
     }
-    console.print("a number read from a box nobody else has let the visitor start: {clerk.heard}")
+    console.print("a number read from a box nobody else has let the visitor start: {overlaps}")
 }
 
 func start_a_filler() {
     frames = 0
+    overlaps = false
     while not filler.done {
         frames = frames + 1
         if frames == 1 {
             filler.serve()
             filler.visitor.visit()
         }
+        if filler.visitor.arrived and not filler.done {
+            overlaps = true
+        }
         wait_a_frame()
     }
-    console.print("a call that fills only a buffer it made itself let the visitor start: {filler.heard}")
+    console.print("a call that fills only a buffer it made itself let the visitor start: {overlaps}")
 }
 
 func start_a_host() {
     frames = 0
+    overlaps = false
     while not host.done {
         frames = frames + 1
         if frames == 1 {
             host.serve()
             host.visitor.visit()
         }
+        if host.visitor.arrived and not host.done {
+            overlaps = true
+        }
         wait_a_frame()
     }
-    console.print("a call that writes only a box it made itself let the visitor start: {host.heard}")
+    console.print("a call that writes only a box it made itself let the visitor start: {overlaps}")
 }
 
 func start_a_keeper() {

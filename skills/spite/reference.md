@@ -1688,7 +1688,7 @@ finish), and all of them finish before the program ends. Each holds its object a
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
 then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Two started calls of one frame overlap when they share nothing or
 only read the same things; when the second reads or writes what the first changes after a wait (`writer.write(letter)`, then
-`reader.read(letter)`), it starts after the first is done while the frames go on. A line after the frame loop, in its
+`reader.read(letter)`), or changes what the first still reads (`keeper.keep(letter)`, then `eraser.erase(letter)`), it starts after the first is done while the frames go on. What a server (it waits for a client, or runs until told) only reads holds nobody. A line after a call to an own function (`start()`, which starts `writer.write(note)`, then `note.words`) follows that call too. A line after the frame loop, in its
 function or in a caller, that needs what a started call changes waits for it; one that doesn't runs at once, and a line that
 writes the flag a call's waiting loop asks (`server.close()`) never waits. No started call
 waits for one that runs until such a flag changes, nor a server for a client of the same frame or the other way round. Nothing waits for a call that can't end (its loop asks a flag nothing sets, or `while visitors >= 0`): the line reads what is there now. Only the body of the frame loop itself

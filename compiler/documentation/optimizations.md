@@ -4797,7 +4797,8 @@ name of the attribute:
 | `this` | the object of the frame loop |
 | `local …` | an object made in this function that nothing else holds |
 | `receiver` | the object the statement is called on; which one is compared while the program runs |
-| `any` | nothing is known about it, so it may be the same as every other place |
+| `handed …` | an object the function was handed; it may be any object, also one that an attribute or a local of its caller keeps to itself |
+| `any` | nothing is known about it, so it may be every object that isn't kept by one attribute or local |
 
 `Frame.Handings` finds which locals, parameters and attributes hold an object that nothing else gets: it follows each one through
 assignments, arguments and answers. An attribute that keeps its object to itself adds a step (`receiver/Loader.names`), so the
@@ -4818,9 +4819,6 @@ so whoever waits for the starter waits for it too. Where a started call starts t
 asks with `before` 0: it waits only for calls with the ticket it has, and never for its starter, whose own ticket is that number.
 More than 62 such places share bits, which only waits for too much.
 
-**What the earlier call only reads doesn't count.** `keeper.keep(letter)` and then `eraser.erase(letter)`: if `keep` reads the letter
-after a wait, it reads what `erase` left (tests/frame_starts_past_an_object_a_call_makes relies on it).
-
 **A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
 writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
 (`Touches.lets_it_end`), unless that call writes it too.
@@ -4837,6 +4835,38 @@ Such calls overlap, as they did before mortaro/spite#1421.
 A started call that follows never makes the earlier one wait in place: the queue keeps their order. Where the later call can't become
 a piece, the earlier one waits in place, and "Waits that hold the frame" names it. A call that waits in place inside a started piece
 holds only that piece, so the report leaves it out (`Rests.runs_beside_the_frame`).
+
+## What the earlier call still reads counts too
+
+mortaro/spite#1465. `keeper.keep(letter)` sleeps and then reads `letter.words`. `eraser.erase(letter)` on the next line changed it meanwhile, and
+the keeper kept "empty". Now the later call also waits when it writes something the earlier one reads after its first wait
+(`late_reads`). What the earlier call reads before that was read when the next line runs. A line after the frame loop
+waits the same way.
+
+A server reads what it answers with for as long as it runs. Holding whoever changes that would hold them for ever, or until
+a client comes. So these late reads hold nobody (`Touches.may_be_changed_beside`):
+
+- those of a call that runs until it is told, or that can't end;
+- those of a call that waits for a client.
+
+Two tests used to expect the opposite, tests/frame_starts_past_an_object_a_call_makes and tests/frame_starts_past_a_crash: a call read
+`visitor.arrived` after its wait, to see that the visitor on the next line had started beside it. In the order of the lines the visitor
+comes afterwards, so the answer is `false`. They now ask from the frame loop, whose own lines poll.
+
+## What follows a call to an own function follows what it started
+
+mortaro/spite#1465. `step()` calls `start()`, which starts `writer.write(note)`, and then reads `note.words`. The rest of `start()` was looked at,
+the line in `step()` wasn't. `Frame.Turns` walks into the functions of the frame loop's class anyway. So it also notes the lines that
+stand in the same block after a call to such a function, up to the frame's pace, and which started calls that function led to
+(`Turn.led_by`), however many functions lie between. Each line is compared with them the way two calls are. The first one that shares something
+becomes a piece with everything after it in the block, and
+[waits like a later call](#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with) (`Rests.queue_the_lines`). The frames go on.
+
+- In the body of the frame loop, only a line that mentions an object the started call was handed counts, as for a call that stands there itself
+  (`Turn.given`). By the time the loop runs, its object isn't new any more, so its attributes count, although the loop often stands in a
+  constructor (`Order.in_a_constructor`).
+- What such a line starts itself doesn't count (`Touches.leaves_out_the_started`): in `load_the_first()` and `load_the_second()` two loaders overlap.
+- Lines that can't move, because they return or set a name declared before them, make the started call wait in place. The report says so.
 
 ## What follows a frame loop waits for what it started
 
@@ -4862,6 +4892,9 @@ is there now.
 `EndlessLoops` says which loop has no end: one with a wait inside, no `return`, and a condition that nothing changes. That is a local
 the loop doesn't assign, an attribute that is written only while its object is made, or a count that only grows and is asked to be large enough (`while visitors >= 0`). `Touches` follows the started call into the functions it calls and
 notes it when it meets such a loop on any way (`Touched.endless_sites`). A call with a `return` before the loop counts too: standing still is worse than an old value.
+
+The same holds for a line right after the call in a function of the frame loop's class: `server.serve()` and then `seen = server.visitors`. It would have gone along with the
+call and never run (`Order.is_never_waited_for`).
 
 A loop that something can end is still waited for. When a line after the frame loop waits for a call that goes on until a flag changes,
 and no line before it changes that flag, "Waits that hold the frame" in the optimisation report names both.
