@@ -857,6 +857,18 @@ func held_once(value: Compiler.Value): Compiler.Value {
     return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
 }
 
+# ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
+func held_in_a_local(value: Compiler.Value): HighIntermediaryRepresentation.Values.LocalRead {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value
+    }
+    values.temporary_count = values.temporary_count + 1
+    var name = context.scope.declare("compared_{values.temporary_count}", value.value_type)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, context.line, "")
+    context.pending.append(declared)
+    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+}
+
 # ../../../documentation/architecture.md#a-fold-keeps-the-calls-it-was-asked-of
 func run_what_a_fold_drops(dropped: Compiler.Value) {
     if reads_without_a_call(dropped) {
@@ -1988,6 +2000,11 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
         return values.boolean_constant(false)
     }
     var present_type = value.value_type.present()
+    if present_type.kind == 'union' and context.can_count_as_false(present_type) {
+        var held_union = held_in_a_local(value)
+        var union_tests = ConditionTests(context, values)
+        return union_tests.truth_of_a_union(held_union)
+    }
     if value.value_type.is_nullable and context.is_boolean(present_type) {
         var held = held_once(value)
         var there = HighIntermediaryRepresentation.Values.PresenceTest(held)

@@ -24,6 +24,49 @@ func boolean_cast_of(present_type: Model.Type): Model.FunctionModel? {
     return cast
 }
 
+# ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
+func truth_of_a_union(held: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
+    var boolean = context.boolean()
+    var present = held.value_type.present()
+    var united = context.union_model_of(present)
+    var answer: Compiler.Value = values.boolean_constant(false)
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        var part = truth_of_a_member(held, member)
+        if index == 0 {
+            answer = part
+        } else {
+            answer = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'or', answer, part, null)
+        }
+        index = index + 1
+    }
+    if not held.value_type.is_nullable {
+        return answer
+    }
+    var asked = HighIntermediaryRepresentation.Values.LocalRead(held.value_type, held.name)
+    var there = HighIntermediaryRepresentation.Values.PresenceTest(asked)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', there, answer, null)
+}
+
+func truth_of_a_member(held: HighIntermediaryRepresentation.Values.LocalRead, member: Model.Type): Compiler.Value {
+    var boolean = context.boolean()
+    var tested = HighIntermediaryRepresentation.Values.LocalRead(held.value_type, held.name)
+    var holds_it = HighIntermediaryRepresentation.Values.Class.Membership(tested, member)
+    if not context.can_count_as_false(member) {
+        return holds_it
+    }
+    var read = HighIntermediaryRepresentation.Values.LocalRead(held.value_type, held.name)
+    var narrowed = values.proven_read(read, member, held.name)
+    var truth = narrowed
+    if not context.is_a_truth_value(member) {
+        var cast = boolean_cast_of(member)
+        crash cast
+        truth = cast_to_a_boolean(cast, narrowed)
+    }
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', holds_it, truth, null)
+}
+
 # ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
 func cast_to_a_boolean(cast: Model.FunctionModel, value: Compiler.Value): Compiler.Value {
     var boolean = context.boolean()
