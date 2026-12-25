@@ -170,6 +170,9 @@ func append_to(list: Compiler.Value, value: Compiler.Value) {
     var arguments = List<Compiler.Value>()
     arguments.append(value)
     var appended = calls.method_call(list, library_members.list_append, arguments)
+    if appended.class == HighIntermediaryRepresentation.Values.Call {
+        appended.is_written_by_the_compiler = true
+    }
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(appended, context.line)
     context.pending.append(evaluated)
 }
@@ -202,7 +205,7 @@ func judge_a_text_body(literal: AbstractSyntaxTree.Shapes.Expressions.ListLitera
     context.tell(answer)
 }
 
-# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+# ../../../../documentation/collections.md#a-literal-is-cast-like-any-value
 func dictionary_value(
     literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
     expected: Model.Type?,
@@ -394,7 +397,7 @@ func dictionary_type_by_its_keys(literal: AbstractSyntaxTree.Shapes.Expressions.
     return context.resolver.monomorphiser.generic_instance_of("Spite.Dictionary", given)
 }
 
-# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+# ../../../../documentation/collections.md#a-literal-is-cast-like-any-value
 func type_told_by(expression: Compiler.Expression?): Model.Type {
     var kept = context.pending
     context.pending = List<Compiler.Statement>()
@@ -616,7 +619,7 @@ func field_of(
     return value
 }
 
-# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+# ../../../../documentation/collections.md#a-literal-is-cast-like-any-value
 func is_filled_by_items(wanted: Model.Type): Boolean {
     var library_members = Symbols.LibraryMembers()
     fallback wanted.kind == 'object' and context.has_a_class(wanted)
@@ -661,7 +664,7 @@ func list_type_for(literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral, e
     return context.resolver.monomorphiser.list_type_of(element)
 }
 
-# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+# ../../../../documentation/collections.md#a-literal-is-cast-like-any-value
 func leaves_out_its_codegen_values(made: Compiler.Expression?): Boolean {
     fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback made.generic_arguments.is_empty and not made.arguments.is_empty
@@ -677,7 +680,7 @@ func leaves_out_its_codegen_values(made: Compiler.Expression?): Boolean {
     return resolver.monomorphiser.is_a_template(file)
 }
 
-# ../../../../documentation/collections.md#a-literal-converts-like-any-value
+# ../../../../documentation/collections.md#a-literal-is-cast-like-any-value
 func list_a_place_takes(wanted: Model.Type): Model.Type? {
     var place = wanted.present()
     var candidates = lists_named_by(place)
@@ -1077,7 +1080,7 @@ func value_of_a_type(value: Compiler.Value, name: String): Compiler.Value? {
         return HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', value, "")
     }
     if value.value_type.is_nullable {
-        values.note_a_maybe_null_type(value.value_type)
+        values.note_a_maybe_null_type(value.value_type, value)
     }
     return value
 }

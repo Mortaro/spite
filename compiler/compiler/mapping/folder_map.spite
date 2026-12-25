@@ -18,6 +18,7 @@ var reopened_roots = List<String>()
 var root_namesakes = List<RootNamesake>()
 var repository = ""
 var repository_looked_for = false
+var linked_sources = LinkedSources()
 var changes = 0
 
 func add_root(path: String, loaded_from: String, line: Integer) {
@@ -76,6 +77,7 @@ func add_a_commit_root(path: String, loaded_from: String, line: Integer) {
     roots.append(folder)
     note_a_change()
     shown_paths.add_root(directory.path, folder_name)
+    linked_sources.note_a_root(directory.path)
     map_entries(folder)
     if is_the_program and makes_a_class(folder) {
         note_a_misplaced_library_folder(folder)
@@ -697,7 +699,8 @@ func inside(path: String, folder: String): Boolean {
 }
 
 func resolved(path: String): String {
-    var parts = path.replace("\\", "/").split("/")
+    var forward = path.replace("\\", "/")
+    var parts = forward.split("/")
     var kept = List<String>()
     var index = 0
     while index < parts.count {
@@ -711,7 +714,11 @@ func resolved(path: String): String {
         }
         index = index + 1
     }
-    return kept.join("/")
+    var joined = kept.join("/")
+    if forward.starts_with("/") {
+        return "/{joined}"
+    }
+    return joined
 }
 
 func map_entries(folder: MappedFolder) {
@@ -744,6 +751,7 @@ func map_entries(folder: MappedFolder) {
 func map_sub_folder(folder: MappedFolder, folder_name: String) {
     var path = "{folder.path}/{folder_name}"
     fallback names.written_in_snake_case(folder_name) or holds_a_spite_file(path)
+    note_a_source(path)
     var spelled = spelled_folder(path, folder_name)
     var namespace = names.of_folder(spelled)
     var once = Validators.Mapping.FileOrFolder.Validator()
@@ -797,8 +805,16 @@ func merge_into(existing: MappedFolder, reopening: MappedFolder) {
     }
 }
 
+# ../../documentation/reading.md#a-source-file-that-is-a-link
+func note_a_source(path: String) {
+    var library = LibraryFile()
+    fallback not library.holds(path) and not path.contains(".spite/git/")
+    linked_sources.note(path)
+}
+
 func map_file(folder: MappedFolder, file_name: String) {
     var path = "{folder.path}/{file_name}"
+    note_a_source(path)
     var spite_extension_length = 6
     var name_length = file_name.length
     var base_name = file_name.slice(0, name_length - spite_extension_length)
@@ -924,7 +940,7 @@ func holds_a_spite_file(path: String): Boolean {
     return false
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func spelled_folder(path: String, folder_name: String): String {
     if names.is_rightly_spelled(folder_name) {
         return folder_name
@@ -946,7 +962,7 @@ func spelled_folder(path: String, folder_name: String): String {
     return right
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func spelled_file(path: String, base_name: String): String {
     if names.is_rightly_spelled(base_name) {
         return base_name
@@ -1006,7 +1022,7 @@ func has_a_file_at(path: String): Boolean {
     return file.exists()
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func may_rename(path: String, written: String, right_entry: String): Boolean {
     var entry = names.last_segment(path)
     fallback names.has_one_right_spelling(written)
@@ -1031,7 +1047,7 @@ func is_past_the_root(path: String): Boolean {
     fallback not path.is_empty and not roots.is_empty
     crash roots.first
     var library = LibraryFile()
-    if library.holds(path) {
+    if library.holds(path) or linked_sources.holds(path) {
         return true
     }
     if not inside(path, roots.first.path) {
@@ -1040,19 +1056,19 @@ func is_past_the_root(path: String): Boolean {
     return is_in_a_loaded_folder_inside(path, roots.first)
 }
 
-# ../../../documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+# ../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
 func is_in_the_programs_repository(path: String): Boolean {
     fallback not path.is_empty and not roots.is_empty
     var library = LibraryFile()
     fallback not library.holds(path)
     var forward = path.replace("\\", "/")
-    fallback not forward.contains(".spite/git/")
+    fallback not forward.contains(".spite/git/") and not linked_sources.holds(path)
     var holding = programs_repository()
     fallback not holding.is_empty
     return inside(path, holding)
 }
 
-# ../../../documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+# ../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
 func programs_repository(): String {
     if not repository_looked_for {
         repository_looked_for = true
@@ -1095,7 +1111,7 @@ func holds_a_repository(folder: String): Boolean {
     return is_pointed_back(folder, pointer)
 }
 
-# ../../../documentation/packages.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+# ../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
 func is_pointed_back(folder: String, pointer: String): Boolean {
     var line = pointer.trimmed
     fallback line.starts_with("gitdir:")
@@ -1181,7 +1197,7 @@ func is_shared(path: String): Boolean {
     return is_in_a_loaded_folder_inside(path, roots.first)
 }
 
-# ../../../documentation/classes_and_files.md#a-misnamed-file-or-folder-is-renamed
+# ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func is_taken(path: String, entry: String, right_entry: String): Boolean {
     var wanted = right_entry.lower_case
     var own = entry.lower_case

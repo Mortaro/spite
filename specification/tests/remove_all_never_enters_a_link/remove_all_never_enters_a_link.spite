@@ -1,0 +1,106 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = "tests/remove_all_never_enters_a_link/.spite/links"
+
+# ../../../standard_library/documentation/files.md#directory
+func RemoveAllNeverEntersALink() {
+    var top = folder(root)
+    if top.exists() {
+        crash top.remove_all()
+    }
+    make("{root}/target/below")
+    write("{root}/target/kept.txt")
+    write("{root}/target/below/kept.txt")
+    link("{root}/link")
+    remove("a link", "{root}/link")
+    link("{root}/link")
+    remove("a link with a slash after it", "{root}/link/")
+    make("{root}/tree/one/two")
+    write("{root}/tree/one/two/note.txt")
+    link("{root}/tree/linked")
+    link("{root}/tree/one/two/linked")
+    remove("a tree with links in it", "{root}/tree")
+    make("{root}/gone")
+    link_to("{root}/link", "{root}/gone")
+    var gone = folder("{root}/gone")
+    crash gone.remove()
+    remove("a link to nothing", "{root}/link")
+    remove("nothing", "{root}/link")
+    remove("a file", "{root}/target/kept.txt")
+    show_what_is_kept()
+    crash top.remove_all()
+    var is_left = top.exists()
+    console.print("all of it is gone:", not is_left)
+}
+
+func remove(said: String, place: String) {
+    var removing = folder(place)
+    var removed = removing.remove_all()
+    var is_left = removing.exists()
+    console.print("{said} is removed:", removed, "still there:", is_left)
+    show_what_is_kept()
+}
+
+func show_what_is_kept() {
+    var kept = file("{root}/target/kept.txt")
+    var kept_below = file("{root}/target/below/kept.txt")
+    var is_kept = kept.exists()
+    var is_kept_below = kept_below.exists()
+    if not is_kept or not is_kept_below {
+        console.print("the folder it pointed to lost a file")
+    }
+}
+
+func make(place: String) {
+    var made = ""
+    var names = place.split("/")
+    var index = 0
+    while index < names.count {
+        made = "{made}{names[index]}/"
+        var part = folder(made)
+        crash part.create()
+        index = index + 1
+    }
+}
+
+func write(place: String) {
+    var written = file(place)
+    crash written.write_string("kept")
+}
+
+func folder(place: String): Directory {
+    var folder_path: Path? = place
+    crash folder_path
+    return Directory(folder_path)
+}
+
+func file(place: String): File {
+    var file_path: Path? = place
+    crash file_path
+    return File(file_path)
+}
+
+func link(place: String) {
+    link_to(place, "{root}/target")
+    var linked = folder(place)
+    crash linked.exists()
+}
+
+func link_to(place: String, target: String) {
+    var here = program.working_directory()
+    crash here
+    var whole_target = "{here}/{target}"
+    if build.target_operating_system == "windows" {
+        var windows_place = place.replace("/", "\\")
+        var windows_target = whole_target.replace("/", "\\")
+        var junction = Process("cmd", ["/c", "mklink", "/J", windows_place, windows_target])
+        var made = junction.run()
+        crash made == 0
+        return
+    }
+    var symbolic_link = Process("ln", ["-s", whole_target, place])
+    var linked = symbolic_link.run()
+    crash linked == 0
+}

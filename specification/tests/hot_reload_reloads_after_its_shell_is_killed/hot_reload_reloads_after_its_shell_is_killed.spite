@@ -4,33 +4,38 @@ var build = Build()
 
 # ../../../documentation/repl.md#how-it-works
 func HotReloadReloadsAfterItsShellIsKilled() {
-    var outside: Path? = "{build.program}/killed_shell"
-    crash outside
-    var child = outside.joined("lasting")
+    var outside = "{build.program}/killed_shell"
+    var child = "{outside}/lasting"
     make_a_folder(outside)
     make_a_folder(child)
-    var compile_server_path = child.joined(".spite/build/lasting.compile_server")
-    remove_a_file(compile_server_path)
-    var said_path = child.joined("said.txt")
-    remove_a_file(said_path)
-    var lasting_path = child.joined("lasting.spite")
-    copy_a_text("lasting.txt", lasting_path)
-    var greeter_path = child.joined("greeter.spite")
-    copy_a_text("greeter.txt", greeter_path)
-    var goodbye_path = child.joined("goodbye.txt")
-    copy_a_text("goodbye.txt", goodbye_path)
-    var twice_path = child.joined("twice.txt")
-    copy_a_text("twice.txt", twice_path)
-    var ps1_path = outside.joined("kill.ps1")
-    copy_a_text("kill.txt", ps1_path)
+    remove_a_file("{child}/.spite/build/lasting.compile_server")
+    remove_a_file("{child}/said.txt")
+    copy_a_text("lasting.txt", "{child}/lasting.spite")
+    copy_a_text("greeter.txt", "{child}/greeter.spite")
+    copy_a_text("goodbye.txt", "{child}/goodbye.txt")
+    copy_a_text("twice.txt", "{child}/twice.txt")
     var here = program.working_directory()
-    crash here != null
+    crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
+    crash compiler.class == String
     var library = "{here}/../standard_library"
+    var running = script_run(outside, compiler, library, child)
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+}
+
+func script_run(outside: String, compiler: String, library: String, child: String): Process {
+    if build.target_operating_system != "windows" {
+        copy_a_text("kill_on_linux.txt", "{outside}/kill.sh")
+        return Process("sh", ["{outside}/kill.sh", compiler, library, child])
+    }
+    copy_a_text("kill.txt", "{outside}/kill.ps1")
     var script = "{outside}/kill.ps1".replace("/", "\\")
-    var child_text: String = child
-    var folder = child_text.replace("/", "\\")
+    var folder = child.replace("/", "\\")
     var arguments = [
         "-NoProfile"
         "-ExecutionPolicy"
@@ -44,13 +49,7 @@ func HotReloadReloadsAfterItsShellIsKilled() {
         "-folder"
         folder
     ]
-    var running = Process("powershell.exe", arguments)
-    var code = running.run()
-    crash code != null
-    var printed = running.read_output_as_string()
-    crash printed != null
-    var lines = printed.split("\n")
-    lines.each(print_a_line)
+    return Process("powershell.exe", arguments)
 }
 
 func print_a_line(line: String) {
@@ -59,24 +58,30 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: Path) {
+func copy_a_text(name: String, to: String) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text != null
-    var to_file = File(to)
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
     crash to_file.write_string(text)
 }
 
-func remove_a_file(path: Path) {
-    var file = File(path)
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
     fallback file.exists()
     crash file.remove()
 }
 
-func make_a_folder(path: Path) {
-    var folder = Directory(path)
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
     fallback not folder.exists()
     crash folder.create()
 }

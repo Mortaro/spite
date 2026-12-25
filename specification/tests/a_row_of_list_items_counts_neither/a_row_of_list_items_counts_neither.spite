@@ -1,0 +1,97 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+var kept = List<Spot>()
+
+func ARowOfListItemsCountsNeither() {
+    var lefts = List<Spot>()
+    var rights = List<Spot>()
+    var index = 0
+    while index < 10 {
+        var left = Spot(index)
+        lefts.append(left)
+        var right = Spot(index * 2)
+        rights.append(right)
+        index = index + 1
+    }
+    var sum = summed_rows(lefts, rights, 3) + summed_rows(rights, lefts, 2)
+    var named = summed_named_rows(lefts, rights, 3) + summed_named_rows(rights, lefts, 2)
+    keep_rows(lefts, rights, 3)
+    keep_rows(rights, lefts, 2)
+    console.print(sum, named, kept.count)
+    read_the_low_ir()
+    var class_name = "ARowOfListItemsCountsNeither"
+    var written_in = lines_with("{class_name}.summed_rows:", "retain ")
+    console.print("items written into the row, counted:", written_in)
+    var named_first = lines_with("{class_name}.summed_named_rows:", "retain ")
+    console.print("items named first, counted:", named_first)
+    var counted = lines_with("{class_name}.keep_rows:", "retain ")
+    console.print("an item of the row kept in a list is counted:", counted > 0)
+}
+
+func summed_rows(lefts: List<Spot>, rights: List<Spot>, step: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < lefts.count and index < rights.count {
+        var row = {left: lefts[index], right: rights[index]}
+        total = total + row.left.size * step + row.right.size + row.left.name.length
+        index = index + 1
+    }
+    return total
+}
+
+func summed_named_rows(lefts: List<Spot>, rights: List<Spot>, step: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < lefts.count and index < rights.count {
+        var left = lefts[index]
+        var right = rights[index]
+        var row = {left: left, right: right}
+        total = total + row.left.size * step + row.right.size + row.left.name.length
+        index = index + 1
+    }
+    return total
+}
+
+func keep_rows(lefts: List<Spot>, rights: List<Spot>, step: Integer) {
+    var index = 0
+    while index < lefts.count and index < rights.count {
+        var row = {left: lefts[index], right: rights[index]}
+        if row.right.size % step == 0 {
+            kept.append(row.left)
+        }
+        index = index + 1
+    }
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func lines_with(function: String, wanted: String): Integer {
+    var inside = false
+    var was_found = false
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with("function {function}")
+            was_found = was_found or inside
+        } else if inside and line.contains(wanted) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return found
+}

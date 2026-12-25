@@ -1,8 +1,7 @@
 # ../../documentation/architecture.md#the-plan-chooses-which-files-are-read
 
 type ProgramReading {
-    files_to_follow: Function<SymbolTable, Mapping.MappedFolder, Boolean, List<Mapping.ClassFile>>
-    start_from: Function<SymbolTable, Mapping.MappedFolder, Nothing>
+    holds_conversions: Boolean
     read_or_note: Function<SymbolTable, Mapping.ClassFile, Nothing>
 }
 
@@ -30,6 +29,7 @@ func run(): SymbolTable {
     var symbols = SymbolTable(map)
     symbols.build_constants = build_constants
     symbols.plan = plan
+    symbols.conversions.holds = plan.program_reading().holds_conversions
     var entry = symbols.entry_class(program_folder)
     symbols.read_the_standard_library()
     symbols.read_class(entry)
@@ -46,8 +46,9 @@ func run(): SymbolTable {
     var entry_constructor_answer = entry_constructor.check(entry_file, entry.simple_name)
     entry_constructor_answer.tell()
     gathering.goes_on = false
-    symbols.read_the_program()
-    symbols.read_the_whole_library()
+    var sources = Sources(symbols)
+    sources.read_the('program')
+    sources.read_the_whole_library()
     var mentions = LoadedMentions(symbols)
     mentions.note_every_file()
     symbols.read_the_settings()
@@ -61,7 +62,9 @@ func run(): SymbolTable {
     if starts_over {
         return symbols
     }
-    symbols.read_the_packages()
+    sources.read_the('package')
+    var tree_declarers = TreeDeclarers(symbols)
+    tree_declarers.read_from(0)
     symbols.merge_the_reopenings()
     starts_over = fixing.fixed_with_the_packages(symbols)
     if starts_over {

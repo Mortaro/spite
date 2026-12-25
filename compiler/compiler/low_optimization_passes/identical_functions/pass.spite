@@ -1,14 +1,13 @@
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 
 var program = LowIntermediaryRepresentation.LoweredProgram()
-var kept_for = Dictionary<String, String>()
+var folded = FoldedKeys()
 var pinned = List<String>()
 var shows_places = false
 var first_of = Dictionary<String, String>()
 var folded_this_round = false
-var own_key = ""
-var pieces = List<String>()
 var signatures = List<String>()
+var count_of_shape = Dictionary<String, Integer>()
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -18,6 +17,7 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 func transformed() {
     shows_places = program.place_table >= 0 or program.call_table >= 0
     note_the_pinned()
+    program.lowered_functions.each(count_its_shape)
     var written = program.lowered_functions.map(signature_of)
     signatures = written
     folded_this_round = true
@@ -31,17 +31,17 @@ func transformed() {
             signatures = written_again
         }
     }
-    fallback not kept_for.is_empty
+    fallback not folded.is_empty
     var left = List<LowIntermediaryRepresentation.LowFunction>()
     var index = 0
     while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
-        if not kept_for.contains(function.key) {
+        if not folded.is_folded(function.key) {
             redirect_the_calls_of(function)
             left.append(function)
         } else {
             program.left_out_functions.append(function)
-            program.folded_into[function.key] = kept_key(function.key)
+            program.folded_into[function.key] = folded.kept_key(function.key)
         }
         index = index + 1
     }
@@ -54,22 +54,24 @@ func note_the_pinned() {
 }
 
 func note_a_pinned_signature(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback pinned.contains(function.key) and is_foldable(function)
+    fallback pinned.contains(function.key)
     var signature = signatures[index]
     crash signature.class == String
+    fallback not signature.is_empty
     if not first_of.contains(signature) {
         first_of[signature] = function.key
     }
 }
 
 func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback not pinned.contains(function.key) and not kept_for.contains(function.key) and is_foldable(function)
+    fallback not pinned.contains(function.key) and not folded.is_folded(function.key)
     var signature = signatures[index]
     crash signature.class == String
+    fallback not signature.is_empty
     var kept = first_of[signature]
     if kept.class == String {
         if kept != function.key {
-            kept_for[function.key] = kept
+            folded.folds(function.key, kept)
             folded_this_round = true
         }
     } else {
@@ -78,8 +80,15 @@ func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: In
 }
 
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
+func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
+    fallback is_foldable(function) and shares_its_shape(function)
+    var text = FunctionText(folded, shows_places)
+    return text.written(function)
+}
+
+# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 func signature_after_a_round(function: LowIntermediaryRepresentation.LowFunction, index: Integer): String {
-    fallback not kept_for.contains(function.key)
+    fallback not folded.is_folded(function.key)
     var signature = signatures[index]
     crash signature.class == String
     if function.blocks.any(names_a_folded_one) {
@@ -88,22 +97,52 @@ func signature_after_a_round(function: LowIntermediaryRepresentation.LowFunction
     return signature
 }
 
+# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
+func count_its_shape(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback is_foldable(function)
+    var shape = shape_of(function)
+    var counted = count_of_shape[shape]
+    if counted.class == Integer {
+        count_of_shape[shape] = counted + 1
+    } else {
+        count_of_shape[shape] = 1
+    }
+}
+
+func shares_its_shape(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var shape = shape_of(function)
+    var counted = count_of_shape[shape]
+    crash counted.class == Integer
+    return counted > 1
+}
+
+func shape_of(function: LowIntermediaryRepresentation.LowFunction): String {
+    var instructions = 0
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        instructions = instructions + block.instructions.count
+        index = index + 1
+    }
+    return "{function.parameter_count} {function.register_count} {function.blocks.count} {instructions}"
+}
+
 func names_a_folded_one(block: LowIntermediaryRepresentation.LowBlock): Boolean {
     return block.instructions.any(is_of_a_folded_one)
 }
 
 func is_of_a_folded_one(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return kept_for.contains(instruction.function)
+        return folded.is_folded(instruction.function)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
-        return kept_for.contains(instruction.function)
+        return folded.is_folded(instruction.function)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
-        return kept_for.contains(instruction.entry)
+        return folded.is_folded(instruction.entry)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Check
-    return kept_for.contains(instruction.owner)
+    return folded.is_folded(instruction.owner)
 }
 
 func is_foldable(function: LowIntermediaryRepresentation.LowFunction): Boolean {
@@ -112,213 +151,6 @@ func is_foldable(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback not function.proven_tests
     fallback not function.register_ranges
     return true
-}
-
-# ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
-func kept_key(key: String): String {
-    var current = key
-    while kept_for.contains(current) {
-        var next = kept_for[current]
-        crash next.class == String
-        current = next
-    }
-    return current
-}
-
-func callee_text(key: String): String {
-    var kept = kept_key(key)
-    var own = kept_key(own_key)
-    if kept == own {
-        return "itself"
-    }
-    return kept
-}
-
-# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
-func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
-    fallback is_foldable(function)
-    own_key = function.key
-    pieces = List<String>()
-    var decimal_sizes = numbers_text(function.parameter_decimal_sizes)
-    pieces.append(
-        "{function.parameter_count} {function.register_count} {function.ends_a_thread} {decimal_sizes} {function.answer_decimal_size} {function.counts_alone}",
-    )
-    if shows_places {
-        var written_place = written_place_of(function)
-        pieces.append(written_place)
-    }
-    var block_index = 0
-    while block_index < function.blocks.count {
-        var block = function.blocks[block_index]
-        pieces.append("block")
-        if shows_places {
-            pieces.append(block.place)
-        }
-        block.instructions.each(add_an_instruction)
-        block_index = block_index + 1
-    }
-    return pieces.join("\n")
-}
-
-# ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
-func written_place_of(function: LowIntermediaryRepresentation.LowFunction): String {
-    fallback not function.placed_by_the_compiler
-    return function.place
-}
-
-func add_an_instruction(instruction: Compiler.Instruction) {
-    var written = instruction_text(instruction)
-    pieces.append(written)
-}
-
-func instruction_text(instruction: Compiler.Instruction): String {
-    switch instruction {
-        LowIntermediaryRepresentation.Instructions.Constant: return "constant {instruction.target} {instruction.number}"
-        LowIntermediaryRepresentation.Instructions.Copy: return "copy {instruction.target} {instruction.source}"
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return arithmetic_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Check: return check_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Compare: return "compare {instruction.target} {instruction.comparison} {instruction.left} {instruction.right} {instruction.is_signed}"
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return "decimal {instruction.target} {instruction.operator} {instruction.left} {instruction.right} {instruction.is_double} {instruction.is_packed}"
-        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return "decimal compare {instruction.target} {instruction.comparison} {instruction.left} {instruction.right} {instruction.is_double}"
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return "conversion {instruction.target} {instruction.source} {instruction.from_decimal_size} {instruction.to_decimal_size} {instruction.whole_is_signed} {instruction.whole_width} {instruction.beside}"
-        LowIntermediaryRepresentation.Instructions.Load: return "load {instruction.target} {instruction.address} {instruction.offset} {instruction.width} {instruction.is_signed} {instruction.is_swapped} {instruction.is_invariant} {instruction.cannot_fault} {instruction.region}"
-        LowIntermediaryRepresentation.Instructions.Store: return "store {instruction.address} {instruction.offset} {instruction.source} {instruction.width} {instruction.is_swapped} {instruction.region}"
-        LowIntermediaryRepresentation.Instructions.Call: return call_text(instruction)
-        LowIntermediaryRepresentation.Instructions.CallAt: return call_at_text(instruction)
-        LowIntermediaryRepresentation.Instructions.ForeignAddress: return "foreign {instruction.target} {instruction.library} {instruction.name} {instruction.file_name}"
-        LowIntermediaryRepresentation.Instructions.DataAddress: return "data {instruction.target} {instruction.label}"
-        LowIntermediaryRepresentation.Instructions.FunctionAddress: return function_address_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Allocate: return "allocate {instruction.target} {instruction.size} {instruction.class_id} {instruction.zeroed_bytes}"
-        LowIntermediaryRepresentation.Instructions.Retain: return "retain {instruction.object} {instruction.is_atomic}"
-        LowIntermediaryRepresentation.Instructions.Free: return "free {instruction.pointer}"
-        LowIntermediaryRepresentation.Instructions.Resize: return "resize {instruction.target} {instruction.pointer} {instruction.size}"
-        LowIntermediaryRepresentation.Instructions.CopyBytes: return "copy bytes {instruction.destination} {instruction.source} {instruction.count}"
-        LowIntermediaryRepresentation.Instructions.OpenLibrary: return "open {instruction.target} {instruction.name}"
-        LowIntermediaryRepresentation.Instructions.Jump: return "jump {instruction.block}"
-        LowIntermediaryRepresentation.Instructions.Branch: return "branch {instruction.condition} {instruction.when_true} {instruction.when_false}"
-        LowIntermediaryRepresentation.Instructions.Return: return "return {instruction.source} {instruction.presence} {instruction.is_a_suspension}"
-        LowIntermediaryRepresentation.Instructions.FrameAddress: return "frame {instruction.target}"
-        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return "thread {instruction.target}"
-        LowIntermediaryRepresentation.Instructions.FrameRoom: return "room {instruction.target} {instruction.size} {instruction.slot}"
-        LowIntermediaryRepresentation.Instructions.StartThread: return start_thread_text(instruction)
-        LowIntermediaryRepresentation.Instructions.JoinThread: return "join {instruction.thread}"
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: return "atomic add {instruction.target} {instruction.address} {instruction.offset} {instruction.amount}"
-        LowIntermediaryRepresentation.Instructions.ImportCall: return import_call_text(instruction)
-        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return system_primitive_text(instruction)
-        LowIntermediaryRepresentation.Instructions.CompareExchange: return "exchange {instruction.target} {instruction.address} {instruction.offset} {instruction.expected} {instruction.desired} {instruction.width} {instruction.is_signed}"
-        LowIntermediaryRepresentation.Instructions.Stop: return stop_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Exit: return "exit {instruction.code}"
-        LowIntermediaryRepresentation.Instructions.VectorLoop: return vector_loop_text(instruction)
-        LowIntermediaryRepresentation.Instructions.Select: return "select {instruction.target} {instruction.condition} {instruction.when_true} {instruction.when_false}"
-    }
-}
-
-func arithmetic_text(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): String {
-    return "arithmetic {arithmetic.target} {arithmetic.operator} {arithmetic.left} {arithmetic.right} {arithmetic.width} {arithmetic.is_signed} {arithmetic.wraps}"
-}
-
-func check_text(check: LowIntermediaryRepresentation.Instructions.Check): String {
-    var owner = kept_key(check.owner)
-    return "check {check.line} [{check.shown}] [{check.type_name}] [{check.path}] [{owner}]"
-}
-
-func call_text(call: LowIntermediaryRepresentation.Instructions.Call): String {
-    var arguments = numbers_text(call.arguments)
-    var frames = call.frames.join("\t")
-    var callee = callee_text(call.function)
-    return "call {call.target} {call.presence} {callee} {arguments} {call.line} {call.place} [{frames}] {call.is_guarded} {call.hands_over} {call.counts_plainly}"
-}
-
-func call_at_text(call: LowIntermediaryRepresentation.Instructions.CallAt): String {
-    var arguments = numbers_text(call.arguments)
-    var sizes = numbers_text(call.decimal_sizes)
-    var frames = call.frames.join("\t")
-    return "call at {call.target} {call.address} {arguments} {call.answers_32_bits} {call.presence} {sizes} {call.answer_decimal_size} {call.line} {call.place} [{frames}]"
-}
-
-func function_address_text(address: LowIntermediaryRepresentation.Instructions.FunctionAddress): String {
-    var callee = callee_text(address.function)
-    return "address {address.target} {callee}"
-}
-
-func start_thread_text(starting: LowIntermediaryRepresentation.Instructions.StartThread): String {
-    var callee = callee_text(starting.entry)
-    return "start {starting.target} {callee} {starting.block}"
-}
-
-func import_call_text(calling: LowIntermediaryRepresentation.Instructions.ImportCall): String {
-    var arguments = numbers_text(calling.arguments)
-    var sizes = numbers_text(calling.decimal_sizes)
-    return "import {calling.target} {calling.name} {arguments} [{calling.family}] {sizes} {calling.answer_decimal_size}"
-}
-
-func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): String {
-    var arguments = numbers_text(calling.arguments)
-    return "system {calling.target} {calling.primitive} {arguments}"
-}
-
-func stop_text(stopping: LowIntermediaryRepresentation.Instructions.Stop): String {
-    var labels = numbers_text(stopping.labels)
-    var numbers = numbers_text(stopping.numbers)
-    var signed_numbers = numbers_text(stopping.signed_numbers)
-    return "stop {stopping.label} {labels} {numbers} {signed_numbers} {stopping.continues}"
-}
-
-func vector_loop_text(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): String {
-    var written = List<String>()
-    var limits = numbers_text(looping.limits)
-    var accumulators = numbers_text(looping.accumulators)
-    var check_lanes = numbers_text(looping.check_lanes)
-    var bases = numbers_text(looping.disjoint_bases)
-    var offsets = numbers_text(looping.disjoint_offsets)
-    var sizes = numbers_text(looping.disjoint_sizes)
-    written.append(
-        "vector {looping.counter} {limits} {looping.lanes} {accumulators} {check_lanes} {bases} {offsets} {sizes} {looping.most_trips} {looping.counts_from_zero}",
-    )
-    var index = 0
-    while index < looping.accumulator_formats.count {
-        var format = looping.accumulator_formats[index]
-        written.append("format {format}")
-        index = index + 1
-    }
-    index = 0
-    while index < looping.check_limits.count {
-        var limit = looping.check_limits[index]
-        written.append("limit {limit}")
-        index = index + 1
-    }
-    index = 0
-    while index < looping.setup.count {
-        var step = looping.setup[index]
-        var shown = step_text(step)
-        written.append("setup {shown}")
-        index = index + 1
-    }
-    index = 0
-    while index < looping.body.count {
-        var step = looping.body[index]
-        var shown = step_text(step)
-        written.append("body {shown}")
-        index = index + 1
-    }
-    return written.join("\n")
-}
-
-func step_text(step: LowIntermediaryRepresentation.Vector.Step): String {
-    return "{step.operation} {step.target} {step.left} {step.right} {step.format} {step.from_format} {step.arithmetic} {step.comparison} {step.width} {step.base} {step.offset} {step.is_signed} {step.source} {step.number}"
-}
-
-func numbers_text(numbers: List<Integer>): String {
-    var written = List<String>()
-    var index = 0
-    while index < numbers.count {
-        var number = numbers[index]
-        var shown: String = number
-        written.append(shown)
-        index = index + 1
-    }
-    var joined = written.join(",")
-    return "({joined})"
 }
 
 func redirect_the_calls_of(function: LowIntermediaryRepresentation.LowFunction) {
@@ -332,11 +164,11 @@ func redirect_the_calls_of(function: LowIntermediaryRepresentation.LowFunction) 
 
 func redirect(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        instruction.function = kept_key(instruction.function)
+        instruction.function = folded.kept_key(instruction.function)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
-        instruction.function = kept_key(instruction.function)
+        instruction.function = folded.kept_key(instruction.function)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.StartThread
-    instruction.entry = kept_key(instruction.entry)
+    instruction.entry = folded.kept_key(instruction.entry)
 }

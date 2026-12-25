@@ -1,5 +1,6 @@
 var made_functions = Diagnostics.MadeFunctions()
 
+var library_members = Symbols.LibraryMembers()
 var model = Model.ProgramModel()
 
 func shown(value: Compiler.Value): String {
@@ -31,6 +32,9 @@ func shown(value: Compiler.Value): String {
 
 # ../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
 func named_call(call: Values.Call): String {
+    if call.is_written_by_the_compiler and call.function.name == library_members.list_append {
+        return "gathering the values of this line in a list"
+    }
     var owner_class = model.class_named(call.function.owner)
     if owner_class {
         return made_functions.shown_as_a_call(call.function, owner_class.file)

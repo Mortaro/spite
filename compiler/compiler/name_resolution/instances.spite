@@ -22,7 +22,7 @@ func fill_the_waiting() {
     read_the_released()
 }
 
-# ../../documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+# ../../documentation/architecture.md#a-cast-constructor-waits-for-the-class-it-takes
 func read_the_released() {
     fallback not state.is_filling and state.symbols.conversions.has_unread
     state.symbols.conversions.has_unread = false
@@ -255,6 +255,8 @@ func read_later_class(found: Mapping.ClassFile) {
     state.symbols.read_class(found)
     state.symbols.merge_a_reopening(found)
     read_the_librarys_other_files(found)
+    var tree_declarers = Symbols.TreeDeclarers(state.symbols)
+    tree_declarers.read_from(start)
     var read = state.symbols.read_paths
     var late = List<String>()
     var index = start
@@ -286,16 +288,39 @@ func resolve_the_grown(watches: Symbols.Live.Watches) {
         var tree = watches.grown[index]
         var before = watches.grown_before[index]
         crash before.class == List<Compiler.Declaration>
+        state.program.standing.note_a_growth_by_reading(tree, before)
         resolve_again(tree, before)
         index = index + 1
     }
 }
 
+# ../../documentation/architecture.md#which-classes-stand-in-a-tree
+func fill_the_growth_again(from: Integer) {
+    var standing = state.program.standing
+    var models = state.program.order.copy()
+    var index = from
+    while index < standing.grown_by_reading.count {
+        var tree = standing.grown_by_reading[index]
+        var before = standing.declared_before[index]
+        crash before.class == List<Compiler.Declaration>
+        resolve_again_among(models, tree, before)
+        index = index + 1
+    }
+}
+
 func resolve_again(tree: AbstractSyntaxTree.Shapes.SourceFile, before: List<Compiler.Declaration>) {
+    resolve_again_among(state.program.order, tree, before)
+}
+
+func resolve_again_among(
+    models: List<Model.ClassModel>,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    before: List<Compiler.Declaration>,
+) {
     var reading = Reading(state)
     var index = 0
-    while index < state.program.order.count {
-        var model = state.program.order[index]
+    while index < models.count {
+        var model = models[index]
         var is_its_class = model.file === tree or model.file.path == tree.path
         if is_its_class and is_filled(model) {
             reading.fill_the_new(model, tree, before)

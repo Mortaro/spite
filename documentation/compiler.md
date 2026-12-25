@@ -50,7 +50,7 @@ About the development build:
 - **Without reloading.** `--hot-reload=false` makes a development build that neither reloads nor listens. Add `--repl` or
   `--repl-port` to type lines into it anyway.
 
-On Linux there is no development build. Every build there is the optimised one.
+A Linux program built on Windows is always the optimised one: a compiler for Windows can't run it or talk to it.
 
 A program can ask which build it is: `Build.development` and `Build.hot_reload` are true in a development build.
 
@@ -64,8 +64,7 @@ spite --standard-library-path=../my_library
 ```
 
 The folder is relative to the program's, or absolute. The program can read it as `Build.standard_library_path`. A `load` of the
-standard library isn't needed, and the compiler removes it
-([programs.md](programs.md#the-standard-library-needs-no-load)).
+standard library isn't needed ([programs.md](programs.md#the-standard-library-needs-no-load)).
 
 ### A library file is named the same on every machine
 
@@ -111,6 +110,7 @@ These flags write something in addition, and can be combined with each other and
 | `--final-classes=<folder>` | [every class as compiled](#inspect-merged-classes), as Spite. `--desugar` writes them with every operator as a call |
 | `--optimization-report=<file>` | [what could not be made faster](#read-what-was-not-optimised), and why |
 | `--high-ir`, `--low-ir` | the program in the compiler's two inner forms ([how to read them](../compiler/documentation/executable.md#the-files-beside-it)) |
+| `--machine-code` | the bytes of every function ([how to read them](../compiler/documentation/executable.md#how-the-machine-code-is-printed)). It needs a build |
 
 ## Where the outputs go
 
@@ -122,7 +122,7 @@ can delete at any time.
 | `.spite/build/<name>.exe` | the executable, `<name>` on Linux. `--executable-path` puts it elsewhere, in a folder that exists |
 | `.spite/build/<name>.functions` | which function each address belongs to. A crash report reads it to name the functions of a [native fault](failure.md#what-a-native-fault-reports) |
 | `.spite/build/<name>.crashes` | the condition behind each `crash` and `fallback` ([failure.md](failure.md#what-a-crash-reports)) |
-| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt` | written with `--high-ir` and `--low-ir` |
+| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt` | written with `--high-ir`, `--low-ir` and `--machine-code` |
 | `.spite/git/` | the repositories a `load` pins to a commit ([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)) |
 | `.spite/cache/` | [the content cache](#the-content-cache) |
 
@@ -141,8 +141,11 @@ once between them:
 spite --cache-path=D:/caches/spite
 ```
 
-`CACHE_PATH` in the environment or in a `.env` file does the same. The folder may be used by many compiles at once, copied to
-another machine, and deleted. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
+`CACHE_PATH` in the environment does the same, and in a `.env` file it names
+[a folder inside the program's](#a-place-the-programs-files-name). The folder may be used by many compiles at once and deleted. A cache
+inside the program is sealed with a key only your user on this machine holds, so a `.spite` folder copied to another person is made
+again there. To share a cache, name it with `--cache-path` or with `CACHE_PATH` in your environment, outside the program: that folder can
+be sent to somebody else and used there. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
 oldest entries when the folder passes 8 GB.
 
 ## Linux builds
@@ -157,7 +160,7 @@ kernel for everything itself. It is already marked as executable.
 What works on Windows works there too: files, folders and watching them, processes, sockets, threads, time zones, crash
 reports. The exceptions:
 
-- **Hot reload and the REPL** run on Windows only.
+- **Hot reload and the REPL** need a compiler built for Linux. One for Windows can't run a Linux program or talk to it.
 - **Windows libraries.** Opening a `.dll` is refused while compiling. Shared objects (`.so`) can be opened, those that need the
   C library included ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
 - **Exit codes** keep only their lowest 8 bits, as Linux does.
@@ -203,6 +206,26 @@ var player_count = 4
 A default there is a number, a text or `true` or `false`, written out. In the built program every option is a constant, so
 `if build.debug_memory { }` costs nothing and leaves only one branch.
 
+### A place the program's files name
+
+`executable_path`, `final_classes` and `optimization_report` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
+place inside the program's folder. So compiling a program you got from somebody else never writes over a file of yours. What counts is
+where the place ends up: `..` and links are followed first.
+
+```text
+spite/build.spite:1: error: 'executable_path' names a place outside the program's folder: name it on the command line, with --executable-path=...
+```
+
+On the command line and in your own environment you may name any place.
+
+A link in `.spite`, or in a folder these settings name, may not lead outside either:
+
+```text
+.spite/cache: error: this link leads outside the program's folder, and compiling writes through it: remove the link
+```
+
+A source file that is a link to a place outside is read, but never rewritten: what the compiler would fix there is an error.
+
 ### Measure only a production build
 
 Use `--release` for every benchmark, without `--debug-memory`. In a development build every function can be replaced while the
@@ -210,7 +233,7 @@ program runs, and nothing is optimised. A number measured there says something a
 
 ## Pass settings to the program
 
-There are two kinds of settings, and they are given in different places.
+There are [two kinds of settings](programs.md#two-kinds-of-settings-environment-and-build), and they are given in different places.
 
 **Settings of the build** are given to `spite`. They become constants in the program:
 
@@ -233,13 +256,13 @@ VOLUME=7 spite
 
 ## Formatting
 
-Every compile first writes your files in the one style. A file that changes is told with `formatted <path>`, and what is
-compiled is the formatted file, so the lines in an error are the lines you see. Nothing turns this off, and there is no
-command that only formats: an editor or linter runs `spite --validate-unreached`. What is rewritten and what is refused is on
-[style.md](style.md).
+Every compile first writes your files in the one [style](style.md), and repairs what it safely can
+([self_healing.md](self_healing.md)). What is compiled is the file as it was written, so the lines in an error are the lines you
+see. There is no command that only formats: an editor or linter runs `spite --validate-unreached`.
 
-Only your own files are written: the program's folder with everything below it, and the `spite/` folder beside it. A package you
-load is formatted by [its own compile](packages.md#a-package-is-fixed-by-its-own-compile). A build leaves a file that nothing
+Only your own files are written: the program's folder with everything below it, and the `spite/` folder beside it. In a folder
+you load from the same git repository, the declarations are put in order. A package from elsewhere is only read. A build leaves
+a file that nothing
 names as it is, and `--validate-unreached` formats that one too. Folders named `.spite` and `.git` are never read.
 
 **A file you edit during the compile is never overwritten.** Right before writing, the compiler reads the file again. If it
@@ -291,7 +314,7 @@ In a file that nothing names, a build still follows the `load` lines, so leaving
 
 If you change a [standard library of your own](#where-the-standard-library-comes-from), run `spite --validate-unreached` in its folder. It checks every
 function of every class, called or not. The functions of a generic class are checked by the programs that make one, such as a test with a
-`List<Integer>`. A mistake is always an error: the compiler corrects nothing in a library. Since the folder holds no program,
+`List<Integer>`. Since the folder holds no program,
 nothing else can be run in it.
 
 ## Counting memory: `--debug-memory`
@@ -375,8 +398,8 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 An attribute without a setter or getter gets the ones [the compiler writes](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
 and a tag becomes the calls it stands for. What calls no function stays: `and`, `or`, `not`, `===`, a class test.
 
-These files are for reading. Compiled again, they would be corrected back: Spite asks for
-[the operator, not its function](functions_and_operators.md#use-the-operator-not-its-function).
+These files are for reading. In a program you write [the operator, not its
+function](functions_and_operators.md#use-the-operator-not-its-function).
 
 ## Read what was not optimised
 
@@ -391,6 +414,9 @@ couldn't, each with a link to the line and the reason:
 - [game/game.spite:23](game/game.spite#L23): `badge` (`Badge`) is made on the heap: line 24 lets it go: `badges.append(badge)`
 ```
 
+With `--build` beside it, the report says what the build really made on the heap. Alone, `--validate-unreached` takes the time of a
+check and can only say what a line may let go: a build may still keep some of those objects in the frame.
+
 | Section | What it lists | What may help |
 |---|---|---|
 | Lists that hold references | lists whose items are not stored in the list itself | plain attributes, items made for the list |
@@ -401,7 +427,7 @@ couldn't, each with a link to the line and the reason:
 | Waits that hold the frame | waits that could not happen beside [the frame's other work](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) | read a value again after the wait |
 | Text literals made on each evaluation | texts written in the code that are made new every time, because something writes into them | write into a copy |
 | Loops run in order | big loops over a list that could not be [split over the processors](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands), with the first thing that stops it | |
-| Singletons other threads reach | which lock each one has, or why it needs none | |
+| Singletons other threads reach | which lock each one has and with which others it shares it, or why it needs none | |
 | Links to a parent | each attribute that names an object which keeps this one, as `Player.team` where `Team.players` holds the player, and whether [a held child keeps its parent](memory.md#a-held-child-keeps-its-parent) | hold the parent as well |
 | Lookups that walk their parents | `find_first_parent` calls whose [distance isn't always the same](optimizations.md#a-lookup-at-one-distance-reads-its-parents) | |
 | Setter calls in loops of writes | whether the setter's calls run [once after the loop](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes) or for each write | |
@@ -425,8 +451,8 @@ The exit code is then 1. A mistake in a flag is told before anything is read:
 - `'--player_name' is written '--player-name'`: flags use hyphens.
 - An unknown flag lists the options there are, and says where a setting of your own goes: `spite/build.spite` for one that is
   decided when compiling, `spite/environment.spite` for one that is read when the program runs.
-- A value of the wrong type names the forms it takes: `'--volume=many' was given to the compiler, but 'Build.volume' is an
-  Integer: a whole number, like --volume=3`.
+- A value of the wrong type says what to write, in the words `Environment` uses: `the setting Build.volume was given 'many', which is not
+  an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file`.
 - A flag given twice, a value without its flag (`spite game`), and flags that contradict each other
   (`--release --repl`) are refused.
 
@@ -450,6 +476,7 @@ One compile tells you as much as it can:
 - What needs the whole program, such as a value that may be null or a name nobody reads, is told once all types fit. So a
   second round of errors after fixing the first is normal.
 - One line of code is told one mistake at a time.
+- A type's name that several classes declare is told at every place that writes one, and so is every type that two classes repeat.
 
 An error is printed as soon as the compiler is sure of it, and none is left out, however many there are.
 
@@ -458,16 +485,14 @@ An error is printed as soon as the compiler is sure of it, and none is left out,
 A mistake is told in full once. The next places with the same mistake only get their line:
 
 ```
-combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in Combat.Attack.strike)
-combat/arrow.spite:8: error: unknown type 'Node' (as above)
+combat/attack.spite:12: error: unknown type 'Dictionry' (in Arena.Combat.Attack.strike)
+combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 ```
-
-`fixed:` lines are shortened in the same way.
 
 ### A check ends with the count of errors left
 
-The last line says how many errors are left, `3 errors`. Sometimes the compiler corrects a file and compiles again, and an error it had already printed is gone.
-Then a line before the last names those places, and they aren't counted:
+The last line says how many errors are left, `3 errors`. When a file changed and the program was read again, an error that was
+already printed may be gone. Then a line before the last names those places, and they aren't counted:
 
 ```
 void: combat/attack.spite:12

@@ -1,6 +1,8 @@
 singleton
 
+var name = ".env"
 var values = Dictionary<String, String>()
+var lines_of_values = Dictionary<String, Integer>()
 var declared = List<String>()
 
 # ../../../documentation/programs.md#compile-time-settings-build
@@ -20,16 +22,29 @@ func value_of_a_setting(name: String): String? {
     return values[variable]
 }
 
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func line_of_a_setting(name: String): Integer {
+    var line = lines_of_values[name.upper_case]
+    crash line.class == Integer
+    return line
+}
+
 func read_the_values() {
-    var environment_path: Path? = ".env"
+    var environment_path: Path? = name
+    crash environment_path
     var file = File(environment_path)
     var text = file.read_as_string()
     fallback text.class == String
     var lines = text.lines()
-    lines.each(read_a_value)
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        read_a_value(line, index + 1)
+        index = index + 1
+    }
 }
 
-func read_a_value(line: String) {
+func read_a_value(line: String, number: Integer) {
     var trimmed = line.trimmed
     fallback not trimmed.is_empty and not trimmed.starts_with("#")
     var equals = trimmed.index_of("=")
@@ -42,6 +57,7 @@ func read_a_value(line: String) {
     var key = named.trimmed
     var value = valued.trimmed
     values[key] = value
+    lines_of_values[key] = number
 }
 
 func read_the_declared() {

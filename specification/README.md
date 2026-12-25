@@ -143,8 +143,9 @@ address, and every run builds a new program. A test that needs every address run
 ### A program for another system is built and not run
 
 On Windows, a test whose `runs_on.txt` says `linux` passes when its executable is built. The suite on Linux runs it. A test that
-says `windows` is left out there. When something must be shown on both systems and can't be the same program, there are two
-tests, one for each.
+says `windows` is left out there. The runner names the other system to the compiler, so `flags.txt` doesn't have to, and a test that
+reloads is left out, since a build for another system can't. When something must be shown on both systems and can't be the same
+program, there are two tests, one for each. A `conformance/` test is left out on the other system, since nothing of it is built.
 
 ## How a test is built
 
@@ -164,6 +165,12 @@ a program in the documentation show a rule, and the rule holds in a function nob
 
 When the compiler corrects a test's source (`fixed:`), the runner compiles the corrected copy once more. That second compile
 must correct nothing and refuse nothing new, so a fix never writes code that the compiler then refuses.
+
+### A program that compiles is told no error
+
+When the compiler makes a program and still prints an `error:` line, the test fails, whatever the program answers. Whoever
+reads that line repairs something that is already right. This holds for every test, the documentation's programs, both builds of
+`--both` and the ones built for Linux, and also for an error that a later `void:` line takes back.
 
 ### The same answers in both builds
 
@@ -207,7 +214,8 @@ A test that measures how long its own work takes, or compares two such times, ha
 folder. The runner starts these after all other tests have ended, one at a time whatever `--jobs` says, so no other test
 takes their processor. A failure of one of them counts when nothing else runs on the machine: a compiler building beside
 the suite makes it say nothing. The file is only for tests that compare times. A test that is slow, or that only gives up
-after a time limit, runs with the others. `runner/run_on_linux.sh` runs every test one at a time, so it needs no mark.
+after a time limit, runs with the others. `runner/run_on_linux.sh` runs `SPITE_JOBS` tests at once (four when it is
+not set) and these after them, one at a time; what it prints keeps the order of the tests, with a count every 50.
 
 ### One cache for every test
 
@@ -237,9 +245,11 @@ It builds the tests here for Linux, copies them over, runs them there and prints
 On Linux itself, with a compiler built for Linux:
 
     sh runner/suite_on_linux.sh <compiler>
-    sh runner/suite_on_linux.sh <compiler> tests/sum
+    sh runner/suite_on_linux.sh <compiler> tests/sum conformance/a_buffer_has_no_json_form
 
-It builds and runs `SPITE_JOBS` tests at once, four when that is not set. This folder must be part of a git clone, since some tests
+It builds and runs `SPITE_JOBS` tests at once, four when that is not set. A test named there is the only one it runs. The
+`conformance/` programs go first, through `runner/conformance_on_linux.sh`, which compares what the compiler reports the way the
+runner does. This folder must be part of a git clone, since some tests
 load code from an older commit.
 
 A program the compiler can't build for Linux, because it uses something only Windows has, is counted apart and doesn't

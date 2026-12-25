@@ -1,0 +1,64 @@
+# ../../documentation/architecture.md#which-classes-stand-in-a-tree
+
+var placed = Dictionary<String, Boolean>()
+var told_apart = Dictionary<String, Boolean>()
+var came_late = List<String>()
+var grown = List<AbstractSyntaxTree.Shapes.SourceFile>()
+var grown_by_reading = List<AbstractSyntaxTree.Shapes.SourceFile>()
+var declared_before = List<List<Compiler.Declaration>>()
+
+func stands(class_key: String): Boolean {
+    return placed[class_key].class == Boolean
+}
+
+func tell_apart(class_key: String) {
+    told_apart[class_key] = true
+}
+
+func place(class_key: String, is_reached: Boolean) {
+    fallback not stands(class_key)
+    placed[class_key] = true
+    fallback is_reached and told_apart[class_key].class == Boolean
+    came_late.append(class_key)
+}
+
+func ask_again() {
+    told_apart = Dictionary<String, Boolean>()
+    came_late = List<String>()
+}
+
+# ../../documentation/architecture.md#which-classes-stand-in-a-tree
+func note_a_growth_by_reading(file: AbstractSyntaxTree.Shapes.SourceFile, before: List<Compiler.Declaration>) {
+    grown_by_reading.append(file)
+    declared_before.append(before)
+}
+
+# ../../documentation/architecture.md#which-classes-stand-in-a-tree
+func take_the_growth_back(kept: Integer, models: List<ClassModel>) {
+    while grown.count > kept {
+        var file = grown.remove_last()
+        crash file
+        var index = 0
+        while index < models.count {
+            var model = models[index]
+            if model.file.path == file.path {
+                take_the_place_from(model)
+            }
+            index = index + 1
+        }
+        AbstractSyntaxTree.Markup.TreePlacing(file).take_the_place_out()
+    }
+}
+
+func take_the_place_from(model: ClassModel) {
+    var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+    AbstractSyntaxTree.Markup.TreePlacing(model.file).take_the_place_out()
+    var index = model.declared_attributes.count - 1
+    while index >= 0 {
+        var attribute = model.declared_attributes[index]
+        if attribute.name == tree_names.place {
+            model.declared_attributes.remove_at(index)
+        }
+        index = index - 1
+    }
+}

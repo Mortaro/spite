@@ -1,0 +1,39 @@
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+
+var is_strict = false
+var is_polled = false
+var strict: Accesses
+var polled: Accesses
+var handed: Accesses
+var outside: Accesses
+
+func Following(program: Model.ProgramModel) {
+    strict = Accesses(program)
+    polled = Accesses(program)
+    handed = Accesses(program)
+    outside = Accesses(program)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func note(after: Accesses, in_block: Accesses, polls: Boolean) {
+    if polls {
+        is_polled = true
+        polled.add(in_block)
+        outside.add(after)
+        return
+    }
+    is_strict = true
+    strict.add(after)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func join(other: Following, only_outside: Boolean) {
+    outside.add(other.outside)
+    if only_outside {
+        outside.add(other.strict)
+        return
+    }
+    strict.add(other.strict)
+    polled.add(other.polled)
+    handed.add(other.handed)
+}

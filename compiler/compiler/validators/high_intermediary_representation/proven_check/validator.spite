@@ -27,10 +27,45 @@ func check(
     if site.kind == "answered class test" {
         return check_an_answered_class_test(context, site)
     }
+    if site.test {
+        var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+        if answered.kept {
+            return check_a_side(context, site, answered)
+        }
+        if site.kind == "plain value" {
+            return check_a_whole_plain_condition(context, site, answered)
+        }
+    }
     var known = check_a_known_if(context, site)
     if not known.is_a_mistake {
         return known
     }
+    return check_a_removal(context, site)
+}
+
+# ../../../../documentation/proofs.md#a-value-that-is-always-there-is-taken-out-of-a-condition
+func check_a_side(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+    answered: HighIntermediaryRepresentation.Building.AnsweredTest,
+): Validators.Answer {
+    site.keyword = answered.keyword_asking
+    fallback answered.is_in_the_tree or site.kind == "plain value"
+    return check_a_test_used_as_a_value(context, site)
+}
+
+# ../../../../documentation/proofs.md#a-value-that-is-always-there-is-taken-out-of-a-condition
+func check_a_whole_plain_condition(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+    answered: HighIntermediaryRepresentation.Building.AnsweredTest,
+): Validators.Answer {
+    site.keyword = answered.keyword_asking
+    if not answered.statement_asking {
+        return mistake_of(context, site)
+    }
+    var is_a_check = site.keyword == "crash" or site.keyword == "fallback"
+    fallback is_a_check and answered.is_the_test_alone
     return check_a_removal(context, site)
 }
 
@@ -43,7 +78,7 @@ func check_a_removal(
     if tree and sites.is_fixed_already(context, site.line) {
         return Validators.Answer()
     }
-    if tree and is_removable(site) and holds_the_check(site) {
+    if tree and is_removable(site) and holds_the_check(site) and not site.runs_something {
         var removable = Validators.Answer()
         removable.fix = "remove the check"
         return removable
@@ -255,7 +290,7 @@ func check_a_decided_condition(
         return Validators.Answer()
     }
     var statement = statement_at_the_site(site)
-    if is_replaced and tree and statement and runs_without_the_condition(context, site, statement) {
+    if is_replaced and tree and statement and not site.runs_something and runs_without_the_condition(context, site, statement) {
         var decided = Validators.Answer()
         decided.fix = "replace the '{site.keyword}' with what it runs"
         return decided
@@ -454,6 +489,9 @@ func words_of(
     if site.kind == "plain value" {
         var shown = context.shown(site.checked_type)
         var article = every_rule.article_of(shown)
+        if site.keyword.is_empty {
+            return "'{site.written}' cannot be null here (it is {article} {shown}), so asking whether it is there proves nothing: remove the check"
+        }
         return "this value cannot be null here (it is {article} {shown}), so '{site.keyword}' on it proves nothing: remove the check"
     }
     if site.kind == "proven value" {
@@ -470,6 +508,9 @@ func words_of(
     if site.kind == "proven divisor" {
         crash site.check.class == String
         return "'{site.written}' is already proven by {site.check}: remove this check"
+    }
+    if site.kind == "always holds" and site.runs_something {
+        return "'{site.keyword} {site.written}' always holds here, but one side of it does something: move that to a line of its own, then remove the '{site.keyword}'"
     }
     if site.kind == "always holds" {
         return "'{site.keyword} {site.written}' is decided while compiling and always holds here: remove it"
@@ -572,6 +613,9 @@ func words_of_a_decided_condition(site: HighIntermediaryRepresentation.Building.
     }
     if site.source.class == String {
         known = "{known}, since {site.source}"
+    }
+    if site.runs_something {
+        return "{known}, but one side of it does something: move that to a line of its own, then remove what is decided"
     }
     if keyword == "if" and site.holds {
         return "{known}, so it tells a reader nothing: remove the 'if' and keep the code it runs"

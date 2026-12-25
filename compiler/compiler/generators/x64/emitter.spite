@@ -1,4 +1,5 @@
 var root_keys = Mapping.RootKeys()
+var awaited = Diagnostics.Awaited()
 
 var state = EmitterState()
 var encoder = Encoder()
@@ -100,12 +101,11 @@ func emitted(): Buffer {
         first_calls.emit_the_stub()
     }
     state.routines_end = encoder.position
-    var copies = LowIntermediaryRepresentation.AloneCopies(state.program)
-    copies.find()
-    state.alone_copies = copies.copied
+    var counts = LowIntermediaryRepresentation.AskingCounts(state.program)
+    counts.find()
+    state.asking_functions = counts.asking
     if first_calls.waits_for_first_calls {
         state.program.lowered_functions.each(emit_function)
-        copies.copies.each(emit_a_copy)
     } else {
         emit_in_stretches(state.program.lowered_functions)
     }
@@ -135,6 +135,7 @@ func emit_in_stretches(functions: List<LowIntermediaryRepresentation.LowFunction
             index = index + 1
         }
         emit_a_stretch(stretch)
+        awaited.look()
         start = start + _functions_ahead
     }
 }
@@ -145,23 +146,10 @@ func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
     while index < stretch.count {
         var function = stretch[index]
         var allocation = allocations[index]
-        emit_as(function, function.key, function.counts_alone, allocation)
+        emit_as(function, allocation)
         index = index + 1
     }
-    emit_the_copies_of(stretch, allocations)
-}
-
-# ../../../documentation/optimizations.md#registers-are-given-out-ahead-of-the-writing
-func emit_the_copies_of(stretch: List<LowIntermediaryRepresentation.LowFunction>, allocations: List<Allocation>) {
-    var index = 0
-    while index < stretch.count {
-        var function = stretch[index]
-        var allocation = allocations[index]
-        if state.alone_copies.contains(function.key) {
-            emit_as(function, "{function.key}$alone", true, allocation)
-        }
-        index = index + 1
-    }
+    stretch.each(state.call_shape.let_go_of_the_written)
 }
 
 func with_its_registers(function: LowIntermediaryRepresentation.LowFunction): Allocation {
@@ -169,22 +157,14 @@ func with_its_registers(function: LowIntermediaryRepresentation.LowFunction): Al
 }
 
 func emit_function(function: LowIntermediaryRepresentation.LowFunction) {
-    emit_as(function, function.key, function.counts_alone, null)
+    emit_as(function, null)
 }
 
-# ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
-func emit_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
-    emit_as(function, "{function.key}$alone", true, null)
-}
-
-func emit_as(
-    function: LowIntermediaryRepresentation.LowFunction,
-    key: String,
-    counts_alone: Boolean,
-    allocated_ahead: Allocation?,
-) {
-    state.current_key = function.key
-    state.counts_alone_here = counts_alone
+func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahead: Allocation?) {
+    var key = function.key
+    state.current_key = key
+    state.counts_alone_here = function.counts_alone
+    state.asks_for_work_here = state.program.pool_state >= 0 and state.asking_functions.contains(key)
     encoder.align_to(state.call_shape.function_alignment)
     state.function_offsets[key] = encoder.position
     state.span_keys.append(key)
@@ -193,6 +173,9 @@ func emit_as(
     state.span_starts.append(span_start)
     state.current_place = function.place
     var start = encoder.position
+    if state.code_marks {
+        state.code_marks.start_a_function(function, key, start)
+    }
     var shown_place = function.place
     if shown_place.is_empty {
         shown_place = "-\t-\t-"
@@ -204,6 +187,7 @@ func emit_as(
     if first_calls.waits_for_its_first_call(function.key) {
         first_calls.call_the_stub()
         state.function_ends[key] = encoder.position
+        end_the_marks()
         return
     }
     var prologue_start = encoder.position - start
@@ -262,6 +246,9 @@ func emit_as(
         position = position + 1
     }
     var cold = encoder.position
+    if state.code_marks {
+        state.code_marks.note_what_follows_the_blocks(cold)
+    }
     places.note_the_place(cold, state.current_place)
     state.current_block = state.allocation.state.written.count + 1
     cold_stops.emit_the_cold_stops()
@@ -270,6 +257,7 @@ func emit_as(
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
     state.function_ends[key] = encoder.position
+    end_the_marks()
     var allocated = 0
     if function.is_resumable {
         allocated = state.current_outgoing
@@ -283,6 +271,12 @@ func emit_as(
     }
 }
 
+# ../../../documentation/executable.md#how-the-machine-code-is-printed
+func end_the_marks() {
+    fallback state.code_marks
+    state.code_marks.end_the_function(encoder.position)
+}
+
 # ../../../documentation/optimizations.md#the-slow-half-of-an-allocation-is-written-after-the-function
 func emit_the_slow_halves() {
     var index = 0
@@ -291,6 +285,9 @@ func emit_the_slow_halves() {
         var here = encoder.position
         places.note_the_place(here, half.place)
         state.small_blocks.write_a_slow_half(half)
+        if half.allocates {
+            runtime_routines.stop_without_memory()
+        }
         index = index + 1
     }
     state.small_blocks.slow_halves.clear()
@@ -302,6 +299,9 @@ func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index
     crash block
     var here = encoder.position
     state.block_offsets[block_index] = here
+    if state.code_marks {
+        state.code_marks.note_a_block(block_index, here)
+    }
     var wanted = block.place
     if wanted.is_empty {
         wanted = state.current_place
@@ -343,6 +343,9 @@ func emit_instruction(instruction: Compiler.Instruction) {
     }
     var compares = instruction.class == LowIntermediaryRepresentation.Instructions.Compare
     var keeps_flags = keeps_the_flags(instruction)
+    if state.code_marks {
+        state.code_marks.note_an_instruction(instruction, encoder.position)
+    }
     emit_an_instruction(instruction)
     if not compares and not keeps_flags {
         state.flags_register = -1

@@ -1,3 +1,4 @@
+var library_names = Symbols.LibraryNames()
 var made_functions = Diagnostics.MadeFunctions()
 
 var model = Model.ProgramModel()
@@ -36,12 +37,12 @@ var fresh_writes = List<Statements.Assign.Attribute>()
 var current_parameters = List<String>()
 var parameter_calls = List<String>()
 var calls_only_its_parameters = true
-var waiting = List<String>()
 var shrunk_lists = Building.ShrunkLists()
 var library = Mapping.LibraryFile()
 var is_in_the_library = true
 var untold_observers = List<String>()
 var is_in_an_untold_observer = false
+var calls_an_unwritten_function = false
 var is_reading_a_logged_value = false
 var last_shrink = ""
 var last_move = ""
@@ -59,10 +60,10 @@ var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
 var shared_reaches = SharedReaches()
+var waiting: List<String>
 
 func Assignments(high: HighProgram) {
-    var library_names = Symbols.LibraryNames()
-    waiting = library_names.all_waits()
+    waiting = library_names.every_wait.copy()
     waiting.append(library_names.sleep)
     read_the_program(high)
 }
@@ -302,7 +303,11 @@ func read_a_function(function: HighFunction) {
     function.function.parameters.each(note_a_parameter)
     parameter_calls = List<String>()
     calls_only_its_parameters = true
+    calls_an_unwritten_function = false
     read_a_block(function.body)
+    if may_let_go_of_its_items {
+        held_drops.note_the_items_of(function.function.owner)
+    }
     if not calls_only_its_parameters {
         parameter_calls.each(current_calls.append)
         parameter_calls.each(note_a_function_value)
@@ -898,15 +903,8 @@ func gather_from_an_if(branch: Statements.If) {
 
 func read_a_block(block: Statements.Block?) {
     fallback block
-    fallback not skipping_ends or not ends_the_program(block)
+    fallback not skipping_ends or not block.only_ends_the_program
     block.statements.each(read_a_statement)
-}
-
-func ends_the_program(block: Statements.Block): Boolean {
-    if block.statements.last and block.statements.last.class == Statements.Stop {
-        return not block.statements.last.then
-    }
-    return false
 }
 
 func read_a_statement(statement: Compiler.Statement) {
@@ -1175,6 +1173,7 @@ func read_both(first: Compiler.Value?, second: Compiler.Value?) {
 }
 
 func read_a_call(call: Values.Call) {
+    note_an_unwritten_call(call.function)
     var library_members = Symbols.LibraryMembers()
     var key = call.function.key
     fallback key != "Spite.Asserts.{library_members.asserts_failed}"
@@ -1210,6 +1209,20 @@ func read_a_call(call: Values.Call) {
     if skips_fresh_objects {
         var callees = [key]
         pass_the_values_to(callees, call.arguments)
+    }
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func get_may_let_go_of_its_items(): Boolean {
+    return calls_an_unwritten_function or not current_writes.is_empty or current_calls.contains("$foreign")
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func note_an_unwritten_call(called: Model.FunctionModel) {
+    var library_members = Symbols.LibraryMembers()
+    fallback shrunk_lists.holds_items(called.owner) and called.name != library_members.list_read_value
+    if not called.declaration or not called.declaration.body {
+        calls_an_unwritten_function = true
     }
 }
 

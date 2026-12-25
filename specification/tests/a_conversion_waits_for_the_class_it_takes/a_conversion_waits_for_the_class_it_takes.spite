@@ -2,7 +2,7 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-# ../../../compiler/documentation/architecture.md#a-conversion-waits-for-the-class-it-takes
+# ../../../compiler/documentation/architecture.md#a-cast-constructor-waits-for-the-class-it-takes
 func AConversionWaitsForTheClassItTakes() {
     build_and_show("plain")
     build_and_show("named")
@@ -44,7 +44,11 @@ func build_and_show(name: String) {
     console.print("{name} read its own lamp: {host.contains("lamp.spite")}")
     console.print("{name} read the package's nail: {host.contains("nail.spite")}")
     var no_arguments = List<String>()
-    var running = Process("{folder}/.spite/build/{name}.exe", no_arguments)
+    var executable = "{folder}/.spite/build/{name}"
+    if build.target_operating_system == "windows" {
+        executable = "{executable}.exe"
+    }
+    var running = Process(executable, no_arguments)
     var ran = running.run()
     var said = running.read_output_as_string()
     crash said != null

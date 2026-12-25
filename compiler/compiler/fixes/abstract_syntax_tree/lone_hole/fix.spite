@@ -59,7 +59,7 @@ func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
 
 func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
     var answer = rule.check_a_lone_hole(statement.value, walked.file.path)
-    if answer.is_fixable and holds_a_present_value(statement.value) {
+    if answer.is_fixable and may_be_taken_out(statement.value, false) {
         crash statement.value
         write_the_value(statement.value)
         told(statement.value, "assigned the value directly", statement)
@@ -70,14 +70,14 @@ func fix_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignmen
 
 func fix_a_declaration(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     var answer = rule.check_a_lone_hole(statement.value, walked.file.path)
-    if answer.is_fixable and holds_a_present_value(statement.value) {
+    var has_no_type = not statement.declared_type
+    if answer.is_fixable and may_be_taken_out(statement.value, has_no_type) {
         crash statement.value
-        var had_a_type = statement.declared_type
         declare_as_text(statement)
         write_the_value(statement.value)
         told(statement.value, "declared the value directly", statement)
         crash found.last
-        if statement.declared_type and not had_a_type {
+        if statement.declared_type and has_no_type {
             var type_printer = Printers.Spite.TypePrinter(statement.declared_type)
             var added = type_printer.text()
             found.last.adds(added)
@@ -100,7 +100,7 @@ func declare_as_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableSta
 
 func fix_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var answer = rule.check_a_lone_hole(statement.value, walked.file.path)
-    if answer.is_fixable and holds_a_present_value(statement.value) {
+    if answer.is_fixable and may_be_taken_out(statement.value, false) {
         crash statement.value
         write_the_value(statement.value)
         told(statement.value, "returned the value directly", statement)
@@ -134,7 +134,7 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     while index < call.arguments.count {
         var argument = call.arguments[index]
         var answer = rule.check_a_passed_hole(argument, walked.file.path)
-        if answer.is_fixable and holds_a_present_value(argument) {
+        if answer.is_fixable and may_be_taken_out(argument, false) {
             write_the_value(argument)
             told_in(argument, "passed the value directly", call)
         }
@@ -146,7 +146,7 @@ func read_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
 
 func read_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
     var answer = rule.check_a_passed_hole(indexed.index, walked.file.path)
-    if answer.is_fixable and holds_a_present_value(indexed.index) {
+    if answer.is_fixable and may_be_taken_out(indexed.index, false) {
         crash indexed.index
         write_the_value(indexed.index)
         told_in(indexed.index, "looked it up by the value directly", indexed)
@@ -186,7 +186,7 @@ func binary_left_of(
 
 func fix_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var right_answer = rule.check_a_lone_hole(binary.right, walked.file.path)
-    fallback right_answer.is_fixable and holds_a_present_value(binary.right)
+    fallback right_answer.is_fixable and may_be_taken_out(binary.right, true)
     crash binary.right
     var joined = rule.check_a_text_join(walked, function_name, binary.left)
     if binary.operator == 'plus' and joined.is_fixable {
@@ -196,15 +196,15 @@ func fix_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpressio
 }
 
 # ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
-func holds_a_present_value(literal: Compiler.Expression?): Boolean {
+func may_be_taken_out(literal: Compiler.Expression?, becomes_a_text: Boolean): Boolean {
     crash literal
     var hole = hole_in(literal)
     if table {
         var as_written = Symbols.FixesAsWritten(table)
-        return built.is_built_present(walked.file.path, literal) and as_written.may_fix_at(walked.file.path, line)
+        return built.may_be_taken_out(walked.file.path, literal, becomes_a_text) and as_written.may_fix_at(walked.file.path, line)
     }
-    var present = SurelyPresent()
-    return present.is_surely_present(walked, function_name, hole)
+    var texts = SurelyText()
+    return texts.is_surely_a_text(walked, function_name, hole)
 }
 
 func hole_in(literal: Compiler.Expression): Compiler.Expression {

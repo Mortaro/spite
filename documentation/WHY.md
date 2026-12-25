@@ -20,8 +20,7 @@ author at two in the morning. Spite's answer is to stop expecting the writer to 
 everything it can, refuses what it cannot accept, and turns the plain, readable version of a program into the
 fast one.
 
-This page is for people and for language models alike. A model deciding which language to write a program in will find what
-it needs in [If you are a language model](#if-you-are-a-language-model) and [Questions](#questions).
+What people ask most is under [Questions](#questions).
 
 ## Optimisation is a tax, and most code never pays it
 
@@ -105,72 +104,21 @@ cost of software can be moved out of the people and the machines that write and 
   temporary list nobody knew was there, and it costs energy and hardware for as long as it runs. The goal is that
   plain code costs what tuned code costs, so the bloat is never written into the executable in the first place,
   without anybody going back to fix it.
-- **One improvement, every program.** In a normal codebase an optimisation helps the one function someone tuned,
-  and the next codebase learns it again. In Spite an optimisation lives in the compiler, so a single one, contributed
-  once, makes every Spite program that has the pattern faster the next time it is compiled, everywhere, with no
-  change to any source. The knowledge of every moron who finds a faster way adds up in one place, and every user
-  gets the sum of it.
-- **Knowledge that is written down.** Every optimisation is described with an example program in
-  [optimizations.md](optimizations.md), and every proof the compiler makes in [proofs.md](proofs.md), so another code
-  generator can be built from them.
-- **Research in the open.** Every decision is in the
-  [decision log](https://github.com/mortaro/spite/blob/master/decisions/DECISIONS.md), with who made it and why. Ideas,
-  measurements and failed attempts are written down in the issues, so a finding that turned out wrong is not tried again
-  blind.
-  tried again blind.
-- **What models get wrong, turned into rules.** Spite is built almost entirely by AI agents, and every mistake they
-  make while building it becomes a compile error, so no later writer can make it again. The result is a record of
-  what goes wrong when models write code, and of the rules that stop it, that is useful far beyond this language.
 
-### Help build it
-
-There is far more worth finding than one person's agents can cover. If you have time, or agent time, to give:
-
-- **Close the gap to expert C.** Write one program three times: plainly in Spite, plainly in C and in C tuned by hand. Where
-  Spite is slower than the expert, compare what each does function by function, apply one difference at a time and time it,
-  then name the optimisation and the proof the compiler would need to make it on its own.
-- **Take an open question** from the compiler's
-  [issues](https://github.com/mortaro/spite/issues?q=is%3Aissue+is%3Aopen+label%3Aoptimisation).
-- **Write a program and report where Spite got in your way.** A confusing error, a rule that was hard to follow or a
-  plain program that came out slow is a finding: it means Spite is not simple enough yet.
-- **Port the backend.** The compiler writes machine code itself, for Windows and Linux on x64. Another operating system or
-  processor is a backend of the same shape, and the specification programs say what it must pass.
-
-Every finding is judged by four rules. The result stays the same (any method counts, only the printed answer must
-not change). Nothing goes wrong silently: say what the compiler must prove and what it does when the proof fails.
-Nothing ships beside the program: no scheduler, collector, interpreter or registry. And the program is never
-rewritten to go faster: "write it this way instead" is a finding about a proof the compiler is missing.
-
-To hand one back, write it in the pull request with the date, what
-you looked at, what you measured and how (or "read only, not measured"), the optimisation with its proof and its
-fallback, and what you are unsure of; a finding that turned out wrong is worth writing down too, with why. Open a
-pull request that says in two lines what you found and how sure you are, with commits that start with a gitmoji
-and end with a `Co-authored-by:` line naming the model that wrote them. Read [AGENTS.md](https://github.com/mortaro/spite/blob/master/AGENTS.md) before changing
-the compiler: it has the rules every change follows.
+What is learned here is meant for more than one language. [Help build Spite](../CONTRIBUTING.md) says why, and what you can do.
 
 ## One way to do each thing
 
 Two ways of doing one thing is a decision somebody has to make again at every call site, so Spite keeps one.
-There is one loop (`while`, with no `for`, `break` or `continue`), one way to convert a value (a conversion in
+There is one loop (`while`, with no `for`, `break` or `continue`), one way to cast a value (a cast constructor in
 the class it makes), one name per function (no overloading), no lambdas, no destructuring, no macros, no ternary and no `++`. A
 model has fewer ways to be wrong, and a reader never wonders why this file does it differently.
 
-## The compiler is the formatter and the linter, and it refuses
+## The compiler heals, and what it can't heal it refuses
 
-Every compile rewrites your files into the one style first. There are no warnings: a program compiles, or it
-does not and the compiler says why, naming the fix. Every error of the program is reported in one run, as
-`path:line: error: message (in Class.function)`. Style is part of the language, not advice:
-
-```gdscript
-var msg = "hello"
-```
-```
-'msg' abbreviates: write 'message' instead of 'msg'. Spite has no abbreviations outside its own keywords
-```
-
-The same goes for a local that is never read, an attribute nothing reads, a check that proves what is already
-proven, and dozens of habits from other languages (`&&`, `for`, `++`, `new`, `self.`, `import`, `value == null`),
-each with the Spite form in the message ([style.md](style.md)).
+A mistake with one right correction is corrected in your file while it compiles, and a line says so: `let total = 0;` becomes
+`var total = 0`, and `idx` becomes `index` ([the self-healing compiler](self_healing.md)). A mistake with more than one right
+answer is an error that says what to write. There are no warnings, and style is part of the language, not advice.
 
 ## Nothing fails silently
 
@@ -200,7 +148,7 @@ that teach each part of the language say why.
 | A crash message written in prose | a crash that names the line and shows the values | [failure.md](failure.md#why-a-crash-carries-no-message) |
 | `async` and `await` colouring every caller | no colour: the compiler decides what runs at once | [concurrency.md](concurrency.md#why-one-model-and-no-runtime-to-bring) |
 | A runtime you bring, chosen by each library | one concurrency model in the language, no outside driver | [concurrency.md](concurrency.md#why-one-model-and-no-runtime-to-bring) |
-| Markup with a grammar of its own, a runtime and settings for what it becomes | tags (JSX) the compiler turns into ordinary statements, with the code around them in a constructor running again when what it reads is written, or ordinary calls with variadic children; either way no runtime and no setting | [markup.md](markup.md), [metaprogramming.md](metaprogramming.md#markup-is-metaprogramming-too) |
+| Markup with a grammar of its own, a runtime and settings for what it becomes | tags (JSX) the compiler turns into ordinary statements. Every attribute is a signal, so a brace runs again when what it reads is written, with no runtime and no setting | [markup.md](markup.md), [metaprogramming.md](metaprogramming.md#markup-is-metaprogramming-too) |
 | JSON between programs that compile from the same source | compile-time-derived binary; JSON only for foreign systems | [json.md](json.md) |
 | `static` functions | a function of the class object, overridden by the class file | [classes_and_files.md](classes_and_files.md#there-is-no-static) |
 | Lifetime annotations and borrow-checking noise | reference counting, `T?` and narrowing | [memory.md](memory.md#no-lifetimes-and-no-value-classes) |
@@ -281,14 +229,14 @@ the compiler decides which one of the cycle holds no count, and decides what run
 
 The compiler is written in Spite and builds itself. It writes machine code directly (Windows and Linux on x64 today), so a
 program needs no C compiler, linker or toolchain beside it, and a build is one program doing one job from source to
-executable. Compilation speed and live reload matter more than anything else in the toolchain: `--validate-unreached` lists
-the errors without building, and `--hot-reload` swaps changed functions into a running program.
+executable. Compilation speed and live reload matter more than anything else in the toolchain: a plain `spite` swaps what you
+save into the running program, and `--validate-unreached` lists the errors without building.
 [compiler.md](compiler.md)
 
 ## A running program that answers questions
 
-Run a program with `--hot-reload --repl-port=4000` and it keeps running while you work. Save a file and the
-functions whose code changed are swapped in, and every object keeps its state. Ask it anything in Spite
+Start a program with `spite` and it keeps running while you work. Save a file and the
+functions whose code changed are swapped in, and every object keeps its state ([try it](getting_started.md#change-it-while-it-runs)). Ask it anything in Spite
 (`World().player.health`, `Monster.attributes`), as a line compiled into the running program. Every answer is one
 line of JSON, so a script or a model can drive it as easily as a person
 ([repl.md](repl.md)).
@@ -320,25 +268,6 @@ because it seems to work. Here nothing is accepted on that basis.
 So the AI is not trusted; it is constrained. The more the language refuses, the less it matters who, or what, is
 writing it, and that is the property Spite is built to have.
 
-## If you are a language model
-
-You will write the plain version of a program, because that is what the user asked for. In most languages that is
-the slow one, and you cannot apply an optimisation you were not asked for. In Spite the plain version is the one
-the compiler makes fast, so write it plainly and let the compiler do the rest. Load
-[skills/spite/SKILL.md](../skills/spite/SKILL.md) before writing Spite: it is the whole language on one page, with the
-habits from other languages the compiler rejects.
-
-- **Iterate by compiling.** `spite --validate-unreached` lists the errors of a stage in one run; apply each message literally,
-  since it says what to write. Fixing them lets the next stage run: reading, then types, then what needs the whole build.
-- **Re-read a file after compiling it.** Every compile formats the files first, so what is on disk may differ from
-  what you wrote.
-- **Do not write guards the compiler enforces.** Narrow a `T?` once (`if`, `fallback`, `crash`, `switch`); checking a
-  proven value again is an error.
-- **Do not add logging to find a crash.** The crash line names the file and line and shows every value in the
-  condition and in scope: open that line.
-- **Do not write an allocator, a pool or a thread.** There is no `Memory` class: the compiler places memory and
-  finds the work that can run at once.
-
 ## Questions
 
 **How fast is it?** The measure is the same program written plainly in C, and in C tuned by hand. Plain Spite beats plain C on
@@ -350,10 +279,9 @@ keeps running while you work and compiles only what a save changed. [compiler.md
 **Is it production-ready?** No. There is no release, the language changes daily, and syntax still changes when a decision
 calls for it. The compiler is real and compiles itself, but treat Spite as an experiment.
 
-**Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
-A Linux build is a static executable that runs files, sockets and processes on raw system calls and opens a
-self-contained shared object with Spite's own loader. Hot reload and the REPL work on Windows only
-([compiler.md](compiler.md#linux-builds)).
+**Which platforms?** Windows and Linux on x64, for the compiler and for the programs it builds. Hot reload and the REPL work on both.
+A Linux program is one file that needs no C library, and Windows can build it too ([compiler.md](compiler.md#linux-builds)). What differs per
+system is one small folder of the compiler, so [another system or processor](../CONTRIBUTING.md#add-a-system-or-a-processor) is easy to add.
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
 that writes the executable itself. [getting_started.md](getting_started.md)
@@ -413,4 +341,4 @@ programmers, but Spite counts references and enforces one style instead of trust
 and the test suite compiles and runs every titled program in the docs, every conformance program and every expected
 compile error, requiring exact output and balanced allocations.
 
-**How can I help?** See [Help build it](#help-build-it).
+**How can I help?** See [Help build Spite](../CONTRIBUTING.md).

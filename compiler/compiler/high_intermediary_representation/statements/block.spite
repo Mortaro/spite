@@ -6,3 +6,29 @@ var line: Integer
 func Block(starting_line: Integer) {
     line = starting_line
 }
+
+# ../../../documentation/proofs.md#a-block-that-answers-before-its-crash-is-studied
+func get_only_ends_the_program(): Boolean {
+    var ending = statements.last
+    fallback ending.class == Stop and not ending.then
+    return not statements.any(may_answer)
+}
+
+func may_answer(statement: Compiler.Statement): Boolean {
+    if statement.class == Return {
+        return true
+    }
+    if statement.class == If {
+        return answers_in(statement.then_branch) or answers_in(statement.else_branch)
+    }
+    if statement.class == While {
+        return answers_in(statement.body)
+    }
+    fallback statement.class == Block
+    return answers_in(statement)
+}
+
+func answers_in(block: Block?): Boolean {
+    fallback block
+    return block.statements.any(may_answer)
+}

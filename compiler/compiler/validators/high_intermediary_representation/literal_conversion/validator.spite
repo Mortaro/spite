@@ -1,6 +1,6 @@
 var standard_library = Mapping.StandardLibrary()
 
-# ../../../../documentation/proofs.md#a-literal-that-converts-is-a-t
+# ../../../../documentation/proofs.md#a-cast-literal-is-a-t
 func check_a_site(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.LiteralSite,
@@ -10,6 +10,11 @@ func check_a_site(
         return volume_answer
     }
     fallback site.does_not_convert
+    if site.setting and site.call.arguments.first.class == HighIntermediaryRepresentation.Values.TextConstant {
+        var setting = Model.SettingText(context.program, site.setting, site.call.arguments.first.text)
+        var known = Validators.CommandLine.KnownFlag.Validator()
+        return known.mistake_of_a_value(setting, setting.given)
+    }
     return mistake(
         context,
         "the literal {site.shown_literal} does not convert: '{site.shown_conversion}' answers null for it",

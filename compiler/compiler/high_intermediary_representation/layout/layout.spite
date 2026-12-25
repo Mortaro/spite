@@ -7,8 +7,8 @@ type ClassPlacing {
     running_layout: Function<Layout, String, String?>
 }
 
-var console = Console()
 var scalars = Model.ScalarAnswers()
+var error_lines = Diagnostics.ErrorLines()
 
 var program = Model.ProgramModel()
 var class_ids = Dictionary<String, Integer>()
@@ -1010,7 +1010,7 @@ func class_word_offset_of(attribute: Model.AttributeModel): Integer {
 }
 
 func say_what_has_no_place(key: String) {
-    console.error("spite: '{key}' has no place in its object, though something reads or writes it")
+    error_lines.tell("spite: '{key}' has no place in its object, though something reads or writes it")
 }
 
 func presence_offset_of(attribute: Model.AttributeModel): Integer {
@@ -1108,6 +1108,15 @@ func box_key_of(filler: Model.Type): String {
         return "Spite.SymbolBox"
     }
     return filler.name
+}
+
+# ../../../documentation/optimizations.md#letting-go-of-an-object-of-a-known-class-is-direct
+func known_class_of(of_type: Model.Type): String {
+    fallback of_type.kind == 'object' and not of_type.is_a_walked_name and class_ids.contains(of_type.name)
+    fallback not of_type.name.starts_with("Spite.")
+    var model = program.class_named(of_type.name)
+    fallback model and not model.is_singleton
+    return of_type.name
 }
 
 func class_id_of(class_key: String): Integer {

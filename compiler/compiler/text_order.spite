@@ -1,0 +1,55 @@
+# ../documentation/architecture.md#the-optimisation-report-sorts-each-section-once
+
+func sorted(unsorted: List<String>): List<String> {
+    var ordered = unsorted.copy()
+    var spare = unsorted.copy()
+    var width = 1
+    while width < ordered.count {
+        var start = 0
+        while start < ordered.count {
+            merge_runs(ordered, spare, start, width)
+            start = start + width * 2
+        }
+        var swapped = ordered
+        ordered = spare
+        spare = swapped
+        width = width * 2
+    }
+    return ordered
+}
+
+func merge_runs(from: List<String>, into: List<String>, start: Integer, width: Integer) {
+    var middle = start + width
+    var end = start + width * 2
+    if middle > from.count {
+        middle = from.count
+    }
+    if end > from.count {
+        end = from.count
+    }
+    var left = start
+    var right = middle
+    var place = start
+    while place < end {
+        var takes_left = left < middle
+        if takes_left and right < end {
+            var left_text = from[left]
+            var right_text = from[right]
+            crash left_text.class == String
+            crash right_text.class == String
+            takes_left = not right_text < left_text
+        }
+        if takes_left {
+            var taken_left = from[left]
+            crash taken_left.class == String
+            into[place] = taken_left
+            left = left + 1
+        } else {
+            var taken_right = from[right]
+            crash taken_right.class == String
+            into[place] = taken_right
+            right = right + 1
+        }
+        place = place + 1
+    }
+}

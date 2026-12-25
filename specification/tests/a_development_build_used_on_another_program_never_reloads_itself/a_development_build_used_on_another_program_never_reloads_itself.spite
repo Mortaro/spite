@@ -2,18 +2,16 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var child: Path
-var elsewhere: Path
+var child: String
+var elsewhere: String
 
 # ../../../compiler/documentation/hot_reload.md#a-program-used-on-another-one-does-not-watch
 func ADevelopmentBuildUsedOnAnotherProgramNeverReloadsItself() {
     var here = program.working_directory()
-    crash here != null
-    var outside: Path? = "{build.program}/used_on_another_program"
-    crash outside
-    var greeting_path = outside.joined("greeting")
-    child = greeting_path
-    elsewhere = outside.joined("another")
+    crash here.class == String
+    var outside = "{build.program}/used_on_another_program"
+    child = "{outside}/greeting"
+    elsewhere = "{outside}/another"
     make_a_folder(outside)
     make_a_folder(child)
     make_a_folder(elsewhere)
@@ -27,39 +25,49 @@ func ADevelopmentBuildUsedOnAnotherProgramNeverReloadsItself() {
 
 func build_the_child(here: String) {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
+    crash compiler.class == String
     var building = Process(compiler, ["--hot-reload", "--build", "--standard-library-path={here}/../standard_library"])
     building.working_directory = child
     var code = building.run()
-    crash code != null
+    crash code.class == Integer
     console.print("built", code)
 }
 
-func run_the_child(shown: String, folder: Path) {
+func run_the_child(shown: String, folder: String) {
     var no_arguments = List<String>()
-    var running = Process("{child}/.spite/build/greeting.exe", no_arguments)
+    var running = Process("{child}/.spite/build/{executable_name()}", no_arguments)
     running.working_directory = folder
     var code = running.run()
-    crash code != null
+    crash code.class == Integer
     var printed = running.read_output_as_string()
-    crash printed != null
+    crash printed.class == String
     var line = printed.trimmed
     console.print(shown, line, "exit", code)
 }
 
-func copy_a_text(name: String, to: Path) {
+func executable_name(): String {
+    if build.target_operating_system == "windows" {
+        return "greeting.exe"
+    }
+    return "greeting"
+}
+
+func copy_a_text(name: String, to: String) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text != null
-    var to_path = child.joined(to)
+    crash text.class == String
+    var to_path: Path? = "{child}/{to}"
+    crash to_path
     var to_file = File(to_path)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: Path) {
-    var folder = Directory(path)
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
     fallback not folder.exists()
     crash folder.create()
 }

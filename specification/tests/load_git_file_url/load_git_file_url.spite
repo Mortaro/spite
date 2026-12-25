@@ -2,8 +2,8 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var root: Path = ".spite/load_git_file_url"
-var copy_folder: Path = "."
+var root = ".spite/load_git_file_url"
+var copy_folder = ""
 var copy_label = ""
 var copy_path = ""
 
@@ -13,32 +13,26 @@ func LoadGitFileUrl() {
         "var size = 0\n\nfunc Widget(starting_size: Integer) \{\n    size = starting_size\n}\n\nfunc doubled(): Integer \{\n    return size * 2\n}\n",
     )
     var url = "file:///{absolute(root)}/repo"
-    var second_app_path = root.joined("app")
-    make_directory(second_app_path)
+    make_directory("{root}/app")
     write_url_app(url, first)
-    var app_path = root.joined("app")
-    var fetched = compile(app_path)
+    var fetched = compile("{root}/app")
     var line = fetched.contains("fetched {url}@{first} into ")
     console.print("fetched the url:", line)
     find_the_copy(first)
-    var bare_path = copy_folder.joined("repository")
+    var bare_path: Path? = "{copy_folder}/repository"
+    crash bare_path
     var bare = Directory(bare_path)
     var has_bare = bare.exists()
-    console.print("a bare clone is kept beside the copies:", has_bare)
-    var hub_path = root.joined("repo/kit/hub.spite")
-    write_file(hub_path, "func Hub() \{\n    load \"../../repo@{first}/kit\"\n}\n")
-    var repository_path = root.joined("repo")
-    git(repository_path, ["add", "."])
-    var other_repository_path = root.joined("repo")
+    console.print("git's own clone lies inside the program:", has_bare)
+    write_file("{root}/repo/kit/hub.spite", "func Hub() \{\n    load \"../../repo@{first}/kit\"\n}\n")
+    git("{root}/repo", ["add", "."])
     git(
-        other_repository_path,
+        "{root}/repo",
         ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "second"],
     )
-    var second_repository_path = root.joined("repo")
-    var second = head(second_repository_path)
+    var second = head("{root}/repo")
     write_url_app(url, second)
-    var other_app_path = root.joined("app")
-    var refused = compile(other_app_path)
+    var refused = compile("{root}/app")
     var once = shown(refused, second)
     var shortened = once.replace(first, "<first>")
     var lines = shortened.split("\n")
@@ -62,72 +56,74 @@ func write_url_app(url: String, commit: String) {
     lines.append("}")
     lines.append("")
     var joined = lines.join("\n")
-    var third_app_path = root.joined("app/app.spite")
-    write_file(third_app_path, joined)
+    write_file("{root}/app/app.spite", joined)
 }
 
 func reset() {
     var clean = Process("rm", ["-rf", root])
     if build.target_operating_system == "windows" {
-        var root_text: String = root
-        var windows_root = root_text.replace("/", "\\")
+        var windows_root = root.replace("/", "\\")
         clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
     }
-    crash clean.run() != null
+    crash clean.run().class == Integer
     make_directory(root)
 }
 
-func make_directory(path: Path) {
-    var made = Directory(path)
+func make_directory(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
     crash made.create()
 }
 
-func write_file(path: Path, text: String) {
-    var file = File(path)
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
     crash file.write_string(text)
 }
 
-func git(folder: Path, arguments: List<String>) {
+func git(folder: String, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code != null
+    crash code.class == Integer
     crash code == 0
 }
 
-func commit_all(folder: Path) {
+func commit_all(folder: String) {
     git(folder, ["init", "--quiet"])
     git(folder, ["add", "."])
     git(folder, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
 }
 
-func head(folder: Path): String {
+func head(folder: String): String {
     var process = Process("git", ["rev-parse", "--short=7", "HEAD"])
     process.working_directory = folder
     var code = process.run()
-    crash code != null
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output != null
+    crash output.class == String
     return output.trimmed
 }
 
 func absolute(path: String): String {
     var here = program.working_directory()
-    crash here != null
+    crash here.class == String
     var forward = here.replace("\\", "/")
     return "{forward}/{path}"
 }
 
-func compile(folder: Path): String {
+func compile(folder: String): String {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
+    crash compiler.class == String
     var process = Process(compiler, ["--build"])
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
-    crash code != null
+    crash code.class == Integer
     var errors = process.read_errors_as_string()
-    crash errors != null
+    crash errors.class == String
     console.print("compile exit", code)
     return errors
 }
@@ -142,7 +138,7 @@ func shown(errors: String, commit: String): String {
     return without_commit.replace(copy_label, "repo_N")
 }
 
-func write_app(commit: String, folder: Path) {
+func write_app(commit: String, folder: String) {
     var lines = List<String>()
     lines.append("var console = Console()")
     lines.append("")
@@ -158,23 +154,19 @@ func write_app(commit: String, folder: Path) {
 }
 
 func make_widget_repository(text: String): String {
-    var fifth_repository_path = root.joined("repo")
-    make_directory(fifth_repository_path)
-    var kit_path = root.joined("repo/kit")
-    make_directory(kit_path)
-    var widget_path = root.joined("repo/kit/widget.spite")
-    write_file(widget_path, text)
-    var third_repository_path = root.joined("repo")
-    commit_all(third_repository_path)
-    var fourth_repository_path = root.joined("repo")
-    return head(fourth_repository_path)
+    make_directory("{root}/repo")
+    make_directory("{root}/repo/kit")
+    write_file("{root}/repo/kit/widget.spite", text)
+    commit_all("{root}/repo")
+    return head("{root}/repo")
 }
 
 func find_the_copy(commit: String) {
-    var git_path = root.joined("app/.spite/git")
+    var git_path: Path? = "{root}/app/.spite/git"
+    crash git_path
     var git_folder = Directory(git_path)
     var entries = git_folder.entries()
-    crash entries != null
+    crash entries.class == List<Directory.Entry>
     var index = 0
     while index < entries.count {
         var found = entries[index]
@@ -188,9 +180,7 @@ func find_the_copy(commit: String) {
 
 func note_copy(folder: Directory, commit: String) {
     fallback folder.folder_name.starts_with("repo_")
-    var path_path: Path? = folder.path
-    crash path_path
-    copy_folder = path_path
+    copy_folder = folder.path
     copy_label = folder.folder_name
     copy_path = "{folder.path}/{commit}"
 }
@@ -198,9 +188,8 @@ func note_copy(folder: Directory, commit: String) {
 func forget_the_copy() {
     var clean = Process("rm", ["-rf", copy_folder])
     if build.target_operating_system == "windows" {
-        var copy_folder_text: String = copy_folder
-        var windows_folder = copy_folder_text.replace("/", "\\")
+        var windows_folder = copy_folder.replace("/", "\\")
         clean = Process("cmd", ["/c", "rmdir /s /q {windows_folder}"])
     }
-    crash clean.run() != null
+    crash clean.run().class == Integer
 }

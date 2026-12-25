@@ -78,6 +78,11 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var literals = Literals(context, values)
     var internal_name = context.scope.internal_name_of(identifier.name)
     if internal_name.class == String {
+        var loop_tests = LoopTests(context)
+        var is_rechecked = internal_name == context.rechecked_path or context.rechecked_paths.contains(internal_name)
+        if is_rechecked and loop_tests.is_asked_again(internal_name, identifier.name) {
+            return loop_tests.value_asked_again(internal_name)
+        }
         note_a_copy_read(internal_name)
         var local_type = context.scope.type_of(internal_name)
         crash local_type
@@ -97,7 +102,9 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
             var boxed = HighIntermediaryRepresentation.Values.LocalRead(declared_type, internal_name)
             return HighIntermediaryRepresentation.Values.Conversion(local_type, 'unbox', boxed, "")
         }
-        return HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
+        var local_read = HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
+        context.note_an_unproven_read(local_read, internal_name)
+        return local_read
     }
     var attribute = context.current_class.attribute_named(identifier.name)
     if attribute {
@@ -228,6 +235,7 @@ func getter_read(getter: Model.FunctionModel, target: Compiler.Value, path: Stri
         note_a_getter_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
     }
+    context.note_an_unproven_read(read, path)
     return read
 }
 
@@ -431,6 +439,9 @@ func number_room(number: Compiler.Value, attribute: Model.AttributeModel): Compi
 }
 
 func narrowed(value: Compiler.Value, path: String): Compiler.Value {
+    if LoopTests(context).is_reported_as_declared(path) {
+        return value
+    }
     var narrowed_type = context.scope.narrowed_type_of(path)
     if narrowed_type and path == context.rechecked_path and value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         note_a_rechecked_read(value, path, narrowed_type)
@@ -449,6 +460,7 @@ func narrowed(value: Compiler.Value, path: String): Compiler.Value {
         }
         return HighIntermediaryRepresentation.Values.Conversion(narrowed_type, 'present', value, "")
     }
+    context.note_an_unproven_read(value, path)
     return value
 }
 
@@ -625,13 +637,11 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if kept_value {
         return kept_value
     }
-    if member.name == "class" {
-        var unknown_name = Validators.HighIntermediaryRepresentation.UnknownName.Validator()
-        var class_answer = unknown_name.check_the_class_of(context, member.target)
-        context.tell(class_answer)
-        if class_answer.is_a_mistake {
-            return values.unbuilt()
-        }
+    var class_of_a_class = Validators.HighIntermediaryRepresentation.ClassOfAClass.Validator()
+    var class_answer = class_of_a_class.check(context, member)
+    context.tell(class_answer)
+    if class_answer.is_a_mistake {
+        return values.unbuilt()
     }
     context.declared_value = null
     var written_target = values.value_of(member.target, null)
@@ -668,6 +678,11 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     }
     if member.name == "class" and not values.has_its_own_class(target) {
         if target.value_type.kind == 'nothing' {
+            if target.class != HighIntermediaryRepresentation.Values.NullConstant {
+                var no_members = Validators.HighIntermediaryRepresentation.NoMembers.Validator()
+                var no_members_answer = no_members.check(context, target)
+                context.tell(no_members_answer)
+            }
             return values.unbuilt()
         }
         var reflection = Reflection(context, values)
@@ -1142,7 +1157,7 @@ func reflected_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpres
     return narrowed(read, path)
 }
 
-# ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+# ../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func preset_without_brackets(
     class_path: List<String>,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,

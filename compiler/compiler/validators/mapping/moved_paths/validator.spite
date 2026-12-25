@@ -1,17 +1,17 @@
-var console = Console()
+var error_lines = Diagnostics.ErrorLines()
 
 var names = Mapping.Names()
 var library = Mapping.LibraryFile()
 var places = Validators.Mapping.RelativeLoad.Validator()
 var moves: List<Fixes.Move>
 
-# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+# ../../../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func Validator(starting_moves: List<Fixes.Move>, working: String) {
     moves = starting_moves
     places.working = working
 }
 
-# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+# ../../../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func check_a_class(class_file: Mapping.ClassFile, table: Symbols.SymbolTable): Validators.Answer {
     var path = class_file.path
     fallback not class_file.is_implicit and not library.holds(path) and table.may_move(path)
@@ -40,7 +40,7 @@ func check_a_link(text: String, path: String): Validators.Answer {
     return fixable
 }
 
-# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+# ../../../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func check_a_page_link(linked: String, path: String): Validators.Answer {
     fallback not linked.is_empty and not linked.starts_with("/") and not linked.contains(":")
     var fixable = Validators.Answer()
@@ -48,7 +48,7 @@ func check_a_page_link(linked: String, path: String): Validators.Answer {
     return fixable
 }
 
-# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+# ../../../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func check_a_load(written: String, path: String): Validators.Answer {
     fallback not written.is_empty and not written.contains("@") and not written.contains("\{")
     var forward = written.replace("\\", "/")
@@ -58,15 +58,15 @@ func check_a_load(written: String, path: String): Validators.Answer {
     return fixable
 }
 
-# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+# ../../../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func check_the_followed(path: String, before: String, after: String) {
     var kept = keeps_all_but_paths(path, before, after)
     fallback not kept
-    console.error("following a move would change more than paths in {path}, so nothing is saved")
+    error_lines.tell("following a move would change more than paths in {path}, so nothing is saved")
     crash kept
 }
 
-# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+# ../../../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func move_behind(written: String, path: String): Fixes.Move {
     var target = place_of(written, path)
     var own_place = absolute_of(path)
@@ -81,7 +81,7 @@ func move_behind(written: String, path: String): Fixes.Move {
     return move
 }
 
-# ../../../../../documentation/classes_and_files.md#what-a-moved-file-names-follows-it
+# ../../../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func place_of(written: String, path: String): String {
     var folder = places.absolute_folder_of(path)
     var forward = written.replace("\\", "/")

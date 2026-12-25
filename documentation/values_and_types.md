@@ -32,8 +32,8 @@ function.
 | `Byte`, `UnsignedShort`, `UnsignedInteger`, `UnsignedLong` | 8, 16, 32, 64 | whole numbers that are never negative |
 | `Float`, `Double` | 32, 64 | decimals |
 
-A whole number written in the code is an `Integer`, a decimal a `Float`. One that is too big for an `Integer` needs its type: `var total: Long = 3000000000`. `_` may separate digits: `1_000_000`. There is no notation
-with an exponent: `2.5e3` is rewritten as `2_500.0`.
+A whole number written in the code is an `Integer`, a decimal a `Float`. One that is too big for an `Integer` needs its type: `var total: Long =
+3000000000`. `_` may separate digits: `1_000_000`. There is no notation with an exponent: 2.5 thousand is `2_500.0`.
 
 **There is no cast to write. The right side always becomes the type of the left side.** That is so in an assignment, an operation, an
 argument (which becomes the parameter's type) and a `return`:
@@ -199,7 +199,7 @@ A whole number becomes a decimal without a check. A very large one is rounded.
 | a `Double` | a `Float` | the nearest `Float`, or `null` beyond the largest |
 
 Each is a function of the class it gives, `func Tiny(from: Integer): Tiny?` for example, like
-[any conversion](classes_and_files.md#constructors-conversions-and-presets).
+[any cast constructor](classes_and_files.md#a-cast-constructor).
 
 ### Wider arithmetic goes wider operand first
 
@@ -237,7 +237,7 @@ func ConstantOverflow() {
 This is an error only for numbers that you wrote. If the compiler knows a number because it made a copy of the function for one class, as in
 `stage.functions.count * 1000` for each class of a list, the program is built, and stops there when the result doesn't fit.
 
-In a comparison, too, the wider number stands on the left. The compiler turns it around for you.
+In a comparison, too, the wider number stands on the left.
 
 ### Numbers are classes
 
@@ -300,7 +300,8 @@ func BitwiseBasics() {
 0 -1 4
 ```
 
-All of them are in [numbers.md](../standard_library/documentation/numbers.md#look-at-the-bits). `<<`, `&` and the other symbols of C are corrected to these functions.
+All of them are in [numbers.md](../standard_library/documentation/numbers.md#look-at-the-bits). They take the place of `<<`, `&` and the
+other symbols of C.
 
 ### Maths functions
 
@@ -330,7 +331,7 @@ nan true 2147483647
 [numbers.md](../standard_library/documentation/numbers.md#float-double) has them all, and the special numbers such as `Float.Pi()`. `sine`, `cosine` and `tangent` are functions of
 [an angle](../standard_library/documentation/vectors.md#radians-degrees) and of a `Double`.
 
-They give the same bits on every system. Short names from other languages, such as `sqrt`, are corrected.
+They give the same bits on every system. A square root is `square_root`, not `sqrt`: no name is shortened.
 
 ### The last digits of a decimal
 
@@ -433,14 +434,12 @@ The class is compiled for each number class it is used with, so it is as fast as
 
 ### A literal says its own type
 
-`0.0` is a `Float` and `0` an `Integer`, so the compiler removes a type that only repeats it: `var grow: Float = 0.0` becomes `var grow = 0.0`,
-and `Vector3<Float>(1.2, 1.3, 1.8)` becomes `Vector3(1.2, 1.3, 1.8)`. A type that says more stays: `var size: Long = 0`, `var maybe: Float? =
-0.0`, `List<Integer>()`.
+`0.0` is a `Float` and `0` an `Integer`, so neither needs a type beside it: `var grow = 0.0`, `Vector3(1.2, 1.3, 1.8)`. Write the type when it
+says more: `var size: Long = 0`, `var maybe: Float? = 0.0`, `List<Integer>()`.
 
 ### A decimal is written with its point
 
-Where a decimal is wanted, the compiler writes the point: `speed * 2` becomes `speed * 2.0` when `speed` is a `Float`. So a reader always sees
-which it is.
+Where a decimal is wanted, write the point: `speed * 2.0` when `speed` is a `Float`. So a reader always sees which it is.
 
 ## `String`
 
@@ -544,8 +543,9 @@ value.
 ### Values in text
 
 Any value can stand in the braces, one in each pair: anything after it is an error that names what is left over, since the
-brace was most likely meant as text. A text that is nothing but one value, `"{clicks}"`, is the value itself, and the compiler writes `clicks`.
-If the value may be `null`, the braces stay, and `null` is shown as a text. With a call in it, the text can't be an argument, since a call never stands
+brace was most likely meant as text. A text that would be nothing but one value is the value itself: `clicks`, without quotes and braces.
+If the value may be `null`, the braces stay, and `null` is shown as a text. They stay as well where the place takes something else than a text:
+`var path: Path? = "{clicks}"`. With a call in it, the text can't be an argument, since a call never stands
 inside another:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error
@@ -553,22 +553,22 @@ var console = Console()
 
 func LoneHoleError() {
     var words = List<String>()
-    words.append("{count_words()}")
+    words.append("{doubled(3)}")
     var shown = words.join(", ")
     console.print(shown)
 }
 
-func count_words(): Integer {
-    return 3
+func doubled(amount: Integer): Integer {
+    return amount * 2
 }
 ```
 ```diagnostic
-'"{count_words()}"' is a text of one value and nothing else: compute 'count_words()' first into a named 'var' and pass the name directly, since a call is never inside an argument
+'"{doubled(3)}"' is a text of one value and nothing else: compute 'doubled(3)' first into a named 'var' and pass the name directly, since a call is never inside an argument
 ```
 
 #### A hole shows a value through `String(from:)`
 
-What a value looks like as text is decided by a [conversion](classes_and_files.md#constructors-conversions-and-presets), `String(from: value)`. The
+What a value looks like as text is decided by a [cast constructor](classes_and_files.md#a-cast-constructor), `String(from: value)`. The
 library has one for all its classes. For a class of yours, write it in `spite/string.spite`:
 
 How a program comes by the value makes no difference: `matrix.translation_part()` answers a `Vector3<Float>` that prints
@@ -626,6 +626,70 @@ func NullableHoles() {
 [Ada] [3]
 ```
 
+## Pseudo literals
+
+A number, a text, a list and a dictionary each have a literal, a way to write the value itself. A colour and a path have none of their own.
+You write them as a text, in a place that wants one:
+
+| Class | Write | The text may hold |
+|---|---|---|
+| [`Color`](../standard_library/documentation/color.md) | `var tomato: Color = "#ff6347"` | `#rgb` or `#rrggbb`, both with alpha as well, a name such as `tomato`, `rgb()` or `hsl()` |
+| [`Path`](../standard_library/documentation/files.md#path) | `var folder: Path = "../"` | a place that is relative, such as `../`, that starts at the root of the disk, or that lies in a `Volume` |
+
+We call these two **pseudo literals**. The text works wherever the class is wanted: in a `var`, as the default of an attribute, as an argument,
+after `return` and as an item of a list.
+
+```gdscript title=pseudo_literals/pseudo_literals.spite entry
+var console = Console()
+
+var background: Color = "#ffffff"
+var saves: Path = "saves"
+
+func PseudoLiterals() {
+    var tomato: Color = "tomato"
+    var today = saves.joined("notes/today.txt")
+    console.print(background, tomato, today)
+    var palette: List<Color> = ["#336699", "rgb(0, 128, 0)"]
+    var first = brighter(palette[0], "#ffffff")
+    console.print(first)
+    show("#12")
+    show("teal")
+}
+
+func brighter(color: Color, light: Color): Color {
+    return color.linear_interpolate(light, 0.5)
+}
+
+func show(typed: String) {
+    var color: Color? = typed
+    fallback color
+    console.print(typed, "is", color)
+}
+```
+```output
+#ffffff #ff6347 saves/notes/today.txt
+#99b3cc
+teal is #008080
+```
+
+**The compiler reads the text while compiling.** So a pseudo literal needs no `?` and costs nothing to read when the program runs, and a text that
+isn't a colour is an error:
+
+```gdscript title=pseudo_literal_error/pseudo_literal_error.spite entry error
+var console = Console()
+
+func PseudoLiteralError() {
+    var tomato: Color = "tomatoe"
+    console.print(tomato)
+}
+```
+```diagnostic
+the literal "tomatoe" does not convert
+```
+
+A text that you only have while the program runs, such as one that somebody typed, may name no colour. It goes into a `Color?` or a `Path?`, as in `show`
+above.
+
 ## `T?`: values that may be null
 
 `Monster?` is a `Monster` or `null`. Nothing else can be `null`, so a variable without the `?` always has a value.
@@ -656,7 +720,7 @@ func ZeroedOnItsOwnLine() {
 ### `null` is the one `Null`
 
 `null` has a class, `Null`, and a `T?` is a `T` or that `Null`. That is why a `switch` over a `T?` has a case `Null:`. You don't compare with
-`null`: `value == null` is corrected to `not value`, or write [`value.class == Null`](control_flow.md#presence-is-asked-with-the-class).
+`null`: write `not value`, or [`value.class == Null`](control_flow.md#presence-is-asked-with-the-class).
 
 ### A function every member has is called on the union
 
@@ -761,7 +825,7 @@ dessert is a course: dessert
 brunch is no course
 ```
 
-The class that declares an enum may add more conversions, such as `func Course(from: Float): Course?`.
+The class that declares an enum may add more cast constructors, such as `func Course(from: Float): Course?`.
 
 ### Walking an enum's values
 
@@ -1374,7 +1438,7 @@ func shifted(point: Point): Point {
 ```
 
 The class must be one that is made without arguments. If it isn't, the literal is an object of its own, and becomes the class only through a
-[conversion](classes_and_files.md#constructors-conversions-and-presets), as with `Buffer`.
+[cast constructor](classes_and_files.md#a-cast-constructor), as with `Buffer`.
 
 ### What fits a type
 

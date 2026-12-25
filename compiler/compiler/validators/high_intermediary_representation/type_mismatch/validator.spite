@@ -43,6 +43,32 @@ func whole_name_of(of_type: Model.Type): String {
     return of_type.name
 }
 
+# ../../../../../documentation/json.md#what-each-type-becomes
+func check_a_missing_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    given: Model.Type,
+    wanted: Model.Type,
+    fitting: HighIntermediaryRepresentation.Building.Fitting,
+): Validators.Answer {
+    fallback fitting.is_converted_once_it_is_there(given, wanted) and not is_refused_where_it_is_written(context, wanted)
+    var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown_given = context.shown(given)
+    var shown_wanted = context.shown(wanted)
+    var made_type = wanted.present()
+    var shown_made = context.shown(made_type)
+    var given_article = every_rule.article_of(shown_given)
+    var wanted_article = every_rule.article_of(shown_wanted)
+    var made_article = every_rule.article_of(shown_made)
+    var advice = "narrow it first"
+    if fitting.is_written_with_its_attributes(wanted) {
+        advice = "narrow it first, or convert an object that has it as an attribute, which writes the null too"
+    }
+    return mistake(
+        context,
+        "{given_article} {shown_given} cannot be used where {wanted_article} {shown_wanted} is needed: only a value that is there becomes {made_article} {shown_made}, so {advice}",
+    )
+}
+
 # ../../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
 func check_a_conversion(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -67,7 +93,7 @@ func check_a_conversion(
     )
 }
 
-# ../../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+# ../../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func is_refused_where_it_is_written(
     context: HighIntermediaryRepresentation.Building.Context,
     wanted: Model.Type,

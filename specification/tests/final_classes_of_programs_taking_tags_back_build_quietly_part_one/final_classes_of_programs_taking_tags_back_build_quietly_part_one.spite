@@ -1,0 +1,105 @@
+var console = Console()
+var program = Program()
+var compiled_for = Build()
+
+var sources = ["jsx_a_brace_takes_back_rows_in_a_tree"]
+var printed_parent = ".spite/final_taking_printed_1"
+
+func FinalClassesOfProgramsTakingTagsBackBuildQuietlyPartOne() {
+    sources.each(print_and_build)
+}
+
+func print_and_build(name: String) {
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var printed = "{here}/{printed_parent}/{name}"
+    var printing_arguments = ["--validate-unreached", "--final-classes={printed}", "--desugar", "--release"]
+    var printing = Process(compiler, printing_arguments)
+    printing.working_directory = "tests/{name}"
+    printing.keeps_errors_apart = true
+    var printed_code = printing.run()
+    crash printed_code != null
+    var second_board_path: Path? = "{printed}/board.spite"
+    crash second_board_path
+    var board_before = text_at(second_board_path)
+    var building_arguments = ["--build", "--release"]
+    var building = Process(compiler, building_arguments)
+    building.working_directory = printed
+    building.keeps_errors_apart = true
+    var built_code = building.run()
+    crash built_code != null
+    var said_while_building = building.read_errors_as_string()
+    crash said_while_building != null
+    var board_path: Path? = "{printed}/board.spite"
+    crash board_path
+    var board_after = text_at(board_path)
+    var executable = "{printed}/.spite/build/{name}{executable_ending}"
+    var no_arguments = List<String>()
+    var running = Process(executable, no_arguments)
+    var ran_code = running.run()
+    var said = running.read_output_as_string()
+    crash said != null
+    var shown = said.trimmed
+    console.print(shown)
+    var quiet = says_nothing_of_taking(said_while_building)
+    var unchanged = taking_lines(board_before) == taking_lines(board_after)
+    var takes_back = board_before.contains("var _taking = ")
+    console.print(
+        "printed",
+        printed_code,
+        "built",
+        built_code,
+        "quiet about taking",
+        quiet,
+        "taking lines unchanged",
+        unchanged,
+        "takes back",
+        takes_back,
+        "ran",
+        ran_code,
+    )
+}
+
+func says_nothing_of_taking(said: String): Boolean {
+    var lines = said.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split(": fixed: ")
+        crash parts.last != null
+        var names_taking = parts.last.contains("Spite.Tak") or parts.last.contains("'Taking") or parts.last.contains("'Taken")
+        fallback not names_taking and not parts.last.contains("singleton")
+        index = index + 1
+    }
+    return true
+}
+
+func taking_lines(text: String): String {
+    var kept = List<String>()
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("_taking") {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+func text_at(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func get_executable_ending(): String {
+    if compiled_for.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}

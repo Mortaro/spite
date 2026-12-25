@@ -2,7 +2,7 @@
 
 var scalars = Scalars()
 
-var library = Mapping.LibraryFile()
+var own_classes = ProgramClasses()
 var found = Dictionary<String, String>()
 var found_keys = List<String>()
 
@@ -21,22 +21,12 @@ func of(program: ProgramModel): Dictionary<String, String> {
 
 func read_the_class(program: ProgramModel, model: ClassModel) {
     var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if is_the_programs(model, attribute) {
-            read_the_attribute(program, model, attribute)
-        }
+    var attributes = own_classes.attributes_of(model)
+    while index < attributes.count {
+        var attribute = attributes[index]
+        read_the_attribute(program, model, attribute)
         index = index + 1
     }
-}
-
-# ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
-func is_the_programs(model: ClassModel, attribute: AttributeModel): Boolean {
-    var path = model.file.path
-    if attribute.declaration and not attribute.declaration.path.is_empty {
-        path = attribute.declaration.path
-    }
-    return not path.is_empty and not library.holds(path)
 }
 
 func read_the_attribute(program: ProgramModel, model: ClassModel, attribute: AttributeModel) {

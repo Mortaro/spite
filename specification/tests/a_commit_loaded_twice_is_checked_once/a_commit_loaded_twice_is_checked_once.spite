@@ -2,13 +2,12 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var root: Path = ".spite/a_commit_loaded_twice_is_checked_once"
+var root = ".spite/a_commit_loaded_twice_is_checked_once"
 
 func ACommitLoadedTwiceIsCheckedOnce() {
     reset()
     write_the_repository()
-    var repository_path = root.joined("repo")
-    var commit = head(repository_path)
+    var commit = head("{root}/repo")
     make_directory("{root}/once")
     write_file(
         "{root}/once/once.spite",
@@ -21,16 +20,24 @@ func ACommitLoadedTwiceIsCheckedOnce() {
     )
     var first_with_one_load = compile("once", "first")
     var first_with_two_loads = compile("twice", "first")
-    var with_one_load = compile("once", "second")
-    var with_two_loads = compile("twice", "second")
+    var second_with_one_load = compile("once", "second")
+    var second_with_two_loads = compile("twice", "second")
+    remove("{root}/once/.spite")
+    remove("{root}/twice/.spite")
+    var with_one_load = compile("once", "third")
+    var with_two_loads = compile("twice", "third")
     var is_fetched = first_with_one_load > 0 and first_with_two_loads > 0
-    var is_asked = with_one_load > 0
-    var is_the_same = with_one_load == with_two_loads
+    var is_at_rest = second_with_one_load == 0 and second_with_two_loads == 0
+    var is_asked = with_one_load > 0 and with_two_loads > 0
+    var checks_of_one_load = checks_in("once_third")
+    var checks_of_two_loads = checks_in("twice_third")
+    var is_the_same = checks_of_one_load > 0 and checks_of_one_load == checks_of_two_loads
     console.print("the first compiles run git:", is_fetched)
-    console.print("one load runs git:", is_asked)
-    console.print("a second load of the commit runs it no more often:", is_the_same)
+    console.print("a copy that is there needs no git:", is_at_rest)
+    console.print("a compile whose copy is gone runs git:", is_asked)
+    console.print("a second load of the commit checks it no more often:", is_the_same)
     if not is_the_same {
-        console.print("one load:", with_one_load, "two loads:", with_two_loads)
+        console.print("one load:", checks_of_one_load, "two loads:", checks_of_two_loads)
     }
 }
 
@@ -43,49 +50,68 @@ func write_the_repository() {
     var repository = "{root}/repo"
     git(repository, ["init", "--quiet"])
     git(repository, ["add", "."])
-    git(repository, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
+    git(
+        repository,
+        ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"],
+    )
 }
 
-func compile(name: Path, when: String): Integer {
+func compile(name: String, when: String): Integer {
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
-    var working = program.working_directory()
-    crash working != null
-    var forward = working
-    var trace: Path? = "{forward}/{root}/{name}_{when}.txt"
-    crash trace
+    crash compiler.class == String
+    var traced = "{name}_{when}"
+    var trace = trace_of(traced)
     var process = Process(compiler, ["--build"])
-    process.working_directory = root.joined(name)
+    process.working_directory = "{root}/{name}"
     process.environment_variables["GIT_TRACE"] = trace
     process.with_errors = true
     var code = process.run()
-    crash code != null
+    crash code.class == Integer
     if code != 0 {
         var said = process.read_output_as_string()
-        crash said != null
+        crash said.class == String
         console.print(said)
     }
     console.print("the {when} compile of {name} exits", code)
-    return runs_in(trace)
+    return runs_in(traced, "")
 }
 
-func runs_in(trace: Path): Integer {
-    var file = File(trace)
+func checks_in(traced: String): Integer {
+    var asked = runs_in(traced, "rev-parse ")
+    var listed = runs_in(traced, "ls-tree ")
+    return asked + listed
+}
+
+func trace_of(traced: String): String {
+    var working = program.working_directory()
+    crash working.class == String
+    var forward = working.replace("\\", "/")
+    return "{forward}/{root}/{traced}.txt"
+}
+
+func runs_in(traced: String, command: String): Integer {
+    var trace_path: Path? = trace_of(traced)
+    crash trace_path
+    var file = File(trace_path)
+    fallback file.exists()
     var text = file.read_as_string()
-    crash text != null
-    var runs = text.split("trace: built-in: git ")
+    crash text.class == String
+    var runs = text.split("trace: built-in: git {command}")
     return runs.count - 1
 }
 
 func reset() {
-    var clean = Process("rm", ["-rf", root])
-    if build.target_operating_system == "windows" {
-        var root_text: String = root
-        var windows_root = root_text.replace("/", "\\")
-        clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
-    }
-    crash clean.run() != null
+    remove(root)
     make_directory(root)
+}
+
+func remove(place: String) {
+    var clean = Process("rm", ["-rf", place])
+    if build.target_operating_system == "windows" {
+        var windows_place = place.replace("/", "\\")
+        clean = Process("cmd", ["/c", "if exist {windows_place} rmdir /s /q {windows_place}"])
+    }
+    crash clean.run().class == Integer
 }
 
 func make_directory(path: String) {
@@ -106,16 +132,16 @@ func git(folder: String, arguments: List<String>) {
     var process = Process("git", arguments)
     process.working_directory = folder
     var code = process.run()
-    crash code != null
+    crash code.class == Integer
     crash code == 0
 }
 
-func head(folder: Path): String {
+func head(folder: String): String {
     var process = Process("git", ["rev-parse", "--short=7", "HEAD"])
     process.working_directory = folder
     var code = process.run()
-    crash code != null
+    crash code.class == Integer
     var output = process.read_output_as_string()
-    crash output != null
+    crash output.class == String
     return output.trimmed
 }

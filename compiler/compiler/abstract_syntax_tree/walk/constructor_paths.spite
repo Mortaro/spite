@@ -7,6 +7,7 @@ var one_sided = ""
 var reading = ""
 var reading_path = ""
 var followed = List<String>()
+var is_past_the_tags = false
 var holders = List<String>()
 var held_names = List<String>()
 
@@ -239,7 +240,10 @@ func note_a_setter_run(target: Compiler.Expression?, line: Integer, name: String
     var setter = own_setter_of(target.name)
     fallback setter and not setter.result
     followed = List<String>()
-    if reaches(setter, name) or reads_the_storage(setter, name) {
+    is_past_the_tags = true
+    var reaches_it = reaches(setter, name)
+    is_past_the_tags = false
+    if reaches_it or reads_the_storage(setter, name) {
         reading = "line {line} runs '{setter.name}', which uses it, before it has one"
         reading_path = setter.path
     }
@@ -340,12 +344,18 @@ func reaches(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaratio
     var index = 0
     while index < own_declarations.count {
         var called = own_declarations[index]
-        if block_names_the_function(function, called.name) and reaches(called, name) {
+        var is_passed_over = is_past_the_tags and is_run_by_a_tag(called)
+        if not is_passed_over and block_names_the_function(function, called.name) and reaches(called, name) {
             return true
         }
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/architecture.md#a-piece-reads-nothing-before-its-tag-stands
+func is_run_by_a_tag(called: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    return called.source == "compiler jsx"
 }
 
 # ../../../../documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
@@ -464,7 +474,7 @@ func a_switch_mentions(choice: AbstractSyntaxTree.Shapes.Statements.SwitchStatem
     return false
 }
 
-# ../../../../documentation/classes_and_files.md#a-default-the-constructor-replaces-is-removed
+# ../../../documentation/fixes.md#a-default-the-constructor-replaces-is-removed
 func is_given_first(name: String): Boolean {
     fallback constructor
     fallback constructor.body
@@ -637,7 +647,7 @@ func a_text_calls_its_own_function(text: AbstractSyntaxTree.Shapes.Expressions.T
     return false
 }
 
-# ../../../../documentation/classes_and_files.md#a-default-the-constructor-replaces-is-removed
+# ../../../documentation/fixes.md#a-default-the-constructor-replaces-is-removed
 func mentions(value: Compiler.Expression?, name: String): Boolean {
     fallback value
     switch value {

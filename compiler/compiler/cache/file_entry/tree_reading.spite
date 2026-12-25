@@ -294,6 +294,7 @@ func optional_type(): AbstractSyntaxTree.Shapes.Types.NamedType? {
 }
 
 func named_type(): AbstractSyntaxTree.Shapes.Types.NamedType {
+    reading.go_deeper()
     var is_nullable = reading.flag()
     var asked = reading.texts()
     var names_an_attributes_type = reading.flag()
@@ -303,6 +304,7 @@ func named_type(): AbstractSyntaxTree.Shapes.Types.NamedType {
     read.is_nullable = is_nullable
     read.asked = asked
     read.names_an_attributes_type = names_an_attributes_type
+    reading.come_back()
     return read
 }
 
@@ -358,12 +360,14 @@ func unwritten_block(): AbstractSyntaxTree.Shapes.Statements.Block {
 }
 
 func statement(): Compiler.WrittenStatement {
+    reading.go_deeper()
     var tag = reading.index_below(_statement_tags)
     var is_written_by_the_compiler = reading.flag()
     var read = statement_tagged(tag)
     if is_written_by_the_compiler {
         made_code.mark_one(read)
     }
+    reading.come_back()
     return read
 }
 
@@ -557,6 +561,7 @@ func optional_element(): AbstractSyntaxTree.Shapes.Markup.Element? {
 }
 
 func element(): AbstractSyntaxTree.Shapes.Markup.Element {
+    reading.go_deeper()
     var line = reading.number()
     var written_attributes = List<AbstractSyntaxTree.Shapes.Markup.Attribute>()
     var left = reading.count()
@@ -577,6 +582,7 @@ func element(): AbstractSyntaxTree.Shapes.Markup.Element {
     read.line = line
     read.written_attributes = written_attributes
     read.children = children
+    reading.come_back()
     return read
 }
 
@@ -613,7 +619,14 @@ func unwritten_expression(): Compiler.Expression {
 }
 
 func expression(): Compiler.Expression {
+    reading.go_deeper()
     var tag = reading.index_below(_expression_tags)
+    var read = expression_tagged(tag)
+    reading.come_back()
+    return read
+}
+
+func expression_tagged(tag: Integer): Compiler.Expression {
     if tag == 0 {
         return identifier()
     }

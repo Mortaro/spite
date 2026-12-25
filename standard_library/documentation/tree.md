@@ -1,4 +1,4 @@
-# `TreeNode`, `Tree`
+# `TreeNode`
 
 With a `TreeNode`, objects form a tree: a window with its buttons, a car with its wheels. Each object can then ask what is above, below and
 beside it.
@@ -18,7 +18,8 @@ func CarParts() {
     door.tree_node.remove_from_parent()
     var above = handle.tree_node.parent
     if above.class == Part {
-        console.print(car.tree_node.children().is_empty, above.name)
+        var is_empty = car.tree_node.children().is_empty
+        console.print(is_empty, above.name)
     }
 }
 ```
@@ -28,7 +29,6 @@ type Piece {
 }
 
 var name: String
-
 var tree_node: TreeNode<Part.Piece>
 
 func Part(starting_name: String) {
@@ -44,8 +44,7 @@ One line in a class is enough, without a value: `var tree_node: TreeNode<Part.Pi
 get your own objects, never the nodes. Trees are most often written [with tags](../../documentation/markup.md#a-tree-the-language-keeps) instead of by
 hand.
 
-A class that only stands in a tree and never looks around needs no `tree_node`. From outside, `child.tree_node.parent` works for it too. `Tree.Placed` is the
-type of anything that has a place in a tree.
+A class that only stands in a tree and never looks around needs no `tree_node`. From outside, `child.tree_node.parent` works for it too.
 
 ## Look around
 
@@ -59,6 +58,54 @@ type of anything that has a place in a tree.
 | `tree_node.index` | its place among its siblings, or `null` without a parent |
 | `tree_node.inside_tree` | whether it has a parent or children |
 | `tree_node.has_child(other)` | whether `other` is somewhere below, at any depth |
+
+```gdscript title=family_tree/person.spite
+var name: String
+var tree_node: TreeNode<Person>
+
+func Person(starting_name: String) {
+    name = starting_name
+}
+```
+```gdscript title=family_tree/family_tree.spite entry
+var console = Console()
+
+func FamilyTree() {
+    var ada = Person("Ada")
+    var ben = Person("Ben")
+    var cleo = Person("Cleo")
+    var dora = Person("Dora")
+    console.print(ada.tree_node.inside_tree)
+    ada.tree_node.append_child(ben)
+    ada.tree_node.append_child(dora)
+    ada.tree_node.insert_child(cleo, 1)
+    show_children(ada)
+    var beside = cleo.tree_node.siblings()
+    show("beside Cleo", beside)
+    crash cleo.tree_node.previous
+    crash cleo.tree_node.next
+    console.print(cleo.tree_node.previous.name, cleo.tree_node.next.name, cleo.tree_node.root.name)
+    ada.tree_node.remove_children(0, 2)
+    show_children(ada)
+}
+
+func show_children(person: Person) {
+    var children = person.tree_node.children()
+    show("below {person.name}", children)
+}
+
+func show(what: String, people: List<Person>) {
+    var names = people.map_names()
+    console.print("{what}: {names}")
+}
+```
+```output
+false
+below Ada: [Ben, Cleo, Dora]
+beside Cleo: [Ben, Dora]
+Ben Dora Ada
+below Ada: [Dora]
+```
 
 ## Find something
 
@@ -76,6 +123,52 @@ tags, the compiler often knows that there is a `Camera` above, and then `find_fi
 ([markup.md](../../documentation/markup.md#placement-is-proven-while-compiling)).
 
 These walk the whole branch each time. Keep the answer if you need it often.
+
+```gdscript title=found_guns/gun.spite
+var key: String
+
+func Gun(starting_key: String) {
+    key = starting_key
+}
+```
+```gdscript title=found_guns/turret.spite
+var tree_node: TreeNode<FoundGuns.Piece>
+```
+```gdscript title=found_guns/ship.spite
+var tree_node: TreeNode<FoundGuns.Piece>
+```
+```gdscript title=found_guns/found_guns.spite entry
+union Piece {
+    Ship
+    Turret
+    Gun
+}
+
+var console = Console()
+
+func FoundGuns() {
+    var ship = Ship()
+    var turret = Turret()
+    var front = Gun("front")
+    var back = Gun("back")
+    ship.tree_node.append_child(turret)
+    turret.tree_node.append_child(front)
+    ship.tree_node.append_child(back)
+    var first = ship.tree_node.find_first_child(Gun)
+    crash first
+    var direct = ship.tree_node.find_direct_children(Gun)
+    var keys = direct.map_keys()
+    console.print(first.key, keys)
+    var by_key = ship.tree_node.find_child_by_key("back")
+    var above = turret.tree_node.find_first_parent(Ship)
+    var all_above = turret.tree_node.find_all_parents(Ship)
+    console.print(by_key === back, above === ship, all_above.count)
+}
+```
+```output
+front [back]
+true true 1
+```
 
 ## Change the tree
 

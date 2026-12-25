@@ -1,6 +1,7 @@
-var console = Console()
 var gathering = Diagnostics.Gathering()
 var scalar_answers = Model.ScalarAnswers()
+var error_lines = Diagnostics.ErrorLines()
+var awaited = Diagnostics.Awaited()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -38,13 +39,7 @@ func bridge_every_class() {
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func build(): HighProgram {
     var symbols = context.resolver.state.symbols
-    if symbols.wrapping_classes.is_empty {
-        context.builds_whole = true
-        var alone = built_once()
-        context.builds_whole = false
-        check_the_body_reads()
-        return alone
-    }
+    var is_wrapping = not symbols.wrapping_classes.is_empty
     var model_before = Building.ModelCheckpoint(context.program)
     var problem_count = gathering.problems.count
     var place_count = gathering.told_places.count
@@ -53,10 +48,11 @@ func build(): HighProgram {
     var reading_broke = gathering.reading_broke
     var rounds = 1
     context.builds_whole = true
-    context.late_wrappers_start_again = true
+    context.late_wrappers_start_again = is_wrapping
     var built = built_once()
-    while not context.wrapped_late.is_empty {
+    while must_start_again {
         model_before.put_back()
+        context.resolver.monomorphiser.fill_the_growth_again(model_before.growth_by_reading)
         gathering.problems.truncate(problem_count)
         gathering.told_places.truncate(place_count)
         gathering.failed_checks.truncate(failed_count)
@@ -67,7 +63,7 @@ func build(): HighProgram {
         start_again()
         rounds = rounds + 1
         context.builds_whole = true
-        context.late_wrappers_start_again = rounds < most_wrapping_rounds
+        context.late_wrappers_start_again = is_wrapping and rounds < most_wrapping_rounds
         built = built_once()
     }
     context.late_wrappers_start_again = false
@@ -76,8 +72,15 @@ func build(): HighProgram {
     return built
 }
 
+# ../../documentation/architecture.md#which-classes-stand-in-a-tree
+func get_must_start_again(): Boolean {
+    var standing = context.program.standing
+    return not context.wrapped_late.is_empty or not standing.came_late.is_empty
+}
+
 # ../../documentation/architecture.md#a-getter-with-a-wrapper-is-called
 func start_again() {
+    context.program.standing.ask_again()
     var plan = context.plan
     var constants = context.build_constants
     var judges = context.site_judges
@@ -112,6 +115,7 @@ func built_once(): HighProgram {
     }
     need_the_fault_report()
     need_the_settings_check()
+    need_the_given_settings()
     context.follows_the_comparisons = true
     var keeps_going = true
     while keeps_going {
@@ -145,7 +149,7 @@ func built_once(): HighProgram {
         }
     }
     context.follows_the_comparisons = false
-    if not context.wrapped_late.is_empty {
+    if must_start_again {
         return program
     }
     call_the_writes()
@@ -153,8 +157,10 @@ func built_once(): HighProgram {
     default_order.judge(program)
     var placeholders = Building.PlaceholderDefaults(context)
     placeholders.confirm()
+    var placed_before = context.program.standing.placed.copy()
     unreached_checking.check_the_unreached(this)
     judge_the_tree_reads()
+    context.program.standing.placed = placed_before
     var unbuilt = Building.UnbuiltClassTests(context)
     unbuilt.check()
     if gathering.has_found_something {
@@ -184,7 +190,7 @@ func judge_the_tree_reads() {
         var reading_function = context.tree_read_functions[index]
         crash line.class == Integer and reading_class and reading_function
         var owner = context.program.class_named(class_key)
-        if owner and not context.placed_by_a_fit.contains(class_key) {
+        if owner and not context.program.standing.stands(class_key) {
             context.current_class = reading_class
             context.current_function = reading_function
             context.line = line
@@ -648,6 +654,22 @@ func need_the_fault_report() {
 }
 
 # ../../../documentation/programs.md#run-time-settings-environment
+func need_the_given_settings() {
+    var settings = context.program.class_named("Build")
+    fallback settings
+    var index = 0
+    while index < settings.declared_attributes.count {
+        var attribute = settings.declared_attributes[index]
+        var rule = Validators.NameResolution.Settings.Validator()
+        var is_an_object = attribute.attribute_type.kind == 'object' and attribute.attribute_type.name != "String"
+        if is_an_object and rule.is_a_setting_of_the_program(attribute) and owner_is_the_build(attribute) {
+            context.need_defaults(settings.key)
+            return
+        }
+        index = index + 1
+    }
+}
+
 func need_the_settings_check() {
     var library_members = Symbols.LibraryMembers()
     var environment = context.resolver.monomorphiser.class_model_named("Environment")
@@ -742,6 +764,7 @@ func build_the_waiting_functions() {
         var function = context.waiting.remove_first()
         crash function
         build_a_waiting_function(function)
+        awaited.look()
         var built = program.built_functions.count
         var left = context.waiting.count
         var last = function.key
@@ -1016,6 +1039,8 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.undone_depths = List<Integer>()
     context.undone_types = List<Model.Type>()
     context.loop_reads = List<String>()
+    context.loop_writes = List<List<String>>()
+    context.loop_tests = List<Building.CheckSite>()
     context.logged_calls = List<Compiler.Value>()
     context.first_loop_site = context.loop_sites.count
     context.logged_lines = List<Integer>()
@@ -1109,10 +1134,10 @@ func check_the_body_reads() {
     var line_index = 0
     while line_index < missed.count {
         var body = missed[line_index]
-        console.error("a record missed what it read: {body}")
+        error_lines.tell("a record missed what it read: {body}")
         line_index = line_index + 1
     }
-    console.error("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
+    error_lines.tell("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
 }
 
 # ../../documentation/high_representation.md#checking-the-records
@@ -1160,6 +1185,8 @@ func leave_out_an_earlier(function: Model.FunctionModel) {
     while index < program.built_functions.count {
         var built = program.built_functions[index]
         if built.function === function {
+            context.left_out.append(built)
+            context.left_out_places.append(index)
             program.built_functions.remove_at(index)
             return
         }
@@ -1207,7 +1234,7 @@ func build_defaults(class_key: String) {
     default_order.note(owner, groups, body)
 }
 
-# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+# ../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function
 func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
     var values = Building.Values(context)
     var literals = Building.Literals(values.context, values)
@@ -1222,38 +1249,6 @@ func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
         return attribute.owner == "Build"
     }
     return false
-}
-
-func flag_value_of(attribute: Model.AttributeModel, declared: Compiler.Value, values: Building.Values): Compiler.Value {
-    var literals = Building.Literals(values.context, values)
-    var given = context.build_value_given(attribute.name)
-    crash given.class == String
-    var attribute_type = attribute.attribute_type
-    if attribute_type.name == "Boolean" {
-        var flag = 0
-        if given == "true" {
-            flag = 1
-        }
-        var boolean = context.boolean()
-        return Values.WholeNumber(boolean, flag, false)
-    }
-    if attribute_type.name == "Integer" {
-        var number: Long? = given
-        crash number.class == Long
-        return Values.WholeNumber(attribute_type, number, false)
-    }
-    if attribute_type.name == "String" {
-        literals.need_text_constants()
-        return Values.TextConstant(given, attribute_type, false)
-    }
-    if attribute_type.name == "Path" {
-        var fitting = Building.Fitting(values.context, values)
-        literals.need_text_constants()
-        var text_type = context.text()
-        var text = Values.TextConstant(given, text_type, true)
-        return fitting.fitted(text, attribute_type)
-    }
-    return declared
 }
 
 func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
@@ -1277,7 +1272,10 @@ func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
     var value = fitting.fitted_value_of(attribute.declaration.value, attribute.attribute_type)
     context.note_a_default_literal(attribute, literals_before)
     if owner_is_the_build(attribute) {
-        value = flag_value_of(attribute, value, values)
+        var given = context.build_value_given(attribute.name)
+        crash given.class == String
+        var reads = Building.BuildSettingReads(context, values)
+        value = reads.value_of_a_text(attribute, given)
     }
     hold_the_owner_back(attribute, value)
     var own = literals.this_value()

@@ -25,7 +25,7 @@ func _placed_runnable(bytes: Buffer, address: Long, size: Integer): String {
     if made_runnable != address {
         return "the room for the new code could not be made runnable (at {address} for {size} bytes)"
     }
-    var placed = _memory_at(address, size)
+    var placed = address._memory(size)
     placed.write_buffer_at(0, bytes, 16, size)
     return ""
 }
@@ -34,35 +34,17 @@ func _settle_the_new_code(_address: Long, _size: Integer) {
 }
 
 func _write_a_slot(slot: Long, value: Long) {
-    var cell = _memory_at(slot, 8)
+    var cell = slot._memory(8)
     cell.write_long_little_endian_at(0, value)
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#system-functions-a-reload-adds
-func _imports_answered(bytes: Buffer, start: Integer): String {
-    var import_count = bytes.read_integer_little_endian_at(start)
-    crash import_count.class == Integer
-    fallback import_count != 0
-    var at = start + 4 + 8
-    var library_length = bytes.read_integer_little_endian_at(at)
-    crash library_length.class == Integer
-    at = at + 4 + library_length
-    var name_length = bytes.read_integer_little_endian_at(at)
-    crash name_length.class == Integer
-    var name = bytes.read_string_at(at + 4, name_length)
-    crash name.class == String
-    return "the new code calls the system's '{name}', which the running program does not carry"
+func _address_of_an_import(_library: String, _name: String): Long {
+    return 0
 }
 
-func _memory_at(address: Long, size: Integer): Buffer {
-    var pointer: DynamicLibrary.CPointer? = address
-    crash pointer
-    var memory: DynamicLibrary.CMemory? = pointer
-    crash memory
-    memory.size = size
-    var placed: Buffer? = memory
-    crash placed.class == Buffer
-    return placed
+func _missing_import_told(_library: String, name: String): String {
+    return "the new code calls the system's '{name}', which the running program does not carry"
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself

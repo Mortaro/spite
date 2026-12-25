@@ -30,6 +30,13 @@ everything has been read. In the same way it only notes a settings file or a `sp
 A crash report names a file by its root and its place inside it (`shown_paths.spite`), so a program built in two folders
 is the same bytes.
 
+### A source file that is a link
+
+A program can hold a link to a file of the person compiling it, so a file reached through a link that leads outside the
+program's folder is never rewritten, regrouped, renamed or moved. `Mapping.LinkedSources` notes every folder and file the map reads and
+asks about all of them when the first fix wants to know. A file of the `spite` folder beside the program, or of a loaded folder, may end anywhere inside the folder it shares with the program.
+`FolderMap.is_past_the_root` answers `true` for such a file, so its fixes are told as errors, the way they are for a package.
+
 ## From text to tree
 
 One file goes through these steps, all before the next file is opened:
@@ -83,9 +90,21 @@ out instead of stopping the compile (`files_on_disk.spite`).
 
 ## The copy of a pinned commit
 
-A `load` with a commit reads from a copy under `.spite/git/<repository>_<number>/<commit>/`. Finding it asks git a few
-questions, and before anything is read from it the copy is compared with the record beside it, `<commit>.files`. A build does both once for each
-commit, however many of its folders are loaded: `mapping/pinned_copies.spite` keeps the copies the build has met.
+A `load` with a commit reads from a copy under `.spite/git/<repository>_<number>/<commit>/`. Before anything is read from it the copy is
+compared with the record beside it, `<commit>.files`, whose last line is an HMAC-SHA256 of the rest under the user's key
+(`mapping/machine_seal.spite`, `seal.key` in the user's own folder: `LOCALAPPDATA`, `XDG_CACHE_HOME` or `HOME/.cache`, then `spite`). A copy
+whose record carries that seal is read with no git at all; any other is fetched again. A build does this once for each commit, however many of its
+folders are loaded: `mapping/pinned_copies.spite` keeps the copies the build has met.
+
+git only ever works in a bare repository the compiler made itself, `<user folder>/git/<repository>_<number>/repository`: a program can't
+ship one, since a program's folders are never read for it. A repository on the disk is found by its `.git` with no git run inside it, and
+cloned or fetched from with `--no-local`, so only git's `upload-pack` reads it, which runs none of its settings' commands. That side is started
+with `GIT_ALLOW_PROTOCOL=none`: a repository that says it lacks objects and names a remote to ask could otherwise name a command. Every git
+starts in the user's folder, so neither the settings of a repository around the program nor a `git.exe` or `git.cmd` in it is found. The record's
+seal covers the copy's own path, so a sealed record moved beside another copy isn't believed, and a link found where a copy belongs is removed,
+never followed. The program's own
+markdown pages are found by walking its repository's folders, not by asking git (`mapping/markdown_pages.spite`). The walk enters no folder with a
+`.git` of its own, and nothing the top `.gitignore` names without a pattern.
 
 Only the folder a `load` names is written. Before a `load` or `preload` inside a copy is looked at, `bring` writes what it names too, and refuses one that leaves the
 copy. `copy_links.spite` adds the files that comments of the written files link to. Once any file outside the library reads
@@ -95,7 +114,7 @@ runs, and a file missing there would show no error.
 `copy_record.spite` is the record: the folders asked for, and each written file with its size and its SHA-256. A file that differs
 or is gone, or a `.spite` file that isn't listed, is an error. The record is removed before anything is written and saved last, so a compile
 stopped in between leaves none, and the next one starts the copy afresh. Files are checked out of an index of the whole
-commit, because the line endings come from `.gitattributes` files that may lie above the folder. The repository's hooks are turned off for it.
+commit, because the line endings come from `.gitattributes` files that may lie above the folder. The repository's hooks are turned off for it, though the repository is the compiler's own.
 
 **No symbolic link is written as one** (`core.symlinks=false`), so inside a copy the text of a path, with its `..` taken out, is its
 real place on every system. A `load` or `preload` through a name that is a link in the commit is refused by git's own list of names.
@@ -114,7 +133,7 @@ real place on every system. A `load` or `preload` through a name that is a link 
 | walking a tree | `abstract_syntax_tree/walk/` |
 | tags | `abstract_syntax_tree/markup/`, `symbols/desugaring.spite`, `symbols/live/` |
 | the library members the compiler names | `symbols/library_members.spite`, `symbols/library_names.spite` |
-| conversions that [wait for the class they take](architecture.md#a-conversion-waits-for-the-class-it-takes) | `symbols/waiting_conversions/` |
+| cast constructors that [wait for the class they take](architecture.md#a-cast-constructor-waits-for-the-class-it-takes) | `symbols/waiting_conversions/` |
 | the digest of each file read, for the next start | `symbols/read_digests.spite` |
 | the rules and fixes of a file | `validators/abstract_syntax_tree/`, `fixes/tokens/`, `fixes/abstract_syntax_tree/` |
 

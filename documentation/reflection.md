@@ -78,7 +78,7 @@ receiver says which one is meant: `Monster` is the class, `troll` an instance.
 |---|---|---|
 | `.attributes` | information: a `AttributeDeclaration` for each attribute, with its `.name`, `.class`, `.index`, and no value | data: a `Attribute<Integer>` **bound to `troll`** for an `Integer` attribute, with everything the declaration has plus `.value`, read and written, typed as the attribute; reached by a name written in the code, a declaration or a walk |
 | `.functions` | information: a `FunctionDeclaration` for each function, with its `.name`, `.arguments` and `.returns` | a `Function` bound to `troll`: its `.name` and `.declaration`, which answers everything else the function is, and `call_function()` |
-| `.class` | an error that says to write `Monster` alone, which is the class already; a class held in a variable answers `Class` | `Monster`, so `troll.class == Monster` |
+| `.class` | `Class`, the class every class is an instance of, asked of a class a name holds (`kind.class`); `Monster.class` is an error, since `Monster` is the class already | `Monster`, so `troll.class == Monster` |
 | What a read costs | nothing: it is known while compiling and folds | a read or write of `troll`'s own field, typed, the same as `troll.health` |
 
 An instance's `.class` folds too when its type has one class: `troll.class == Monster` costs nothing. When the
@@ -272,13 +272,8 @@ amount 3 price null
 note fine null remark
 ```
 
-On a value whose class declares neither `get_at` nor `set_at`, the compiler rewrites `troll[attribute]` in a template
-over attributes (a function with an `AttributeDeclaration` parameter named by a word of its name) to
-`troll.attributes[attribute].value`, with a `fixed:` line, inside a text's `{}` hole too. It reads the class off the
-declaration of the parameter, `var` or attribute that is indexed; where that names none, as in a generic class over
-`$value_type`, the error names what to write: "read it as 'troll.attributes[attribute].value'", or, where the body reads
-the walked class another way, "indexing a 'Troll' needs it to define 'get_at(index)': the attribute 'attribute' stands
-for is written 'troll.attributes[attribute].value'".
+Brackets on the object itself, `troll[attribute]`, call the `get_at` of its class, so they are only for a class that
+declares one. The value of an attribute is always `troll.attributes[attribute].value`, inside a text's `{}` too.
 
 An instance's attributes are never replaced, so a walk copies a field through `.value`:
 
@@ -701,7 +696,7 @@ accessor that a template stands for (`set_attribute`) is in its attribute's plac
 so every listing of a class, while compiling and while running, names the same functions. The `copy` and
 `deep_copy` the compiler gives a class that writes none are listed too, being called like every own function, and so
 are its private functions, a name starting with `_`, so a walk or a wrapper reaches them. A constructor is not one of
-them, and neither is a conversion (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library describes its members the same
+them, and neither is a cast constructor (`func Rock(from: Json)`): they make an instance, they don't answer on one. A class of the standard library describes its members the same
 way, `Console.functions` included.
 
 A number's, a `Boolean`'s and a `String`'s `.attributes` is empty, because the compiler stores those values itself,
@@ -746,8 +741,8 @@ func note() {
 ```gdscript title=a_singleton_line/reader.spite
 var ledger = Ledger()
 
-func seen(): Integer {
-    return ledger.lines
+func get_has_seen_some(): Boolean {
+    return ledger.lines > 0
 }
 ```
 ```gdscript title=a_singleton_line/writer.spite
@@ -767,8 +762,7 @@ var writer = Writer()
 
 func ASingletonLine() {
     writer.write()
-    var seen = reader.seen()
-    console.print("seen", seen)
+    console.print("has seen some", reader.has_seen_some)
     writer.attributes.each(show)
     var reader_count = Reader.attributes.count
     console.print("a reader has", reader_count)
@@ -780,7 +774,7 @@ func show(attribute: Attribute<Console.Printable>) {
 }
 ```
 ```output
-seen 1
+has seen some true
 0 name clerk
 a reader has 0
 state: false true
@@ -1030,8 +1024,8 @@ Asked of a named value's class, `held.class.satisfies_type(Named)`, it is how a 
 ([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)): inside the `if`, `held` reads as a
 `Named`. Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it
 compares that class with the classes that reach that place and fit, a list made while compiling, with nothing searched
-while running. A class is never compared with a type: `held.class == Named` is rewritten to this question, or refused
-naming it. The class of anything else known only at run time, such as a call's answer, is an error that names the
+while running. A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
+anything else known only at run time, such as a call's answer, is an error that names the
 form (`'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered
 for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which
 narrows 'held' to that type inside an 'if'`), and so is an argument that is not a type's name.
@@ -1087,9 +1081,8 @@ true tom
 ```
 
 The union's answer is also what a value held as that union is asked: `pet.class.satisfies_type(Named)` is `true`
-for every `Pet`, so it folds to `true` with no test while running, and an `if` on it is always true, which the
-compiler removes, keeping its body (`fixed: 'if pet.class.satisfies_type(Named)' was decided while compiling and
-was always true here, ...`). Nothing needs narrowing there: a value held as a union whose every class has the type's
+for every `Pet`, so it folds to `true` with no test while running, and an `if` on it isn't needed. Nothing needs
+narrowing there: a value held as a union whose every class has the type's
 members reads them already (`pet.name`) and goes wherever the type is wanted, since a union fits a type when each of
 its classes does ([values_and_types.md](values_and_types.md#what-fits-a-type)). So the question about the union
 itself, which names no value, narrows nothing. For a `Found`, whose `Rock` has no `name`, the value's question
@@ -1148,7 +1141,7 @@ What it answers is in [`Enum`](../standard_library/documentation/reflection.md#e
 every `[ ]`, `Phase.values[0]` answers a `Phase?`, even with a number written in the code, so narrow it with
 `crash Phase.values[0]` before use; `Phase.values.find_by_name(text)` reads text as the enum, also a `Phase?`. The
 declarations are the `.values` of the `Enum`, reached through a value (`phase.class.values`) or a variable
-that holds one. A value's own conversions are not reflection: `var number: Integer = phase` and
+that holds one. A value's own casts are not reflection: `var number: Integer = phase` and
 `var phase: Phase? = text` are the casts every enum has ([values_and_types.md](values_and_types.md#enums)).
 
 ```gdscript title=enum_declarations/enum_declarations.spite entry
@@ -1291,12 +1284,8 @@ An object's `.functions` is a `Dictionary<String, Function>`: each function boun
 What it answers is in [`Function`](../standard_library/documentation/reflection.md#function-functiondeclaration-argument-call).
 
 A function named without calling it (`troll.alive`) given where a `Function` is wanted is the same bound function.
-What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.returns` is
-rewritten for you (`fixed: Spite.Function has no 'returns' of its own, and its declaration has it; wrote
-'function.declaration.returns'`). In the same way, whether an attribute's class is a singleton is
-`attribute.class.is_singleton`, and `attribute.is_singleton` is rewritten to it. In a walk or a generic class,
-code written once for each function or attribute it is made for, neither is rewritten and each stays the error naming
-the right read.
+What the function is (`.arguments`, `.returns` and the rest) is asked of its `.declaration`: `function.declaration.returns`.
+In the same way, whether an attribute's class is a singleton is `attribute.class.is_singleton`.
 
 #### A function value is a `Spite.Function`
 
@@ -1750,7 +1739,7 @@ reflection on it is ordinary code that costs nothing at run time:
   equality + copies` in a copy is `true` or `false`), so an `if` on them keeps one branch and the branch
   not taken is never compiled. `first`, `last`, a whole number written in `[]` and a name in `[]`
   (`Part.nested_classes["Alpha"]`) over a constant list of classes are the item itself, and no list is made; `first`, `last` and a
-  name answer it as a `T?` proven present, so a `crash` on a `var` holding one is already proven and is removed;
+  name answer it as a `T?` proven present, so a `var` holding one needs no `crash`;
   `[n]` is the `T` itself. When there is no such item (an empty list, `[n]` past the end, a name no item has) the
   read stays at run time, so `[n]` past the end halts with its words and the name answers `null`.
 - **A name over a class's `.functions` or `.attributes` is still read at run time**, unless it is held in a `var`
@@ -1950,6 +1939,9 @@ func crosses(function: FunctionDeclaration): Boolean {
     return false
 }
 ```
+
+A walk over a class's `attributes` asks the same way: the walked attribute's `.owner_class` is known in each copy, so a
+function may ask which functions the class of the attribute has.
 
 A function whose body does anything else, or whose answer reads what only the running program has, is an ordinary
 call, compiled and run. Behind a wrapper's `fallback` that is refused, and the error names the part of the function
@@ -2448,7 +2440,7 @@ with is described the same way: it lists its own functions and finds them by nam
 `class`, `attributes` and `functions` belong to reflection on every class, so a class
 cannot declare an attribute or a function of its own by those names, nor a `get_` or `set_` function that would be
 read as one. One named `attributes` would otherwise hide the real list from everything that walks a class:
-a conversion from `Json` would read every key as a key the class does not have. The error names what the member means and a
+a cast from `Json` would read every key as a key the class does not have. The error names what the member means and a
 name to use instead:
 
 ```gdscript title=reflection_names/reflection_names.spite entry error

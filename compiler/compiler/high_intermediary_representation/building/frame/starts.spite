@@ -24,6 +24,7 @@ var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var callee_lists = Dictionary<String, List<String>>()
 var gathered_effects = Dictionary<String, Mentions>()
+var known_writes = Dictionary<String, List<String>>()
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
 var parameter_writes_grew = false
@@ -49,6 +50,7 @@ var changes: List<String> = [
     library_members.list_remove_swapping
 ]
 var ignores_the_waits = false
+var pieces_studied = 0
 var studied = List<HighIntermediaryRepresentation.HighFunction>()
 var unreached = List<String>()
 var built: List<HighIntermediaryRepresentation.HighFunction>
@@ -81,20 +83,82 @@ func start_the_calls() {
 func start_what_the_frames_reach() {
     var frame_keys = the_frame_keys()
     var first = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
+    first.frame_loops = frame_loops
     first.find_the_sites()
     var may_start = first.may_start_any()
     var rests = Rests(context.program, bodies, built, first)
     rests.make_the_pieces()
-    fallback may_start or not rests.made.is_empty
+    if not may_start and rests.made.is_empty {
+        note_the_kept_waits(rests)
+        return
+    }
     if not rests.made.is_empty {
         value_targets.follow(built, context.program)
     }
-    var reach = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
-    reach.find_the_sites()
+    var holds = Holds()
+    var reach = find_the_starts(rests, holds, frame_keys)
     if not reach.may_start_any() {
         undo_every_piece(rests)
+        note_the_kept_waits(rests)
         return
     }
+    study_the_program()
+    hold_the_hazards(reach)
+    while move_what_follows(reach, rests) {
+        holds.note(reach)
+        if rests.made.count > pieces_studied {
+            value_targets.follow(built, context.program)
+            reach = find_the_starts(rests, holds, frame_keys)
+            study_the_program()
+        }
+        hold_the_hazards(reach)
+    }
+    undo_the_unstarted_pieces(rests, reach)
+    report_and_start(reach, rests)
+    note_the_kept_waits(rests)
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func note_the_kept_waits(rests: Rests) {
+    var index = 0
+    while index < rests.kept_statements.count {
+        var statement = rests.kept_statements[index]
+        var path = rests.kept_paths[index]
+        var reason = rests.kept_reasons[index]
+        crash path.class == String and reason.class == String
+        held_paths.append(path)
+        held_lines.append(statement.line)
+        held.append("a wait whose answer the frame reads waits in place: {reason}")
+        index = index + 1
+    }
+}
+
+func find_the_starts(rests: Rests, holds: Holds, frame_keys: Dictionary<String, Boolean>): Reach {
+    pieces_studied = rests.made.count
+    var reach = Reach(context.program, bodies, loop_bodies, loop_holders, owners, frame_keys)
+    reach.frame_loops = frame_loops
+    reach.polling_calls = rests.polling_calls
+    reach.find_the_sites()
+    holds.apply(reach)
+    return reach
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func move_what_follows(reach: Reach, rests: Rests): Boolean {
+    var held_before = held_count(reach)
+    var made_before = rests.made.count
+    rests.reach = reach
+    rests.make_the_pieces()
+    return rests.made.count > made_before or held_count(reach) > held_before
+}
+
+func study_the_program() {
+    studied = List<HighIntermediaryRepresentation.HighFunction>()
+    unreached = List<String>()
+    callee_lists = Dictionary<String, List<String>>()
+    gathered_effects = Dictionary<String, Mentions>()
+    returns_carried = Dictionary<String, String>()
+    parameter_writes = Dictionary<String, List<String>>()
     leave_out_what_cannot_run()
     study_every_function()
     summarise_the_returns()
@@ -103,9 +167,6 @@ func start_what_the_frames_reach() {
         parameter_writes_grew = false
         summarise_the_returns()
     }
-    hold_the_hazards(reach)
-    undo_the_unstarted_pieces(rests, reach)
-    report_and_start(reach, rests)
 }
 
 func the_frame_keys(): Dictionary<String, Boolean> {
@@ -163,7 +224,9 @@ func hold_the_hazards(reach: Reach) {
         }
         index = index + 1
     }
+    reach.decide_the_starts()
     var order = Order(context.program, bodies, reach)
+    var reruns = Reruns(context.program, bodies, reach)
     var held_more = true
     while held_more {
         var held_before = held_count(reach)
@@ -171,12 +234,13 @@ func hold_the_hazards(reach: Reach) {
         while site_index < reach.sites.count {
             var site = reach.sites[site_index]
             if not site.is_dropped and site.held.is_empty {
-                hold_a_hazard(site, reach, order, owner_reasons, any_reason)
+                hold_a_hazard(site, reach, order, reruns, owner_reasons, any_reason)
             }
             site_index = site_index + 1
         }
         reach.decide_the_starts()
         held_more = held_count(reach) > held_before
+        order.forget_what_follows()
     }
 }
 
@@ -197,10 +261,11 @@ func hold_a_hazard(
     site: Site,
     reach: Reach,
     order: Order,
+    reruns: Reruns,
     owner_reasons: Dictionary<String, String>,
     any_reason: String,
 ) {
-    var reason = started_side_reason(site.evaluate.value)
+    var reason = started_side_reason(site.callees)
     if reason.is_empty {
         var written = owner_written(site, owner_reasons, any_reason)
         if not written.is_empty {
@@ -209,6 +274,9 @@ func hold_a_hazard(
     }
     if reason.is_empty and reach.waits_in_place(site) {
         reason = order.reason_for(site)
+    }
+    if reason.is_empty and reach.waits_in_place(site) {
+        reason = reruns.reason_for_a_start(site)
     }
     if not reason.is_empty {
         site.hold(reason)
@@ -742,15 +810,7 @@ func start(candidate: HighIntermediaryRepresentation.Statements.Evaluate) {
     candidate.value = handed
 }
 
-func started_side_reason(value: Compiler.Value?): String {
-    var keys = List<String>()
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        var key = value.function.key
-        keys.append(key)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
-        add_filler_keys(value, keys)
-    }
+func started_side_reason(keys: List<String>): String {
     var reached = reach_from(keys)
     var found_in = first_carried_write(reached)
     fallback not found_in.is_empty
@@ -758,16 +818,6 @@ func started_side_reason(value: Compiler.Value?): String {
         return "{found_in} passes a value read before a wait to a change of a list or dictionary, and the frame could write it while the call waits"
     }
     return "{found_in} writes `{found_attribute}` from a value it read before a wait, and the frame could write it while the call waits"
-}
-
-func add_filler_keys(call: HighIntermediaryRepresentation.Values.ShapeCall, keys: List<String>) {
-    var fillers = context.program.fillers_of(call.shape.key)
-    var index = 0
-    while index < fillers.count {
-        var filler = fillers[index]
-        keys.append("{filler.name}.{call.member.name}")
-        index = index + 1
-    }
 }
 
 func frame_side_write(owner_key: String): String {
@@ -868,12 +918,14 @@ func add_loop_callees(loop: HighIntermediaryRepresentation.Statements.While, int
 
 func reach_from(keys: List<String>): List<String> {
     var reached = List<String>()
+    var known = Dictionary<String, Boolean>()
     var pending = List<String>()
     keys.each(pending.append)
     while not pending.is_empty {
         var key = pending.remove_last()
         crash key.class == String
-        if not reached.contains(key) and is_a_built_function(key) {
+        if not known.contains(key) and is_a_built_function(key) {
+            known[key] = true
             reached.append(key)
             var called = callees_of(key)
             called.each(pending.append)
@@ -903,10 +955,10 @@ func callees_of(key: String): List<String> {
 }
 
 func first_carried_write(keys: List<String>): String {
+    var waiting = mentions()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        var waiting = mentions()
         var is_studied = is_a_built_function(key) and waiting.waits_inside_by_key(key)
         if is_studied and carries_a_write(key) {
             return key
@@ -1286,13 +1338,12 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
     var here = gathered_of(current_key)
     var place = here.place_of(call.receiver)
     var is_made = is_made_here(current_key, place, false)
-    var reached = List<String>()
-    var visited = List<String>()
-    add_the_writes(key, is_made, reached, visited)
+    var reached = writes_reached(key, is_made)
+    var names = source.split(",")
     var index = 0
     while index < reached.count {
         var attribute = reached[index]
-        if matches(source, attribute) {
+        if names.contains(attribute) {
             note_found(attribute)
         }
         index = index + 1
@@ -1302,11 +1353,30 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
     }
 }
 
+func writes_reached(key: String, is_made: Boolean): List<String> {
+    var visit = "{key} {is_made}"
+    var known = known_writes[visit]
+    if known.class == List<String> {
+        return known
+    }
+    var written = Dictionary<String, Boolean>()
+    var visited = Dictionary<String, Boolean>()
+    add_the_writes(key, is_made, written, visited)
+    var reached = written.keys()
+    known_writes[visit] = reached
+    return reached
+}
+
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: List<String>) {
+func add_the_writes(
+    key: String,
+    is_made: Boolean,
+    into: Dictionary<String, Boolean>,
+    visited: Dictionary<String, Boolean>,
+) {
     var visit = "{key} {is_made}"
     fallback not visited.contains(visit) and is_a_built_function(key)
-    visited.append(visit)
+    visited[visit] = true
     var effects = gathered_of(key)
     var write_index = 0
     while write_index < effects.written.count {
@@ -1314,7 +1384,7 @@ func add_the_writes(key: String, is_made: Boolean, into: List<String>, visited: 
         var written_place = effects.written_on[write_index]
         crash written_place.class == String
         if not is_made_here(key, written_place, is_made) {
-            into.append(attribute)
+            into[attribute] = true
         }
         write_index = write_index + 1
     }

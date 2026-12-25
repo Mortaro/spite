@@ -1,0 +1,156 @@
+var console = Console()
+var program = Program()
+var build = Build()
+var clock = Clock()
+
+var library = ""
+var compiler = ""
+
+var _stop_mark = ".compile_server_stop_"
+var _refusal = "error: 'missing_name' is not a local"
+var _look_milliseconds = 250
+var _most_looks = 40
+var _role = "ONE_SERVER_ROLE"
+var _counting_copies = 4
+var _counting_seconds = 15
+
+# ../../../compiler/documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func HotReloadRefusedLinesAreAnsweredByOneServer() {
+    if program.environment(_role) == "counts" {
+        count_for_a_while()
+        return
+    }
+    var outside = "{build.program}/one_server"
+    var child = "{outside}/asker"
+    remove_the_folder(outside)
+    make_a_folder(outside)
+    make_a_folder(child)
+    copy_a_text("asker.txt", "{child}/asker.spite")
+    copy_a_text("greeter.txt", "{child}/greeter.spite")
+    copy_a_text("typed.txt", "{outside}/typed.txt")
+    var here = program.working_directory()
+    crash here.class == String
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    library = "{here}/../standard_library"
+    build_the_child(child)
+    copy_a_text("changed.txt", "{child}/greeter.spite")
+    keep_the_machine_busy()
+    var printed = printed_by_the_child(child)
+    var refused = printed.split(_refusal).count - 1
+    console.print("lines refused: {refused}")
+    var servers = servers_told_to_stop("{child}/.spite/build")
+    console.print("compile servers: {servers}")
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func keep_the_machine_busy() {
+    var own_path = program.executable_path()
+    crash own_path.class == String
+    var no_arguments = List<String>()
+    var started = 0
+    while started < _counting_copies {
+        var counting = Process(own_path, no_arguments)
+        counting.environment_variables[_role] = "counts"
+        crash counting.start()
+        started = started + 1
+    }
+}
+
+func count_for_a_while() {
+    var before = clock.now()
+    var spent: Long = 0
+    while spent < _counting_seconds {
+        var now = clock.now()
+        var took = now - before
+        spent = took.total('seconds')
+    }
+}
+
+func build_the_child(child: String) {
+    var building = Process(compiler, ["--repl", "--build", "--standard-library-path={library}"])
+    building.working_directory = child
+    building.with_errors = true
+    var code = building.run()
+    if code != 0 {
+        var printed = building.read_output_as_string()
+        console.print("the child did not build:", printed)
+    }
+}
+
+func printed_by_the_child(child: String): String {
+    var executable = "./.spite/build/asker"
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        executable = ".spite\\build\\asker.exe"
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var running = Process("\"{executable}\" <{typed}", no_arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code == 0
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    return printed
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func servers_told_to_stop(folder: String): Integer {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and stop_files(folder) == 0 {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    var one_second = Duration(1, 'seconds')
+    program.sleep(one_second)
+    return stop_files(folder)
+}
+
+func stop_files(folder: String): Integer {
+    var folder_path: Path? = folder
+    crash folder_path
+    var directory = Directory(folder_path)
+    var entries = directory.entries()
+    crash entries
+    var found = 0
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File and entry.path.contains(_stop_mark) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    var to_path: Path? = to
+    crash from_path and to_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func remove_the_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}

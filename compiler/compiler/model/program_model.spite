@@ -20,6 +20,7 @@ var running: RunningProgram = NoRunningProgram()
 var owners_held_by_observers = List<String>()
 var left_out_classes = List<String>()
 var binding_circles = BindingCircles()
+var standing = TreeStanding()
 
 func add(model: ClassModel) {
     classes[model.key] = model
@@ -52,6 +53,18 @@ func is_an_accessor_its_attribute_calls(function: FunctionModel): Boolean {
 func get_null_class(): ClassModel? {
     var names = LanguageNames()
     return classes[names.null_class]
+}
+
+func enum_of(enum_type: Type): EnumModel? {
+    fallback enum_type.kind == 'enumeration'
+    var parts = enum_type.name.split(".")
+    var simple = parts.last
+    fallback simple.class == String
+    crash parts.remove_last().class == String
+    var owner_key = parts.join(".")
+    var owner = class_named(owner_key)
+    fallback owner
+    return owner.enum_named(simple)
 }
 
 func shape_keyed(key: String): ShapeModel? {

@@ -41,8 +41,8 @@ made, and never reaches back.
 | 3. name resolution | finds that `items` is a `List<Item>`, and makes that class from the template `List` | [name_resolution.md](name_resolution.md) |
 | 4. the high representation | writes the program again as values and calls: `sum_price()` is now a loop over the items that adds up their `price` | [high_representation.md](high_representation.md) |
 | 5. proofs | shows that the list holds two items, so `items[0]` is there and needs no check, and refuses the program if something may go wrong | [proofs.md](proofs.md) |
-| 6. fixes | writes corrections into your files, when there are any, and starts again on the corrected files | [architecture.md](architecture.md#fixes) |
-| 7. high passes | makes the program cheaper: here it decides how the list and its items sit in memory | [optimizations.md](optimizations.md) |
+| 6. fixes | writes corrections into your files, when there are any, and starts again on the corrected files | [fixes.md](fixes.md), [architecture.md](architecture.md#fixes) |
+| 7. high passes | makes the program cheaper: here it decides how the list and its items sit in memory | [optimizations.md](optimizations.md), [secret_shapes.md](secret_shapes.md) |
 | 8. the lowering | writes every function as instructions on registers and memory | [low_representation.md](low_representation.md) |
 | 9. low passes | makes those cheaper: puts `sum_price` into its caller, moves work out of the loop | [optimizations.md](optimizations.md) |
 | 10. the executable | gives each value a register, writes the bytes and the file | [executable.md](executable.md) |
@@ -51,7 +51,7 @@ The order is written down in one short file, `compiler/compiler/compiler.spite`.
 stage is a folder beside that file, and the class named like the folder is its entry, with a function `run`.
 
 You can look at the program halfway: `--high-ir` writes the high representation next to the executable, `--low-ir` the low
-one, and `--optimization-report=<file>` what could not be made cheaper and why.
+one, `--machine-code` the bytes made from it, and `--optimization-report=<file>` what could not be made cheaper and why.
 
 ## Three ideas that explain most of the code
 

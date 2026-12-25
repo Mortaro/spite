@@ -62,6 +62,25 @@ There is one: `var clock = Clock()`.
 To measure how long something takes, use `elapsed` and not `now`. It only ever goes forward, while the clock of the machine may be corrected at any time:
 `var taken = clock.elapsed() - started`. To measure one function, [`Benchmark`](testing.md#benchmark) does that for you.
 
+```gdscript title=measured_nap/measured_nap.spite entry
+var console = Console()
+var clock = Clock()
+var program = Program()
+
+func MeasuredNap() {
+    var before = clock.now()
+    var started = clock.elapsed()
+    var nap = Duration(20, 'milliseconds')
+    program.sleep(nap)
+    var taken = clock.elapsed() - started
+    var after = clock.now()
+    console.print(taken > nap, after > before)
+}
+```
+```output
+true true
+```
+
 ## `Instant`, `Duration`
 
 `Duration(90, 'minutes')` makes a length. The units are `'nanoseconds'`, `'microseconds'`, `'milliseconds'`, `'seconds'`, `'minutes'` and `'hours'`, the
@@ -119,6 +138,28 @@ func TimeInstants() {
 2024-03-10T07:00:00Z 2024-03-10T08:00:00Z 2024-03-10T06:00:00Z PT2H
 PT1M30.5S 1 30 -PT0.5S PT3M1S
 true true
+```
+
+```gdscript title=song_length/song_length.spite entry
+var console = Console()
+
+func SongLength() {
+    var song: Duration = "PT1.5S"
+    var seconds = song.fraction('seconds')
+    var whole = song.total('seconds')
+    console.print(seconds, whole)
+    var back = song.negated
+    var nothing = song + back
+    console.print(back, back.is_negative, nothing.is_zero)
+    var since_1970 = Duration(1, 'hours')
+    var moment = Instant(since_1970)
+    console.print(moment, moment.since_1970, song - since_1970)
+}
+```
+```output
+1.5 1
+-PT1.5S true true
+1970-01-01T01:00:00Z PT1H -PT59M58.5S
 ```
 
 ## `Date`, `Time`, `DateTime`, `Period`
@@ -193,6 +234,32 @@ P33Y9M24D 12353 true 31
 ```
 
 Months are added first, then days. January 31 and one month is the last day of February. To go back, add a negative one: `day + -month`.
+
+```gdscript title=calendar_parts/calendar_parts.spite entry
+var console = Console()
+
+func CalendarParts() {
+    var day: Date = "2024-03-10"
+    console.print(day.year, day.month, day.day, day.days_in_year, day.days_since_1970)
+    var alarm: Time = "06:45:10.5"
+    console.print(alarm.hour, alarm.minute, alarm.second, alarm.nanosecond, alarm.second_of_day)
+    var both = DateTime(day, alarm)
+    console.print(both.date == day, both.time == alarm)
+    var length: Period = "P1Y2M3D"
+    var longer = length + Period(1, 'weeks')
+    console.print(longer.years, longer.months, longer.days)
+    var nothing = length + length.negated
+    var is_back = -length == length.negated
+    console.print(nothing.is_zero, is_back)
+}
+```
+```output
+2024 3 10 366 19792
+6 45 10 500000000 24310
+true true
+1 2 10
+true true
+```
 
 ## `TimeZone`, `TimeZones`
 
@@ -289,6 +356,33 @@ func TimeTomorrow() {
 ```
 ```output
 2024-03-09T10:00:00 2024-03-10T10:00:00-04:00 PT23H
+```
+
+```gdscript title=moon_base/moon_base.spite entry
+var console = Console()
+var zones = TimeZones()
+
+func MoonBase() {
+    var offset = Duration(90, 'minutes')
+    var base = TimeZone("Moon/Base", offset)
+    var launch: Instant = "2024-03-10T07:00:00Z"
+    var shown = launch.to_date_time_in(base)
+    console.print(base.identifier, shown)
+    var machine = zones.system()
+    if machine {
+        console.print("this machine knows its zone")
+    }
+    var data: Buffer = "no zone at all"
+    var wrong = zones.read_tzif("Moon/Base", data)
+    if not wrong {
+        console.print("these bytes are no zone")
+    }
+}
+```
+```output
+Moon/Base 2024-03-10T08:30:00
+this machine knows its zone
+these bytes are no zone
 ```
 
 ### Fixed offsets and UTC

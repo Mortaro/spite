@@ -14,10 +14,17 @@ func read_in_a_tree(target: Compiler.Value, name: String): Compiler.Value? {
         return children_place_of(target)
     }
     fallback name == tree_names.place or name == tree_names.variable
-    if name == tree_names.place {
-        return place_of(target)
+    if name == tree_names.variable {
+        return node_of(target)
     }
-    return node_of(target)
+    var place = place_of(target)
+    var rule = Validators.HighIntermediaryRepresentation.TreePlacement.Validator()
+    var answer = rule.check(context, target.value_type, place)
+    context.tell(answer)
+    if answer.is_a_mistake {
+        return values.unbuilt()
+    }
+    return place
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
@@ -216,6 +223,7 @@ func grow(owner: Model.ClassModel) {
     var before = owner.file.declarations.copy()
     var placing = AbstractSyntaxTree.Markup.TreePlacing(owner.file)
     placing.add_the_place()
+    context.program.standing.grown.append(owner.file)
     context.resolver.monomorphiser.resolve_again(owner.file, before)
     var last = owner.declared_attributes.remove_last()
     crash last
@@ -354,22 +362,72 @@ func note_a_placement(call: Compiler.Value) {
         judge_a_placement(call)
         return
     }
+    var owner = context.program.class_named(call.function.owner)
+    fallback owner and tree_names.is_the_node_file(owner.file.path)
+    note_what_is_handed_over(call.arguments.first)
     fallback call.receiver.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback call.function.owner.starts_with("{tree_names.node_class}<")
-    var placed = object_in(call.receiver.arguments.first)
-    fallback placed and placed.value_type.kind == 'object'
-    context.placed_by_a_fit.append(placed.value_type.name)
+    note_the_placed(call.receiver.arguments.first)
+}
+
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func note_what_is_handed_over(argument: Compiler.Value?) {
+    fallback argument
+    var handed = argument
+    if handed.class == HighIntermediaryRepresentation.Values.Conversion and handed.converted {
+        handed = handed.converted
+    }
+    fallback handed.value_type.kind == 'object'
+    note_a_standing(handed.value_type.name)
 }
 
 func object_in(place: Compiler.Value?): Compiler.Value? {
     fallback place.class == HighIntermediaryRepresentation.Values.Conversion and place.converted
     var read = place.converted
+    if read.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return member_of_a_union_in(read.receiver)
+    }
     fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
     return read.object
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
+func member_of_a_union_in(receiver: Compiler.Value?): Compiler.Value? {
+    fallback receiver.class == HighIntermediaryRepresentation.Values.Conversion and receiver.converted
+    fallback receiver.converted.value_type.kind == 'union'
+    return receiver.converted
+}
+
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func note_a_standing(class_key: String) {
+    context.program.standing.place(class_key, not context.checks_the_unreached)
+}
+
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func note_a_fit(filler: Model.ClassModel, shape: Model.ShapeModel) {
+    fallback not shape.key.starts_with("Spite.")
+    note_a_standing(filler.key)
+}
+
+# ../../../documentation/architecture.md#which-classes-stand-in-a-tree
+func stands_in_a_tree(owner: Model.ClassModel): Boolean {
+    var standing = context.program.standing
+    if owner.file.is_placed or standing.stands(owner.key) {
+        return true
+    }
+    standing.tell_apart(owner.key)
+    return false
+}
+
+func note_the_placed(place: Compiler.Value?) {
+    var placed = object_in(place)
+    fallback placed and placed.value_type.kind == 'object'
+    note_a_standing(placed.value_type.name)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
 func judge_a_placement(call: HighIntermediaryRepresentation.Values.Call) {
+    note_the_placed(call.receiver)
+    note_the_placed(call.arguments.first)
     var trees = context.current_class.file.trees
     var index = 0
     while index < trees.count {
@@ -383,7 +441,8 @@ func judge_a_placement(call: HighIntermediaryRepresentation.Values.Call) {
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func judge_the_fit(place: Compiler.Value?, named: String) {
     var placed = object_in(place)
-    fallback placed and placed.value_type.kind == 'object'
+    fallback placed
+    fallback placed.value_type.kind == 'object' or placed.value_type.kind == 'union'
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(context.current_class.file)
     var made = generated.parsed_expression("{tree_names.node_class}<{named}>()", context.line)
     crash made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
@@ -396,7 +455,8 @@ func judge_the_fit(place: Compiler.Value?, named: String) {
     var fitting = Fitting(context, values)
     fallback not fitting.fits_the_needed_type(placed.value_type, wanted)
     if wanted.kind == 'shape' {
-        fitting.filled_shape(placed.value_type, wanted)
+        var placed_type = placed.value_type.present()
+        fitting.filled_shape(placed_type, wanted)
         return
     }
     var mismatch = Validators.HighIntermediaryRepresentation.TypeMismatch.Validator()

@@ -6,17 +6,17 @@ type FailureTelling {
     tell_a_failure: Function<Nothing>
 }
 
-var console = Console()
-var program = Program()
 var fixes = Fixes()
 var typed = TypedLines()
 var generated = GeneratedLines()
+var error_lines = ErrorLines()
 
 var problems = List<Problem>()
 var raised = 0
 var told_places = List<String>()
 var told_notes = List<String>()
 var failed_checks = List<String>()
+var printed_later = List<String>()
 var running_check = ""
 var builds_on = false
 var goes_on = false
@@ -57,7 +57,7 @@ func add(problem: Problem) {
         problem.typed_line = typed.shown_at(problem.file_path, problem.line)
     }
     problems.append(problem)
-    fallback not fixes.has_fixed(problem.file_path, problem.line)
+    fallback not fixes.has_fixed(problem.file_path, problem.line) and not printed_later.contains(running_check)
     show(problem)
 }
 
@@ -102,16 +102,17 @@ func print_once(problem: Problem) {
     var full = printed_line_of(problem)
     fallback not shown_lines.has_shown(full)
     var line = line_to_print(problem, full)
-    console.error(line)
+    error_lines.tell(line)
     shown_lines.note(full)
 }
 
 # ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
 func line_to_print(problem: Problem, full: String): String {
-    var seen = full_texts.contains(problem.text)
+    var text_anywhere = problem.text_anywhere
+    var seen = full_texts.contains(text_anywhere)
     if problem.is_note or not seen {
         if not seen {
-            full_texts.append(problem.text)
+            full_texts.append(text_anywhere)
         }
         return full
     }
@@ -172,6 +173,11 @@ func get_stops_the_running_check(): Boolean {
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func get_goes_on_past_a_mistake(): Boolean {
     return goes_on or stops_the_running_check
+}
+
+# ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
+func print_the_rest_of_this_check_later() {
+    printed_later.append(running_check)
 }
 
 func has_failed(check: String): Boolean {
@@ -259,9 +265,10 @@ func tell() {
         var report = listing.report()
         var printer = Printers.Diagnostics.Printer(report)
         var text = printer.text()
-        console.error(text)
+        error_lines.tell(text)
     }
-    program.exit(1)
+    var restarts = Fixes.Restarts()
+    restarts.end_with(1)
 }
 
 # ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
@@ -289,7 +296,7 @@ func tell_what_is_left() {
     name_what_is_void(places)
     fallback left > typed_left
     var closing = closing_line_of(left)
-    console.error(closing)
+    error_lines.tell(closing)
 }
 
 # ../../../documentation/compiler.md#a-check-ends-with-the-count-of-errors-left
@@ -315,7 +322,7 @@ func name_what_is_void(places: List<String>) {
     shown_lines.forget()
     fallback not voided.is_empty
     var void_places = voided.join(", ")
-    console.error("void: {void_places}")
+    error_lines.tell("void: {void_places}")
 }
 
 func place_in(line: String): String {

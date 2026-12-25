@@ -51,6 +51,37 @@ func text_of_a_removed_test(
     return "'{site.written}' cannot be null here (it is {article} {shown}), so this test proved nothing; removed the check"
 }
 
+# ../../../../documentation/proofs.md#a-value-that-is-always-there-is-taken-out-of-a-condition
+func fixed_a_side(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): Boolean {
+    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+    fallback answered.kept
+    var answer = rule.check_a_side(context, site, answered)
+    if answer.is_fixable {
+        var said = words_of_a_side(context, site)
+        var values = Fixes.AfterBuilding.AnsweredTest.Fix()
+        values.fixed(context, site, said)
+    }
+    return true
+}
+
+func words_of_a_side(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): String {
+    if site.kind == "proven check" and site.check.class == String {
+        return "'{site.written}' was already narrowed by {site.check}"
+    }
+    var shown = context.shown(site.checked_type)
+    var article = naming.article_of(shown)
+    if site.keyword.is_empty {
+        return "'{site.written}' cannot be null here (it is {article} {shown}), so asking whether it is there proved nothing"
+    }
+    return "this value cannot be null here (it is {article} {shown}), so '{site.keyword}' on it proved nothing"
+}
+
 func fixed_text(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,

@@ -14,9 +14,18 @@ func BuildSettingReads(starting_context: Context, starting_values: Values) {
 func folded_build_read(target: Compiler.Value, name: String): Compiler.Value? {
     var held = target.value_type
     fallback held.kind == 'object' and held.name == "Build" and not held.is_nullable
-    fallback context.plan.folds_every_build_setting or is_a_library_option(name)
+    fallback context.plan.folds_every_build_setting or names_a_system(name) or is_a_library_option(name)
     context.folded_build_reads = context.folded_build_reads + 1
-    return folded_setting_named(name)
+    var folded = folded_setting_named(name)
+    if folded.class == HighIntermediaryRepresentation.Values.TextConstant {
+        folded.is_a_setting = true
+    }
+    return folded
+}
+
+# ../../../documentation/optimizations.md#build-settings-are-constants
+func names_a_system(name: String): Boolean {
+    return name == "target_operating_system" or name == "operating_system"
 }
 
 # ../../../../documentation/programs.md#compile-time-settings-build
@@ -59,36 +68,44 @@ func folded_setting_named(name: String): Compiler.Value? {
     var field = settings.attribute_named(name)
     fallback field
     var field_type = field.attribute_type
-    fallback field_type.kind == 'scalar' or field_type.kind == 'object' and field_type.name == "String"
+    var is_a_constant = field_type.kind == 'scalar' or field_type.kind == 'enumeration' or field_type.name == "String"
+    fallback is_a_constant and not field_type.is_nullable
     var given = context.build_value_given(name)
     if given.class == String {
-        return build_value_of(given, field_type)
+        return value_of_a_text(field, given)
     }
     fallback field.declaration
     var written = field.declaration.value
     return build_default_of(written, field_type)
 }
 
-func build_value_of(given: String, field_type: Model.Type): Compiler.Value? {
-    if field_type.name == "String" {
+# ../../../../documentation/programs.md#compile-time-settings-build
+func value_of_a_text(field: Model.AttributeModel, given: String): Compiler.Value {
+    var present = field.attribute_type.present()
+    var fitting = Fitting(context, values)
+    var value = present_value_of_a_text(field, present, given)
+    return fitting.fitted(value, field.attribute_type)
+}
+
+func present_value_of_a_text(field: Model.AttributeModel, field_type: Model.Type, given: String): Compiler.Value {
+    var setting = Model.SettingText(context.program, field, given)
+    if setting.is_a_text {
         return values.described_text(given)
     }
-    if field_type.name == "Boolean" {
-        var flag = 0
-        if given == "true" {
-            flag = 1
-        }
-        var boolean = context.boolean()
-        return HighIntermediaryRepresentation.Values.WholeNumber(boolean, flag, false)
+    if setting.is_a_decimal() {
+        return HighIntermediaryRepresentation.Values.DecimalNumber(field_type, given.trimmed, false)
     }
-    var scalar = values.scalars.of(field_type.name)
-    fallback scalar
-    if scalar.is_decimal {
-        return HighIntermediaryRepresentation.Values.DecimalNumber(field_type, given, false)
+    var number = setting.whole_number()
+    if number.class == Long {
+        return HighIntermediaryRepresentation.Values.WholeNumber(field_type, number, false)
     }
-    var number: Long? = given
-    fallback number.class == Long
-    return HighIntermediaryRepresentation.Values.WholeNumber(field_type, number, false)
+    var literals = Literals(context, values)
+    var fitting = Fitting(context, values)
+    literals.need_text_constants()
+    var text_type = context.text()
+    var text = HighIntermediaryRepresentation.Values.TextConstant(given, text_type, true)
+    text.setting = field
+    return fitting.fitted(text, field_type)
 }
 
 func build_default_of(written: Compiler.Expression?, field_type: Model.Type): Compiler.Value? {
@@ -128,12 +145,13 @@ func build_literal_of(
 ): Compiler.Value? {
     var fitting = Fitting(context, values)
     if written.kind == 'keyword_true' {
-        return build_value_of("true", field_type)
+        return values.boolean_constant(true)
     }
     if written.kind == 'keyword_false' {
-        return build_value_of("false", field_type)
+        return values.boolean_constant(false)
     }
-    fallback written.kind == 'integer_literal' or written.kind == 'decimal_literal'
+    var is_a_number = written.kind == 'integer_literal' or written.kind == 'decimal_literal'
+    fallback is_a_number or written.kind == 'symbol_literal' and field_type.kind == 'enumeration'
     return fitting.fitted_value_of(written, field_type)
 }
 

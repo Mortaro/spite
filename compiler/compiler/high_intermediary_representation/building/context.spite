@@ -15,6 +15,8 @@ var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var current_class = Model.ClassModel("", "", no_file, false)
 var current_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
 var scope = Scope()
+var unproven_read: Compiler.Value? = null
+var unproven_way: UnprovenWay? = null
 var pending = List<Compiler.Statement>()
 var dropped_reads = List<Compiler.Value>()
 var waiting = List<Model.FunctionModel>()
@@ -26,10 +28,13 @@ var names_the_keys = false
 var made_classes = List<String>()
 var defaults_models = Dictionary<String, Model.FunctionModel>()
 var tree_reads = List<String>()
+var compared_again = List<HighIntermediaryRepresentation.HighFunction>()
+var compared_before = List<HighIntermediaryRepresentation.Statements.Block>()
+var left_out = List<HighIntermediaryRepresentation.HighFunction>()
+var left_out_places = List<Integer>()
 var tree_read_lines = List<Integer>()
 var tree_read_classes = List<Model.ClassModel>()
 var tree_read_functions = List<Model.FunctionModel>()
-var placed_by_a_fit = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var synthetics_in_the_program = 0
 var late_copies = List<LateCopy>()
@@ -80,6 +85,8 @@ var index_locals = List<String>()
 var loop_bases = List<Integer>()
 var loop_log_starts = List<Integer>()
 var loop_reads = List<String>()
+var loop_writes = List<List<String>>()
+var loop_tests = List<CheckSite>()
 var undone_paths = List<String>()
 var undone_lines = List<Integer>()
 var undone_texts = List<String>()
@@ -102,6 +109,7 @@ var rechecked_path = ""
 var rechecked_site: CheckSite? = null
 var loop_condition_since = -1
 var rechecked_paths = List<String>()
+var writes_a_report = false
 var negated_reading = NegatedReading()
 var asked_condition: Compiler.Expression? = null
 var chain_without_links: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
@@ -385,13 +393,28 @@ func note_a_statement_site(site: StatementSite) {
     note_a_site("statement", index)
 }
 
+# ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
+func note_an_unproven_read(read: Compiler.Value, path: String) {
+    fallback read.value_type.is_nullable
+    var way = scope.unproven_way_of(path)
+    fallback way
+    unproven_read = read
+    unproven_way = way
+}
+
+func way_left_unproven(value: Compiler.Value?): UnprovenWay? {
+    fallback value and unproven_read
+    fallback value === unproven_read
+    return unproven_way
+}
+
 func note_a_presence_site(site: PresenceSite) {
     presence_sites.append(site)
     var index = presence_sites.count - 1
     note_a_site("presence", index)
 }
 
-# ../../../../documentation/control_flow.md#a-comparison-no-copy-builds
+# ../../../documentation/fixes.md#a-comparison-no-copy-builds
 func note_a_built_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares
@@ -399,7 +422,7 @@ func note_a_built_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.Binar
     built_comparisons[place] = true
 }
 
-# ../../../../documentation/control_flow.md#a-comparison-no-copy-builds
+# ../../../documentation/fixes.md#a-comparison-no-copy-builds
 func was_built(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var place = place_of_a_comparison(binary)
     return built_comparisons.contains(place)
@@ -414,6 +437,12 @@ func note_a_check_site(site: CheckSite) {
     check_sites.append(site)
     var index = check_sites.count - 1
     note_a_site("check", index)
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func forget_what_was_asked(reads_before: Integer, loop_reads_before: Integer) {
+    narrowed_reads.truncate(reads_before)
+    loop_reads.truncate(loop_reads_before)
 }
 
 func note_a_loop_site(site: CheckSite) {

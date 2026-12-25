@@ -6,19 +6,15 @@ var _pause_milliseconds = 500
 var _most_pauses = 120
 
 func HotReloadWatcherLeavesTheNextRunAlone() {
-    var outside: Path? = "{build.program}/watched"
-    crash outside
-    var child = outside.joined("greeter")
+    var outside = "{build.program}/watched"
+    var child = "{outside}/greeter"
     make_a_folder(outside)
     make_a_folder(child)
-    var second_greeter_path: Path? = "{build.program}/greeter.txt"
-    crash second_greeter_path
-    var text = read_a_text(second_greeter_path)
-    var greeter_path = child.joined("greeter.spite")
-    write_a_text(greeter_path, text)
-    var typed_path = outside.joined("typed.txt")
-    write_a_text(typed_path, "greet(1)\n")
-    var lived = outside.joined("lived.txt")
+    var text = read_a_text("{build.program}/greeter.txt")
+    write_a_text("{child}/greeter.spite", text)
+    write_a_text("{outside}/typed.txt", "greet(1)\n")
+    var lived: Path? = "{outside}/lived.txt"
+    crash lived
     var lived_file = File(lived)
     if lived_file.exists() {
         crash lived_file.remove()
@@ -37,50 +33,71 @@ func HotReloadWatcherLeavesTheNextRunAlone() {
 }
 
 # ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func start_the_loop_of_another_run(child: Path) {
+func start_the_loop_of_another_run(child: String) {
     var here = program.working_directory()
-    crash here != null
-    var whole = "{here}/{child}/.spite/build/greeter.compile_server.cmd"
-    var batch = whole.replace("/", "\\")
+    crash here.class == String
     var no_arguments = List<String>()
-    var loop = Process("ping -n 30 127.0.0.1 >nul & echo lived>..\\lived.txt & rem {batch} 1", no_arguments)
-    loop.working_directory = child
+    var line = line_of_the_loop("{here}/{child}/.spite/build/greeter")
+    var loop = Process(line, no_arguments)
+    var folder: Path? = child
+    crash folder
+    loop.working_directory = folder
     crash loop.start()
 }
 
-func run_once(child: Path): Boolean {
+func line_of_the_loop(stem: String): String {
+    if build.target_operating_system != "windows" {
+        return "sleep 29; echo lived > ../lived.txt # --executable-path={stem} --keeps-the-compile-server=1"
+    }
+    var executable = stem.replace("/", "\\")
+    return "ping -n 30 127.0.0.1 >nul & echo lived>..\\lived.txt & rem --executable-path={executable}.exe --keeps-the-compile-server=1"
+}
+
+func run_once(child: String): Boolean {
     var here = program.working_directory()
-    crash here != null
+    crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
+    crash compiler.class == String
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
     var no_arguments = List<String>()
     var running = Process(
-        "{compiler} --repl --standard-library-path={here}/../standard_library <..\\typed.txt",
+        "{compiler} --repl --standard-library-path={here}/../standard_library <{typed}",
         no_arguments,
     )
-    running.working_directory = child
+    var folder: Path? = child
+    crash folder
+    running.working_directory = folder
     running.with_errors = true
     var code = running.run()
-    crash code != null
+    crash code.class == Integer
     var printed = running.read_output_as_string()
-    crash printed != null
+    crash printed.class == String
     return printed.contains("greeted")
 }
 
-func read_a_text(path: Path): String {
-    var file = File(path)
+func read_a_text(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
     var text = file.read_as_string()
-    crash text != null
+    crash text.class == String
     return text
 }
 
-func make_a_folder(path: Path) {
-    var folder = Directory(path)
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func write_a_text(path: Path, text: String) {
-    var file = File(path)
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
     crash file.write_string(text)
 }

@@ -58,7 +58,7 @@ func check_assignment(statement: AbstractSyntaxTree.Shapes.Statements.Assignment
     var hole = hole_of(statement.value)
     if hole.class == String {
         var target = printed(statement.target)
-        refuse(statement.value, "assign the value directly, '{target} = {hole}'")
+        refuse(statement.value, false, "assign the value directly, '{target} = {hole}'")
     }
     read_expression(statement.target)
     read_expression(statement.value)
@@ -71,7 +71,11 @@ func check_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         if declared == ": String" and holds_text(statement) {
             declared = ""
         }
-        refuse(statement.value, "declare the value directly, 'var {statement.name}{declared} = {hole}'")
+        refuse(
+            statement.value,
+            not statement.declared_type,
+            "declare the value directly, 'var {statement.name}{declared} = {hole}'",
+        )
     }
     read_expression(statement.value)
 }
@@ -169,7 +173,7 @@ func is_text_declared(declared: AbstractSyntaxTree.Shapes.Types.NamedType?, valu
 func check_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement) {
     var hole = hole_of(statement.value)
     if hole.class == String {
-        refuse(statement.value, "return the value directly, 'return {hole}'")
+        refuse(statement.value, false, "return the value directly, 'return {hole}'")
     }
     read_expression(statement.value)
 }
@@ -231,7 +235,7 @@ func read_index(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
     var hole = hole_of(index.index)
     if hole.class == String {
         var target = printed(index.target)
-        refuse(index.index, "look it up by the value directly, '{target}[{hole}]'")
+        refuse(index.index, false, "look it up by the value directly, '{target}[{hole}]'")
     }
     read_expression(index.target)
     read_expression(index.index)
@@ -270,7 +274,8 @@ func check_the_holes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
     var right_hole = hole_of(binary.right)
     fallback binary.operator == 'plus' and right_hole.class == String
     var left = printed(binary.left)
-    refuse(binary.right, "join the value directly, '{left} + {right_hole}'")
+    var joined = check_a_text_join(walked, function_name, binary.left)
+    refuse(binary.right, joined.is_fixable, "join the value directly, '{left} + {right_hole}'")
 }
 
 func hole_of(expression: Compiler.Expression?): String? {
@@ -295,11 +300,11 @@ func printed(expression: Compiler.Expression?): String {
 }
 
 # ../../../../../documentation/values_and_types.md#values-in-text
-func refuse(literal: Compiler.Expression?, fix: String) {
+func refuse(literal: Compiler.Expression?, becomes_a_text: Boolean, fix: String) {
     var hole = hole_expression_of(literal)
-    var present = Fixes.AbstractSyntaxTree.LoneHole.SurelyPresent()
-    var is_present = present.is_surely_present(walked, function_name, hole)
-    fallback is_present or built.is_built_present(path, literal)
+    var texts = Fixes.AbstractSyntaxTree.LoneHole.SurelyText()
+    var is_text = texts.is_surely_a_text(walked, function_name, hole)
+    fallback is_text or built.may_be_taken_out(path, literal, becomes_a_text)
     refuse_always(literal, fix)
 }
 
@@ -311,7 +316,7 @@ func refuse_a_passed_hole(literal: Compiler.Expression?, fix: String) {
         refuse_always(literal, fix)
         return
     }
-    refuse(literal, fix)
+    refuse(literal, false, fix)
 }
 
 func refuse_always(literal: Compiler.Expression?, fix: String) {

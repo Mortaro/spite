@@ -9,16 +9,19 @@ func HotReloadGivesChangedTextsAndEnumsToLiveObjects() {
     written.label = "mine"
     written.pace = 'still'
     console.print("started")
-    var folder = build.program.replace("/", "\\")
-    var no_arguments = List<String>()
-    var copying = Process("copy /y {folder}\\changed.txt {folder}\\counter.spite", no_arguments)
-    var copied = copying.run()
-    if copied != 0 {
+    var changed_path: Path? = "{build.program}/changed.txt"
+    var saved_path: Path? = "{build.program}/counter.spite"
+    crash changed_path and saved_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text.class == String
+    var saved = File(saved_path)
+    if not saved.write_string(text) {
         console.print("counter.spite could not be written")
     }
 }
 
-func steps(): String {
+func get_steps(): String {
     var fresh = Counter()
     var shown_kept = "{kept.step} {kept.label} {kept.pace}"
     var shown_written = "{written.step} {written.label} {written.pace}"

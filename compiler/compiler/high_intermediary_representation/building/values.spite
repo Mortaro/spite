@@ -56,7 +56,7 @@ func built_value_of(expression: Compiler.Expression?, expected: Model.Type?): Co
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return reads.named_or_described(expression, expected)
         AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return literals.literal_value(expression, expected)
-        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return literals.text_value(expression)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return literals.text_value(expression, expected)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return member_value(expression)
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return calls.call_value(expression, expected)
         AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return collections.index_value(expression)
@@ -284,15 +284,7 @@ func is_a_decimal_type(of_type: Model.Type): Boolean {
 }
 
 func enum_model_of(enum_type: Model.Type): Model.EnumModel {
-    var parts = enum_type.name.split(".")
-    var last = parts.count - 1
-    var simple = parts[last]
-    crash simple.class == String
-    parts.remove_at(last)
-    var owner_key = parts.join(".")
-    var owner = context.program.class_named(owner_key)
-    crash owner
-    var made = owner.enum_named(simple)
+    var made = context.program.enum_of(enum_type)
     crash made
     return made
 }
@@ -431,7 +423,7 @@ func has_its_own_class(target: Compiler.Value): Boolean {
 func present_class_of(value: Compiler.Value): Model.ClassModel {
     var value_type = value.value_type
     if value_type.is_nullable {
-        note_a_maybe_null_type(value_type)
+        note_a_maybe_null_type(value_type, value)
     }
     var no_members = Validators.HighIntermediaryRepresentation.NoMembers.Validator()
     var no_members_answer = no_members.check(context, value)
@@ -474,7 +466,7 @@ func class_key_of(expression: Compiler.Expression?): String {
     return context.resolver.state.symbols.map.key_reached(reached, written)
 }
 
-# ../../../../documentation/classes_and_files.md#constructors-conversions-and-presets
+# ../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func class_path_of(expression: Compiler.Expression?): List<String> {
     var path = written_class_path_of(expression)
     fallback not context.resolver.types.names_a_preset_in(path, context.current_class)
@@ -765,7 +757,7 @@ func union_shape_of(union_type: Model.Type, name: String): Model.ShapeModel {
     var fitting = Fitting(context, this)
     var shown = context.shown(union_type)
     if union_type.is_nullable {
-        note_a_maybe_null_type(union_type)
+        note_a_maybe_null_type(union_type, null)
     }
     judge_a_copied_union(union_type, name)
     var united = fitting.union_model_of(union_type)
@@ -1052,11 +1044,13 @@ func note_a_maybe_null(kind: String, value: Compiler.Value, name: String, wanted
     site.value = value
     site.name = name
     site.wanted = wanted
+    site.unproven_way = context.way_left_unproven(value)
     context.note_a_presence_site(site)
 }
 
-func note_a_maybe_null_type(maybe: Model.Type) {
+func note_a_maybe_null_type(maybe: Model.Type, value: Compiler.Value?) {
     var site = PresenceSite("value", context, maybe)
+    site.unproven_way = context.way_left_unproven(value)
     context.note_a_presence_site(site)
 }
 

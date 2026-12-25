@@ -7,7 +7,7 @@ Rules for agents. People start at [README.md](README.md).
 | [compiler/](compiler/) | the compiler, written in Spite | [its skill](compiler/skills/compiler/SKILL.md) |
 | [standard_library/](standard_library/) | the library every program can use | [the language skill](skills/spite/SKILL.md) |
 | [specification/](specification/README.md) | the programs that say what Spite does, and their runner | [its page](specification/README.md) |
-| [documentation/](documentation/) | the pages that teach the language | [the style page](documentation/style.md) |
+| [documentation/](documentation/) | the pages that teach the language | [how a page is written](CONTRIBUTING.md#changing-a-page) and [the style page](documentation/style.md) |
 | [skills/](skills/) | what an agent needs to write Spite | |
 | [decisions/](decisions/DECISIONS.md) | every decision, with who made it and why | the section below |
 

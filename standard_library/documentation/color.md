@@ -1,6 +1,7 @@
 # `Color`
 
-A colour is how much red, green and blue it has, and how solid it is. Usually you write one the way web pages do.
+A colour is how much red, green and blue it has, and how solid it is. Usually you write one the way web pages do, as a text: a colour is a
+[pseudo literal](../../documentation/values_and_types.md#pseudo-literals).
 
 ```gdscript title=tomato_color/tomato_color.spite entry
 var console = Console()
@@ -42,6 +43,31 @@ above 1, for a light. It is only cut off when the colour is written as a text.
 | `color.named_hex("tomato")` | `#ff6347` for a name, and an empty text for one that isn't a colour. It doesn't matter which colour you ask |
 | `color.luminance` | how bright it looks, from 0 to 1. Ask it of a linear colour |
 
+```gdscript title=sky_color/sky_color.spite entry
+var console = Console()
+
+func SkyColor() {
+    var sky: Color = "skyblue"
+    var hexadecimal = sky.to_hexadecimal_string()
+    var parts = sky.to_rgb_string()
+    var hue = sky.to_hsl_string()
+    console.print(hexadecimal, parts, hue)
+    sky.alpha = 0.5
+    console.print(sky)
+    var known = sky.named_hex("tomato")
+    var unknown = sky.named_hex("dragon")
+    console.print(known, unknown.is_empty)
+    var white: Color = "white"
+    console.print(white.luminance)
+}
+```
+```output
+#87ceeb rgb(135, 206, 235) hsl(197.4, 71.4%, 72.5%)
+#87ceeb80
+#ff6347 true
+1
+```
+
 ## Mix it
 
 | Write | You get |
@@ -55,3 +81,26 @@ above 1, for a light. It is only cut off when the colour is written as a text.
 
 Screens and web pages count in steps that look even to the eye, not in amounts of light. To add light up, as a shader does, use `to_linear()`
 first and `to_standard_rgb()` at the end.
+
+```gdscript title=sunset_colors/sunset_colors.spite entry
+var console = Console()
+
+func SunsetColors() {
+    var red: Color = "red"
+    var blue: Color = "blue"
+    var violet = red.linear_interpolate(blue, 0.5)
+    var darker = red.scaled(0.5)
+    console.print(violet, darker)
+    var glass: Color = "yellow"
+    console.print(glass * red)
+    var gray: Color = "gray"
+    var light = gray.to_linear()
+    var shown = light.to_standard_rgb()
+    console.print(light.red < gray.red, shown)
+}
+```
+```output
+#800080 #800000
+#ff0000
+true #808080
+```

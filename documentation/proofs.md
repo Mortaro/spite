@@ -75,6 +75,8 @@ What one side of an `and` proves holds on the sides after it and in the block. T
 block, but its right side knows that the left one was false. The `else` of an `if` starts with the opposite of the condition, so after `if not found { }`, its
 `else` has `found`.
 
+A `not` in front of brackets reads as its plain form: `not (not first or not second)` proves what `first and second` does.
+
 ### An `if` that leaves proves the rest
 
 After an `if` whose block always returns or crashes, the opposite of its condition is true:
@@ -194,8 +196,8 @@ getter decides. The error names the class, and the way out is always a `var`:
 
 ### Proving what is proven is an error
 
-A second check of the same thing is refused, or removed by the compiler where it can do so safely. So is a condition that is
-[always true or always false](failure.md#a-condition-known-while-compiling-is-fixed-or-refused), and a copy that you make only to check it.
+A second check of the same thing has no place in a program. Neither has a condition that is
+[always true or always false](failure.md#a-condition-known-while-compiling-asks-nothing), or a copy that you make only to check it.
 
 ### Every path ends in a `return`
 

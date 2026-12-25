@@ -2,45 +2,41 @@ var console = Console()
 var program = Program()
 var build = Build()
 
-var _first_address = "6442450944"
+var _first_address_on_windows = "6442450944"
+var _first_address_on_linux = "1073741824"
 
 # ../../../compiler/documentation/hot_reload.md#what-an-ended-run-leaves-is-not-read-again
 func HotReloadStartForgetsAnOldMark() {
-    var folder: Path? = "{build.program}/inner"
-    crash folder
-    var child = folder.joined("parlour")
+    var folder = "{build.program}/inner"
+    var child = "{folder}/parlour"
     make_a_folder(folder)
     make_a_folder(child)
-    var parlour_path = child.joined(".spite/build/parlour.compile_server.log")
-    remove_a_file(parlour_path)
-    var other_parlour_path = child.joined(".spite/build/parlour.compile_server")
-    remove_a_file(other_parlour_path)
-    var second_parlour_path = child.joined(".spite/build/parlour.build_key")
-    remove_a_file(second_parlour_path)
-    var third_parlour_path = child.joined("parlour.spite")
-    copy_a_text("parlour.txt", third_parlour_path)
-    var greeter_path = child.joined("greeter.spite")
-    copy_a_text("greeter.txt", greeter_path)
-    var spite_path = child.joined(".spite")
-    make_a_folder(spite_path)
-    var build_path = child.joined(".spite/build")
-    make_a_folder(build_path)
-    var fourth_parlour_path = child.joined(".spite/build/parlour.compile_server_answering")
-    write_a_text(fourth_parlour_path, _first_address)
-    var fifth_parlour_path = child.joined(".spite/build/parlour.compile_server_says")
-    write_a_text(fifth_parlour_path, "what an earlier run was told")
+    remove_a_file("{child}/.spite/build/parlour.compile_server.log")
+    remove_a_file("{child}/.spite/build/parlour.compile_server")
+    remove_a_file("{child}/.spite/build/parlour.build_key")
+    copy_a_text("parlour.txt", "{child}/parlour.spite")
+    copy_a_text("greeter.txt", "{child}/greeter.spite")
+    make_a_folder("{child}/.spite")
+    make_a_folder("{child}/.spite/build")
+    var first_address = _first_address_on_windows
+    if build.target_operating_system == "linux" {
+        first_address = _first_address_on_linux
+    }
+    write_a_text("{child}/first_address.txt", first_address)
+    write_a_text("{child}/.spite/build/parlour.compile_server_answering", first_address)
+    write_a_text("{child}/.spite/build/parlour.compile_server_says", "what an earlier run was told")
     var here = program.working_directory()
-    crash here != null
+    crash here.class == String
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
+    crash compiler.class == String
     var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true
     var code = running.run()
-    crash code != null
+    crash code.class == Integer
     var printed = running.read_output_as_string()
-    crash printed != null
+    crash printed.class == String
     var lines = printed.split("\n")
     lines.each(print_a_line)
     console.print("exit {code}")
@@ -52,29 +48,37 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func write_a_text(path: Path, text: String) {
-    var file = File(path)
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
     crash file.write_string(text)
 }
 
-func copy_a_text(name: String, to: Path) {
+func copy_a_text(name: String, to: String) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text != null
-    var to_file = File(to)
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
     crash to_file.write_string(text)
 }
 
-func remove_a_file(path: Path) {
-    var file = File(path)
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
     fallback file.exists()
     crash file.remove()
 }
 
-func make_a_folder(path: Path) {
-    var folder = Directory(path)
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
     fallback not folder.exists()
     crash folder.create()
 }

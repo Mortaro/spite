@@ -7,7 +7,7 @@ var greeter = Greeter()
 var _most_waits = 1200
 
 func Parlour() {
-    var first = greeter.greeting()
+    var first = greeter.greeting
     console.print(first)
     wait_for("compile_server")
     console.print("the compile server listens")
@@ -16,13 +16,14 @@ func Parlour() {
     var now = first
     while now == first and waited < _most_waits {
         sleep_a_little()
-        now = greeter.greeting()
+        now = greeter.greeting
         waited = waited + 1
     }
     console.print(now)
     var answer = first_answer()
     console.print("the first answer is quick: {answer.starts_with("answered rebuilt")}")
-    console.print("the old mark named its address: {answer.contains(" at 6442450944 ")}")
+    var address = text_of("{build.program}/first_address.txt")
+    console.print("the old mark named its address: {answer.contains(" at {address} ")}")
 }
 
 func first_answer(): String {
@@ -36,12 +37,18 @@ func first_answer(): String {
     return found
 }
 
-func answer_in_the_log(): String {
-    var file_path: Path? = beside("compile_server.log")
+func text_of(path: String): String {
+    var file_path: Path? = path
     crash file_path
     var file = File(file_path)
     var text = file.read_as_string()
     fallback text.class == String
+    return text
+}
+
+func answer_in_the_log(): String {
+    var log_path = beside("compile_server.log")
+    var text = text_of(log_path)
     var lines = text.split("\n")
     var index = 0
     while index < lines.count {
@@ -78,7 +85,7 @@ func write_greeter() {
     var file_path: Path? = "{build.program}/greeter.spite"
     crash file_path
     var file = File(file_path)
-    var written = file.write_string("func greeting(): String \{\n    return \"good evening\"\n}\n")
+    var written = file.write_string("func get_greeting(): String \{\n    return \"good evening\"\n}\n")
     if not written {
         console.print("greeter.spite could not be written")
     }

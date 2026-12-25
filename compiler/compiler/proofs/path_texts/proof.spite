@@ -7,7 +7,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
 var flow = Flow()
-var library = Mapping.LibraryFile()
+var programs_classes = Model.ProgramClasses()
 var told_places = Dictionary<String, Boolean>()
 var followed_back = Dictionary<String, Boolean>()
 var has_learned = false
@@ -115,7 +115,7 @@ func note_a_part(given: Compiler.Value?) {
 func judge_who_reaches_it(slot: TextSlot) {
     if slot.attribute {
         var owner = context.program.class_named(slot.attribute.owner)
-        var is_the_programs = owner and not library.holds(owner.file.path) and not member_names.contains(slot.name)
+        var is_the_programs = owner and programs_classes.holds(owner) and not member_names.contains(slot.name)
         if not is_the_programs or not is_declared_as_a_text(slot) or not names_the_librarys_path(slot.attribute.owner) {
             slot.is_unknown = true
         }
@@ -145,7 +145,7 @@ func names_the_librarys_path(owner: String): Boolean {
 
 func is_the_librarys(function: Model.FunctionModel): Boolean {
     fallback function.declaration
-    return library.holds(function.declaration.path)
+    return not programs_classes.wrote(function.declaration.path)
 }
 
 func is_declared_as_a_text(slot: TextSlot): Boolean {
@@ -369,7 +369,7 @@ func fix_a_slot(slot: TextSlot) {
 
 # ../../../../standard_library/documentation/files.md
 func check_a_site(site: HighIntermediaryRepresentation.Building.PathTextSite) {
-    fallback site.kind != 'whole' and not library.holds(site.owner.file.path)
+    fallback site.kind != 'whole' and programs_classes.holds(site.owner)
     entered.enter(site.owner, site.function, site.line)
     flow.function = site.function
     context.is_in_made_code = site.is_in_made_code

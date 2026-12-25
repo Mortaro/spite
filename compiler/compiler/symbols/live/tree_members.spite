@@ -47,6 +47,8 @@ func read_a_path(path: String) {
         if tagged {
             give_a_place(tagged)
             note_a_writer(tagged, tree)
+        } else {
+            place_what_it_holds(tag, tree)
         }
         index = index + 1
     }
@@ -69,9 +71,10 @@ func note_placed(tree: AbstractSyntaxTree.Shapes.SourceFile) {
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func give_a_place(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    tree.is_placed = true
     note_placed(tree)
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    fallback not placing.declares(tree_names.place)
+    fallback not placing.declares(tree_names.place) or placing.waits_for_its_tree
     tree.reads_its_place_while_made = placing.reads_its_place_while_made()
     watches.note_the_growth(tree)
     placing.add_the_place()
@@ -177,11 +180,7 @@ func declares_the_type(path: String, named: String): Boolean {
     var tree = watches.symbols.file_for(path)
     fallback tree
     var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
-    if placing.type_named(named) {
-        return true
-    }
-    var written = placing.union_named(named)
-    return written.class != Null
+    return placing.declares_the_type(named)
 }
 
 func last_name_of(named: String): String {

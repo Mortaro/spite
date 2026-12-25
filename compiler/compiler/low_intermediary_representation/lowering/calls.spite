@@ -329,7 +329,28 @@ func is_a_held_receiver(call: HighIntermediaryRepresentation.Values.Call, callin
     if given.class == HighIntermediaryRepresentation.Values.Conversion {
         return is_a_held_item(given, call, calling)
     }
+    if given.class == HighIntermediaryRepresentation.Values.Call {
+        return is_a_held_slot(given, call, calling)
+    }
     return false
+}
+
+# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func is_a_held_slot(
+    read: HighIntermediaryRepresentation.Values.Call,
+    call: HighIntermediaryRepresentation.Values.Call,
+    calling: List<String>,
+): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    fallback not state.resumable_mode and not read.function.has_a_body and read.receiver
+    fallback read.function.name == library_members.list_read_value and read.value_type.kind == 'object'
+    var list_key = read.function.owner
+    var lowering = FunctionLowering(state)
+    var columns = ColumnLists(lowering)
+    fallback not columns.is_columnar(list_key) and state.layout.inline_stride_of(list_key) == 0
+    fallback is_steady(read.receiver, calling) and read.arguments.all(is_plain_reading)
+    fallback call.arguments.all(is_plain_reading)
+    return leaves_the_items(calling, list_key)
 }
 
 func lower_a_receiver(call: HighIntermediaryRepresentation.Values.Call, held: Boolean): Lowered {
@@ -487,6 +508,9 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
     }
     var called = LowIntermediaryRepresentation.Instructions.Call(target, function_key, arguments, presence, false)
     called.known_arguments = call.known_arguments
+    if state.making and state.making.is_made_by_a_call and state.making.class_key == call.value_type.name {
+        called.making = state.making
+    }
     if made_functions.goes_on_in(call.function) {
         var call_frames = LowIntermediaryRepresentation.CallFrames()
         called.place = call_frames.no_place
@@ -766,10 +790,8 @@ func lower_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall)
     var found_site = -1
     var found_library = -1
     if tracked {
-        var kept_error = kept_last_error()
         found_site = foreign_slot_value(0)
         found_library = foreign_slot_value(8)
-        restore_last_error(kept_error)
         note_the_foreign_call(call, library_handle)
     }
     lowering.emit(called)
@@ -859,24 +881,6 @@ func foreign_slot_value(offset: Integer): Integer {
     var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(value, "thread_slot_read", asking)
     lowering.emit(asked)
     return value
-}
-
-# ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
-func kept_last_error(): Integer {
-    var lowering = FunctionLowering(state)
-    var no_arguments = List<Integer>()
-    var kept_error = lowering.new_register()
-    var kept = LowIntermediaryRepresentation.Instructions.SystemPrimitive(kept_error, "last_error", no_arguments)
-    lowering.emit(kept)
-    return kept_error
-}
-
-func restore_last_error(kept_error: Integer) {
-    var lowering = FunctionLowering(state)
-    var restoring = List<Integer>()
-    restoring.append(kept_error)
-    var restored = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "last_error_restored", restoring)
-    lowering.emit(restored)
 }
 
 func foreign_slot(offset: Integer): Integer {
