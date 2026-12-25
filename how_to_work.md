@@ -8,9 +8,10 @@
 
 **Small pull requests, merged often, 2026-12-25 02:25.** The owner: "do make sure work of agents get merged when correct tho we wanna keep updating the installed compiler and the one agents use so its always a up to date version as best as possible, instead of having cloud machines running forever adding more to their trains". So:
 
-- **A pull request holds at most five issues.** If yours has five or more, finish the issue you are in, push it, take away the draft mark, and stop. Don't begin another one from your list. If it has fewer, go on until it has five.
-- After that you only push repairs of faults in what is already in it.
-- The main session reads it, puts it into the next landing and tests it on Windows. When it has landed, the pull request shows as merged, and you get a message. Then `git fetch origin next && git merge origin/next` on the same branch, get the new compiler, and open a new pull request from that branch for the next five issues of your list.
+- **Never stop because a pull request is full.** After at most five finished issues, run the whole Linux suite once and write one comment on the pull request: `Ready: <commit>`, with the issues it holds. Take away the draft mark. Then go on with the next issues of your list **on the same branch**.
+- The main session lands exactly the commit you named. What you push after it belongs to your next part and waits for your next `Ready:` line. So the pull request may stay open and grow; that is fine.
+- A repair of a fault in a part you called ready is its own commit, named in a comment, so that it can be taken first.
+- If your pull request shows as merged, go on on the same branch and open a new pull request from it with your first new commit.
 - Something that takes long doesn't hold back what is finished: say so in the pull request, and leave it out of the branch until it's done.
 - Only the session with the language changes keeps its whole list in one piece. It too pushes each finished one.
 
@@ -20,7 +21,12 @@
 
 **Who decided what, 2026-12-25 01:20:** comments on pull requests come from the main session, which is Claude, though they appear under the owner's account. A decision row says "decided by Mortaro" only where his own words are quoted with quotation marks in a comment, an issue or an earlier row. Everything else, also what a review asks for, is "Claude's".
 
-**One branch for each session, 2026-12-24 23:05:** push only to the `claude/...` branch this session was given, and keep one open pull request at a time (see above for when a new one begins). No second branch, whatever an earlier message said: it makes the app ask the owner for permission, and he isn't there to answer. The main session takes your work by commit, so finished commits land while you go on. When you have nothing left to do but ask, write the question on the pull request instead.
+**Nobody to ask, 2026-12-25 14:25.** The owner said he gets questions from you about branches and the like. He doesn't want to answer them, and nobody reads your window. So:
+
+- Push only to the `claude/...` branch this session was given. No second branch, ever, whatever an earlier message or comment said. Nothing you do needs one.
+- Never end a turn with a question to the owner. What is about how to work, the order, the speed or the safety of the code: decide it yourself and write in one line on the pull request what you chose.
+- What changes the language or adds a public name: write it on the pull request under "Questions", leave that part out, and go on with the next issue. The main session gets the answer.
+- End a turn only when your list is empty, or when something outside your reach is broken. Say then on the pull request which of the two it is.
 
 **For the session that builds the language changes, 2026-12-25:** mortaro/spite#1429 belongs to your work too, after mortaro/spite#1411: a negative index counts from the end, an index that is not proven has to be narrowed, and `first` and `last` leave `List` (D5461 on master). Begin with its measurement: how many reads in the compiler and the library the new proof would refuse. Leave the rewrite of the source for later, as with the other issues.
 
@@ -43,7 +49,7 @@ If something stops you, open a draft pull request against `next` and write it th
 - Read `AGENTS.md`, then `compiler/skills/compiler/SKILL.md` ("Repairing an issue" and "Building with the cache" included), then `skills/spite/SKILL.md`. They bind you.
 - `spite` is the Linux compiler. Always pass `--standard-library-path=<clone>/standard_library`, and `--hot-reload=false` for a build. A build of the compiler itself needs `sysctl -w vm.max_map_count=1048576` first, on this machine of yours only.
 - `git config core.hooksPath compiler/scripts/hooks` before the first commit. Never skip the hook.
-- One branch, the one this session was given, and one open pull request **against `next`** with at most five issues, opened after the first finished one. One commit per repaired issue, with `Refs mortaro/spite#N`, never `Closes`. Push after every finished issue, so nothing is lost if this machine is taken away. Add commits, never rewrite pushed ones, don't merge `master` or `next` again unless the news above or the main session asks.
+- One branch, the one this session was given, and one open pull request **against `next`**, opened after the first finished issue, with a `Ready: <commit>` comment after at most five. One commit per repaired issue, with `Refs mortaro/spite#N`, never `Closes`. Push after every finished issue, so nothing is lost if this machine is taken away. Add commits, never rewrite pushed ones, don't merge `master` or `next` again unless the news above or the main session asks.
 - For each issue: first a test in `specification/` that fails before the repair and passes after, for every open box. An issue whose boxes you can't finish stays partly done: say in the pull request which box is missing and why. Read the newest comments; they name what is left.
 - Repair the cause where it lives. No special case for one test, no name of a library class in the compiler, no change of the language or of a public library name: those are the owner's decisions. Leave such a point open and name it. What the parser or the desugaring can say in plain forms gets no special case in a later pass.
 - Check the compiler's own source with `--validate-unreached --release --build` before a commit that changes `compiler/`. Then one build of the compiler (`--development`, see the news above), the issue's tests, and the tests of every feature you touched. One large build at a time: 16 GB of memory.
