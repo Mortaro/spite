@@ -5466,6 +5466,8 @@ or a load, that repeats one made earlier in the block on the same registers, wit
 between (and, for a load, no store, call, allocation or other write of memory in between; a retain only changes
 the count, at offset 8), copies the earlier answer instead. `a + b` and `b + a` are the same for `+`, `*` and the
 bit operations.
+Two decimals put beside each other in one register are the same only when both of them are, and a sum of two
+at once is never the same as a sum of one.
 
 ### Common subexpressions across blocks
 
