@@ -6,6 +6,7 @@ var derived = List<Boolean>()
 var lets_go_by_releasing = false
 var made_parents = List<Integer>()
 var made_roots = List<Boolean>()
+var makers = Dictionary<String, List<Boolean>>()
 var library_members = Symbols.LibraryMembers()
 var buffer_region = "String.{library_members.buffer}"
 
@@ -66,6 +67,8 @@ func note_a_made_place(instruction: Compiler.Instruction) {
             note_a_made_root(instruction.target)
         }
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == buffer_region {
+        note_a_made_root(instruction.target)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call and makers.contains(instruction.function) {
         note_a_made_root(instruction.target)
     }
 }
