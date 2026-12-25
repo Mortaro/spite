@@ -1,3 +1,5 @@
+var awaited = Diagnostics.Awaited()
+
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var program = LowIntermediaryRepresentation.LoweredProgram()
@@ -427,6 +429,7 @@ func lower_the_built_functions() {
     var wanted_functions = high.functions_to_lower
     var units = wanted_functions.map(lowered_alone)
     var joining = UnitJoin(program, singleton_slots, layout)
+    awaited.look()
     units.each(joining.join)
     var index = 0
     while index < joining.wanted_makers.count {
@@ -1006,11 +1009,9 @@ func listen_for_faults(lowering: FunctionLowering) {
     var handler = lowering.new_register()
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(handler, "_fault_handler")
     lowering.emit(found)
-    var first = lowering.constant(1)
     var adding = List<Integer>()
-    adding.append(first)
     adding.append(handler)
-    var added = LowIntermediaryRepresentation.Instructions.ImportCall(-1, "AddVectoredExceptionHandler", adding, "", 0)
+    var added = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "first_fault_handler", adding)
     lowering.emit(added)
     var filter = lowering.new_register()
     var found_filter = LowIntermediaryRepresentation.Instructions.FunctionAddress(filter, "_unhandled_fault")
@@ -1162,9 +1163,8 @@ func pass_what_a_foreign_call_raised(
     handling.switch_to(checking_the_start)
     var address = loaded_at(handling, record, 16)
     var asking = List<Integer>()
-    asking.append(zero)
     var own_start = handling.new_register()
-    var asked = LowIntermediaryRepresentation.Instructions.ImportCall(own_start, "GetModuleHandleA", asking, "", 0)
+    var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(own_start, "own_image", asking)
     handling.emit(asked)
     var elsewhere = passing
     if program.settings.runs_swapped_code {

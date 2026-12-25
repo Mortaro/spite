@@ -23,15 +23,16 @@ func HotReloadAfterAReadLine() {
 }
 
 func save_the_new_greeter() {
-    var folder = build.program.replace("/", "\\")
-    var no_arguments = List<String>()
-    var copying = Process("copy /y {folder}\\goodbye.txt {folder}\\greeter.spite", no_arguments)
-    var copied = copying.run()
-    if copied != 0 {
+    var changed_path: Path? = "{build.program}/goodbye.txt"
+    var saved_path: Path? = "{build.program}/greeter.spite"
+    crash changed_path and saved_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text.class == String
+    var saved = File(saved_path)
+    if not saved.write_string(text) {
         console.print("greeter.spite could not be replaced")
     }
-    var pinging = Process("ping -n 2 127.0.0.1", no_arguments)
-    crash pinging.run().class == Integer
 }
 
 func wait_for_the_reload() {

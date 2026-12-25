@@ -65,7 +65,9 @@ func CrateBox() {
     var near_crate = crate.expanded(1.0)
     console.print("{crate.contains(player)} {near_crate.contains(player)}")
     var touched = crate.closest_point(player)
-    console.print(touched, crate.center(), crate.size())
+    var center = crate.center()
+    var size = crate.size()
+    console.print(touched, center, size)
 }
 ```
 ```output

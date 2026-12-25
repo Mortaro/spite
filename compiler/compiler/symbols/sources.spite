@@ -1,0 +1,64 @@
+# ../../documentation/architecture.md#every-source-is-read-one-way
+
+enum Kind {
+    'program'
+    'package'
+    'library'
+}
+
+var library = Mapping.LibraryFile()
+var table: SymbolTable
+
+func Sources(starting_table: SymbolTable) {
+    table = starting_table
+}
+
+func follow(root: Mapping.MappedFolder) {
+    fallback not table.followed_roots.contains(root.path)
+    table.followed_roots.append(root.path)
+    var held = List<Mapping.ClassFile>()
+    table.map.collect_classes(root, held)
+    held.each(table.follow_a_files_loads)
+}
+
+func read_the(kind: Kind) {
+    fallback table.map.roots.first
+    var every = table.map.every_class()
+    if kind == 'program' {
+        follow(table.map.roots.first)
+    }
+    var reading = table.plan.program_reading()
+    var index = 0
+    while index < every.count {
+        var class_file = every[index]
+        if table.is_unread(class_file) and is_of(class_file, kind) {
+            reading.read_or_note(table, class_file)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/compiler.md#checking-the-standard-library
+func read_the_whole_library() {
+    fallback library.standard_library.is_the_program
+    var every = table.map.every_class()
+    var index = 0
+    while index < every.count {
+        var class_file = every[index]
+        if table.is_unread(class_file) and not class_file.is_implicit and is_of(class_file, 'library') {
+            table.read_every_part(class_file.namespace)
+        }
+        index = index + 1
+    }
+}
+
+func is_of(class_file: Mapping.ClassFile, kind: Kind): Boolean {
+    crash table.map.roots.first
+    var is_the_programs = table.is_inside_the_root(class_file.path, table.map.roots.first.path)
+    var is_the_librarys = library.holds(class_file.path)
+    switch kind {
+        'program': return is_the_programs
+        'package': return not is_the_programs and not is_the_librarys
+        'library': return is_the_librarys
+    }
+}

@@ -3,6 +3,9 @@
 var low = LowIntermediaryRepresentation.LoweredProgram()
 var target: Target = No.Target()
 var function_map = ""
+var marks_its_code = false
+var code_marks: CodeMarks? = null
+var code = Buffer()
 var reload_host = Model.ReloadHost()
 var reload_answer = List<String>()
 var reload_bytes = Buffer()
@@ -32,10 +35,11 @@ func run(): Buffer {
     var emitter = emitter_with_no_system()
     var system = target.system_for(emitter.state)
     emitter.take_the_system(system)
-    var code = emitter.emitted()
+    code = emitter.emitted()
     var writer = target.writer_of(emitter, code)
     var bytes = writer.written()
     function_map = emitter.function_map
+    code_marks = emitter.state.code_marks
     if not call_shape.slot_labels.is_empty {
         var spans = FunctionSpans(emitter, code)
         var host_writing = ReloadHostWriting(spans)
@@ -65,5 +69,8 @@ func emitter_with_no_system(): Emitter {
     var table = target.convention_table()
     var emitter = Emitter(low, call_shape, value_allocation, block_keeping, table)
     emitter.state.crash_rescuing = crash_rescuing
+    if marks_its_code {
+        emitter.state.code_marks = CodeMarks()
+    }
     return emitter
 }

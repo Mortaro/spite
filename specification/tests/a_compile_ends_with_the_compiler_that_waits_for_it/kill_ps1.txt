@@ -1,0 +1,28 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$compiler = (Resolve-Path -LiteralPath $compiler).Path
+$errors = Join-Path $folder 'errors.txt'
+$output = Join-Path $folder 'output.txt'
+$arguments = @('--release', '--build', "`"--standard-library-path=$library`"")
+$first = Start-Process -FilePath $compiler -ArgumentList $arguments -WorkingDirectory $folder -NoNewWindow -PassThru -RedirectStandardError $errors -RedirectStandardOutput $output
+$handle = $first.Handle
+$compiling = $null
+$waits = 0
+while (-not $compiling -and $waits -lt 200) {
+  $all = @(Get-CimInstance Win32_Process)
+  $queue = @($first.Id)
+  foreach ($round in 1..3) {
+    $next = @(); foreach ($id in $queue) { $next += @($all | Where-Object { $_.ParentProcessId -eq $id }) }
+    foreach ($one in $next) { if ($one.ExecutablePath -eq $compiler) { $compiling = $one.ProcessId } }
+    $queue = @($next | ForEach-Object { $_.ProcessId })
+  }
+  Start-Sleep -Milliseconds 50
+  $waits++
+}
+if ($compiling) { 'a compiler waits for the compile' } else { 'no compile was found' }
+Start-Sleep -Seconds 3
+Stop-Process -Id $first.Id -Force
+'the waiting compiler is killed'
+$waits = 0
+while ((Get-Process -Id $compiling -ErrorAction SilentlyContinue) -and $waits -lt 50) { Start-Sleep -Milliseconds 100; $waits++ }
+if (Get-Process -Id $compiling -ErrorAction SilentlyContinue) { 'the compile goes on'; Stop-Process -Id $compiling -Force } else { 'the compile has ended' }
+if (Test-Path (Join-Path $folder '.spite\build\large.exe')) { 'it was built' } else { 'nothing was built' }

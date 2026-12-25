@@ -45,6 +45,7 @@ var of_one_build = 0
 var left_behind = 0
 
 var _refused_mark = "refused for Linux:"
+var _left_out_mark = "left out:"
 var _ran_mark = "exit code"
 var _most_removals = 500
 var _most_levels = 12
@@ -240,7 +241,8 @@ func finish_one(child: Child) {
     if printed.class == String {
         text = answers.cleaned(printed)
     }
-    if code == 0 and text.starts_with(_refused_mark) {
+    var is_left_out = text.starts_with(_refused_mark) or text.starts_with(_left_out_mark)
+    if code == 0 and is_left_out {
         refused_for_linux = refused_for_linux + 1
         return
     }
@@ -674,6 +676,7 @@ func run_documentation(folder: String) {
         fail(shown, "it did not compile: {printed}")
         return
     }
+    fallback is_error or tells_no_error(shown, printed)
     fallback documentation_words_are_there(shown, expected, printed)
     var output_file = file_at("{expected}/expected_output.txt")
     if output_file.exists() {
@@ -778,9 +781,15 @@ func without_trailing_spaces(text: String): String {
 func run_test(folder: String) {
     var wanted = expected_text(folder, "expected_exit_code.txt")
     fallback wanted.class == String
+    var written_flags = optional_text(folder, "flags.txt")
+    if runs_elsewhere(folder) and asks_for_a_reload(written_flags) {
+        refused_for_linux = refused_for_linux + 1
+        console.print("{_left_out_mark} {folder}: it reloads on another system only (runs_on.txt)")
+        return
+    }
     var copy = copy_of(folder)
     fallback copy.class == String
-    var flags = optional_text(folder, "flags.txt")
+    var flags = flags_for_its_system(folder, written_flags)
     var no_arguments = List<String>()
     var compiling = compiling_in(copy, flags)
     var compile = Process("{compiling} {flags} --build 2>&1 1>nul", no_arguments)
@@ -796,6 +805,7 @@ func run_test(folder: String) {
     var output = printed_by(compile)
     var moved = in_the_folder(output, copy, folder)
     var printed = answers.cleaned(moved)
+    fallback tells_no_error(folder, printed)
     fallback fixed_source_checks_clean(folder, copy, "{flags} --build", printed)
     var built = build_moved_back(copy, folder)
     fallback built
@@ -1055,6 +1065,10 @@ func answer_of_a_build(folder: String, flags: String, runs_in_the_copy: Boolean)
         var errors = answers.cleaned(moved_errors)
         return "it did not compile (exit code {compiled}): {errors}"
     }
+    var told = printed_by(compile)
+    var told_here = in_the_folder(told, copy, folder)
+    var told_text = answers.cleaned(told_here)
+    fallback tells_no_error(folder, told_text)
     if runs_elsewhere(folder) {
         return "it was built for another system"
     }
@@ -1168,6 +1182,8 @@ func build_for_linux(folder: String) {
         fail(folder, "it did not compile for Linux: {errors}")
         return
     }
+    var told = in_the_folder(output, copy, folder)
+    fallback tells_no_error(folder, told)
     var shipped = "{linux_folder}/{folder}"
     fallback mirrored(folder, shipped)
     fallback build_moved_back(copy, shipped)
@@ -1204,6 +1220,19 @@ func runs_elsewhere(folder: String): Boolean {
     fallback system_file.exists()
     var system = optional_text(folder, "runs_on.txt")
     return system != build.target_operating_system
+}
+
+func asks_for_a_reload(flags: String): Boolean {
+    return flags.contains("--hot-reload") and not flags.contains("--hot-reload=false")
+}
+
+# ../README.md#a-program-for-another-system-is-built-and-not-run
+func flags_for_its_system(folder: String, flags: String): String {
+    if flags.contains("--target-operating-system") or not runs_elsewhere(folder) {
+        return flags
+    }
+    var system = optional_text(folder, "runs_on.txt")
+    return "{flags} --target-operating-system={system}"
 }
 
 func built_for_another_system(folder: String, executable: String) {
@@ -1385,6 +1414,11 @@ func optional_text(folder: String, name: String): String {
 }
 
 func run_conformance(folder: String) {
+    if runs_elsewhere(folder) {
+        refused_for_linux = refused_for_linux + 1
+        console.print("{_left_out_mark} {folder}: it runs on another system only (runs_on.txt)")
+        return
+    }
     var wanted = expected_text(folder, "expected_errors.txt")
     fallback wanted.class == String
     var copy = copy_of(folder)
@@ -1403,6 +1437,7 @@ func run_conformance(folder: String) {
     var output = printed_by(compile)
     var moved = in_the_folder(output, copy, folder)
     var errors = answers.cleaned(moved)
+    fallback compiled != 0 or tells_no_error(folder, errors)
     if not wanted.starts_with("formatted ") {
         errors = without_formatting(errors)
     }
@@ -1417,6 +1452,16 @@ func run_conformance(folder: String) {
     }
     fallback fixed_source_checks_clean(folder, copy, flags, errors)
     passed = passed + 1
+}
+
+# ../README.md#a-program-that-compiles-is-told-no-error
+func tells_no_error(folder: String, printed: String): Boolean {
+    var told = answers.told_errors(printed)
+    if told.is_empty {
+        return true
+    }
+    fail(folder, "it compiled, and the compiler told an error: {told}")
+    return false
 }
 
 # ../README.md#a-fixed-program-is-compiled-again

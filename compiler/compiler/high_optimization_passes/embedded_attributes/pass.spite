@@ -3,9 +3,9 @@ var high = HighIntermediaryRepresentation.HighProgram(model)
 var assignments: HighIntermediaryRepresentation.Assignments? = null
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
-var library = Mapping.LibraryFile()
 var no_placing = HighIntermediaryRepresentation.Layout.Packed()
 var placed = HighIntermediaryRepresentation.Layout(model, no_placing)
+var own_classes = Model.ProgramClasses()
 var gets = HighIntermediaryRepresentation.ListGets(model)
 var candidates = Dictionary<String, String>()
 var refused = List<String>()
@@ -38,7 +38,8 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, String> {
     var none_found = Dictionary<String, String>()
     placed = layout
-    model.order.each(note_the_candidates_of)
+    var holders = own_classes.of(model)
+    holders.each(note_the_candidates_of)
     if candidates.is_empty {
         return none_found
     }
@@ -95,7 +96,6 @@ func note_the_candidates_of(holder: Model.ClassModel) {
 
 func is_an_ordinary_holder(holder: Model.ClassModel): Boolean {
     fallback not holder.is_singleton and not holder.key.starts_with("Spite.") and holder.bound_types.is_empty
-    fallback not library.holds(holder.file.path)
     fallback not high.entry or high.entry.owner != holder.key
     return not fills_a_shape(holder.key)
 }
@@ -131,7 +131,7 @@ func is_a_plain_class(class_key: String, holder_key: String): Boolean {
     var held = model.class_named(class_key)
     fallback held and not placed.is_back_held(class_key)
     fallback not held.is_singleton and not held.function_named(language_names.drop_name) and held.bound_types.is_empty
-    fallback not library.holds(held.file.path)
+    fallback own_classes.holds(held)
     fallback not held.declared_attributes.is_empty
     return held.declared_attributes.all(is_a_plain_number)
 }

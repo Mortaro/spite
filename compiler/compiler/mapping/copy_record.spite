@@ -4,6 +4,7 @@ union Entry {
 }
 
 var hashing = Cryptography.Sha256()
+var machine = MachineSeal()
 
 var hexadecimal = Cache.Hexadecimal()
 var pins = Validators.Mapping.GitLoad.Validator()
@@ -12,14 +13,18 @@ var names = List<String>()
 var lines = Dictionary<String, String>()
 var copy: String
 var opening: String
+var full_commit: String
 
 var _brought_mark = "brought\t"
+var _seal_mark = "sealed\t"
+var _opening_end = " by folder"
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
-func CopyRecord(starting_pins: Validators.Mapping.GitLoad.Validator, starting_copy: String, full_commit: String) {
+func CopyRecord(starting_pins: Validators.Mapping.GitLoad.Validator, starting_copy: String, starting_commit: String) {
     pins = starting_pins
     copy = starting_copy
-    opening = "{full_commit} by folder"
+    full_commit = starting_commit
+    opening = "{full_commit}{_opening_end}"
 }
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
@@ -31,8 +36,19 @@ func is_read(): Boolean {
     var folder = Directory(copy_path)
     var text = record.read_as_string()
     fallback text.class == String and folder.exists()
-    var written = text.lines()
-    fallback written.first == opening
+    var body = sealed_body(text)
+    fallback body
+    var written = body.lines()
+    var first = written.first
+    fallback first.class == String and first.ends_with(_opening_end)
+    var commit_length = first.length - _opening_end.length
+    var written_commit = first.slice(0, commit_length)
+    crash written_commit.class == String
+    if full_commit.is_empty {
+        full_commit = written_commit
+        opening = first
+    }
+    fallback first == opening
     var index = 1
     while index < written.count {
         var line = written[index]
@@ -41,6 +57,21 @@ func is_read(): Boolean {
     }
     check_for_added_files(folder, "")
     return true
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func sealed_body(text: String): String? {
+    var at = text.last_index_of(_seal_mark)
+    fallback at.class == Integer
+    var body = text.slice(0, at)
+    crash body.class == String
+    var length = text.length
+    var start = at + _seal_mark.length
+    var given = text.slice(start, length)
+    crash given.class == String
+    var wanted = machine.seal_of(copy, body)
+    fallback wanted.class == String and given.trimmed == wanted
+    return body
 }
 
 func take_a_line(line: String) {
@@ -159,6 +190,9 @@ func save(): Boolean {
     var record_path: Path? = "{copy}.files"
     crash record_path
     var record = File(record_path)
-    var text = written.join("\n")
-    return record.write_string("{text}\n")
+    var joined = written.join("\n")
+    var text = "{joined}\n"
+    var seal = machine.seal_of(copy, text)
+    fallback seal
+    return record.write_string("{text}{_seal_mark}{seal}\n")
 }

@@ -43,6 +43,27 @@ func check_a_missing_repository(finding: CommandLine.Attempt): Validators.Answer
     )
 }
 
+# ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func check_a_user_folder(user: String?): Validators.Answer {
+    fallback user.class != String
+    return mistake(
+        "'{keyword} \"{written}\"' fetches {repository} into a folder of this user's own, and none is named: set LOCALAPPDATA, XDG_CACHE_HOME or HOME",
+    )
+}
+
+# ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func check_an_unfetched_copy(
+    fetching: Mapping.GitRun,
+    url: String,
+    listing: CommandLine.Attempt,
+    copy: String,
+): Validators.Answer {
+    fallback fetching.code != 0 and listing.is_done
+    return mistake(
+        "'{keyword} \"{written}\"': the copy in '{copy}' was not fetched on this machine, so it is fetched again, and git could not fetch {url}",
+    )
+}
+
 func check_a_folder_that_is_no_repository(asked: Mapping.GitRun): Validators.Answer {
     fallback asked.code != 0
     return mistake("'{keyword} \"{written}\"' names the folder '{repository}', which is not a git repository")
@@ -108,7 +129,7 @@ func check_a_commit_named_otherwise(found: String): Validators.Answer {
 func check_a_path_in_a_fetched_copy(origin: String): Validators.Answer {
     fallback origin.is_empty
     return mistake(
-        "'{keyword} \"{written}\"' is written in a package fetched from a URL, and names a repository by a path on this machine",
+        "'{keyword} \"{written}\"' is written in a package fetched from a URL, and names a repository on this machine or a network share (a path or file://)",
     )
 }
 

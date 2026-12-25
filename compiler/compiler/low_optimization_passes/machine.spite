@@ -1,8 +1,5 @@
 var program = LowIntermediaryRepresentation.LoweredProgram()
-var known_functions = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
-var register_totals = Dictionary<String, Integer>()
-var read_only = List<Boolean>()
-var function_names = List<String>()
+var known_program = KnownProgram(program)
 var words = List<List<Long>>()
 var word_tags = List<List<Integer>>()
 var sizes = List<Integer>()
@@ -10,11 +7,10 @@ var freed = List<Boolean>()
 var poisoned = List<Boolean>()
 var owned = List<Boolean>()
 var class_ids = List<Integer>()
+var making = Dictionary<Integer, LowIntermediaryRepresentation.MadeSite>()
 var text_labels = Dictionary<Integer, Integer>()
 var text_words = Dictionary<Integer, List<Long>>()
 var text_count_slots = Dictionary<Integer, Integer>()
-var pointers_by_label = Dictionary<Integer, List<Integer>>()
-var pointers_read = 0
 var fresh_pattern: Long = -6510615555426900571
 var memory_words = 0
 var watermark = 0
@@ -45,25 +41,9 @@ var _byte_mask: Long = 255
 var _largest_long: Long = 9223372036854775807
 var _low_32_bits_mask: Long = 4294967295
 
-func Machine(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
-    program = starting_program
-    var index = 0
-    while index < program.data.count {
-        read_only.append(false)
-        index = index + 1
-    }
-    index = 0
-    var constants = program.constant_labels.keys()
-    while index < constants.count {
-        var label = constants[index]
-        read_only[label] = true
-        index = index + 1
-    }
-}
-
-func add_function(function: LowIntermediaryRepresentation.LowFunction, register_total: Integer) {
-    known_functions[function.key] = function
-    register_totals[function.key] = register_total
+func Machine(starting: KnownProgram) {
+    known_program = starting
+    program = starting.program
 }
 
 func ruled_out(): Boolean {
@@ -103,6 +83,7 @@ func function_of(tag: Integer): Integer {
 func reset() {
     words.clear()
     class_ids.clear()
+    making.clear()
     text_labels.clear()
     text_words.clear()
     text_count_slots.clear()
@@ -486,6 +467,7 @@ func arithmetic(operation: LowIntermediaryRepresentation.Instructions.Arithmetic
         'bits_xor': return bitwise(operation, frame, left, right, size)
         'shift_left': return shifted(operation, frame, left, right)
         'shift_right': return shifted(operation, frame, left, right)
+        'rotate_right': return failure()
         'square_root': return failure()
     }
 }
@@ -810,6 +792,7 @@ func double_arithmetic(
         'bits_xor': return failure()
         'shift_left': return failure()
         'shift_right': return failure()
+        'rotate_right': return failure()
     }
     if result.is_not_a_number {
         return failure()
@@ -838,6 +821,7 @@ func float_arithmetic(
         'bits_xor': return failure()
         'shift_left': return failure()
         'shift_right': return failure()
+        'rotate_right': return failure()
     }
     if result.is_not_a_number {
         return failure()
@@ -1056,7 +1040,7 @@ func load_from_data(
     at: Long,
     size: Integer,
 ): Integer {
-    if label < 0 or label >= read_only.count or read_only[label] != true {
+    if not known_program.is_read_only(label) {
         return failure()
     }
     var bytes = program.data[label]
@@ -1234,7 +1218,7 @@ func object_bytes(object: Integer, base: Long, count: Integer): List<Long> {
 
 func data_bytes(label: Integer, base: Long, count: Integer): List<Long> {
     var bytes = List<Long>()
-    if label < 0 or label >= read_only.count or read_only[label] != true {
+    if not known_program.is_read_only(label) {
         return bytes
     }
     var held = program.data[label]
@@ -1287,7 +1271,7 @@ func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddre
         slot = slot + 1
     }
     var buffer_count_slot = buffer_at / word_size + 1
-    var pointers = pointers_in(label)
+    var pointers = known_program.pointers_in(label)
     var index = 0
     while index < pointers.count {
         var pointer = pointers[index]
@@ -1302,25 +1286,6 @@ func constant_text(address: LowIntermediaryRepresentation.Instructions.DataAddre
     note_a_constant_text(object, label, buffer_count_slot)
     frame.set(address.target, 0, object)
     return 0
-}
-
-# ../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
-func pointers_in(label: Integer): List<Integer> {
-    while pointers_read < program.pointer_labels.count {
-        var pointing = program.pointer_labels[pointers_read]
-        if pointers_by_label[pointing].class != List<Integer> {
-            pointers_by_label[pointing] = List<Integer>()
-        }
-        var known = pointers_by_label[pointing]
-        crash known.class == List<Integer>
-        known.append(pointers_read)
-        pointers_read = pointers_read + 1
-    }
-    var found = pointers_by_label[label]
-    if found.class == List<Integer> {
-        return found
-    }
-    return List<Integer>()
 }
 
 # ../../documentation/optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
@@ -1373,10 +1338,9 @@ func is_the_same_text(left_tag: Integer, right_tag: Integer): Boolean {
 }
 
 func function_address(address: LowIntermediaryRepresentation.Instructions.FunctionAddress, frame: Frame): Integer {
-    var index = function_names.index_of(address.function)
+    var index = known_program.function_places[address.function]
     if index.class != Integer {
-        function_names.append(address.function)
-        index = function_names.count - 1
+        return failure()
     }
     var tag = function_tag_base - index
     frame.set(address.target, 0, tag)
@@ -1393,6 +1357,9 @@ func allocate(made: LowIntermediaryRepresentation.Instructions.Allocate, frame: 
         return failure()
     }
     class_ids[object] = made.class_id
+    if made.making {
+        making[object] = made.making
+    }
     if program.fills_fresh_memory {
         fill_from(object, made.zeroed_bytes)
     }
@@ -1499,9 +1466,22 @@ func call(called: LowIntermediaryRepresentation.Instructions.Call, frame: Frame)
     if not finished {
         return failure()
     }
+    if called.making and is_object(answer_tag) {
+        note_the_making(answer_tag, called.making)
+    }
     frame.set(called.target, answer, answer_tag)
     frame.set(called.presence, presence, presence_tag)
     return 0
+}
+
+# ../../documentation/architecture.md#a-made-object-carries-its-declaration
+func note_the_making(object: Integer, site: LowIntermediaryRepresentation.MadeSite) {
+    var known = making[object]
+    if known {
+        making[object] = known.answering(site)
+        return
+    }
+    making[object] = site
 }
 
 func call_at(called: LowIntermediaryRepresentation.Instructions.CallAt, frame: Frame): Integer {
@@ -1511,7 +1491,7 @@ func call_at(called: LowIntermediaryRepresentation.Instructions.CallAt, frame: F
         return failure()
     }
     var index = function_of(tag)
-    var name = function_names[index]
+    var name = known_program.function_names[index]
     crash name.class == String
     var values = List<Long>()
     var argument_tags = List<Integer>()
@@ -1534,7 +1514,7 @@ func call_at(called: LowIntermediaryRepresentation.Instructions.CallAt, frame: F
 }
 
 func run(key: String, values: List<Long>, argument_tags: List<Integer>): Boolean {
-    var found = known_functions[key]
+    var found = known_program.by_key[key]
     if found {
         return run_function(found, values, argument_tags)
     }
@@ -1546,8 +1526,7 @@ func run_function(
     values: List<Long>,
     argument_tags: List<Integer>,
 ): Boolean {
-    var total = register_totals[callee.key]
-    crash total.class == Integer
+    var total = callee.register_count
     var fits = callee.parameter_count == values.count and callee.parameter_count <= total
     if failed or callee.is_resumable or not fits or depth >= deepest {
         return ruled_out()

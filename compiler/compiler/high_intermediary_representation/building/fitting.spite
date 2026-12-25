@@ -190,7 +190,9 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
     judge_the_union_members(given, wanted)
     judge_the_unions_inside(given, wanted)
     var mismatch = Validators.HighIntermediaryRepresentation.TypeMismatch.Validator()
-    var mismatch_answer = mismatch.check_a_conversion(context, given, wanted, this)
+    var mismatch_answer = mismatch.check_a_missing_value(context, given, wanted, this)
+    context.tell(mismatch_answer)
+    mismatch_answer = mismatch.check_a_conversion(context, given, wanted, this)
     context.tell(mismatch_answer)
     mismatch_answer = mismatch.check(context, given, wanted, converted)
     context.tell(mismatch_answer)
@@ -256,6 +258,22 @@ func read_from_bytes_through_a_type(value: Compiler.Value, wanted: Model.Type): 
 func is_a_class_in_bytes(class_value: Model.Type, bytes: Model.Type): Boolean {
     fallback class_value.kind == 'object' and class_value.name == "Spite.Class"
     return bytes.kind == 'object' and bytes.name == "Buffer"
+}
+
+# ../../../../documentation/json.md#what-each-type-becomes
+func is_converted_once_it_is_there(given: Model.Type, wanted: Model.Type): Boolean {
+    fallback given.is_nullable and wanted.kind == 'object'
+    var given_present = given.present()
+    var wanted_present = wanted.present()
+    return can_be_converted(given_present, wanted_present) and declares_a_generic_conversion(given_present, wanted_present)
+}
+
+# ../../../../documentation/json.md#what-each-type-becomes
+func is_written_with_its_attributes(wanted: Model.Type): Boolean {
+    var wanted_present = wanted.present()
+    var target = context.class_of(wanted_present)
+    var defaults = DefaultConversions(context, values)
+    return defaults.is_written_with_its_attributes(target)
 }
 
 func declares_a_generic_conversion(given: Model.Type, wanted: Model.Type): Boolean {
@@ -436,6 +454,7 @@ func note_a_literal_conversion(
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
         site.written_decimal = value.text.trimmed
         site.is_made_by_the_compiler = value.is_made_by_the_compiler
+        site.setting = value.setting
     }
     context.note_a_literal_site(site)
 }

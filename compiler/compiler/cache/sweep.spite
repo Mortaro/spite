@@ -3,6 +3,7 @@
 var clock = Clock()
 
 var stored = List<StoredEntry>()
+var links: CommandLine.LinkedPlaces
 var root: String
 var tree: String
 
@@ -11,9 +12,10 @@ var _swept_hours: Long = 24
 var _largest_bytes: Long = 8589934592
 var _kept_bytes: Long = 6442450944
 
-func Sweep(starting_root: String, starting_tree: String) {
+func Sweep(starting_root: String, starting_tree: String, starting_links: CommandLine.LinkedPlaces) {
     root = starting_root
     tree = starting_tree
+    links = starting_links
 }
 
 # ../../documentation/cache.md#many-sessions-at-once
@@ -127,6 +129,7 @@ func sweep_the_objects() {
 
 func list_a_group(group: Directory.Entry) {
     fallback group.class == Directory
+    links.check_once(group.path)
     var found = group.entries()
     fallback found.class == List<Directory.Entry>
     found.each(list_an_entry)

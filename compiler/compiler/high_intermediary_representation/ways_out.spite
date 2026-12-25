@@ -1,7 +1,7 @@
 # ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
 
 var calls_that_come_back = List<String>()
-var leaving = List<String>()
+var leaving = Dictionary<String, Boolean>()
 var leaves_here = false
 var has_returned = false
 
@@ -11,17 +11,14 @@ func begin() {
 }
 
 func keep_the_function(key: String) {
-    if leaves_here {
-        leaving.append(key)
-    }
+    leaving[key] = leaves_here
+    begin()
 }
 
-func note_a_return() {
-    has_returned = true
-}
-
-func note_a_stop(is_in_the_library: Boolean) {
-    if not is_in_the_library {
+func note(statement: Compiler.Statement, is_in_the_library: Boolean) {
+    if statement.class == Statements.Return {
+        has_returned = true
+    } else if statement.class == Statements.Stop and not is_in_the_library {
         leaves_here = true
     }
 }
@@ -41,7 +38,9 @@ func may_leave(statements: List<Compiler.Statement>, function_key: String, study
     study.is_in_the_library = false
     begin()
     statements.each(study.read_a_statement)
-    if leaves_here or has_returned {
+    var is_left_here = leaves_here or has_returned
+    begin()
+    if is_left_here {
         return true
     }
     study.note_the_drops_reached(study.drops)
@@ -69,12 +68,12 @@ func leads_out(key: String, study: Assignments): Boolean {
 }
 
 func is_in_reach(reached: List<Boolean>, indices: Dictionary<String, Integer>): Boolean {
+    var keys = leaving.keys()
     var index = 0
-    while index < leaving.count {
-        var key = leaving[index]
+    while index < keys.count {
+        var key = keys[index]
         var place = indices[key]
-        crash place.class == Integer
-        if reached[place] == true {
+        if leaving[key] == true and place.class == Integer and reached[place] == true {
             return true
         }
         index = index + 1

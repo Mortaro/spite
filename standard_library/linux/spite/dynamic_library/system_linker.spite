@@ -22,8 +22,6 @@ var _private_and_anonymous = 34
 var _no_file = -1
 var _no_offset: Long = 0
 var _page = 4096
-var _read_only = 0
-var _chunk_size = 65536
 var _area_size = 65536
 var _code_at = 256
 var _thread_code_at = 1024
@@ -103,7 +101,7 @@ func closes(table: Long): Boolean {
     var library = _handles[table]
     fallback library.class == Long
     _closed(library)
-    var header = _bytes_at(table, _table_header)
+    var header = table._memory(_table_header)
     var table_size = header.read_long_little_endian_at(24)
     crash table_size.class == Long
     _unmapped(table, table_size)
@@ -122,9 +120,9 @@ func _started_once(): Boolean {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 func _start(): Boolean {
-    var linker_bytes = _whole_file(_linker_path)
-    var auxiliary = _whole_file("/proc/self/auxv")
-    var environment = _whole_file("/proc/self/environ")
+    var linker_bytes = _linker_path._whole_file()
+    var auxiliary = "/proc/self/auxv"._whole_file()
+    var environment = "/proc/self/environ"._whole_file()
     fallback linker_bytes.class == Buffer and auxiliary.class == Buffer and environment.class == Buffer
     var entry = linker_bytes.read_long_little_endian_at(24)
     crash entry.class == Long
@@ -138,7 +136,7 @@ func _start(): Boolean {
     fallback image > 0
     var stack = _fake_stack(image, linker_bias, auxiliary, environment)
     fallback stack > 0
-    var cells = _bytes_at(_area, _code_at)
+    var cells = _area._memory(_code_at)
     cells.write_long_little_endian_at(_fake_stack_cell, stack)
     cells.write_long_little_endian_at(_linker_entry_cell, linker_bias + entry)
     var started = _called(_enter)
@@ -160,7 +158,8 @@ func _write_the_code() {
     _append_hex(code, "64 4C 8B 1C 25 00 00 00 00 4D 89 5A 18 49 8B 7A 68 B8 DA 00 00 00 0F 05")
     _append_hex(code, "49 8B 62 08 41 5F 41 5E 41 5D 41 5C 5D 5B B8 01 00 00 00 C3")
     code_count = code.filled_bytes
-    var place = _bytes_at(_area + _code_at, code_count)
+    var code_place = _area + _code_at
+    var place = code_place._memory(code_count)
     place.write_buffer_at(0, code, 0, code_count)
 }
 
@@ -198,7 +197,7 @@ func _write_the_thread_code(knows_the_sequence: Boolean) {
     code.append_buffer(releasing, 0, releasing_count)
     _append_hex(code, "41 5D 41 5C 5B C3")
     var code_count = code.filled_bytes
-    var place = _bytes_at(_maker, code_count)
+    var place = _maker._memory(code_count)
     place.write_buffer_at(0, code, 0, code_count)
 }
 
@@ -230,7 +229,7 @@ func _fake_program(): Long {
     var image_size: Long = _image_size
     var image = _mapped(image_size, _readable_writable)
     fallback image > 0
-    var bytes = _bytes_at(image, _image_size)
+    var bytes = image._memory(_image_size)
     bytes.write_integer_little_endian_at(0, _elf_magic)
     bytes.write_integer_little_endian_at(4, _elf_identity)
     bytes.write_integer_little_endian_at(16, _dynamic_type_and_machine)
@@ -292,14 +291,14 @@ func _fake_stack(image: Long, linker_bias: Long, auxiliary: Buffer, environment:
     var stack = _mapped(size, _readable_writable)
     fallback stack > 0
     var strings_at = stack + size - strings_size
-    var strings = _bytes_at(strings_at, strings_size)
+    var strings = strings_at._memory(strings_size)
     var program_name: Buffer = "spite"
     var program_name_count = program_name.filled_bytes
     strings.write_buffer_at(0, program_name, 0, program_name_count)
     strings.write_buffer_at(_program_name_room, environment, 0, environment_count)
     var block_at = strings_at - block_size
     block_at = block_at - block_at % 16
-    var block = _bytes_at(block_at, block_size)
+    var block = block_at._memory(block_size)
     var one: Long = 1
     block.write_long_little_endian_at(0, one)
     block.write_long_little_endian_at(8, strings_at)
@@ -366,14 +365,15 @@ func _string_starts(bytes: Buffer): List<Integer> {
 func _found_the_c_library(linker_bytes: Buffer, linker_bias: Long): Boolean {
     var debug_value = _symbol_value(linker_bytes, "_r_debug")
     fallback debug_value != 0
-    var debug = _bytes_at(linker_bias + debug_value, 16)
+    var debug_place = linker_bias + debug_value
+    var debug = debug_place._memory(16)
     var first = debug.read_long_little_endian_at(8)
     crash first.class == Long
     var link = first
     var c_library_bias: Long = 0
     var c_library_path = ""
     while link != 0 {
-        var view = _bytes_at(link, 32)
+        var view = link._memory(32)
         var bias = view.read_long_little_endian_at(0)
         var name_at = view.read_long_little_endian_at(8)
         var next = view.read_long_little_endian_at(24)
@@ -386,7 +386,7 @@ func _found_the_c_library(linker_bytes: Buffer, linker_bias: Long): Boolean {
         link = next
     }
     fallback c_library_bias != 0
-    var c_library = _whole_file(c_library_path)
+    var c_library = c_library_path._whole_file()
     fallback c_library.class == Buffer
     var opening = _symbol_value(c_library, "dlopen")
     var finding = _symbol_value(c_library, "dlsym")
@@ -406,17 +406,19 @@ func _threads_prepared(linker_bytes: Buffer, linker_bias: Long, c_library: Buffe
     var single_threaded = _symbol_value(c_library, "__libc_single_threaded")
     fallback allocating != 0 and releasing != 0 and identity_field != 0 and single_threaded != 0
     var sequence = _symbol_value(linker_bytes, "__rseq_offset")
-    var field = _bytes_at(c_library_bias + identity_field, _identity_field_size)
+    var field_place = c_library_bias + identity_field
+    var field = field_place._memory(_identity_field_size)
     var read_identity_offset = field.read_integer_little_endian_at(8)
     crash read_identity_offset.class == Integer
     var identity_offset: Long = read_identity_offset
-    var cells = _bytes_at(_area, _code_at)
+    var cells = _area._memory(_code_at)
     cells.write_long_little_endian_at(_allocating_cell, linker_bias + allocating)
     cells.write_long_little_endian_at(_releasing_cell, linker_bias + releasing)
     cells.write_long_little_endian_at(_identity_offset_cell, identity_offset)
     var sequence_offset: Long = 0
     if sequence != 0 {
-        var sequence_view = _bytes_at(linker_bias + sequence, 8)
+        var sequence_view_place = linker_bias + sequence
+        var sequence_view = sequence_view_place._memory(8)
         var read_offset = sequence_view.read_long_little_endian_at(0)
         crash read_offset.class == Long
         sequence_offset = read_offset
@@ -429,10 +431,11 @@ func _threads_prepared(linker_bytes: Buffer, linker_bias: Long, c_library: Buffe
     fallback adopter != 0
     _fill(adopter, initial, sequence_offset)
     cells.write_long_little_endian_at(_adopter_cell, adopter)
-    var single = _bytes_at(c_library_bias + single_threaded, 1)
+    var single_place = c_library_bias + single_threaded
+    var single = single_place._memory(1)
     var no: Tiny = 0
     single.write_tiny_at(0, no)
-    var first = _bytes_at(initial, _block_header_size)
+    var first = initial._memory(_block_header_size)
     first.write_integer_little_endian_at(_shared_threads_at, 1)
     _register_the_makers()
     return true
@@ -440,18 +443,19 @@ func _threads_prepared(linker_bytes: Buffer, linker_bias: Long, c_library: Buffe
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 func _fill(block: Long, initial: Long, sequence_offset: Long) {
-    var first = _bytes_at(initial, _block_header_size)
+    var first = initial._memory(_block_header_size)
     var stack_guard = first.read_long_little_endian_at(_stack_guard_at)
     var pointer_guard = first.read_long_little_endian_at(_pointer_guard_at)
     crash stack_guard.class == Long and pointer_guard.class == Long
-    var header = _bytes_at(block, _block_header_size)
+    var header = block._memory(_block_header_size)
     header.write_long_little_endian_at(0, block)
     header.write_long_little_endian_at(_self_at, block)
     header.write_integer_little_endian_at(_shared_threads_at, 1)
     header.write_long_little_endian_at(_stack_guard_at, stack_guard)
     header.write_long_little_endian_at(_pointer_guard_at, pointer_guard)
     if sequence_offset != 0 {
-        var processor = _bytes_at(block + sequence_offset + 4, 4)
+        var processor_place = block + sequence_offset + 4
+        var processor = processor_place._memory(4)
         processor.write_integer_little_endian_at(0, _no_processor_yet)
     }
 }
@@ -486,12 +490,12 @@ func _register_the_makers() {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#a-library-that-needs-the-c-library
 func _table_for(library: Long): Long {
-    var link = _bytes_at(library, 16)
+    var link = library._memory(16)
     var bias = link.read_long_little_endian_at(0)
     var name_at = link.read_long_little_endian_at(8)
     crash bias.class == Long and name_at.class == Long
     var path = _text_at(name_at)
-    var bytes = _whole_file(path)
+    var bytes = path._whole_file()
     fallback bytes.class == Buffer
     var sections_at = bytes.read_integer_little_endian_at(40)
     var section_size = bytes.read_unsigned_short_little_endian_at(58)
@@ -528,7 +532,7 @@ func _table_for(library: Long): Long {
     var mapped_table_size: Long = table_size
     var table = _mapped(mapped_table_size, _readable_writable)
     fallback table > 0
-    var written = _bytes_at(table, table_size)
+    var written = table._memory(table_size)
     var count = 0
     index = 1
     while index < symbol_count {
@@ -676,7 +680,8 @@ func _mapped_image(bytes: Buffer): Long {
         var file_size = bytes.read_integer_little_endian_at(at + 32)
         crash kind.class == Integer and file_place.class == Integer and place.class == Integer and file_size.class == Integer
         if kind == _loaded_segment and file_size > 0 {
-            var segment = _bytes_at(bias + place, file_size)
+            var segment_place = bias + place
+            var segment = segment_place._memory(file_size)
             segment.write_buffer_at(0, bytes, file_place, file_size)
         }
         index = index + 1
@@ -734,63 +739,6 @@ func _closed(library: Long) {
     call.call()
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#the-windows-and-linux-namespaces
-func _whole_file(path: String): Buffer? {
-    var system = DynamicLibrary()
-    system._open_the_kernel()
-    system.declarations["open"] = DynamicLibrary.FunctionDeclaration(
-        "open",
-        [
-            DynamicLibrary.Argument("path", String),
-            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
-            DynamicLibrary.Argument("mode", DynamicLibrary.CInt),
-        ],
-        DynamicLibrary.CInt,
-    )
-    system.declarations["read"] = DynamicLibrary.FunctionDeclaration(
-        "read",
-        [
-            DynamicLibrary.Argument("file", DynamicLibrary.CInt),
-            DynamicLibrary.Argument("room", Buffer),
-            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
-        ],
-        DynamicLibrary.CLong,
-    )
-    system.declarations["close"] = DynamicLibrary.FunctionDeclaration(
-        "close",
-        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
-        Nothing,
-    )
-    var opening = DynamicLibrary.Call(system.declarations["open"])
-    opening.arguments["path"] = path
-    opening.arguments["flags"] = _read_only
-    opening.arguments["mode"] = 0
-    var file: Integer = opening.call()
-    fallback file >= 0
-    var whole = Buffer(0)
-    var reading = true
-    while reading {
-        var room = Buffer(_chunk_size)
-        var chunk_size: Long = _chunk_size
-        var reading_call = DynamicLibrary.Call(system.declarations["read"])
-        reading_call.arguments["file"] = file
-        reading_call.arguments["room"] = room
-        reading_call.arguments["size"] = chunk_size
-        var got: Long = reading_call.call()
-        var counted: Integer? = got
-        if counted.class == Integer and counted > 0 {
-            room._take_written(counted)
-            whole.append_buffer(room, 0, counted)
-        } else {
-            reading = false
-        }
-    }
-    var closing = DynamicLibrary.Call(system.declarations["close"])
-    closing.arguments["file"] = file
-    closing.call()
-    return whole
-}
-
 func _text_at(address: Long): String {
     var text = Buffer()
     var at = address
@@ -798,7 +746,7 @@ func _text_at(address: Long): String {
     while reading {
         var page_end = at - at % _page + _page
         var size = _whole(page_end - at)
-        var bytes = _bytes_at(at, size)
+        var bytes = at._memory(size)
         var length = _name_length(bytes, 0)
         text.append_buffer(bytes, 0, length)
         reading = length == size
@@ -854,14 +802,4 @@ func _unmapped(address: Long, size: Long) {
     call.arguments["address"] = address
     call.arguments["size"] = size
     call.call()
-}
-
-# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#memory-c-hands-out
-func _bytes_at(address: Long, size: Integer): Buffer {
-    var pointer: DynamicLibrary.CPointer = address
-    var memory: DynamicLibrary.CMemory = pointer
-    memory.size = size
-    var bytes: Buffer? = memory
-    crash bytes.class == Buffer
-    return bytes
 }

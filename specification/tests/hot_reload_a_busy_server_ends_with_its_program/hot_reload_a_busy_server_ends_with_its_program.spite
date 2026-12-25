@@ -1,0 +1,188 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _name = "large"
+var _parts = 30
+var _steps = 300
+var _look_milliseconds = 100
+var _most_looks = 600
+var _soon_looks = 50
+
+# ../../../compiler/documentation/architecture.md#a-compile-nobody-waits-for-ends
+func HotReloadABusyServerEndsWithItsProgram() {
+    var outside = "{build.program}/busy"
+    var child = "{outside}/large"
+    remove_the_folder(outside)
+    make_a_folder(outside)
+    make_a_folder(child)
+    write_the_parts(child)
+    copy_a_text("lasting.txt", "{child}/lasting.spite")
+    write_the_large(child, "", "sum")
+    start_the_child(child)
+    var runs = wait_for_the_mark("{child}/runs.txt")
+    console.print("the program runs:", runs)
+    var kept = wait_for_the_mark("{child}/.spite/build/large.development_start_kept")
+    console.print("its build is kept:", kept)
+    var port = port_of_the_server(child)
+    write_the_large(child, "\nvar added = 1", "sum + added")
+    var compiles = wait_until_it_compiles(child)
+    console.print("the server compiles a save in full:", compiles)
+    write_a_text("{child}/end.txt", "now")
+    var ends = wait_for_the_mark("{child}/ends.txt")
+    console.print("the program ends:", ends)
+    var let_go = is_let_go_soon(port)
+    console.print("its compile server ends:", let_go)
+    var log = text_of("{child}/.spite/build/large.compile_server.log")
+    var had_answered = log.contains("status 0")
+    console.print("it had answered:", had_answered)
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func wait_until_it_compiles(child: String): Boolean {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not text_of("{child}/.spite/build/{_name}.compile_server").is_empty {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    return looks < _most_looks
+}
+
+func write_the_large(child: String, added: String, waited: String) {
+    var ending = "    lasting.wait_for_the_end({waited})\n"
+    var text = large_text("Large", "var lasting = Lasting(){added}\n", ending)
+    write_a_text("{child}/large.spite", text)
+}
+
+func start_the_child(child: String) {
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var running = Process(compiler, ["--standard-library-path={here}/../standard_library"])
+    running.working_directory = child
+    crash running.start()
+}
+
+func write_the_parts(child: String) {
+    var part = 0
+    while part < _parts {
+        var functions = List<String>()
+        functions.append("var _most = 7\n")
+        var step = 0
+        while step < _steps {
+            var next = "step_{step + 1}(value)"
+            if step == _steps - 1 {
+                next = "value"
+            }
+            functions.append(
+                "func step_{step}(value: Integer): Integer \{\n    if value > _most \{\n        return value\n    \}\n    return {next}\n\}\n",
+            )
+            step = step + 1
+        }
+        var text = functions.join("\n")
+        write_a_text("{child}/part{part}.spite", text)
+        part = part + 1
+    }
+}
+
+func large_text(name: String, opening: String, ending: String): String {
+    var lines = [opening]
+    var calls = List<String>()
+    var part = 0
+    while part < _parts {
+        lines.append("var part_{part} = Part{part}()")
+        calls.append("    sum = part_{part}.step_0(sum)")
+        part = part + 1
+    }
+    var declared = lines.join("\n")
+    var called = calls.join("\n")
+    return "{declared}\n\nfunc {name}() \{\n    var sum = 1\n{called}\n{ending}\}\n"
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func port_of_the_server(child: String): Integer {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks {
+        var told = text_of("{child}/.spite/build/{_name}.compile_server")
+        var parts = told.split(" ")
+        if parts.count == 2 {
+            var port: Integer? = parts[0]
+            crash port.class == Integer
+            return port
+        }
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    return 0
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func is_let_go_soon(port: Integer): Boolean {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _soon_looks {
+        var probe = Tcp.Server()
+        if probe.listen_locally(port) {
+            probe.close()
+            return true
+        }
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    return false
+}
+
+func wait_for_the_mark(mark: String): Boolean {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and text_of(mark).is_empty {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    return looks < _most_looks
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text.trimmed
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    write_a_text(to, text)
+}
+
+func write_a_text(to: String, text: String) {
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func remove_the_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}

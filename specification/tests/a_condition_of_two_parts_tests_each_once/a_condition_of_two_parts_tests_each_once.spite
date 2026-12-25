@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var asking = Asking()
+
+# ../../../compiler/documentation/optimizations.md#a-branch-its-predecessor-decides-goes-straight-to-its-side
+# ../../../compiler/documentation/optimizations.md#a-comparison-tested-against-zero-is-the-opposite-comparison
+func AConditionOfTwoPartsTestsEachOnce() {
+    var numbers = [3, -1, 0, 12, 40, 7]
+    var inside = asking.inside_of(numbers, 0, 10)
+    var outside = asking.outside_of(numbers, 0, 10)
+    console.print("inside:", inside, "outside:", outside)
+    var lines = _low_ir().split("\n")
+    var answers = _kept_answers_in(lines)
+    console.print("answers tested against zero again:", answers)
+}
+
+func _kept_answers_in(lines: List<String>): Integer {
+    var is_inside = false
+    var answers = List<String>()
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function AConditionOfTwoPartsTestsEachOnce.")
+            answers = List<String>()
+        }
+        if is_inside and line.contains("compares_integers=true") {
+            var answer = _number_after("target=", line)
+            answers.append(answer)
+        }
+        if is_inside and line.contains("compares_integers=false") {
+            var tested = _number_after("left=", line)
+            if answers.contains(tested) {
+                found = found + 1
+            }
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func _number_after(name: String, line: String): String {
+    var parts = line.split(name)
+    crash parts.last.class == String
+    var words = parts.last.split(" ")
+    crash words.first.class == String
+    return words.first
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

@@ -1,0 +1,112 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var kept = List<Pair>()
+
+# ../../../compiler/documentation/architecture.md#a-made-object-carries-its-declaration
+func TheReportListsWhatABuildPlaced() {
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var from_chosen = chosen(depth)
+    console.print("chosen", from_chosen)
+    var from_answered = answered(depth)
+    console.print("answered", from_answered)
+    var from_copied = copied(depth)
+    console.print("copied", from_copied)
+    var from_grown = grown(depth)
+    console.print("grown", from_grown)
+    var from_stored = stored(depth)
+    console.print("stored", from_stored)
+    var from_looped = looped(depth)
+    console.print("looped", from_looped)
+    print_the_sections()
+}
+
+func chosen(depth: Integer): Integer {
+    if depth > 0 {
+        return chosen(depth - 1)
+    }
+    var first = Pair(1, 2)
+    var second = Pair(3, 4)
+    var best = first.larger(second)
+    return best.left + first.right
+}
+
+func answered(depth: Integer): Integer {
+    if depth > 0 {
+        return answered(depth - 1)
+    }
+    var pair = Pair(1, 2)
+    var turned = pair.swapped()
+    return turned.left
+}
+
+func copied(depth: Integer): Integer {
+    if depth > 0 {
+        return copied(depth - 1)
+    }
+    var pair = Pair(1, 2)
+    var other = pair.copy()
+    other.left = 7
+    return pair.left + other.left
+}
+
+func grown(depth: Integer): Integer {
+    if depth > 0 {
+        return grown(depth - 1)
+    }
+    var numbers = List<Integer>()
+    var index = 0
+    while index < 5 - depth {
+        numbers.append(index)
+        index = index + 1
+    }
+    return numbers.count
+}
+
+func stored(depth: Integer): Integer {
+    if depth > 0 {
+        return stored(depth - 1)
+    }
+    var pair = Pair(5, 6)
+    kept.append(pair)
+    return kept.count
+}
+
+func looped(depth: Integer): Integer {
+    if depth > 0 {
+        return looped(depth - 1)
+    }
+    var best = Pair(0, 0)
+    var index = 0
+    while index < 10 {
+        var pair = Pair(index, 1)
+        best = best.larger(pair)
+        index = index + 1
+    }
+    return best.left
+}
+
+func print_the_sections() {
+    var report_path: Path? = "{build.program}/.spite/reports/placed.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.lines()
+    var inside = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            var is_about_objects = line.starts_with("## Objects not in the frame")
+            var is_about_lists = line.starts_with("## Lists not in the frame")
+            inside = is_about_objects or is_about_lists or line.starts_with("## Copies not elided")
+        }
+        if inside and not line.is_empty {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

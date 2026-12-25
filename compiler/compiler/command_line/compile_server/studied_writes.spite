@@ -3,16 +3,19 @@
 var before = Dictionary<String, List<String>>()
 var assignments: HighIntermediaryRepresentation.Assignments
 var rebuilt: List<HighIntermediaryRepresentation.HighFunction>
+var held: HeldWrites
 
 var _any_value = "$value"
 
 # ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func StudiedWrites(
+    high: HighIntermediaryRepresentation.HighProgram,
     kept: HighIntermediaryRepresentation.Assignments,
     functions: List<HighIntermediaryRepresentation.HighFunction>,
 ) {
     assignments = kept
     rebuilt = functions
+    held = HeldWrites(high, kept, functions)
     var index = 0
     while index < rebuilt.count {
         var built = rebuilt[index]
@@ -59,7 +62,8 @@ func first_newly_written(key: String, added_attribute_names: List<String>, kept:
     while index < written_after.count {
         var written = written_after[index]
         var is_known = written_before.contains(written) or added_attribute_names.contains(written)
-        if not is_known and not kept.is_of_a_new_class(written) {
+        var is_free = is_known or kept.is_of_a_new_class(written)
+        if not is_free and held.may_change_what_is_held(key, written) {
             return written
         }
         index = index + 1

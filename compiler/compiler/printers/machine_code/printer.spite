@@ -1,0 +1,110 @@
+# ../../../documentation/executable.md#how-the-machine-code-is-printed
+
+var lines = List<String>()
+var digits = "0123456789abcdef"
+var marks: Generators.X64.CodeMarks
+var code: Buffer
+var function_index: Integer
+
+func Printer(starting_marks: Generators.X64.CodeMarks, starting_code: Buffer, starting_index: Integer) {
+    marks = starting_marks
+    code = starting_code
+    function_index = starting_index
+}
+
+func text(): String {
+    lines = List<String>()
+    var function = marks.lowered[function_index]
+    var start = marks.starts[function_index]
+    var end = marks.ends[function_index]
+    var name = marks.names[function_index]
+    crash function and name.class == String
+    crash start.class == Integer and end.class == Integer
+    var at = hexadecimal_of(start)
+    lines.append("function {name}: {end - start} bytes at {at}")
+    var mark = marks.first_marks[function_index]
+    crash mark.class == Integer
+    var last_mark = marks.places.count
+    var next_first = marks.first_marks[function_index + 1]
+    if next_first.class == Integer {
+        last_mark = next_first
+    }
+    var before_the_blocks = end
+    var first_place = marks.places[mark]
+    if mark < last_mark and first_place.class == Integer {
+        before_the_blocks = first_place
+    }
+    print_the_bytes(start, before_the_blocks, "before the first block")
+    var printer = Printers.LowIntermediaryRepresentation.Printer(function)
+    while mark < last_mark {
+        print_a_mark(mark, last_mark, end, printer)
+        mark = mark + 1
+    }
+    var joined = lines.join("\n")
+    return "{joined}\n"
+}
+
+func print_a_mark(
+    mark: Integer,
+    last_mark: Integer,
+    function_end: Integer,
+    printer: Printers.LowIntermediaryRepresentation.Printer,
+) {
+    var start = marks.places[mark]
+    var block = marks.blocks[mark]
+    crash start.class == Integer and block.class == Integer
+    var end = function_end
+    var following = marks.places[mark + 1]
+    if mark + 1 < last_mark and following.class == Integer {
+        end = following
+    }
+    var instruction = marks.instructions[mark]
+    if instruction {
+        var written = printer.instruction_text(instruction)
+        print_the_bytes(start, end, written)
+        return
+    }
+    if block == marks.after_the_blocks {
+        print_the_bytes(start, end, "after the last block")
+        return
+    }
+    lines.append("  block {block}")
+    print_the_bytes(start, end, "before its first instruction")
+}
+
+func print_the_bytes(start: Integer, end: Integer, what: String) {
+    fallback end > start
+    var at = hexadecimal_of(start)
+    var bytes = List<String>()
+    var index = start
+    while index < end {
+        var byte = code[index]
+        crash byte.class == Byte
+        var number: Integer = byte
+        var high = digit_of(number / 16)
+        var low = digit_of(number % 16)
+        bytes.append("{high}{low}")
+        index = index + 1
+    }
+    var joined = bytes.join(" ")
+    lines.append("    {at}: {joined} | {what}")
+}
+
+func digit_of(number: Integer): String {
+    var digit = digits.slice(number, number + 1)
+    crash digit.class == String
+    return digit
+}
+
+func hexadecimal_of(value: Integer): String {
+    var shown = ""
+    var rest = value
+    var place = 0
+    while place < 8 {
+        var digit = digit_of(rest % 16)
+        shown = "{digit}{shown}"
+        rest = rest / 16
+        place = place + 1
+    }
+    return shown
+}

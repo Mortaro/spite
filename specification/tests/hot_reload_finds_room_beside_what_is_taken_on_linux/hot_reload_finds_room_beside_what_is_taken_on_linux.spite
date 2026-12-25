@@ -1,0 +1,49 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var kernel = Linux.Kernel()
+
+var worker = Worker()
+
+var _where_the_room_starts: Long = 1073741824
+var _taken_bytes: Long = 65536
+var _no_access = 0
+var _private_and_anonymous_unless_taken = 1048610
+var _no_file = -1
+var _no_offset: Long = 0
+var _most_waits = 20000
+
+# ../../../compiler/documentation/hot_reload.md#the-parts
+func HotReloadFindsRoomBesideWhatIsTakenOnLinux() {
+    var taken = kernel.map_memory(
+        _where_the_room_starts,
+        _taken_bytes,
+        _no_access,
+        _private_and_anonymous_unless_taken,
+        _no_file,
+        _no_offset,
+    )
+    console.print("something lies there:", taken == _where_the_room_starts or taken < 0)
+    var before = worker.said
+    console.print("before the save:", before)
+    write_worker("new")
+    var one_millisecond = Duration(1, 'milliseconds')
+    var waits = 0
+    var after = before
+    while after == before and waits < _most_waits {
+        program.sleep(one_millisecond)
+        after = worker.said
+        waits = waits + 1
+    }
+    console.print("after the save:", after)
+}
+
+func write_worker(word: String) {
+    var file_path: Path? = "{build.program}/worker.spite"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string("func get_said(): String \{\n    return \"{word}\"\n}\n")
+    if not written {
+        console.print("worker.spite could not be written")
+    }
+}

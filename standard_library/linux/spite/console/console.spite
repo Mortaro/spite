@@ -4,35 +4,6 @@ var _input_file = 0
 var _interrupted = -4
 var _terminal_settings: Long = 21505
 
-func read_line(): String? {
-    var line = Buffer(0)
-    var read_anything = false
-    var ended = false
-    while not ended {
-        var room = Buffer(1)
-        var one: Long = 1
-        var read = _read(_input_file, room, one)
-        if read == 1 {
-            read_anything = true
-            room._take_written(1)
-            line.append_buffer(room, 0, 1)
-            ended = _ends_with_byte(line, _newline)
-        } else if read != _interrupted {
-            ended = true
-        }
-    }
-    fallback read_anything
-    var length = line.filled_bytes
-    if _ends_with_byte(line, _newline) {
-        length = length - 1
-        line._take_written(length)
-    }
-    if _ends_with_byte(line, _carriage_return) {
-        length = length - 1
-    }
-    return line.read_string_at(0, length)
-}
-
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md#consolestyled
 func is_a_terminal(stream: Stream): Boolean {
     var file = _file_of(stream)
@@ -41,14 +12,25 @@ func is_a_terminal(stream: Stream): Boolean {
     return answered == 0
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/console.md
+func _read_more(): Boolean {
+    var room = Buffer(1)
+    var one: Long = 1
+    var read = library.read(_input_file, room, one)
+    while read == _interrupted {
+        read = library.read(_input_file, room, one)
+    }
+    fallback read == 1
+    room._take_written(1)
+    _waiting = room
+    _waiting_at = 0
+    return true
+}
+
 func _turn_on_escape_codes(_stream: Console.Stream): Boolean {
     return true
 }
 
 func _write(stream: Integer, text: String, length: Integer) {
     library.write(stream, text, length)
-}
-
-func _read(file: Integer, room: Buffer, size: Long): Long {
-    return library.read(file, room, size)
 }
