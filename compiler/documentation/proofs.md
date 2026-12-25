@@ -1899,7 +1899,9 @@ long chain still reads each left side once, as below. The building itself reads 
   The fixed point is reached from the callees up (mortaro/spite#737, mortaro/spite#831): a question about functions with
   no body to read (or left out) adds no fact and runs no pass; the newly asked bodies are read in the order of
   `CallCycles.callees_first`, the functions of one cycle of calls until nothing in it grows before the next cycle is
-  read, and one last pass over all of them confirms nothing grows. Both are one loop, `read_until_nothing_grows`: it
+  read, and one last pass over all of them confirms nothing grows. A function that is alone and doesn't call itself is
+  read once: its callees are finished, so a second reading would find the same, and the last pass would see it if it
+  didn't. Both are one loop, `read_until_nothing_grows`: it
   keeps no list of what changed. On the compiler's own source (28,084 functions) it takes 21.3 s, where the list of
   the callers of what grew, kept by hand before, took 40.4 s, and one loop over every function in the program's order
   takes 75.2 s: that is what the compiler would have to make up by itself (mortaro/spite#421). A body
