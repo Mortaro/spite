@@ -6079,6 +6079,11 @@ loop's first block, when nothing in the loop tests the object it reads from: the
 and is valid, on every path into the loop, so reading it a pass early cannot fail where the loop would not have. A
 loop that tests the object (`if holder != null`, a `crash` on it) keeps the load where it is.
 
+An item of a list leaves the loop only from its first block, the one that runs whenever the block before the loop
+does. Anywhere else the loop's own condition may be what keeps the index in range:
+`while at < cells.count and index < limit` never reads `cells[at]` when `at` is too large, so nothing may read it
+before the loop either.
+
 In a program with a foreign callback or with started work beside a helper thread, a region that such work may write
 keeps its load in the loop, whatever the loop writes: a loop waiting for another thread (`while meter.counted() < 1000`)
 must see each new value ([the proof](proofs.md#a-value-no-other-thread-writes-leaves-its-loop)). The threads the compiler
