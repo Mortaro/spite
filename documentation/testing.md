@@ -103,7 +103,51 @@ func PkgCheck() {
 
 ## Run the tests of a program
 
-`spite --test` builds the program of this folder, starts it, and then runs its tests.
+`spite --test` builds the program of this folder, starts it, and then runs its tests. A test program is a program like any other. It can
+stand beside the one it tests:
+
+```
+shop/
+    shop.spite              the program
+    cart.spite
+tests/
+    tests.spite             the test program
+    prices/
+        cart_tests.spite
+spite/
+    string.spite            what both change in the library
+```
+```gdscript
+# tests/tests.spite
+func Tests() {
+    load "../spite"
+    load "../shop"
+}
+```
+```gdscript
+# tests/prices/cart_tests.spite
+var cart = Cart()
+
+func test_a_new_cart_is_free() {
+    crash cart.total == 0
+}
+```
+```
+$ cd tests
+$ spite --test
+pass Tests.Prices.CartTests.test_a_new_cart_is_free
+1 tests, 1 passed, 0 failed
+```
+
+These places are a habit, not a rule. A program can hold its tests itself, and the folders can have any name. The
+[`spite` folder](packages.md#the-spite-folder-beside-the-program) is only there when you change the library.
+
+- **The constructor of the program runs first.** There it loads what it tests, and prepares what all tests need. It runs again for each test, since
+  [every test has a process of its own](#each-test-runs-on-its-own).
+- **The tests are the functions named `test`, or `test_` and something**, in every class of the program. A test has no parameters.
+- **The tests of a loaded program run only when you name them.** `load "../shop"` doesn't start the shop's entry class either.
+- **The command ends after one run**, with status 1 if a test failed and with 0 if none did. If the program has no test, it says so and ends with
+  status 1. `--release` runs the tests in a [release build](compiler.md#development-and-release-builds).
 
 ## Each test runs on its own
 

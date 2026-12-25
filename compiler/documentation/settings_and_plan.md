@@ -131,7 +131,7 @@ one.
 
 With `--test` the plan hands the builder another start (`testing/`). It writes one small class, `Spite.TestRun`, which becomes the entry:
 it makes the program's entry class, so the constructor runs as always, and then hands the program to the library's `Test`. No later
-stage knows of it, and a build without the flag has nothing of it.
+stage knows of it, and a build without the flag has the same bytes as before.
 
 ```gdscript
 func TestRun() {
@@ -140,6 +140,9 @@ func TestRun() {
     tester._run_a_program(started, [], "no test ran: ...")
 }
 ```
+
+What a run has to remember, such as which tests the program already ran by itself, lies in a second written class, the singleton
+`Spite.TestNotes`. `Test._notes` has no body: the compiler answers it with those notes, and with `null` in a build without the flag.
 
 The executable is called `<program>_test`, so a test run takes nothing away from the program that may be running beside it.
 `Test._start` in the library is the one place that decides how a test is started.

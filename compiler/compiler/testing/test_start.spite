@@ -3,6 +3,7 @@
 var root_keys = Mapping.RootKeys()
 
 var run_name = "Spite.TestRun"
+var notes_name = "Spite.TestNotes"
 var library_members = Symbols.LibraryMembers()
 
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
@@ -20,9 +21,26 @@ func start(builder: HighIntermediaryRepresentation.Builder) {
     var loaded = Loaded(symbols.map)
     var text = source(entry, loaded)
     symbols.add_a_generated_class(run_name, "{run_folder}/test_run.spite", text)
+    var notes_text = "singleton\n\nvar notes = Dictionary<String, String>()\n"
+    symbols.add_a_generated_class(notes_name, "{run_folder}/test_notes.spite", notes_text)
     var model = builder.context.resolver.monomorphiser.class_model_named(run_name)
     crash model
     program.entry = model.key
+}
+
+# ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
+func notes(context: HighIntermediaryRepresentation.Building.Context, answer: Model.Type): Compiler.Value {
+    var holder = context.resolver.monomorphiser.class_model_named(notes_name)
+    crash holder
+    context.need_defaults(holder.key)
+    var attribute = holder.attribute_named("notes")
+    crash attribute
+    var no_arguments = List<Compiler.Value>()
+    var holder_type = holder.type_of_an_instance()
+    var held = HighIntermediaryRepresentation.Values.MakeObject(holder_type, null, no_arguments, "", false)
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(held, attribute)
+    read.value_type = answer
+    return read
 }
 
 func source(entry: Model.ClassModel, loaded: Loaded): String {

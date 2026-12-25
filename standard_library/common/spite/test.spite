@@ -4,6 +4,7 @@ var program = Program()
 var _passed = 0
 var _failed = 0
 var _leaves_out_what_ran = false
+var _has_run = "has run"
 var _tested: Spite.Class?
 var _chosen: String?
 
@@ -21,12 +22,14 @@ func run() {
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
 func _run_a_program(started: Console.Shown, loaded: List<Spite.Class>, without_tests: String) {
     crash _tested
-    var is_the_first = program._tests_run.is_empty
+    var notes = _notes()
+    crash notes
+    var is_the_first = notes.is_empty
     _leaves_out_what_ran = true
     _run_the_entry_class(_tested, started)
     _run_nested(_tested)
     loaded.each(_run_class)
-    if program._tests_run.is_empty and _runs_them_all() {
+    if notes.is_empty and _runs_them_all() {
         console.print(without_tests)
         program.exit(1)
     }
@@ -88,8 +91,7 @@ func _call(declaration: Spite.FunctionDeclaration, instance: Console.Shown) {
 func _is_called_here(tested: Spite.Class, declaration: Spite.FunctionDeclaration): Boolean {
     fallback _is_test(declaration.name)
     var named = "{tested.name_with_outer_classes}.{declaration.name}"
-    fallback _is_wanted(named)
-    program._tests_run[named] = true
+    fallback not _is_left_out(named)
     if _runs_them_all() {
         _start(named)
         return false
@@ -101,10 +103,16 @@ func _is_test(name: String): Boolean {
     return name == "test" or name.starts_with("test_")
 }
 
-func _is_wanted(named: String): Boolean {
-    fallback not _leaves_out_what_ran or not program._tests_run.contains(named)
-    return program._wanted_tests.is_empty or program._wanted_tests.contains(named)
+func _is_left_out(named: String): Boolean {
+    var notes = _notes()
+    fallback notes.class == Dictionary<String, String>
+    var has_run = notes[named] == _has_run
+    notes[named] = _has_run
+    return has_run and _leaves_out_what_ran
 }
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
+func _notes(): Dictionary<String, String>?
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _start(named: String) {
