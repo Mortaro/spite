@@ -482,7 +482,8 @@ specialised calls; then the placement (known headers, [parts read through their 
 object placement) and the cleaning (thirty-five function
 passes from settling the singletons to the last live values, the registers written more than once renamed into
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
-and the cleaning again on the functions it changed; then, on every function again, lending rooms to the short texts
+and the cleaning again on the functions it changed, and
+[once more where a placed object held another](optimizations.md#what-a-placed-object-held-is-placed-next); then, on every function again, lending rooms to the short texts
 functions answer, leaving out the counts of data constants, releasing in place, vector loops,
 and the last shaping of blocks, [the shifts that make a rotation](optimizations.md#two-shifts-that-meet-are-a-rotation), live values, copy coalescing and
 [the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values

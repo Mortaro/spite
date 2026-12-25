@@ -8493,6 +8493,13 @@ through the holder instead, and the address is left out where nothing else uses 
 This is done for an object the function itself makes, when both addresses are written once. The address stays where something
 else takes it, such as a call that isn't inlined; that holder is made on the heap, in one allocation with its parts.
 
+### What a placed object held is placed next
+
+An object stored in another one seems to leave the function until the other one is placed itself. The cleaning after a placement
+takes the store away, so the next placement finds the held object free to stand in the frame too. After the last placement
+`low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
+made on the heap, and those alone are placed and cleaned once more.
+
 ## A sum over a loop is kept in lanes
 
 A loop of the last section that keeps a running total (`total = total + term`, or a chain of such additions and
