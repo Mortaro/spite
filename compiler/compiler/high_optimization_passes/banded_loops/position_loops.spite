@@ -322,6 +322,7 @@ func banded_loop(
         items_of_a_band = exact_weights.items_of_a_band(exact_weight)
     }
     loose_guards = proof.guarded_places
+    slot_list = proof.slot_list
     loose_parted = parted
     if is_collecting {
         proof.add_the_reached(reached_in_bands)
@@ -330,7 +331,6 @@ func banded_loop(
     proof.keep_the_deferred()
     measures_an_item = is_a_guess and weight >= weights.lightest_banded and parted.names.is_empty
     var least = weights.least_count_of(counted_weight, weights.work_per_band_start)
-    slot_list = proof.slot_list
     if items_of_a_band > 0 {
         least = items_of_a_band * 2
     }
@@ -1227,6 +1227,7 @@ func driver(
     var spanned = read(span_name, integer)
     lower_to(block, bands_name, spanned)
     guard_the_loose_lists(block, bands_name, place)
+    guard_the_slot_list(block, bands_name, place)
     var guard_index = 0
     while guard_index < guarded.count {
         var key = guarded[guard_index]
@@ -1235,7 +1236,6 @@ func driver(
     }
     if held {
         var checked = HighIntermediaryRepresentation.Statements.Block(0)
-    guard_the_slot_list(block, bands_name, place)
         var held_start = read(index_name, integer)
         var held_end = read(length_name, integer)
         var held_once = call_with_free_but_the_tables(held, held_start, held_end)
@@ -1542,14 +1542,6 @@ func guard_the_loose_lists(
     }
 }
 
-func intrinsic_returning(name: String, answer: Model.Type): HighIntermediaryRepresentation.Values.Call {
-    var no_values = List<Compiler.Value>()
-    var own = this_value()
-    var known = owner.function_named(name)
-    if known {
-        return HighIntermediaryRepresentation.Values.Call(known, own, no_values, "", "")
-    }
-    var made = Model.FunctionModel(name, owner.key, answer, null, null, null, null, null, false, false, false, false)
 # ../../../documentation/proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list
 func guard_the_slot_list(
     block: HighIntermediaryRepresentation.Statements.Block,
@@ -1572,6 +1564,14 @@ func guard_the_slot_list(
     }
 }
 
+func intrinsic_returning(name: String, answer: Model.Type): HighIntermediaryRepresentation.Values.Call {
+    var no_values = List<Compiler.Value>()
+    var own = this_value()
+    var known = owner.function_named(name)
+    if known {
+        return HighIntermediaryRepresentation.Values.Call(known, own, no_values, "", "")
+    }
+    var made = Model.FunctionModel(name, owner.key, answer, null, null, null, null, null, false, false, false, false)
     owner.declared_functions.append(made)
     return HighIntermediaryRepresentation.Values.Call(made, own, no_values, "", "")
 }
