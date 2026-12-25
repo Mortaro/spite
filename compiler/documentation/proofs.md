@@ -3598,7 +3598,9 @@ object's fill gives.
 - **Rule**: a singleton the entry class's attribute defaults make on every path is made before the entry function
   starts, so a function that cannot run before those defaults end reads its slot without testing that it is made;
   the functions that may run before are the ones reached by calls and function addresses from what the start calls
-  up to the defaults, the fault handler and every singleton's destroy at exit.
+  up to the defaults, the fault handler and every singleton's destroy at exit. The entry's constructor starts with those
+  defaults like any constructor; a build that runs this proof lowers them apart, as `{entry}$defaults`, which the start
+  calls before the entry function.
 - **Buys**: no first-use test, and a slot load that never changes (moved out of loops, shared across calls).
 - **Falls back**: the test stays in every function that may run before the defaults end, and for every singleton
   made only on some paths.
