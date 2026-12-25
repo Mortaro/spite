@@ -2363,8 +2363,9 @@ or of objects is made as before, and so is every list of a development, hot-relo
 
 ## Dense, aligned slots
 
-Each class's remaining attributes are packed by size, 8 bytes first (references, enums, `Long`, `Double`), then
-4 (`Integer`, `Float`), 2 and 1 (`Boolean`, `Byte`, `Tiny`), each at its natural alignment; the presence of a
+Each class's remaining attributes are packed by size, 8 bytes first (references, `Long`, `Double`, an enum with a
+number past 255), then 4 (`Integer`, `Float`), 2 and 1 (`Boolean`, `Byte`, `Tiny`, [an enum of few
+numbers](#an-enum-of-few-numbers-takes-one-byte)), each at its natural alignment; the presence of a
 `T?` number is one byte, and the object rounds up to 8 bytes. Within one size the declared order holds. A class
 whose layout the generated code knows by offset keeps its declared layout: `Buffer`, `ForeignCallback`, the
 number classes and the compiler's own `Spite.` classes.
@@ -2378,6 +2379,39 @@ var target: Monster? = null
 
 Declared order would take 8 bytes a slot, 32 after the header; packed, `target` takes 8, `health` 4 and the two
 `Boolean`s one each, 16 after the header.
+
+## An enum of few numbers takes one byte
+
+An enum whose numbers are all between 0 and 255 is one byte wherever it is kept: an attribute, an item of a list, a
+slot of a column. It is read as an unsigned byte and compared, switched on and passed as the number it always was, in
+a register of its own. Most enums count their values from 0, so most enums are one byte.
+
+```spite
+enum Phase {
+    'idle'
+    'running'
+    'done'
+}
+
+var phase: Phase = 'idle'
+var visible = true
+var health = 100
+```
+
+Packed, `health` takes 4 bytes and `phase` and `visible` one each, where `phase` took 8 before. A `List<Phase>` of a
+thousand values holds 1,000 bytes, not 8,000.
+
+What stays 8 bytes, and why:
+
+- **An enum with a number past 255 or below 0**, such as a C constant numbered `0x80000000`: its numbers need the
+  room.
+- **A `Phase?`**: it travels as two words, a value and its presence, and its list items stay 9 bytes.
+- **A build that swaps code in, `--hot-reload` or a development build**: a reload may add values to an enum, and the
+  objects and lists of the running program keep their widths, so such a build keeps every enum at 8 bytes.
+
+A C function still gets the number in a whole register, so what crosses to C does not change.
+`Model.ByteEnums` decides once per build, before anything is built, and the layout, the loads and stores, the list
+items and what the compiler works out while compiling all ask it.
 
 ## Attributes read together through a union share one block
 
@@ -8051,6 +8085,9 @@ from the functions the program can reach (a function made from a template only w
   read through;
 - no reflection names either class.
 
+A `Style` whose thirty attributes are `Length`s is one allocation, where it was 31
+(`tests/an_object_only_its_holder_holds_lives_inside_it`).
+
 **When it does not apply:** anything else refuses the attribute, which stays a counted pointer as before: a read of
 it kept anywhere (a list, another attribute, an answer), compared, passed to a function, copied with `copy()`, a
 second holder for one object, a class with objects or texts in it.
@@ -8085,9 +8122,6 @@ and written with one instruction each:
 
 ```spite
 func move(speed: Spot, time: Float) {
-A `Style` whose thirty attributes are `Length`s is one allocation, where it was 31
-(`tests/an_object_only_its_holder_holds_lives_inside_it`).
-
     across = across + speed.across * time
     along = along + speed.along * time
 }
