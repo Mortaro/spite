@@ -69,7 +69,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    changed, keeping every object's state. A development build accepts every program a `--release` build accepts
    once its server has proved it (the program starts first, and the server's proof report follows on its console);
    a save that breaks what an unchanged file was proven with is refused, naming that file, and the program keeps
-   running its old code. A save that changes function bodies, defaults or adds a private attribute swaps in within
+   running its old code. A save that changes function bodies or defaults, or adds a private attribute, or adds or removes a private function, swaps in within
    seconds (a compile server started beside the program translates just those functions; the program asks it over its
    port, starting no compiler per save), and so does a typed line
    that keeps no `var` (a typed line with a mistake is refused at once, with the full compile's words); the server compiles any other save or line in full first (the program never starts a

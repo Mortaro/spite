@@ -512,8 +512,19 @@ server counts both: `2 functions studied, 18 brought along, 61 left aside`.
 
 ### A new private function is swapped in
 
-A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built. A
-removed or retyped one goes `full`.
+A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built.
+
+### A removed private function is dropped
+
+A private function that a save removes leaves the kept class, and the kept program no longer builds it. The answer says `removed`, as a full compile's does. Its file's
+functions are built again without it. The answer is `full` in three cases (`RemovedFunctions`):
+
+- something the server kept still reaches the function,
+- the program reflects the class, whose `functions` would list one less,
+- the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
+  is studied over the whole program, so the server studies it again and compares every answer that the running program used.
+
+A private function with another signature is removed and added.
 
 ### A typed function is swapped in
 
