@@ -2456,7 +2456,12 @@ every build.
   once for each time the function is on the stack: the compiler's own lowering took 4,208 bytes a level with these rooms
   and 1,584 without, and ran out of stack on a function with 32,768 blocks.
 - **Buys**: a program that calls itself deeply reaches as deep as before.
-- **Falls back**: a call through a function value that is not known goes to every function whose address is taken. A
+- **Counts as a call**: a direct call; making a function value, for the function that makes it, since `items.each(visit)`
+  calls `visit` while it runs; and a call of a function value read from an attribute or a list, to every function that
+  flows there. A function that calls what it was handed, as `each` does, gets no further rooms itself and adds nothing to
+  its callers: otherwise every caller of `each` would seem to reach every function anyone hands to it, which took 22,179 of
+  the compiler's 28,277 functions for ones that call themselves, instead of about 4,900.
+- **Falls back**: a function value whose flow is not known is not followed, so a circle only it closes keeps its rooms. A
   freeing is no call here: a circle through a `drop()` is as deep as the objects hang together, and
   [freeing takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link).
 - **Lives in**: `proofs/objects_in_the_frame/repeating_calls.spite`, one walk over all calls before the studies.

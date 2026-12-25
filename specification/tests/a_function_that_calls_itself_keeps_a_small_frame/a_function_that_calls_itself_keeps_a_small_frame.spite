@@ -4,15 +4,20 @@ var console = Console()
 var program = Program()
 
 var _depth = 20000
+var _steps = 2000
 
 func AFunctionThatCallsItselfKeepsASmallFrame() {
     var journal = Journal()
     var walked = walked_from(journal, _depth)
     var turned = turned_from(journal, _depth)
-    console.print("walked {walked}, turned {turned}, noted {journal.noted}")
+    var journey = Journey(journal)
+    journey.descend(_steps)
+    console.print("walked {walked}, turned {turned}, noted {journal.noted}, weighed {journey.weighed}")
     show("AFunctionThatCallsItselfKeepsASmallFrame", "the first function, which ends")
     show("walk", "a function that calls itself")
     show("turn", "a function that calls itself through another")
+    show("Journey.descend", "a function that hands itself to a loop")
+    show("Journey.plan", "a function that only uses the same loop")
 }
 
 func walked_from(journal: Journal, depth: Integer): Integer {
@@ -77,7 +82,7 @@ func rooms_in(function_key: String): Integer {
         if line.starts_with("function ") {
             in_the_function = line.starts_with("function {function_key}:")
             was_found = was_found or in_the_function
-        } else if in_the_function and line.contains("room for ") {
+        } else if in_the_function and line.contains("room for 40 bytes") {
             counted = counted + 1
         }
         index = index + 1

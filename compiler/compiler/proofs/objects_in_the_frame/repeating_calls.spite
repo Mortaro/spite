@@ -2,13 +2,13 @@
 
 var numbers = Dictionary<String, Integer>()
 var callees = List<List<Integer>>()
-var called_by_address = List<Integer>()
-var is_addressed = List<Boolean>()
+var by_address = List<LowIntermediaryRepresentation.Instructions.CallAt>()
+var loaded_from = Dictionary<Integer, Integer>()
+var copied_from = Dictionary<Integer, Integer>()
 var repeats = Dictionary<String, Boolean>()
 var reading = 0
 var lowered: List<LowIntermediaryRepresentation.LowFunction>
 
-var _by_address = 0
 var _order = List<Integer>()
 var _lowest = List<Integer>()
 var _is_open = List<Boolean>()
@@ -22,7 +22,6 @@ func RepeatingCalls(program: LowIntermediaryRepresentation.LoweredProgram) {
     lowered = program.lowered_functions
     number_the_functions()
     read_the_calls()
-    callees[_by_address] = called_by_address
     var index = 0
     while index < callees.count {
         if _order[index] == _not_visited {
@@ -33,11 +32,10 @@ func RepeatingCalls(program: LowIntermediaryRepresentation.LoweredProgram) {
 }
 
 func number_the_functions() {
-    add_a_place()
     var index = 0
     while index < lowered.count {
         var function = lowered[index]
-        numbers[function.key] = index + 1
+        numbers[function.key] = index
         add_a_place()
         index = index + 1
     }
@@ -46,7 +44,6 @@ func number_the_functions() {
 func add_a_place() {
     var called = List<Integer>()
     callees.append(called)
-    is_addressed.append(false)
     _order.append(_not_visited)
     _lowest.append(0)
     _is_open.append(false)
@@ -57,13 +54,17 @@ func read_the_calls() {
     var index = 0
     while index < lowered.count {
         var function = lowered[index]
-        reading = index + 1
+        reading = index
+        loaded_from.clear()
+        copied_from.clear()
+        by_address.clear()
         var block_index = 0
         while block_index < function.blocks.count {
             var block = function.blocks[block_index]
             block.instructions.each(read_a_call)
             block_index = block_index + 1
         }
+        by_address.each(read_a_call_by_address)
         index = index + 1
     }
 }
@@ -73,34 +74,43 @@ func read_a_call(instruction: Compiler.Instruction) {
         fallback instruction.function != "_release"
         note_a_callee(instruction.function)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
-        read_a_call_by_address(instruction)
+        by_address.append(instruction)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
-        note_an_address(instruction.function)
+        note_a_callee(instruction.function)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        loaded_from[instruction.target] = instruction.address
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        copied_from[instruction.target] = instruction.source
     }
 }
 
 func read_a_call_by_address(call: LowIntermediaryRepresentation.Instructions.CallAt) {
-    if call.reaching_functions.is_empty {
-        note_a_callee_numbered(_by_address)
+    var function = lowered[reading]
+    crash function
+    if calls_what_it_was_handed(call, function) {
+        repeats[function.key] = true
         return
     }
     call.reaching_functions.each(note_a_callee)
 }
 
-func note_an_address(key: String) {
-    var number = numbers[key]
-    fallback number.class == Integer and is_addressed[number] != true
-    is_addressed[number] = true
-    called_by_address.append(number)
+func calls_what_it_was_handed(
+    call: LowIntermediaryRepresentation.Instructions.CallAt,
+    function: LowIntermediaryRepresentation.LowFunction,
+): Boolean {
+    var held = loaded_from[call.address]
+    var followed = 0
+    while held.class == Integer and held >= function.parameter_count and followed <= copied_from.count {
+        held = copied_from[held]
+        followed = followed + 1
+    }
+    fallback held.class == Integer
+    return held < function.parameter_count
 }
 
 func note_a_callee(key: String) {
     var number = numbers[key]
     fallback number.class == Integer
-    note_a_callee_numbered(number)
-}
-
-func note_a_callee_numbered(number: Integer) {
     var called = callees[reading]
     crash called.class == List<Integer>
     called.append(number)
@@ -185,8 +195,7 @@ func close_a_circle(first: Integer) {
 }
 
 func note_it_repeats(place: Integer) {
-    fallback place != _by_address
-    var function = lowered[place - 1]
+    var function = lowered[place]
     crash function
     repeats[function.key] = true
 }
