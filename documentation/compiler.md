@@ -448,8 +448,8 @@ The exit code is then 1. A mistake in a flag is told before anything is read:
 - `'--player_name' is written '--player-name'`: flags use hyphens.
 - An unknown flag lists the options there are, and says where a setting of your own goes: `spite/build.spite` for one that is
   decided when compiling, `spite/environment.spite` for one that is read when the program runs.
-- A value of the wrong type names the forms it takes: `'--volume=many' was given to the compiler, but 'Build.volume' is an
-  Integer: a whole number, like --volume=3`.
+- A value of the wrong type says what to write, in the words `Environment` uses: `the setting Build.volume was given 'many', which is not
+  an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file`.
 - A flag given twice, a value without its flag (`spite game`), and flags that contradict each other
   (`--release --repl`) are refused.
 

@@ -112,6 +112,7 @@ func built_once(): HighProgram {
     }
     need_the_fault_report()
     need_the_settings_check()
+    need_the_given_settings()
     context.follows_the_comparisons = true
     var keeps_going = true
     while keeps_going {
@@ -648,6 +649,22 @@ func need_the_fault_report() {
 }
 
 # ../../../documentation/programs.md#run-time-settings-environment
+func need_the_given_settings() {
+    var settings = context.program.class_named("Build")
+    fallback settings
+    var index = 0
+    while index < settings.declared_attributes.count {
+        var attribute = settings.declared_attributes[index]
+        var rule = Validators.NameResolution.Settings.Validator()
+        var is_an_object = attribute.attribute_type.kind == 'object' and attribute.attribute_type.name != "String"
+        if is_an_object and rule.is_a_setting_of_the_program(attribute) and owner_is_the_build(attribute) {
+            context.need_defaults(settings.key)
+            return
+        }
+        index = index + 1
+    }
+}
+
 func need_the_settings_check() {
     var library_members = Symbols.LibraryMembers()
     var environment = context.resolver.monomorphiser.class_model_named("Environment")
@@ -1224,38 +1241,6 @@ func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
     return false
 }
 
-func flag_value_of(attribute: Model.AttributeModel, declared: Compiler.Value, values: Building.Values): Compiler.Value {
-    var literals = Building.Literals(values.context, values)
-    var given = context.build_value_given(attribute.name)
-    crash given.class == String
-    var attribute_type = attribute.attribute_type
-    if attribute_type.name == "Boolean" {
-        var flag = 0
-        if given == "true" {
-            flag = 1
-        }
-        var boolean = context.boolean()
-        return Values.WholeNumber(boolean, flag, false)
-    }
-    if attribute_type.name == "Integer" {
-        var number: Long? = given
-        crash number.class == Long
-        return Values.WholeNumber(attribute_type, number, false)
-    }
-    if attribute_type.name == "String" {
-        literals.need_text_constants()
-        return Values.TextConstant(given, attribute_type, false)
-    }
-    if attribute_type.name == "Path" {
-        var fitting = Building.Fitting(values.context, values)
-        literals.need_text_constants()
-        var text_type = context.text()
-        var text = Values.TextConstant(given, text_type, true)
-        return fitting.fitted(text, attribute_type)
-    }
-    return declared
-}
-
 func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
     if attribute.is_a_key_slot {
         return nothing_yet(attribute)
@@ -1275,7 +1260,10 @@ func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
     var literals = Building.Literals(values.context, values)
     var value = fitting.fitted_value_of(attribute.declaration.value, attribute.attribute_type)
     if owner_is_the_build(attribute) {
-        value = flag_value_of(attribute, value, values)
+        var given = context.build_value_given(attribute.name)
+        crash given.class == String
+        var reads = Building.BuildSettingReads(context, values)
+        value = reads.value_of_a_text(attribute, given)
     }
     hold_the_owner_back(attribute, value)
     var own = literals.this_value()

@@ -1267,7 +1267,9 @@ its read is the error everywhere.
   In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting
   again the same way (the command line it started with, the environment, a loaded `.env`, the new default).
 - Build settings: reopen `Build` in `spite/build.spite` the same way. A `Build` field is decided when compiling (`spite --serve=true`, else the `SERVE` variable, else a `SERVE=` line of the `.env` file in the folder built, else its default) and is a constant in the program, so `if build.serve { }`
-  keeps only one branch; in a `--hot-reload` build the program's own reads of a field are made while it runs, and
+  keeps only one branch, and so do an `if` and a `switch` on an enum. A field takes every type a setting of `Environment` takes: a `Boolean`, any number, a `String`, one value of an enum
+  (`var mood: Mood = 'calm'`, given as `--mood=angry`), any class with a `from: String` conversion (`var paint: Color = "#ffffff"`, given as `--paint=#ff0000`);
+  another type is a compile error where it is declared, and a value that does not fit is a compile error naming what to write; in a `--hot-reload` build the program's own reads of a field are made while it runs, and
   the standard library's stay constants. The compiler's own options (`optimized`, `debug_memory`, `check`, `build`, ...) and
   `build.target_operating_system` are `Build` fields too; `target_operating_system`, `operating_system` and `program` cannot be declared in a program's or a package's `spite/build.spite` (the target is the flag's, the others the compiler's). A package's own `spite/build.spite` adds fields the same way. A flag is kebab-case (`--debug-memory`) and sets the
   snake_case field; an unknown flag is an error. A `Build` default may be arithmetic on literals or another field

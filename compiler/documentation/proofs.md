@@ -4759,11 +4759,12 @@ everywhere, each for a reason:
 ### Build settings are constants
 
 - **Status**: built.
-- **Rule**: a flag's value has its field's type, an unknown flag is refused, and an `if` around a `load` is decided
+- **Rule**: a flag's value, a variable's and a `.env` line's has its field's type, a field's type is one a text becomes, an unknown flag is refused, and an `if` around a `load` is decided
   from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)).
-- **Lives in**: `validators/command_line/known_flag`, `validators/name_resolution/settings`,
+- **Lives in**: `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
-- **Checked by**: conformance/flag_value, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
+- **Checked by**: conformance/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
+  build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
   flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
 
 ### A value fits a `type`

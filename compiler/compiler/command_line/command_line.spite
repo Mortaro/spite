@@ -235,7 +235,7 @@ func take_the_build(model: Model.ProgramModel) {
     var field_index = 0
     while field_index < build.declared_attributes.count {
         var field = build.declared_attributes[field_index]
-        take_from_the_environment(field)
+        take_from_the_environment(model, field)
         field_index = field_index + 1
     }
     writes_high_ir = writes_high_ir or environment.high_ir
@@ -256,21 +256,20 @@ func take_the_build(model: Model.ProgramModel) {
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
-func take_from_the_environment(field: Model.AttributeModel) {
+func take_from_the_environment(model: Model.ProgramModel, field: Model.AttributeModel) {
+    fallback not field.name.starts_with("_")
     fallback not build_values.contains(field.name)
     fallback not environment.is_build_option(field.name)
     var literal = Validators.NameResolution.Settings.Validator()
     fallback literal.is_a_setting_of_the_program(field)
     var variable = field.name.upper_case
-    var place = "the environment"
     var value = program.environment(variable)
     if value.class != String {
         value = settings_file.value_of_a_setting(field.name)
-        place = ".env"
     }
     fallback value.class == String
     var known = Validators.CommandLine.KnownFlag.Validator()
-    var known_answer = known.check_the_variable(field, variable, value, place)
+    var known_answer = known.check_the_value(model, field, value)
     known_answer.tell()
     build_values[field.name] = value
 }

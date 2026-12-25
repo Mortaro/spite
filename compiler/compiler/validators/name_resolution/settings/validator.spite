@@ -34,11 +34,38 @@ func check_the_build(build: Model.ClassModel): Validators.Answer {
     if system_answer.is_a_mistake {
         return system_answer
     }
-    return check_a_supplied_field(
+    var program_answer = check_a_supplied_field(
         build,
         "program",
         "'Build.program' cannot be declared by a program: the program is the folder the compiler runs in, 'cd folder' then 'spite', and Build.program is set from it",
     )
+    if program_answer.is_a_mistake {
+        return program_answer
+    }
+    return check_the_types(build)
+}
+
+# ../../../../../documentation/programs.md#compile-time-settings-build
+func check_the_types(build: Model.ClassModel): Validators.Answer {
+    var index = 0
+    while index < build.declared_attributes.count {
+        var attribute = build.declared_attributes[index]
+        var type_answer = check_the_type(attribute)
+        if type_answer.is_a_mistake {
+            return type_answer
+        }
+        index = index + 1
+    }
+    return Validators.Answer()
+}
+
+func check_the_type(attribute: Model.AttributeModel): Validators.Answer {
+    fallback is_a_setting_of_the_program(attribute) and not attribute.name.starts_with("_")
+    var held = attribute.attribute_type
+    var is_an_enum = held.kind == 'enumeration' and not held.is_nullable
+    fallback not is_an_enum and not is_read_from_text(attribute)
+    crash attribute.declaration
+    return mistake_of_a_type(attribute.declaration.path, attribute, "Build", "compiler")
 }
 
 func check_a_supplied_field(build: Model.ClassModel, name: String, text: String): Validators.Answer {
@@ -116,11 +143,21 @@ func check_a_setting(folder: String, attribute: Model.AttributeModel, build: Mod
     crash attribute.declaration
     var is_an_enum = attribute.attribute_type.kind == 'enumeration' and is_a_plain_literal(attribute.declaration.value)
     fallback not is_an_enum and not is_read_from_text(attribute)
-    var upper = attribute.name.upper_case
+    return mistake_of_a_type(where, attribute, "Environment", "program")
+}
+
+func mistake_of_a_type(
+    where: String,
+    attribute: Model.AttributeModel,
+    class_name: String,
+    reader: String,
+): Validators.Answer {
+    var name = attribute.name
+    var upper = name.upper_case
     return mistake_at(
         where,
         attribute,
-        "'Environment.{attribute.name}' is a setting, read from the program's command line (--{attribute.name}=value) or its environment ({upper}) as a text autocast to its type, so it is declared with a default, and its type is one a text converts to: 'var {attribute.name} = false' (Boolean), 'var {attribute.name} = 0' (Integer) or any number, 'var {attribute.name} = \"\"' (String), one value of an enum, its type written: 'var {attribute.name}: Kind = ...', or a class with a 'from: String' conversion, its type written",
+        "'{class_name}.{name}' is a setting, read from the {reader}'s command line (--{name}=value) or its environment ({upper}) as a text autocast to its type, so it is declared with a default, and its type is one a text converts to: 'var {name} = false' (Boolean), 'var {name} = 0' (Integer) or any number, 'var {name} = \"\"' (String), one value of an enum, its type written: 'var {name}: Kind = ...', or a class with a 'from: String' conversion, its type written",
     )
 }
 

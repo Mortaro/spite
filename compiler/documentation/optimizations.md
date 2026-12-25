@@ -8167,7 +8167,7 @@ program: the value given on the command line (`--serve`, `--workers=3`), or else
 condition on it is decided while compiling, so only the branch that applies is built, and nothing is read when the
 program runs.
 
-**When it applies:** to a `Boolean`, number or `String` field, read through a `Build` binding
+**When it applies:** to a `Boolean`, number, `String` or enum field, read through a `Build` binding
 (`var build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
 literals (`-3`, `0.5`, `2 * 60`, D1406) or another field of the same type (`var attempts = retries`, the other
 field's constant, D1664), in every build but a `--hot-reload`, `--repl`, `--repl-port` or
@@ -8181,8 +8181,11 @@ singleton as before, since evaluating it at each read could run it more than onc
 ("'build.serve' is a setting decided while compiling ..."), since a read would never see the write
 (`tests/build_constant_defaults`).
 
+A field of a class (`var paint: Color = "#ffffff"`) is read from the singleton, which is made with the value the flag gave.
+
 **What a program can observe:** only time and size: the branch not taken is not in the executable
-(`tests/build_folding`).
+(`tests/build_folding`), of a `switch` as of an `if`
+(`tests/a_build_setting_takes_every_type_a_text_becomes`).
 
 ```spite
 var console = Console()
