@@ -1240,6 +1240,21 @@ func add_up(values: List<Float>): Float {
 `values[index]` is the load alone: the loop's test already proved the index is inside the list. An index the tests
 cannot prove is still tested and still halts with the same report.
 
+Writing the bytes of a `Buffer` works the same way. Writing a byte changes no attribute, so the size and the place of
+the bytes are read once before the loop, and each pass only writes:
+
+```spite
+func clear(pixels: Buffer) {
+    var index = 0
+    while index < pixels.filled_bytes {
+        pixels[index] = 0
+        index = index + 1
+    }
+}
+```
+
+A loop that shrinks the buffer while it writes is still tested on every pass.
+
 ### A proven divisor is not checked
 
 A division or remainder whose divisor's range holds neither 0 nor -1 (`crash parts > 0` before `amount / parts`) is

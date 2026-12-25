@@ -1525,7 +1525,8 @@ long chain still reads each left side once, as below. The building itself reads 
   `bits_and`, `bits_or` or `bits_xor` of bounded operands the bounds of the result, when it fits its width; a
   remainder at most the divisor's size less one, with the dividend's sign; and a checked operation at most its
   width's range, since it halts otherwise. A register written from itself (a loop's counter, a running total)
-  gets none. At the start of a block, a register written once (or a parameter never written) is bounded too by
+  gets none, only a floor of 0 when every write keeps it from being negative; the floor alone still bounds from below
+  what is tested above it, so inside `while index < size` the size is at least 1 and `size - 1` needs no check. At the start of a block, a register written once (or a parameter never written) is bounded too by
   every test on the one way into it: the branches of the blocks before it, as long as each has one predecessor
   (stopping at a block it passed, [below](#every-loop-in-a-proof-settles-with-no-round-limit)), each test of the
   register against another register's bounds (signed: `<`, `<=`, `>`, `>=`,
@@ -1541,7 +1542,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
   right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
   are merged, since a function with facts left on it is never folded.
-- **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers.
+- **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers,
+  tests/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A wider operand is written first
 
