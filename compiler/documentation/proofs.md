@@ -1263,7 +1263,8 @@ long chain still reads each left side once, as below. The building itself reads 
   dominates it, the row was tested below the rows since its last write and is never negative, and the offset or the
   column ends inside the stride. It reads registers and not names, so a program that narrows the read itself gains the
   same. `low_optimization_passes/checked_ranges` then takes the tests out.
-- **Checked by**: tests/area_guard_proven, tests/area_guard_cells, tests/a_read_at_a_record_is_proven_by_one_guard;
+- **Checked by**: tests/area_guard_proven, tests/area_guard_cells, tests/a_read_at_a_record_is_proven_by_one_guard,
+  tests/a_read_a_guard_does_not_cover_is_still_missing;
   conformance/area_record_too_wide, conformance/area_record_of_another_step,
   conformance/area_record_undone_by_its_counter.
 
