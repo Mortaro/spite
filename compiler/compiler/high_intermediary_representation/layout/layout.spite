@@ -8,6 +8,7 @@ type ClassPlacing {
 }
 
 var scalars = Model.ScalarAnswers()
+var byte_enums = Model.ByteEnums()
 var error_lines = Diagnostics.ErrorLines()
 
 var program = Model.ProgramModel()
@@ -600,6 +601,9 @@ func take(bytes: List<Boolean>, offset: Integer, width: Integer) {
 }
 
 func width_in_bytes(of_type: Model.Type): Integer {
+    if byte_enums.holds(of_type) {
+        return 1
+    }
     if of_type.kind != 'scalar' {
         return slot_size
     }
@@ -892,10 +896,6 @@ func hold_back(held: String) {
 
 func is_back(attribute: Model.AttributeModel): Boolean {
     return back_attributes.contains(attribute.key)
-}
-
-func get_has_back_references(): Boolean {
-    return not back_attributes.is_empty
 }
 
 func get_holds_anything_back(): Boolean {

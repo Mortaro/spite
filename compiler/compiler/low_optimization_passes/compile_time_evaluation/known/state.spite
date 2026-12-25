@@ -5,6 +5,7 @@ var shared = Registers(0)
 var words = List<List<Long>>()
 var word_tags = List<List<Integer>>()
 var sizes = List<Integer>()
+var class_ids = List<Integer>()
 var freed = List<Boolean>()
 var poisoned = List<Boolean>()
 var owned = List<Boolean>()
@@ -31,6 +32,7 @@ func copied(): State {
     made.words = words.copy()
     made.word_tags = word_tags.copy()
     made.sizes = sizes.copy()
+    made.class_ids = class_ids.copy()
     made.freed = freed.copy()
     made.poisoned = poisoned.copy()
     var index = 0
@@ -46,6 +48,7 @@ func take_the_heap(other: State) {
     words = other.words.copy()
     word_tags = other.word_tags.copy()
     sizes = other.sizes.copy()
+    class_ids = other.class_ids.copy()
     freed = other.freed.copy()
     poisoned = other.poisoned.copy()
     owned = List<Boolean>()
@@ -460,6 +463,7 @@ func join_the_heap(other: State): Boolean {
         words.append(no_words)
         word_tags.append(no_tags)
         sizes.append(0)
+        class_ids.append(0)
         freed.append(false)
         poisoned.append(true)
         owned.append(true)
@@ -499,6 +503,10 @@ func join_an_object(object: Integer, other: State): Boolean {
     var other_freed = other.freed[object] == true
     if freed[object] == true and not other_freed {
         freed[object] = false
+        changed = true
+    }
+    if class_ids[object] != 0 and class_ids[object] != other.class_ids[object] {
+        class_ids[object] = 0
         changed = true
     }
     var mine_held = words[object]

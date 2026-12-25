@@ -4785,17 +4785,27 @@ everywhere, each for a reason:
 
 ### A loop that can never end is an error
 
-- **Status**: partly built.
+- **Status**: built (mortaro/spite#202).
 - **Rule**: every `while true` is refused, since a loop states the condition it runs under (D1746, "A condition
-  known while compiling is an error"). A loop whose condition reads only locals
-  (and parameters) that nothing inside it assigns, and that has no `return`, `fallback` or `crash`, is endless too:
-  when it also calls nothing it is refused on its own ("'while running' never ends: nothing inside it changes
-  'running', ..."). A condition reading an attribute, a member or a call is not judged.
-- **Missing**: a call through a function value, a `type` or a union is not followed.
-- **Missing**: a loop on an attribute nothing in it changes is not read as endless, since another thread may set it.
-- **Falls back**: refused, "'while true' is decided while compiling and is always true here: ...".
-- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`
-- **Checked by**: conformance/spinning_loop, conformance/unchanged_loop; tests/parallel_loop_that_leaves.
+  known while compiling is an error"). A loop whose condition nothing in it can change, and that nothing in it can leave,
+  is endless too. A loop that calls nothing is told from the text alone ("'while running' never ends: ..."), one that
+  calls something once the whole program is built ("once this loop starts, it never ends: ...").
+- **How**: `loops_that_never_end` looks at each `while` of the program's own functions. Its condition may read numbers,
+  Booleans and enum values that are locals, parameters or attributes reached from `this` or a local. Then it asks the
+  study that follows [what a call may assign](#a-call-keeps-a-proof-it-cannot-change), through function values, `type`s
+  and drops: nothing in the loop or in what it calls writes one of them, or an attribute on the way to it.
+- **What leaves a loop**: a `return`, `fallback` or `crash` in the loop; a `crash` in a function of the program that the
+  loop reaches; a foreign call the program makes itself; and a call of the library that asks the system for anything but
+  writing out or reading a clock, since that may wait (a sleep, a read, a connection) or end the program (`exit`). The
+  report of a library function's own `crash` is a failure and no way out.
+- **When it does not apply**: a condition with a call, a getter, a text or an object in it; a program with a foreign
+  callback, which may change an attribute or end the program from another thread; an attribute in a build with a prompt, a
+  `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
+- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,
+  `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
+  and `system_names.spite` of each target (`calls_that_come_back`).
+- **Checked by**: conformance/spinning_loop, conformance/unchanged_loop, conformance/a_loop_that_calls_and_never_ends;
+  tests/loops_ended_by_what_they_call, tests/parallel_loop_that_leaves, tests/repl_port_check_point_in_a_spin_loop.
 
 ### A write to an object only this function holds must be read
 

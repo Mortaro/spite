@@ -21,6 +21,7 @@ var starts_through_the_server = false
 var writes_the_start = false
 var reads_the_console = false
 var repl_port = "0"
+var takes_lines_while_running = false
 var continues_a_session = false
 var answers_in_the_server = false
 var writes_a_reload_host = false
@@ -83,6 +84,7 @@ func decide(flags: Dictionary<String, String>) {
     if asked_port.class == String {
         repl_port = asked_port
     }
+    takes_lines_while_running = reads_the_console or repl_port != "0" or flags["hot_reload"] == "true"
     continues_a_session = flags.contains("reload_at")
     has_a_running_program = reloads and continues_a_session
     adds_live_hooks = flags["hot_reload"] == "true" or flags["repl"] == "true"
@@ -296,6 +298,15 @@ func linux_generator(low: LowIntermediaryRepresentation.LoweredProgram): Generat
     var target = Generators.LinuxX64()
     target.carries_every_routine = swaps
     return generator_for(low, target)
+}
+
+# ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+func calls_that_come_back(): List<String> {
+    var windows_names = Generators.WindowsX64.SystemNames()
+    var linux_names = Generators.LinuxX64.SystemNames()
+    var names = windows_names.calls_that_come_back.copy()
+    linux_names.calls_that_come_back.each(names.append)
+    return names
 }
 
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan

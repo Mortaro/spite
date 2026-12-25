@@ -60,6 +60,7 @@ var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
 var shared_reaches = SharedReaches()
+var ways_out = WaysOut()
 var waiting: List<String>
 
 func Assignments(high: HighProgram) {
@@ -324,6 +325,7 @@ func read_a_function(function: HighFunction) {
         current_writes.append(anything)
     }
     bodies[key] = function
+    ways_out.keep_the_function(key)
     if keeps_the_reads {
         reads_of[key] = current_reads
         answer_makings.keep_what_is_made(key)
@@ -908,6 +910,7 @@ func read_a_block(block: Statements.Block?) {
 }
 
 func read_a_statement(statement: Compiler.Statement) {
+    ways_out.note(statement, is_in_the_library)
     switch statement {
         Statements.Declare: read_a_declaration(statement)
         Statements.Assign: read_an_assignment(statement)
@@ -1658,6 +1661,7 @@ func read_an_attribute(read: Values.AttributeRead) {
 
 func read_a_foreign_call(call: Values.ForeignCall) {
     current_calls.append("$foreign")
+    ways_out.note_a_foreign_call(call.function_name, is_in_the_library)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
