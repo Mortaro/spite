@@ -3366,6 +3366,9 @@ lock, and the release that reaches zero lets go of the attributes and frees noth
 while running and only called allocates nothing, whether the callee is inlined or not
 (`each_place_that_makes_an_object_has_its_own_room`).
 
+When it does not apply: in [a function that may call
+itself](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), where every room counts once a level.
+
 What a user can observe: fewer allocations.
 
 ### An object compared for sameness lives in the frame

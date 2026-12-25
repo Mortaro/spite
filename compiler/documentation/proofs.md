@@ -2447,6 +2447,21 @@ every build.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 
+### A function that may call itself gets no further rooms
+
+- **Status**: built.
+- **Rule**: a function that may come back to itself through its calls keeps only the objects in its frame that let go of
+  nothing and that it holds one at a time. An object that lets go of its parts, and objects of [several places at
+  once](optimizations.md#each-place-that-makes-an-object-has-its-own-room), stay on the heap there. Every room counts
+  once for each time the function is on the stack: the compiler's own lowering took 4,208 bytes a level with these rooms
+  and 1,584 without, and ran out of stack on a function with 32,768 blocks.
+- **Buys**: a program that calls itself deeply reaches as deep as before.
+- **Falls back**: a call through a function value that is not known goes to every function whose address is taken. A
+  freeing is no call here: a circle through a `drop()` is as deep as the objects hang together, and
+  [freeing takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link).
+- **Lives in**: `proofs/objects_in_the_frame/repeating_calls.spite`, one walk over all calls before the studies.
+- **Checked by**: tests/a_function_that_calls_itself_keeps_a_small_frame.
+
 ### A short text that never leaves its function lives in the frame
 
 - **Status**: partly built (D1990).

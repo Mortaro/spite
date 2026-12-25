@@ -1,0 +1,192 @@
+# ../../../documentation/proofs.md#a-function-that-may-call-itself-gets-no-further-rooms
+
+var numbers = Dictionary<String, Integer>()
+var callees = List<List<Integer>>()
+var called_by_address = List<Integer>()
+var is_addressed = List<Boolean>()
+var repeats = Dictionary<String, Boolean>()
+var reading = 0
+var lowered: List<LowIntermediaryRepresentation.LowFunction>
+
+var _by_address = 0
+var _order = List<Integer>()
+var _lowest = List<Integer>()
+var _is_open = List<Boolean>()
+var _open = List<Integer>()
+var _walked = List<Integer>()
+var _next_callee = List<Integer>()
+var _visited = 0
+var _not_visited = -1
+
+func RepeatingCalls(program: LowIntermediaryRepresentation.LoweredProgram) {
+    lowered = program.lowered_functions
+    number_the_functions()
+    read_the_calls()
+    callees[_by_address] = called_by_address
+    var index = 0
+    while index < callees.count {
+        if _order[index] == _not_visited {
+            walk_from(index)
+        }
+        index = index + 1
+    }
+}
+
+func number_the_functions() {
+    add_a_place()
+    var index = 0
+    while index < lowered.count {
+        var function = lowered[index]
+        numbers[function.key] = index + 1
+        add_a_place()
+        index = index + 1
+    }
+}
+
+func add_a_place() {
+    var called = List<Integer>()
+    callees.append(called)
+    is_addressed.append(false)
+    _order.append(_not_visited)
+    _lowest.append(0)
+    _is_open.append(false)
+    _next_callee.append(0)
+}
+
+func read_the_calls() {
+    var index = 0
+    while index < lowered.count {
+        var function = lowered[index]
+        reading = index + 1
+        var block_index = 0
+        while block_index < function.blocks.count {
+            var block = function.blocks[block_index]
+            block.instructions.each(read_a_call)
+            block_index = block_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func read_a_call(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        fallback instruction.function != "_release"
+        note_a_callee(instruction.function)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt {
+        read_a_call_by_address(instruction)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
+        note_an_address(instruction.function)
+    }
+}
+
+func read_a_call_by_address(call: LowIntermediaryRepresentation.Instructions.CallAt) {
+    if call.reaching_functions.is_empty {
+        note_a_callee_numbered(_by_address)
+        return
+    }
+    call.reaching_functions.each(note_a_callee)
+}
+
+func note_an_address(key: String) {
+    var number = numbers[key]
+    fallback number.class == Integer and is_addressed[number] != true
+    is_addressed[number] = true
+    called_by_address.append(number)
+}
+
+func note_a_callee(key: String) {
+    var number = numbers[key]
+    fallback number.class == Integer
+    note_a_callee_numbered(number)
+}
+
+func note_a_callee_numbered(number: Integer) {
+    var called = callees[reading]
+    crash called.class == List<Integer>
+    called.append(number)
+}
+
+func walk_from(start: Integer) {
+    enter(start)
+    while not _walked.is_empty {
+        var place = _walked.last
+        crash place.class == Integer
+        var next = next_callee_of(place)
+        if next == _not_visited {
+            leave(place)
+        } else if _order[next] == _not_visited {
+            enter(next)
+        } else if _is_open[next] == true {
+            var reached = _order[next]
+            crash reached.class == Integer
+            lower_to(place, reached)
+        }
+    }
+}
+
+func enter(place: Integer) {
+    _order[place] = _visited
+    _lowest[place] = _visited
+    _visited = _visited + 1
+    _is_open[place] = true
+    _open.append(place)
+    _walked.append(place)
+}
+
+func next_callee_of(place: Integer): Integer {
+    var called = callees[place]
+    var position = _next_callee[place]
+    crash called.class == List<Integer> and position.class == Integer
+    if position >= called.count {
+        return _not_visited
+    }
+    _next_callee[place] = position + 1
+    var next = called[position]
+    if next == place {
+        note_it_repeats(place)
+    }
+    return next
+}
+
+func lower_to(place: Integer, reached: Integer) {
+    var lowest = _lowest[place]
+    crash lowest.class == Integer
+    if reached < lowest {
+        _lowest[place] = reached
+    }
+}
+
+func leave(place: Integer) {
+    var last = _walked.count - 1
+    _walked.remove_at(last)
+    var lowest = _lowest[place]
+    crash lowest.class == Integer
+    if _walked.last.class == Integer {
+        lower_to(_walked.last, lowest)
+    }
+    fallback _order[place] == lowest
+    close_a_circle(place)
+}
+
+func close_a_circle(first: Integer) {
+    var is_alone = _open.last == first
+    var closes = false
+    while not closes {
+        var last = _open.count - 1
+        var place = _open[last]
+        crash place.class == Integer
+        _open.remove_at(last)
+        _is_open[place] = false
+        if not is_alone {
+            note_it_repeats(place)
+        }
+        closes = place == first
+    }
+}
+
+func note_it_repeats(place: Integer) {
+    fallback place != _by_address
+    var function = lowered[place - 1]
+    crash function
+    repeats[function.key] = true
+}
