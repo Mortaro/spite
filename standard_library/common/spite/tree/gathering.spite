@@ -15,30 +15,40 @@ func add_child(child: Spite.Tree.Place) {
     _gathered.append(child)
 }
 
-# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed
-func _follow(index: Integer, wanted: Integer, added: Spite.Tree.Place?): Boolean {
-    _mirrors = true
-    fallback index >= 0 and _held._mirrored.class == Dictionary<Integer, Integer>
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func put(index: Integer, wanted: Integer): Boolean {
+    if wanted >= 0 {
+        _mirrors = true
+        _follow(index, wanted)
+        return _is_followed
+    }
+    if not _is_followed {
+        _put_every()
+    }
+    return true
+}
+
+func _follow(index: Integer, wanted: Integer) {
+    var moved = _gathered.last
+    _gathered.clear()
+    fallback index >= 0 and moved and _held._mirrored.class == Dictionary<Integer, Integer>
     var stood = _held._mirrored[_spot]
     fallback stood.class == Integer and stood >= 0
-    if wanted == stood - 1 and index <= wanted {
-        var place = _end() - stood + index
+    var place = _end() - stood + index
+    if wanted == stood - 1 and index <= wanted and _held.children[place] === moved {
         _held._mirrored[_spot] = wanted
         _held._take_out(place)
         _is_followed = true
     }
-    if wanted == stood + 1 and index <= stood and added and not added.is_listed {
-        var place = _end() - stood + index
+    if wanted == stood + 1 and index <= stood and not moved.is_listed {
         _held._mirrored[_spot] = wanted
-        _held._put_in(added, place, _spot)
+        _held._put_in(moved, place, _spot)
         _is_followed = true
     }
-    return _is_followed
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed
-func put() {
-    fallback not _is_followed
+func _put_every() {
     _start_the_mirror()
     var start = _start()
     var count = _count_from(start)
