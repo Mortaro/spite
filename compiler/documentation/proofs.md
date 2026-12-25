@@ -3949,7 +3949,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   it writes itself into a table: the loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_table_call`,
   `is_a_found_copy`, `origin_of_the_settling`).
-- **Checked by**: tests/a_deep_copy_in_a_pass_runs_in_bands, tests/a_pass_that_copies_what_another_writes_runs_in_order.
+- **Checked by**: tests/a_deep_copy_in_a_pass_runs_in_bands, tests/a_pass_that_copies_what_another_writes_runs_in_order,
+  tests/a_copied_part_that_answers_itself_keeps_the_loop_in_order.
 
 ### A pass that writes only its item asks only for the item
 
