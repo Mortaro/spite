@@ -61,11 +61,13 @@ func kept_of(from: Accesses, key: String, on_a_made_object: Boolean): Accesses {
     var kept = Accesses(program)
     kept.function_key = key
     kept.join_names(from.reads, kept.reads)
+    var holds_a_frame_loop = reach.loop_holders.contains(key)
     var names = from.writes.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
-        var is_lasting = whole.writes.contains(name)
+        var is_its_own = holds_a_frame_loop and from.own_writes.contains(name)
+        var is_lasting = is_its_own or whole.writes.contains(name)
         if on_a_made_object {
             is_lasting = whole.outer_writes.contains(name)
         }

@@ -41,6 +41,7 @@ folder. Another `cmd.exe`, in the folder your program was started in or the one 
 It also couldn't be started if:
 
 - `working_directory` doesn't exist,
+- the program is an empty text,
 - a text has a zero byte in it,
 - a variable has no name, or one with a `=` in it. On Linux its name may only have letters, digits and `_`, and no digit first,
 - on Windows, a text for a `.bat` or `.cmd` file has a `"` or a `%` in it, or one for these or for something like `echo` has a line end.
