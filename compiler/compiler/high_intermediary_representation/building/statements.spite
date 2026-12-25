@@ -902,18 +902,6 @@ func note_the_checks(keyword: String, condition: Compiler.Expression?, line: Int
     }
 }
 
-# ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
-func note_a_terminal_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
-    var site = GuardSite("terminal if", state.context)
-    site.condition = statement.condition
-    site.statement_line = statement.line
-    if statement.else_branch {
-        site.has_an_else = true
-    }
-    site.proves_something = state.facts_paths.count > 0
-    state.context.note_a_guard_site(site)
-}
-
 func note_a_counted_list(name: String, written: Compiler.Expression?) {
     if Written.Reads().is_a_read(written) {
         crash written
@@ -1143,11 +1131,13 @@ func built_up_to_its_else_if(
         ifs.build_a_decided_if(statement, condition.number != 0)
         return null
     }
+    var asked = IfSites(state)
+    var condition_reads = asked.reads_after_an_if(written, condition)
     var condition_start = state.context.logged_calls.count
     log_a_value(condition, statement.line)
     read_facts(statement.condition)
     note_a_tested_copy(written)
-    note_a_terminal_if(statement)
+    asked.note_an_if(statement, written, condition_start, condition_reads)
     var paths = state.facts_paths
     var types = state.facts_types
     var check = checking_text("if", written, statement.line)

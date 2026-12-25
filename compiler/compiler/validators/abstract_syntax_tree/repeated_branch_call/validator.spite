@@ -48,13 +48,7 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
         }
     }
     fallback has_a_last_else
-    var shared = calls_of(branches[0])
-    var index = 1
-    while index < branches.count {
-        var others = calls_of(branches[index])
-        shared = kept_in(shared, others)
-        index = index + 1
-    }
+    var shared = calls_in_every(branches)
     fallback not shared.is_empty
     var repeated = shared[0]
     var where = "every branch"
@@ -67,6 +61,17 @@ func check_chain(first: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     problem.function_name = function_name
     problem.is_among_the_attributes = function_name.is_empty
     gathered.mistakes.append(problem)
+}
+
+func calls_in_every(branches: List<AbstractSyntaxTree.Shapes.Statements.Block>): List<String> {
+    var shared = calls_of(branches[0])
+    var index = 1
+    while index < branches.count {
+        var others = calls_of(branches[index])
+        shared = kept_in(shared, others)
+        index = index + 1
+    }
+    return shared
 }
 
 func add_the_last_else(

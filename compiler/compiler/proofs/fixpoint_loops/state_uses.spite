@@ -495,10 +495,15 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         if not created.is_empty {
             covered_creations.append(created)
         }
+        var next = index + 1
+        var proven_after = proven_after_a_guard(statement)
+        guard_calls = List<String>()
+        if leaves_with_nothing(statement) {
+            note_the_guards(proven_after, block.statements, next)
+        }
         walk_a_statement(statement)
         covered_creations.truncate(covered_before)
-        var next = index + 1
-        if note_a_sequential_guard(block, statement, next) and opens_a_once_region(block, next) {
+        if note_what_is_absent_after(proven_after) and opens_a_once_region(block, next) {
             is_once = true
         }
         index = next
@@ -510,9 +515,9 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 
 func walk_a_statement(statement: Compiler.Statement) {
     note_a_binding(statement)
-    guard_calls = List<String>()
     if statement.class == HighIntermediaryRepresentation.Statements.If {
-        note_the_guards(statement.condition, statement.then_branch)
+        var parts = conjuncts_of(statement.condition)
+        note_the_guards(parts, statement.then_branch.statements, 0)
     }
     var own = walk.values_of(statement)
     each_taken = List<String>()
@@ -798,12 +803,11 @@ func add_conjuncts(found: List<Compiler.Value>, condition: Compiler.Value?) {
     found.append(condition)
 }
 
-func note_the_guards(condition: Compiler.Value?, then_branch: HighIntermediaryRepresentation.Statements.Block) {
-    var parts = conjuncts_of(condition)
+func note_the_guards(parts: List<Compiler.Value>, statements: List<Compiler.Statement>, from: Integer) {
     var index = 0
     while index < parts.count {
         var part = parts[index]
-        note_a_guard(part, then_branch.statements, 0)
+        note_a_guard(part, statements, from)
         index = index + 1
     }
 }
@@ -859,26 +863,39 @@ func appends_in(
     return false
 }
 
-func note_a_sequential_guard(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    statement: Compiler.Statement,
-    next: Integer,
-): Boolean {
+# ../../../documentation/proofs.md#a-key-a-pass-reads-under-is-one-it-listed
+func proven_after_a_guard(statement: Compiler.Statement): List<Compiler.Value> {
     fallback statement.class == HighIntermediaryRepresentation.Statements.If
     fallback ends_every_way(statement.then_branch)
     fallback statement.condition
     fallback statement.condition.class == HighIntermediaryRepresentation.Values.Negation
-    crash statement.condition.negated
-    var tested = contains_tested(statement.condition.negated)
-    fallback tested
-    fallback statement.condition.negated.class == HighIntermediaryRepresentation.Values.Negation
-    var argument = tested.arguments[0]
-    crash argument
-    guard_calls = List<String>()
-    note_a_guard(statement.condition.negated, block.statements, next)
-    var pair = own_entries.pair_text(tested.receiver, argument)
-    absent.append(pair)
-    return true
+    return conjuncts_of(statement.condition.negated)
+}
+
+func leaves_with_nothing(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    fallback statement.then_branch.statements.last
+    var left = statement.then_branch.statements.last
+    fallback left.class == HighIntermediaryRepresentation.Statements.Return
+    return not left.value
+}
+
+func note_what_is_absent_after(proven: List<Compiler.Value>): Boolean {
+    var notes_one = false
+    var index = 0
+    while index < proven.count {
+        var part = proven[index]
+        var tested = contains_tested(part)
+        if part.class == HighIntermediaryRepresentation.Values.Negation and tested {
+            var argument = tested.arguments[0]
+            crash argument
+            var pair = own_entries.pair_text(tested.receiver, argument)
+            absent.append(pair)
+            notes_one = true
+        }
+        index = index + 1
+    }
+    return notes_one
 }
 
 func ends_every_way(block: HighIntermediaryRepresentation.Statements.Block): Boolean {

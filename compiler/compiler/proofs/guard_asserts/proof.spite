@@ -1,5 +1,7 @@
 # ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
 
+var replacements = Printers.Spite.Replacements()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -10,6 +12,10 @@ var statements_state = HighIntermediaryRepresentation.Building.StatementsState()
 var statements = HighIntermediaryRepresentation.Building.Statements(statements_state)
 var crashes = HighIntermediaryRepresentation.Building.Crashes(statements_state)
 var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(statements_state)
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var kept_copies = Proofs.ProvenChecks.KeptCopies(no_high)
+var judges_the_whole_build = false
+var if_sites = List<HighIntermediaryRepresentation.Building.GuardSite>()
 
 func start(starting_context: HighIntermediaryRepresentation.Building.Context) {
     context = starting_context
@@ -21,18 +27,71 @@ func start(starting_context: HighIntermediaryRepresentation.Building.Context) {
     fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(statements_state)
 }
 
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
 func finish() {
+    var if_runs = IfRuns(kept_copies)
+    if_sites.each(if_runs.note)
+    var index = 0
+    while judges_the_whole_build and index < if_sites.count {
+        var site = if_sites[index]
+        entered.enter(site.owner, site.function, site.line)
+        if_runs.join(context, statements_state.values, site)
+        index = index + 1
+    }
+    index = 0
+    while index < if_sites.count {
+        var site = if_sites[index]
+        if not may_join_a_run(site) and not if_runs.is_in_a_run(site) {
+            check_a_terminal_if(site)
+        }
+        index = index + 1
+    }
+    var written_runs = if_runs.runs_to_write()
+    written_runs.each(check_a_run)
+    if_sites = List<HighIntermediaryRepresentation.Building.GuardSite>()
     entered.leave()
 }
 
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func may_join_a_run(site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    fallback site.block_index > 0
+    var before = site.block[site.block_index - 1]
+    fallback before.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    return not judges_the_whole_build or is_being_rewritten(before.condition) or is_being_rewritten(site.condition)
+}
+
+# ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
+func is_being_rewritten(condition: Compiler.Expression?): Boolean {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_expression(condition)
+    return walk.expressions.any(has_a_replacement)
+}
+
+func has_a_replacement(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    fallback found.expression
+    if replacements.replacement_of(found.expression) {
+        return true
+    }
+    return false
+}
+
+func check_a_run(run: IfRun) {
+    crash run.sites.first
+    entered.enter(run.sites.first.owner, run.sites.first.function, run.sites.first.line)
+    context.is_in_made_code = run.sites.first.is_in_made_code
+    var fixing = Fixes.AfterBuilding.EveryFix()
+    fixing.fixed_an_if_chain(context, run)
+}
+
 func check_a_site(site: HighIntermediaryRepresentation.Building.GuardSite) {
+    if site.kind != "default" {
+        if_sites.append(site)
+        return
+    }
     entered.enter(site.owner, site.function, site.line)
     context.is_in_made_code = site.is_in_made_code
-    if site.kind == "default" {
-        check_a_default(site)
-    } else {
-        check_a_terminal_if(site)
-    }
+    check_a_default(site)
 }
 
 func check_a_default(site: HighIntermediaryRepresentation.Building.GuardSite) {
@@ -50,13 +109,23 @@ func check_a_default(site: HighIntermediaryRepresentation.Building.GuardSite) {
     context.tell(rule_answer)
 }
 
+func is_made(site: HighIntermediaryRepresentation.Building.GuardSite): Boolean {
+    fallback site.statement
+    return site.statement.is_written_by_the_compiler
+}
+
+# ../../../../documentation/failure.md#the-last-if-of-a-function
 func check_a_terminal_if(site: HighIntermediaryRepresentation.Building.GuardSite) {
-    fallback not site.has_an_else and site.proves_something
-    fallback not site.function.answer and asks_of_a_bare_path(site.condition)
+    fallback not site.has_an_else and not site.function.answer and not is_made(site)
     var line_of_the_last = statements.last_line_of(site.function.declaration)
     fallback line_of_the_last == site.statement_line
-    crash site.condition
-    var printer = Printers.Spite.ExpressionPrinter(site.condition)
+    entered.enter(site.owner, site.function, site.line)
+    context.is_in_made_code = site.is_in_made_code
+    crash site.written
+    var symbols = context.resolver.state.symbols
+    var path = context.path
+    fallback not symbols.is_library_path(path) or asks_of_a_bare_path(site.written)
+    var printer = Printers.Spite.ExpressionPrinter(site.written)
     var written = printer.text()
     var rule = Validators.HighIntermediaryRepresentation.GuardAssert.Validator()
     var answer = rule.check_a_terminal_if(context, site, written)
@@ -69,14 +138,14 @@ func check_a_terminal_if(site: HighIntermediaryRepresentation.Building.GuardSite
 }
 
 # ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
-func asks_of_a_bare_path(condition: Compiler.Expression?): Boolean {
+func asks_of_a_bare_path(condition: Compiler.Expression): Boolean {
     if statements.is_a_bare_path(condition) {
         return true
     }
-    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    fallback condition.operator == 'equal_equal'
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.is_a_type_test
+    fallback condition.operator == 'equal_equal' or condition.compares_with_null
     var asked = condition.left
-    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "class"
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     return statements.is_a_bare_path(asked.target)
 }
 
