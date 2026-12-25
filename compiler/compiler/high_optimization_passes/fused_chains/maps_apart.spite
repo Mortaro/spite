@@ -29,6 +29,7 @@ func may_run_apart(): Boolean {
     while index < chain.steps.count - 1 {
         var step = chain.steps[index]
         var call = chain.calls[index]
+        crash call
         var asked = asked_by(step, call)
         fallback waiting.are_unseen(asked)
         fallback proving.leaves(asked_by_the_map, last.function.key, asked, step.function.key)
@@ -39,9 +40,15 @@ func may_run_apart(): Boolean {
 
 func asked_by(step: Step, call: HighIntermediaryRepresentation.Values.Call): List<Compiler.Statement> {
     var copy = AskedCopy(step, call.arguments)
-    var asked = copy.statements()
-    if asked.last and step.steps_on(asked.last) {
-        crash asked.remove_last()
+    var written = copy.statements()
+    var asked = List<Compiler.Statement>()
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        if not step.steps_on(statement) {
+            asked.append(statement)
+        }
+        index = index + 1
     }
     return asked
 }
@@ -84,7 +91,7 @@ func line_in_the_copy(line: Integer): Integer {
     return line
 }
 
-func placed(statement: Compiler.Statement): List<Compiler.Statement>? {
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
     return null
 }
 
