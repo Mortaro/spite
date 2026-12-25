@@ -122,10 +122,14 @@ call's arguments are plain reads: the slot holds the item for the whole call.
 
 The same holds for an item passed as an argument: `length_of(tracks[at])`, after `crash tracks[at]`, passes the
 track as it is in its slot when the call cannot write an item of a list of that class, the list is a steady path,
-and every argument of the call is a plain read or such an item read.
+and nothing read after it for the same call can write one.
+
+What is reached through an item stays in place too: `tracks[at].name == wanted` compares the text where the track holds
+it, and `tracks[at].marks[other]` reads the number out of the inner list, with neither the track nor its text nor its
+list counted. The call may then not assign the attributes on the way either.
 
 **When it does not apply:** to an item read without its `crash` (the read may be missing), to a call that may write
-a list of that class or reach a `drop()` that does, to arguments that are calls, to a call through a function
+a list of that class or reach a `drop()` that does, to an argument after it that may, to a call through a function
 value, and in a function that waits. The item is then counted for the call as before.
 
 **What a program can observe:** nothing but time.
@@ -3158,6 +3162,15 @@ its address after the call returns. A call that stores an address made from its 
 offset) into the parameter itself keeps nothing of it either: that is how a `Buffer` points at the room inside it,
 and the address lives exactly as long as the object.
 
+### Joined registers stay one step from their root
+
+The [proof that places objects](proofs.md#objects-that-never-leave-their-function-live-in-the-frame) joins the registers
+a copy ties together, so that what one of them does counts for all. Each register points at another of its group, up to
+the one that stands for it. While registers are joined, each question for that one also shortens the way it took, and
+before the uses are studied every register points straight at it (`PlacedObjects.shortened_root_of`,
+`shorten_every_way`, and `KeptParameters.root_of`). A chain of n copies used to be walked in full at every question, n
+times n steps (mortaro/spite#1160). Which register stands for a group is the same as before.
+
 ## A buffer that never leaves its function lives in the frame
 
 A `Buffer` that a function makes and that never leaves it (a local list's storage, a variadic list's, a list made
@@ -5241,10 +5254,7 @@ are worked out across every block, so `r5 = 0` followed on every path by `r5 = x
 reader of which now [reads its source](#a-copy-is-read-through-wherever-it-still-holds). Fewer values live at once,
 so more of them stay in registers.
 
-What a block reads before it writes, and what it writes, are read once from its instructions; the rounds after that
-join those bits and look again only at the blocks before one whose answer changed. A block is walked again for
-removals only when something else leaves it, or when it lost an instruction the last time
-(`low_optimization_passes/live_values/pass.spite`).
+How the live registers are found is [below](#each-register-is-followed-on-its-own).
 
 ```spite
 func ended(steps: Integer): Offset {
@@ -5263,12 +5273,18 @@ func ended(steps: Integer): Offset {
 The attributes of `position`, `velocity` and `moved` are decimal registers; their zero defaults and the copies
 between the three objects are gone, and the loop is three multiplications and three additions.
 
-### A register that stays inside one block is looked at there alone
+### Each register is followed on its own
 
-Most registers are written and read in one block only. So the search first finds the ones that cross a block: read
-before their block writes them, or named in more than one. Only those are carried between the blocks; the others are
-dead at both ends of their block by themselves, and cost nothing outside it. A function that was too large for the
-search because of its many short-lived registers is searched now too.
+`low_optimization_passes/live_values` reads each block once, from its end, and keeps two lists: the registers the block
+needs from before it, and the registers it writes. A register no block needs from before lives inside its blocks and is
+settled by reading them. Any other is followed on its own, from each block that needs it back through the blocks before,
+until a block that writes it. So the work is the instructions, plus for each register the blocks it lives in, and not
+every register times every block: a table of both filled 32 MB for a function of 20,000 blocks, and a larger function
+was left as it was (mortaro/spite#1160).
+
+Removing an instruction may leave a register needed by one block fewer. Only such registers are followed again, and only
+the blocks that write one no longer needed after them are read again, until nothing changes. What is removed is the same
+whatever the order, since a value nothing reads stays unread when others go.
 
 ## A decimal is never masked to its own width
 
@@ -5665,6 +5681,24 @@ value already split, one that took its operand's register, or one live across a 
 stores come before the loads, so the two never overwrite each other.
 
 **What a program can observe:** only the time.
+
+## A stretch is looked up, not walked to
+
+Whether a register is free for a value is asked of every value the register already holds: do their stretches of life
+meet. A value that lives through a long function has as many stretches as it has gaps, and the value being placed
+usually starts near the end of them. The allocator looks up the first stretch that reaches the new value by halving
+(`generators/x64/intervals.spite`, `first_reaching`), since stretches are kept in order, and compares from there; it
+used to walk to it from the start of the function each time (mortaro/spite#1160).
+
+Most values never ask the others at all. Each register keeps one bit per position of the function, set once a value
+that lives there is given the register (`generators/x64/held_positions.spite`). When no bit is set where the new value
+lives, the register is free. When one is, the value that was in the way the last time is asked first, and only then
+the others, the latest first, since a value starts where the ones just placed live. When a value gives its register
+up, or keeps only a part of its stretches, the bits of that register are made again from the values it still holds. A
+set bit alone never refuses a register, so the answer is the same as asking every value. In the same way the values a
+register holds are only read through when one of them has ended, and how many loops a block stands in is counted once
+along the function, from where each loop starts and ends. Checked by
+`tests/a_large_function_compiles_in_the_time_its_size_asks`.
 
 ## A result takes the register of the operand it ends
 
@@ -8434,6 +8468,12 @@ second round. An overflow check inlined from a function compares by the function
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
 
+**What is not compared:** what never reaches the machine code. An attribute's place in memory is known to the passes by
+the name of its class and attribute, and two copies of a function that read the same place of two classes differ in
+that name alone. The comparison numbers those names in the order the function reads them, so it still sees which reads
+meet the same place, and which place holds the room of a list (the marks on rare blocks ask that)
+(`FunctionText.region_text`, mortaro/spite#506).
+
 **What is compared at all:** a function has a twin only if another one has as many parameters, registers, blocks and
 instructions. The pass counts these shapes first (`Pass.count_its_shape`) and writes a text only for the functions that
 share theirs. The long functions, which would have the longest texts, almost never do.
@@ -8473,6 +8513,21 @@ func IdenticalFunctionsFold() {
 
 with `Left` and `Right` each declaring the same `func doubled(number: Integer): Integer { return number * 2 }`: the
 executable holds one `doubled`, and both calls reach it (`tests/identical_functions_fold`).
+
+### Copies per type that are the same are joined first
+
+A function taking a union or a `type` [is copied per argument type](proofs.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type),
+and a copy that never asks for its class, or whose class takes the same way as another one, lowers to the same code.
+Before any other low pass runs, the copies of a function (and the function as written) are compared with each other as
+above, and one of each group stays (`IdenticalFunctions.TypedCopies`, mortaro/spite#506). Every later pass then works
+on one body where it worked on several, and a caller that inlines it inlines the same one.
+
+**What is compared:** more than at the end, since passes still read the code: the names of the places in memory, whether a read can fault, what is known of
+a call's arguments, and which class an address stands for. Two copies that read an attribute of two classes stay
+apart here, and may be folded at the end.
+
+**What a user can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.
+**Checked by** `tests/typed_copies_alike_are_one` and `tests/copies_that_read_alike_are_one`.
 
 ## A foreign name is never copied
 

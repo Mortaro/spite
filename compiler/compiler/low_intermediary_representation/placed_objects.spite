@@ -35,6 +35,32 @@ func root_of(register: Integer): Integer {
     return current
 }
 
+# ../../documentation/optimizations.md#joined-registers-stay-one-step-from-their-root
+func shortened_root_of(register: Integer): Integer {
+    var current = register
+    var parent = parents[current]
+    crash parent.class == Integer
+    while parent != current {
+        var further = parents[parent]
+        crash further.class == Integer
+        parents[current] = further
+        current = further
+        var next = parents[current]
+        crash next.class == Integer
+        parent = next
+    }
+    return current
+}
+
+# ../../documentation/optimizations.md#joined-registers-stay-one-step-from-their-root
+func shorten_every_way() {
+    var register = 0
+    while register < parents.count {
+        parents[register] = shortened_root_of(register)
+        register = register + 1
+    }
+}
+
 func fields_of(root: Integer): List<Integer> {
     var fields = fields_by_root[root]
     fallback fields.class != Null

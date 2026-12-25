@@ -43,11 +43,10 @@ func presence(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var lowering_counting = Counting(lowering.state)
     var outer = lowering.state.pending_releases
     lowering.state.pending_releases = List<Integer>()
-    var list = lowering.lower_value(call.receiver)
-    crash call.receiver
-    lowering_counting.release_later(list, call.receiver.value_type)
     var position = call.arguments[0]
-    crash position
+    crash position and call.receiver
+    var list = list_of(call.receiver, position)
+    lowering_counting.release_later(list, call.receiver.value_type)
     var at = lowering.lower_value(position)
     var owner = lowering.state.layout.program.class_named(call.function.owner)
     crash owner
@@ -99,11 +98,10 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
     var lowering_conversions = Conversions(lowering.state)
     var outer = lowering.state.pending_releases
     lowering.state.pending_releases = List<Integer>()
-    var list = lowering.lower_value(call.receiver)
-    crash call.receiver
-    lowering_counting.release_later(list, call.receiver.value_type)
     var position = call.arguments[0]
-    crash position
+    crash position and call.receiver
+    var list = list_of(call.receiver, position)
+    lowering_counting.release_later(list, call.receiver.value_type)
     var at = lowering.lower_value(position)
     var owner = lowering.state.layout.program.class_named(call.function.owner)
     crash owner
@@ -143,7 +141,8 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
         lowering.emit(loaded_class)
         lowering.state.class_words[value] = class_word
     }
-    var is_counted = counts and lowering.may_point(element)
+    var loses_its_list = not lowering.state.pending_releases.is_empty
+    var is_counted = (counts or loses_its_list) and lowering.may_point(element)
     if is_counted {
         lowering_counting.retain(value)
     }
@@ -154,12 +153,21 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
     return answer
 }
 
+func list_of(given: Compiler.Value, position: Compiler.Value): Lowered {
+    var paths = ItemPaths(lowering)
+    if paths.is_a_plain_path(position) {
+        return paths.lower_what_is_read_at_once(given)
+    }
+    return lowering.lower_value(given)
+}
+
 func counted(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var lowering_counting = Counting(lowering.state)
     var outer = lowering.state.pending_releases
     lowering.state.pending_releases = List<Integer>()
-    var list = lowering.lower_value(call.receiver)
     crash call.receiver
+    var paths = ItemPaths(lowering)
+    var list = paths.lower_what_is_read_at_once(call.receiver)
     lowering_counting.release_later(list, call.receiver.value_type)
     var owner = lowering.state.layout.program.class_named(call.function.owner)
     crash owner
