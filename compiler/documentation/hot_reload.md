@@ -654,7 +654,16 @@ functions are built again without it. The answer is `full` in three cases (`Remo
 - the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   is studied over the whole program, so the server studies it again and compares every answer that the running program used.
 
-A private function with another signature is removed and added, and [gets a slot of its own](#a-function-that-takes-other-things-is-a-new-one).
+### A public function with another signature is swapped in
+
+A function whose parameters or answer changed is removed and added in one save, and [gets a slot of its own](#a-function-that-takes-other-things-is-a-new-one). A save
+builds every function of the files it changed again, so their calls lead to the new one. Private functions are treated the same way. The answer is `full` if
+
+- a function in a file the save left alone still calls it (`RemovedFunctions.still_called`),
+- a `type` has a member of that name, since the class may fill it no longer, or only now (`RenewedLines.fill_no_type`),
+- a default takes its type from it, such as `var made = _made(1)`, and that type is another one now (`RetypedDefaults.fit_the_new_functions`),
+- it is a getter, a setter, a constructor or `drop()`, which the compiler calls where no call is written,
+- the program reflects the class.
 
 ### A typed function is swapped in
 

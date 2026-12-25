@@ -38,6 +38,31 @@ func keeps_its_type(
     return now.is_the_same_as(kept.attribute_type)
 }
 
+# ../../../documentation/hot_reload.md#a-public-function-with-another-signature-is-swapped-in
+func fit_the_new_functions(high: HighIntermediaryRepresentation.HighProgram, owner: Model.ClassModel): Boolean {
+    crash high.context
+    var reading = NameResolution.Reading(high.context.resolver.state)
+    var outer = reading.state.context
+    reading.state.context = owner
+    var fits_every_type = true
+    var index = 0
+    while fits_every_type and index < owner.declared_attributes.count {
+        var attribute = owner.declared_attributes[index]
+        if attribute.declaration and not attribute.declaration.declared_type {
+            var now = reading.defaults.type_of_the_default(attribute.declaration)
+            fits_every_type = is_still(now, attribute.attribute_type)
+        }
+        index = index + 1
+    }
+    reading.state.context = outer
+    return fits_every_type
+}
+
+func is_still(now: Model.Type?, kept: Model.Type): Boolean {
+    fallback now
+    return now.is_the_same_as(kept)
+}
+
 func written(value: Compiler.Expression?): String {
     fallback value
     var printer = Printers.Spite.ExpressionPrinter(value)
