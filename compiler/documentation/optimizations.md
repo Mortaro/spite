@@ -8291,7 +8291,8 @@ A list attribute that every constructor fills with the same number of numbers, a
 never made. Its items lie at the end of the object: `Box` grows by 32 bytes, its constructor writes four numbers into
 them, and making a box is one allocation instead of three. `margins.count` is the number 4. `margins[2]` is one load at a
 fixed place in the box, and `margins[side]` tests `side` against 4 and loads one number, with no list and no buffer to go
-through.
+through. The 4 is known while compiling, so an index whose bounds prove it, such as `margins[index % 4]` for an `index` that
+counts up from 0, is [not compared with it](#a-test-its-operands-bounds-decide-is-answered-while-compiling).
 
 The decision is made for the whole program while compiling (the high pass `high_optimization_passes/inner_lists`, right
 after `embedded_attributes`, which records it in the layout):
