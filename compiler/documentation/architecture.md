@@ -478,8 +478,8 @@ read them: the cold reports, the singletons made at the start, a first folding a
 specialised calls; then the placement (known headers, object placement) and the cleaning (thirty-five function
 passes from settling the singletons to the last live values, the registers written more than once renamed into
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
-and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
-constants, releasing in place, vector loops,
+and the cleaning again on the functions it changed; then, on every function again, lending rooms to the short texts
+functions answer, leaving out the counts of data constants, releasing in place, vector loops,
 and the last shaping of blocks, [the shifts that make a rotation](optimizations.md#two-shifts-that-meet-are-a-rotation), live values, copy coalescing and
 [the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values
 once more after them. Last come two passes over the whole program, the one
@@ -1139,9 +1139,10 @@ functions and blocks. Its fields live in one object, `x64/emitter_state.spite`'s
 (`instructions/decimal/` the decimal ones), and `x64`'s `fixups`, `frames`, `edge_moves`, `block_analysis`, `places`,
 `runtime_routines`, `decimals`, `cold_stops` and `division` hold what several of them share. A constant two classes
 use lives in `opcodes.spite`. A jump is written in the emitter, since a rotated loop emits the test of its head again.
-After every function, the emitter writes the copies `low_intermediary_representation/alone_copies.spite` finds: a
-function that both code run at once and code run alone call, written again with no lock on its counts for the code
-run alone. Which copies there are is decided once for every target, as every decision about parallelism is (D4431):
+Before the first function, `low_intermediary_representation/asking_counts.spite` finds the functions that both code run at
+once and code run alone call. Their counts
+[ask before they lock](optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks). Which functions those are is
+decided once for every target, as every decision about parallelism is (D4431):
 a target's folder holds only the primitives of threads (starting one, its block, its waits and wakes).
 
 The allocator never names a register a convention decides. It reads the target's `X64.CallingConvention`, a table
@@ -1225,11 +1226,9 @@ What each takes and answers:
 - `standard_stream(number)`: the system's handle of the program's output (1) or its errors (2).
 - `written(stream, bytes, length)`: writes the length bytes at bytes to the stream; answers 1, or 0 when the stream takes no more (a closed pipe, a full disk). A failed write never stops the program.
 - `thread_slot()`: a slot number for a value each thread holds apart, every thread's starting at 0; no_thread_slot_left when the system has none left.
-- `thread_slot_read(slot)`: the calling thread's value in the slot. Never fails.
-- `thread_slot_written(slot, value)`: the calling thread's value in the slot becomes value. Never fails.
+- `thread_slot_read(slot)`: the calling thread's value in the slot. Never fails, and leaves the system's last error as it is.
+- `thread_slot_written(slot, value)`: the calling thread's value in the slot becomes value. Never fails, and leaves the system's last error as it is.
 - `thread_slot_given_back(slot)`: the slot goes back to the system. Never fails.
-- `last_error()`: the error the system keeps for the calling thread's last failed call; 0 on a system keeping none.
-- `last_error_restored(error)`: last_error() answers error again. Never fails.
 - `command_line()`: the program's command line as one UTF-16 text ending in a 0, the way it was started.
 - `program_ended(code)`: ends the program with the code; never answers.
 - `library_opened(name)`: a handle of the library whose file name is the text ending in a 0 at name; 0 when it cannot be opened.

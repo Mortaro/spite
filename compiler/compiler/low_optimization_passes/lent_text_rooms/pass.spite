@@ -1,0 +1,194 @@
+# ../../../documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
+
+var kept_parameters = Proofs.ObjectsInTheFrame.KeptParameters()
+var keeping = Proofs.ObjectsInTheFrame.ParameterAnswers()
+var makers = Dictionary<String, List<Boolean>>()
+var copies = Dictionary<String, String>()
+var operands = LowOptimizationPasses.Operands()
+var program: LowIntermediaryRepresentation.LoweredProgram
+
+var _most_copied_instructions = 100
+var _most_handed_on = 3
+var _most_rooms = 16
+var _tag_room = 8
+
+func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+func lend() {
+    keeping = kept_parameters.answered(program)
+    fallback keeping.keeps_no_text_buffer
+    program.lowered_functions.each(note_a_maker)
+    fallback not makers.is_empty
+    var handed_on = 0
+    while handed_on < _most_handed_on {
+        program.lowered_functions.each(note_who_hands_on)
+        handed_on = handed_on + 1
+    }
+    var written = program.lowered_functions.copy()
+    written.each(lend_in)
+}
+
+func is_plain(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    fallback program.is_selected(function.key) and not function.is_resumable
+    return not function.key.contains("$cold")
+}
+
+func note_a_maker(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback function.allocates_anything and may_take_a_room(function)
+    study_a_maker(function)
+}
+
+func note_who_hands_on(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback not makers.contains(function.key) and may_take_a_room(function) and calls_a_maker(function)
+    study_a_maker(function)
+}
+
+func may_take_a_room(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    fallback is_plain(function) and not function.ends_a_thread
+    fallback function.answer_decimal_size == 0 and function.parameter_decimal_sizes.is_empty
+    return instructions_of(function) <= _most_copied_instructions
+}
+
+func study_a_maker(function: LowIntermediaryRepresentation.LowFunction) {
+    ask_what_its_calls_keep(function)
+    var study = Proofs.ObjectsInTheFrame.Study(function, program, keeping)
+    study.takes_as_made(makers)
+    var answered = study.text_it_answers()
+    fallback not answered.is_empty
+    makers[function.key] = answered
+}
+
+func ask_what_its_calls_keep(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback not function.allocates_anything
+    kept_parameters.ask_about_its_calls(function)
+}
+
+func instructions_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
+    var count = 0
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        count = count + block.instructions.count
+        block_index = block_index + 1
+    }
+    return count
+}
+
+func lend_in(caller: LowIntermediaryRepresentation.LowFunction) {
+    fallback is_plain(caller) and calls_a_maker(caller)
+    ask_what_its_calls_keep(caller)
+    var study = Proofs.ObjectsInTheFrame.Study(caller, program, keeping)
+    study.takes_as_made(makers)
+    var facts = study.placed()
+    fallback not facts.modes.is_empty
+    var next_register = operands.most_register_of(caller)
+    var rooms = 0
+    var block_index = 0
+    while block_index < caller.blocks.count {
+        var block = caller.blocks[block_index]
+        var place = 0
+        while place < block.instructions.count and rooms < _most_rooms {
+            var instruction = block.instructions[place]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and is_lent_to(instruction, facts) {
+                var room = next_register + rooms
+                block.instructions[place] = call_with_a_room(instruction, room)
+                var reserved = room_in_the_frame(room)
+                block.instructions.insert(place, reserved)
+                rooms = rooms + 1
+                place = place + 1
+            }
+            place = place + 1
+        }
+        block_index = block_index + 1
+    }
+    if rooms > 0 {
+        caller.register_count = next_register + rooms
+    }
+}
+
+func calls_a_maker(caller: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var block_index = 0
+    while block_index < caller.blocks.count {
+        var block = caller.blocks[block_index]
+        if block.instructions.any(is_a_call_of_a_maker) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func is_a_call_of_a_maker(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return instruction.target >= 0 and makers.contains(instruction.function)
+}
+
+func is_lent_to(
+    call: LowIntermediaryRepresentation.Instructions.Call,
+    facts: LowIntermediaryRepresentation.PlacedObjects,
+): Boolean {
+    fallback call.target >= 0 and call.presence < 0 and makers.contains(call.function)
+    return facts.mode_of(call.target) == facts.a_text_in_the_frame
+}
+
+func room_in_the_frame(room: Integer): LowIntermediaryRepresentation.Instructions.FrameRoom {
+    var size = program.short_text_block + _tag_room
+    var reserved = LowIntermediaryRepresentation.Instructions.FrameRoom(room, size, 0)
+    reserved.leaves_the_rest_unwritten = true
+    return reserved
+}
+
+func call_with_a_room(
+    call: LowIntermediaryRepresentation.Instructions.Call,
+    room: Integer,
+): LowIntermediaryRepresentation.Instructions.Call {
+    var lent = call.copy()
+    lent.arguments = call.arguments.copy()
+    lent.arguments.append(room)
+    lent.function = copy_of(call.function)
+    return lent
+}
+
+func copy_of(key: String): String {
+    var known = copies[key]
+    if known.class == String {
+        return known
+    }
+    var function = keeping.function_named(key)
+    var is_the_text = makers[key]
+    crash function
+    crash is_the_text.class == List<Boolean>
+    var copy_key = "{key}$lent"
+    var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
+    var copy = evaluation.cloned_function(function, copy_key)
+    var borrower = Borrower(program, copy, is_the_text)
+    borrower.take_a_room()
+    program.lowered_functions.append(copy)
+    copies[key] = copy_key
+    hand_on_the_room(copy, is_the_text, borrower.room)
+    return copy_key
+}
+
+# ../../../documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
+func hand_on_the_room(copy: LowIntermediaryRepresentation.LowFunction, is_the_text: List<Boolean>, room: Integer) {
+    var block_index = 0
+    while block_index < copy.blocks.count {
+        var block = copy.blocks[block_index]
+        var place = 0
+        while place < block.instructions.count {
+            var instruction = block.instructions[place]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and answers_the_text(instruction, is_the_text) {
+                block.instructions[place] = call_with_a_room(instruction, room)
+            }
+            place = place + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func answers_the_text(call: LowIntermediaryRepresentation.Instructions.Call, is_the_text: List<Boolean>): Boolean {
+    fallback call.target >= 0 and call.presence < 0 and makers.contains(call.function)
+    return is_the_text[call.target] == true
+}

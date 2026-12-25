@@ -74,7 +74,11 @@ func split_at_a_release(block_index: Integer) {
     count_down(object, zero, counting, freeing, after, atomic)
     var passed = List<Integer>()
     passed.append(object)
-    var freed = LowIntermediaryRepresentation.Instructions.Call(-1, "_free_by_class", passed, -1, false)
+    var free_key = "_free_by_class"
+    if call.class == LowIntermediaryRepresentation.Instructions.Call and not call.freed_class.is_empty {
+        free_key = "_free_{call.freed_class}"
+    }
+    var freed = LowIntermediaryRepresentation.Instructions.Call(-1, free_key, passed, -1, false)
     freed.dropping = releasing_site.and_then("freed here when its count reaches zero")
     stand_at_the_release(freed)
     var freeing_block = function.blocks[freeing]

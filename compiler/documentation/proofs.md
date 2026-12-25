@@ -2749,6 +2749,25 @@ every build.
   tests/back_reference_made_together_other_way, tests/back_reference_made_together_leaving,
   tests/back_reference_made_together_linked_elsewhere, tests/back_reference_constructor_keeps_this.
 
+### An object with one holder is copied without the table
+
+- **Status**: built (mortaro/spite#561).
+- **Rule**: a copy finds an object by following what holds it. An object that is held once is on one way only, so it
+  is met once: its copy is neither looked for in the table nor written into it. `List<Order>.deep_copy()` of orders that
+  nothing else holds then writes one entry, the list itself.
+- **How**: `_deep_copy_in` of a class or a list asks once whether the object has one holder (`_is_held_once$made`), keeps
+  the answer in `is_met_once` and tests it at both places.
+- **Always in the table**: the object the copy starts from, since the caller may hold it without counting while something it reaches holds it
+  too (an empty table says this is it); a class that an attribute without a count may name, since
+  that attribute is settled at the end by asking the table where its object went; a dictionary; a
+  class with its own `deep_copy()`.
+- **Falls back**: a count above one, whoever holds it, asks the table as before. The answer never changes the copy, only
+  whether the table is asked.
+- **What a program can observe**: the time and the memory of a deep copy.
+- **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
+  `is_looked_up_at_the_end`).
+- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold and the deep copy tests above.
+
 ### A deep copy is written when every class is known
 
 - **Status**: built (mortaro/spite#1207).
@@ -3272,8 +3291,8 @@ object's fill gives.
 - **Falls back**: a table, whenever the proof cannot show the ways apart: a class that reaches a `type` (even when
   no filler reaches it back), two attributes of one class or of classes that reach a common one (even when the
   program only ever stores fresh objects in them), and any list or dictionary of objects.
-- **Missing**: a proof from the writes (each attribute and each list written only from an object made for it and
-  kept nowhere else) that would drop the table for a tree of such classes and for a list of fresh objects.
+- **While it runs**: a part with one holder leaves the table alone
+  ([below](#an-object-with-one-holder-is-copied-without-the-table)).
 - **Lives in**: embedded, `high_intermediary_representation/building/copying.spite` (`uses_a_table`,
   `two_ways_can_meet`, `classes_reached_from`, `holds_a_type`, `copy_in_call`, `deep_copy_call`).
 - **Checked by**: tests/deep_copy_graphs, tests/deep_copy_list_graph, tests/deep_copy_shared_collections,
@@ -4060,13 +4079,12 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   plain count beside another thread. A band's `<key>$logged` copy
   ([a call that only changes a singleton waits for the join](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
   never counts alone, whatever its function's mark: only bands call it, and they run at once.
-  A function both kinds of code call is written twice: from every function that runs alone (and `_start`, which
-  runs before any thread), each direct call the generator writes to a function that does not run alone reaches a
-  copy of it, `<key>$alone`, written from the same low function with no `lock` on its count updates (a retain, and
-  a count a release takes down), whose own calls reach copies the same way. A function that starts work (a call of
-  `_pool_submit` or a thread start), a resumable step and the end of a thread get no copy: the code that calls them
-  runs alone again once they answer. A function value always points to the copy with locked counts, and a stop's
-  words name the function as written.
+  A function both kinds of code call is written once and
+  [asks before it locks](optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks): from every function that runs
+  alone (and `_start`, which runs before any thread), each function a direct call reaches and that does not run alone asks the
+  pool, at each count, whether a work is unfinished. The answer is what is so at that moment, whoever called, so a
+  function that starts work may ask too: its next count reads that the work it just gave the pool is unfinished. A function that starts a
+  thread of its own, a resumable step and the end of a thread don't ask, and lock.
 - **Buys**: [plain counts in code no other thread runs](optimizations.md#a-function-only-one-thread-runs-counts-plainly).
 - **Missing**: inside a band, an object made and let go there, or held once through its item, still counts
   atomically unless its class does not reach another thread
@@ -4074,8 +4092,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the counts of [no other thread counts a class](#no-other-thread-counts-a-class).
 - **Lives in**: the proof `proofs/alone_counts`, registered last among the high passes, which marks
   `HighFunction.runs_alone`; the lowering (`counting.spite`) counts plainly where `FunctionLoweringState.counts_alone`
-  holds, and `lowering/alone_counts.spite` checks the calls it wrote; the copies are
-  `low_intermediary_representation/alone_copies.spite`, written by the emitter after every other function.
+  holds, and `lowering/alone_counts.spite` checks the calls it wrote; the functions that
+  ask are found by `low_intermediary_representation/asking_counts.spite`, and `generators/x64/count_locks.spite` writes the question.
 - **Checked by**: tests/plain_counts_alone (a function only the program's thread runs lets go of a class the bands
   count without a locked count, while one the bands call too keeps its locked counts; read from the low
   representation), tests/set_searched_in_bands, tests/band_passes (the same output on every run).

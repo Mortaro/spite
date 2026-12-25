@@ -1,0 +1,261 @@
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+
+var loops: PositionLoops
+var band: Model.FunctionModel
+var index_name: String
+var integer: Model.Type
+var boolean: Model.Type
+
+var _chunks_of_a_band = 16
+var _largest_chunk = 256
+var _first_chunk_of_a_guess = 32
+var _as_many_as_the_size = 0
+var _least_of_a_light_guess = 1024
+
+func MeasuredStarts(starting_loops: PositionLoops, starting_band: Model.FunctionModel, starting_index_name: String) {
+    loops = starting_loops
+    band = starting_band
+    index_name = starting_index_name
+    integer = starting_loops.integer
+    boolean = starting_loops.boolean
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-is-measured-on-its-first-chunk
+func lower_to_what_a_chunk_shows(block: HighIntermediaryRepresentation.Statements.Block) {
+    var chunk = loops.items_of_a_band / _chunks_of_a_band
+    if chunk > _largest_chunk {
+        chunk = _largest_chunk
+    }
+    fallback chunk > 0
+    var bands_name = "{index_name}$bands"
+    var begun_name = "{index_name}$begun"
+    var shown_name = "{index_name}$shown"
+    var measuring = HighIntermediaryRepresentation.Statements.Block(0)
+    var long_type = loops.context.scalar_type("Long")
+    var ticks = loops.intrinsic_returning("_ticks_now$made", long_type)
+    loops.declare(measuring, begun_name, ticks)
+    var not_shown = loops.number(0)
+    loops.declare(measuring, shown_name, not_shown)
+    run_a_chunk(measuring, chunk)
+    var again = HighIntermediaryRepresentation.Statements.Block(0)
+    var ticks_again = loops.intrinsic_returning("_ticks_now$made", long_type)
+    var restarted = HighIntermediaryRepresentation.Statements.Assign(begun_name, ticks_again, 0)
+    again.statements.append(restarted)
+    run_a_chunk(again, chunk)
+    keep_what_is_unsure(again, shown_name)
+    var is_short = is_below_zero(shown_name)
+    var repeating = HighIntermediaryRepresentation.Statements.If(is_short, again, null, 0, "")
+    measuring.statements.append(repeating)
+    var shown = loops.read(shown_name, integer)
+    loops.lower_to(measuring, bands_name, shown)
+    var asked_bands = loops.read(bands_name, integer)
+    var two = loops.number(2)
+    var is_several = loops.operation('greater_or_equal', asked_bands, two, boolean)
+    var starting = measuring
+    if loops.is_in_rounds {
+        starting = in_a_single_round(measuring)
+    }
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_several, starting, null, 0, "")
+    block.statements.append(choosing)
+}
+
+# ../../../documentation/optimizations.md#a-light-guess-is-measured-in-growing-chunks
+func lower_to_what_growing_chunks_show(block: HighIntermediaryRepresentation.Statements.Block, least: Integer) {
+    fallback least >= _least_of_a_light_guess
+    var begun_name = "{index_name}$begun"
+    var shown_name = "{index_name}$shown"
+    var size_name = "{index_name}$size"
+    var span_name = "{index_name}$span"
+    var measuring = HighIntermediaryRepresentation.Statements.Block(0)
+    var long_type = loops.context.scalar_type("Long")
+    var not_begun = loops.intrinsic_returning("_ticks_now$made", long_type)
+    loops.declare(measuring, begun_name, not_begun)
+    var in_order = loops.number(1)
+    loops.declare(measuring, shown_name, in_order)
+    var first_size = loops.number(_first_chunk_of_a_guess)
+    loops.declare(measuring, size_name, first_size)
+    var running = HighIntermediaryRepresentation.Statements.Block(0)
+    var ticks = loops.intrinsic_returning("_ticks_now$made", long_type)
+    var begun = HighIntermediaryRepresentation.Statements.Assign(begun_name, ticks, 0)
+    running.statements.append(begun)
+    run_the_items(running, _as_many_as_the_size)
+    ask_what_pays(running, size_name)
+    take_a_later_answer(running, shown_name, size_name)
+    var size = loops.read(size_name, integer)
+    var two = loops.number(2)
+    var doubled = loops.operation('multiply', size, two, integer)
+    var growing = HighIntermediaryRepresentation.Statements.Assign(size_name, doubled, 0)
+    running.statements.append(growing)
+    var shown_so_far = loops.read(shown_name, integer)
+    var several = loops.number(2)
+    var is_found = loops.operation('greater_or_equal', shown_so_far, several, boolean)
+    var left = loops.read(span_name, integer)
+    var all_that_is_left = HighIntermediaryRepresentation.Statements.Assign(size_name, left, 0)
+    var ending = HighIntermediaryRepresentation.Statements.Block(0)
+    ending.statements.append(all_that_is_left)
+    var leaving = HighIntermediaryRepresentation.Statements.If(is_found, ending, null, 0, "")
+    running.statements.append(leaving)
+    var next_size = loops.read(size_name, integer)
+    var still_left = loops.read(span_name, integer)
+    var halving = loops.number(2)
+    var half = loops.operation('divide', still_left, halving, integer)
+    var fits = loops.operation('less_or_equal', next_size, half, boolean)
+    var repeating = HighIntermediaryRepresentation.Statements.While(fits, running, 0)
+    measuring.statements.append(repeating)
+    var shown = loops.read(shown_name, integer)
+    loops.lower_to(measuring, "{index_name}$bands", shown)
+    var starting = measuring
+    if loops.is_in_rounds {
+        starting = in_a_single_round(measuring)
+    }
+    starting.statements.each(block.statements.append)
+}
+
+func take_a_later_answer(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    shown_name: String,
+    size_name: String,
+) {
+    var later = HighIntermediaryRepresentation.Statements.Block(0)
+    keep_what_is_unsure(later, shown_name)
+    var size = loops.read(size_name, integer)
+    var first_size = loops.number(_first_chunk_of_a_guess)
+    var is_later = loops.operation('greater', size, first_size, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_later, later, null, 0, "")
+    block.statements.append(choosing)
+}
+
+func ask_what_pays(block: HighIntermediaryRepresentation.Statements.Block, size_name: String) {
+    var paying = loops.intrinsic_call("_bands_a_chunk_pays$made")
+    var long_type = loops.context.scalar_type("Long")
+    var begun = loops.read("{index_name}$begun", long_type)
+    paying.arguments.append(begun)
+    var left = loops.read("{index_name}$span", integer)
+    var items = loops.read(size_name, integer)
+    var chunks_left = loops.operation('divide', left, items, integer)
+    paying.arguments.append(chunks_left)
+    var found = HighIntermediaryRepresentation.Statements.Assign("{index_name}$shown", paying, 0)
+    block.statements.append(found)
+}
+
+func run_a_chunk(block: HighIntermediaryRepresentation.Statements.Block, chunk: Integer) {
+    run_the_items(block, chunk)
+    var paying = loops.intrinsic_call("_bands_a_chunk_pays$made")
+    var long_type = loops.context.scalar_type("Long")
+    var begun = loops.read("{index_name}$begun", long_type)
+    paying.arguments.append(begun)
+    var left = loops.read("{index_name}$span", integer)
+    var items = loops.number(chunk)
+    var chunks_left = loops.operation('divide', left, items, integer)
+    paying.arguments.append(chunks_left)
+    var found = HighIntermediaryRepresentation.Statements.Assign("{index_name}$shown", paying, 0)
+    block.statements.append(found)
+}
+
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func of_an_item(): HighIntermediaryRepresentation.Statements.Block {
+    var bands_name = "{index_name}$bands"
+    var started_name = "{index_name}$started"
+    var measuring = HighIntermediaryRepresentation.Statements.Block(0)
+    var long_type = loops.context.scalar_type("Long")
+    var ticks = loops.intrinsic_returning("_ticks_now$made", long_type)
+    loops.declare(measuring, started_name, ticks)
+    run_an_item(measuring)
+    var again = HighIntermediaryRepresentation.Statements.Block(0)
+    var ticks_again = loops.intrinsic_returning("_ticks_now$made", long_type)
+    var restarted = HighIntermediaryRepresentation.Statements.Assign(started_name, ticks_again, 0)
+    again.statements.append(restarted)
+    run_an_item(again)
+    keep_what_is_unsure(again, bands_name)
+    var is_short = is_below_zero(bands_name)
+    var repeating = HighIntermediaryRepresentation.Statements.If(is_short, again, null, 0, "")
+    measuring.statements.append(repeating)
+    var several = HighIntermediaryRepresentation.Statements.Block(0)
+    var span = loops.read("{index_name}$span", integer)
+    var two = loops.number(2)
+    var is_several = loops.operation('greater_or_equal', span, two, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_several, measuring, null, 0, "")
+    several.statements.append(choosing)
+    if loops.is_in_rounds {
+        return in_a_single_round(several)
+    }
+    return several
+}
+
+func run_an_item(block: HighIntermediaryRepresentation.Statements.Block) {
+    run_the_items(block, 1)
+    var paying = loops.intrinsic_call("_bands_that_pay$made")
+    var long_type = loops.context.scalar_type("Long")
+    var started = loops.read("{index_name}$started", long_type)
+    paying.arguments.append(started)
+    var left = loops.read("{index_name}$span", integer)
+    paying.arguments.append(left)
+    var found = HighIntermediaryRepresentation.Statements.Assign("{index_name}$bands", paying, 0)
+    block.statements.append(found)
+}
+
+func keep_what_is_unsure(block: HighIntermediaryRepresentation.Statements.Block, bands_name: String) {
+    var confirmed = HighIntermediaryRepresentation.Statements.Block(0)
+    var no_bands = loops.number(0)
+    var guessed = loops.read(bands_name, integer)
+    var paying = loops.operation('subtract', no_bands, guessed, integer)
+    var kept = HighIntermediaryRepresentation.Statements.Assign(bands_name, paying, 0)
+    confirmed.statements.append(kept)
+    var is_short_again = is_below_zero(bands_name)
+    var confirming = HighIntermediaryRepresentation.Statements.If(is_short_again, confirmed, null, 0, "")
+    block.statements.append(confirming)
+}
+
+# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
+func in_a_single_round(
+    measuring: HighIntermediaryRepresentation.Statements.Block,
+): HighIntermediaryRepresentation.Statements.Block {
+    var rounds = loops.read(loops.rounds_name, integer)
+    var one = loops.number(1)
+    var is_single = loops.operation('equal', rounds, one, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_single, measuring, null, 0, "")
+    var chosen = HighIntermediaryRepresentation.Statements.Block(0)
+    chosen.statements.append(choosing)
+    return chosen
+}
+
+func is_below_zero(name: String): Compiler.Value {
+    var asked = loops.read(name, integer)
+    var zero = loops.number(0)
+    return loops.operation('less', asked, zero, boolean)
+}
+
+func run_the_items(block: HighIntermediaryRepresentation.Statements.Block, items: Integer) {
+    var start = loops.read(index_name, integer)
+    var before = loops.read(index_name, integer)
+    var many = counted(items)
+    var end = loops.operation('add', before, many, integer)
+    var running = loops.call_band(band, start, end)
+    if loops.asks_the_count {
+        var stopping = HighIntermediaryRepresentation.Statements.Assign(index_name, running, 0)
+        block.statements.append(stopping)
+        var count = loops.count_of_the_walked()
+        var lengthened = HighIntermediaryRepresentation.Statements.Assign("{index_name}$length", count, 0)
+        block.statements.append(lengthened)
+    } else {
+        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
+        block.statements.append(ran)
+        var passed = loops.read(index_name, integer)
+        var step = counted(items)
+        var next = loops.operation('add', passed, step, integer)
+        var stepped = HighIntermediaryRepresentation.Statements.Assign(index_name, next, 0)
+        block.statements.append(stepped)
+    }
+    var length = loops.read("{index_name}$length", integer)
+    var reached = loops.read(index_name, integer)
+    var rest = loops.operation('subtract', length, reached, integer)
+    var shortened = HighIntermediaryRepresentation.Statements.Assign("{index_name}$span", rest, 0)
+    block.statements.append(shortened)
+}
+
+func counted(items: Integer): Compiler.Value {
+    if items == _as_many_as_the_size {
+        return loops.read("{index_name}$size", integer)
+    }
+    return loops.number(items)
+}
