@@ -8,9 +8,6 @@ var number: Integer
 var line: Integer
 var keeps_its_lines: Boolean
 
-var _library_members = Symbols.LibraryMembers()
-var _uses = HighIntermediaryRepresentation.Ownership.Uses()
-
 func StepCopy(
     starting_step: Step,
     starting_number: Integer,
@@ -95,7 +92,6 @@ func taken(item: Compiler.Value, item_type: Model.Type): List<Compiler.Statement
         return made
     }
     crash step.loop
-    var kept = step.loop.body.statements.copy()
     if item.class == HighIntermediaryRepresentation.Values.LocalRead {
         item_name = item.name
     } else {
@@ -103,11 +99,21 @@ func taken(item: Compiler.Value, item_type: Model.Type): List<Compiler.Statement
         var held = HighIntermediaryRepresentation.Statements.Declare(item_name, item_type, item, line, "")
         made.append(held)
     }
+    var walked = step.loop.body.statements
+    var end = walked.count
     if not step.keeps_the_position {
-        crash kept.remove_last()
+        end = end - 1
     }
+    var kept = List<Compiler.Statement>()
+    var index = 0
     if not step.item_local.is_empty {
-        crash kept.remove_first()
+        index = 1
+    }
+    while index < end {
+        var statement = walked[index]
+        crash statement
+        kept.append(statement)
+        index = index + 1
     }
     var steps = copied(kept)
     steps.each(made.append)
@@ -139,12 +145,13 @@ func counts_one_more(): Compiler.Statement {
 }
 
 func placed(statement: Compiler.Statement): List<Compiler.Statement>? {
-    fallback next and step.gathers(statement)
+    fallback step.gathers(statement)
     var given = step.item_given
     fallback given
     var copy = HighOptimizationPasses.BodyCopy(this)
     var item = copy.value_of(given)
     var item_type = given.value_type
+    fallback next
     return next.taken(item, item_type)
 }
 

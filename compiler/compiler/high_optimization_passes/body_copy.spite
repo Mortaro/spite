@@ -16,10 +16,20 @@ func BodyCopy(starting_rule: Rule) {
 func block_of(
     written: HighIntermediaryRepresentation.Statements.Block,
 ): HighIntermediaryRepresentation.Statements.Block {
+    var made = empty_block_of(written)
+    var statements = statements_of(written.statements)
+    statements.each(made.statements.append)
+    return made
+}
+
+func empty_block_of(
+    written: HighIntermediaryRepresentation.Statements.Block,
+): HighIntermediaryRepresentation.Statements.Block {
     crash rule
-    var made = written.copy()
-    made.line = rule.line_in_the_copy(written.line)
-    made.statements = statements_of(written.statements)
+    var line = rule.line_in_the_copy(written.line)
+    var made = HighIntermediaryRepresentation.Statements.Block(line)
+    made.case_written = written.case_written
+    made.switch_line = written.switch_line
     return made
 }
 
@@ -121,9 +131,8 @@ func if_of(branch: HighIntermediaryRepresentation.Statements.If): HighIntermedia
         var next = branch_of(link)
         var holding = HighIntermediaryRepresentation.Statements.Block(next.line)
         if last.else_branch {
-            holding = last.else_branch.copy()
+            holding = empty_block_of(last.else_branch)
         }
-        holding.statements = List<Compiler.Statement>()
         holding.statements.append(next)
         last.else_branch = holding
         last = next
