@@ -3393,6 +3393,58 @@ Three passes know the shared address, so a list that starts with it is optimised
 makes its own `Buffer` at its first item instead of when it is made, and in the frame when the list never leaves its
 function (`tests/buffers_in_the_frame`, `tests/a_held_list_grows_in_the_frame`).
 
+## An empty list an object holds is not made
+
+```spite
+var name = ""
+var parts = List<Integer>()
+var notes = List<String>()
+
+func add(part: Integer) {
+    parts.append(part)
+}
+
+func size(): Integer {
+    return parts.count + notes.count
+}
+```
+
+Most lists an object holds never get an item, and each was still a list of its own: an object with eight of them was nine
+allocations. Now such an attribute starts with the address of one empty list in the program's data, shared by every
+object of the program that holds a list of that class. An object with eight empty lists is one allocation. A list the
+object can change is made when the attribute is read for anything but looking, and stays in the attribute from then on.
+
+**While it is empty** the slot holds the shared list, a whole `List` with the count 0, [the shared empty
+room](#an-empty-list-holds-no-room-of-its-own) and a count no release brings to zero. So a read that only looks needs no
+test: `parts.count`, `parts[0]`, `parts.contains(3)`, a loop over the positions and `parts == other.parts` run the code
+that reads any list, on the shared one, and make nothing.
+
+**Every other read makes it first** (`append`, a `var` or an argument that keeps it, an answer, `===`, reflection, a
+conversion, a passed function): it compares what it loaded with the shared address and, only when they are the same,
+makes a list and stores it in the attribute. That is one comparison for each such read. Which reads only look is a
+[proof](proofs.md#a-function-only-looks-at-an-empty-list); a read it says nothing about makes the list, so a read no pass
+knows is slower and never wrong.
+
+**When it applies:** in a release build that swaps no code, to an attribute whose default is `List()` in an ordinary
+class (no singleton, not the entry class, of which there is one), when the attribute is a slot of its own: not read
+through a `type`, [not left out or rebuilt](#untouched-attributes-have-no-slot), not [inside the
+object](#a-list-of-fixed-size-lies-inside-its-object), not the place of a child that refers back to its holder, and when
+the list has no observer someone subscribes to. A default the constructor replaces is still [never
+made](#defaults-the-constructor-replaces-are-never-made): both leave the default out of the object, one by proof and one
+by sharing.
+
+**Threads.** Where [another thread may count](proofs.md#no-other-thread-counts-a-class) a list of that class, two may ask
+for the list at the same moment. The first one stores its list with one compare and exchange, the other lets go of its
+own and takes the first one's.
+
+**What a program can observe:** fewer allocations and less memory under `--debug-memory`; `live_bytes()` grows when the
+list is first changed or handed on instead of when the object is made. Two objects never share a list a program can tell
+apart, since a read for `===` makes it. `drop()` runs as before, as an empty list holds nothing to let go of.
+
+The pass `high_optimization_passes/shared_empty_lists` decides it, last among those that fill the layout, and records it
+there (`Layout.shared_empty_lists`) and at each default and read (`MakeObject.is_the_shared_empty_list`,
+`AttributeRead.only_looks`). The lowering is `lowering/shared_lists.spite`.
+
 ## A list's objects sit inside its storage
 
 A `List` of a class of the program whose objects are only ever put into it fresh and read back from it holds the

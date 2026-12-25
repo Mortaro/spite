@@ -1535,6 +1535,25 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/bounded_decimal_narrowing; conformance/decimal_leaving_if_proves_nothing,
   conformance/decimal_declared_may_not_fit.
 
+### A function only looks at an empty list
+
+- **Status**: built (D-next, Claude's; mortaro/spite#1129).
+- **Rule**: an attribute [starts with a list every object shares](optimizations.md#an-empty-list-an-object-holds-is-not-made).
+  A read of it only looks when it is handed at once to a function, as its receiver or an argument, that
+  [only reads the list](#local-and-variadic-lists-in-the-frame): it reads the list's numbers and items, hands it only to
+  functions that do the same, and neither keeps, answers, assigns nor waits. The `equals` a list is given counts as the
+  function that compares its items, since two lists that are the same one are equal anyway. And while the function runs,
+  and while the other arguments of the call are worked out, nothing may give the attribute its own list, or the function
+  would go on with the shared one and miss an item appended meanwhile: nothing they reach (the walk of
+  [what a call may assign](optimizations.md#an-attribute-a-call-cannot-assign-is-passed-without-counting), with function
+  values and `drop()`) reads that attribute for anything but looking. A read found to do more counts against every other,
+  until nothing changes.
+- **Buys**: the read is one load with no test, and an empty list that is only asked is never made.
+- **Falls back**: the read tests for the shared list and makes one. A list named by a `var` and a call whose arguments
+  make an object, call through a `type` or call a function value fall back too.
+- **Lives in**: the pass `high_optimization_passes/shared_empty_lists`, with `Readers` of `proofs/lists_in_the_frame`.
+- **Checked by**: tests/an_empty_list_an_object_holds_is_not_made, tests/a_look_at_an_empty_list_sees_what_is_added.
+
 ### An attribute nothing writes is read as its default
 
 - **Status**: built (#395, mortaro/spite#1302).

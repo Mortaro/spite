@@ -262,16 +262,37 @@ func leave_out_what_is_handed_on() {
 
 func may_make(look: Look): Boolean {
     crash high.assignments
-    var made_in = makers[look.attribute_key]
     var index = 0
     while index < look.run.count {
         var key = look.run[index]
-        if not high.assignments.indices.contains(key) or high.assignments.reaches_any_of(key, made_in) {
+        if not high.assignments.indices.contains(key) or reaches_a_maker(key, look.attribute_key) {
             return true
         }
         index = index + 1
     }
     return is_read_beside(look)
+}
+
+# ../../../documentation/proofs.md#a-function-only-looks-at-an-empty-list
+func reaches_a_maker(key: String, attribute_key: String): Boolean {
+    crash high.assignments
+    var assignments = high.assignments
+    var reached = assignments.reach_of(key)
+    if assignments.any_written(reached, assignments.anything) {
+        return true
+    }
+    var made_in = makers[attribute_key]
+    fallback made_in.class == List<String>
+    var index = 0
+    while index < made_in.count {
+        var maker = made_in[index]
+        var at = assignments.indices[maker]
+        if at.class == Integer and reached[at] == true {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/proofs.md#a-function-only-looks-at-an-empty-list
