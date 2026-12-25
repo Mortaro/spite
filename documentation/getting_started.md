@@ -28,7 +28,7 @@ spite
 A file is a class, named by its file name: `hello_world.spite` is the class `HelloWorld`. There is no `main`. The program
 runs by making one `HelloWorld`, so its constructor, the function named like the class, is the whole program.
 
-`spite` builds and runs in one step. The executable is `hello_world/.spite/build/hello_world.exe`, so you can also run it
+`spite` builds and runs in one step. The executable is `hello_world/.spite/build/hello_world.exe` (without `.exe` on Linux), so you can also run it
 without the compiler. It holds only what the program uses, and nothing else has to be installed beside it.
 
 ## A second class
@@ -116,12 +116,12 @@ abbreviated name, a result nobody reads, a call written inside another call. The
 
 ## Install the compiler
 
-There is no public release yet. If you have a `spite.exe` and the `spite.functions` that belongs to it, for Windows on x64,
+There is no public release yet. If you have a compiler for Windows or Linux on x64, and the `spite.functions` that belongs to it,
 you can build the current compiler from its source. You need no C compiler, linker or other tool.
 
 ```bash
 gh repo clone mortaro/spite
-# put spite.exe and spite.functions in spite/compiler/.spite/
+# put the compiler as spite.exe (on Linux too) and spite.functions in spite/compiler/.spite/
 bash spite/compiler/scripts/bootstrap.sh
 ```
 
@@ -129,7 +129,7 @@ The script builds the compiler with the one you have, and again with the result,
 installs the new one in `spite/compiler/.spite/`. Put that folder on your `PATH`. An old compiler may be too old for today's
 source, so start from a recent one. [The compiler's own pages](../compiler/documentation/README.md#build-it) say more.
 
-The compiler runs on Windows. The programs it builds run on Windows, or on Linux with
+The compiler runs on Windows and on Linux, and builds programs for the system it runs on. On Windows it builds for Linux too, with
 `--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
 
 ---
