@@ -1,3 +1,4 @@
+var scalars = Model.Scalars()
 var shown_paths = Mapping.ShownPaths()
 var root_keys = Mapping.RootKeys()
 var generated_lines = Diagnostics.GeneratedLines()
@@ -89,6 +90,7 @@ func lowered(
         switch_to(body)
     }
     hold_the_parameters(high.function)
+    hold_its_object(high.function, this_register)
     var owner_key = high.function.owner
     if state.program.singletons_in_exit_circles.contains(owner_key) and not high.function.is_a_constructor {
         singletons.halt_once_let_go(owner_key, high.function.name)
@@ -362,6 +364,25 @@ func hold_the_parameters(model: Model.FunctionModel) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-started-call-holds-the-object-it-is-called-on
+func hold_its_object(model: Model.FunctionModel, register: Integer) {
+    fallback state.resumable_mode
+    var held_type = held_type_of_its_object(model)
+    fallback held_type
+    var counting = Counting(state)
+    counting.note_the_count(register, held_type)
+    counting.hold(register)
+}
+
+# ../../../documentation/optimizations.md#a-started-call-holds-the-object-it-is-called-on
+func held_type_of_its_object(model: Model.FunctionModel): Model.Type? {
+    var language_names = Model.LanguageNames()
+    fallback not model.is_a_constructor and model.name != language_names.drop_name
+    var owner = state.layout.program.class_named(model.owner)
+    fallback owner and not owner.is_singleton and not scalars.is_a_scalar(owner.key)
+    return owner.type_of_an_instance()
 }
 
 func takes_the_argument(key: String, index: Integer): Boolean {

@@ -1700,7 +1700,7 @@ with the answer, and finishes in a later frame. A wait with no such call around 
 (`var answer = server.ask(question)` in the loop, a library call, an answer nobody reads) makes the rest of its
 block, up to the frame's sleep, the piece.
 There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
-finish), and all of them finish before the program ends. What follows a call, in its function and in every
+finish), and all of them finish before the program ends. Each holds its object and its arguments until it ends (`var request = Request(url)`, `request.send()`, nothing kept), and a `drop()` runs then. What follows a call, in its function and in every
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
 then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Two started calls of one frame overlap when they share nothing or
 only read the same things; when the second reads or writes what the first changes after a wait (`writer.write(letter)`, then

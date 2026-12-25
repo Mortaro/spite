@@ -212,6 +212,7 @@ What to know about it:
 - **The work itself is done in the order you wrote.** It only ends in a later frame.
 - **It may be started more than once.** If a frame gets to the line again before the last one has finished, a second one starts. The program doesn't end
   before all have finished.
+- **It keeps what it needs.** Make a request, call `request.send()` and forget it: the object lives until the call is done, and its `drop()` runs then.
 - **A flag you set after the wait still works.** With `if not started { step() }` and `started = true` at the end of `step()`, the frame waits for the
   call, so it's started once. Set the flag before the wait, and the frames go on.
 - **A pass that counts itself is one pass.** `while rounds < 3` with `rounds = rounds + 1` after a wait whose answer the pass reads calls three times:

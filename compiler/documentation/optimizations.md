@@ -4862,7 +4862,7 @@ hands it, and not in the callee: `names.each(note)` reaches `note`, never every 
 program takes as a value. A site counts what it is handed too (`Reach.note_what_is_handed`), so
 `through_a_value(counter.hand)` is started when `hand` waits. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
 A started call's frame keeps its arguments: `{key}$frame` counts each object or text it is handed, and the step
-lets them go when it ends (`Working.keep_the_arguments`), so a text the call statement made (`note("word {n}")`,
+lets them go when it ends (`Working.keep_what_it_uses`), so a text the call statement made (`note("word {n}")`,
 or any constant in a development build) outlives the statement that made it, however late the step first runs.
 A **site** is a statement that calls a function answering nothing, on a class of the program (a singleton
 included), with any receiver and any arguments; a function of the frame loop's own class that sleeps, itself or
@@ -4874,6 +4874,18 @@ piece: `Client.dial` starts `Dialer.dial`, which waits in `connect`, and `Dialer
 waits in its read, and `Client.dial` itself runs plainly. Waiting in place is settled once with every site that is
 not held cut: a site whose function waits only through other sites does not wait in place, and every path from it
 to a wait crosses a started site, so cutting only the started ones settles to the same functions.
+
+## A started call holds the object it is called on
+
+mortaro/spite#1464. `var request = Request("https")` and then `request.send()` is how anybody writes a request: make it, send it, forget it. The
+statement's block ends while `send()` still waits. So a call that may pause counts its object the way it counts its arguments: `{key}$frame`
+takes the count, and the step holds the object in its outermost scope and lets it go when it ends, at every `return`. When
+nothing else holds the object, its `drop()` runs right there, once.
+
+- It holds for every way to such a call, since all of them make the same frame: a plain call, one through a `type`, one through a function value.
+- A singleton is never let go and a number isn't counted, so neither is held. Nor is the object of a constructor, which its maker holds,
+  nor that of a `drop()`, whose count is already gone (`FunctionLowering.held_type_of_its_object`).
+- A call that can't pause has no frame, and counts nothing.
 
 ## Which classes may hold a started call is found once
 
