@@ -1,0 +1,14 @@
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+func becomes_what_it_starts(): Boolean {
+    fallback _runs_on_the_disk()
+    var line = _command_line()
+    fallback line.class == String
+    var block = _command_block("exec {line}")
+    fallback block.class == Buffer
+    var given = block.read_long_little_endian_at(0)
+    var environment = block.read_long_little_endian_at(8)
+    crash given.class == Long and environment.class == Long
+    _system.become(_shell, given, environment)
+    _unmap(block)
+    return false
+}

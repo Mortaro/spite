@@ -1772,6 +1772,18 @@ the file yet. Every other fix starts the compile over, as a new process with not
 Two places start over from inside a step and hold what is built until the restarts end, since nothing in the language
 unwinds a step: a class read for the first time while building, and a file someone edited during the compile.
 
+**On Linux the compiler becomes the next one** instead of waiting for it (`Restarts.is_handed_over`): `execve`
+puts a new compiler into the same process, with the same number, terminal, open files and caller, and the system takes
+back all the memory the first one had. So one compiler is alive however many restarts there are, also at those two places.
+The next one is told only how many restarts there were, in `SPITE_FIX_RESTARTS`. The function that does it,
+`Process.becomes_what_it_starts`, is the compiler's own, in `compiler/linux/spite/process.spite`. It only comes back when
+the system refuses, and then the compiler runs the restarts as above.
+
+Windows has nothing that puts another program into a running process, so there the function (in
+`compiler/windows/spite/process.spite`) answers `false` at once, and the waiting compiler keeps what its
+finished stages left in cycles (tests/a_build_with_three_restarts_keeps_two_compilers counts two compilers there,
+tests/a_build_with_three_restarts_on_linux_is_one_compiler one).
+
 The program a compile runs is handed neither variable (`Restarts.leave_out_of`), and a compile server is handed
 an empty path, so a compiler it starts runs its own restarts.
 

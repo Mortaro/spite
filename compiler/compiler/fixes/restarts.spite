@@ -14,7 +14,16 @@ func start_over() {
     if is_run_by_a_compiler() and is_asked_for() {
         program.exit(_answer_after_asking)
     }
-    run_the_compiles()
+    if not is_handed_over() {
+        run_the_compiles()
+    }
+}
+
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+func is_handed_over(): Boolean {
+    var restarts = so_far() + 1
+    var compiling = compile_to_run(restarts, "")
+    return compiling.becomes_what_it_starts()
 }
 
 func so_far(): Integer {
@@ -71,16 +80,21 @@ func took_a_request(request_path: String): Boolean {
     return file.exists() and file.remove()
 }
 
-func answer_of_a_compile(restarts: Integer, request_path: String): Integer {
+func compile_to_run(restarts: Integer, request_path: String): Process {
     var path = program.executable_path()
     crash path.class == String
     var given = environment.given_flags
     var compiling = Process(path, given)
     compiling.environment_variables[restarts_name] = restarts
     compiling.environment_variables[request_name] = request_path
+    return compiling
+}
+
+func answer_of_a_compile(restarts: Integer, request_path: String): Integer {
+    var compiling = compile_to_run(restarts, request_path)
     var answered = compiling.run_attached()
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
-    var runnable_answer = runnable.check(path, answered)
+    var runnable_answer = runnable.check(compiling.command, answered)
     runnable_answer.tell()
     crash answered.class == Integer
     return answered
