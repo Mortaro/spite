@@ -172,11 +172,12 @@ faster knows it by the shape of its loop, so the same loop written by hand is ju
 
 ### A cast to JSON or bytes is an ordinary function
 
-When a value meets a `Json` and its class declares no cast constructor for it, the builder writes one: an ordinary function on `Json`, one for each type that a program really
-converts, with one line or two for each public attribute. For a class with a `name` and a `score` it is:
+When a value meets a `Json` and its class declares no cast constructor for it, the builder asks `desugaring/` for one: an ordinary function on `Json`, one for each type
+that a program really converts, with one line or two for each public attribute. It is Spite text, signature and all, and the type it converts is called `Converted`
+in it, as a list form calls its type `Answer`. For a class with a `name` and a `score` it is:
 
 ```gdscript
-func Json(from: Player): Json {
+func Json(from: Converted): Json {
     var members = Dictionary<String, Json>()
     var name_json = json_holding(from.attributes["name"].value)
     members["name"] = name_json
@@ -188,26 +189,27 @@ func Json(from: Player): Json {
 }
 ```
 
-`building/json_writing.spite` writes these lines, and `building/made_conversions.spite` parses them and marks them as [code the compiler
-writes](architecture.md#code-the-compiler-writes-is-marked). The line for `score` is a cast like any other, so a class inside a class, a class with a cast constructor of its own,
-a union, and a class that holds itself all go through the cast constructor of their type. The function is known before its lines are written, which is what lets a class hold itself.
-What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, and each line that may be refused is followed by a `fallback`.
+`desugaring/json/writing.spite` writes these lines. `desugaring/written_conversions.spite` parses the signature, reads it with `Reading.read_as_a_typed_form`, which
+binds `Converted` to the converted type, and gives the function its body once the lines are written. So the function is known before its lines are, which is what lets
+a class hold itself, and from then on it is built like a function that the program wrote. A hand-written cast constructor of the same name is found first and replaces it
+(`DefaultConversions.declared_conversion_of`). The line for `score` is a cast like any other, so a class inside a class, a class with a cast constructor of its own, a union,
+and a class that holds itself all go through the cast constructor of their type. What may hold a decimal without a JSON form (`Infinity`) answers `Json?`, a `Float` or a
+`Double` is written after `fallback from.is_finite`, and each line that may be refused is followed by a `fallback`.
 
-Such a function is made only when something needs it, so whether it's there depends on the rest of the program. It has a source of its own (`Written.Members.made_source`,
-`FunctionModel.is_made_when_needed`), and what describes a class leaves it out: `.functions`, the class's fingerprints, `--final-classes`, the optimisation report, and the
-comparison of a saved file with the running one.
+Such a function is marked as [code the compiler writes](architecture.md#code-the-compiler-writes-is-marked), with a source of its own: what that mark
+means is [below](#what-the-mark-of-a-made-conversion-means).
 
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
 so the cast constructors of the classes inside don't walk them again.
 
-Reading a `Json` is the same the other way round, a function on the class that is read. `building/json_reading.spite` writes it:
+Reading a `Json` is the same the other way round, a function on the class that is read. `desugaring/json/reading.spite` writes it:
 
 ```gdscript
-func Player(from: Json): Player? {
+func Player(from: Spite.Json): Converted? {
     var spite_members = from._members_or_null()
     fallback spite_members.class != Null
-    var spite_names = spite_members.keys
-    var spite_values = spite_members.values
+    var spite_names = spite_members.keys()
+    var spite_values = spite_members.values()
     var spite_made = Player()
     var score_spite_json = from._member_named(spite_names, spite_values, "score")
     if score_spite_json.class != Null {
@@ -219,19 +221,20 @@ func Player(from: Json): Player? {
 }
 ```
 
-The assignment is an ordinary one, so the class's setter runs. `read_Integer` is one more function that the compiler makes, one for each type: its body is
-`return from`, and its answer says which type the cast goes to, so no type has to be spelled out in a file that might know it under another name. The names begin with
+The assignment is an ordinary one, so the class's setter runs. `read_Integer` is one more function that the compiler writes, one for each type:
+`func read_Integer(from: Json): Converted?`, whose body is `return from`, so the cast goes to the type that `Converted` is bound to, and no type has to be spelled out in
+a file that might know it under another name. The function on the class names the library's `Spite.Json`, which no class of the program hides. The names begin with
 `spite_` or end with `_spite_...`, so they never meet a name of the class. The text of JSON is read by `Json.Parsing` and written by `Json`.
 
-Bytes are written and read by functions on `Buffer`, one for each type that is met (`building/bytes_writing.spite`, `building/bytes_reading.spite`):
+Bytes are written and read by functions on `Buffer`, one for each type that is met (`desugaring/bytes_writing.spite`, `desugaring/bytes_reading.spite`):
 
 ```gdscript
-func append_form_of_Player(from: Player) {
+func append_form_of_Player(from: Converted) {
     _append_text(from.attributes["name"].value)
     append_integer_little_endian(from.attributes["score"].value)
 }
 
-func read_Player(): Player? {
+func read_Player(): Converted? {
     var place = 0
     var made_read = make_Player()
     var made_end = fill_Player(made_read, place, 1)
@@ -241,7 +244,7 @@ func read_Player(): Player? {
     return made_read
 }
 
-func fill_Player(made: Player, at: Integer, depth: Integer): Integer? {
+func fill_Player(made: Converted, at: Integer, depth: Integer): Integer? {
     fallback depth <= 1000
     var place = at
     var name_start = _end_of_count_at(place)
@@ -261,11 +264,50 @@ func fill_Player(made: Player, at: Integer, depth: Integer): Integer? {
 ```
 
 - `Buffer(from: Player)` makes one buffer and every function appends to it. `Player(from: Buffer)` is `return from.read_Player()`, which answers only if exactly all bytes were used.
+  `String(from: Buffer)` is `return from.read_as_string()`.
 - `fill_Player` takes the new object and where its bytes begin, and answers the place after them, or `null` where they're broken. Numbers, texts and enums are read where they
   stand. An object inside gets a `fill` of its own type, so the place and the depth are plain numbers and nothing is made beside the value.
 - Each value is checked against the end of the bytes once, where it is read, and what is broken ends the reading with `null`. A count can't be larger than the bytes that
   are left, and nothing is nested deeper than 1000.
 - The body of `make_Player` is `return $answer()`: a new value of the type that the function answers. Only a function that the compiler writes may say `$answer`.
+- A class with a `Buffer(from:)` or an `X(from: Buffer)` [of its own](../../documentation/json.md#a-class-that-writes-its-own-bytes) is counted where it is held
+  (`ByteForms.has_bytes_of_its_own`). `append_own_Plank(from: Converted)` is `var own_bytes: Buffer = from` and `_append_bytes(own_bytes)`, so the cast finds the
+  class's own conversion, or the compiler's where it has none. Reading takes the count, then either gives exactly those bytes to the class's own conversion through
+  `read_own_Plank(from: Buffer): Converted?`, whose body is `return from`, or, where the class has no reader of its own, fills it in place with `fill_Plank` and
+  checks that it ended where the count says. So the depth still counts, and nothing is copied. The conversion on its own isn't counted: `Buffer(from: Plank)` is
+  the class's own.
+
+#### What the mark of a made conversion means
+
+A made conversion and each function it calls have the source `Written.Members.made_source`, which `FunctionModel.is_made_when_needed` asks. It means two things,
+and no more:
+
+- **It may read the private members** of `Json` and `Buffer` (`_members_or_null`, `_append_flag`, `_append_bytes`), as the members a class is given do. The
+  privacy rule (`validators/high_intermediary_representation/private_name/`) allows that to every source that begins with `compiler`.
+- **It isn't listed as the program's own.** It is made only when something converts, so whether it's there depends on which conversions a program happens to use,
+  and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--final-classes`
+  (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
+  (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
+
+No optimisation or later pass asks for it. `specification/tests/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and
+fails at any other. Like a getter or a made `equals`, a made conversion is also one of the members the compiler writes (`Written.Members.is_a_written_member`),
+so it isn't `FunctionModel.is_the_authors_own`: that is what tells a conversion of the class's own from a made one, whoever asks.
+
+#### What stays built by hand
+
+Two pieces can't be said in plain Spite:
+
+- **`Json(from: X)` for a union**, which `building/default_conversions.spite` builds as high representation. Its body tests which member the value is and converts it as that member, which in Spite is `if from.class == Dog { return Json(from) }`
+  for each member. The function belongs to `Json`, a file of the library, and a file of the library never reaches the classes of the program that loads it, so it can't
+  name `Dog`; a typed form binds one name, the union itself. The builder writes the test as a `Class.Membership` and the narrowing as a `Conversion`, `unbox` for a
+  member held in a box: that part alone a `.class ==` test would do by itself. Where the union may hold a decimal the answer is `Json?` and each member's answer is
+  returned as it is, so a refused member refuses the whole; otherwise a member's `Json?` is taken as there (`proven`).
+- **`$answer()` in `make_X`**, a word that only the compiler's own text may say. It makes the default object of the answer's type, also of a `type` of attributes,
+  which has no constructor that a program can call.
+
+What a written function says is chosen while writing it, from the types: which attributes are carried and how each one is written, whether the answer may be refused
+(`HeldDecimals`), and whether a class is read through its own conversion. Choosing among the conversions a class declares, and copying one that takes a `type`, is
+not a conversion at all: it stays in `DefaultConversions`.
 
 ## The defaults a function runs first
 

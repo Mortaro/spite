@@ -79,3 +79,39 @@ func name_for(before: String, held: Model.Type): String {
     }
     return "{before}_{plain}"
 }
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func has_bytes_of_its_own(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    if writes_its_own_bytes(context, held) {
+        return true
+    }
+    return reads_its_own_bytes(context, held)
+}
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func writes_its_own_bytes(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    fallback may_have_bytes_of_its_own(context, held)
+    var buffer = context.program.class_named("Buffer")
+    fallback buffer
+    var writer = buffer.conversion_from(held)
+    fallback writer
+    return writer.is_the_authors_own
+}
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func reads_its_own_bytes(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    fallback may_have_bytes_of_its_own(context, held)
+    var buffer = context.program.class_named("Buffer")
+    fallback buffer
+    var model = context.class_of(held)
+    var buffer_type = buffer.type_of_an_instance()
+    var reader = model.conversion_from(buffer_type)
+    fallback reader
+    return reader.is_the_authors_own
+}
+
+func may_have_bytes_of_its_own(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    var whole_form = whole_form_of(held)
+    fallback held.kind == 'object' and not held.is_nullable and whole_form.is_empty
+    return context.has_a_class(held)
+}

@@ -2,28 +2,28 @@ var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
-var context = Context(no_program, no_resolver)
-var made_conversions = MadeConversions()
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var written = WrittenConversions(context)
 var lines = List<String>()
 
-func Reading(starting_context: Context) {
+func Reading(starting_context: HighIntermediaryRepresentation.Building.Context) {
     context = starting_context
+    written = WrittenConversions(context)
 }
 
 # ../../../../../documentation/json.md#a-class-converts-from-a-json-value
 func conversion_into(target: Model.ClassModel, json: Model.ClassModel): Model.FunctionModel {
-    var walks = Walks()
+    var walks = HighIntermediaryRepresentation.Building.Json.Walks()
     var read_type = target.type_of_an_instance()
     var json_type = json.type_of_an_instance()
-    var answered = read_type.nullable()
-    var made = made_conversions.begun(target, target.key, answered, json_type)
+    var made = written.conversion(target, target.key, json_type, read_type, "(from: Spite.Json): Converted?")
     lines = List<String>()
     if walks.reads_through_its_conversion(context, target) {
         read_what_it_takes(target, json)
     } else {
         read_each_attribute(target, json)
     }
-    made_conversions.write(made, target.file.path, lines)
+    written.fill(made, lines)
     return made
 }
 
@@ -42,7 +42,7 @@ func read_what_it_takes(target: Model.ClassModel, json: Model.ClassModel) {
 # ../../../../../documentation/json.md#a-class-converts-from-a-json-value
 func read_each_attribute(target: Model.ClassModel, json: Model.ClassModel) {
     var serializer = Validators.HighIntermediaryRepresentation.Serializer.Validator(context)
-    var made_name = made_conversions.name_within_itself(target)
+    var made_name = written.name_within_itself(target)
     lines.append("var spite_members = from._members_or_null()")
     lines.append("fallback spite_members.class != Null")
     lines.append("var spite_names = spite_members.keys()")
@@ -90,10 +90,7 @@ func reader_of(json: Model.ClassModel, wanted: Model.Type): Model.FunctionModel 
     if known {
         return known
     }
-    var json_type = json.type_of_an_instance()
-    var from = Model.ParameterModel("from", json_type, false)
-    var answered = wanted.nullable()
-    var made = made_conversions.helper(json, name, answered, [from])
+    var made = written.helper(json, name, wanted, "(from: Json): Converted?")
     var reading = List<String>()
     if wanted.kind == 'enumeration' {
         reading.append("var name: String? = from")
@@ -102,6 +99,6 @@ func reader_of(json: Model.ClassModel, wanted: Model.Type): Model.FunctionModel 
     } else {
         reading.append("return from")
     }
-    made_conversions.write(made, json.file.path, reading)
+    written.fill(made, reading)
     return made
 }

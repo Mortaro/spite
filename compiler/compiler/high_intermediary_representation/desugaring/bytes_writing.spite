@@ -2,52 +2,64 @@ var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
-var context = Context(no_program, no_resolver)
-var values = Values(context)
-var made_conversions = MadeConversions()
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var values = HighIntermediaryRepresentation.Building.Values(context)
+var written = WrittenConversions(context)
 var forms = ByteForms()
 var lines = List<String>()
 
-func BytesWriting(starting_context: Context, starting_values: Values) {
+func BytesWriting(
+    starting_context: HighIntermediaryRepresentation.Building.Context,
+    starting_values: HighIntermediaryRepresentation.Building.Values,
+) {
     context = starting_context
     values = starting_values
+    written = WrittenConversions(context)
 }
 
 # ../../../../documentation/json.md#write-and-read-bytes
 func conversion_from(buffer: Model.ClassModel, given: Model.Type): Model.FunctionModel {
-    var buffer_type = buffer.type_of_an_instance()
-    var made = made_conversions.begun(buffer, buffer.key, buffer_type, given)
+    var made = written.conversion(buffer, buffer.key, given, given, "(from: Converted): Buffer")
     var writing = List<String>()
     writing.append("var made = Buffer(16)")
-    var step = step_for(buffer, given, "from")
+    var step = step_in_place(buffer, given, "from")
     writing.append("made.{step}")
     writing.append("return made")
-    made_conversions.write(made, buffer.file.path, writing)
+    written.fill(made, writing)
     return made
 }
 
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func step_for(buffer: Model.ClassModel, held: Model.Type, held_text: String): String {
+    if forms.has_bytes_of_its_own(context, held) {
+        var framer = framer_of(buffer, held)
+        return "{framer.name}({held_text})"
+    }
+    return step_in_place(buffer, held, held_text)
+}
+
 # ../../../../documentation/json.md#the-binary-format
-func step_for(buffer: Model.ClassModel, held: Model.Type, written: String): String {
+func step_in_place(buffer: Model.ClassModel, held: Model.Type, held_text: String): String {
     if held.is_nullable or held.kind == 'enumeration' or held.kind == 'shape' {
         var writer = writer_of(buffer, held)
-        return "{writer.name}({written})"
+        return "{writer.name}({held_text})"
     }
     var number_form = forms.number_form_of(held)
     if not number_form.is_empty {
-        return "append_{number_form}({written})"
+        return "append_{number_form}({held_text})"
     }
     if held.kind == 'scalar' and held.name == "Boolean" {
-        return "_append_flag({written})"
+        return "_append_flag({held_text})"
     }
     if held.kind == 'scalar' {
-        return "append({written})"
+        return "append({held_text})"
     }
     var whole_form = forms.whole_form_of(held)
     if not whole_form.is_empty {
-        return "_append_{whole_form}({written})"
+        return "_append_{whole_form}({held_text})"
     }
     var writer = writer_of(buffer, held)
-    return "{writer.name}({written})"
+    return "{writer.name}({held_text})"
 }
 
 # ../../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function
@@ -57,8 +69,8 @@ func writer_of(buffer: Model.ClassModel, held: Model.Type): Model.FunctionModel 
     if known {
         return known
     }
-    var from = Model.ParameterModel("from", held, false)
-    var made = made_conversions.helper(buffer, name, null, [from])
+    var taken = written.type_text(held)
+    var made = written.helper(buffer, name, held, "(from: {taken})")
     var outer = lines
     lines = List<String>()
     if held.is_nullable {
@@ -70,8 +82,21 @@ func writer_of(buffer: Model.ClassModel, held: Model.Type): Model.FunctionModel 
     } else {
         write_an_object(buffer, held)
     }
-    made_conversions.write(made, buffer.file.path, lines)
+    written.fill(made, lines)
     lines = outer
+    return made
+}
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func framer_of(buffer: Model.ClassModel, held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("append_own", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var made = written.helper(buffer, name, held, "(from: Converted)")
+    var framing = ["var own_bytes: Buffer = from", "_append_bytes(own_bytes)"]
+    written.fill(made, framing)
     return made
 }
 

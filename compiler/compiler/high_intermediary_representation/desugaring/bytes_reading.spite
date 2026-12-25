@@ -2,9 +2,9 @@ var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
-var context = Context(no_program, no_resolver)
-var values = Values(context)
-var made_conversions = MadeConversions()
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var values = HighIntermediaryRepresentation.Building.Values(context)
+var written = WrittenConversions(context)
 var forms = ByteForms()
 var no_buffer = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var buffer = Model.ClassModel("", "", no_buffer, false)
@@ -12,20 +12,24 @@ var lines = List<String>()
 
 var _deepest = 1000
 
-func BytesReading(starting_context: Context, starting_values: Values, starting_buffer: Model.ClassModel) {
+func BytesReading(
+    starting_context: HighIntermediaryRepresentation.Building.Context,
+    starting_values: HighIntermediaryRepresentation.Building.Values,
+    starting_buffer: Model.ClassModel,
+) {
     context = starting_context
     values = starting_values
+    written = WrittenConversions(context)
     buffer = starting_buffer
 }
 
 # ../../../../documentation/json.md#write-and-read-bytes
 func conversion_into(owner: Model.ClassModel, made_key: String, read_type: Model.Type): Model.FunctionModel {
     var buffer_type = buffer.type_of_an_instance()
-    var answered = read_type.nullable()
-    var made = made_conversions.begun(owner, made_key, answered, buffer_type)
+    var made = written.conversion(owner, made_key, buffer_type, read_type, "(from: Spite.Buffer): Converted?")
     var reader = reader_of(read_type)
     var reading = ["return from.{reader.name}()"]
-    made_conversions.write(made, owner.file.path, reading)
+    written.fill(made, reading)
     return made
 }
 
@@ -36,16 +40,14 @@ func reader_of(held: Model.Type): Model.FunctionModel {
     if known {
         return known
     }
-    var given = List<Model.ParameterModel>()
-    var answered = held.nullable()
-    var made = made_conversions.helper(buffer, name, answered, given)
+    var made = written.helper(buffer, name, held, "(): Converted?")
     var outer = lines
     lines = List<String>()
     lines.append("var place = 0")
-    var read = read_what_is_there("made", held, "1")
+    var read = read_in_place("made", held, "1")
     lines.append("fallback place == filled_bytes")
     lines.append("return {read}")
-    made_conversions.write(made, buffer.file.path, lines)
+    written.fill(made, lines)
     lines = outer
     return made
 }
@@ -57,12 +59,8 @@ func filler_of(held: Model.Type): Model.FunctionModel {
     if known {
         return known
     }
-    var filled = Model.ParameterModel("made", held, false)
-    var place_type = context.scalar_type("Integer")
-    var at = Model.ParameterModel("at", place_type, false)
-    var depth = Model.ParameterModel("depth", place_type, false)
-    var answered = place_type.nullable()
-    var made = made_conversions.helper(buffer, name, answered, [filled, at, depth])
+    var filled = written.type_text(held)
+    var made = written.helper(buffer, name, held, "(made: {filled}, at: Integer, depth: Integer): Integer?")
     var outer = lines
     lines = List<String>()
     if held.kind == 'shape' {
@@ -70,7 +68,7 @@ func filler_of(held: Model.Type): Model.FunctionModel {
     } else {
         fill_an_object(held)
     }
-    made_conversions.write(made, buffer.file.path, lines)
+    written.fill(made, lines)
     lines = outer
     return made
 }
@@ -93,8 +91,34 @@ func read_a_value(name: String, held: Model.Type, before: String, after: String)
     lines.append("{before}{read}{after}")
 }
 
-# ../../../../documentation/json.md#the-binary-format
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
 func read_what_is_there(name: String, held: Model.Type, depth: String): String {
+    if not forms.has_bytes_of_its_own(context, held) {
+        return read_in_place(name, held, depth)
+    }
+    var read = "{name}_read"
+    read_a_count(name, "place")
+    if forms.reads_its_own_bytes(context, held) {
+        var own_reader = own_reader_of(held)
+        lines.append("var {name}_bytes = read_buffer_at({name}_start, {name}_count)")
+        lines.append("fallback {name}_bytes.class != Null")
+        lines.append("var {read} = {own_reader.name}({name}_bytes)")
+        lines.append("fallback {read}.class != Null")
+        lines.append("place = {name}_start + {name}_count")
+        return read
+    }
+    var maker = maker_of(held)
+    var filler = filler_of(held)
+    lines.append("var {read} = {maker.name}()")
+    lines.append("var {name}_end = {filler.name}({read}, {name}_start, {depth})")
+    lines.append("fallback {name}_end.class != Null")
+    lines.append("fallback {name}_end == {name}_start + {name}_count")
+    lines.append("place = {name}_end")
+    return read
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func read_in_place(name: String, held: Model.Type, depth: String): String {
     var read = "{name}_read"
     var whole_form = forms.whole_form_of(held)
     if held.kind == 'enumeration' {
@@ -167,12 +191,9 @@ func value_of_a_number(held: Model.Type): Model.FunctionModel {
     if known {
         return known
     }
-    var number_type = context.scalar_type("Integer")
-    var number = Model.ParameterModel("number", number_type, false)
-    var answered = held.nullable()
-    var made = made_conversions.helper(buffer, name, answered, [number])
+    var made = written.helper(buffer, name, held, "(number: Integer): Converted?")
     var converting = ["return number"]
-    made_conversions.write(made, buffer.file.path, converting)
+    written.fill(made, converting)
     return made
 }
 
@@ -248,6 +269,19 @@ func begin_an_object(holds_something: Boolean) {
     lines.append("var place = at")
 }
 
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func own_reader_of(held: Model.Type): Model.FunctionModel {
+    var name = forms.name_for("read_own", held)
+    var known = buffer.function_named(name)
+    if known {
+        return known
+    }
+    var made = written.helper(buffer, name, held, "(from: Buffer): Converted?")
+    var reading = ["return from"]
+    written.fill(made, reading)
+    return made
+}
+
 # ../../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function
 func maker_of(held: Model.Type): Model.FunctionModel {
     var name = forms.name_for("make", held)
@@ -255,9 +289,9 @@ func maker_of(held: Model.Type): Model.FunctionModel {
     if known {
         return known
     }
-    var given = List<Model.ParameterModel>()
-    var made = made_conversions.helper(buffer, name, held, given)
+    var made_type = written.type_text(held)
+    var made = written.helper(buffer, name, held, "(): {made_type}")
     var making = ["return $answer()"]
-    made_conversions.write(made, buffer.file.path, making)
+    written.fill(made, making)
     return made
 }
