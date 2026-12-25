@@ -18,6 +18,7 @@ var read_counts = Dictionary<String, Integer>()
 var names_left_unread = List<String>()
 var collects_names = false
 var left_out = 0
+var emptied = List<HighIntermediaryRepresentation.HighFunction>()
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
@@ -38,9 +39,30 @@ func leave_out_of(
     high.model.left_out_classes.each(high.unsubscribed_observers.append)
     fallback not high.unsubscribed_observers.is_empty
     quiet = HighIntermediaryRepresentation.QuietValues(high)
+    emptied = List<HighIntermediaryRepresentation.HighFunction>()
     functions.each(leave_out_of_a_function)
+    leave_out_what_only_the_emptied_reached()
     var classes = ObserverClasses(high)
     classes.leave_out_the_unread()
+}
+
+# ../../../documentation/optimizations.md#a-move-in-a-tree-nobody-hears-walks-nothing
+func leave_out_what_only_the_emptied_reached() {
+    fallback not emptied.is_empty
+    if program.is_optimized {
+        emptied.each(note_a_replaced)
+        var unreached = HighOptimizationPasses.UnreachedFunctions.Pass()
+        unreached.optimized(program)
+    }
+    emptied.each(empty)
+}
+
+func note_a_replaced(told: HighIntermediaryRepresentation.HighFunction) {
+    program.replaced_functions.append(told.function)
+}
+
+func empty(told: HighIntermediaryRepresentation.HighFunction) {
+    told.body.statements = List<Compiler.Statement>()
 }
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
@@ -62,7 +84,7 @@ func kept_functions(
 func leave_out_of_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var function_key = function.function.key
     if program.unsubscribed_observers.contains(function_key) {
-        function.body.statements = List<Compiler.Statement>()
+        emptied.append(function)
         return
     }
     left_out = 0
