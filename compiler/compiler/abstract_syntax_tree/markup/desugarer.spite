@@ -1005,13 +1005,14 @@ func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree
     var holder = owner_held_by(owner)
     var item = item_held_by(holder)
     var is_shown = library.is_named(item, "String") and live.holds_numbers(child.expression)
+    var is_followed = follows_its_list(holder, child)
     if not live.may_be_missing(child.expression) {
-        attach_each(list_name, owner, is_shown, child.line)
+        attach_all_or_the_change(list_name, owner, is_shown, is_followed, child.line)
         return
     }
     var outer = held
     held = List<Compiler.WrittenStatement>()
-    attach_each(list_name, owner, is_shown, child.line)
+    attach_all_or_the_change(list_name, owner, is_shown, is_followed, child.line)
     var body = AbstractSyntaxTree.Shapes.Statements.Block(held)
     body.line = child.line
     held = outer
@@ -1019,6 +1020,57 @@ func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree
     var given = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, body, null)
     given.line = child.line
     place(given)
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func follows_its_list(holder: String, child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
+    fallback placing_in_place and live_region >= 0 and not list_holders.contains(holder)
+    fallback live.learn_a_followed_list(live_region, child.expression)
+    var region = live_region
+    var lines = ["var live_change_{region} = _live_moved_{region}", "_live_moved_{region} = null"]
+    var statements = parsed_statements(lines, child.line)
+    statements.each(place)
+    return true
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func attach_all_or_the_change(
+    list_name: String,
+    owner: String,
+    is_shown: Boolean,
+    is_followed: Boolean,
+    line: Integer,
+) {
+    if not is_followed {
+        attach_each(list_name, owner, is_shown, line)
+        return
+    }
+    var region = live_region
+    var added_place = tree_names.place_of("live_added_{region}")
+    var lines = [
+        "var live_index_{region} = -1"
+        "var live_new_{region}: {tree_names.place_class}? = null"
+        "if live_change_{region} and live_change_{region}.kind != 'rewritten' \{"
+        "    live_index_{region} = live_change_{region}.index"
+        "    var live_added_{region} = {list_name}[live_index_{region}]"
+        "    if live_added_{region} \{"
+        "        live_new_{region} = {added_place}"
+        "    }"
+        "}"
+        "var live_follows_{region} = live_put_{region}._follow(live_index_{region}, {list_name}.count, live_new_{region})"
+    ]
+    var statements = parsed_statements(lines, line)
+    statements.each(place)
+    var outer = held
+    held = List<Compiler.WrittenStatement>()
+    attach_each(list_name, owner, is_shown, line)
+    var body = AbstractSyntaxTree.Shapes.Statements.Block(held)
+    body.line = line
+    held = outer
+    var condition = parsed_value("not live_follows_{region}", line)
+    var whole = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, body, null)
+    whole.line = line
+    place(whole)
 }
 
 func owner_held_by(owner: String): String {

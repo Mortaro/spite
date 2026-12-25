@@ -632,6 +632,7 @@ func watch_a_root(
     fallback not values.contains(written)
     fallback not is_a_container(written) or not is_answered_by_a_node(value, reader)
     var watch = Watch(piece, place)
+    watch.is_followed = marks_a_followed_list(reader, piece, root)
     var seen = watch.seen
     var item = item_of(written, "List<")
     if not item.is_empty {
@@ -677,6 +678,20 @@ func watch_a_root(
         watch.joined.append("watched_{place}.jsx_watch_writes(_live_heard_{piece})")
     }
     watched.append(watch)
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func marks_a_followed_list(reader: AbstractSyntaxTree.Shapes.SourceFile, piece: String, root: String): Boolean {
+    var opening = "{piece}|{root}|"
+    var index = 0
+    while index < reader.live_watches.count {
+        var entry = reader.live_watches[index]
+        if entry.starts_with(opening) and entry.ends_with("|followed") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
@@ -841,10 +856,19 @@ func watch_a_collection(lines: List<String>, watch: Watch, path: ChainPath, writ
     var told_function = watch.told_function
     lines.append("var {seen}: {written}? = null")
     lines.append("")
-    lines.append("func {told_function}(_change: {change}) \{")
-    lines.append("    _live_{watch.piece}()")
-    lines.append("}")
     path.declare(watch.declared, written)
+    lines.append("func {told_function}(_change: {change}) \{")
+    if watch.is_followed {
+        watch.declared.each(lines.append)
+        lines.append("    if {seen} === watched_{place} \{")
+        lines.append("        _live_moved_{watch.piece} = _change")
+        lines.append("    }")
+    }
+    lines.append("    _live_{watch.piece}()")
+    if watch.is_followed {
+        lines.append("    _live_moved_{watch.piece} = null")
+    }
+    lines.append("}")
     watch.left.append("if earlier_{place}.class == {written} \{")
     watch.left.append("    earlier_{place}.unsubscribe({told_function})")
     watch.left.append("}")

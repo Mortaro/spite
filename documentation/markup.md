@@ -324,7 +324,8 @@ There is no `condition && <Tag />`. Use an [`if`](#statements-among-the-children
 
 ### A list in a brace is followed
 
-What you append to the list is placed, what you remove leaves the tree, and the others are not touched:
+What you append to the list is placed, what you remove leaves the tree, and the others are not touched. An append costs the same in a long list as in a
+short one:
 
 ```gdscript title=a_followed_list/a_followed_list.spite entry
 var console = Console()

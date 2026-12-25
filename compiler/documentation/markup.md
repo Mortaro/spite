@@ -102,6 +102,14 @@ be. `validators/high_intermediary_representation/tree_placement` refuses what is
 That each such lookup as `find_first_parent(Camera)` finds something is proven in `compiler/compiler/proofs/placed_lookups`
 ([proofs.md](proofs.md)).
 
+### A change of a list places only what it changed
+
+A brace that shows a list as it is (`{items}`, `{shelf.items}`) keeps the change its list tells in `_live_moved_<n>` while it runs, and
+`Spite.Tree.Gathering._follow()` puts in or takes out that one entry. Its place is counted from the end of the children, so nothing before it is
+looked at. It only does so while the tree still shows the list as the last run left it. The place above keeps that in `_mirrored`: how many entries stand for
+the brace. It is forgotten when anything else is put among the children or takes one of them out, and never kept when an object stands
+twice in the list. Then, and for every other change, the brace runs whole.
+
 ## Builds with hot reload
 
 A reload has to find the running objects again when tags were added or moved, so a build with `--hot-reload` or a REPL names each tag by its path among
