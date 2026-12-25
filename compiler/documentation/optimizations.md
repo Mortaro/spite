@@ -4379,6 +4379,17 @@ closure too, so the call through it stayed a call through a pointer and no copy 
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),
 mortaro/spite#813).
 
+### A made function value never changes
+
+The object behind a function value gets its function's address and its receiver when it is made, and nothing writes
+either again. So the evaluation keeps both even once it forgot everything else about the object: a walk that hands each
+item, a pointer it doesn't know, to the given function still calls that function directly in the next round. Where two
+paths meet with different function values in the same place, neither is kept.
+
+Retaining an object the evaluation doesn't know changes a count and nothing else, so only the counts are forgotten there.
+Where two paths meet and one of them forgot an object, everything that object may point at on the other path is forgotten
+too, and every object when one of its words may point anywhere.
+
 When it does not apply: a function that waits; one of more than 20 000 instructions, or whose registers times
 blocks pass 600 000; and a function whose walk passes 20 000 instructions plus 40 for each of its own is left as
 it was. A call is run on at most 100 000 instructions, with 300 000 for each function and 20 000 000 for the

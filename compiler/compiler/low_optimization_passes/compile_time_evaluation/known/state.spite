@@ -13,6 +13,10 @@ var unknown_tag = -1000001
 var plain_tag = -2999999
 var into_base = -3000000
 
+var _count_slot = 1
+var _address_slot = 2
+var _receiver_slot = 3
+
 func State(local_total: Integer) {
     var index = 0
     while index < local_total {
@@ -334,6 +338,50 @@ func write_unknown(object: Integer, at: Long, count: Long, word: Long, tag: Inte
     }
 }
 
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func is_a_function_value(object: Integer): Boolean {
+    fallback object >= 0 and object < words.count and slot_count(object) > _receiver_slot
+    var tag = word_tag_at(object, _address_slot)
+    return tag < unknown_tag and tag > plain_tag
+}
+
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func join_a_function_value(object: Integer, other: State): Boolean {
+    fallback is_a_function_value(object) and object < other.words.count and other.slot_count(object) > 0
+    if other.slot_count(object) <= _receiver_slot {
+        return merge_into(object, _address_slot, 0, plain_tag)
+    }
+    var address = other.word_at(object, _address_slot)
+    var address_tag = other.word_tag_at(object, _address_slot)
+    var receiver = other.word_at(object, _receiver_slot)
+    var receiver_tag = other.word_tag_at(object, _receiver_slot)
+    var address_changed = merge_into(object, _address_slot, address, address_tag)
+    var receiver_changed = merge_into(object, _receiver_slot, receiver, receiver_tag)
+    return address_changed or receiver_changed
+}
+
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func forget_the_counts() {
+    var object = 0
+    while object < poisoned.count {
+        if is_tracked(object) {
+            merge_word(object, _count_slot, 0, plain_tag)
+        }
+        object = object + 1
+    }
+}
+
+func get_knows_an_object(): Boolean {
+    var object = 0
+    while object < poisoned.count {
+        if is_tracked(object) {
+            return true
+        }
+        object = object + 1
+    }
+    return false
+}
+
 func poison_all() {
     var index = 0
     while index < poisoned.count {
@@ -378,34 +426,48 @@ func poison_each(objects: List<Integer>) {
     }
 }
 
-func poison_from(object: Integer, other: State) {
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func poison_from(object: Integer, other: State): Boolean {
+    var forgets = false
     var waiting = List<Integer>()
     waiting.append(object)
     var index = 0
     while index < waiting.count {
         var next = waiting[index]
-        add_the_pointees(next, waiting)
-        other.add_the_pointees(next, waiting)
+        var mine = adds_the_pointees(next, waiting)
+        var theirs = other.adds_the_pointees(next, waiting)
+        if not mine or not theirs {
+            var knew_one = knows_an_object
+            poison_all()
+            return forgets or knew_one
+        }
         if next < poisoned.count {
+            forgets = forgets or poisoned[next] == false
             poisoned[next] = true
         }
         index = index + 1
     }
+    return forgets
 }
 
-func add_the_pointees(object: Integer, waiting: List<Integer>) {
-    fallback object >= 0 and object < poisoned.count and poisoned[object] == false
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func adds_the_pointees(object: Integer, waiting: List<Integer>): Boolean {
+    if not is_tracked(object) {
+        return true
+    }
     var held_tags = word_tags[object]
     crash held_tags.class == List<Integer>
     var slot = 0
     while slot < held_tags.count {
         var tag = held_tags[slot]
+        fallback tag != unknown_tag
         var pointee = word_base(tag)
         if pointee >= 0 and not waiting.contains(pointee) {
             waiting.append(pointee)
         }
         slot = slot + 1
     }
+    return true
 }
 
 func join_a_slot(slot: Integer, other: State): Boolean {
@@ -482,12 +544,16 @@ func join_a_heap_object(object: Integer, other: State): Boolean {
     var theirs = other.is_tracked(object)
     var other_freed = other.freed
     var both_freed = freed[object] == true and object < other_freed.count and other_freed[object] == true
-    fallback not both_freed and (mine or theirs)
+    fallback not both_freed
     if mine and theirs {
         return join_an_object(object, other)
     }
-    poison_from(object, other)
-    return mine
+    var forgets = false
+    if mine or theirs {
+        forgets = poison_from(object, other)
+    }
+    var changed = join_a_function_value(object, other)
+    return forgets or changed
 }
 
 func join_an_object(object: Integer, other: State): Boolean {
@@ -496,8 +562,7 @@ func join_an_object(object: Integer, other: State): Boolean {
     crash room.class == Integer
     crash other_room.class == Integer
     if room != other_room {
-        poison_from(object, other)
-        return true
+        return poison_from(object, other)
     }
     var changed = false
     var other_freed = other.freed[object] == true

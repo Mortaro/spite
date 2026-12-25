@@ -705,6 +705,10 @@ func load_step(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean
             }
         }
         keep_unfaulting(loaded, unfaulting)
+        if not inside_known and reads_a_made_function_value(loaded, tag) {
+            take_the_lasting_word(loaded, tag)
+            return false
+        }
         forget_loaded(loaded, inside_known)
         return false
     }
@@ -718,6 +722,29 @@ func load_step(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean
     state.forget(loaded.target, wide and kind != 2)
     keep(loaded)
     return false
+}
+
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func reads_a_made_function_value(loaded: LowIntermediaryRepresentation.Instructions.Load, object: Integer): Boolean {
+    fallback machine.is_object(object) and state.value_of(loaded.address) == 0
+    fallback is_a_lasting_region(loaded.region)
+    return state.is_a_function_value(object)
+}
+
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func is_a_lasting_region(region: String): Boolean {
+    return region == "Spite.FunctionValue.address" or region == "Spite.FunctionValue.receiver"
+}
+
+func take_the_lasting_word(loaded: LowIntermediaryRepresentation.Instructions.Load, object: Integer) {
+    var slot = loaded.offset / 8
+    var word_tag = state.word_tag_at(object, slot)
+    if not machine.is_object(word_tag) and not machine.is_function(word_tag) {
+        state.forget(loaded.target, false)
+        return
+    }
+    var word = state.word_at(object, slot)
+    state.set(loaded.target, word, word_tag)
 }
 
 func forget_loaded(loaded: LowIntermediaryRepresentation.Instructions.Load, inside_known: Boolean) {
@@ -821,10 +848,21 @@ func store_step(stored: LowIntermediaryRepresentation.Instructions.Store): Boole
         if state.may_point(stored.source) {
             poison()
         }
+        if kind == 1 and is_a_lasting_region(stored.region) {
+            fill_the_function_value(stored, word, word_tag)
+        }
         return false
     }
     poison()
     return false
+}
+
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func fill_the_function_value(stored: LowIntermediaryRepresentation.Instructions.Store, word: Long, word_tag: Integer) {
+    var object = state.tag_of(stored.address)
+    var slot = stored.offset / 8
+    fallback machine.is_object(object) and slot < state.slot_count(object)
+    state.put(object, slot, word, word_tag)
 }
 
 func copy_bytes_step(copying: LowIntermediaryRepresentation.Instructions.CopyBytes): Boolean {
@@ -932,7 +970,7 @@ func retain_step(held: LowIntermediaryRepresentation.Instructions.Retain): Boole
         return false
     }
     if state.may_point(object) {
-        poison()
+        state.forget_the_counts()
     }
     return false
 }
