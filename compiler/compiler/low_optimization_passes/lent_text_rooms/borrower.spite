@@ -1,0 +1,216 @@
+# ../../../documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
+
+var renaming = LowOptimizationPasses.Renaming()
+var placed = List<Compiler.Instruction>()
+var placing_block = 0
+var next_register = 0
+var room = 0
+var flag = 0
+var program: LowIntermediaryRepresentation.LoweredProgram
+var function: LowIntermediaryRepresentation.LowFunction
+var is_the_text: List<Boolean>
+
+var _word = 8
+var _tag_room = 8
+var _in_the_frame = 2
+var _on_the_heap = 1
+var _written_count = 0
+
+func Borrower(
+    starting_program: LowIntermediaryRepresentation.LoweredProgram,
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_is_the_text: List<Boolean>,
+) {
+    program = starting_program
+    function = starting_function
+    is_the_text = starting_is_the_text
+}
+
+func take_a_room() {
+    var operands = LowOptimizationPasses.Operands()
+    next_register = operands.most_register_of(function)
+    room = function.parameter_count
+    free_the_register(room)
+    function.parameter_count = room + 1
+    flag = new_register()
+    _written_count = function.blocks.count
+    var block_index = 0
+    while block_index < _written_count {
+        place_in_block(block_index)
+        block_index = block_index + 1
+    }
+    function.register_count = next_register
+}
+
+func new_register(): Integer {
+    var made = next_register
+    next_register = next_register + 1
+    return made
+}
+
+func free_the_register(taken: Integer) {
+    var instead = new_register()
+    while renaming.renames.count < taken {
+        renaming.renames.append(-1)
+        renaming.definition_renames.append(-1)
+    }
+    renaming.renames.append(instead)
+    renaming.definition_renames.append(instead)
+    while is_the_text.count <= instead {
+        is_the_text.append(false)
+    }
+    is_the_text[instead] = is_the_text[taken] == true
+    is_the_text[taken] = false
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(renaming.rename)
+        block.instructions.each(renaming.rename_definitions)
+        block_index = block_index + 1
+    }
+}
+
+func place_in_block(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    placed = List<Compiler.Instruction>()
+    placing_block = block_index
+    block.instructions.each(place)
+    finish_the_segment()
+}
+
+func finish_the_segment() {
+    var block = function.blocks[placing_block]
+    crash block
+    block.instructions = placed
+}
+
+func place(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and is_the_text[instruction.target] == true {
+        place_the_text(instruction)
+        return
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store and is_the_text[instruction.address] == true {
+        place_a_store(instruction)
+        return
+    }
+    placed.append(instruction)
+}
+
+func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
+    if stored.offset != program.text_flag or stored.width != 'bits_8' {
+        placed.append(stored)
+        return
+    }
+    var flagged = LowIntermediaryRepresentation.Instructions.Store(
+        stored.address,
+        stored.offset,
+        flag,
+        'bits_8',
+        "",
+        false,
+    )
+    placed.append(flagged)
+}
+
+func place_the_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
+    var block = function.blocks[placing_block]
+    crash block
+    var limit = constant(program.short_text_block)
+    var fits = new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', allocate.size, limit, true)
+    placed.append(compared)
+    var framed = function.blocks.count
+    var heaped = framed + 1
+    var continuing = framed + 2
+    var added = 0
+    while added < 3 {
+        var made = LowIntermediaryRepresentation.LowBlock()
+        made.place = block.place
+        function.blocks.append(made)
+        added = added + 1
+    }
+    var test = LowIntermediaryRepresentation.Instructions.Branch(fits, framed, heaped)
+    placed.append(test)
+    finish_the_segment()
+    start_a_segment(framed)
+    write_in_the_room(allocate)
+    remember_where(_in_the_frame)
+    go_on_at(continuing)
+    start_a_segment(heaped)
+    placed.append(allocate)
+    remember_where(_on_the_heap)
+    go_on_at(continuing)
+    start_a_segment(continuing)
+}
+
+func start_a_segment(block_index: Integer) {
+    placed = List<Compiler.Instruction>()
+    placing_block = block_index
+}
+
+func go_on_at(block_index: Integer) {
+    var onward = LowIntermediaryRepresentation.Instructions.Jump(block_index)
+    placed.append(onward)
+    finish_the_segment()
+}
+
+func remember_where(value: Integer) {
+    var flagged = LowIntermediaryRepresentation.Instructions.Constant(flag, value)
+    placed.append(flagged)
+}
+
+func constant(value: Integer): Integer {
+    var register = new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Constant(register, value)
+    placed.append(made)
+    return register
+}
+
+# ../../../documentation/optimizations.md#the-allocators-tag-carries-the-class-number
+func write_in_the_room(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
+    var tag_offset = program.header.class_number_place()
+    var is_tagged = tag_offset != 0 and allocate.class_id > 0
+    if is_tagged {
+        var distance = constant(_tag_room)
+        var moved = LowIntermediaryRepresentation.Instructions.Arithmetic(
+            allocate.target,
+            'add',
+            room,
+            distance,
+            'bits_64',
+            false,
+            false,
+        )
+        placed.append(moved)
+    } else {
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(allocate.target, room)
+        placed.append(copied)
+    }
+    var zero = constant(0)
+    if is_tagged {
+        store_at(allocate.target, 0 - _tag_room, zero, 'bits_64')
+        var class_number = constant(allocate.class_id)
+        var tag_width = program.header.placed_tag_width()
+        store_at(allocate.target, tag_offset, class_number, tag_width)
+    }
+    var zeroed = allocate.zeroed_bytes
+    if zeroed < 0 or zeroed > program.short_text_block {
+        zeroed = program.short_text_block
+    }
+    var at = 0
+    while at < zeroed {
+        store_at(allocate.target, at, zero, 'bits_64')
+        at = at + _word
+    }
+}
+
+func store_at(
+    address: Integer,
+    offset: Integer,
+    source: Integer,
+    width: LowIntermediaryRepresentation.Instructions.Load.Width,
+) {
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, offset, source, width, "", false)
+    placed.append(stored)
+}

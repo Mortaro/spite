@@ -1222,9 +1222,18 @@ func driver(
     if items_of_a_band > 0 {
         lower_to_what_pays(asking, index_name)
     }
+    if items_of_a_band > 0 or measures_an_item {
+        var first_chunks = MeasuredStarts(this, band, index_name)
+        if items_of_a_band > 0 {
+            first_chunks.lower_to_what_a_chunk_shows(asking)
+        } else {
+            first_chunks.lower_to_what_growing_chunks_show(asking, least)
+        }
+    }
     var measuring: HighIntermediaryRepresentation.Statements.Block? = null
     if measures_an_item {
-        measuring = measured_start(band, index_name)
+        var first_item = MeasuredStarts(this, band, index_name)
+        measuring = first_item.of_an_item()
     }
     var counted_span = read(span_name, integer)
     var least_number = shared_by_the_rounds(least)
@@ -1307,104 +1316,6 @@ func lower_to_what_pays(block: HighIntermediaryRepresentation.Statements.Block, 
     declare(block, paid_name, paid)
     var paid_bands = read(paid_name, integer)
     lower_to(block, "{index_name}$bands", paid_bands)
-}
-
-# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
-func measured_start(band: Model.FunctionModel, index_name: String): HighIntermediaryRepresentation.Statements.Block {
-    var bands_name = "{index_name}$bands"
-    var started_name = "{index_name}$started"
-    var measuring = HighIntermediaryRepresentation.Statements.Block(0)
-    var long_type = context.scalar_type("Long")
-    var ticks = intrinsic_returning("_ticks_now$made", long_type)
-    declare(measuring, started_name, ticks)
-    run_an_item(measuring, band, index_name)
-    var again = HighIntermediaryRepresentation.Statements.Block(0)
-    var ticks_again = intrinsic_returning("_ticks_now$made", long_type)
-    var restarted = HighIntermediaryRepresentation.Statements.Assign(started_name, ticks_again, 0)
-    again.statements.append(restarted)
-    run_an_item(again, band, index_name)
-    var confirmed = HighIntermediaryRepresentation.Statements.Block(0)
-    var no_bands = number(0)
-    var guessed = read(bands_name, integer)
-    var paying = operation('subtract', no_bands, guessed, integer)
-    var kept = HighIntermediaryRepresentation.Statements.Assign(bands_name, paying, 0)
-    confirmed.statements.append(kept)
-    var is_short_again = is_below_zero(bands_name)
-    var confirming = HighIntermediaryRepresentation.Statements.If(is_short_again, confirmed, null, 0, "")
-    again.statements.append(confirming)
-    var is_short = is_below_zero(bands_name)
-    var repeating = HighIntermediaryRepresentation.Statements.If(is_short, again, null, 0, "")
-    measuring.statements.append(repeating)
-    var several = HighIntermediaryRepresentation.Statements.Block(0)
-    var span = read("{index_name}$span", integer)
-    var two = number(2)
-    var is_several = operation('greater_or_equal', span, two, boolean)
-    var choosing = HighIntermediaryRepresentation.Statements.If(is_several, measuring, null, 0, "")
-    several.statements.append(choosing)
-    if is_in_rounds {
-        return in_a_single_round(several)
-    }
-    return several
-}
-
-# ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
-func in_a_single_round(
-    measuring: HighIntermediaryRepresentation.Statements.Block,
-): HighIntermediaryRepresentation.Statements.Block {
-    var rounds = read(rounds_name, integer)
-    var one = number(1)
-    var is_single = operation('equal', rounds, one, boolean)
-    var choosing = HighIntermediaryRepresentation.Statements.If(is_single, measuring, null, 0, "")
-    var chosen = HighIntermediaryRepresentation.Statements.Block(0)
-    chosen.statements.append(choosing)
-    return chosen
-}
-
-func is_below_zero(name: String): Compiler.Value {
-    var asked = read(name, integer)
-    var zero = number(0)
-    return operation('less', asked, zero, boolean)
-}
-
-func run_an_item(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    band: Model.FunctionModel,
-    index_name: String,
-) {
-    var span_name = "{index_name}$span"
-    var start = read(index_name, integer)
-    var before = read(index_name, integer)
-    var one = number(1)
-    var end = operation('add', before, one, integer)
-    var running = call_band(band, start, end)
-    if asks_the_count {
-        var stopping = HighIntermediaryRepresentation.Statements.Assign(index_name, running, 0)
-        block.statements.append(stopping)
-        var count = count_of_the_walked()
-        var lengthened = HighIntermediaryRepresentation.Statements.Assign("{index_name}$length", count, 0)
-        block.statements.append(lengthened)
-    } else {
-        var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
-        block.statements.append(ran)
-        var passed = read(index_name, integer)
-        var step = number(1)
-        var next = operation('add', passed, step, integer)
-        var stepped = HighIntermediaryRepresentation.Statements.Assign(index_name, next, 0)
-        block.statements.append(stepped)
-    }
-    var length = read("{index_name}$length", integer)
-    var reached = read(index_name, integer)
-    var rest = operation('subtract', length, reached, integer)
-    var shortened = HighIntermediaryRepresentation.Statements.Assign(span_name, rest, 0)
-    block.statements.append(shortened)
-    var paying = intrinsic_call("_bands_that_pay$made")
-    var long_type = context.scalar_type("Long")
-    var started = read("{index_name}$started", long_type)
-    paying.arguments.append(started)
-    var left = read(span_name, integer)
-    paying.arguments.append(left)
-    var found = HighIntermediaryRepresentation.Statements.Assign("{index_name}$bands", paying, 0)
-    block.statements.append(found)
 }
 
 func rebuilt(place: Compiler.Value?): Compiler.Value {

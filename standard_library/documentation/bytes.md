@@ -30,7 +30,8 @@ The first byte is at place 0. To store a whole object you don't need any of this
 |---|---|
 | `Buffer()` | an empty one |
 | `var bytes: Buffer = "hello"` | the bytes of a text. A number, a `Boolean` or an object of yours works too |
-| `Buffer(1000)` | an empty one with room for 1000 bytes. You never need this: it grows by itself. **Stops the program** for a number below 0 |
+
+How much room it keeps isn't yours to say: it grows by itself.
 
 There is no `List<Byte>`: a `Buffer` is that. Memory from a C library becomes one too
 ([foreign_libraries.md](foreign_libraries.md)).
@@ -50,6 +51,29 @@ There is no `List<Byte>`: a `Buffer` is that. Memory from a C library becomes on
 
 `bytes.reserved_bytes` is how many fit before it has to grow. It is only there to look at.
 
+```gdscript title=parts_of_bytes/parts_of_bytes.spite entry
+var console = Console()
+
+func PartsOfBytes() {
+    var bytes: Buffer = "hello Ada"
+    console.print(bytes.filled_bytes, bytes.is_empty, bytes[0], bytes[9])
+    var name = bytes.slice(6)
+    crash name
+    var written = name.read_as_string()
+    var same = bytes.read_buffer_at(6, 3)
+    console.print(written, name == same)
+    var too_much = bytes.read_string_at(6, 4)
+    var at_the_end = bytes.slice(9)
+    crash at_the_end.class == Buffer
+    console.print(too_much, at_the_end.is_empty)
+}
+```
+```output
+9 false 104 null
+Ada true
+null true
+```
+
 
 ## Change it
 
@@ -62,6 +86,39 @@ There is no `List<Byte>`: a `Buffer` is that. Memory from a C library becomes on
 | `bytes.write_buffer_at(4, other, 0, 10)` | replaces 10 bytes from place 4 on with 10 of the other. **Stops the program** if one of the two doesn't have them |
 | `bytes.truncate(100)` | keeps only the first 100. A shorter one stays as it is |
 | `bytes.clear()` | removes everything |
+
+```gdscript title=changed_bytes/changed_bytes.spite entry
+var console = Console()
+
+func ChangedBytes() {
+    var bytes: Buffer = "cat"
+    var letter_b: Byte = 98
+    bytes[0] = letter_b
+    bytes.append(letter_b)
+    show(bytes)
+    var other: Buffer = "a small dog"
+    bytes.append_buffer(other, 7, 4)
+    show(bytes)
+    bytes.write_buffer_at(0, other, 8, 3)
+    show(bytes)
+    bytes.truncate(3)
+    show(bytes)
+    bytes.clear()
+    console.print(bytes.filled_bytes)
+}
+
+func show(bytes: Buffer) {
+    var text = bytes.read_as_string()
+    console.print(text)
+}
+```
+```output
+batb
+batb dog
+dogb dog
+dog
+0
+```
 
 ## A length that lies
 
@@ -136,6 +193,29 @@ Reading takes the place, `bytes.read_long_big_endian_at(8)`, and answers `null` 
 `bytes.append_long_big_endian(size)`. Replacing takes both, `bytes.write_long_big_endian_at(8, size)`, and **stops the program** if the
 bytes aren't all there. A single `Byte` is `bytes[8]` and `bytes.append(value)`.
 
+```gdscript title=small_and_large_end/small_and_large_end.spite entry
+var console = Console()
+
+func SmallAndLargeEnd() {
+    var bytes = Buffer()
+    bytes.append_short_little_endian(1)
+    bytes.append_short_big_endian(1)
+    console.print(bytes[0], bytes[1], bytes[2], bytes[3])
+    var swapped = bytes.read_short_big_endian_at(0)
+    var beyond = bytes.read_long_big_endian_at(0)
+    console.print(swapped, beyond)
+    bytes.append_double_big_endian(2.5)
+    bytes.write_double_big_endian_at(4, 0.5)
+    var half = bytes.read_double_big_endian_at(4)
+    console.print(half, bytes.filled_bytes)
+}
+```
+```output
+1 0 0 1
+256 null
+0.5 12
+```
+
 # `Base64`
 
 Writes bytes as letters, for places where only text is allowed: JSON, a mail, a link. It gets a third longer. It hides nothing:
@@ -166,6 +246,25 @@ hello
 | `base64.decode(letters)` | the bytes, or `null` if that isn't base64. A space or a line end in it isn't allowed either |
 | `base64.encode_url(bytes)` | letters that can stand in a link: `-` and `_` in the place of `+` and `/`, and no `=` at the end |
 | `base64.decode_url(letters)` | the bytes of such letters, or `null` |
+
+```gdscript title=letters_in_a_link/letters_in_a_link.spite entry
+var console = Console()
+var base64 = Base64()
+
+func LettersInALink() {
+    var bytes: Buffer = "why???"
+    var usual = base64.encode(bytes)
+    var letters = base64.encode_url(bytes)
+    console.print(usual, letters)
+    var read = base64.decode_url(letters)
+    var wrong = base64.decode("not base64")
+    console.print(read == bytes, wrong.class == Buffer)
+}
+```
+```output
+d2h5Pz8/ d2h5Pz8_
+true false
+```
 
 # A value as bytes
 

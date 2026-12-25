@@ -49,6 +49,27 @@ step 3
 | `range.reversed()` | a range with the same numbers from the other end |
 | `range.to_list()` | a list of them |
 
+```gdscript title=every_fifth/every_fifth.spite entry
+var console = Console()
+
+func EveryFifth() {
+    var range = Range(0, 9, 5)
+    console.print(range.from, range.to, range.step, range.count)
+    console.print(range.first, range.last, range.is_empty, range.sum)
+    var has_five = range.contains(5)
+    var has_nine = range.contains(9)
+    console.print(has_five, has_nine)
+    var nothing = 3..1
+    console.print(nothing.is_empty, nothing.first, nothing.sum)
+}
+```
+```output
+0 9 5 2
+0 5 false 5
+true false
+true null 0
+```
+
 ## Use each number
 
 These work as they do for [a list](list.md#do-something-with-each-one).
@@ -81,4 +102,41 @@ func square(number: Integer): Integer {
 ```
 ```output
 [1, 4, 9, 16, 25] 15 [5, 4, 3, 2, 1]
+```
+
+```gdscript title=even_numbers/even_numbers.spite entry
+var console = Console()
+
+func EvenNumbers() {
+    var range = 5..8
+    range.each_with_index(show)
+    var evens = range.filter(is_even)
+    var even_count = range.count_where(is_even)
+    var first_even = range.find(is_even)
+    console.print(evens, even_count, first_even)
+    var any_even = range.any(is_even)
+    var all_even = range.all(is_even)
+    var sums = range.map_with_index(with_its_place)
+    console.print(any_even, all_even, sums)
+}
+
+func show(number: Integer, place: Integer) {
+    console.print("place", place, "holds", number)
+}
+
+func is_even(number: Integer): Boolean {
+    return number % 2 == 0
+}
+
+func with_its_place(number: Integer, place: Integer): Integer {
+    return number + place
+}
+```
+```output
+place 0 holds 5
+place 1 holds 6
+place 2 holds 7
+place 3 holds 8
+[6, 8] 2 6
+true false [5, 7, 9, 11]
 ```

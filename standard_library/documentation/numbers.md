@@ -68,6 +68,54 @@ When you want a number to start over at the other end instead of stopping the pr
 | `a.wrapping_subtract(b)` | the same for `a - b` |
 | `a.wrapping_multiply(b)` | the same for `a * b` |
 
+```gdscript title=low_battery/low_battery.spite entry
+var console = Console()
+
+var full = 100
+
+func LowBattery() {
+    var charge = full + 30
+    var change = -7
+    var shown = charge.clamp(0, full)
+    var larger = charge.maximum(full)
+    console.print(shown, larger, change.absolute, -change)
+    console.print(change / 2, change % 2)
+    var largest = Integer.Largest()
+    var after = largest.wrapping_sum(1)
+    var before = after.wrapping_subtract(1)
+    var product = largest.wrapping_multiply(2)
+    var smallest = Integer.Smallest()
+    console.print(after == smallest, before == largest, product)
+}
+```
+```output
+100 130 7 7
+-3 -1
+true true -2
+```
+
+```gdscript title=growing_money/growing_money.spite entry
+var console = Console()
+
+func GrowingMoney() {
+    var one = 1.0
+    var three = 3.0
+    var ten = 10.0
+    var zero = 0.0
+    var cube = three.power(three)
+    console.print(cube, ten.logarithm_base_10, zero.exponential, one.logarithm, three.negated)
+    var eight = 8.0
+    console.print(eight.logarithm_base_2, eight % three)
+    var price = 2.5
+    console.print(price.ceiling, price.floor)
+}
+```
+```output
+27 1 1 0 -3
+3 2
+3 2
+```
+
 ## Look at the bits
 
 | Write | You get |
@@ -94,6 +142,36 @@ The same bits can be read as another class of the same size:
 | `a.bits_as_float` | `UnsignedInteger` | the `Float` with these bits |
 | `a.bits_as_double` | `Long`, `UnsignedLong` | the `Double` with these bits |
 | `a.half_precision_to_float()` | `UnsignedShort` | the `Float` that a graphics card packed into 16 bits |
+
+```gdscript title=door_bits/door_bits.spite entry
+var console = Console()
+
+func DoorBits() {
+    var open = 12
+    var locked = 10
+    var both = open.bits_and(locked)
+    var either = open.bits_or(locked)
+    var one = open.bits_exclusive_or(locked)
+    console.print(both, either, one, open.bits_inverted)
+    var up = open.shifted_left(3)
+    var down = open.shifted_right(3)
+    console.print(up, down)
+    console.print(open.one_bits, open.leading_zero_count, open.trailing_zero_count)
+    var below = -1
+    var unsigned = below.bits_as_unsigned
+    console.print(unsigned, unsigned.bits_as_signed)
+    var half = 0.5
+    var double: Double = 0.5
+    console.print(half.bits.bits_as_float, double.bits.bits_as_double)
+}
+```
+```output
+8 14 6 -13
+96 1
+2 28 2
+4294967295 -1
+0.5 0.5
+```
 
 # `Float`, `Double`
 
@@ -166,6 +244,26 @@ around, from a number to an angle:
 On a `Float` they answer `Radians`. A `Double` gives a plain `Double` in radians, and is read without the brackets: `a.arc_sine`. A `Double` also has `a.sine`, `a.cosine` and `a.tangent`,
 which take it as radians.
 
+```gdscript title=ramp_angle/ramp_angle.spite entry
+var console = Console()
+
+func RampAngle() {
+    var half = 0.5
+    var one = 1.0
+    var sine: Degrees? = half.arc_sine()
+    var cosine: Degrees? = half.arc_cosine()
+    var tangent: Degrees? = one.arc_tangent()
+    var left_and_up: Degrees? = one.arc_tangent_over(-1.0)
+    console.print(sine, cosine, tangent, left_and_up)
+    var turn: Double = 0.0
+    console.print(turn.sine, turn.cosine, turn.tangent, turn.arc_sine)
+}
+```
+```output
+30 60 45 135
+0 1 0 0
+```
+
 ## Only on a `Float`
 
 | Write | You get |
@@ -174,6 +272,21 @@ which take it as radians.
 | `a.distance_to(b)` | how far apart they are |
 | `a.sign` | 1, -1, or 0 for 0 |
 | `a.to_half_precision()` | an `UnsignedShort` with the number packed into 16 bits, for a graphics card |
+
+```gdscript title=halfway_there/halfway_there.spite entry
+var console = Console()
+
+func HalfwayThere() {
+    var start = 2.0
+    var end = -6.0
+    var quarter = start.linear_interpolate(end, 0.25)
+    var distance = start.distance_to(end)
+    console.print(quarter, distance, start.sign, end.sign)
+}
+```
+```output
+0 8 1 -1
+```
 
 ### Half precision
 
@@ -213,6 +326,33 @@ Written with the class: `Float.Pi()` or `Double.Pi()`.
 | `a.is_infinite` | whether it is infinity, on either side |
 | `a.is_finite` | whether it is neither of these |
 | `a.bits` | its bits: an `UnsignedInteger` for a `Float`, a `Long` for a `Double` |
+
+```gdscript title=no_answer/no_answer.spite entry
+var console = Console()
+
+func NoAnswer() {
+    var below = -1.0
+    var root = below.square_root
+    console.print(root.is_not_a_number, root.is_finite, root == root)
+    var none = 0.0
+    var endless = below / none
+    console.print(endless.is_infinite, endless.is_finite)
+    var pi = Float.Pi()
+    var tau = Float.Tau()
+    var euler_number = Float.EulerNumber()
+    console.print(pi, tau, euler_number)
+    var infinity = Float.Infinity()
+    var largest = Float.Largest()
+    var smallest = Float.Smallest()
+    console.print(infinity > largest, smallest == -largest)
+}
+```
+```output
+true false false
+true false
+3.1415927 6.2831855 2.7182817
+true true
+```
 
 # `Boolean`
 
