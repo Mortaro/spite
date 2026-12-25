@@ -15,8 +15,6 @@ var first_calls = FirstCalls(command_line)
 var told_errors = ToldErrors()
 var changed_now = List<String>()
 
-var _first_port = 47300
-var _ports_tried = 40
 var _looks_for_the_code = 250
 var _between_looks = 20
 var _patience_with_a_silent_asker = Duration(5, 'seconds')
@@ -53,7 +51,7 @@ func serve() {
     var outputs = Outputs(command_line)
     var quick = QuickReload(command_line, outputs)
     var server = Tcp.Server()
-    var port = listening_port(server)
+    var port = server.listen_at_a_free_port()
     fallback port > 0
     listening_port_now = port
     if plan.writes_the_start {
@@ -207,18 +205,6 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
         "wrote the start: built and proved in {building_ms} ms, lowered in {lowering_ms} ms, linked in {linking_ms} ms ({waiting} of {every} functions wait for their first call), written in {writing_ms} ms; the program runs while the digests take {digesting_ms} ms and the manifest {noting_ms} ms",
     )
     return true
-}
-
-func listening_port(server: Tcp.Server): Integer {
-    var index = 0
-    while index < _ports_tried {
-        var port = _first_port + index
-        if server.listen_locally(port) {
-            return port
-        }
-        index = index + 1
-    }
-    return 0
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone

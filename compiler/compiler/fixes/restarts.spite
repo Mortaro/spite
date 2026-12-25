@@ -14,8 +14,6 @@ var _answer_after_asking = 1
 var _asking = "again"
 var _ending = "ended"
 var _running = "run "
-var _first_waiting_port = 47400
-var _waiting_ports = 400
 
 func start_over() {
     if is_run_by_a_compiler() and tells_the_first(_asking) {
@@ -101,7 +99,7 @@ func run_the_compiles(folder: String, first: Integer): String {
     var request_path = "{folder}/.spite/restart_{since}.txt"
     var restarts = first
     var waiting = Tcp.Server()
-    var port = port_to_wait_at(waiting, since)
+    var port = waiting.listen_at_a_free_port()
     var answered = 0
     var told: String? = _asking
     while told == _asking {
@@ -118,21 +116,6 @@ func run_the_compiles(folder: String, first: Integer): String {
     ended_answer.tell()
     program.exit(answered)
     return ""
-}
-
-# ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
-func port_to_wait_at(waiting: Tcp.Server, since: Long): Integer {
-    var start: Integer? = since % _waiting_ports
-    crash start.class == Integer
-    var tried = 0
-    while tried < _waiting_ports {
-        var port = _first_waiting_port + (start + tried) % _waiting_ports
-        if waiting.listen_locally(port) {
-            return port
-        }
-        tried = tried + 1
-    }
-    return 0
 }
 
 func told_by_the_compile(request_path: String): String? {
