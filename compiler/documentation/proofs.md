@@ -292,6 +292,28 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/path_narrow_loop, conformance/narrowed_path_undone_below, conformance/narrowed_local_undone_in_loop,
   conformance/assigned_start_undoes_narrowing, conformance/index_store_undoes_narrowing.
 
+### A test in a loop that writes its name is asked again
+
+- **Status**: built (mortaro/spite#1425).
+- **Rule**: what was proven before a `while` answers a test in that loop, its condition included, only when nothing in the loop takes the
+  proof back. When the body writes the name, the test reads the value with its declared type and runs: `name.class == String`
+  stays a test after `crash name.class == String` when the body ends with `name = names.first`. What the test proves then holds inside the loop, so the
+  write in the body isn't [refused](#assigning-undoes-a-proof).
+- **Buys**: a loop that reads its name again at its end needs no check of its own before it.
+- **How**: `loops.spite` opens each loop with the names its body writes (`LoopTests.open`). `LoopTests.is_asked_in_a_loop` finds the first loop that was
+  opened after the proof. A name written there is read as declared (`Reads.name_value`, `Operators.class_test_value`). An
+  attribute is always read as declared there, since a function the body calls may change it. The
+  redundant check is recorded all the same, with its path and its proven type, and each write until the loop ends asks whether
+  it takes that proof back (`Assignments.take_back_the_loop_tests_of`). Reading only to see which test is written
+  (`EveryFix.fixed_a_type_test`) counts as no read of the loop. The report of a failed `crash` reads what was asked again as declared too
+  (`LoopTests.is_reported_as_declared`), since the value may be what is missing.
+- **Falls back**: when no write takes it back (`name = "bob"`), the check is refused or removed as
+  [proven already](#proving-what-is-proven-is-an-error).
+- **Lives in**: `high_intermediary_representation/building/loop_tests.spite`, judged by `proofs/proven_checks`.
+- **Checked by**: tests/a_loop_that_writes_its_name_asks_again, tests/a_check_in_a_loop_that_loses_its_proof_stays,
+  tests/a_crash_in_a_loop_names_the_attribute_it_lost;
+  conformance/a_loop_condition_nothing_undoes_is_told, conformance/a_name_read_after_the_loop_that_wrote_it.
+
 ### A call handed what holds a path may change it
 
 - **Status**: built (D2703 to D2706, to confirm; mortaro/spite#666).

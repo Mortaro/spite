@@ -187,7 +187,11 @@ func fixed_a_type_test(
     written: Compiler.Expression?,
 ): Compiler.Expression? {
     var tests = TypeTest.Fix()
-    return tests.fixed(context, values, written)
+    var reads_before = context.narrowed_reads.count
+    var loop_reads_before = context.loop_reads.count
+    var rewritten = tests.fixed(context, values, written)
+    context.forget_what_was_asked(reads_before, loop_reads_before)
+    return rewritten
 }
 
 # ../../../documentation/fixes.md#a-comparison-no-copy-builds
@@ -206,7 +210,10 @@ func fixed_the_type_tests_of(
     statement: Compiler.WrittenStatement,
 ) {
     var tests = TypeTest.Fix()
+    var reads_before = context.narrowed_reads.count
+    var loop_reads_before = context.loop_reads.count
     tests.fixed_a_statement(context, values, statement)
+    context.forget_what_was_asked(reads_before, loop_reads_before)
 }
 
 # ../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback

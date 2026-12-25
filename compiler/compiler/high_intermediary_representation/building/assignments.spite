@@ -56,6 +56,7 @@ func assign_a_name(
         fitting.is_on_its_own_line = true
         var value = fitting.fitted_value_of(statement.value, declared_type)
         var was_narrowed = state.context.scope.narrowed_type_of(internal_name)
+        take_back_the_loop_tests_of(internal_name, value)
         if was_narrowed and takes_the_proof_back(value, was_narrowed) {
             note_an_undone_loop_proof(statement, internal_name)
         }
@@ -264,6 +265,7 @@ func write_to_each_class(
     var printer = Printers.Spite.ExpressionPrinter(statement.target)
     var path = printer.text()
     var was_narrowed = state.context.scope.narrowed_type_of(path)
+    take_back_the_loop_tests_of(path, value)
     if was_narrowed and takes_the_proof_back(value, was_narrowed) {
         note_an_undone_loop_check(statement, path)
     }
@@ -394,6 +396,7 @@ func assign_an_attribute(
         target = object_after_the_value(statement, object)
     }
     var was_narrowed = state.context.scope.narrowed_type_of(path)
+    take_back_the_loop_tests_of(path, value)
     if was_narrowed and takes_the_proof_back(value, was_narrowed) {
         note_an_undone_loop_check(statement, path)
     }
@@ -429,6 +432,19 @@ func forget_the_printed_path(path: String) {
 func takes_the_proof_back(value: Compiler.Value, narrowed_type: Model.Type): Boolean {
     var writes = HighIntermediaryRepresentation.Writes()
     return may_be_null(value) or writes.value_breaks(value, narrowed_type)
+}
+
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func take_back_the_loop_tests_of(path: String, value: Compiler.Value) {
+    var index = 0
+    while index < state.context.loop_tests.count {
+        var site = state.context.loop_tests[index]
+        crash site.narrowed_type
+        if site.tested_path == path and takes_the_proof_back(value, site.narrowed_type) {
+            site.is_undone_in_its_loop = true
+        }
+        index = index + 1
+    }
 }
 
 func may_be_null(value: Compiler.Value): Boolean {

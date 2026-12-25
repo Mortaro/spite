@@ -1411,6 +1411,29 @@ func asks_its_own_type(tested: Compiler.Value, member: Model.Type): Boolean {
     return fitting.satisfies(present, member)
 }
 
+# ../../../documentation/proofs.md#a-test-in-a-loop-that-writes-its-name-is-asked-again
+func note_a_loops_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var loop_tests = LoopTests(context)
+    var path = loop_tests.path_asked_again(binary)
+    fallback not path.is_empty
+    crash binary.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var is_told_elsewhere = context.rechecked_path == path and not loop_tests.is_a_local(path)
+    var narrowed_type = context.scope.narrowed_type_of(path)
+    crash narrowed_type
+    context.rechecked_path = path
+    context.rechecked_site = null
+    fallback not is_told_elsewhere
+    var declared = values.value_of(binary.left.target, null)
+    fallback not declared.value_type.is_the_same_as(narrowed_type)
+    var member = values.class_test_type_of(binary)
+    var as_proven = HighIntermediaryRepresentation.Values.Conversion(narrowed_type, 'present', declared, "")
+    var is_told_as_declared = site_of_an_answered_class_test(binary, declared, member)
+    var site = site_of_an_answered_class_test(binary, as_proven, member)
+    fallback site and not is_told_as_declared
+    context.note_a_check_site(site)
+    loop_tests.note(site, path, narrowed_type)
+}
+
 func is_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     var right = values.class_test_path_of(binary)
@@ -1418,6 +1441,16 @@ func is_a_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpress
 }
 
 func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
+    var outer_path = context.rechecked_path
+    var outer_site = context.rechecked_site
+    note_a_loops_class_test(binary)
+    var test = noted_class_test(binary)
+    context.rechecked_path = outer_path
+    context.rechecked_site = outer_site
+    return test
+}
+
+func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var tested = class_tested_value(binary)
     var member = values.class_test_type_of(binary)
     var names = Model.LanguageNames()

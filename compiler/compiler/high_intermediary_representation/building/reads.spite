@@ -78,6 +78,11 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
     var literals = Literals(context, values)
     var internal_name = context.scope.internal_name_of(identifier.name)
     if internal_name.class == String {
+        var loop_tests = LoopTests(context)
+        var is_rechecked = internal_name == context.rechecked_path or context.rechecked_paths.contains(internal_name)
+        if is_rechecked and loop_tests.is_asked_again(internal_name, identifier.name) {
+            return loop_tests.value_asked_again(internal_name)
+        }
         note_a_copy_read(internal_name)
         var local_type = context.scope.type_of(internal_name)
         crash local_type
@@ -431,6 +436,9 @@ func number_room(number: Compiler.Value, attribute: Model.AttributeModel): Compi
 }
 
 func narrowed(value: Compiler.Value, path: String): Compiler.Value {
+    if LoopTests(context).is_reported_as_declared(path) {
+        return value
+    }
     var narrowed_type = context.scope.narrowed_type_of(path)
     if narrowed_type and path == context.rechecked_path and value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         note_a_rechecked_read(value, path, narrowed_type)
