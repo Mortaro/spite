@@ -3519,6 +3519,10 @@ comparison for each such read. Which reads only look is a
 knows is slower and never wrong. `contains` on a list that may get
 [an index](#a-list-used-as-a-set-keeps-a-hash-index) makes it too, since that counts how often it was asked.
 
+**What it costs:** a loop of 100 million passes that does nothing but append to a filled list of a kept object, count it and
+take the item back takes 0.76 seconds instead of 0.65. Making 777 000 objects with four empty lists each takes 0.02 instead
+of 0.18.
+
 **When it applies:** in a release build that swaps no code, to an attribute whose default is `List()`, a slot of its own:
 not read through a `type`, [not left out or rebuilt](#untouched-attributes-have-no-slot), not [inside the
 object](#a-list-of-fixed-size-lies-inside-its-object), not the place of a child that refers back to its holder. The list
