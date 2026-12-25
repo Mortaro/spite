@@ -78,6 +78,7 @@ shows you an error.
 | | an `if` whose condition is known | the code that runs |
 | | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
 | | `is_on and lamp`, when `lamp` is always there | `is_on` |
+| A check that's missing | `return player.level == 3` with a `Player?`, in a function that answers a `Boolean` | `fallback player` in front of it |
 | Long ways to say something | see [the short forms](style.md#the-short-form-is-the-only-form) | |
 | | a loop that adds up `prices` | `var total: Integer = prices.sum()` |
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |

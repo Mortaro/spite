@@ -7,9 +7,11 @@ var sites = HighIntermediaryRepresentation.Building.FixableSite()
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
+    answer: Validators.Answer,
     site: HighIntermediaryRepresentation.Building.CheckSite,
     said: String,
 ) {
+    fallback answer.is_fixable
     var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
     crash answered.part
     var tree = sites.tree_of_a_value(context, answered.part)
@@ -17,8 +19,8 @@ func fixed(
     sites.reach_the_value(context, answered.part)
     var written = answered.written_part()
     var shown = answered.written_answer()
-    var answer = answered.answer_of_the_part()
-    replacements.add(answered.part, answer)
+    var written_instead = answered.answer_of_the_part()
+    replacements.add(answered.part, written_instead)
     var path = context.path
     var problem = Diagnostics.Problem(path, site.line, "{said}; wrote '{shown}' in place of '{written}'")
     problem.class_name = naming.plain_class_name(context.current_class.shown)
