@@ -576,6 +576,10 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     if assign.gives_its_default {
         fallback state.layout.has_slot_named("{assign.attribute.owner}.{assign.attribute.name}")
     }
+    if state.layout.holds_items_inside(assign.attribute) {
+        crash state.lowering_name == "_attribute_defaults" or state.lowering_name.ends_with("$defaults")
+        return
+    }
     var columns = ColumnLists(lowering)
     fallback not columns.writes(assign)
     var fresh = is_a_fresh_slot(assign)

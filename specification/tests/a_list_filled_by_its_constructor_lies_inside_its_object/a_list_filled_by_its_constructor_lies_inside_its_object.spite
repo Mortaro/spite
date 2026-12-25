@@ -1,0 +1,198 @@
+type Measured {
+    sum: Function<Float>
+}
+
+type Counted {
+    count: Integer
+}
+
+var console = Console()
+var program = Program()
+
+var boxes = List<Box>()
+var grids = List<Grid>()
+var chosen = List<Chosen>()
+var held = List<Holder>()
+
+var _made = 100
+var _fewer_than_two_each = 200
+
+func AListFilledByItsConstructorLiesInsideItsObject() {
+    print_the_boxes()
+    print_the_grids()
+    print_the_chosen()
+    print_the_held()
+    print_what_a_shape_measures()
+    print_what_stays_a_list_of_its_own()
+    boxes.clear()
+    grids.clear()
+    chosen.clear()
+    held.clear()
+    console.print("done")
+}
+
+func print_the_boxes() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var box = Box(index)
+        boxes.append(box)
+        index = index + 1
+    }
+    var made = program.live_allocations() - before
+    console.print("a box holds its margins:", made < _fewer_than_two_each)
+    var total = 0.0
+    index = 0
+    while index < boxes.count {
+        var box = boxes[index]
+        total = total + box.margin(index % 4) + box.first_margin
+        index = index + 1
+    }
+    console.print("margins:", total)
+    var box = boxes[7]
+    crash box
+    var outside = box.margins[4]
+    var before_the_first = box.margins[-1]
+    var last = box.margins[3]
+    console.print("read past the ends:", outside, before_the_first, last)
+    var has_the_last = box.has_margin(3)
+    var has_one_more = box.has_margin(4)
+    var has_one_before = box.has_margin(-1)
+    console.print("is there:", has_the_last, has_one_more, has_one_before)
+    console.print("count:", box.margins.count, box.margins.is_empty)
+    var handed = box.sum()
+    console.print("handed to a reader:", handed)
+    var has_fourteen = box.margins.contains(14.0)
+    var place_of_three = box.margins.index_of(3.0)
+    var has_five = box.margins.contains(5.0)
+    console.print("searched:", has_fourteen, place_of_three, has_five)
+    console.print("ends:", box.margins.first, box.margins.last)
+    box.widen(2, 8.5)
+    var widened = box.sum()
+    var third = box.margin(2)
+    var second = box.margin(1)
+    console.print("one written:", widened, third, second)
+    var fresh = Box(3).margins[1]
+    console.print("read from a box nothing holds:", fresh)
+}
+
+func print_the_grids() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var grid = Grid(index, index % 2 == 0)
+        grids.append(grid)
+        index = index + 1
+    }
+    var made = program.live_allocations() - before
+    console.print("a grid holds its four lists:", made < _fewer_than_two_each)
+    var total = 0
+    index = 0
+    while index < grids.count {
+        var grid = grids[index]
+        total = total + grid.weigh(index % 3)
+        index = index + 1
+    }
+    console.print("grids:", total)
+    var grid = grids[5]
+    crash grid
+    console.print("each list is its own:", grid.columns[2], grid.flags[0], grid.flags[1], grid.sides[1], grid.wide[0])
+}
+
+func print_the_chosen() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var one = Chosen(index % 2 == 0)
+        chosen.append(one)
+        index = index + 1
+    }
+    var made = program.live_allocations() - before
+    console.print("two paths that fill alike:", made < _fewer_than_two_each)
+    var first = chosen[0]
+    var second = chosen[1]
+    crash first and second
+    console.print("chosen:", first.steps[1], second.steps[1])
+}
+
+func print_the_held() {
+    var index = 0
+    while index < 3 {
+        var holder = Holder(index)
+        held.append(holder)
+        index = index + 1
+    }
+    var holder = held[2]
+    crash holder
+    var before = holder.slab.margins[1]
+    var changed = holder.read_after_a_change()
+    console.print("through a holder:", before, changed)
+}
+
+func print_what_a_shape_measures() {
+    var box = Box(5)
+    var ring = Ring()
+    var measured = measure(box) + measure(ring)
+    console.print("through a shape:", measured)
+}
+
+func measure(measured: Measured): Float {
+    return measured.sum()
+}
+
+func print_what_stays_a_list_of_its_own() {
+    var short = Uneven(true)
+    var long = Uneven(false)
+    console.print("two paths with different counts:", short.steps.count, long.steps.count, long.steps[2])
+    var grown = Grown()
+    grown.grow()
+    console.print("appended to later:", grown.steps.count, grown.steps[2])
+    var returned = Returned()
+    var given = returned.all_steps
+    given.append(9)
+    console.print("returned:", returned.steps.count, returned.steps[2])
+    var replaced = Replaced()
+    replaced.replace()
+    console.print("replaced:", replaced.steps.count, replaced.steps[0])
+    var stored = Stored(given)
+    stored.steps.append(4)
+    console.print("stored:", given.count)
+    var looped = Looped(5)
+    console.print("filled in a loop:", looped.steps.count, looped.steps[4])
+    var early = Early(true)
+    var late = Early(false)
+    console.print("filled in part:", early.steps.count, late.steps.count)
+    var watched = Watched()
+    console.print("seen while it is filled:", watched.seen, watched.steps.count)
+    var removed = Removed()
+    var taken = removed.steps.remove_last()
+    console.print("shortened from outside:", taken, removed.steps.count, removed.steps[1])
+    var twin = Twin()
+    var copied = twin.steps.copy()
+    copied.append(3)
+    console.print("copied:", copied.count, twin.steps.count)
+    var shown = Shown()
+    shown.attributes.each(show_an_attribute)
+    var is_its_own = shown.is_the_list_of(shown)
+    console.print("the same list:", is_its_own)
+    var written: Json? = shown
+    crash written
+    var written_weights = written["weights"]
+    crash written_weights
+    var weights: List<Float>? = written_weights
+    crash weights
+    console.print("as json:", weights.count, weights[0])
+    var sent = Sent()
+    var bytes: Buffer = sent
+    var received: Sent? = bytes
+    crash received
+    console.print("sent as bytes:", received.steps.count, received.steps[1])
+    var first = Copied()
+    var second = first.deep_copy()
+    second.steps.append(5)
+    console.print("copied with its object:", first.steps.count, second.steps.count)
+}
+
+func show_an_attribute(attribute: Attribute<Counted>) {
+    console.print("walked:", attribute.name, attribute.value.count)
+}

@@ -1,0 +1,224 @@
+# ../../../documentation/proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items
+
+var library_members = Symbols.LibraryMembers()
+
+var given = 0
+var appended = 0
+var returned = List<Integer>()
+var remaining = 0
+var this_reads = 0
+var own_reads = 0
+var list_reads = 0
+var putting: Model.FunctionModel? = null
+var function: HighIntermediaryRepresentation.HighFunction
+var key: String
+
+var _uneven = -1
+
+func Filling(starting_function: HighIntermediaryRepresentation.HighFunction, starting_key: String) {
+    function = starting_function
+    key = starting_key
+}
+
+# ../../../documentation/proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items
+func items_given(): Integer {
+    given = given_in(function.body, 0)
+    fallback given > 0 and returned.all(is_all_that_is_given)
+    remaining = appended
+    see_a_block(function.body)
+    fallback this_reads == own_reads and list_reads == appended
+    return given
+}
+
+func is_all_that_is_given(count: Integer): Boolean {
+    return count == given
+}
+
+# ../../../documentation/proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items
+func get_keeps_this_and_the_list_to_itself(): Boolean {
+    remaining = 1
+    see_a_block(function.body)
+    return this_reads == own_reads and list_reads == 0
+}
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func put_in_place(set_at: Model.FunctionModel) {
+    putting = set_at
+    crash given_in(function.body, 0) == given
+    putting = null
+}
+
+func given_in(block: HighIntermediaryRepresentation.Statements.Block?, before: Integer): Integer {
+    var count = before
+    if not block {
+        return count
+    }
+    var index = 0
+    while index < block.statements.count and count != _uneven {
+        var statement = block.statements[index]
+        count = given_after(statement, count)
+        index = index + 1
+    }
+    return count
+}
+
+func given_after(statement: Compiler.Statement, before: Integer): Integer {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Evaluate: return given_after_a_call(statement, before)
+        HighIntermediaryRepresentation.Statements.If: return given_after_an_if(statement, before)
+        HighIntermediaryRepresentation.Statements.While: return given_after_a_loop(statement, before)
+        HighIntermediaryRepresentation.Statements.Block: return given_in(statement, before)
+        HighIntermediaryRepresentation.Statements.Return: return given_at_a_return(before)
+        HighIntermediaryRepresentation.Statements.Declare: return before
+        HighIntermediaryRepresentation.Statements.Assign: return before
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return before
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return before
+        HighIntermediaryRepresentation.Statements.Stop: return before
+    }
+}
+
+func given_at_a_return(before: Integer): Integer {
+    returned.append(before)
+    return before
+}
+
+func given_after_a_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, before: Integer): Integer {
+    var call = appending_call(evaluated)
+    if not call {
+        return before
+    }
+    if putting {
+        var integer = Model.Type('scalar', "Integer")
+        var place = HighIntermediaryRepresentation.Values.WholeNumber(integer, before, false)
+        var arguments: List<Compiler.Value> = [place]
+        call.arguments.each(arguments.append)
+        evaluated.value = HighIntermediaryRepresentation.Values.Call(putting, call.receiver, arguments, "", "")
+        return before + 1
+    }
+    appended = appended + 1
+    return before + 1
+}
+
+func appending_call(
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+): HighIntermediaryRepresentation.Values.Call? {
+    var call = evaluated.value
+    fallback not evaluated.waited and call.class == HighIntermediaryRepresentation.Values.Call
+    fallback call.function.name == library_members.list_append and call.arguments.count == 1
+    fallback call.receiver and is_the_list(call.receiver)
+    return call
+}
+
+func is_the_list(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var on_this = value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+        return on_this and key == "{value.attribute.owner}.{value.attribute.name}"
+    }
+    return false
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func given_after_an_if(branch: HighIntermediaryRepresentation.Statements.If, before: Integer): Integer {
+    var agreed = given_in(branch.then_branch, before)
+    var last = branch
+    var link = branch.else_if
+    while link {
+        if given_in(link.then_branch, before) != agreed {
+            return _uneven
+        }
+        last = link
+        link = link.else_if
+    }
+    if given_in(last.else_branch, before) != agreed {
+        return _uneven
+    }
+    return agreed
+}
+
+func given_after_a_loop(loop: HighIntermediaryRepresentation.Statements.While, before: Integer): Integer {
+    if given_in(loop.body, before) != before {
+        return _uneven
+    }
+    return before
+}
+
+func see_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(see_a_statement)
+}
+
+func see_a_statement(statement: Compiler.Statement) {
+    fallback remaining > 0
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: see_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: see_a_loop(statement)
+        HighIntermediaryRepresentation.Statements.Block: see_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: see_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: see_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: see_the_values_of(statement)
+        HighIntermediaryRepresentation.Statements.Declare: see_the_values_of(statement)
+        HighIntermediaryRepresentation.Statements.Assign: see_the_values_of(statement)
+        HighIntermediaryRepresentation.Statements.Return: see_the_values_of(statement)
+        HighIntermediaryRepresentation.Statements.Stop: see_the_values_of(statement)
+    }
+}
+
+func see_the_values_of(statement: Compiler.Statement) {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_statement(statement)
+}
+
+func see_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    see_the_values_of(evaluated)
+    if appending_call(evaluated) {
+        remaining = remaining - 1
+    }
+}
+
+func see_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    see_the_values_of(written)
+    if written.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        own_reads = own_reads + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func see_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        current.condition = rewriting.rewritten_or_none(current.condition)
+        current.decided_condition = rewriting.rewritten_or_none(current.decided_condition)
+        see_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            see_a_block(current.else_branch)
+        }
+    }
+}
+
+func see_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    loop.condition = rewriting.rewritten_or_none(loop.condition)
+    see_a_block(loop.body)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        this_reads = this_reads + 1
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        note_a_read(value)
+    }
+    return value
+}
+
+func note_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    if read.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        own_reads = own_reads + 1
+    }
+    if key == "{read.attribute.owner}.{read.attribute.name}" {
+        list_reads = list_reads + 1
+    }
+}

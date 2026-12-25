@@ -1,0 +1,352 @@
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var language_names = Model.LanguageNames()
+
+var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
+var candidates = Dictionary<String, String>()
+var counts = Dictionary<String, Integer>()
+var fillings = List<Filling>()
+var refused = Dictionary<String, Boolean>()
+var known_uses = Dictionary<String, Integer>()
+var constructors = Dictionary<String, Boolean>()
+
+var _most_bytes = 4096
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    fallback starting_high.is_optimized and starting_high.collections_are_the_librarys
+    high = starting_high
+    crash starting_high.layout
+    layout = starting_high.layout
+    starting_high.model.order.each(note_the_lists_of)
+    fallback not candidates.is_empty
+    starting_high.built_functions.each(study_the_filling)
+    fallback not counts.is_empty
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var index = 0
+    while index < starting_high.built_functions.count {
+        var function = starting_high.built_functions[index]
+        study_the_writes(function.body, function.function.key)
+        rewriting.rewrite_block(function.body)
+        index = index + 1
+    }
+    lay_what_is_proven_inside()
+}
+
+func lay_what_is_proven_inside() {
+    var keys = counts.keys()
+    fallback not keys.all(refused.contains)
+    var reading = HighOptimizationPasses.UntouchedAttributes.ConstantLists(high)
+    reading.study()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if not refused.contains(key) and reading.uses_left_over(key) == known_uses[key] {
+            lay_inside(key)
+        }
+        index = index + 1
+    }
+}
+
+func note_the_lists_of(holder: Model.ClassModel) {
+    var holder_key = holder.key
+    fallback high.is_an_ordinary_class(holder_key) and not library.holds(holder.file.path)
+    fallback not layout.is_back_held(holder_key) and not layout.is_in_a_family(holder_key)
+    fallback not layout.lies_in_another(holder_key)
+    var index = 0
+    while index < holder.declared_attributes.count {
+        var attribute = holder.declared_attributes[index]
+        var key = key_of(attribute)
+        if may_lie_inside(attribute) and layout.has_slot_named(key) {
+            candidates[key] = attribute.attribute_type.name
+        }
+        index = index + 1
+    }
+}
+
+func may_lie_inside(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and not held.is_nullable and not layout.is_back(attribute)
+    fallback not high.attributes_through_shapes.contains(key_of(attribute))
+    var list_model = high.model.class_named(held.name)
+    fallback list_model
+    var written = list_model.file.path.replace("\\", "/")
+    fallback library.holds(written) and written.ends_with("/common/spite/list.spite")
+    var element = list_model.bound_types["$element_type"]
+    fallback element and not element.is_nullable
+    fallback element.kind == 'scalar' or element.kind == 'enumeration'
+    return list_model.declared_attributes.all(is_told_by_its_items) and not layout.is_back_held(held.name)
+}
+
+func is_told_by_its_items(attribute: Model.AttributeModel): Boolean {
+    var is_known = attribute.name == library_members.buffer or attribute.name == library_members.length or attribute.name == library_members.list_capacity
+    return is_known or not layout.has_a_slot(attribute)
+}
+
+func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
+    var made = function.function
+    var in_the_defaults = made.name == "_attribute_defaults"
+    fallback in_the_defaults or made.is_a_constructor
+    if made.is_a_constructor {
+        constructors[made.key] = true
+    }
+    var keys = candidates.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if key.starts_with("{made.owner}.") and is_of(key, made.owner) {
+            var filling = Filling(function, key)
+            if in_the_defaults {
+                refuse_unless(key, filling.keeps_this_and_the_list_to_itself)
+            } else {
+                note_a_constructor(filling, key)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func is_of(key: String, holder_key: String): Boolean {
+    return not key.slice(holder_key.length + 1, key.length).contains(".")
+}
+
+func note_a_constructor(filling: Filling, key: String) {
+    var given = filling.items_given()
+    var known = counts[key]
+    refuse_unless(key, given > 0 and (known.class != Integer or known == given))
+    counts[key] = given
+    fillings.append(filling)
+    count_uses(key, filling.appended)
+}
+
+func count_uses(key: String, more: Integer) {
+    var known = known_uses[key]
+    if known.class == Integer {
+        known_uses[key] = known + more
+        return
+    }
+    known_uses[key] = more
+}
+
+func refuse_unless(key: String, holds: Boolean) {
+    if not holds {
+        refused[key] = true
+    }
+}
+
+func study_the_writes(block: HighIntermediaryRepresentation.Statements.Block?, function_key: String) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+            study_a_write(statement, function_key)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            study_the_writes_of_an_if(statement, function_key)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            study_the_writes(statement.body, function_key)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            study_the_writes(statement, function_key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func study_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.If, function_key: String) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        study_the_writes(current.then_branch, function_key)
+        link = current.else_if
+        if not link {
+            study_the_writes(current.else_branch, function_key)
+        }
+    }
+}
+
+func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute, function_key: String) {
+    var key = key_of(written.attribute)
+    fallback counts.contains(key)
+    var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var in_the_defaults = function_key == "{written.attribute.owner}._attribute_defaults"
+    refuse_unless(key, on_this and in_the_defaults and is_an_empty_list(written.value))
+}
+
+func is_an_empty_list(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback value.constant_items.is_empty and not value.lives_in_data
+    return value.arguments.is_empty and not value.constructor and not value.skips_the_defaults
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        study_a_making(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        study_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'into_handle' {
+        refuse_what_is_started(value.converted)
+    }
+    return value
+}
+
+# ../../../documentation/proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items
+func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var constructor = made.constructor
+    var is_filled = constructor and constructors.contains(constructor.key)
+    if not is_filled or made.skips_the_defaults {
+        refuse_the_lists_of(made.value_type.name)
+    }
+}
+
+func refuse_the_lists_of(owner_key: String) {
+    var keys = counts.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if key.starts_with("{owner_key}.") {
+            refused[key] = true
+        }
+        index = index + 1
+    }
+}
+
+func refuse_what_is_started(value: Compiler.Value?) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        refuse_a_list(value.receiver)
+        value.arguments.each(refuse_a_list)
+    }
+}
+
+func refuse_a_list(value: Compiler.Value?) {
+    var read = list_read_of(value)
+    fallback read
+    refused[key_of(read.attribute)] = true
+}
+
+func list_read_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback counts.contains(key_of(value.attribute))
+        return value
+    }
+    return null
+}
+
+func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    if call.function.is_a_constructor {
+        refuse_the_lists_of(call.function.owner)
+    }
+    var read = list_read_of(call.receiver)
+    if read {
+        study_a_receiver(read, call)
+    }
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var handed = list_read_of(argument)
+        if handed {
+            refuse_unless(key_of(handed.attribute), is_held_here(handed.object) and ends_before_it_answers(call))
+        }
+        index = index + 1
+    }
+}
+
+func study_a_receiver(
+    read: HighIntermediaryRepresentation.Values.AttributeRead,
+    call: HighIntermediaryRepresentation.Values.Call,
+) {
+    var key = key_of(read.attribute)
+    if call.function.name == language_names.set_at_name {
+        count_uses(key, 1)
+    }
+    refuse_unless(key, is_held_here(read.object) or call.arguments.all(lets_nothing_go))
+}
+
+func ends_before_it_answers(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    crash high.waits
+    var key = call.function.key
+    return not high.waits.is_resumable(key) and not high.waits.blocks(key)
+}
+
+# ../../../documentation/proofs.md#an-inner-list-is-read-while-its-object-is-held
+func is_held_here(object: Compiler.Value?): Boolean {
+    return object.class == HighIntermediaryRepresentation.Values.ThisRead or object.class == HighIntermediaryRepresentation.Values.LocalRead
+}
+
+# ../../../documentation/proofs.md#an-inner-list-is-read-while-its-object-is-held
+func lets_nothing_go(value: Compiler.Value): Boolean {
+    switch value {
+        HighIntermediaryRepresentation.Values.LocalRead: return true
+        HighIntermediaryRepresentation.Values.ThisRead: return true
+        HighIntermediaryRepresentation.Values.WholeNumber: return true
+        HighIntermediaryRepresentation.Values.DecimalNumber: return true
+        HighIntermediaryRepresentation.Values.TextConstant: return true
+        HighIntermediaryRepresentation.Values.NullConstant: return true
+        HighIntermediaryRepresentation.Values.AttributeRead: return part_lets_nothing_go(value.object)
+        HighIntermediaryRepresentation.Values.Negation: return part_lets_nothing_go(value.negated)
+        HighIntermediaryRepresentation.Values.Conversion: return part_lets_nothing_go(value.converted)
+        HighIntermediaryRepresentation.Values.MachineOperation: return part_lets_nothing_go(value.left) and part_lets_nothing_go(value.right)
+        HighIntermediaryRepresentation.Values.Call: return is_a_plain_look(value)
+        HighIntermediaryRepresentation.Values.MakeObject: return false
+        HighIntermediaryRepresentation.Values.ForeignCall: return false
+        HighIntermediaryRepresentation.Values.Class.Membership: return false
+        HighIntermediaryRepresentation.Values.PresenceTest: return false
+        HighIntermediaryRepresentation.Values.Function.Value: return false
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
+        HighIntermediaryRepresentation.Values.NumberRoom: return false
+        HighIntermediaryRepresentation.Values.ShapeCall: return false
+        HighIntermediaryRepresentation.Values.Class.Object: return false
+        HighIntermediaryRepresentation.Values.Class.OfValue: return false
+        HighIntermediaryRepresentation.Values.Function.Fact: return false
+    }
+}
+
+func part_lets_nothing_go(value: Compiler.Value?): Boolean {
+    if value {
+        return lets_nothing_go(value)
+    }
+    return true
+}
+
+func is_a_plain_look(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var name = call.function.name
+    fallback name == language_names.get_at_name or name == library_members.list_count
+    var owner = high.model.class_named(call.function.owner)
+    fallback owner and library.holds(owner.file.path)
+    return part_lets_nothing_go(call.receiver) and call.arguments.all(lets_nothing_go)
+}
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func lay_inside(key: String) {
+    var list_key = candidates[key]
+    crash list_key.class == String
+    var count = counts[key]
+    crash count.class == Integer
+    var list_model = high.model.class_named(list_key)
+    crash list_model
+    var element = list_model.bound_types["$element_type"]
+    crash element
+    var item_size = meanings.item_size_of(element)
+    fallback count <= _most_bytes / item_size
+    var set_at = list_model.function_named(language_names.set_at_name)
+    crash set_at
+    layout.hold_items_inside(key, list_key, count, item_size)
+    var index = 0
+    while index < fillings.count {
+        var filling = fillings[index]
+        if filling.key == key {
+            filling.put_in_place(set_at)
+        }
+        index = index + 1
+    }
+}
+
+func key_of(attribute: Model.AttributeModel): String {
+    return "{attribute.owner}.{attribute.name}"
+}
