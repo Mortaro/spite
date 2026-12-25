@@ -456,7 +456,8 @@ called. The loop calls the members and the passed functions and holds none of th
 - If a member now changes the list, the chain has to run step by step, and the answer is `full`.
 - If it no longer does, the functions with such chains, noted as `keys_keeping_a_chain`, are asked again and swapped in as one loop.
 - The loop does hold a copy of each step's own body (`HighFunction.merged_from` names the steps). When a save changes a step that the program added to `List`, `TakenApart`
-  forgets the loops made from it, writes their calls as the steps again, and the same pass merges them anew, so the loop and its callers are swapped in too.
+  forgets the loops made from it, writes their calls as the steps again and notes the callers in `keys_keeping_a_chain`. The same pass then merges them anew,
+  or leaves them step by step if the step is no such loop any more, and the callers are swapped in either way.
 
 A chain that is running when its member changes finishes with the new one. Since that may change the list, the loop takes the count once at its start and never goes past the
 present one.

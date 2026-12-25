@@ -718,7 +718,7 @@ own index and the reflected answer, built once by `Reading.read_function`), what
 or known-argument copy knows (`Model.WalkCopy`, whose presence makes the function a walk copy).
 Readers take `binding_or_empty()`, `pattern_or_empty()` and `walk_copy_or_empty()`, or ask the function
 (`is_a_constructor`, `template_index`, `bound_parameter`, `is_a_walk_copy()`). `FunctionModel` takes every field
-a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the four parts and
+a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the three parts and
 its four flags (`is_synthetic`, `is_written_by_the_compiler`, `is_an_attribute`, `is_a_function_member`), so none is
 forgotten (Mortaro, D2075); a construction names a flag it sets with a local. Its `parameters` and
 `known_parameter_functions` are filled by the constructions that have them, and `placed_at_line`, `inferred_owner` and

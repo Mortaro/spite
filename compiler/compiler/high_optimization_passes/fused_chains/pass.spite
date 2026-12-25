@@ -44,18 +44,8 @@ func fused_again(
     var asked_keys = rebuilt.map(key_of)
     var apart = TakenApart(high)
     apart.take_apart_what_came_from(asked_keys)
-    var taken_apart_keys = apart.changed.map(key_of)
-    var apart_index = 0
-    while apart_index < apart.changed.count {
-        var function = apart.changed[apart_index]
-        var key = taken_apart_keys[apart_index]
-        crash function and key.class == String
-        if not asked_keys.contains(key) {
-            asked.append(function)
-            asked_keys.append(key)
-        }
-        apart_index = apart_index + 1
-    }
+    var apart_keys = apart.changed.map(key_of)
+    apart_keys.each(high.keys_keeping_a_chain.append)
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
@@ -67,7 +57,7 @@ func fused_again(
     }
     high.keys_keeping_a_chain = List<String>()
     fuse_the_chains_in(asked)
-    taken_apart_keys.each(note_a_changed_key)
+    apart_keys.each(note_a_changed_key)
     var changed = asked.filter(is_now_fused)
     built.each(changed.append)
     return changed
