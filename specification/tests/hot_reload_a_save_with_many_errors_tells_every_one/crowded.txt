@@ -1,0 +1,52 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var shelf = Shelf()
+
+var _most_waits = 2400
+
+func Crowded() {
+    var before = shelf.total()
+    console.print(before)
+    wait_for("compile_server")
+    var broken = file_of("shelf_with_errors.txt").read_as_string()
+    crash broken.class == String
+    crash file_of("shelf.spite").write_string(broken)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not is_checked() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    waited = 0
+    while built_file("compile_server_says").exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for(ending: String) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not built_file(ending).exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func is_checked(): Boolean {
+    var told = built_file("compile_server.log").read_as_string()
+    fallback told.class == String
+    return told.contains("checked after the swap")
+}
+
+func built_file(ending: String): File {
+    return file_of(".spite/build/crowded.{ending}")
+}
+
+func file_of(name: String): File {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    return File(file_path)
+}

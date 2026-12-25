@@ -1757,8 +1757,8 @@ so far, since a check of a plain value is a fix or a proof's error before it is 
 the whole build answers then, so `present_values` waits, and the builder's own refusal is dropped when that found an
 error in its function, as it may be an echo of it. So an entry file that does not parse, or one error
 in a stage's input, hides what later stages would say; that is a missing error, never a false one, and `Gathering.add`
-keeps only the first error of a line for the same reason. `Diagnostics.Listing` cuts the list to its limits only
-for the compile server, which gathers instead of printing.
+keeps only the first error of a line for the same reason. The compile server gathers instead of printing, and then
+tells every error it gathered.
 
 ## Fixes
 
