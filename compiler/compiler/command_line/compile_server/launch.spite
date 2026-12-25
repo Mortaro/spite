@@ -5,6 +5,7 @@ var console = Console()
 var program = Program()
 var environment = Environment()
 var clock = Clock()
+var awaited = Diagnostics.Awaited()
 
 var command_line = CommandLine()
 var started_id = ""
@@ -41,6 +42,7 @@ func starts_through_a_server(): Boolean {
     var pause = Duration(_start_pause_milliseconds, 'milliseconds')
     var waits = not is_a_file(ready_path) and not is_a_file(ended_path)
     while waits {
+        awaited.look()
         program.sleep(pause)
         waits = not is_a_file(ready_path) and not is_a_file(ended_path)
     }
@@ -129,36 +131,6 @@ func text_of(path: String): String {
     return text.trimmed
 }
 
-func arguments_text(): String {
-    return arguments_for(false)
-}
-
-func arguments_for(a_start: Boolean): String {
-    var words = List<String>()
-    var handed = handed_flags(a_start)
-    var index = 0
-    while index < handed.count {
-        var pair = handed[index]
-        var equals = pair.index_of("=")
-        if equals.class == Integer {
-            var name = pair.slice(0, equals)
-            var length = pair.length
-            var value = pair.slice(equals + 1, length)
-            crash name.class == String
-            crash value.class == String
-            var flag = name.replace("_", "-")
-            var forward = value.replace("\\", "/")
-            words.append("--{flag}=\"{forward}\"")
-        } else {
-            var bare = pair.replace("_", "-")
-            words.append("--{bare}")
-        }
-        index = index + 1
-    }
-    words.append("--build")
-    return words.join(" ")
-}
-
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func handed_flags(a_start: Boolean): List<String> {
     var handed = environment.handed_settings()
@@ -183,22 +155,17 @@ func handed_flags(a_start: Boolean): List<String> {
     return handed
 }
 
-# ../../../documentation/development_builds.md#how-a-start-runs
-func arguments_of_the_run(): String {
-    var arguments = arguments_for(true)
-    var words = arguments.split(" ")
-    var kept = words.filter(is_not_the_build_flag)
-    return kept.join(" ")
-}
-
-func is_not_the_build_flag(word: String): Boolean {
-    return word != "--build"
+# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+func argument_words(): List<String> {
+    var words = words_for(false)
+    words.append("--build")
+    return words
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
-func argument_words(): List<String> {
+func words_for(a_start: Boolean): List<String> {
     var words = List<String>()
-    var handed = handed_flags(false)
+    var handed = handed_flags(a_start)
     var index = 0
     while index < handed.count {
         var pair = handed[index]
@@ -217,7 +184,6 @@ func argument_words(): List<String> {
         words.append("--{flag}")
         index = index + 1
     }
-    words.append("--build")
     return words
 }
 

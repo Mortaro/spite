@@ -26,8 +26,8 @@ func point_source(): String {
     var executable = program.executable_path()
     crash executable.class == String
     var compiler = literal_of(executable)
-    var given = arguments_text
-    var arguments = literal_of(given)
+    var shown_words = argument_words().map(text_literal_of)
+    var arguments = shown_words.join(", ")
     var watched = "List<String>()"
     if context.plan.watches_the_folders {
         choose_the_watches()
@@ -38,7 +38,7 @@ func point_source(): String {
     session.write_its_holders(lines)
     lines.append("var working_folder = \"{working_folder}\"")
     lines.append("var compiler = \"{compiler}\"")
-    lines.append("var arguments = \"{arguments}\"")
+    lines.append("var arguments = [{arguments}]")
     lines.append("var watched_folders = {watched}")
     lines.append("")
     var entry = context.program.class_named(context.program.entry)
@@ -249,8 +249,7 @@ func choose_the_library_reopenings() {
 }
 
 func add_the_folder(folder: String) {
-    var written = literal_of(folder)
-    var shown = "\"{written}\""
+    var shown = text_literal_of(folder)
     if not watches.contains(shown) {
         watches.append(shown)
     }
@@ -274,7 +273,7 @@ func absolute_of(given: String?): String {
     return "{working}/{forward}"
 }
 
-func get_arguments_text(): String {
+func argument_words(): List<String> {
     var words = List<String>()
     var names = context.build_constants.keys()
     var index = 0
@@ -288,17 +287,22 @@ func get_arguments_text(): String {
                 words.append("--{flag}")
             } else {
                 var forward = value.replace("\\", "/")
-                words.append("--{flag}=\"{forward}\"")
+                words.append("--{flag}={forward}")
             }
         }
         index = index + 1
     }
     words.append("--build")
-    return words.join(" ")
+    return words
 }
 
 func is_left_out(name: String): Boolean {
     return name == "program" or environment.is_left_out_of_a_reload(name)
+}
+
+func text_literal_of(text: String): String {
+    var written = literal_of(text)
+    return "\"{written}\""
 }
 
 func literal_of(text: String): String {

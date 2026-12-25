@@ -1,6 +1,7 @@
-var console = Console()
 var gathering = Diagnostics.Gathering()
 var scalar_answers = Model.ScalarAnswers()
+var error_lines = Diagnostics.ErrorLines()
+var awaited = Diagnostics.Awaited()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -745,6 +746,7 @@ func build_the_waiting_functions() {
         var function = context.waiting.remove_first()
         crash function
         build_a_waiting_function(function)
+        awaited.look()
         var built = program.built_functions.count
         var left = context.waiting.count
         var last = function.key
@@ -1112,10 +1114,10 @@ func check_the_body_reads() {
     var line_index = 0
     while line_index < missed.count {
         var body = missed[line_index]
-        console.error("a record missed what it read: {body}")
+        error_lines.tell("a record missed what it read: {body}")
         line_index = line_index + 1
     }
-    console.error("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
+    error_lines.tell("body reads: {same} same, {noticed} changed with their record, {missed.count} missed")
 }
 
 # ../../documentation/high_representation.md#checking-the-records

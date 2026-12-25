@@ -4,6 +4,8 @@ type LowOptimizationPass {
     optimized: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
 }
 
+var awaited = Diagnostics.Awaited()
+
 var passes = List<LowOptimizationPass>()
 var running = false
 
@@ -19,6 +21,7 @@ func run(low: LowIntermediaryRepresentation.LoweredProgram): LowIntermediaryRepr
     while index < passes.count {
         var pass = passes[index]
         pass.optimized(low)
+        awaited.look()
         index = index + 1
     }
     return low

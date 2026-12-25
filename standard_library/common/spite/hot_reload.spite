@@ -8,7 +8,7 @@ var watcher = FileSystemWatcher()
 var started = false
 var working_folder = ""
 var compiler = ""
-var arguments = ""
+var arguments = List<String>()
 var next_address: Long = 0
 var room_end: Long = 0
 var compiler_output = ""
@@ -46,7 +46,7 @@ var _room_places = 64
 var _between_places = 1048576
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works
-func start(built_in: String, built_by: String, built_with: String, watched_folders: List<String>) {
+func start(built_in: String, built_by: String, built_with: List<String>, watched_folders: List<String>) {
     fallback not started
     started = true
     _take_the_room()
@@ -703,9 +703,10 @@ func _start_a_server_when_alone(executable: String) {
     var since_1970 = now.since_1970.total('milliseconds')
     var id = "{since_1970}{_servers_started}"
     _mark_running_for(id)
-    var command = "\"{compiler}\" {arguments} --executable-path=\"{executable}\" --compile-server={id}"
-    var no_arguments = List<String>()
-    var server = Process(command, no_arguments)
+    var words = arguments.copy()
+    words.append("--executable-path={executable}")
+    words.append("--compile-server={id}")
+    var server = Process(compiler, words)
     var folder: Path? = working_folder
     crash folder
     server.working_directory = folder

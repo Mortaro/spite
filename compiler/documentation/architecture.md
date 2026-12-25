@@ -1783,6 +1783,21 @@ the command ends there: a fix taken back is not tried again.
 
 Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 
+### A compile nobody waits for ends
+
+The compiler you start may be ended alone: by its process id, or because its terminal closes. What it started ends too,
+the same way on every system (`Diagnostics.Awaited`). No process has to look after another for it:
+
+- **The first compiler listens at a port of this machine** while a compile runs, and gives the compile its number in
+  `SPITE_WAITING_COMPILER`. Nobody ever connects there. A compile that can listen at that port itself knows that the first
+  one is gone, since the system lets go of a port with its program, and since a started program gets no socket of its starter.
+- **A compile server looks for its stop file**, which [the watcher](hot_reload.md#a-compile-server-ends-with-its-program)
+  writes, and so does the compile it runs for a full answer, which finds its path in `SPITE_STOP_FILE`. A server that builds a
+  start looks at the port too until the start is written: before that no program runs yet.
+
+Both look between two files read, two functions built, two proofs, two passes and two stretches of machine code, twice a
+second at most. A step that never ends is not found out this way.
+
 ### One compiler runs the restarts
 
 A fix written once a file is read is read back and fixed again in the same compile (`Fixes.fixed_again`): the next pass
@@ -1804,6 +1819,9 @@ the file yet. Every other fix starts the compile over, as a new process with not
   (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
   before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
   same on every system (#1343).
+- **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
+  compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
+  runs, and the program is the child of the compiler you started.
 - **A compile server lets go of what it built first.** A server restarts itself, since it was handed an empty path. A
   fix told after reading the program (`Symbols.starts_over`), after building with mistakes found, or after the proofs
   (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no program, so everything on the way is freed

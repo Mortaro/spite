@@ -33,6 +33,9 @@ does the building and stays there to answer questions.
 3. While the program runs, the server works out what a later reload needs to know about it. A save made meanwhile waits
    for that and is then a change like any other.
 
+What the server says about the program goes into a file beside it (`Diagnostics.ErrorLines`), since it goes on running and the process you started has to
+know when all of it is there. Every process is started with a list of its arguments and no line for a shell, so a folder may have any name.
+
 When the server finds a mistake, there is no program to start. The first process then builds the program itself, so that
 errors are told in the same way as by any build. It does the same when a fix was written after the reading, whose tree is
 still the one from before it (`Fixes.wrote_after_reading`): the server ends, and the program is built from the corrected files, so

@@ -5,6 +5,8 @@ var environment = Environment()
 var fixes = Fixes()
 var clock = Clock()
 var program = Program()
+var error_lines = Diagnostics.ErrorLines()
+var awaited = Diagnostics.Awaited()
 
 var command_line = CommandLine()
 var holds_the_program = false
@@ -17,6 +19,7 @@ var _first_port = 47300
 var _ports_tried = 40
 var _looks_for_the_code = 250
 var _between_looks = 20
+var _patience_with_a_silent_asker = Duration(5, 'seconds')
 var _space = 32
 var _tab = 9
 var _request_version = "HTTP/"
@@ -35,6 +38,12 @@ func serve() {
     var id = environment.compile_server
     var launch = Launch(command_line)
     fallback not launch.is_stopped(id)
+    awaited.stop_path = launch.stop_path_of(id)
+    if environment.writes_the_start {
+        error_lines.kept_in = command_line.beside_the_executable("development_start_said")
+        var restarts = Fixes.Restarts()
+        awaited.waiting_port = restarts.waiting_port()
+    }
     launch.watch_the_program_for(id)
     gathering.failure_telling = Diagnostics.ToldAtOnce()
     fixes.go_on_after_a_fix()
@@ -142,6 +151,7 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var launch = Launch(command_line)
     var id = environment.compile_server
     launch.write_the_port(listening_port_now, id)
+    awaited.waiting_port = 0
     var ready_path = command_line.beside_the_executable("development_start")
     launch.write_a_file(ready_path, "ready {listening_port_now}")
     var written = clock.now()
@@ -231,15 +241,17 @@ func kept_program(outputs: Outputs, quick: QuickReload): HighIntermediaryReprese
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func answers(connection: Tcp.Connection, outputs: Outputs, quick: QuickReload): Boolean {
+    connection.idle_limit = _patience_with_a_silent_asker
     var asked = connection.read_line()
+    connection.idle_limit = null
     var launch = Launch(command_line)
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     launch.remove_a_file(asked_path)
-    if asked.class != String or asked == "stop" {
+    if asked == "stop" {
         connection.close()
         return false
     }
-    if comes_from_a_browser(asked) {
+    if asked.class != String or comes_from_a_browser(asked) {
         connection.close()
         return true
     }
@@ -449,6 +461,8 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
     crash folder
     compiling.working_directory = folder
     compiling.with_errors = true
+    var restarts = Fixes.Restarts()
+    compiling.environment_variables[restarts.stopping_name] = awaited.stop_path
     var code = compiling.run()
     var printed = compiling.read_output_as_string()
     var told = List<String>()

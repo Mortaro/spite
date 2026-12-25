@@ -134,13 +134,14 @@ func run_the_program() {
 
 # ../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
+    var restarts = Fixes.Restarts()
+    fallback not restarts.hands_over_the_run(serving.started_id)
     var passed = List<String>()
     var path = command_line.executable_path()
     var runner = Process(path, passed)
     if not serving.started_id.is_empty {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
     }
-    var restarts = Fixes.Restarts()
     restarts.leave_out_of(runner)
     var answered = runner.run_attached()
     serving.stop()

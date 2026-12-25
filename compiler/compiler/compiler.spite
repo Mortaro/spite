@@ -129,6 +129,7 @@ type LowProof {
 var fixes = Fixes()
 var gathering = Diagnostics.Gathering()
 var cache = Cache()
+var awaited = Diagnostics.Awaited()
 
 var progress = Diagnostics.Progress()
 
@@ -172,8 +173,14 @@ func Compiler() {
     starting.ask_for_the_checks()
     var restarts = Fixes.Restarts()
     if restarts.compiles_in_a_child() {
-        restarts.run_the_compiles(command_line.program_folder, 0)
+        var handed = CommandLine.CompileServer.Launch(command_line)
+        handed.started_id = restarts.run_the_compiles(command_line.program_folder, 0)
+        var compiled = Outputs(command_line)
+        compiled.run_the_started_program(handed)
+        return
     }
+    awaited.waiting_port = restarts.waiting_port()
+    awaited.stop_path = restarts.stop_path()
     if starting.starts_through_the_server {
         var serving = CommandLine.CompileServer.Launch(command_line)
         if serving.starts_through_a_server() {
