@@ -23,6 +23,7 @@ var _patience_with_a_silent_asker = Duration(5, 'seconds')
 var _space = 32
 var _tab = 9
 var _request_version = "HTTP/"
+var _a_save_came_first = "a save came first"
 
 func Server(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -72,6 +73,7 @@ func serve() {
         fallback build_what_runs(outputs, quick)
         launch.write_the_port(port, id)
     }
+    tell_a_save_during_the_start(quick, launch)
     var keeps_serving = true
     while keeps_serving and not launch.is_stopped(id) {
         var connection = server.accept()
@@ -81,6 +83,29 @@ func serve() {
     }
     server.close()
     launch.forget_the_port(id)
+}
+
+# ../../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func tell_a_save_during_the_start(quick: QuickReload, launch: Launch) {
+    wait_until_the_program_watches(launch)
+    fallback not is_the_code_waiting()
+    var running = command_line.host_in("reload_host")
+    fallback quick.meets_a_save(running) or holds_the_program and not quick.runs_what_was_kept(running)
+    launch.tell_the_console(_a_save_came_first)
+    var log_path = command_line.beside_the_executable("compile_server.log")
+    launch.append_a_line(log_path, "a file on the disk is newer than what the program runs ({quick.mismatch})")
+}
+
+# ../../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func wait_until_the_program_watches(launch: Launch) {
+    var id = environment.compile_server
+    var running_path = launch.running_path_of(id)
+    var pause = Duration(_between_looks, 'milliseconds')
+    var looked = 0
+    while looked < _looks_for_the_code and not launch.is_a_file(running_path) and not launch.is_stopped(id) {
+        program.sleep(pause)
+        looked = looked + 1
+    }
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
@@ -272,7 +297,12 @@ func answers(connection: Tcp.Connection, outputs: Outputs, quick: QuickReload): 
     var marker = command_line.beside_the_executable("compile_server_answering")
     if asking == "program" and ended_answering(marker, address) {
         launch.remove_a_file(marker)
-        return answered_in_full(connection, address, "the server before this one ended while it answered this question")
+        return answered_in_full(
+            connection,
+            quick,
+            address,
+            "the server before this one ended while it answered this question",
+        )
     }
     launch.write_a_file(marker, address)
     quick.takes_the_line = words.count > 2 and words[2] == "typed"
@@ -349,12 +379,13 @@ func answered_the_question(
         if not holds_the_program {
             return answered_in_full(
                 connection,
+                quick,
                 address,
                 "the server started while the files differed from what the program runs",
             )
         }
         if not quick_call.lets_the_server_answer() {
-            return answered_in_full(connection, address, "the line loads a file")
+            return answered_in_full(connection, quick, address, "the line loads a file")
         }
         quick.takes_the_line = quick_call.has_a_typed_line
     } else if not holds_the_program {
@@ -404,7 +435,7 @@ func answered_the_question(
     var goes_on = not quick.answers_in_full(told)
     if asking == "program" and not goes_on {
         var reason = told.join(" | ")
-        return answered_in_full(connection, address, reason)
+        return answered_in_full(connection, quick, address, reason)
     }
     if asking == "program" and goes_on and not quick_call.answer.is_empty {
         quick_call.write_the_call()
@@ -433,7 +464,7 @@ func answered_the_question(
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
-func answered_in_full(connection: Tcp.Connection, address: String, reason: String): Boolean {
+func answered_in_full(connection: Tcp.Connection, quick: QuickReload, address: String, reason: String): Boolean {
     var launch = Launch(command_line)
     var log_path = command_line.beside_the_executable("compile_server.log")
     if not connection.write_line("compiles in full") {
@@ -478,6 +509,9 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
     }
     changed_now = List<String>()
     first_calls.note_the_libraries(address, told)
+    if status == 0 and is_the_code_waiting() {
+        tell_whether_every_save_is_held(told, quick, launch)
+    }
     told.append("end")
     var finished = clock.now()
     var spent = finished - started
@@ -492,6 +526,19 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
     }
     write_every_line(connection, told)
     return goes_on
+}
+
+# ../../../documentation/hot_reload.md#the-content-decides-whether-a-save-is-newer
+func tell_whether_every_save_is_held(told: List<String>, quick: QuickReload, launch: Launch) {
+    var looked = clock.elapsed()
+    var looked_at = looked.total('nanoseconds')
+    var written = command_line.host_in("reload_pending")
+    if quick.meets_a_save(written) {
+        var log_path = command_line.beside_the_executable("compile_server.log")
+        launch.append_a_line(log_path, "a file was saved while it was compiled in full ({quick.mismatch})")
+        return
+    }
+    told.append("holds every save before {looked_at}")
 }
 
 # ../../../documentation/hot_reload.md#a-web-page-cannot-ask

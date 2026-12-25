@@ -1,4 +1,5 @@
 var ending_statements = 2
+var most_runs_in_a_row = 1000
 var holds: Holds
 var reader: AbstractSyntaxTree.Shapes.SourceFile
 var generated: AbstractSyntaxTree.Markup.GeneratedMembers
@@ -18,7 +19,7 @@ func Waits(
 func run() {
     var blocks = blocks_placing_tags()
     fallback blocks.any(is_told) or blocks.count > 1 and blocks.any(hears_a_change)
-    var lines = ["var _live_placing = false"]
+    var lines = ["var _live_placing = false", "var _live_runs_in_a_row = 0"]
     var waking = ["", "func _live_wake() \{"]
     var index = 0
     while index < blocks.count {
@@ -27,7 +28,9 @@ func run() {
             lines.append("var _live_waits_{block} = false")
         }
         waking.append("    if _live_waits_{block} \{")
+        waking.append("        _live_runs_in_a_row = _live_runs_in_a_row + 1")
         waking.append("        _live_{block}()")
+        waking.append("        _live_runs_in_a_row = 0")
         waking.append("    }")
         index = index + 1
     }
@@ -68,6 +71,7 @@ func start_over_after_a_reload(lines: List<String>) {
     lines.append("")
     lines.append("func _live_starts_over() \{")
     lines.append("    _live_placing = false")
+    lines.append("    _live_runs_in_a_row = 0")
     lines.append("}")
 }
 
@@ -98,6 +102,7 @@ func let_it_wait(block: String) {
     var lines = [
         "func _live_waiting() \{"
         "    if _live_placing \{"
+        "        crash _live_runs_in_a_row < {most_runs_in_a_row}"
         "        _live_waits_{block} = true"
         "        return"
         "    }"
@@ -111,6 +116,7 @@ func let_it_wait(block: String) {
     var made = generated.parsed_declarations(text, function.line)
     crash made.first and made.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and made.first.body
     var waiting = made.first.body.statements
+    say_why_it_stops(waiting)
     var running = List<Compiler.WrittenStatement>()
     var index = 0
     while index < waiting.count - ending_statements {
@@ -128,6 +134,16 @@ func let_it_wait(block: String) {
         index = index + 1
     }
     function.body.statements = running
+}
+
+# ../../../../documentation/markup.md#a-block-that-never-settles-stops
+func say_why_it_stops(waiting: List<Compiler.WrittenStatement>) {
+    crash waiting.first.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and waiting.first.then_branch
+    var stopping = waiting.first.then_branch.statements.first
+    crash stopping.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement
+    var counted = "this live block ran {most_runs_in_a_row} times in a row"
+    var cause = "a call between two of its runs below writes what it reads"
+    stopping.reason = "{counted}: {cause}, and a new object is a change even when its contents are equal"
 }
 
 func add_the_ending(waiting: List<Compiler.WrittenStatement>, running: List<Compiler.WrittenStatement>) {

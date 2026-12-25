@@ -650,7 +650,8 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         counting.discard(object, assign.object.value_type)
         return
     }
-    if fresh and is_made_inside(assign) and assign.value.class == HighIntermediaryRepresentation.Values.MakeObject {
+    var is_first = is_made_inside(assign) and (fresh or is_the_first_write_of_a_default(assign))
+    if is_first and assign.value.class == HighIntermediaryRepresentation.Values.MakeObject {
         values.make_the_part_inside(object.value, assign.attribute, assign.value)
         counting.discard(object, assign.object.value_type)
         return
@@ -676,11 +677,30 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
 }
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func is_the_first_write_of_a_default(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    fallback state.high_function and state.high_function.defaults
+    fallback state.block_statements === state.high_function.defaults.statements
+    var index = 0
+    while index < state.statement_index {
+        var earlier = state.block_statements[index]
+        fallback earlier.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+        fallback keeps_this_to_itself(earlier) and earlier.attribute.key != assign.attribute.key
+        index = index + 1
+    }
+    return keeps_this_to_itself(assign)
+}
+
+func keeps_this_to_itself(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    fallback assign.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return not state.uses.names_this(assign.value)
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func is_made_inside(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     fallback state.layout.is_embedded(assign.attribute) and not state.resumable_mode
     var made = assign.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback not made.lives_in_data and not made.is_never_made
+    fallback not made.is_never_made
     return made.value_type.name == assign.attribute.attribute_type.name
 }
 

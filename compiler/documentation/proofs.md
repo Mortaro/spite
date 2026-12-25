@@ -5104,7 +5104,7 @@ everywhere, each for a reason:
 
 - **Status**: built (mortaro/spite#1472).
 - **Rule**: a frame loop's started call pauses only at what waits: a sleep, a file, a server, another started call. The
-  join of work on the pool (the bands of a loop, [calls in a row](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once))
+  join of work on the pool (the bands of a loop, [calls in a row](../../documentation/optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once))
   is no such place. The program's thread runs bands itself until the last one is done, and only then goes on, as it does for the
   same loop outside a frame, and as it would for a loop that runs in order. So a frame never runs beside the bands of a started call, and the
   promise that nothing changes between two lines

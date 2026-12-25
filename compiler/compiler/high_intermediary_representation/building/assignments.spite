@@ -379,6 +379,59 @@ func assign_an_attribute(
     attribute: Model.AttributeModel,
     path: String,
 ) {
+    store(statement, object, attribute, path, null)
+}
+
+# ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+func store_and_compare(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    attribute: Model.AttributeModel,
+    path: String,
+): Compiler.Value {
+    state.values.temporary_count = state.values.temporary_count + 1
+    var boolean = state.context.boolean()
+    var kept_name = state.context.scope.declare("kept_{state.values.temporary_count}", boolean)
+    store(statement, object, attribute, path, kept_name)
+    return HighIntermediaryRepresentation.Values.LocalRead(boolean, kept_name)
+}
+
+# ../../../../documentation/markup.md#a-write-that-changes-nothing-runs-nothing
+func assigned_after_comparing(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    attribute: Model.AttributeModel,
+    value: Compiler.Value,
+    kept_name: String,
+): Compiler.Value {
+    var statements = Statements(state)
+    var renewals = Renewals(state.context, state.values)
+    var assigned = value
+    if not is_steady(value) {
+        assigned = held_value(statement, value)
+    }
+    var compared_object = object.copy()
+    var compared = assigned.copy()
+    var slot = renewals.slot_of(compared_object, attribute)
+    var is_kept = renewals.is_kept(slot, compared)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(
+        kept_name,
+        is_kept.value_type,
+        is_kept,
+        statement.line,
+        "",
+    )
+    statements.add(declared)
+    return assigned
+}
+
+func store(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    object: Compiler.Value,
+    attribute: Model.AttributeModel,
+    path: String,
+    kept_name: String?,
+) {
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
     fitting.is_on_its_own_line = true
@@ -395,6 +448,9 @@ func assign_an_attribute(
     if needs_the_value_first(statement, object) {
         assigned = held_value(statement, value)
         target = object_after_the_value(statement, object)
+    }
+    if kept_name {
+        assigned = assigned_after_comparing(statement, target, attribute, assigned, kept_name)
     }
     var was_narrowed = state.context.scope.narrowed_type_of(path)
     take_back_the_loop_tests_of(path, value)
@@ -571,8 +627,8 @@ func store_and_tell(
     var literals = Literals(state.context, state.values)
     var own = literals.this_value()
     state.context.scope.forget(name)
-    assign_an_attribute(statement, own, attribute, "this.{name}")
-    tell_the_watchers(statement, own, setter)
+    var is_kept = store_and_compare(statement, own, attribute, "this.{name}")
+    tell_the_watchers(statement, own, setter, is_kept)
     return true
 }
 
@@ -593,8 +649,8 @@ func store_and_tell_in(
     if not is_steady(object) {
         written = held_in_a_local(object, "written")
     }
-    assign_an_attribute(statement, written, attribute, path)
-    tell_the_watchers(statement, written, setter)
+    var is_kept = store_and_compare(statement, written, attribute, path)
+    tell_the_watchers(statement, written, setter, is_kept)
     return true
 }
 
@@ -603,6 +659,7 @@ func tell_the_watchers(
     statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
     object: Compiler.Value,
     setter: Model.FunctionModel,
+    is_kept: Compiler.Value,
 ) {
     var watch_names = Model.WatchNames()
     var statements = Statements(state)
@@ -613,15 +670,19 @@ func tell_the_watchers(
     crash telling
     state.context.need(telling)
     var told = accessors.names_told(setter)
+    var tellings = List<Compiler.Statement>()
     var index = 0
     while index < told.count {
         var name = told[index]
         var text = state.values.described_text(name)
         var call = HighIntermediaryRepresentation.Values.Call(telling, object, [text], "", "")
         var made = HighIntermediaryRepresentation.Statements.Evaluate(call, statement.line)
-        statements.add(made)
+        tellings.append(made)
         index = index + 1
     }
+    var renewals = Renewals(state.context, state.values)
+    var renewing = renewals.when_changed(is_kept, tellings, statement.line)
+    statements.add(renewing)
 }
 
 func set_through(
