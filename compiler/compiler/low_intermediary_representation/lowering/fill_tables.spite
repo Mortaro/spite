@@ -1,0 +1,397 @@
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-a-table-in-the-data
+
+var rows = Buffer()
+var texts = Buffer()
+var known_texts = Dictionary<String, Integer>()
+var used_functions = List<String>()
+var function_places = Dictionary<String, Integer>()
+var slots = Dictionary<String, Integer>()
+var free_slots = List<Integer>()
+var slot_count = 0
+var last_uses = Dictionary<String, Integer>()
+var read_leaves = 0
+var written_leaves = 0
+var state = FunctionLoweringState()
+var path: String
+
+var _word = 4
+var _pointer = 8
+var _after_the_rows = -1
+var _never_read = -1
+var _walker = "_filled_from_a_table"
+var _text_maker = "_text_from_a_table"
+var _made_kind = "fill_table"
+
+func FillTables(starting_state: FunctionLoweringState, starting_path: String) {
+    state = starting_state
+    path = starting_path
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-a-table-in-the-data
+func is_written_as_a_table(high: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback is_a_fill(high.function)
+    var steps = steps_of(high)
+    fallback steps.count == high.body.statements.count
+    fallback note_the_last_uses(steps)
+    steps.each(add_a_row)
+    rows.append_integer_little_endian(_after_the_rows)
+    write_the_walker()
+    write_the_fill(high)
+    return true
+}
+
+func is_a_fill(function: Model.FunctionModel): Boolean {
+    return function.name.starts_with("_fill_") and function.parameters.is_empty
+}
+
+func steps_of(high: HighIntermediaryRepresentation.HighFunction): List<FillStep> {
+    var steps = List<FillStep>()
+    var index = 0
+    while index < high.body.statements.count {
+        var step = FillStep(state)
+        var statement = high.body.statements[index]
+        step.read(statement, high.function)
+        if not step.fits {
+            return steps
+        }
+        steps.append(step)
+        index = index + 1
+    }
+    return steps
+}
+
+func note_the_last_uses(steps: List<FillStep>): Boolean {
+    var index = 0
+    while index < steps.count {
+        var step = steps[index]
+        fallback step.leaves.all(is_known)
+        step.leaves.each(note_a_use)
+        fallback not last_uses.contains(step.declared_name)
+        if not step.declared_name.is_empty {
+            last_uses[step.declared_name] = _never_read
+        }
+        index = index + 1
+    }
+    return not last_uses.values().contains(_never_read)
+}
+
+func is_known(leaf: Compiler.Value): Boolean {
+    if leaf.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return last_uses.contains(leaf.name)
+    }
+    return true
+}
+
+func note_a_use(leaf: Compiler.Value) {
+    if leaf.class == HighIntermediaryRepresentation.Values.LocalRead {
+        last_uses[leaf.name] = read_leaves
+    }
+    read_leaves = read_leaves + 1
+}
+
+func add_a_row(step: FillStep) {
+    var key = written_step(step)
+    add_a_function_place(key)
+    step.leaves.each(add_a_leaf)
+    if not step.declared_name.is_empty {
+        var slot = free_slot()
+        slots[step.declared_name] = slot
+        rows.append_integer_little_endian(slot * _pointer)
+    }
+}
+
+func add_a_function_place(key: String) {
+    var known = function_places[key]
+    if known.class == Integer {
+        rows.append_integer_little_endian(known)
+        return
+    }
+    var place = used_functions.count * _pointer
+    used_functions.append(key)
+    function_places[key] = place
+    rows.append_integer_little_endian(place)
+}
+
+func add_a_leaf(leaf: Compiler.Value) {
+    if leaf.class == HighIntermediaryRepresentation.Values.TextConstant {
+        add_a_text(leaf.text)
+    } else if leaf.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        add_a_number(leaf)
+    } else if leaf.class == HighIntermediaryRepresentation.Values.LocalRead {
+        add_a_local(leaf.name)
+    } else if leaf.class == HighIntermediaryRepresentation.Values.Class.Object {
+        var key = written_reader(leaf)
+        add_a_function_place(key)
+    }
+    written_leaves = written_leaves + 1
+}
+
+func add_a_number(whole: HighIntermediaryRepresentation.Values.WholeNumber) {
+    var step = FillStep(state)
+    if step.is_two_words_long(whole.value_type) {
+        rows.append_long_little_endian(whole.number)
+        return
+    }
+    var number: Integer? = whole.number
+    crash number.class == Integer
+    rows.append_integer_little_endian(number)
+}
+
+func add_a_text(text: String) {
+    var bytes: Buffer = text
+    var length = bytes.filled_bytes
+    var known = known_texts[text]
+    if known.class == Integer {
+        rows.append_integer_little_endian(known)
+    } else {
+        var place = texts.filled_bytes
+        known_texts[text] = place
+        rows.append_integer_little_endian(place)
+        var index = 0
+        while index < length {
+            var byte = bytes[index]
+            texts.append(byte)
+            index = index + 1
+        }
+    }
+    rows.append_integer_little_endian(length)
+}
+
+func add_a_local(name: String) {
+    var slot = slots[name]
+    crash slot.class == Integer
+    rows.append_integer_little_endian(slot * _pointer)
+    if last_uses[name] == written_leaves {
+        rows.append_integer_little_endian(1)
+        free_slots.append(slot)
+    } else {
+        rows.append_integer_little_endian(0)
+    }
+}
+
+func free_slot(): Integer {
+    var freed = free_slots.remove_last()
+    if freed.class == Integer {
+        return freed
+    }
+    slot_count = slot_count + 1
+    return slot_count - 1
+}
+
+func state_within(): FunctionLoweringState {
+    var made = FunctionLoweringState()
+    made.start_within(state)
+    made.waits = state.waits
+    made.assignments = state.assignments
+    made.trimmed_keys = state.trimmed_keys
+    made.makes_work = state.makes_work
+    made.taken = state.taken
+    made.fresh_by_constructor = state.fresh_by_constructor
+    made.path = state.path
+    return made
+}
+
+func begun(key: String, parameter_count: Integer): MachineWriting {
+    state.begin_once(key, _made_kind)
+    var making_state = state_within()
+    var making = FunctionLowering(making_state)
+    making.start(key)
+    making_state.function.parameter_count = parameter_count
+    making.reserve_registers(parameter_count)
+    return MachineWriting(making)
+}
+
+func finish(machine: MachineWriting) {
+    state.add_a_function(machine.writing.state.function)
+    state.end_once()
+}
+
+func word_at(machine: MachineWriting, address: Integer, offset: Integer): Integer {
+    var target = machine.writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_32', true, "", false)
+    machine.writing.emit(made)
+    return target
+}
+
+func pointer_in(machine: MachineWriting, list: Integer, row: Integer, offset: Integer): Integer {
+    var place = word_at(machine, row, offset)
+    var address = machine.writing.address_plus(list, place)
+    return machine.loaded(address, 0)
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-a-table-in-the-data
+func written_step(step: FillStep): String {
+    crash step.made
+    var alike = step.made.function.key
+    var key = "{alike}_step"
+    if not state.has_made(key, _made_kind) {
+        write_the_step(step, step.made, key)
+    }
+    return key
+}
+
+func write_the_step(step: FillStep, alike: HighIntermediaryRepresentation.HighFunction, key: String) {
+    var machine = begun(key, 5)
+    var shared_state = state_within()
+    var shared = FunctionLowering(shared_state)
+    alike.shows_no_place = true
+    var lowered = shared.lowered(alike, path)
+    state.add_a_function(lowered)
+    var row = 1
+    var handed = machine.one_listed(0)
+    var let_go = List<Integer>()
+    var let_go_types = List<Model.Type>()
+    var lasts = List<Integer>()
+    var last_types = List<Model.Type>()
+    var last_flags = List<Integer>()
+    var offset = _word
+    var index = 0
+    while index < step.leaves.count {
+        var leaf = step.leaves[index]
+        if leaf.class == HighIntermediaryRepresentation.Values.TextConstant {
+            var text = text_in(machine, row, offset)
+            handed.append(text)
+            let_go.append(text)
+            let_go_types.append(leaf.value_type)
+            offset = offset + _word
+        } else if leaf.class == HighIntermediaryRepresentation.Values.LocalRead {
+            var held = pointer_in(machine, 4, row, offset)
+            var flag = word_at(machine, row, offset + _word)
+            handed.append(held)
+            lasts.append(held)
+            last_types.append(leaf.value_type)
+            last_flags.append(flag)
+            offset = offset + _word
+        } else if leaf.class == HighIntermediaryRepresentation.Values.Class.Object {
+            var reader = pointer_in(machine, 3, row, offset)
+            var nothing_passed = machine.none_listed()
+            var object = machine.called_at(reader, nothing_passed)
+            handed.append(object)
+        } else if step.is_two_words_long(leaf.value_type) {
+            var number = machine.loaded(row, offset)
+            handed.append(number)
+            offset = offset + _word
+        } else {
+            var number = word_at(machine, row, offset)
+            handed.append(number)
+        }
+        offset = offset + _word
+        index = index + 1
+    }
+    var alike_key = alike.function.key
+    var counting = Counting(machine.writing.state)
+    if step.declared_name.is_empty {
+        machine.called_for_nothing(alike_key, handed)
+    } else {
+        var made = machine.called(alike_key, handed)
+        var place = word_at(machine, row, offset)
+        var slot = machine.writing.address_plus(4, place)
+        machine.stored(slot, 0, made)
+        offset = offset + _word
+    }
+    index = 0
+    while index < let_go.count {
+        var of_type = let_go_types[index]
+        crash let_go[index].class == Integer and of_type
+        counting.release_counted(let_go[index], of_type)
+        index = index + 1
+    }
+    index = 0
+    while index < lasts.count {
+        var of_type = last_types[index]
+        crash lasts[index].class == Integer and last_flags[index].class == Integer and of_type
+        var after = machine.opened_when(last_flags[index])
+        counting.release_counted(lasts[index], of_type)
+        machine.closed(after)
+        index = index + 1
+    }
+    var next = machine.plus_number(row, offset)
+    machine.answered(next)
+    finish(machine)
+}
+
+func text_in(machine: MachineWriting, row: Integer, offset: Integer): Integer {
+    write_the_text_maker()
+    var place = word_at(machine, row, offset)
+    var address = machine.writing.address_plus(2, place)
+    var length = word_at(machine, row, offset + _word)
+    var handed = machine.two_listed(address, length)
+    return machine.called(_text_maker, handed)
+}
+
+func write_the_text_maker() {
+    fallback not state.has_made(_text_maker, _made_kind)
+    var machine = begun(_text_maker, 2)
+    var joins = TextJoins(machine.writing)
+    var made = joins.text_from(0, 1)
+    machine.answered(made)
+    finish(machine)
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-a-table-in-the-data
+func written_reader(object: HighIntermediaryRepresentation.Values.Class.Object): String {
+    var key = "_read_{object.reflection_kind}_{object.described}"
+    if state.has_made(key, _made_kind) {
+        return key
+    }
+    var machine = begun(key, 0)
+    var values = Values(machine.writing.state)
+    var read = values.lower_class_object(object)
+    machine.answered(read.value)
+    finish(machine)
+    return key
+}
+
+func write_the_walker() {
+    fallback not state.has_made(_walker, _made_kind)
+    var machine = begun(_walker, 5)
+    var row = machine.kept(1)
+    var top = machine.loop_top()
+    var place = word_at(machine, row, 0)
+    var is_a_row = machine.compared_to('not_equal', place, _after_the_rows)
+    var done = machine.loop_while(is_a_row)
+    var address = machine.writing.address_plus(3, place)
+    var step = machine.loaded(address, 0)
+    var handed = machine.three_listed(0, row, 2)
+    handed.append(3)
+    handed.append(4)
+    var next = machine.called_at(step, handed)
+    machine.copied(row, next)
+    machine.loop_back(top, done)
+    machine.answered_nothing()
+    finish(machine)
+}
+
+func write_the_fill(high: HighIntermediaryRepresentation.HighFunction) {
+    var making_state = state_within()
+    var making = FunctionLowering(making_state)
+    making.start(high.function.key)
+    making.place_the_function(high.function, high.function.owner)
+    making_state.function.parameter_count = 1
+    making.reserve_registers(1)
+    var machine = MachineWriting(making)
+    var rows_label = state.data_label(rows)
+    state.mark_a_constant(rows_label)
+    var texts_label = state.data_label(texts)
+    state.mark_a_constant(texts_label)
+    var list = machine.room(used_functions.count * _pointer)
+    var index = 0
+    while index < used_functions.count {
+        var key = used_functions[index]
+        var address = making.new_register()
+        var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(address, key)
+        making.emit(found)
+        machine.stored(list, index * _pointer, address)
+        index = index + 1
+    }
+    var held_slots = slot_count.maximum(1)
+    var held = machine.room(held_slots * _pointer)
+    var rows_address = machine.data_at(rows_label)
+    var texts_address = machine.data_at(texts_label)
+    var handed = machine.three_listed(0, rows_address, texts_address)
+    handed.append(list)
+    handed.append(held)
+    machine.called_for_nothing(_walker, handed)
+    machine.answered_nothing()
+    state.add_a_function(making_state.function)
+}

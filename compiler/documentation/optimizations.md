@@ -2714,6 +2714,37 @@ collections a fill makes are made at start-up, so a class object the program rea
 counts its collections too. Nothing else: the fills do nothing a program sees, and what they made is let go at exit
 as before (`tests/static_class_objects`).
 
+## What a class says about itself is a table in the data
+
+A build that keeps everything (`--development`, `--repl`, `--hot-reload`) keeps the fill of every class object, and a
+fill is one long list of the same few statements: make an `Argument`, make a `FunctionDeclaration`, append it, put it
+under its name. Such a fill is a table in the executable's data instead of code. Each row names a function that does one
+statement and carries what that statement is handed: a place in the texts of the fill, a number, the slot of a local or
+the function that reads another class object. Statements that differ only in those share one function, made once for the
+program, and one loop, `_filled_from_a_table`, walks the rows.
+
+```spite
+var console = Console()
+
+func Ledger() {
+    console.print(Ledger.functions["entries"])
+}
+
+func entries(): Integer {
+    return 3
+}
+```
+
+`Ledger`'s class object is still filled at its first read, by the same constructors with the same arguments, so nothing
+a program reads about a class is different. A class nobody asks for costs its rows and no time.
+
+**When it does not apply:** a fill with a statement or a value of another kind (a function value, a decimal
+number) stays code, and so does every fill of a release, which
+keeps only the few fills its program reads.
+
+**What a program can observe:** a smaller executable, and a shorter build
+(`tests/what_classes_say_of_themselves_takes_little_room_in_development`).
+
 ## A late answer keeps only its taken branch
 
 `function_waits` and `function_writes_parameter` are answered only once every function is built (D673), so both

@@ -3,6 +3,8 @@ var awaited = Diagnostics.Awaited()
 
 var state = EmitterState()
 var encoder = Encoder()
+var size_rule = Validators.CommandLine.ExecutableSize.Validator()
+var data_size: Long = 0
 var system: SystemEmitting = No.System()
 var allocate_instruction = Instructions.Allocate(state)
 var arithmetic_instruction = Instructions.Arithmetic(state)
@@ -86,6 +88,7 @@ func take_the_system(given: SystemEmitting) {
 }
 
 func emitted(): Buffer {
+    data_size = measured_data()
     state.span_keys.append("_stop_and_small_blocks")
     state.span_starts.append(0)
     state.crash_rescuing.emit_before_the_stop(state)
@@ -118,6 +121,8 @@ func emitted(): Buffer {
     if state.program.call_table >= 0 {
         places.write_the_calls()
     }
+    data_size = measured_data()
+    check_the_size()
     state.call_fixups.each(fixups.fix_a_call)
     state.stop_fixups.each(fixups.fix_a_stop)
     return encoder.code
@@ -160,6 +165,23 @@ func emit_function(function: LowIntermediaryRepresentation.LowFunction) {
     emit_as(function, null)
 }
 
+# ../../../documentation/architecture.md#an-executable-that-grows-too-large
+func check_the_size() {
+    var answer = size_rule.check(data_size + encoder.position)
+    answer.tell()
+}
+
+func measured_data(): Long {
+    var total: Long = 0
+    var index = 0
+    while index < state.program.data.count {
+        var bytes = state.program.data[index]
+        total = total + bytes.filled_bytes
+        index = index + 1
+    }
+    return total
+}
+
 func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahead: Allocation?) {
     var key = function.key
     state.current_key = key
@@ -184,6 +206,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     state.call_shape.start_a_function(key, encoder, state.program, state.data_fixups)
     system.start_a_function(state, function.key)
     var first_calls = FirstCalls(state, system)
+    check_the_size()
     if first_calls.waits_for_its_first_call(function.key) {
         first_calls.call_the_stub()
         state.function_ends[key] = encoder.position

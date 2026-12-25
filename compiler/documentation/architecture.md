@@ -1515,6 +1515,14 @@ keeps the same account as the small chunks: no sweep runs while sixteen times wh
 that was let go. Checked by: tests/lists_let_go_give_their_memory_back_on_linux,
 tests/what_a_program_rebuilds_every_round_stays_on_linux.
 
+### An executable that grows too large
+
+A place in an executable is a number of 31 bits on both systems, and a jump or a read reaches 2 GB. The emitter counts the
+data once and looks at the code after each function (`Emitter.check_the_size`). Past 2,000,000,000 bytes together, the rule
+`validators/command_line/executable_size` ends the build and says what helps. The rest up to 2 GB is room for the tables
+and the filling between the sections. `SPITE_COMPILER_CHECKS=small_executables` lowers the limit to 100,000 bytes, so
+`tests/an_executable_that_grows_too_large_is_refused` meets it with a small program.
+
 ## What the compiler writes itself
 
 A program never writes that a call runs beside another: the compiler starts such work itself. **Pool work** runs on a thread

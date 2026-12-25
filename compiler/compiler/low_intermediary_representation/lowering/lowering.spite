@@ -93,6 +93,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     crash high.context
     program.hot_reload = high.context.plan.swaps
     program.imports_the_system = not high.context.plan.holds
+    program.tables_its_fills = high.context.plan.holds
     program.tags_classes = layout.tags_classes
     if layout.tags_classes {
         program.header = LowIntermediaryRepresentation.TaggedHeader()
@@ -476,6 +477,12 @@ func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIn
     lowering.state.makes_work = high.makes_work
     lowering.state.taken = taken
     lowering.state.fresh_by_constructor = fresh_by_constructor
+    if program.tables_its_fills {
+        var tables = FillTables(lowering_state, owner.file.path)
+        if tables.is_written_as_a_table(function) {
+            return unit
+        }
+    }
     var made = lowering.lowered(function, owner.file.path)
     unit.add_a_function(made)
     if lowering.is_resumable(function_key) {

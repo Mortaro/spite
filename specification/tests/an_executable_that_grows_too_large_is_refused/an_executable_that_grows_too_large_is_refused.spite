@@ -1,0 +1,44 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+# ../../../compiler/documentation/architecture.md#an-executable-that-grows-too-large
+func AnExecutableThatGrowsTooLargeIsRefused() {
+    var folder = "{build.program}/an_executable_that_grows_too_large_inner"
+    var path: Path? = folder
+    crash path
+    var made = Directory(path)
+    if not made.exists() {
+        crash made.create()
+    }
+    write_the_program(folder)
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../standard_library"
+    var building = Process(compiler, ["--development", "--hot-reload=false", "--build", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "small_executables"
+    var code = building.run()
+    crash code.class == Integer
+    var printed = building.read_output_as_string()
+    crash printed
+    console.print("ended with {code}")
+    var lines = printed.split("\n")
+    lines.each(show_an_error)
+}
+
+func show_an_error(line: String) {
+    if line.contains("error") {
+        console.print(line.trim())
+    }
+}
+
+func write_the_program(folder: String) {
+    var path: Path? = "{folder}/an_executable_that_grows_too_large_inner.spite"
+    crash path
+    var file = File(path)
+    crash file.write_string("var console = Console()\n\nfunc AnExecutableThatGrowsTooLargeInner() \{\n    console.print(\"never built\")\n}\n")
+}
