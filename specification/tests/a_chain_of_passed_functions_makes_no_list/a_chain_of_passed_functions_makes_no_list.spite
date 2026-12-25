@@ -1,4 +1,5 @@
 var console = Console()
+var program = Program()
 
 var teams = List<Team>()
 var book = Dictionary<String, Team>()
@@ -12,6 +13,7 @@ func AChainOfPassedFunctionsMakesNoList() {
     add_team("dee", 71, 2)
     print_each_chain()
     print_what_the_rounds_add_up_to()
+    print_what_is_one_loop()
 }
 
 func add_team(name: String, age: Integer, size: Integer) {
@@ -91,4 +93,35 @@ func is_named_cid(person: Person): Boolean {
 
 func is_after_bob(name: String): Boolean {
     return name > "bob"
+}
+
+# ../../../compiler/documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func print_what_is_one_loop() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var chains = List<String>()
+    var functions = text.split("\nfunction ").filter(is_a_chain)
+    var index = 0
+    while index < functions.count {
+        var heading = functions[index].split(": ").first
+        crash heading.class == String
+        var name = heading.split("$").first
+        crash name.class == String
+        if not chains.contains(name) {
+            chains.append(name)
+        }
+        index = index + 1
+    }
+    console.print("chains that are one loop:", chains.count)
+}
+
+func is_a_chain(text: String): Boolean {
+    var heading = text.split(": ").first
+    fallback heading.class == String
+    return heading.contains("._fused_")
 }
