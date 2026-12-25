@@ -26,7 +26,7 @@ func point_source(): String {
     var executable = program.executable_path()
     crash executable.class == String
     var compiler = literal_of(executable)
-    var shown_words = argument_words().map(text_literal_of)
+    var shown_words = argument_words().map(word_literal_of)
     var arguments = shown_words.join(", ")
     var watched = "List<String>()"
     if context.plan.watches_the_folders {
@@ -249,7 +249,7 @@ func choose_the_library_reopenings() {
 }
 
 func add_the_folder(folder: String) {
-    var shown = text_literal_of(folder)
+    var shown = path_literal_of(folder)
     if not watches.contains(shown) {
         watches.append(shown)
     }
@@ -286,8 +286,7 @@ func argument_words(): List<String> {
             if value == "true" {
                 words.append("--{flag}")
             } else {
-                var forward = value.replace("\\", "/")
-                words.append("--{flag}={forward}")
+                words.append("--{flag}={value}")
             }
         }
         index = index + 1
@@ -300,13 +299,24 @@ func is_left_out(name: String): Boolean {
     return name == "program" or environment.is_left_out_of_a_reload(name)
 }
 
-func text_literal_of(text: String): String {
-    var written = literal_of(text)
+# ../../../../documentation/hot_reload.md#every-compile-of-a-session-gets-the-same-words
+func word_literal_of(word: String): String {
+    var kept = word.replace("\\", "\\\\")
+    var written = without_marks(kept)
     return "\"{written}\""
 }
 
-func literal_of(text: String): String {
-    var forward = text.replace("\\", "/")
-    var quoted_marks = forward.replace("\"", "\\\"")
+func path_literal_of(path: String): String {
+    var written = literal_of(path)
+    return "\"{written}\""
+}
+
+func literal_of(path: String): String {
+    var forward = path.replace("\\", "/")
+    return without_marks(forward)
+}
+
+func without_marks(text: String): String {
+    var quoted_marks = text.replace("\"", "\\\"")
     return quoted_marks.replace("\{", "\\\{")
 }

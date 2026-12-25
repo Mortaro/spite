@@ -310,6 +310,12 @@ finds none, and its next question may come at once. If it succeeds, the server e
 The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
 server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.
 
+### Every compile of a session gets the same words
+
+A session compiles the program more than once: at the start, in the compile server, and for each full answer. Every one of these compilers gets the settings as you gave them,
+character for character (`Launch.words_for`, and `Source.argument_words` for a program started alone). A setting is part of the program, since `Build` holds it. When the
+backslashes of `--pattern=a\b` were turned on the way, the program got another value than in a release build, and the first load found `Build` changed.
+
 ### A question that ends the server is answered in full
 
 Before it answers, the server writes down which question it is working on, and removes the note when the answer and the checks after it are done. If it crashes, the note

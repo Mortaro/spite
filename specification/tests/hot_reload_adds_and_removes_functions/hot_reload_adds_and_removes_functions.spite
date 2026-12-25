@@ -11,15 +11,18 @@ func HotReloadAddsAndRemovesFunctions() {
     child = "{outside}/lines"
     make_a_folder(outside)
     make_a_folder(child)
+    make_a_folder("{outside}/spite")
     copy_a_text("lines.txt", "{child}/lines.spite")
     copy_a_text("greeter.txt", "{child}/greeter.spite")
+    copy_a_text("setting.txt", "{outside}/spite/build.spite")
     copy_a_text("typed.txt", "{outside}/typed.txt")
     var named = program.environment("SPITE_COMPILER")
     crash named.class == String
     compiler = named
     var here = program.working_directory()
     crash here.class == String
-    run("{compiler} --repl --hot-reload=false --build --standard-library-path={here}/../standard_library")
+    var given = "\"--pattern=a\\b\" --standard-library-path={here}/../standard_library"
+    run("{compiler} --repl --hot-reload=false --build {given}")
     copy_a_text("changed.txt", "{child}/greeter.spite")
     var started = "./.spite/build/lines <../typed.txt"
     if build.target_operating_system == "windows" {
@@ -27,6 +30,7 @@ func HotReloadAddsAndRemovesFunctions() {
     }
     run(started)
     stop_the_compile_server("{child}/.spite/build")
+    run("{compiler} --hot-reload {given}")
 }
 
 func run(command: String) {
