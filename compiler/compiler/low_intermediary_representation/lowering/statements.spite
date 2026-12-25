@@ -79,8 +79,10 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
         frame_lists.make_in_the_slot(declare)
         return
     }
-    if declare.frame_items > 0 and not state.resumable_mode {
-        state.frame_list_counts[declare.name] = declare.frame_items
+    if frame_lists.lives_in_the_frame(declare) {
+        if not declare.is_a_whole_list {
+            state.frame_list_counts[declare.name] = declare.frame_items
+        }
         frame_lists.lower_a_frame_list(declare, declare.frame_items)
         return
     }

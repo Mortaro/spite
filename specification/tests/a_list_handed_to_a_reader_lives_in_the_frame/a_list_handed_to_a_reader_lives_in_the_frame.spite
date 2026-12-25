@@ -1,0 +1,99 @@
+var console = Console()
+
+var walker = Walker()
+var _seen = 0
+
+func AListHandedToAReaderLivesInTheFrame() {
+    var numbers_total = 0
+    var texts_total = 0
+    var crates_total = 0
+    var read_total = 0
+    var round = 0
+    while round < 1000 {
+        var numbers = [round % 5, round % 7, round % 3]
+        numbers_total = numbers_total + walker.sum_from(numbers, 0)
+        var texts = ["one", "three", "seventeen and more than fifteen bytes"]
+        texts_total = texts_total + walker.length_from(texts, 0)
+        crates_total = crates_total + weigh(round)
+        read_total = read_total + read_in_other_ways(round)
+        round = round + 1
+    }
+    console.print("numbers", numbers_total)
+    console.print("texts", texts_total)
+    console.print("crates", crates_total)
+    console.print("read in other ways", read_total, _seen)
+    var constants = constant_total(1000)
+    console.print("constant", constants)
+    var found = longest(12)
+    console.print("longest", found)
+    those_that_leave()
+}
+
+func weigh(round: Integer): Integer {
+    var crate = Crate("made in round {round} with a long name", round % 4)
+    var crates = [crate, crate]
+    return walker.weight_from(crates, 0)
+}
+
+func constant_total(rounds: Integer): Integer {
+    var sum = 0
+    var round = 0
+    while round < rounds {
+        var weights = [4, 3, 2, 1]
+        sum = sum + walker.sum_from(weights, round % 4)
+        round = round + 1
+    }
+    return sum
+}
+
+func read_in_other_ways(round: Integer): Integer {
+    var words = ["one", "three", "seventeen and more than fifteen bytes"]
+    words.each(see)
+    var found = 0
+    if words.contains("three") {
+        found = 1
+    }
+    if words.any(is_long) {
+        found = found + 1
+    }
+    if words.first.class == String {
+        found = found + words.first.length
+    }
+    var numbers = [round % 9, round % 4, round % 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    numbers.each(count_up)
+    return found
+}
+
+func see(word: String) {
+    _seen = _seen + word.length
+}
+
+func count_up(number: Integer) {
+    _seen = _seen + number
+}
+
+func is_long(word: String): Boolean {
+    return word.length > 10
+}
+
+func longest(round: Integer): String {
+    var texts = ["short {round}", "the longest one of round {round}", "middling {round}"]
+    return walker.longest_of(texts, 0, "")
+}
+
+func those_that_leave() {
+    var held = [1, 2, 3]
+    var kept_count = walker.keep_when_done(held, 2)
+    console.print("kept", kept_count)
+    console.print("still there", walker.kept)
+    var filled = [4, 5]
+    var filled_count = walker.fill_when_done(filled, 2)
+    console.print("filled", filled_count, filled)
+    var back = handed_back()
+    console.print("handed back", back)
+}
+
+func handed_back(): List<Integer> {
+    var numbers = [6, 7, 8]
+    return walker.hand_back(numbers, 2)
+}

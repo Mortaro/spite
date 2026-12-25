@@ -1,0 +1,65 @@
+var kept = List<Integer>()
+var steps = 0
+
+func sum_from(numbers: List<Integer>, at: Integer): Integer {
+    steps = steps + 1
+    fallback at < numbers.count
+    var number = numbers[at]
+    var rest = sum_from(numbers, at + 1)
+    return number + rest
+}
+
+func length_from(texts: List<String>, at: Integer): Integer {
+    steps = steps + 1
+    fallback at < texts.count
+    var text = texts[at]
+    var rest = length_from(texts, at + 1)
+    return text.length + rest
+}
+
+func weight_from(crates: List<Crate>, at: Integer): Integer {
+    fallback at < crates.count
+    var crate = crates[at]
+    if crate.label == "none" {
+        steps = steps + 1
+    }
+    return crate.weight + weight_after(crates, at)
+}
+
+func weight_after(crates: List<Crate>, at: Integer): Integer {
+    return weight_from(crates, at + 1)
+}
+
+func longest_of(texts: List<String>, at: Integer, best: String): String {
+    if at >= texts.count {
+        return best
+    }
+    var text = texts[at]
+    if text.length > best.length {
+        return longest_of(texts, at + 1, text)
+    }
+    return longest_of(texts, at + 1, best)
+}
+
+func keep_when_done(numbers: List<Integer>, left: Integer): Integer {
+    if left == 0 {
+        kept = numbers
+        return numbers.count
+    }
+    return keep_when_done(numbers, left - 1)
+}
+
+func fill_when_done(numbers: List<Integer>, left: Integer): Integer {
+    if left == 0 {
+        numbers.append(9)
+        return numbers.count
+    }
+    return fill_when_done(numbers, left - 1)
+}
+
+func hand_back(numbers: List<Integer>, left: Integer): List<Integer> {
+    if left == 0 {
+        return numbers
+    }
+    return hand_back(numbers, left - 1)
+}

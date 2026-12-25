@@ -9,9 +9,18 @@ var appended = Dictionary<String, Integer>()
 var left_out = List<String>()
 var declared = List<String>()
 var largest_room = 4096
+var most_counted_items = 32
+var places_what_is_counted: Boolean
+var readers: Readers?
 
-func FoundLists(starting_program: Model.ProgramModel) {
+func FoundLists(
+    starting_program: Model.ProgramModel,
+    starting_places_what_is_counted: Boolean,
+    starting_readers: Readers?,
+) {
     program = starting_program
+    places_what_is_counted = starting_places_what_is_counted
+    readers = starting_readers
 }
 
 func found(high: HighIntermediaryRepresentation.HighFunction): Dictionary<String, Integer> {
@@ -113,12 +122,16 @@ func note_a_literal(statements: List<Compiler.Statement>, at: Integer) {
     var size = item_size_of(statement.declared_type)
     fallback size > 0
     var count = 0
+    var counted = 0
     var index = at + 1
     while index < statements.count and appends_to(statements[index], statement.name) {
+        if appends_a_counted_item(statements[index]) {
+            counted = counted + 1
+        }
         count = count + 1
         index = index + 1
     }
-    fallback count > 0 and count * size <= largest_room
+    fallback count > 0 and count * size <= largest_room and counted <= most_counted_items
     counts[statement.name] = count
     var next = statements[index]
     fallback next
@@ -140,6 +153,15 @@ func appends_to(statement: Compiler.Statement?, name: String): Boolean {
         return is_an_append_to(statement.value, name)
     }
     return false
+}
+
+func appends_a_counted_item(statement: Compiler.Statement?): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    var appended = statement.value
+    fallback appended.class == HighIntermediaryRepresentation.Values.Call
+    var item = appended.arguments.first
+    fallback item and item.class != HighIntermediaryRepresentation.Values.TextConstant
+    return meanings.may_point(item.value_type)
 }
 
 func is_an_append_to(value: Compiler.Value?, name: String): Boolean {
@@ -166,8 +188,16 @@ func item_size_of(list_type: Model.Type): Integer {
     fallback is_the_library_list_file(owner.file.path)
     var element = owner.bound_types["$element_type"]
     fallback element
-    fallback element.kind == 'scalar' and not element.is_nullable
+    fallback not element.is_nullable
+    fallback element.kind == 'scalar' or places_what_is_counted and is_a_counted_item(element)
     return meanings.item_size_of(element)
+}
+
+func is_a_counted_item(element: Model.Type): Boolean {
+    fallback element.kind == 'object' and not element.is_a_walked_name
+    var held = program.class_named(element.name)
+    fallback held
+    return not held.is_singleton
 }
 
 func is_the_library_list(function: Model.FunctionModel): Boolean {
@@ -291,8 +321,15 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
             return
         }
     }
+    if evaluated.waited {
+        var found_readers = readers
+        readers = null
+        walk_a_value(evaluated.value)
+        walk_a_value(evaluated.waited)
+        readers = found_readers
+        return
+    }
     walk_a_value(evaluated.value)
-    walk_a_value(evaluated.waited)
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -395,8 +432,29 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var listed = listed_receiver(call.receiver)
     var is_a_count = call.function.name == library_members.list_count and call.arguments.is_empty
     fallback listed.is_empty or not is_a_count or not is_the_library_list(call.function)
-    walk_a_value(call.receiver)
-    call.arguments.each(walk_a_present)
+    if listed.is_empty or not only_reads_its_receiver(call.function) {
+        walk_a_value(call.receiver)
+    }
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if not is_handed_to_a_reader(argument, call.function, index) {
+            walk_a_value(argument)
+        }
+        index = index + 1
+    }
+}
+
+func only_reads_its_receiver(function: Model.FunctionModel): Boolean {
+    fallback readers
+    return readers.only_reads_its_receiver(function)
+}
+
+func is_handed_to_a_reader(argument: Compiler.Value, function: Model.FunctionModel, place: Integer): Boolean {
+    var listed = listed_receiver(argument)
+    fallback not listed.is_empty
+    fallback readers
+    return readers.only_reads(function, place)
 }
 
 func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {

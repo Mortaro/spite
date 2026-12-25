@@ -445,7 +445,8 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
     if mode == 3 or mode == 4 {
         var size = facts.allocation_sizes[root]
         crash size.class == Integer
-        var room = room_of(allocate, size)
+        var framed_size = size_in_the_frame(mode, size)
+        var room = room_of(allocate, framed_size)
         room.each(placed.append)
         mark_inside(allocate.target, mode)
         return false
@@ -461,6 +462,14 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
+func size_in_the_frame(mode: Integer, size: Integer): Integer {
+    if mode == 4 and size == facts.roomless_size {
+        return size + facts.room_inside
+    }
+    return size
 }
 
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
@@ -629,6 +638,7 @@ func place_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     placed.append(copied)
 }
 
+# ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
 func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var mode = facts.mode_of(stored.address)
     if mode == 5 and stored.offset == facts.text_flag and stored.width == 'bits_8' {
@@ -644,6 +654,8 @@ func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
         placed.append(flagged)
         return
     }
+    var takes_its_room = mode == 4 and stored.offset == facts.roomless_flag and stored.width == 'bits_8'
+    fallback not takes_its_room
     if mode == 3 and stored.offset == 8 {
         var owner = facts.root_of(stored.address)
         fallback facts.count_read[owner] == true

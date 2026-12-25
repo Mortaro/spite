@@ -146,10 +146,10 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    precision is written on its own line (`validators/high_intermediary_representation/narrowing_fit`).
 12. `setup_lists`: a list its setup fills with objects it makes holds exactly those (a speed proof: it records each
    counted loop over such a list in `HighProgram.setup_list_walks`).
-13. `lists_in_the_frame`: a local list of numbers filled at its own level and then only counted and read by
-   index holds a known count of items (a speed proof: it records the count on the list's declaration,
+13. `lists_in_the_frame`: a local list of numbers, texts or objects filled at its own level and then only counted and
+   read by index holds a known count of items (a speed proof: it records the count on the list's declaration,
    `Declare.frame_items`, which a high pass carries with the statement, and the lowering lays the list out in the
-   frame).
+   frame). A build that holds the program for its names or swaps code takes only lists of numbers.
 14. `reload_changed_classes`: in a reload compile (`--reload-at`), which of the program's files and classes changed
    since the running program's manifest; none answers `unchanged` before anything is lowered.
 16. `pure_boolean_casts`: every `Boolean(from:)` the program writes only reads, since conditions run it (D5010);
@@ -305,9 +305,10 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    running program holds, or whose numbers of an enum's values, differ from the manifest's.
    Then the proof `steady_singleton_attributes` records the singleton attributes nothing assigns after their
    singleton is made (`HighProgram.steady_singleton_attributes`), whose loads `made_singletons` marks invariant.
-   Last, the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
+   Then the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
    on the final representation and marks each function that runs alone (`HighFunction.runs_alone`), which the
-   lowering counts plainly. After it, the proof `constant_text_holders` follows every text from where it is made to
+   lowering counts plainly. After it, `lists_in_the_frame` runs a second time and takes the local lists handed to functions
+   that only read them, as each of those functions now stands. Last, the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
    ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).

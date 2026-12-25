@@ -3154,7 +3154,9 @@ with `List()` and filled by appends) is room in the function's frame instead of 
 where the buffer is made, and the buffer is marked as living inside another value, the mark a buffer inside a
 `String` carries. Its count is kept as before, and the release that brings it to zero runs the buffer's own free
 function, which lets go of its bytes when they grew out of the room inside it and, seeing the mark, leaves the
-buffer itself alone. A buffer whose bytes fit in the room inside it (48 bytes) therefore costs no allocation at all.
+buffer itself alone. A buffer whose bytes fit in the room inside it (48 bytes) therefore costs no allocation at all. One
+that would be made [without that room](#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes) gets it in the
+frame, where it costs nothing to keep, and isn't marked as having none.
 
 **When it applies:** to a buffer that never leaves its function by the rules of [objects that never leave their
 function](#objects-that-never-leave-their-function-live-in-registers-or-the-frame), made at most one at a time in a
@@ -3278,6 +3280,8 @@ its first bytes at the first append, the room it would have carried.
   `_reserve` holds one way to make the `Buffer`, small enough to be copied into a function: there the list and its `Buffer`
   [live in the frame](#a-buffer-that-never-leaves-its-function-lives-in-the-frame), and no test for the room runs. A
   dictionary's table takes no room it would leave behind.
+- **A `Buffer` in the frame** always has the room
+  ([above](#a-buffer-that-never-leaves-its-function-lives-in-the-frame)).
 - **The mark.** A `Buffer` made without its room has a flag byte set (`Layout.roomless_flag_offset`): beside the marks
   of a text's `Buffer` and of an orphan in the spare bytes of the count's slot, or, when classes take a two-byte word,
   in the first byte a packed `Buffer` leaves free (after its `Boolean`, in the padding of its 32 bytes). Only `_resize_room` reads it, on the way where the storage is still
@@ -3793,18 +3797,37 @@ keys, whose moves count each key.
 ## A local list of known size lives in the frame
 
 A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only counts and reads by index is
-never made: its items are written into room in the function's frame (`FrameRoom`), its `count()` is the number of
+never made: its items are written into room in the function's frame (`FrameRoom`), its `count` is the number of
 items written, and `list[index]` tests the index against that number and loads the item from the room. No list, no
 buffer and no count is allocated, so nothing is freed either.
 
-**When it applies:** to a literal of numbers (any `Integer`, `Long`, `Byte`, `Float`, `Double`... list that is
-not nullable), of at most 4096 bytes, kept in a local that is never assigned again, and whose every use in the function is
-`count()`, `list[index]` (read, tested with `crash`, `fallback` or `if`), or the literal itself. A list passed to a
-call, answered, kept in an attribute, appended to, read by any other function of `List`, or held by a function
-that waits is made as before, and so is a list whose name the function declares more than once (in two blocks,
-say). A list of objects or texts is made as before. The proof is `proofs/lists_in_the_frame`
+**When it applies:** to a literal, or a `List<T>()` filled by `append` on the lines right after it, of at most 4096
+bytes, kept in a local that is never assigned again, and whose every use in the function is `count` or `list[index]`
+(read, tested with `crash`, `fallback` or `if`). Its items are numbers (any `Integer`, `Long`, `Byte`, `Float`,
+`Double`...), texts or objects, never nullable, and of the texts and objects at most 32 are anything but a written
+text, since each one is let go on its own wherever the function ends. The proof is `proofs/lists_in_the_frame`
 ([local and variadic lists in the frame](proofs.md#local-and-variadic-lists-in-the-frame)), which records the count
 on the list's declaration for the lowering.
+
+**Texts and objects.** The function holds each item itself, as if every one had a name of its own declared where the
+list is: the item is counted when it is written into the room and let go where the list would have been, in the order of
+the list, at the end of the block, at a `return` and at the end of each pass of a loop. An item that is read and kept
+(answered, stored, held by another name) is counted by whoever keeps it, so it outlives the frame.
+
+**A list handed on, or read by other functions of `List`,** is written into the frame whole: the list, its `Buffer`
+and its items in one room, laid out like [a list in the program's
+data](#a-list-of-constant-numbers-nothing-changes-is-one-list-in-the-programs-data), with counts that never reach zero.
+Its address is handed on like any list's. This is done late, after the passes that rewrite functions, and only where every
+function that is given the list only reads it: `each`, `contains`, `first`, a call of the program's own that isn't built in
+place, one that calls itself.
+
+**When it does not apply:** a list that is appended to later, written to, answered, kept in an attribute or by a function
+it is handed to, or held by a function that waits is made as before, and so is a list whose name the function declares more
+than once (in two blocks, say), and one of objects that sit [inside its
+storage](#a-lists-objects-sit-inside-its-storage) or [in one array per
+attribute](#a-lists-objects-sit-in-one-array-per-attribute). Handed on, a list whose items can lead back to themselves is
+made too, since the cycle collector could remember its address. A development build and one that swaps code place
+only lists of numbers that are counted and read by index.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
 the program with the same report.
@@ -3829,6 +3852,16 @@ func largest_remainder(round: Integer): Integer {
 
 Both lists live in the frame: four stores each, a count of 4 and loads at fixed offsets
 (`a_local_list_of_known_size_lives_in_the_frame`: 695 ms before, 98 ms after).
+
+```spite
+func sum_from(numbers: List<Integer>, at: Integer): Integer {
+    fallback at < numbers.count
+    return numbers[at] + sum_from(numbers, at + 1)
+}
+```
+
+`sum_from([4, 3, 2, 1], 0)` allocates nothing: the list is written into the caller's frame, and `sum_from` only reads it
+(`tests/a_list_handed_to_a_reader_lives_in_the_frame`).
 
 ## A list made only to be walked is never made
 

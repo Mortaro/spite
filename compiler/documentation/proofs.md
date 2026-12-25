@@ -2474,20 +2474,33 @@ every build.
 
 ### Local and variadic lists in the frame
 
-- **Status**: partly built (D991).
+- **Status**: built (D991, D-next).
 - **Rule**: a local list made by a literal or `List<T>()` and filled at its own level, then only read, lives in the
   frame; a variadic list its callee only reads lives in the caller's frame
   ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
+- **Why it holds**: only the function's own names reach the list, and each use of them is a read, so nothing writes to it,
+  keeps it or answers it. A read is `count`, `[]`, or handing the list to a function that only reads it: one whose
+  every mention of the list (its `this`, for a function of `List`) is a read of a number in it, the read of an item, or
+  handing it to another such function. That question is asked of the whole chain of calls at once, and a refusal goes back to
+  every function that hands the list on, so a function that calls itself is a reader when nothing else in it speaks
+  against it. A function that may wait is never one, as its call could go on after the caller's frame is gone. A text or an
+  object in the list is held by the function itself, one count each, from where it is written to where the list would
+  have been let go.
 - **Buys**: no allocation.
-- **Missing**: variadic lists; lists of objects or texts; reads other than `count()` and `[]`; constant data.
+- **Missing**: a list written to (`list[0] = value`, `append` further on, `sort_by`); a list a function answers; items that
+  sit inside the list's storage, or may be missing.
 - **Falls back**: a heap list.
-- **Lives in**: the speed proof `proofs/lists_in_the_frame`, run on the high representation after the acceptance
-  proofs, which records on the list's declaration (and on a name that only holds it) how many items it holds
-  (`Declare.frame_items`); the lowering lays out what was recorded. A name declared twice in one function is never
-  placed in the frame. The proof runs before the cleaning passes, so a pass that hands such a list to a call takes it
+- **Lives in**: the speed proof `proofs/lists_in_the_frame`, which records on the list's declaration (and on a name that
+  only holds it) how many items it holds (`Declare.frame_items`); the lowering lays out what was recorded
+  (`lowering/frame_lists.spite`). It runs twice. After the acceptance proofs it takes the lists that are only counted and read
+  by index, whose items alone lie in the frame. After the last high pass it takes those handed to readers (`Readers`),
+  which lie there whole (`Declare.is_a_whole_list`). A name declared twice in one function is never
+  placed in the frame. The first run comes before the cleaning passes, so a pass that hands such a list to a call takes it
   back out: a loop run in bands passes every list it reads to its band functions, which read a list object, so the
-  banded loops pass clears `frame_items` on those lists and on the names that hold them, and they are made on the heap.
+  banded loops pass clears `frame_items` on those lists and on the names that hold them, and the second run asks again.
 - **Checked by**: tests/frame_lists, tests/frame_lists_of_decimals, tests/variadic_answers_in_frame,
+  tests/a_list_of_texts_lives_in_the_frame, tests/a_list_of_objects_lives_in_the_frame,
+  tests/a_list_handed_to_a_reader_lives_in_the_frame,
   tests/text_building (output only), tests/band_passes_read_a_list_the_frame_would_hold.
 
 ### A list its callee only walks is never made

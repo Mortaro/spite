@@ -623,6 +623,7 @@ func lower_a_free(key: String) {
     }
     if is_whole and key == "Buffer" {
         program.buffer_inside_flag = layout.embedded_flag_offset
+        note_the_buffer_without_room()
         free_a_buffer_of_a_text(object)
     } else if layout.is_back_held(key) {
         var slot = layout.back_offset_of(key)
@@ -635,6 +636,14 @@ func lower_a_free(key: String) {
     var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
     lowering.emit(nothing)
     program.lowered_functions.append(lowering.state.function)
+}
+
+# ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
+func note_the_buffer_without_room() {
+    fallback program.settings.shares_the_empty_room
+    program.buffer_roomless_flag = layout.roomless_flag_offset
+    program.roomless_buffer_size = layout.size_of("Buffer")
+    program.room_inside_a_buffer = layout.inline_room
 }
 
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame

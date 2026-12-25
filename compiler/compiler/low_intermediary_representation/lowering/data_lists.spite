@@ -31,16 +31,8 @@ func label_of(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
     var room_bytes = count * item_size
     var buffer_attribute = attribute_of(list_key, "_buffer")
     var is_inside = layout.is_embedded(buffer_attribute)
-    var made_size = layout.made_size_of(list_key)
-    var list_size = rounded(made_size)
-    var buffer_at = list_size
-    if is_inside {
-        buffer_at = layout.offset_of(buffer_attribute)
-    }
-    var room_at = list_size
-    if not is_inside {
-        room_at = buffer_at + layout.inline_offset
-    }
+    var buffer_at = buffer_place(list_key)
+    var room_at = room_place(list_key)
     var bytes = Buffer()
     var whole = rounded(room_at + room_bytes)
     var index = 0
@@ -70,6 +62,25 @@ func label_of(made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
     state.note_a_pointer(label, buffer_at + layout.storage_offset, room_at)
     state.keep_a_static(name, label)
     return label
+}
+
+func buffer_place(list_key: String): Integer {
+    var buffer_attribute = attribute_of(list_key, "_buffer")
+    if state.layout.is_embedded(buffer_attribute) {
+        return state.layout.offset_of(buffer_attribute)
+    }
+    var made_size = state.layout.made_size_of(list_key)
+    return rounded(made_size)
+}
+
+func room_place(list_key: String): Integer {
+    var made_size = state.layout.made_size_of(list_key)
+    var list_size = rounded(made_size)
+    var buffer_attribute = attribute_of(list_key, "_buffer")
+    if state.layout.is_embedded(buffer_attribute) {
+        return list_size
+    }
+    return list_size + state.layout.inline_offset
 }
 
 func name_of(list_key: String, items: List<Compiler.Value>): String {
