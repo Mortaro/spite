@@ -2717,7 +2717,7 @@ every build.
 
 ### Local and variadic lists in the frame
 
-- **Status**: built (D991, D5577).
+- **Status**: built (D991, D5585).
 - **Rule**: a local list made by a literal or `List<T>()` and filled at its own level, then only read, lives in the
   frame; a variadic list its callee only reads lives in the caller's frame
   ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
