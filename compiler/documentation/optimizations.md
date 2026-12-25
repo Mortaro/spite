@@ -4138,7 +4138,9 @@ constants are folded and its jumps threaded. Each block is followed from its sta
 only the objects the block itself allocates exist, and the model carries on into the next block when that block is
 entered only from this one: through a jump, or through a branch whose condition the model knows, which is then
 written as a jump (so a text literal, whose room is chosen by a branch on its length, is known whole). A register is known when it holds a
-constant (a register written once, by a constant, anywhere in the function) or what a known instruction computed;
+constant (a register written once, by a constant, anywhere in the function), the address of a text or other constant
+data (written once too, and read again in each block that needs it; a register written once as a copy of it holds the
+same text) or what a known instruction computed;
 an object stays known as long as everything that touches it is known. A call whose arguments are all known runs in
 the compiler's interpreter of the low representation (`machine.spite`), instruction by instruction, with the
 machine's own semantics: the same wrapping and the same checks for whole numbers, the same IEEE operations for
@@ -4788,6 +4790,7 @@ site that waited only through it now waits in place: the hazards are checked aga
 until no site is held (`Frame.Starts.hold_the_hazards`), and a site is never started before its hazards are checked.
 The report names, for each side, the function of the program that touches what both touch; for a function of the library it
 names the one that asked for it.
+"Frame work that may end in a later frame" lists every started call and every rest of a block that moved with one.
 
 ## What stands after a started call goes with it
 
@@ -5018,7 +5021,7 @@ moved. The functions a later pass builds go through the same
 pass (`FunctionBuilding.build_the_needed`). It is decided per `Observer` class, so one subscription to a
 `List<Integer>` keeps the telling in every `List<Integer>`. A build that inspects the running program
 (`--development`, `--hot-reload`, `--repl`) keeps every observer, made at its first subscription
-([below](#a-development-build-makes-an-observer-at-its-first-subscription)). What runs before the pass reads such an
+([below](#a-list-makes-its-observer-at-its-first-subscription)). What runs before the pass reads such an
 observer the same way: a call through a function value inside it reaches nothing, for what a call may assign
 (`Assignments`) and whether it waits (`Building.Facts`), since nothing was ever stored for it to call
 (`HighIntermediaryRepresentation.UntoldObservers`), so a list that tells nobody does not make its callers wait or
@@ -5082,9 +5085,9 @@ call for every list or dictionary change nobody hears. Before, that was about a 
 console_error. It is a plain rewrite of one function at a time, so a naive build stays a translation. A production
 build has no need of it: there an observer class nothing subscribes to is never told at all (above). The
 `if` stands inside one more, which asks whether the observer was made at all
-([below](#a-development-build-makes-an-observer-at-its-first-subscription)).
+([below](#a-list-makes-its-observer-at-its-first-subscription)).
 
-## A development build makes an observer at its first subscription
+## A list makes its observer at its first subscription
 
 ```spite
 var _observer = Observer<ListChange<$element_type>>()
@@ -5094,9 +5097,11 @@ func subscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
 }
 ```
 
-A build that inspects the running program keeps every observer, but it does not make one for every list: a
-`List` or `Dictionary` gets its `Observer` (104 bytes) when something first subscribes to it, and most never do. In
-a compiler built for development, those observers were 62 of the 368 MB the spec runner needed (mortaro/spite#985).
+A `List` or `Dictionary` gets its `Observer` (104 bytes) when something first subscribes to it, and most never do.
+A build that inspects the running program keeps every observer: in a compiler built for development, those observers
+were 62 of the 368 MB the spec runner needed (mortaro/spite#985). A release build leaves out the observers of a list
+type nobody subscribes to ([above](#an-observer-nothing-subscribes-to-is-never-told)), but one subscription to a
+`List<Integer>` kept an observer in every `List<Integer>`; now only the lists something subscribed to have one.
 
 `unsubscribed_observers/made_at_first_use.spite` takes the default `Observer<...>()` out of the class's
 `_attribute_defaults`, so the slot holds null until it is needed. It applies to an attribute a library class holds
@@ -5112,10 +5117,13 @@ read such a private attribute. Then, one function at a time:
 
 Two threads may make the observer at the same time: the write keeps the first one (`keeps_the_first`, one compare and
 exchange) and the other thread lets go
-of its own, so both subscribe to the same observer. A `notify` that finds no observer yet comes before every
+of its own, so both subscribe to the same observer. Bands never come to that: a loop whose pass reaches an observer's `subscribe`
+runs in order, over one shared list or over each item's own. A `notify` that finds no observer yet comes before every
 subscription, so it had nobody to tell. The pass runs after the passes that decide the
 layout, and leaves alone an attribute that is read through a `type`, absent, rebuilt, folded, a back reference or
-inside its holder. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite. The
+inside its holder. An attribute some function reads through anything but `this` or a local (a list read inlined from
+an attribute, `holder.items._observer`) keeps its observer made with the list, since only those reads can be guarded
+without reading their holder twice. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite. The
 slots left empty are noted (`HighProgram.empty_slots`), so the run of [a making while
 compiling](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet) knows that a list just made has nobody to tell, and
 a default that fills a list still counts as quiet.
@@ -5123,8 +5131,6 @@ a default that fills a list still counts as quiet.
 A reload builds the functions of a save with the same rewrite (`QuickReload.rebuilt_functions`), so a function a save
 calls for the first time, like `subscribe` on a list that was made before, finds its observer the same way. Making the
 observer later changes nothing a program can see: making it does nothing else, and an empty observer tells nobody.
-A release build has no need of it, since there an observer nothing subscribes to is left out
-([above](#an-observer-nothing-subscribes-to-is-never-told)).
 
 ## An observer finds an equal subscriber by its hash
 

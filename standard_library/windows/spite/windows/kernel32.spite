@@ -140,7 +140,7 @@ func Kernel32() {
     _library.declarations["create_process_in"] = DynamicLibrary.FunctionDeclaration(
         "CreateProcessW",
         [
-            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("application", Buffer),
             DynamicLibrary.Argument("command_line", Buffer),
             DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
@@ -156,7 +156,7 @@ func Kernel32() {
     _library.declarations["create_process_with_a_block"] = DynamicLibrary.FunctionDeclaration(
         "CreateProcessW",
         [
-            DynamicLibrary.Argument("application", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("application", Buffer),
             DynamicLibrary.Argument("command_line", Buffer),
             DynamicLibrary.Argument("process_security", DynamicLibrary.CPointer),
             DynamicLibrary.Argument("thread_security", DynamicLibrary.CPointer),
@@ -1367,6 +1367,7 @@ func set_console_mode(handle: Long, mode: Integer): Integer {
 }
 
 func _create_process_in(
+    application: Buffer,
     command: Buffer,
     inherits_handles: Integer,
     flags: Integer,
@@ -1376,7 +1377,7 @@ func _create_process_in(
 ): Integer {
     var no_value: Long = 0
     var call = DynamicLibrary.Call(_library.declarations["create_process_in"])
-    call.arguments["application"] = no_value
+    call.arguments["application"] = application
     call.arguments["command_line"] = command
     call.arguments["process_security"] = no_value
     call.arguments["thread_security"] = no_value
@@ -1390,6 +1391,7 @@ func _create_process_in(
 }
 
 func _create_process_with_a_block(
+    application: Buffer,
     command: Buffer,
     inherits_handles: Integer,
     flags: Integer,
@@ -1400,7 +1402,7 @@ func _create_process_with_a_block(
 ): Integer {
     var no_value: Long = 0
     var call = DynamicLibrary.Call(_library.declarations["create_process_with_a_block"])
-    call.arguments["application"] = no_value
+    call.arguments["application"] = application
     call.arguments["command_line"] = command
     call.arguments["process_security"] = no_value
     call.arguments["thread_security"] = no_value

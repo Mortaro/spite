@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var _name = "_without_the_long_mark"
+var _limit_seconds = 120
+
+# ../../../standard_library/documentation/processes.md
+func AnExecutablePathHasNoLongMark() {
+    var here = program.working_directory()
+    crash here
+    var library = "{here}/../standard_library"
+    var written = file_text("{library}/windows/spite/program.spite")
+    var parts = written.split("\nfunc {_name}(")
+    if parts.count != 2 {
+        console.print("the library has no {_name}")
+        return
+    }
+    var behind = parts[1]
+    crash behind
+    var pieces = behind.split("\n}\n")
+    var inside = pieces[0]
+    crash inside
+    var folder = "{here}/.spite/spelled"
+    make_the_folder(folder)
+    var entry = file_text("{here}/tests/an_executable_path_has_no_long_mark/spelled.txt")
+    write_a_file("{folder}/spelled.spite", "{entry}\nfunc {_name}({inside}\n}\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--development", "--hot-reload=false", "--standard-library-path={library}"]
+    var spelling = Process(compiler, arguments)
+    spelling.working_directory = folder
+    spelling.with_errors = true
+    spelling.time_limit = Duration(_limit_seconds, 'seconds')
+    var code = spelling.run()
+    var printed = spelling.read_output_as_string()
+    crash printed
+    console.print(printed.trimmed)
+    console.print("exit {code}")
+}
+
+func file_text(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text
+    return text
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}

@@ -234,7 +234,7 @@ It then builds the functions of the changed files again, lowers those that came 
 A public attribute with a new default also has every function that names it built again.
 
 The functions it builds get the same rewrite as the first build that makes a list's observer only when something first
-subscribes ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)), so a
+subscribes ([optimizations.md](optimizations.md#a-list-makes-its-observer-at-its-first-subscription)), so a
 `subscribe` the save calls for the first time finds the list's observer missing and makes it.
 
 ### A web page cannot ask
@@ -244,7 +244,9 @@ reaches too (mortaro/spite#1280). A browser always sends its request line first,
 handshake included, and a TLS handshake or any other binary start holds control bytes before its first newline. So a
 connection whose first line ends in a word starting `HTTP/`, or holds a control byte other than a tab, is closed at
 once: the compile server answers nothing of it, and the REPL closes it before any line of it is run, however the bytes
-arrive. Every other program on the machine can still reach both ports.
+arrive. The REPL also drops a client that has not sent a whole first line ten seconds after it took it, so one that
+never ends its line cannot keep the port from the next one. Every other program on the machine can still reach both
+ports.
 
 ### The program asks the compile server itself
 
@@ -335,7 +337,9 @@ many wait and which was the last. It prints this only on a terminal, so what a f
 
 The server keeps the errors that it told last (`ToldErrors`), by their place and their words. An answer names the changed files, then the places of told errors that are gone
 (`void:`), then the new errors in full, and last how many are left and where the old ones are. Whoever reads it needs nothing from before
-([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted.
+([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted. A broken file saved back
+to the code that runs is answered `unchanged`. That answer swaps nothing, but it still names what is void and ends `no errors`, so the program shows it. When a
+line waits for it, the console doesn't show it and the told errors stay for the next save.
 
 ### A waiting line is given every error
 
@@ -508,8 +512,19 @@ server counts both: `2 functions studied, 18 brought along, 61 left aside`.
 
 ### A new private function is swapped in
 
-A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built. A
-removed or retyped one goes `full`.
+A function whose name starts with `_` can only be called from its own class. So a new one is read into the kept class, and the functions that call it are built.
+
+### A removed private function is dropped
+
+A private function that a save removes leaves the kept class, and the kept program no longer builds it. The answer says `removed`, as a full compile's does. Its file's
+functions are built again without it. The answer is `full` in three cases (`RemovedFunctions`):
+
+- something the server kept still reaches the function,
+- the program reflects the class, whose `functions` would list one less,
+- the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
+  is studied over the whole program, so the server studies it again and compares every answer that the running program used.
+
+A private function with another signature is removed and added.
 
 ### A typed function is swapped in
 

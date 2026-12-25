@@ -545,8 +545,8 @@ its read is the error everywhere.
   `ListChange<T>` has `kind` (`'appended'`, `'inserted'`, `'set'`, `'removed'`, `'cleared'`, `'rewritten'` for
   `reverse`/`truncate`/`remove_where`), `index` and `item` (`T?`); a dictionary's is a `DictionaryChange<Key, Value>`
   (`'added'`, `'set'`, `'removed'`, `'cleared'`, with `key` and `value`). An observer type no code subscribes to costs
-  nothing: its `notify` calls and its field are left out, so never guard a `notify` by hand. In a development build
-  a list's or dictionary's observer is made at its first `subscribe`. A subscribed function
+  nothing: its `notify` calls and its field are left out, so never guard a `notify` by hand. A list's or
+  dictionary's observer is made at its first `subscribe`. A subscribed function
   never keeps its object alive, however it reached `subscribe` (a `Row` may hold the list it subscribed to); the link
   of a freed reader goes at the next `notify`, when a `subscribe`/`unsubscribe` meets it, or at the walk a `subscribe`
   makes whenever the links doubled. `subscribe` and `unsubscribe` cost the same on average however many are

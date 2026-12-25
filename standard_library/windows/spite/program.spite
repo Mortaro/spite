@@ -49,7 +49,8 @@ func executable_path(): String? {
         answered = kernel.module_file_name(0, room, size)
     }
     fallback answered != 0
-    return room
+    var path: String = room
+    return _without_the_long_mark(path)
 }
 
 func environment(name: String): String? {
@@ -204,4 +205,21 @@ func _wide_text_length(address: Long): Integer {
 
 func _copy_wide_text(room: Buffer, address: Long, length: Integer) {
     kernel.copy_wide_text(room, address, length)
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _without_the_long_mark(path: String): String {
+    var mark = "\\\\?\\"
+    var share_mark = "\\\\?\\UNC\\"
+    if path.upper_case.starts_with(share_mark) {
+        var share = path.slice(share_mark.length, path.length)
+        crash share
+        return "\\\\{share}"
+    }
+    if path.starts_with(mark) {
+        var plain = path.slice(mark.length, path.length)
+        crash plain
+        return plain
+    }
+    return path
 }

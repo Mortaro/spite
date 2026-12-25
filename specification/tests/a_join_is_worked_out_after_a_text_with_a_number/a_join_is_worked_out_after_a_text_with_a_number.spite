@@ -1,0 +1,45 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#calls-on-constants-are-run-while-compiling
+func AJoinIsWorkedOutAfterATextWithANumber() {
+    after_a_number()
+    after_a_loop(3)
+    of_what_is_handed_in("mno")
+}
+
+func after_a_number() {
+    var digit = 7
+    var piece = "abc"
+    var numbered = "id{digit}"
+    var before = program.live_allocations()
+    var ending = "xyz"
+    var joined = piece + ending
+    var is_right = joined == "abcxyz"
+    var after = program.live_allocations()
+    console.print("after a number:", is_right, numbered.length, after - before)
+}
+
+func after_a_loop(rounds: Integer) {
+    var piece = "abc"
+    var counted = 0
+    var round = 0
+    while round < rounds {
+        counted = counted + round * rounds
+        round = round + 1
+    }
+    var before = program.live_allocations()
+    var ending = "uvw"
+    var joined = piece + ending
+    var is_right = joined == "abcuvw"
+    var after = program.live_allocations()
+    console.print("after a loop:", is_right, counted, after - before)
+}
+
+func of_what_is_handed_in(handed: String) {
+    var digit = handed.length
+    var piece = "abc"
+    var numbered = "id{digit}"
+    var joined = piece + handed
+    console.print("of what is handed in:", joined, numbered)
+}
