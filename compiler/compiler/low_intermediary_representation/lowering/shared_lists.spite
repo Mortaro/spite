@@ -112,22 +112,23 @@ func write_the_maker(attribute: Model.AttributeModel) {
         false,
     )
     var made = values.lower_make_object(making_one)
-    var kept = made.value
-    if not state.counts_alone {
-        var shared = shared_list(attribute.attribute_type.name)
-        kept = kept_by_the_first(object, attribute, shared, made.value)
-    }
-    var offset = state.layout.offset_of(attribute)
     var region = "{attribute.owner}.{attribute.name}"
-    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, kept, 'bits_64', region, false)
-    lowering.emit(stored)
+    var kept = made.value
+    if state.counts_alone {
+        var offset = state.layout.offset_of(attribute)
+        var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, kept, 'bits_64', region, false)
+        lowering.emit(stored)
+    } else {
+        kept = kept_by_the_first(object, attribute, made.value, region)
+    }
     var answered = LowIntermediaryRepresentation.Instructions.Return(kept, -1, false)
     lowering.emit(answered)
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
-func kept_by_the_first(object: Integer, attribute: Model.AttributeModel, shared: Integer, made: Integer): Integer {
+func kept_by_the_first(object: Integer, attribute: Model.AttributeModel, made: Integer, region: String): Integer {
     var counting = Counting(lowering.state)
+    var shared = shared_list(attribute.attribute_type.name)
     var offset = lowering.state.layout.offset_of(attribute)
     var before = lowering.new_register()
     var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
@@ -139,6 +140,7 @@ func kept_by_the_first(object: Integer, attribute: Model.AttributeModel, shared:
         'bits_64',
         true,
     )
+    claimed.region = region
     lowering.emit(claimed)
     var won = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(won, 'equal', before, shared, true)

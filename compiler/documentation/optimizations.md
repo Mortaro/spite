@@ -3546,7 +3546,9 @@ the frame](#a-local-list-of-known-size-lives-in-the-frame) is a local's, which n
 
 **Threads.** Where [other code may run at once](proofs.md#a-function-only-one-thread-runs-counts-plainly), two threads may
 ask for the list at the same moment. The first one stores its list with one compare and exchange, the other lets go of its
-own and takes the first one's.
+own and takes the first one's. Nothing is stored after the exchange, or a list another thread assigns in between would be
+overwritten; the exchange names the attribute (`CompareExchange.region`), since the study of what a loop's lists hold
+(`vector_loops/holders.spite`) learns it from the stores.
 
 **What a program can observe:** fewer allocations and less memory under `--debug-memory`; `live_bytes()` grows when the
 list is first changed or handed on instead of when the object is made. Two objects never share a list a program can tell

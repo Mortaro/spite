@@ -201,7 +201,7 @@ func spread_one(instruction: Compiler.Instruction, block_index: Integer, place: 
         LowIntermediaryRepresentation.Instructions.AtomicAdd: hold_unknowns(instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: hold_unknowns(instruction)
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: hold_unknowns(instruction)
-        LowIntermediaryRepresentation.Instructions.CompareExchange: hold_unknowns(instruction)
+        LowIntermediaryRepresentation.Instructions.CompareExchange: hold_an_exchange(instruction)
         LowIntermediaryRepresentation.Instructions.Stop: hold_unknowns(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: hold_unknowns(instruction)
         LowIntermediaryRepresentation.Instructions.VectorLoop: return
@@ -284,21 +284,34 @@ func cell_of(key: String): List<Integer> {
 }
 
 func hold_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    if not (stored.width != 'bits_64' or stored.region.is_empty) {
-        var objects = set_of(current, stored.address)
-        var adding = set_of(current, stored.source)
-        if is_unknown(objects) {
-            var any = cell_of("*|{stored.region}")
-            add_into(any, adding)
-            return
-        }
-        var index = 0
-        while index < objects.count {
-            var site = objects[index]
-            var cell = cell_of("{site}|{stored.region}")
-            add_into(cell, adding)
-            index = index + 1
-        }
+    if stored.width == 'bits_64' {
+        hold_in_a_region(stored.address, stored.region, stored.source)
+    }
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func hold_an_exchange(exchanging: LowIntermediaryRepresentation.Instructions.CompareExchange) {
+    hold_unknowns(exchanging)
+    if exchanging.width == 'bits_64' {
+        hold_in_a_region(exchanging.address, exchanging.region, exchanging.desired)
+    }
+}
+
+func hold_in_a_region(address: Integer, region: String, source: Integer) {
+    fallback not region.is_empty
+    var objects = set_of(current, address)
+    var adding = set_of(current, source)
+    if is_unknown(objects) {
+        var any = cell_of("*|{region}")
+        add_into(any, adding)
+        return
+    }
+    var index = 0
+    while index < objects.count {
+        var site = objects[index]
+        var cell = cell_of("{site}|{region}")
+        add_into(cell, adding)
+        index = index + 1
     }
 }
 
