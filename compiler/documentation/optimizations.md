@@ -7782,6 +7782,9 @@ body and no passed function's, only a call of it, so a reload swaps that one alo
 loop never goes past the count the list had when it started
 ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 
+`tests/every_step_of_a_chain_keeps_its_order` prints the order for every template and every loop of `List` behind a
+`filter_`, for a program's own steps and for each kind of argument, so a step that stops joining shows there.
+
 **Where a chain ends:**
 
 - The arguments of a later step, and what its function starts with, are worked out before the loop. A chain stays apart

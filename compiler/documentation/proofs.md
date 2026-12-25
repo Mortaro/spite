@@ -4247,7 +4247,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   for a value that reads `names.count` or `names[0]`, by the lists themselves (`FollowedLists`). A list
   [followed](#a-followed-list-tells-only-its-own-changes) through every place that holds it changes only where one of
   those places is written, so a member that appends to another list of the same class leaves the value as it was.
-- **Checked by**: tests/every_step_of_a_chain_keeps_its_order, tests/a_chain_of_passed_functions_changes_its_list.
+- **Checked by**: tests/a_step_changes_what_a_later_step_is_given, tests/every_step_of_a_chain_keeps_its_order,
+  tests/a_sum_that_does_not_fit_stops_before_the_chain, tests/a_chain_of_passed_functions_changes_its_list.
 
 ### What still switches an optimisation off for the whole program
 
