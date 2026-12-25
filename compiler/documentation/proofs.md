@@ -2730,18 +2730,35 @@ every build.
   comparison was false for it; a store it finds is compared as before; and the stores of one key are visited in the
   order the old pass met them, so every link, slot and summary entry is noted in the same order.
 
+### The back-reference study reads callees first
+
+- **Status**: built (mortaro/spite#1357).
+- **Rule**: a function's summary is worked out once everything it calls has its own, so a function outside a cycle of
+  calls is read once with the summaries of its callees, and only the functions of a cycle are read in rounds.
+- **How**: the study first reads every function without its calls, which gives each one's own stores and says who
+  calls whom. `CallCycles.callees_first` lists the cycles of calls from the deepest callee up, the functions of a cycle
+  in program order. A function waits for a reading when the summary of one it calls holds something new, so one whose
+  callees store nothing is never read again. Each cycle is read until none of its functions waits, then the next one.
+- **Why it is the same answer**: a summary only grows, and it grows only from the summaries of the functions called, so
+  the stores it ends with don't depend on the order of the readings. Every function whose callee grew is read after
+  that, in its own cycle or a later one.
+- **The order of the stores**: a summary lists its stores as the reading meets them, a call's where the call stands.
+  So the store that closes a circle ([a pair linked through one
+  attribute](#a-pair-linked-through-one-attribute-is-cleared-when-it-goes)) is the later one in the source, and not
+  the one an earlier round happened to find first.
+
 ### The back-reference study ends
 
 - **Status**: built.
 - **Rule**: the rounds of the back-reference study above end on every program: a key can only grow a bounded number
   of parts, and a summary only grows, so the rounds reach a fixed point.
 - **How**: two things make that so. First, every call the study follows is in the cycles it folds around: a call is
-  noted as an edge whenever it is followed, in any round, not only in the first one, and the cycles are worked out
-  again after a round that found a new edge. Before, a call found only in a later round (on an object made in
+  noted as an edge whenever it is followed, in any reading, not only in the first one, and the cycles are worked out
+  again when a function still waits after all of them were read. Before, a call found only later (on an object made in
   another function, whose class is known only once that function's summary is placed) was followed without being
   in any cycle, so a recursion through it deepened its keys every round without end, and `--validate-unreached` of the
-  compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary is kept with what
-  its earlier rounds found, so it never shrinks and the count it is compared by only grows.
+  compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary keeps what
+  its earlier readings found, so it never shrinks and the count it is compared by only grows.
 - **Why it ends**: a key grows only when a call places it under an argument, and an argument's key is a path
   written in the calling function. Along calls that form no cycle, a key can grow only as many times as the chain of
   calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge

@@ -2,6 +2,7 @@ var callees = Dictionary<String, List<String>>()
 var visited = Dictionary<String, Boolean>()
 var finished = List<String>()
 var cycle_of = Dictionary<String, Integer>()
+var cycle_count = 0
 var callers: Dictionary<String, List<String>>
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
@@ -12,14 +13,13 @@ func CallCycles(calling: Dictionary<String, List<String>>) {
     var calling_names = callees.keys()
     calling_names.each(finish_from)
     called_names.each(finish_from)
-    var cycle = 0
     var index = finished.count - 1
     while index >= 0 {
         var name = finished[index]
         crash name.class == String
         if not cycle_of.contains(name) {
-            cycle = cycle + 1
-            gather_a_cycle(name, cycle)
+            cycle_count = cycle_count + 1
+            gather_a_cycle(name, cycle_count)
         }
         index = index - 1
     }
@@ -30,6 +30,28 @@ func are_in_one_cycle(first: String, second: String): Boolean {
     var second_cycle = cycle_of[second]
     fallback first_cycle.class == Integer and second_cycle.class == Integer
     return first_cycle == second_cycle
+}
+
+# ../../documentation/proofs.md#the-back-reference-study-reads-callees-first
+func callees_first(names: List<String>): List<List<String>> {
+    var ordered = List<List<String>>()
+    var cycle = cycle_count
+    while cycle > 0 {
+        ordered.append([])
+        cycle = cycle - 1
+    }
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var place = cycle_of[name]
+        if place.class == Integer {
+            var members = ordered[cycle_count - place]
+            crash members.class == List<String>
+            members.append(name)
+        }
+        index = index + 1
+    }
+    return ordered
 }
 
 func note_the_callees_of(called: String) {

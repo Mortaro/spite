@@ -73,8 +73,7 @@ var left_out_holders = List<String>()
 var left_out_values = List<String>()
 var callers = Dictionary<String, List<String>>()
 var cycles: CallCycles? = null
-var callers_grew = false
-var changed_names = List<String>()
+var waiting = Dictionary<String, Boolean>()
 var summarized_functions = Dictionary<String, FunctionModel>()
 var summarizing_name = ""
 var reading_key = ""
@@ -117,53 +116,46 @@ func learn(program: ProgramModel) {
     is_summarizing = true
     program.order.each(summarize_the_class)
     expands_while_summarizing = true
-    cycles = CallCycles(callers)
-    var waiting = summarized_functions.keys()
+    var linking = summaries.keys()
+    linking.each(let_the_callers_wait)
     while not waiting.is_empty {
-        changed_names = List<String>()
-        callers_grew = false
-        waiting.each(summarize_a_named_function)
-        waiting = callers_of_the_changed()
-        if callers_grew {
-            cycles = CallCycles(callers)
-        }
+        var found = CallCycles(callers)
+        cycles = found
+        var names = summarized_functions.keys()
+        found.callees_first(names).each(settle_a_cycle)
     }
     is_summarizing = false
     program.order.each(read_the_class)
 }
 
-# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func callers_of_the_changed(): List<String> {
-    var waiting = List<String>()
-    var waits = Dictionary<String, Boolean>()
-    var index = 0
-    while index < changed_names.count {
-        var changed = changed_names[index]
-        var calling = callers[changed]
-        if calling.class == List<String> {
-            add_the_new(waiting, waits, calling)
-        }
-        index = index + 1
-    }
-    return waiting
-}
-
-func add_the_new(waiting: List<String>, waits: Dictionary<String, Boolean>, calling: List<String>) {
-    var index = 0
-    while index < calling.count {
-        var name = calling[index]
-        if not waits.contains(name) {
-            waits[name] = true
-            waiting.append(name)
-        }
-        index = index + 1
+# ../../documentation/proofs.md#the-back-reference-study-reads-callees-first
+func settle_a_cycle(names: List<String>) {
+    var reading = names.filter(waits_for_a_reading)
+    while not reading.is_empty {
+        reading.each(read_a_waiting_function)
+        reading = names.filter(waits_for_a_reading)
     }
 }
 
-func summarize_a_named_function(name: String) {
+func waits_for_a_reading(name: String): Boolean {
+    return waiting.contains(name)
+}
+
+func read_a_waiting_function(name: String) {
+    waiting.remove_at(name)
     var function = summarized_functions[name]
     fallback function
     summarize_a_function(function)
+}
+
+func let_the_callers_wait(name: String) {
+    var calling = callers[name]
+    fallback calling.class == List<String>
+    calling.each(let_wait)
+}
+
+func let_wait(name: String) {
+    waiting[name] = true
 }
 
 # ../../documentation/proofs.md#the-back-reference-study-ends
@@ -177,7 +169,6 @@ func note_a_caller(name: String) {
     }
     fallback not calling.contains(summarizing_name)
     calling.append(summarizing_name)
-    callers_grew = true
 }
 
 func note_the_unique_constructors() {
@@ -230,20 +221,17 @@ func summarize_a_function(function: FunctionModel) {
     }
     var summary = List<BackReferenceStore>()
     var summary_by_ends = Dictionary<String, List<BackReferenceStore>>()
+    keep_the_summarized(summary, summary_by_ends, stores, names)
+    keep_the_summarized(summary, summary_by_ends, folded_stores, names)
     var known_count = 0
     var known = summaries[summary_key]
     if known.class == List<BackReferenceStore> {
         known_count = known.count
         keep_what_was_known(summary, summary_by_ends, known)
     }
-    keep_the_summarized(summary, summary_by_ends, stores, names)
-    keep_the_summarized(summary, summary_by_ends, folded_stores, names)
-    if summary.count != known_count {
-        changed_names.append(summary_key)
-    }
-    if not summary.is_empty {
-        summaries[summary_key] = summary
-    }
+    fallback summary.count != known_count
+    summaries[summary_key] = summary
+    let_the_callers_wait(summary_key)
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
