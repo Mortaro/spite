@@ -240,6 +240,9 @@ func note_a_read(place: String, name: String, may_end_a_loop: Boolean) {
 func note_a_flag(name: String, is_a_flag: Boolean) {
     fallback is_a_flag and not touched.flags.contains(name)
     touched.flags.append(name)
+    if not at.in_the_library {
+        touched.own_flags.append(name)
+    }
 }
 
 func note_a_write(place: String, name: String) {
@@ -849,9 +852,18 @@ func talk_to_each_other(running: Touched, later: Touched): Boolean {
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 func runs_until_it_is_told(running: Touched): Boolean {
+    return is_told_by_one_of(running.flags, running)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func runs_until_the_program_tells_it(running: Touched): Boolean {
+    return is_told_by_one_of(running.own_flags, running)
+}
+
+func is_told_by_one_of(flags: List<String>, running: Touched): Boolean {
     var index = 0
-    while index < running.flags.count {
-        var flag = running.flags[index]
+    while index < flags.count {
+        var flag = flags[index]
         if not running.writes.contains(flag) and handings.is_written_again(flag) {
             return true
         }
