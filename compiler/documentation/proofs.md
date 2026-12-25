@@ -378,6 +378,7 @@ long chain still reads each left side once, as below. The building itself reads 
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
   A read that asks whether the value is gone relies on no proof, so `crash not grass.placements` and `fallback not grass.placements` are allowed after such a call (`Crashes.note_a_question_for_absence`).
+  So is a class test (`holder.figure.class == Circle`): it reads the value as declared and proves it again.
   A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
@@ -432,7 +433,7 @@ long chain still reads each left side once, as below. The building itself reads 
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
   built since its check (`statements.spite`: `log_the_calls_of`); what a call may assign is
   `high_intermediary_representation/assignments.spite` read for narrowings (`read_for_narrowings`).
-- **Checked by**: tests/what_a_crash_reports_undoes_no_proof, tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
+- **Checked by**: tests/a_class_test_after_undoing_asks_again, tests/what_a_crash_reports_undoes_no_proof, tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
   tests/value_call_reaches_functions_taken_later,
   tests/narrowing_kept_across_harmless_call, tests/copy_right_before_a_loop_is_kept;
   conformance/call_in_loop_right_after_the_check_undoes_narrowing,
@@ -2848,7 +2849,8 @@ every build.
   and an object the program still held was freed.
 - **Lives in**: `high_intermediary_representation/builder.spite`, `building/late_copy.spite`, `building/copying.spite`,
   `model/program_model.spite` (`renew_the_study`).
-- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early.
+- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early, and for a class a save adds
+  tests/hot_reload_a_class_a_save_adds_keeps_its_parent.
 
 ### A link is known by its class and its attribute
 

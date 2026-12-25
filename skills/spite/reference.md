@@ -1217,7 +1217,7 @@ its read is the error everywhere.
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
-  beside a class without its members (`lamp.tree_node.parent === holder.tree_node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
+  beside a class without its members (`lamp.tree_node.parent === holder.tree_node`: `parent` is an object that stands in the tree, and a `TreeNode` is none), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1416,7 +1416,7 @@ its read is the error everywhere.
   same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
   made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
-  runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary).
+  runs (both library classes; the compiler writes only the members that vary).
   A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
   so writing that object's attributes runs the piece, and nothing else does. A list held by a local, a parameter or
@@ -1686,11 +1686,7 @@ block, up to the frame's sleep, the piece.
 There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
 finish), and all of them finish before the program ends. What follows a call, in its function and in every
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
-then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Two started calls of one frame overlap when they share nothing or
-only read the same things; when the second reads or writes what the first changes after a wait (`writer.write(letter)`, then
-`reader.read(letter)`), it starts after the first is done while the frames go on. A line after the frame loop, in its
-function or in a caller, that needs what a started call changes waits for it; one that doesn't runs at once, and a line that
-writes the flag a call's waiting loop asks (`server.close()`) never waits. Only the body of the frame loop itself
+then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Only the body of the frame loop itself
 polls (`while report.text.is_empty { … }`, or a flag set for the call on the next line): there only a line that mentions an
 object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
 the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition counts only when a line of the loop's own body changes it (`while rounds < 3` with `rounds = rounds + 1` after the wait is three passes and three calls). A piece waits in place, and the frame with it, when

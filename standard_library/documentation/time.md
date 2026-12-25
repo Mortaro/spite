@@ -414,7 +414,8 @@ func TimeOffsets() {
 ### Where zones come from
 
 From the operating system, so when a country changes its rules, your program knows it with the next update of the system. On Windows this needs Windows 10
-version 1903 or later. On Linux and macOS the rules are the files in `/usr/share/zoneinfo`.
+version 1903 or later. On Linux the rules are the files in `/usr/share/zoneinfo`, and `system()` first looks
+at the variable `TZ`, if it is set. `find` wants the name exactly as it is written on both: `america/new_york` is `null`.
 
 On a machine that has none, such as a small container, or if your program should always use the same rules, bring a file along:
 `zones.read_tzif` reads it.

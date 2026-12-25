@@ -104,9 +104,7 @@ func start_what_the_frames_reach() {
     }
     study_the_program()
     hold_the_hazards(reach)
-    var waits = FlightWaits(context)
-    var turns = Turns(context.program, bodies, reach, rests)
-    while move_what_follows(reach, rests) or puts_calls_in_the_queue(reach, turns, waits) {
+    while move_what_follows(reach, rests) {
         holds.note(reach)
         if rests.made.count > pieces_studied {
             value_targets.follow(built, context.program)
@@ -115,39 +113,9 @@ func start_what_the_frames_reach() {
         }
         hold_the_hazards(reach)
     }
-    turns.fill_the_queue()
-    if reach.sites.any_is_started() {
-        var after_loops = AfterLoops(context.program, bodies, turns, waits)
-        after_loops.place_the_waits()
-    }
     undo_the_unstarted_pieces(rests, reach)
-    report_and_start(reach, rests, turns, waits)
-    if not turns.queue.is_empty {
-        begin_the_passes(reach, waits)
-    }
+    report_and_start(reach, rests)
     note_the_kept_waits(rests)
-}
-
-# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
-func puts_calls_in_the_queue(reach: Reach, turns: Turns, waits: FlightWaits): Boolean {
-    var held_before = held_count(reach)
-    turns.look_again(reach)
-    return turns.puts_calls_in_the_queue(waits) or held_count(reach) > held_before
-}
-
-# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
-func begin_the_passes(reach: Reach, waits: FlightWaits) {
-    var index = 0
-    while index < reach.loop_bodies.count {
-        var body = reach.loop_bodies[index]
-        var holder = reach.loop_holders[index]
-        crash holder.class == String
-        var high = bodies[holder]
-        crash high
-        var beginning = waits.begin_a_pass(high.function, body.line)
-        body.statements.insert(0, beginning)
-        index = index + 1
-    }
 }
 
 # ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
@@ -229,7 +197,6 @@ func undo_every_piece(rests: Rests) {
 }
 
 func undo_the_unstarted_pieces(rests: Rests, reach: Reach) {
-    rests.nothing_is_started = not reach.sites.any_is_started()
     var index = rests.calls.count - 1
     while index >= 0 {
         var calling = rests.calls[index]
@@ -326,16 +293,13 @@ func owner_written(site: Site, owner_reasons: Dictionary<String, String>, any_re
     return any_reason
 }
 
-func report_and_start(reach: Reach, rests: Rests, turns: Turns, waits: FlightWaits) {
+func report_and_start(reach: Reach, rests: Rests) {
     var index = 0
     while index < reach.sites.count {
         var site = reach.sites[index]
         if site.is_started {
-            var bits = turns.bits_of_the_site(index)
-            var receiver = turns.receiver_handed_by(site.evaluate)
-            var known_receiver = waits.receiver_or_none(receiver)
-            start(site.evaluate, bits, known_receiver)
-        } else if holds_the_frame(site, reach) and not rests.runs_beside_the_frame(site.holder, reach) {
+            start(site.evaluate)
+        } else if not site.is_dropped and not site.held.is_empty and reach.waits_in_place(site) {
             note_a_held_site(site, rests)
         }
         index = index + 1
@@ -345,10 +309,6 @@ func report_and_start(reach: Reach, rests: Rests, turns: Turns, waits: FlightWai
 # ../../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
 func mark_a_frame_loop(loop: HighIntermediaryRepresentation.Statements.While) {
     loop.is_a_frame_loop = true
-}
-
-func holds_the_frame(site: Site, reach: Reach): Boolean {
-    return not site.is_dropped and not site.held.is_empty and reach.waits_in_place(site)
 }
 
 func note_a_held_site(site: Site, rests: Rests) {
@@ -831,7 +791,7 @@ func shown_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     return "{object_text}.{read.attribute.name}"
 }
 
-func start(candidate: HighIntermediaryRepresentation.Statements.Evaluate, site_bits: Long, receiver: Compiler.Value) {
+func start(candidate: HighIntermediaryRepresentation.Statements.Evaluate) {
     crash candidate.value
     candidate.waited = candidate.value
     var no_answer = Model.Type('nothing', "")
@@ -846,10 +806,6 @@ func start(candidate: HighIntermediaryRepresentation.Statements.Evaluate, site_b
     context.in_flight_sites = site_count
     var started = HighIntermediaryRepresentation.Values.Conversion(handle_type, 'into_handle', candidate.value, "")
     var arguments = List<Compiler.Value>()
-    var bits_type = Model.Type('scalar', "Long")
-    var bits = HighIntermediaryRepresentation.Values.WholeNumber(bits_type, site_bits, false)
-    arguments.append(bits)
-    arguments.append(receiver)
     var handed = HighIntermediaryRepresentation.Values.Call(hand, started, arguments, "", "")
     candidate.value = handed
 }

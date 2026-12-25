@@ -1,0 +1,51 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var planter = Planter()
+
+var _most_waits = 5000
+
+# ../../../compiler/documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
+func HotReloadAClassASaveAddsKeepsItsParent() {
+    remove_a_file("pot.spite")
+    var cake = Cake()
+    cake.name = "lemon"
+    var other = cake.deep_copy()
+    console.print("copied", other.name)
+    var first = planter.planted("oak")
+    console.print("before the save:", first)
+    write_over("pot.spite", "pot_new.txt")
+    write_over("planter.spite", "planter_changed.txt")
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var now = first
+    var waited = 0
+    while now == first and waited < _most_waits {
+        program.sleep(ten_milliseconds)
+        now = planter.planted("oak")
+        waited = waited + 1
+    }
+    console.print("after the save:", now)
+    var last = cake.deep_copy()
+    console.print("copied again", last.name)
+}
+
+func remove_a_file(name: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func write_over(target: String, source: String) {
+    var changed_path: Path? = "{build.program}/{source}"
+    crash changed_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text
+    var file_path: Path? = "{build.program}/{target}"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

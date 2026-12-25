@@ -7,7 +7,6 @@ var no_holders = List<String>()
 var no_owners = List<String>()
 var no_keys = Dictionary<String, Boolean>()
 var reach = Reach(program, bodies, no_loops, no_holders, no_owners, no_keys)
-var drops = Drops(program, bodies)
 var summaries = Dictionary<String, Accesses>()
 var callers = Dictionary<String, List<String>>()
 var has_callers = false
@@ -35,15 +34,12 @@ func Order(
     program = starting_program
     bodies = starting_bodies
     reach = starting_reach
-    drops = Drops(starting_program, starting_bodies)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func reason_for(site: Site): String {
     var no_arities = List<Integer>()
-    var run = site.callees.copy()
-    drops.run_after(site.evaluate.value, run)
-    var work = reached_from(run, no_arities)
+    var work = reached_from(site.callees, no_arities)
     var rest = rest_of(site)
     var strict = reached_with_its_own(rest.strict)
     var conflict = work.conflict_with(strict)
@@ -335,9 +331,6 @@ func queue_the_callees(
 ) {
     note_who_asks(summary)
     summary.outer_callees.each(shared.append)
-    if not drops.is_empty {
-        note_what_is_let_go(summary, shared)
-    }
     reach.note_the_value_targets(summary.value_call_arities, shared)
     if keeps_its_object {
         summary.own_callees.each(kept.append)
@@ -350,16 +343,6 @@ func queue_the_callees(
         summary.made_callees.each(shared.append)
     } else {
         summary.made_callees.each(kept.append)
-    }
-}
-
-# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
-func note_what_is_let_go(summary: Accesses, into: List<String>) {
-    var index = 0
-    while index < summary.made_types.count {
-        var made_type = summary.made_types[index]
-        drops.add_what_is_held(made_type, into)
-        index = index + 1
     }
 }
 
@@ -550,10 +533,10 @@ func walk_block(block: HighIntermediaryRepresentation.Statements.Block?, after: 
 func is_a_piece_beside_it(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     var number = reach.site_number_of(statement)
-    fallback number >= 0
+    fallback number >= 0 and not is_an_own_call(statement.value)
     var site = reach.sites[number]
     crash site
-    return site.is_started or not is_an_own_call(statement.value) and reach.reaches_a_start(site.called)
+    return site.is_started or reach.reaches_a_start(site.called)
 }
 
 # ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
@@ -581,11 +564,16 @@ func gather_the_handed(arguments: List<Compiler.Value>, into: Accesses) {
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
-        if argument.value_type.may_be_changed {
+        if can_change(argument.value_type) {
             into.gather(argument)
         }
         index = index + 1
     }
+}
+
+func can_change(of_type: Model.Type): Boolean {
+    var is_text = of_type.kind == 'object' and of_type.name == "String"
+    return of_type.kind != 'scalar' and of_type.kind != 'enumeration' and not is_text
 }
 
 func mentions(summary: Accesses, handed: Accesses): Boolean {
