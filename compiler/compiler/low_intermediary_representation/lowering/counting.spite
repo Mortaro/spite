@@ -355,6 +355,17 @@ func kept(value: Lowered, of_type: Model.Type) {
     }
 }
 
+# ../../../documentation/optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted
+func keep_in_a_local(register: Integer, value: Lowered, of_type: Model.Type) {
+    var lowering = FunctionLowering(state)
+    if lowering.may_point(of_type) and not lowering.counts_in_a_place(of_type) {
+        state.uncounted_registers.append(register)
+        discard(value, of_type)
+        return
+    }
+    kept(value, of_type)
+}
+
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
 func lower_a_kept_value(value: Compiler.Value?): Lowered {
     var lowering = FunctionLowering(state)

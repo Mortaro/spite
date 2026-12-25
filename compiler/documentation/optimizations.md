@@ -1260,14 +1260,44 @@ rebuilt where it is read) takes the answer without letting it go afterwards. In
 rebuilt attribute; that read answered the `HitCounter` counted, so four threads took and gave back the same count
 atomically on every call (about 180 ms); now it is one load (about 135 ms).
 
-When it does not apply: a function whose declared answer is a union, a shape or a nullable of anything else, even
-when it answers a singleton: its callers count what any member of the type could be. What a user can observe: the
-time.
+When it does not apply: a function whose declared answer is a `type`, or a union with a class that is no singleton,
+even when it answers a singleton: its callers count what any member could be. What a user can observe: the time.
 
 A local declared from a singleton (`var rules = Rules()`, or from a call answering one) and never assigned again
-is not counted either: it is the singleton, read as it is and let go of nothing when its block ends. A local of a
-union or a shape that holds a singleton, one assigned again, and one in a step of frame work count it as
-before.
+is not counted either: it is the singleton, read as it is and let go of nothing when its block ends.
+
+## A place that can only hold singletons is not counted
+
+A list of a singleton class (`List<Rules>`), a local, a parameter and an answer whose type is a singleton class or a
+union of nothing but singletons hold singletons whatever happens to them. So writing, reading, replacing and removing
+an item counts nothing, a freed list doesn't walk its items, and a local that is assigned again lets nothing go
+(`counts_in_a_place` in `lowering/function_lowering.spite`):
+
+```spite
+union Judge {
+    Rules
+    Laws
+}
+
+func judged(number: Integer): Integer {
+    var judge: Judge = rules
+    if number % 2 == 0 {
+        judge = laws
+    }
+    return judge.counted
+}
+```
+
+A value taken out of a wider type arrives with a count (`reader` may be a `CaseFile` too, and holds a `Judge` here).
+The place that takes it uncounted lets that count go at once.
+
+**When it does not apply:** a `type`, because which classes fit it is asked at every place on its own; an attribute,
+because a write through a `type` or a union doesn't know which class's attribute it reaches (it is written once as a
+rule, when its object is made); a program that takes changes while it runs, where a reload may add a class to the union
+while lists of it exist.
+
+**What a user can observe:** the time. `tests/a_place_that_can_only_hold_singletons_is_not_counted` reads its own low
+IR. `tests/a_singleton_taken_from_a_wider_union_is_let_go_once` balances its counts.
 
 ## A data constant is never counted
 
