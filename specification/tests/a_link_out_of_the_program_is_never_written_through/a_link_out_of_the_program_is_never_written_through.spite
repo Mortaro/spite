@@ -1,0 +1,223 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/links_out"
+var refusal = ": error: this link leads outside the program's folder, and compiling writes through it: remove the link"
+var kept_text = "var size = 3\n\nfunc Helper() \{\n    var unread = 4   \n}\n"
+var using_text = "var console = Console()\nvar helper = Helpers.Helper()\n\nfunc Shop() \{\n    console.print( helper.size )\n}\n"
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func ALinkOutOfTheProgramIsNeverWrittenThrough() {
+    show_a_linked_folder("", ".spite")
+    show_a_linked_folder(".spite", ".spite/cache")
+    show_a_linked_folder(".spite", ".spite/build")
+    show_a_linked_folder(".spite", ".spite/git")
+    show_a_link_deep_in_the_cache()
+    show_a_linked_final_class()
+    show_a_link_that_stays_inside()
+    show_a_linked_source()
+    show_a_linked_source_inside()
+    show_a_linked_page()
+}
+
+func show_a_linked_folder(made: String, place: String) {
+    start_again()
+    if not made.is_empty {
+        make("shop/{made}")
+    }
+    link_to("shop/{place}", "outside")
+    show_an_answer(place)
+}
+
+func show_a_link_deep_in_the_cache() {
+    start_again()
+    var first = answer_of([])
+    console.print("a first compile:", first)
+    var cache = folder("shop/.spite/cache")
+    var entries = cache.entries()
+    crash entries.class == List<Directory.Entry>
+    var tree = entries.filter_directories().map_folder_names().first
+    crash tree.class == String
+    var objects = "shop/.spite/cache/{tree}/objects"
+    crash folder(objects).remove_all()
+    link_to(objects, "outside")
+    show_an_answer("a folder deep in the cache")
+}
+
+func show_a_linked_final_class() {
+    start_again()
+    make("spite")
+    make("shop/classes")
+    write("spite/build.spite", "var final_classes = \"classes\"\n")
+    write(
+        "shop/shop.spite",
+        "var console = Console()\n\nfunc Shop() \{\n    load \"../spite\"\n    console.print(\"open\")\n}\n",
+    )
+    link_to("shop/classes/library", "outside")
+    show_an_answer("a folder in the final classes")
+}
+
+func show_a_link_that_stays_inside() {
+    start_again()
+    make("shop/.spite")
+    make("shop/.kept")
+    link_to("shop/.spite/cache", "shop/.kept")
+    show_an_answer("a link that stays inside")
+    var kept = folder("shop/.kept").entries()
+    crash kept.class == List<Directory.Entry>
+    console.print("it is used:", not kept.is_empty)
+}
+
+func show_a_linked_source() {
+    start_again()
+    write("shop/shop.spite", using_text)
+    link_to("shop/helpers", "outside")
+    var answer = answer_of([])
+    console.print("a source behind a link:", answer)
+    show_what_is_outside()
+    var own = text_of("shop/shop.spite")
+    var is_formatted = own.contains("print(helper.size)")
+    console.print("the program's own file is formatted:", is_formatted)
+}
+
+func show_a_linked_source_inside() {
+    start_again()
+    make("shop/.kept")
+    write("shop/shop.spite", using_text)
+    write("shop/.kept/helper.spite", kept_text)
+    link_to("shop/helpers", "shop/.kept")
+    var answer = answer_of([])
+    console.print("a source behind a link that stays inside:", answer)
+    var rewritten = text_of("shop/.kept/helper.spite")
+    console.print("it is rewritten:", rewritten != kept_text)
+}
+
+func show_a_linked_page() {
+    start_again()
+    write("outside/page.md", "[the sign](../bigSign.spite)\n")
+    write("shop/own.md", "[the sign](bigSign.spite)\n")
+    write("shop/bigSign.spite", "var text = \"open\"\n")
+    write(
+        "shop/shop.spite",
+        "var console = Console()\nvar big_sign = BigSign()\n\nfunc Shop() \{\n    console.print(big_sign.text)\n}\n",
+    )
+    link_to("shop/pages", "outside")
+    var answer = answer_of([])
+    console.print("a page behind a link:", answer)
+    var page = text_of("outside/page.md")
+    var own = text_of("shop/own.md")
+    var keeps_its_link = page.contains("bigSign.spite")
+    console.print("the page outside keeps its link:", keeps_its_link)
+    var follows = own.contains("big_sign.spite")
+    console.print("the program's own page follows:", follows)
+}
+
+func show_an_answer(said: String) {
+    var answer = answer_of([])
+    console.print("{said}: {answer}")
+    show_what_is_outside()
+}
+
+func show_what_is_outside() {
+    var entries = folder("outside").entries()
+    crash entries.class == List<Directory.Entry>
+    var is_as_it_was = text_of("outside/helper.spite") == kept_text
+    console.print("outside is as it was:", entries.count == 1 and is_as_it_was)
+}
+
+func answer_of(flags: List<String>): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var arguments = ["--build", "--release"]
+    flags.each(arguments.append)
+    var process = Process(compiler, arguments)
+    process.working_directory = "{root}/shop"
+    process.with_errors = true
+    process.environment_variables["CACHE_PATH"] = ""
+    var code = process.run()
+    var output = process.read_output_as_string()
+    crash output.class == String
+    if output.contains(refusal) {
+        return "refused"
+    }
+    if code == 0 {
+        return "compiled"
+    }
+    var mistakes = output.lines().filter(is_an_error).map(place_of)
+    return "an error at {mistakes.join(", ")}"
+}
+
+func is_an_error(line: String): Boolean {
+    return line.contains(": error: ")
+}
+
+func place_of(line: String): String {
+    var place = line.split(": error: ").first
+    crash place.class == String
+    var name = place.split("/").last
+    crash name.class == String
+    return name
+}
+
+func start_again() {
+    var before = folder("")
+    if before.exists() {
+        crash before.remove_all()
+    }
+    make("shop")
+    make("outside")
+    write("outside/helper.spite", kept_text)
+    write("shop/shop.spite", "var console = Console()\n\nfunc Shop() \{\n    console.print(\"open\")\n}\n")
+}
+
+func make(place: String) {
+    var made = "."
+    var names = "{root}/{place}".split("/")
+    var index = 0
+    while index < names.count {
+        made = "{made}/{names[index]}"
+        var folder_path: Path? = made
+        crash folder_path
+        crash Directory(folder_path).create()
+        index = index + 1
+    }
+}
+
+func write(place: String, text: String) {
+    crash file(place).write_string(text)
+}
+
+func text_of(place: String): String {
+    var text = file(place).read_as_string()
+    crash text.class == String
+    return text
+}
+
+func folder(place: String): Directory {
+    var folder_path: Path? = "{root}/{place}"
+    crash folder_path
+    return Directory(folder_path)
+}
+
+func file(place: String): File {
+    var file_path: Path? = "{root}/{place}"
+    crash file_path
+    return File(file_path)
+}
+
+func link_to(place: String, target: String) {
+    var here = program.working_directory()
+    crash here
+    var whole_place = "{here}/{root}/{place}"
+    var whole_target = "{here}/{root}/{target}"
+    if build.target_operating_system == "windows" {
+        var windows_place = whole_place.replace("/", "\\")
+        var windows_target = whole_target.replace("/", "\\")
+        var junction = Process("cmd", ["/c", "mklink", "/J", windows_place, windows_target])
+        crash junction.run() == 0
+        return
+    }
+    var symbolic_link = Process("ln", ["-s", whole_target, whole_place])
+    crash symbolic_link.run() == 0
+}

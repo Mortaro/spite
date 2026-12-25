@@ -21,6 +21,8 @@ var held_stamps = List<List<Dictionary<String, Integer>>>()
 var standing = Dictionary<String, StandingProof>()
 var held_standing = List<Dictionary<String, StandingProof>>()
 var entered = 0
+var unproven = List<Dictionary<String, UnprovenWay>>()
+var assigned_lines = Dictionary<String, Integer>()
 
 var _lowercase_z_code = 122
 
@@ -34,6 +36,8 @@ func enter() {
     stamps.append(own_stamps)
     var own_checks = Dictionary<String, String>()
     checks.append(own_checks)
+    var own_ways = Dictionary<String, UnprovenWay>()
+    unproven.append(own_ways)
 }
 
 func leave() {
@@ -41,6 +45,7 @@ func leave() {
     crash narrowed.remove_last().class == Dictionary<String, Compiler.Model.Type>
     crash stamps.remove_last().class == Dictionary<String, Integer>
     crash checks.remove_last().class == Dictionary<String, String>
+    crash unproven.remove_last().class == Dictionary<String, UnprovenWay>
 }
 
 func clear() {
@@ -66,6 +71,8 @@ func clear() {
     held_stamps = List<List<Dictionary<String, Integer>>>()
     standing = Dictionary<String, StandingProof>()
     held_standing = List<Dictionary<String, StandingProof>>()
+    unproven = List<Dictionary<String, UnprovenWay>>()
+    assigned_lines = Dictionary<String, Integer>()
     enter()
 }
 
@@ -193,6 +200,7 @@ func keep_only_what_both_kept(
         }
         if joined {
             put(path, joined, frame, own_checks, own_stamps)
+            forget_the_way(path, index)
         } else {
             frame.remove_at(path)
             own_checks.remove_at(path)
@@ -291,6 +299,7 @@ func lift_the_branch() {
         }
         index = index + 1
     }
+    lift_the_ways(inside, below)
 }
 
 func lift(path: String, below: Integer) {
@@ -310,6 +319,106 @@ func lift(path: String, below: Integer) {
         standing[path] = older
     }
     put(path, lifted, frame, frame_checks, frame_stamps)
+    forget_the_way(path, below)
+}
+
+# ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
+func lift_the_ways(inside: List<String>, below: Integer) {
+    crash unproven.last.class == Dictionary<String, UnprovenWay>
+    var frame = unproven[below]
+    crash frame.class == Dictionary<String, UnprovenWay>
+    var paths = unproven.last.keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var way = unproven.last[path]
+        var root = root_of(path)
+        if way and not inside.contains(root) {
+            frame[path] = way
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
+func note_an_unproven_way(path: String, way: UnprovenWay) {
+    crash unproven.last.class == Dictionary<String, UnprovenWay>
+    unproven.last[path] = way
+}
+
+# ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
+func unproven_way_of(path: String): UnprovenWay? {
+    var index = unproven.count - 1
+    while index >= 0 {
+        var frame = unproven[index]
+        crash frame.class == Dictionary<String, UnprovenWay>
+        var way = frame[path]
+        if way {
+            return way
+        }
+        index = index - 1
+    }
+    return null
+}
+
+# ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
+func drop_the_ways_between(start: Integer, end: Integer) {
+    crash unproven.last.class == Dictionary<String, UnprovenWay>
+    var paths = unproven.last.keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var way = unproven.last[path]
+        if way and is_between(way.line, start, end) {
+            unproven.last.remove_at(path)
+        }
+        index = index + 1
+    }
+}
+
+func is_between(line: Integer, start: Integer, end: Integer): Boolean {
+    return line >= start and (end < 0 or line < end)
+}
+
+func forget_the_way(path: String, index: Integer) {
+    var frame = unproven[index]
+    crash frame.class == Dictionary<String, UnprovenWay>
+    frame.remove_at(path)
+}
+
+func forget_the_ways_read_through(name: String) {
+    var index = 0
+    while index < unproven.count {
+        var frame = unproven[index]
+        var paths = frame.keys()
+        var path_index = 0
+        while path_index < paths.count {
+            var path = paths[path_index]
+            var is_below = path == name or path.starts_with("{name}.") or path.starts_with("{name}[")
+            if is_below or mentions(path, name) {
+                frame.remove_at(path)
+            }
+            path_index = path_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func forget_the_ways_of_items() {
+    var index = 0
+    while index < unproven.count {
+        var frame = unproven[index]
+        var paths = frame.keys()
+        var path_index = 0
+        while path_index < paths.count {
+            var path = paths[path_index]
+            if path.contains("[") {
+                frame.remove_at(path)
+            }
+            path_index = path_index + 1
+        }
+        index = index + 1
+    }
 }
 
 func root_of(path: String): String {
@@ -438,6 +547,7 @@ func narrow(path: String, narrowed_type: Model.Type) {
     stamps.last[path] = stamp
     crash checks.last.class == Dictionary<String, String>
     checks.last.remove_at(path)
+    forget_the_way(path, unproven.count - 1)
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -489,6 +599,7 @@ func note_a_copy(internal_name: String, written_name: String, source: String, li
 }
 
 func forget(path: String) {
+    forget_the_ways_read_through(path)
     var index = 0
     while index < narrowed.count {
         var frame = narrowed[index]
@@ -554,6 +665,7 @@ func is_a_word_byte(code: Integer): Boolean {
 }
 
 func forget_reads_of(listed: String) {
+    forget_the_ways_of_items()
     var index = 0
     while index < narrowed.count {
         var frame = narrowed[index]
@@ -571,6 +683,7 @@ func forget_reads_of(listed: String) {
 }
 
 func forget_below_the_items(listed: String) {
+    forget_the_ways_of_items()
     var index = 0
     while index < narrowed.count {
         var frame = narrowed[index]
@@ -589,6 +702,7 @@ func forget_below_the_items(listed: String) {
 }
 
 func forget_every_read() {
+    forget_the_ways_of_items()
     var index = 0
     while index < narrowed.count {
         var frame = narrowed[index]
@@ -640,6 +754,7 @@ func forget_the_checks(path: String) {
 }
 
 func forget_mentions(name: String) {
+    forget_the_ways_read_through(name)
     var index = 0
     while index < narrowed.count {
         var frame = narrowed[index]

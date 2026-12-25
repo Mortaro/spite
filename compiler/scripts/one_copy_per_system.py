@@ -28,7 +28,7 @@ here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 #   receive loops of Tcp and Tls, a C function declared alike in two system libraries, a loop over a C list.
 pairs = [
     ("compiler/compiler/generators/windows_x64", "compiler/compiler/generators/linux_x64", 15),
-    ("standard_library/windows", "standard_library/linux", 60),
+    ("standard_library/windows", "standard_library/linux", 51),
 ]
 
 

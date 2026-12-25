@@ -1,0 +1,93 @@
+var console = Console()
+var program = Program()
+
+var root = "tests/a_planted_shell_never_runs/.spite/planted"
+
+# ../../../standard_library/documentation/processes.md
+func APlantedShellNeverRuns() {
+    var own_path = program.executable_path()
+    crash own_path
+    if own_path.ends_with("starter.exe") {
+        start_everything()
+        return
+    }
+    var brought = folder(root)
+    if brought.exists() {
+        crash brought.remove_all()
+    }
+    make("{root}/child")
+    plant(own_path, "{root}/cmd.exe")
+    plant(own_path, "{root}/starter.exe")
+    plant(own_path, "{root}/child/cmd.exe")
+    write("{root}/child/batch.cmd", "@echo the batch file\r\n")
+    write("{root}/start.cmd", "@set NoDefaultCurrentDirectoryInExePath=\r\n@starter.exe\r\n")
+    var starting = Process("start.cmd", [])
+    starting.working_directory = root
+    show("the starter", starting)
+}
+
+func start_everything() {
+    var plain = Process("echo", ["known"])
+    show("echo", plain)
+    var below = Process("echo", ["known"])
+    below.working_directory = "child"
+    show("echo in the child's folder", below)
+    var batch = Process("batch.cmd", [])
+    batch.working_directory = "child"
+    show("a batch file", batch)
+    var missing = Process("a_program_nobody_has", [])
+    missing.keeps_errors_apart = true
+    var missing_code = missing.run()
+    var told = missing.read_errors_as_string()
+    crash told
+    var is_a_spite_program = told.starts_with("error:")
+    console.print("a missing program is told by the shell:", missing_code != 0 and not is_a_spite_program)
+    var attached = Process("echo", ["attached"])
+    var attached_code = attached.run_attached()
+    console.print("attached:", attached_code == 0)
+}
+
+func show(said: String, process: Process) {
+    var code = process.run()
+    crash code.class == Integer
+    var output = process.read_output_as_string()
+    crash output.class == String
+    console.print("{said}:", code, output.trimmed)
+}
+
+func plant(from: String, place: String) {
+    var own = file(from)
+    var bytes = own.read_as_buffer()
+    crash bytes
+    var planted = file(place)
+    crash planted.write_buffer(bytes)
+}
+
+func write(place: String, text: String) {
+    var written = file(place)
+    crash written.write_string(text)
+}
+
+func make(place: String) {
+    var made = ""
+    var names = place.split("/")
+    var index = 0
+    while index < names.count {
+        made = "{made}{names[index]}/"
+        var part = folder(made)
+        crash part.create()
+        index = index + 1
+    }
+}
+
+func folder(place: String): Directory {
+    var folder_path: Path? = place
+    crash folder_path
+    return Directory(folder_path)
+}
+
+func file(place: String): File {
+    var file_path: Path? = place
+    crash file_path
+    return File(file_path)
+}

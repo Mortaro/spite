@@ -1,0 +1,93 @@
+var program = Program()
+var environment = Environment()
+var build = Build()
+
+var _written_first: Instant? = null
+
+func prepare() {
+    var folder = folder_named("listed")
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+    crash folder.create()
+    var empty = folder_named("empty")
+    if not empty.exists() {
+        crash empty.create()
+    }
+    var settings = file_named("settings.env")
+    crash settings.write_string("GREETING=loaded\n")
+    var growing = file_named("growing.txt")
+    crash growing.write_string("1234")
+    _written_first = growing.last_written()
+}
+
+func load_the_settings() {
+    rest()
+    var settings = path_of("settings.env")
+    crash environment.load_from_file(settings)
+}
+
+func grow() {
+    rest()
+    var growing = file_named("growing.txt")
+    crash growing.append_string("5678")
+}
+
+func size(): Long {
+    var growing = file_named("growing.txt")
+    var count = growing.byte_count()
+    crash count.class == Long
+    return count
+}
+
+func is_newer(): Boolean {
+    var growing = file_named("growing.txt")
+    var written = growing.last_written()
+    crash written.class == Instant and _written_first.class == Instant
+    return written > _written_first
+}
+
+func add_a_file() {
+    rest()
+    var added = file_named("listed/added.txt")
+    crash added.write_string("added")
+}
+
+func file_count(): Integer {
+    var folder = folder_named("listed")
+    var entries = folder.entries()
+    crash entries
+    return entries.count
+}
+
+func remove_the_empty_folder() {
+    rest()
+    var empty = folder_named("empty")
+    crash empty.remove()
+}
+
+func has_the_empty_folder(): Boolean {
+    var empty = folder_named("empty")
+    return empty.exists()
+}
+
+func file_named(name: String): File {
+    var path = path_of(name)
+    return File(path)
+}
+
+func folder_named(name: String): Directory {
+    var path = path_of(name)
+    return Directory(path)
+}
+
+func path_of(name: String): Path {
+    var path: Path? = "{build.program}/.spite/{name}"
+    crash path
+    return path
+}
+
+func rest() {
+    var duration = Duration(30, 'milliseconds')
+    program.sleep(duration)
+}

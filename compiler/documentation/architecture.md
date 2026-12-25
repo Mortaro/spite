@@ -490,6 +490,13 @@ them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
+### A pass that adds a register counts it
+
+`LowFunction.register_count` is one more than the highest register its instructions name, or higher. It is settled for
+every function on every thread before the first low pass, since lowering writes some functions with registers numbered
+by hand. From then on a pass that adds a register raises the count, and every pass and proof reads it instead of
+reading all the instructions again to find the highest. The generator still reads the function itself.
+
 ### An object in the pass list keeps nothing between runs
 
 The object registered for a low pass or a low proof stays in the list until the last pass is through. So it declares no
@@ -635,6 +642,26 @@ arithmetic moves or copies its check with it (inlining, unrolling, the pairing o
 that removes an arithmetic as dead or hoists it as invariant leaves a checked one where it is; one that proves the
 result fits removes the check (`checked_ranges`, `power_divisions`, `remainder_tests`, a fold into a constant). The
 emitter writes the check with its arithmetic, as a jump to a cold stop, and writes nothing for the check itself.
+
+## A made object carries its declaration
+
+`--optimization-report` says which objects, lists and copies a build asks memory for. That is decided last, by the low passes,
+long after the declaration they come from is gone from the code. So with the report asked for, the lowering puts a `MadeSite`
+(`low_intermediary_representation/made_site.spite`: function, line, name, class) on the instruction that asks for the memory: an
+`Allocate`, or the call that answers a new object. Without the report no instruction carries one.
+
+- A pass that moves the instruction keeps the site. Where a call is inlined or worked out while compiling, what the function
+  returns also gets the site of the caller's declaration (`answering`), so the object counts for both. `pair.copy()` is found that
+  way: the function that asks for the memory is two calls further in.
+- A pass that places an object in the frame moves its site to the function's `framed_sites`.
+- The report reads what is left (`printers/optimization_report/placements.spite`): a declaration is on the heap when an
+  instruction that asks for memory still carries its site. One the program makes in several places is listed when any of them
+  still asks.
+
+A check without a build (`--validate-unreached` alone) lowers nothing. There the report lists what a line of the function may let
+go, and says that a build may still keep some of it in the frame.
+
+The low representation doesn't print the site, so its text is the same with and without the report.
 
 ## A join is read from its shape
 
@@ -891,6 +918,13 @@ call is resolved, is the getter's written name: `library_members.written(library
 through `Model.AccessorNames.read_by`, the rule the language reads getters with. A name that is no getter is written
 as it is declared, so `library_members.list_each` is compared as it is.
 
+## The library's names are made once
+
+`Symbols.LibraryNames` holds about a hundred made texts that never change while a compiler runs, and the study of a frame
+loop asks for them at every statement it looks at (`Frame.Accesses`, `Frame.Mentions`). So the class is a `singleton`: made for
+each of them, those texts were most of the time a program with a large frame loop took to build. Nothing may write to its lists;
+who needs another list copies one.
+
 ## The resolver and the reflection builder
 
 A class too large for one file keeps its fields in one state object, and each concern is a class beside it that takes
@@ -1138,9 +1172,14 @@ compares, folded addresses, rematerialised loads), `find_the_lives` (`lives.spit
 `build_the_intervals` (`intervals.spite`: segments and joined copies) and `place_the_values` (`placement.spite`, which asks
 `occupancy.spite` what a physical register may hold where and `splits.spite` for the split and spill choice). `answers.spite` holds
 what the emitter asks once the registers are placed (`home_of`, `moves_on_the_edge`, ...) and the small readers of the tables the phases share.
-`No.Allocation` (`no/allocation.spite`) is the state a phase holds until its constructor is given the real one, so making a phase
-builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
+A phase has no state of its own until its constructor is given one, so making a phase builds no lists and the allocations of
+two functions share nothing: registers are given out on every thread. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
+
+What the compiler itself asks of the system it runs on, and can't ask through the standard library, is in `compiler/systems/windows`
+and `compiler/systems/linux`, one class of the same name and functions in each (`SystemLinks`). `Compiler()` loads the
+folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
+`--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
 
 ### What a target's folder holds
 
@@ -1203,6 +1242,16 @@ What each takes and answers:
 - `rested_or_prompted(event, milliseconds)`: waits like rest until the time has passed or the event is prompted; answers 1 for a prompt, taking it, and 0 otherwise, which may come early, so the caller checks its own clock; any other answer means the system could not wait.
 - `thread_started(entry, value)`: a thread running entry(value); 0 when the system could not start one.
 - `thread_joined(thread)`: waits until the thread a StartThread made has ended. Never fails.
+- `own_image()`: where the program's own image starts in memory. Never fails.
+- `image_holding(address, at)`: writes at `at` where the image (the program or a library) holding the address starts; answers 1, or 0 when no image holds it.
+- `image_path(image, path, size)`: writes the file path of the image at path, at most size bytes ending in a 0; answers its length, 0 when the system tells none.
+- `file_mapped(path, size_at)`: the file whose path is the text ending in a 0 at path, mapped to be read, with its size written at size_at; 0 when it cannot be opened or mapped.
+- `context_captured(room)`: the calling thread's registers written into room, a context as `unwind_entry` and `caller_unwound` read it (the instruction at 248, the stack at 152, the frame at 160). Answers 0.
+- `unwind_entry(instruction, base_at)`: the unwind entry of the function holding the instruction, with where its image starts written at base_at; 0 when no function the program's unwind tables describe holds it.
+- `caller_unwound(context, entry, base)`: the context, stopped in the function the entry describes in the image starting at base, moves out to the function that called it. Never fails.
+- `first_fault_handler(function)`: every fault of every thread goes to the function first, before any handler a library set. Answers what the system answers, never read.
+- `report_stack_kept(size)`: the calling thread keeps size bytes of its stack for a report written after the stack ran out; answers 1, or 0 when the system could not keep them.
+- `unwind_finder(start, length, finder)`: the function finder answers the unwind entry of any code placed between start and start + length, code a reload swapped in; answers 1, or 0 when the system took no finder.
 - `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `large_blocks_given_back()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the plan
@@ -1312,7 +1361,7 @@ writes read only, a stack that never runs, and section headers for the tools). I
 above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
 function's arguments go the same way, with `al` the count of decimal registers
 ([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
-`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's RtlVirtualUnwind` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
+`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); none names a Windows function, and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
@@ -1390,25 +1439,23 @@ identity at `gs:0x48`, and call the `pause` primitive by its system's name (`Sle
 target's `fault_unblocking` bytes, which unblock `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`), before
 it goes on at the armed record's stack; the
 stack guard needs no rearming (`rearm_the_guard` answers 1: a thread's guard page stays). What a Linux build cannot
-do yet is refused by the target: a hot-reload or REPL build by `refusals.spite` (`check_the_swaps`,
-mortaro/spite#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
-with the Windows generator.
-A crash report walks its callers through the frame pointers: `RtlCaptureContext`, `RtlLookupFunctionEntry` and
-`RtlVirtualUnwind` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
+do yet is refused by the target in `refusals.spite`: a foreign function it cannot open, or a system routine it does
+not carry.
+A crash report walks its callers through the frame pointers: `context_captured`, `unwind_entry` and
+`caller_unwound` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
 A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
 whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
 no caller, so the walk ends there and a band's report goes on at its starter's note.
-`pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
-header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
-the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
+`pages` and `pages_given_back` are [below](#the-pages-of-a-linux-build); `pages_emptied` is `madvise` with
+`MADV_DONTNEED`. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
 the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` past the 336th, where the block's
 record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
 as on Windows, instead of ending the program; a program it starts inherits that. `command_line` rebuilds the command line from the kernel's arguments with Windows'
 quoting (a `"` escaped, backslashes before a quote or the end doubled), so the settings read it as on Windows.
-`AddVectoredExceptionHandler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
+`first_fault_handler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
 and listens for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` with `SA_SIGINFO|SA_ONSTACK|SA_RESTORER`. The signal handler
 makes the Windows shapes the lowering reads on its signal stack: an exception record (the code the signal stands for,
 `0xc00000fd` when a `SIGSEGV`'s address is within 64 KiB below to 1 MiB above the stack pointer; the faulting
@@ -1418,6 +1465,26 @@ to the filter `last_fault_handler` kept (`_unhandled_fault`), as Windows does wh
 took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
+
+#### The pages of a Linux build
+
+The small block allocator asks for its chunks one at a time, 64 KiB each, and finds a block's chunk by masking the
+block's address, so each starts at a multiple of 64 KiB. The system counts every mapping of a program, and most
+systems allow 65,530 (`vm.max_map_count`). A chunk that is a mapping of its own ends a program at 4 GB with memory
+left (mortaro/spite#1380), so `pages(65536)` cuts the chunks from regions of 16 MiB, each one mapping and one call to
+the system for 256 chunks. A region starts right below the one before it whenever the system can put it there, and
+then both are one mapping.
+
+`pages_given_back` empties such a chunk (`madvise`, `MADV_DONTNEED`), so its memory goes back at once, and notes its
+address for the next `pages(65536)`, which finds it zeroed. Unmapping it would cut a hole into its region, and every
+hole makes one more mapping. The addresses given back stand in a room of 8 MiB, mapped when the first comes back and
+filled only as far as it is used: 1,048,576 chunks, 64 GB. One lock serves the regions and the noted addresses
+(`pages.pieces`). It is never held while the system empties a chunk.
+
+What can't be done this way is done as for any other size: `pages` maps 64 KiB more than it was asked for and gives
+back what sticks out on both sides, `pages_given_back` unmaps. That is a chunk when the system has no 16 MiB left in
+one piece, or one that comes back when the room is full or the system refuses to empty it. Checked by:
+tests/many_objects_take_few_mappings_on_linux.
 
 #### The heap of a Linux build
 
@@ -1440,8 +1507,11 @@ chunks mapped, sweeps the lists. The first two pages of a chunk count, for each 
 free. A block on a page that is free whole leaves its list for good, that page goes back (`madvise`), its other pages
 follow when their other blocks go, and a chunk with nothing left in it is unmapped. So a sweep costs in proportion to
 what was let go, and a program that keeps taking and letting go of the same sizes never sweeps. Before, nothing of a
-chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes. Checked by:
-tests/lists_let_go_give_their_memory_back_on_linux.
+chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes.
+A program that makes and drops the same every round would give its chunks back and fetch them again each time, so the heap
+keeps the same account as the small chunks: no sweep runs while sixteen times what was fetched again is more than all
+that was let go. Checked by: tests/lists_let_go_give_their_memory_back_on_linux,
+tests/what_a_program_rebuilds_every_round_stays_on_linux.
 
 ## What the compiler writes itself
 
@@ -1525,14 +1595,14 @@ when it returns, so after a foreign call made from a callback the outer call's s
 reaches a Spite frame and any unwinding through one; `_unhandled_fault`, the unhandled-exception filter, reports one
 that reaches the bottom of a thread with no Spite frame on the way. All three call `_report_the_fault`
 (`fault_report_writing.spite`), which steps a copy of the faulting context out frame by frame with the same tables
-(`RtlLookupFunctionEntry`, `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
+(the primitives `unwind_entry` and `caller_unwound`, Windows' `RtlLookupFunctionEntry` and `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
 Spite function (an entry of the program's own image that names `_frame_handler`), since `rbp` in a resumable
 function is its heap frame. On Linux code a reload swapped in has no entries: an address inside a reload's place record
 (hot_reload.md, "Crash reports inside reloaded code") is a caller too, and the walk steps out of it through `rbp`
 when `rbp` points into the stack within 16 MiB (a resumable function swapped in ends the walk), so every build walks
 the same frames (mortaro/spite#874). A stop's
 `spite.frame` lines walk the same way: `_callers`, which `Spite.Fault.frames` reads, captures the current context
-(`RtlCaptureContext`) and steps it out into a chain of up to 257 callers in the report's room, so a walk deeper than the
+(`context_captured`) and steps it out into a chain of up to 257 callers in the report's room, so a walk deeper than the
 256 the library reads still says `more`. That room is taken from the system before the first line of the program runs
 (`set_the_report_room_aside`): `Spite.Fault` writes a report into it byte by byte and hands it to the error stream, and
 maps the `.functions` file to read it in place, so no report allocates
@@ -1553,7 +1623,7 @@ unwind record for the functions it copies: the address of the record before it, 
 many entries it holds, the executable's base, then the entries and what they point to, all counted from that base (the
 reload room lies less than 4 GiB above it). The last slot write puts the record at the head of the list, the state
 `table.unwind`. At its start the program names `_swapped_function_entry` to the system
-(`RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
+(the primitive `unwind_finder`, Windows' `RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
 room; the system asks it for an address no loaded file holds, and it walks the records and answers the entry, or
 nothing. A foreign fault then finds `_frame_handler` at a swapped function's frame as at any other
 (mortaro/spite#1178), and the walk of a report steps out of a swapped resumable function too.
@@ -1772,6 +1842,21 @@ the command ends there: a fix taken back is not tried again.
 
 Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 
+### A compile nobody waits for ends
+
+The compiler you start may be ended alone: by its process id, or because its terminal closes. What it started ends too,
+the same way on every system (`Diagnostics.Awaited`). No process has to look after another for it:
+
+- **The first compiler listens at a port of this machine** while a compile runs, and gives the compile its number in
+  `SPITE_WAITING_COMPILER`. Nobody ever connects there. A compile that can listen at that port itself knows that the first
+  one is gone, since the system lets go of a port with its program, and since a started program gets no socket of its starter.
+- **A compile server looks for its stop file**, which [the watcher](hot_reload.md#a-compile-server-ends-with-its-program)
+  writes, and so does the compile it runs for a full answer, which finds its path in `SPITE_STOP_FILE`. A server that builds a
+  start looks at the port too until the start is written: before that no program runs yet.
+
+Both look between two files read, two functions built, two proofs, two passes and two stretches of machine code, twice a
+second at most. A step that never ends is not found out this way.
+
 ### One compiler runs the restarts
 
 A fix written once a file is read is read back and fixed again in the same compile (`Fixes.fixed_again`): the next pass
@@ -1780,17 +1865,33 @@ the file yet. Every other fix starts the compile over, as a new process with not
 
 `Fixes.Restarts` keeps that to one compiler with a program in memory, however many restarts there are:
 
-- **The compiler that was started runs all of them**, one after another, so its exit code, its terminal and Ctrl+C stay
-  the caller's. A compiler it runs finds a file's path in `SPITE_RESTART_REQUEST`. When that compiler needs another
-  start it writes the file and ends; the first one removes the file and runs the next. The file and not an exit code
-  says so, since the program a compile runs may end with any number. A compiler that finds no path, or cannot write the
-  file, runs the others itself.
-- **It lets go of what it built first.** A fix told after reading the program (`Symbols.starts_over`), after building
-  with mistakes found, or after the proofs (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no
-  program, so everything on the way is freed before the next compiler starts (#994).
+- **The compiler that was started compiles nothing itself.** Once it knows the command is a compile, it runs the
+  compile as its child (`Restarts.compiles_in_a_child`) and every restart after it, one after another, so its exit
+  code, its terminal and Ctrl+C stay the caller's, and what it holds while it waits is only its command line, the same
+  on every system: nothing in the language unwinds a step, so a compiler that had compiled could not give that memory
+  back (mortaro/spite#684). Starting the child costs a small program's compile about a process start. A compiler it
+  runs finds a file's path in `SPITE_RESTART_REQUEST` and how many compiles came before it in `SPITE_FIX_RESTARTS`.
+  When that compiler needs another start it writes `again` in the file and ends; the first one removes the file and
+  runs the next. The file and not an exit code says so, since the program a compile runs may end with any number. A
+  compiler that finds no path, or cannot write the file, runs the others itself.
+- **What needs no compile is answered before the child starts**: a line that only
+  calls a function, an answer of the compile server, a kept build. The child doesn't look again, so why a kept build was
+  not taken stays as it was told.
+- **It says when a compiler it ran was ended from outside.** A compiler it runs that ends with a code of its own
+  (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
+  before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
+  same on every system (#1343).
+- **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
+  compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
+  runs, and the program is the child of the compiler you started.
+- **A compile server lets go of what it built first.** A server restarts itself, since it was handed an empty path. A
+  fix told after reading the program (`Symbols.starts_over`), after building with mistakes found, or after the proofs
+  (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no program, so everything on the way is freed
+  before the next compiler starts (#994).
 
-Two places start over from inside a step and hold what is built until the restarts end, since nothing in the language
-unwinds a step: a class read for the first time while building, and a file someone edited during the compile.
+Two places start over from inside a step: a class read for the first time while building, and a file someone edited
+during the compile. A compiler run by the first one just ends there; a compile server holds what it built until its
+restarts end.
 
 The program a compile runs is handed neither variable (`Restarts.leave_out_of`), and a compile server is handed
 an empty path, so a compiler it starts runs its own restarts.
@@ -1940,6 +2041,28 @@ reads) answers through `EveryRule.mistake_in_the_writing`, or `fix_in_the_writin
 asks for the mark, and says nothing about marked code: nobody can change it. A rule about types, access or safety, and
 one about a line that does nothing at all, answers through `mistake` and judges marked code like any other.
 
+### A text of one value is taken out where the place wants a text
+
+`"{count}"` is the same as `count` only where a text is wanted. Before anything is built, `LoneHole.SurelyText` lets the fixer take the quotes off a value
+that is a text itself, by the way it's declared. All others wait for the builder: `Literals.known_of_a_lone_hole` notes each one with the type
+its place wants (`expected`):
+
+- `wanted`: the place takes a `String` or anything printable, so the quotes go.
+- `convertible`: the value has a text, but the place takes another class or any class, such as a `Path`, a union or a generic `$held_type`. The
+  text stays there. In a `var` without a type, or behind a known text and `+`, the quotes go, since the fix itself makes it a text.
+- `kept`: the value may be null, or no `String(from:)` answers a plain `String` for it.
+
+A function built in several copies keeps the strictest answer (mortaro/spite#1412).
+
+### A piece reads nothing before its tag stands
+
+The setter of an attribute that a tag reads writes the value and then calls the pieces that show it (`_live_1()`). A piece
+starts by asking whether its tag stands, or whether its block ever ran, and returns if not. So a write that the constructor
+does before its tag runs no piece, and the tag itself is a read that `ConstructorPaths` sees in the constructor, in order.
+`ConstructorPaths` therefore passes over the functions a tag made while it follows a setter, and follows everything the
+author wrote. An attribute without a default can be given by the constructor and shown by a tag further down
+(mortaro/spite#1387).
+
 ## Printers
 
 `printers/<what>/printer.spite` holds a class `Printer(input)` answering `text(): String`. A printer never writes
@@ -1951,14 +2074,15 @@ a file and never changes its input.
   `Fixes.Fixes` writes what it prints ([Fixes](#fixes)); `--final-classes` writes its merged classes as
   `printers/final_class` prints them.
 - `printers/diagnostics`, `printers/high_intermediary_representation`, `printers/low_intermediary_representation`,
-  `printers/optimization_report`. `--high-ir` and `--low-ir` write the two
-  representations next to the executable, as `<program>.high_ir.txt` and `<program>.low_ir.txt`.
+  `printers/optimization_report`, `printers/machine_code`. `--high-ir`, `--low-ir` and `--machine-code` write the two
+  representations and the machine code next to the executable, as `<program>.high_ir.txt`, `<program>.low_ir.txt` and
+  `<program>.machine_code.txt`.
 
 A text that is an identity (a type's key, an instance's name) is not printing: it belongs to the step that owns it.
 
 ### The reports are written piece by piece
 
-`--high-ir` and `--low-ir` never hold a representation as one text: `outputs/written_in_pieces.spite` empties the
+`--high-ir`, `--low-ir` and `--machine-code` never hold what they write as one text: `outputs/written_in_pieces.spite` empties the
 file, gathers the functions' texts until about 16 MiB wait, appends them joined by line breaks, and appends the rest
 at the end. A large program's low representation passes 2 GiB, which no text or Buffer holds, so it is written as it
 is printed. The file is the same text the join of every function would be.
@@ -1969,7 +2093,8 @@ A section of the optimisation report (`printers/optimization_report/section.spit
 were added, with a dictionary of the lines it holds so a repeated line is left out at once, and the line numbers of each
 file. Before the section is written it is sorted once: its files by name, then each file's lines by number, lines on
 the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
-and a sorted insert for every line.
+and a sorted insert for every line. The crash map and the digest of the compiler's own sources are put in order the same
+way (`text_order.spite`).
 
 ### A link to a parent is reported
 
@@ -2024,6 +2149,28 @@ function is built and before any optimisation, so what a program may say never d
 a proof that only makes code cheaper records its facts for the passes after it, where those facts exist: on the
 high representation as a `Proof`, or on the low representation as a `LowProof` run among the low passes. `proofs.md` lists every proof, the
 pass that makes it, and the ones still made inside a step or a pass, with why.
+
+`proofs/proofs.spite` holds the one list and says who runs what of it, so the checks after a swap keep no list of their own:
+
+| Run | What it checks |
+|---|---|
+| `run` | every proof, in a build |
+| `run_after_a_swap` | every proof one at a time (`PausedRun`), so the compile server can stop between two when a file is saved |
+| `run_for_a_typed_line` | the proofs registered with `register_for_a_typed_line_too` |
+
+## The program's classes are one listing
+
+`ProgramModel.order` holds every class of a build, the library's among them. A rule that means the program's own classes asks
+`Model.ProgramClasses` (`model/program_classes.spite`) and never sorts the library out by itself. Forgetting that was a mistake
+made three times: a name the library uses then counted as the program's (mortaro/spite#838).
+
+| Question | Answer |
+|---|---|
+| `of(program)` | the classes whose file is the program's |
+| `attributes_of(model)` | the attributes the program wrote in a class, by the file each is declared in, so those it adds to a class of the library are among them |
+| `holds(model)`, `wrote(path)` | whether one class or one file is the program's |
+
+A package counts as the program's here. A rule about what the program's author may change asks the folder map too.
 
 ## A walk stops where it passed before
 
@@ -2123,7 +2270,11 @@ rest of the list: a development build makes singletons of the library that a rel
 turns must not move the program's (mortaro/spite#1217). Both walks go newest first, but a singleton goes before every
 singleton it uses on its way out (`exit_order.spite`): the ones it holds, and the singletons the `drop()` of the singleton itself or of any class it
 holds reaches, through attribute types, generic arguments and union members, and through every function those
-`drop()`s call (`Waits.singletons_reached_from`). At its turn a slot is marked as going (state 4), and
+`drop()`s call (`Waits.singletons_reached_from`). A singleton that holds no class with a `drop()` runs nothing as it
+goes, so it uses none. A function value may be any function that flows into its place, so what is only reached through one
+is a guess: it gives way when the other singleton uses this one by name (`ExitOrder.reads_of`). What only a crash's report
+calls counts for nothing, since the program stops there. Without the three every program for Linux stood in a circle:
+every list may tell a function, closing a library changes a dictionary, and a dictionary may crash. At its turn a slot is marked as going (state 4), and
 `_let_go_before_<slot>` (`exit_turns.spite`) first walks the list from its newest slot and lets go of each made slot
 that uses it, the same way and before its own users, so their order is the order they were made in and never the order
 the compiler met them in; a walk starts again at the newest slot when a `drop()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that

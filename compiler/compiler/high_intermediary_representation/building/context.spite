@@ -15,6 +15,8 @@ var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var current_class = Model.ClassModel("", "", no_file, false)
 var current_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
 var scope = Scope()
+var unproven_read: Compiler.Value? = null
+var unproven_way: UnprovenWay? = null
 var pending = List<Compiler.Statement>()
 var dropped_reads = List<Compiler.Value>()
 var waiting = List<Model.FunctionModel>()
@@ -384,6 +386,21 @@ func note_a_statement_site(site: StatementSite) {
     statement_sites.append(site)
     var index = statement_sites.count - 1
     note_a_site("statement", index)
+}
+
+# ../../../documentation/proofs.md#an-error-names-the-way-that-leaves-a-value-unproven
+func note_an_unproven_read(read: Compiler.Value, path: String) {
+    fallback read.value_type.is_nullable
+    var way = scope.unproven_way_of(path)
+    fallback way
+    unproven_read = read
+    unproven_way = way
+}
+
+func way_left_unproven(value: Compiler.Value?): UnprovenWay? {
+    fallback value and unproven_read
+    fallback value === unproven_read
+    return unproven_way
 }
 
 func note_a_presence_site(site: PresenceSite) {

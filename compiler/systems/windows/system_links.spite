@@ -1,0 +1,195 @@
+singleton
+
+var kernel = DynamicLibrary()
+
+var _nowhere = "//nowhere"
+var _longest_classic_path = 260
+var _last_plain_character = 127
+var _first_code_of_two_units = 65536
+var _first_high_unit = 55296
+var _first_low_unit = 56320
+var _codes_in_a_unit = 1024
+var _shared_with_everyone = 7
+var _is_there_already = 3
+var _also_a_folder = 33554432
+var _leads_elsewhere = 1024
+
+func SystemLinks() {
+    declare_the_functions()
+}
+
+func declare_the_functions() {
+    var is_open = kernel.load_file("kernel32.dll")
+    crash is_open
+    kernel.declarations["open"] = DynamicLibrary.FunctionDeclaration(
+        "CreateFileW",
+        [
+            DynamicLibrary.Argument("place", Buffer)
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("sharing", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("security", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("template", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    kernel.declarations["attributes"] = DynamicLibrary.FunctionDeclaration(
+        "GetFileAttributesW",
+        [DynamicLibrary.Argument("place", Buffer)],
+        DynamicLibrary.CInt,
+    )
+    kernel.declarations["final_place"] = DynamicLibrary.FunctionDeclaration(
+        "GetFinalPathNameByHandleW",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    kernel.declarations["close"] = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func among(places: List<String>): List<String> {
+    return places.filter(is_a_link)
+}
+
+func is_a_link(place: String): Boolean {
+    var windows_place = place.replace("/", "\\")
+    var wide_place = wide(windows_place)
+    var attributes = attributes_of(wide_place)
+    return attributes != -1 and attributes.bits_and(_leads_elsewhere) != 0
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func followed(place: String): String? {
+    var no_value: Long = 0
+    var windows_place = place.replace("/", "\\")
+    if windows_place.ends_with(":") {
+        windows_place = "{windows_place}\\"
+    }
+    var wide_place = wide(windows_place)
+    var handle = opened(wide_place, 0, _shared_with_everyone, no_value, _is_there_already, _also_a_folder, no_value)
+    if handle == -1 {
+        fallback attributes_of(wide_place) != -1
+        return _nowhere
+    }
+    var size = _longest_classic_path
+    var room = DynamicLibrary.CBuffer(size * 2)
+    var answered = final_place(handle, room, size, 0)
+    while answered >= size {
+        size = answered + 1
+        room = DynamicLibrary.CBuffer(size * 2)
+        answered = final_place(handle, room, size, 0)
+    }
+    close(handle)
+    fallback answered != 0
+    room.count = answered * 2
+    var units: Buffer? = room
+    fallback units
+    return spelled(units, answered)
+}
+
+func wide(text: String): Buffer {
+    var units = Buffer()
+    var index = 0
+    while index < text.length {
+        var character = text[index]
+        crash character
+        append_a_character(units, character.unicode)
+        var written: String = character
+        index = index + written.length
+    }
+    append_a_unit(units, 0)
+    return units
+}
+
+func append_a_character(units: Buffer, code: Integer) {
+    if code < _first_code_of_two_units {
+        append_a_unit(units, code)
+        return
+    }
+    var rest = code - _first_code_of_two_units
+    append_a_unit(units, _first_high_unit + rest / _codes_in_a_unit)
+    append_a_unit(units, _first_low_unit + rest % _codes_in_a_unit)
+}
+
+func append_a_unit(units: Buffer, code: Integer) {
+    var unit: UnsignedShort? = code
+    crash unit.class == UnsignedShort
+    units.append_unsigned_short_little_endian(unit)
+}
+
+func spelled(room: Buffer, length: Integer): String {
+    var text = ""
+    var index = 0
+    while index < length {
+        var unit = room.read_unsigned_short_little_endian_at(index * 2)
+        crash unit.class == UnsignedShort
+        var code: Integer = unit
+        if code > _last_plain_character {
+            text = "{text}<{code}>"
+        } else {
+            var character = Rune(code)
+            text = "{text}{character}"
+        }
+        index = index + 1
+    }
+    return text.replace("\\", "/")
+}
+
+func opened(
+    place: Buffer,
+    access: Integer,
+    sharing: Integer,
+    security: Long,
+    disposition: Integer,
+    flags: Integer,
+    template: Long,
+): Long {
+    var declared = kernel.declarations["open"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["place"] = place
+    call.arguments["access"] = access
+    call.arguments["sharing"] = sharing
+    call.arguments["security"] = security
+    call.arguments["disposition"] = disposition
+    call.arguments["flags"] = flags
+    call.arguments["template"] = template
+    return call.call()
+}
+
+func attributes_of(place: Buffer): Integer {
+    var declared = kernel.declarations["attributes"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["place"] = place
+    return call.call()
+}
+
+func final_place(handle: Long, room: DynamicLibrary.CBuffer, size: Integer, flags: Integer): Integer {
+    var declared = kernel.declarations["final_place"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["handle"] = handle
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    call.arguments["flags"] = flags
+    return call.call()
+}
+
+func close(handle: Long) {
+    var declared = kernel.declarations["close"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["handle"] = handle
+    call.call()
+}

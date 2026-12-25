@@ -1,0 +1,27 @@
+script=$0
+compiler=$1
+library=$2
+folder=$3
+build="$folder/.spite/build"
+own() {
+  for process in /proc/[0-9]*; do
+    line=$({ tr '\0' ' ' < "$process/cmdline"; } 2> /dev/null)
+    case "$line" in *"$script"*) continue ;; esac
+    case "$line" in *"$folder"*) ;; *) continue ;; esac
+    case "$line" in *"$1"*) echo "${process#/proc/}" ;; esac
+  done
+}
+rm -rf "$build"
+(cd "$folder" && "$compiler" --repl --build "--standard-library-path=$library" > /dev/null 2>&1)
+echo "built: $?"
+for run in 1 2 3; do
+  (cd "$folder" && printf 'greet(1)\n1 + 1\n' | .spite/build/greeter > "../printed.txt" 2>&1)
+  echo "run $run ended with: $?"
+  grep -q greeted "$folder/../printed.txt" && greeted=True || greeted=False
+  echo "run $run greeted: $greeted"
+  grep -qE '^(spite> )?2[[:space:]]*$' "$folder/../printed.txt" && answered=True || answered=False
+  echo "run $run answered the line: $answered"
+  waited=0
+  while [ "$waited" -lt 240 ] && [ -n "$(own compile-server)" ]; do sleep 0.25; waited=$((waited + 1)); done
+done
+for process in $(own compile-server); do kill -9 "$process" 2> /dev/null; done

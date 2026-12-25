@@ -86,7 +86,9 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     }
     state.line = declare.line
     var two_words = TwoWordValues(state)
+    state.making = made_site_of(declare)
     var lowered_value = lower_a_declared_value(declare)
+    state.making = null
     var value = two_words.in_its_form(lowered_value, declare.declared_type)
     var register = lowering.new_register()
     state.locals[declare.name] = register
@@ -155,6 +157,18 @@ func let_go_of_the_hidden(hidden: String) {
     fallback at.class == Integer
     state.scopes.last.remove_at(at)
     counting.release_held_because(register, "a new declaration of its name hides it")
+}
+
+# ../../../documentation/architecture.md#a-made-object-carries-its-declaration
+func made_site_of(declare: HighIntermediaryRepresentation.Statements.Declare): LowIntermediaryRepresentation.MadeSite? {
+    fallback state.program.settings.names_what_is_made
+    fallback declare.value and not state.drop_owner.is_empty
+    var calls = declare.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback calls or declare.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    var class_key = declare.value.value_type.name
+    var site = LowIntermediaryRepresentation.MadeSite(state.drop_owner, declare.line, declare.name, class_key)
+    site.is_made_by_a_call = calls
+    return site
 }
 
 # ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted

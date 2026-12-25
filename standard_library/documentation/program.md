@@ -92,6 +92,10 @@ func WhichSystem() {
 1 false
 ```
 
+Your own fields go into `spite/build.spite`: a `Boolean`, a number, a `String`, one value of an enum
+(`var mood: Mood = 'calm'`, given as `--mood=angry`) or a class a text converts to (`var paint: Color = "#ffffff"`). See
+[programs.md](../../documentation/programs.md#compile-time-settings-build).
+
 These are always there. They are the compiler's own options, and [compiler.md](../../documentation/compiler.md#build-options) says what
 each one does.
 

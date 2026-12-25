@@ -1717,6 +1717,9 @@ byte on any number of threads.
 - **The copies that count plainly** ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly))
   have the values of the function they copy, so they take its registers too. Each stretch ends with the copies of its own
   functions, and no register is given out twice.
+- **A written function is let go:** nothing reads a function's blocks once its code and its copy's are written, so the
+  end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
+  the program runs keeps them (`Slotted`), since a reload writes from them again.
 
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
@@ -1862,12 +1865,19 @@ scratch) gives them back as it ends, instead of the program keeping its peak of 
 until it ends. Measured on the compiler's own `--build` (mortaro/spite#684): about 3 GB of free blocks were held
 from the low passes on.
 
+A program that lets go of everything and makes the same again would give its chunks back every round and fetch them again
+at once: a third of the time of one that builds a tree of 524,288 objects 40 times (mortaro/spite#1364). So a thread keeps
+an account. A new chunk counts as fetched again as long as fewer came than its sweeps gave back, and no sweep runs while
+sixteen times that is more than all the thread asked for and let go of: the large blocks it asked for, and 64 bytes for each
+small block its lists gained or lost between two looks. A phase that ends once pays nothing and is swept at once. A
+program that repeats itself sweeps in its first rounds and then about once for every sixteen times it lets go of as much.
+
 **When it does not apply:** a chunk with a block still live, or one another thread let go of and the owner has
 not taken back, stays; a thread that never asks for a large block never sweeps; a sweep walks the thread's free
 lists once to count and once to keep, so it waits until the thread has asked for an eighth of what it holds again.
 
 **What a user can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
-which is one walk of the free lists.
+which is one walk of the free lists. A program that repeats itself keeps what one round needs.
 
 ## A hot-reload build finds its objects in the allocator's chunks
 
@@ -4286,9 +4296,9 @@ it keeps is one it stopped before it settled (#548).
   instructions; a longer loop is not unrolled. At most 8 loops are unrolled in a function. Each is kept only once
   the function is evaluated again and the loop is unreached, so stopping after the eighth leaves a function whose
   evaluation is complete, with its other loops as written.
-- A call run while compiling stops after 100 000 steps, 300 000 in one function's evaluation and 20 000 000 in the
-  program, or past 4 194 304 words of memory (`Machine`); a call that does not finish is not answered and stays a
-  call.
+- A call run while compiling stops after 100 000 steps, 300 000 in one function's evaluation, or past 4 194 304
+  words of memory (`Machine`); a call that does not finish is not answered and stays a call. The program as a whole
+  has no budget here: what one function finds would then depend on the functions before it.
 - At most 64 copies for known arguments and 64 split copies are made in a program, each of a function of at most
   4 000 instructions; a call past them calls the function as written. They are size budgets: a chain of copies (a
   copy evaluated knowing its arguments that finds a call to copy again, as a recursion does) ends where it would
@@ -4309,6 +4319,17 @@ find their function's steps spent 6 004 times; no function's work runs out.
 Measured (#601): building the compiler, the 64 copies stop with 2 478 candidate calls left, and every copy is the
 first of its chain; over the 3 143 spec programs 172 copies are made, in chains of at most 2, none of which reaches a
 function already on it, so the chain rule changed no program.
+
+### Each function is evaluated beside the others
+
+A function is evaluated on a copy of its blocks (`FunctionEvaluation`), and the call it runs while compiling reads the
+callee as it stood before the pass. So no function's evaluation sees another's, the loop over the functions runs on
+all threads, and what comes out is the same on one thread and on many. When every function is done, each takes its
+new blocks in the program's order, and the calls worth a copy are listed in that order too
+(`EvaluatedFunction.hand_over_to`). What is known of the program (its functions, their places, which data is only
+read) is gathered once and only read after that (`KnownProgram`).
+
+The copies for known arguments are made one after another, since each may bring calls that are worth a copy again.
 
 The loops in it settle with no limit. The impure functions are found by rounds that only mark functions, so they end
 within one round per function. The dominators the unrolling finds are settled by rounds (#495), and two walks up
@@ -4578,7 +4599,8 @@ can flow into it (`FunctionValueReach`, the flow the narrowing proof and the com
 built once per frame study and only when a value call is met: `Frame.ValueTargets`); a function value handed to a
 call counts as called there, so a call through a parameter is followed at each caller, with what that caller
 hands it, and not in the callee: `names.each(note)` reaches `note`, never every function of one parameter the
-program takes as a value. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
+program takes as a value. A site counts what it is handed too (`Reach.note_what_is_handed`), so
+`through_a_value(counter.hand)` is started when `hand` waits. The frame loop's own pass, which has no caller to follow, takes its parameters' flow.
 A started call's frame keeps its arguments: `{key}$frame` counts each object or text it is handed, and the step
 lets them go when it ends (`Working.keep_the_arguments`), so a text the call statement made (`note("word {n}")`,
 or any constant in a development build) outlives the statement that made it, however late the step first runs.
@@ -4637,9 +4659,13 @@ across its wait was lost (tests/frame_waits_kept_through_a_function_value).
 
 ## A started call keeps the order of what follows it
 
-A site whose caller is not the frame loop's own code on another object is checked against what follows it
-(`Frame.Order`): the rest of its function, and the rest of every function of the same object that calls that
-function, up to the end of the frame's pass (a frame loop's next pass is not "what follows"). The piece's reach
+A site is checked against what follows it (`Frame.Order`): the rest of its function, and the rest of every function
+that calls that function, on any object and however many calls up (mortaro/spite#1319), up to the end of the frame's
+pass (a frame loop's next pass is not "what follows"). A caller through a `type` or a function value counts as one:
+what stands after `give(job)` in a function handed `desk.give` follows `desk.give`. What follows is worked out once for
+each caller and called function (`Order.following_in`). The frame loop's own functions poll: a statement there that calls another object and
+reads no answer is followed, for memory, by the rest of its block alone
+([below](#what-stands-after-a-started-call-goes-with-it)). The piece's reach
 and what follows (with their reach) are summed as attributes read and written, named by their class
 (`Store.saved`), and whether they use files or the console. An attribute of `this` read or written in a constructor
 counts for neither, since the object is new. The same holds for an object the function makes into a local
@@ -4659,13 +4685,82 @@ in files and Windows in the system (the program's arguments and environment, the
 opens) is read by `Linux.Kernel._whole_file`, not through `File`, so it counts as no file on either system. `Program.sleep` reaches nothing either side counts: it waits for a while and
 touches only what it makes for the system, which on Linux is the two `Buffer`s it hands to `nanosleep`, so a frame's
 own sleep after a piece never holds it (mortaro/spite#962). The frame loop's own functions keep the rule from before D4941 for memory: what they do
-after a call on another object sees its changes once its waits end. Files are held by no object, so such a site is
+outside the block of a call on another object sees its changes once its waits end. Files are held by no object, so such a site is
 still checked for them: it waits in place when one side changes files the other uses, and the report names the
 function that changes them and the one that uses them (mortaro/spite#1306: a frame loop that marked a file through
 one object and checked it through another read the file before the mark was written). The console is not checked
 there: lines in another order are what the rule accepts, and a frozen frame is not. A held site uncuts the paths through it, so a
 site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
 until no site is held (`Frame.Starts.hold_the_hazards`), and a site is never started before its hazards are checked.
+The report names, for each side, the function of the program that touches what both touch; for a function of the library it
+names the one that asked for it.
+
+## What stands after a started call goes with it
+
+mortaro/spite#1319. `desk.give(job)` calls `store.lend(job)`, which starts `begin(job)`; then `give` reads what `begin`
+changes. `begin` waits in place there, and that alone would hold the frame. So once the hazards are known, the pieces
+of [the next section but one](#a-wait-the-frame-reads-the-answer-of-becomes-a-piece) are looked for again
+(`Starts.move_what_follows`): the statement of the frame that called `give` now waits in place, and it becomes a piece with the
+rest of its block. The program is studied again when a piece was made, and the hazards are checked again, until neither
+a piece nor a held site is new. Each round makes a piece or holds a site, and a program has finitely many of both.
+
+A call that waits in place stays whole: the later rounds look for pieces only in what the frame reaches without going through a
+held call (`Reach.keys_outside_a_held_call`). A piece cut out inside it would let it return early after all, and a value
+it read before its wait would become an argument of that piece, where
+[the check of carried values](#a-wait-that-carries-a-value-holds-the-frame) no longer sees both sides.
+
+In a function the frame loop calls on its own object (`step()`), the same goes for a call on another object whose answer
+nobody reads. In `store.begin(job)` followed by `job.loans.count`, the read stands in the same block and touches what `begin`
+changes, so both go into one piece, up to the frame's pace. In that piece the call waits in place, and the frames go on. Where the
+rest can't move (it returns, or sets a name declared before it) the frame waits, and the report says so. What stands
+outside the block polls: `if frames == 1 { desk.ask(shelf) }` and then `if shelf.loans > 0` sees the loan in a later
+frame (`Site.takes_its_rest`, `Rests.take_the_rest`).
+
+What counts there is narrower than elsewhere, since moving a line that has nothing to do with the call would delay it: after
+`server.serve()`, a `console.print("serving")` must print at once, though both fill a `Buffer`
+(`Order.conflict_in_the_block`). Counted are:
+
+- every attribute of a class of the program the rest of the block reaches;
+- of a class of the library, only what a line touches on the object it names (`job.loans.count` reads the length of that
+  list), not what the library's functions do inside;
+- everything a line reaches, when it mentions an object the call was handed (`store.begin(job)`, then `print("{job.name}")`).
+
+A call on another object that is started on its own, or starts one further in, is a piece beside this one and doesn't count: calls
+that stand next to each other in a frame overlap.
+
+The body of the frame loop itself polls. There only a line that mentions an object the call was handed counts. So after
+`worker.work()` the loop may set the flag `worker` waits for (`worker.is_let_through = true`), or look at how far it is: moved
+behind the call, that flag would never be set (tests/crash_under_a_resumable_function,
+tests/a_waiting_getter_behind_a_type_gives_way).
+
+## A moved line never decides whether its call runs again
+
+mortaro/spite#1319. `if not started { step() }`, and in `step()` a `store.begin(job)`, a read of `job.loans.count` and then
+`started = true`. When the whole of `step()` goes on in later frames, the flag is set some frames late, and every frame until then starts
+the call again: 37 starts in 60 frames instead of one. So `Frame.Reruns` compares what the program's own lines write after the wait,
+also through the functions they call, with what the way to that wait asks. If they meet, the call waits in place, the frame with it,
+and the report says which attribute decides.
+
+It asks twice: before a rest is cut into a piece (`Rests.make_a_piece`), and for every call about to be started
+(`Starts.hold_a_hazard`), since a started function has its own lines after its wait (`Frame.StartedWork`).
+
+A way (`Frame.Routes`) holds every condition around the call, every one that left the function earlier (`fallback not started`)
+and what the locals in them were given, through each caller up to the frame loop, and on into the called function to its first wait. What
+is asked behind that wait is asked by the call already running, never by a second one.
+
+What doesn't count:
+
+- **The condition of the frame loop itself, when a function called by the frame changes it.** It decides whether there is another
+  frame, for every line in it. Counted, a `step()` that can end the program would stop its frames. A line of the loop's own body
+  that changes it after the wait does count (`Reruns.reason_of_the_loop`): `while rounds < 3` with `rounds = rounds + 1` behind
+  `var loans = desk.give(shelf)` is three passes and three calls. Moved, the line came some frames late, and the loop called 23 times.
+- **A way the lines before the wait closed already.** `busy = true` under `if not busy` lets no second call begin, whatever `busy = false`
+  after the wait does. A constant given to an attribute of the own object is known until something may change it.
+- **A way through one frame alone.** A counter that every write in the frame only raises (`frames = frames + 1`, `Frame.Steps`) equals
+  a number once, so nothing behind `if frames == 1` runs again, unless a line after the wait writes the counter.
+- **What the library writes inside its own functions.** A list or a text of the program counts through the attribute that holds it:
+  `fallback names.is_empty`, a wait, `names.append(name)`.
+- **What is written to an object the function made itself.**
 
 ## A loop whose only wait is started keeps it
 
@@ -5230,6 +5325,13 @@ func ended(steps: Integer): Offset {
 
 The attributes of `position`, `velocity` and `moved` are decimal registers; their zero defaults and the copies
 between the three objects are gone, and the loop is three multiplications and three additions.
+
+### A register that stays inside one block is looked at there alone
+
+Most registers are written and read in one block only. So the search first finds the ones that cross a block: read
+before their block writes them, or named in more than one. Only those are carried between the blocks; the others are
+dead at both ends of their block by themselves, and cost nothing outside it. A function that was too large for the
+search because of its many short-lived registers is searched now too.
 
 ## A decimal is never masked to its own width
 
@@ -6530,8 +6632,8 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
 | `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |
-| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | `mmap`, trimmed to a 64 KiB boundary |
-| `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`, `munmap` |
+| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` trimmed to a 64 KiB boundary |
+| `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`; a piece given back is kept for the next `pages` |
 | `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
 | `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
 | `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
@@ -6546,6 +6648,12 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `thread_started` | (in `StartThread`) | `CreateThread` | `clone` on a region of its own |
 | `program_ended` | (the `Exit` instruction, and a crash's end) | `ExitProcess` | `exit_group` |
 | `thread_joined` | (in `JoinThread`) | `WaitForSingleObject`, waiting for ever | the futex wait of `JoinThread` |
+| `own_image`, `image_holding`, `image_path` | `r4 = where the program's own image starts` | `GetModuleHandleA`, `GetModuleHandleExA`, `GetModuleFileNameA` | the fixed load address, and `/proc/self/exe` |
+| `file_mapped` | `r5 = the file r3 mapped to be read, its size into r4` (a report reading the `.functions` file) | `CreateFileA`, `GetFileSize`, `CreateFileMappingA`, `MapViewOfFile`, the size and the file kept at `[rsp+38h]` and `[rsp+40h]` between the calls | `open`, `lseek`, `mmap` |
+| `context_captured`, `unwind_entry`, `caller_unwound` | `this thread's registers into the context r4` (a crash report's walk of its callers) | `RtlCaptureContext`, `RtlLookupFunctionEntry`, `RtlVirtualUnwind` | the `rbp` chain, and the table of resumable frames |
+| `first_fault_handler` | `every fault goes first to r4` | `AddVectoredExceptionHandler`, first in line | `sigaction` for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` on a stack of their own |
+| `report_stack_kept` | `this thread keeps r4 bytes of stack for a report` | `SetThreadStackGuarantee` | 1: the signal stack is the room |
+| `unwind_finder` | `the function r6 finds the unwind entries between r4 and r4 + r5` (swapped code) | `RtlInstallFunctionTableCallback` | 1: the walk reads the `rbp` chain |
 
 No system's function name appears in the low representation for them, nor in the machine code the shared generator
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
@@ -6560,8 +6668,8 @@ system has no slot left. The passes treat a primitive as a call of the
 system: it reads its operands, may write memory and is never moved, folded or removed.
 
 The `spite_spec` test `compiler_shared_code_names_no_system_function` reads every file of the compiler but
-`generators/windows_x64` and fails on one that names a Windows function, so a new one is refused; the places that still
-name one wait on mortaro/spite#969 in its list, which only shrinks. The proof that a call never ends is the one
+`generators/windows_x64` and fails on one that names a Windows function, so a new one is refused; none is left
+(mortaro/spite#969). The proof that a call never ends is the one
 exception: it knows a foreign library's ending functions (`ExitProcess`, `TerminateProcess`) by the names the library
 gives them, on every system, and calls none.
 
@@ -8339,13 +8447,15 @@ program: the value given on the command line (`--serve`, `--workers=3`), or else
 condition on it is decided while compiling, so only the branch that applies is built, and nothing is read when the
 program runs.
 
-**When it applies:** to a `Boolean`, number or `String` field, read through a `Build` binding
+**When it applies:** to a `Boolean`, number, `String` or enum field, read through a `Build` binding
 (`var build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
 literals (`-3`, `0.5`, `2 * 60`, D1406) or another field of the same type (`var attempts = retries`, the other
 field's constant, D1664), in every build but a `--hot-reload`, `--repl`, `--repl-port` or
 `--development` one, where the program reads the field while it runs, so that a reload can change it. The
 standard library's own reads of a field its own `Build` declares (`build.hot_reload` in `Reload`) stay constants
-in those builds too (`tests/hot_reload_keeps_library_options`). A default
+in those builds too (`tests/hot_reload_keeps_library_options`), and so does every read of `target_operating_system` and
+`operating_system`, which no reload can change: a part for the other system is in no build
+(`tests/a_development_build_leaves_out_the_other_systems_library`). A default
 written as arithmetic is the expression itself in place of the read, which the evaluation of constants folds.
 
 **When it does not apply:** a field whose default reads anything else (a call, another field) is read from the
@@ -8353,8 +8463,11 @@ singleton as before, since evaluating it at each read could run it more than onc
 ("'build.serve' is a setting decided while compiling ..."), since a read would never see the write
 (`tests/build_constant_defaults`).
 
+A field of a class (`var paint: Color = "#ffffff"`) is read from the singleton, which is made with the value the flag gave.
+
 **What a program can observe:** only time and size: the branch not taken is not in the executable
-(`tests/build_folding`).
+(`tests/build_folding`), of a `switch` as of an `if`
+(`tests/a_build_setting_takes_every_type_a_text_becomes`).
 
 ```spite
 var console = Console()
@@ -8444,6 +8557,10 @@ function itself as "itself", so two functions that each call themselves fold tog
 second round. An overflow check inlined from a function compares by the function it names once folded too, so two
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
+
+**What is compared at all:** a function has a twin only if another one has as many parameters, registers, blocks and
+instructions. The pass counts these shapes first (`Pass.count_its_shape`) and writes a text only for the functions that
+share theirs. The long functions, which would have the longest texts, almost never do.
 
 **What a round costs:** the texts the functions are compared by are written at once, on every thread
 (`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no

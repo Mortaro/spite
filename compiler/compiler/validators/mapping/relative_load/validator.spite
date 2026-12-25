@@ -1,5 +1,10 @@
+var build = Build()
+
 var working = ""
 var keyword = "load"
+
+var _file_opening = "file://"
+var _this_computer = "localhost/"
 
 func check(written: String, named_in: String, line: Integer, starting_working: String?): Validators.Answer {
     if written.is_empty {
@@ -7,6 +12,13 @@ func check(written: String, named_in: String, line: Integer, starting_working: S
             named_in,
             line,
             "'{keyword} \"\"' names no folder: write the folder's path, like '{keyword} \"engine\"'",
+        )
+    }
+    if names_another_computer(written) {
+        return mistake(
+            named_in,
+            line,
+            "'{keyword} \"{written}\"' names a folder on another computer, and compiling would contact it: {keyword} a repository by its https:// or ssh:// address, or a folder on this computer",
         )
     }
     var forward = written.replace("\\", "/")
@@ -32,6 +44,28 @@ func check(written: String, named_in: String, line: Integer, starting_working: S
     )
     answer.take(absolute)
     return answer
+}
+
+# ../../../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func names_another_computer(written: String): Boolean {
+    var forward = written.lower_case.replace("%2f", "/").replace("%5c", "/").replace("\\", "/")
+    if forward.starts_with("//") {
+        return true
+    }
+    fallback forward.starts_with(_file_opening)
+    var place = forward.slice(_file_opening.length, forward.length)
+    crash place.class == String
+    if place.starts_with(_this_computer) {
+        var after_the_name = place.slice(_this_computer.length - 1, place.length)
+        crash after_the_name.class == String
+        place = after_the_name
+    }
+    if place.starts_with("//") {
+        return build.target_operating_system == "windows"
+    }
+    var segments = place.split("/")
+    crash segments.first.class == String
+    return not segments.first.is_empty and not is_a_drive(segments.first)
 }
 
 func is_absolute(forward: String): Boolean {
@@ -143,7 +177,7 @@ func check_a_rewrite(written: String, named_in: String, starting_working: String
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(named_in)
     var forward = written.replace("\\", "/")
-    fallback not written.is_empty and is_absolute(forward)
+    fallback not written.is_empty and is_absolute(forward) and not names_another_computer(written)
     var relative = relative_of(written, named_in, starting_working)
     fallback not relative.is_empty
     fallback not relative.contains("\{") and not relative.contains("\"")

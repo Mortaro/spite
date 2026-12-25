@@ -10,6 +10,7 @@ var compiler_path = ""
 var file_digests = FileDigests()
 var sources = SourceDigest()
 var seal = Seal()
+var links = CommandLine.LinkedPlaces("")
 
 var _tree = ""
 var _is_looked_for = false
@@ -18,9 +19,17 @@ var _written_count = 0
 var _session_bytes = 8
 
 # ../../documentation/cache.md#where-it-lives
-func open(starting_root: String, starting_compiler_path: String, starting_program_folder: String, is_keyed: Boolean) {
+func open(
+    starting_root: String,
+    starting_compiler_path: String,
+    starting_program_folder: String,
+    place: CommandLine.CacheRoot,
+) {
     root = starting_root
-    seal.is_keyed = is_keyed
+    seal.is_keyed = place.is_keyed
+    if place.checks_the_links {
+        links = CommandLine.LinkedPlaces(starting_program_folder)
+    }
     compiler_path = starting_compiler_path
     program_folder = starting_program_folder
     file_digests.read_from(program_folder)
@@ -113,6 +122,7 @@ func write_once(path: String, name: String, bytes: Buffer) {
     var holder_path = file_path.parent()
     var holder = Directory(holder_path)
     fallback holder.exists() or holder.create()
+    links.check_once(holder.path)
     var written_path: Path? = temporary_path()
     crash written_path
     var written = File(written_path)
@@ -146,6 +156,10 @@ func put_aside(key: String) {
 func set_aside(file: File) {
     var away_path: Path? = temporary_path()
     crash away_path
+    var file_path: Path? = file.path
+    crash file_path
+    var holder = file_path.parent()
+    links.check_once(holder.written)
     var moved = file.move_to(away_path)
     fallback moved
     var away = File(away_path)
@@ -188,10 +202,18 @@ func opened_tree(): String {
         tree = "{tree}_sealed"
     }
     var made = Folders()
-    fallback made.holds(tree) and made.holds("{tree}/objects") and made.holds("{tree}/records")
-    fallback made.holds("{tree}/temporary")
+    var folders = [tree, "{tree}/objects", "{tree}/records", "{tree}/temporary"]
+    var index = 0
+    while index < folders.count {
+        var needed = folders[index]
+        links.check_once(needed)
+        fallback made.holds(needed)
+        index = index + 1
+    }
+    links.check_once("{tree}/last_used")
+    links.check_once("{root}/swept")
     made.touch("{tree}/last_used")
-    var sweep = Sweep(root, tree)
+    var sweep = Sweep(root, tree, links)
     sweep.run_when_due()
     return tree
 }

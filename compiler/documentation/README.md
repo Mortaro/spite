@@ -51,7 +51,7 @@ The order is written down in one short file, `compiler/compiler/compiler.spite`.
 stage is a folder beside that file, and the class named like the folder is its entry, with a function `run`.
 
 You can look at the program halfway: `--high-ir` writes the high representation next to the executable, `--low-ir` the low
-one, and `--optimization-report=<file>` what could not be made cheaper and why.
+one, `--machine-code` the bytes made from it, and `--optimization-report=<file>` what could not be made cheaper and why.
 
 ## Three ideas that explain most of the code
 

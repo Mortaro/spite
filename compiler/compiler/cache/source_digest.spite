@@ -25,33 +25,11 @@ func is_of_the_system(path: String): Boolean {
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func get_digest(): String {
     var lines = read.values()
-    var sorted = List<String>()
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var place = place_in(sorted, line)
-        sorted.insert(place, line)
-        index = index + 1
-    }
+    var order = Compiler.TextOrder()
+    var sorted = order.sorted(lines)
     var joined = sorted.join("")
     var bytes: Buffer = joined
     var hashed = hashing.hash(bytes)
     var hexadecimal = Hexadecimal()
     return hexadecimal.of(hashed)
-}
-
-func place_in(sorted: List<String>, line: String): Integer {
-    var low = 0
-    var high = sorted.count
-    while low < high {
-        var middle = (low + high) / 2
-        var held = sorted[middle]
-        crash held.class == String
-        if held < line {
-            low = middle + 1
-        } else {
-            high = middle
-        }
-    }
-    return low
 }

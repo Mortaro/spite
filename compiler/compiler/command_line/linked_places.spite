@@ -1,0 +1,89 @@
+var links = Links()
+var program_folder: String
+
+var _checked = Dictionary<String, Boolean>()
+var _left_out = ""
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func LinkedPlaces(starting_program_folder: String) {
+    program_folder = starting_program_folder
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func check_a_folder(folder: String, depth: Integer) {
+    var first = [folder]
+    add_what_is_in(folder, 1, first)
+    check(first)
+    var rest = List<String>()
+    add_what_is_in(folder, depth, rest)
+    check(rest)
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func check_beside(executable: String) {
+    var forward = executable.replace("\\", "/")
+    var stem = forward
+    if forward.ends_with(".exe") {
+        var cut = forward.slice(0, forward.length - 4)
+        crash cut.class == String
+        stem = cut
+    }
+    var last = forward.last_index_of("/")
+    fallback last.class == Integer
+    var folder = forward.slice(0, last)
+    crash folder.class == String
+    var held = List<String>()
+    add_what_is_in(folder, 1, held)
+    var beside = List<String>()
+    var index = 0
+    while index < held.count {
+        var place = held[index]
+        if place.starts_with("{stem}.") {
+            beside.append(place)
+        }
+        index = index + 1
+    }
+    check(beside)
+}
+
+func leave_out(folder: String) {
+    _left_out = folder
+}
+
+# ../../documentation/cache.md#where-it-lives
+func check_once(place: String) {
+    fallback not program_folder.is_empty and not _checked.contains(place)
+    _checked[place] = true
+    check([place])
+}
+
+func check(places: List<String>) {
+    var outside = links.leading_outside(program_folder, places)
+    var rule = Validators.CommandLine.OutsidePlace.Validator()
+    var answer = rule.check_the_links(outside)
+    answer.tell()
+}
+
+func add_what_is_in(folder: String, depth: Integer, places: List<String>) {
+    var folder_path: Path? = folder
+    fallback folder_path
+    var directory = Directory(folder_path)
+    var entries = directory.entries()
+    fallback entries.class == List<Directory.Entry>
+    var file_names = entries.filter_files().map_file_names()
+    var index = 0
+    while index < file_names.count {
+        places.append("{folder}/{file_names[index]}")
+        index = index + 1
+    }
+    var folder_names = entries.filter_directories().map_folder_names()
+    index = 0
+    while index < folder_names.count {
+        var inner = "{folder}/{folder_names[index]}"
+        places.append(inner)
+        if depth > 1 and inner != _left_out {
+            add_what_is_in(inner, depth - 1, places)
+        }
+        index = index + 1
+    }
+}
