@@ -1,0 +1,49 @@
+var console = Console()
+
+var _job_count = 600
+var _name_count = 40
+var _rounds = 400
+var _kinds = 80
+
+func ASetHeldByAnObjectThatMayBeNullIsSearchedInBands() {
+    var results = List<Result>()
+    while results.count < _job_count {
+        var result = Result()
+        results.append(result)
+    }
+    search(null, results)
+    var found_in_nothing = results.sum_found()
+    console.print("found in nothing:", found_in_nothing)
+    var holder = Holder()
+    fill(holder.names)
+    search(holder, results)
+    var found = results.sum_found()
+    console.print("found:", found)
+}
+
+func fill(names: List<String>) {
+    var index = 0
+    while index < _name_count {
+        var name = "name{index}"
+        if not names.contains(name) {
+            names.append(name)
+        }
+        index = index + 1
+    }
+}
+
+func search(holder: Holder?, results: List<Result>) {
+    var index = 0
+    while index < results.count {
+        var result = results[index]
+        var round = 0
+        while round < _rounds {
+            var name = "name{(round + index) % _kinds}"
+            if holder and holder.names.contains(name) {
+                result.found = result.found + 1
+            }
+            round = round + 1
+        }
+        index = index + 1
+    }
+}

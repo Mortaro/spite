@@ -1,0 +1,83 @@
+var console = Console()
+var program = Program()
+var survey = Survey()
+
+var _asker_count = 600
+var _name_count = 5000
+
+func SetIndexedAloneIsAskedInBands() {
+    var indexed = List<String>()
+    add_names(indexed, 0, _name_count)
+    ask_and_show("asked with an index:", indexed)
+    add_names(indexed, _name_count, _name_count * 2)
+    ask_and_show("asked after more names:", indexed)
+    var young = List<String>()
+    var number = 0
+    while number < _name_count {
+        young.append("name{number}")
+        number = number + 1
+    }
+    var is_known = young.contains("name1")
+    console.print("searched once alone:", is_known)
+    ask_and_show("asked with no index:", young)
+    add_names(young, 0, _name_count + 10)
+    console.print("names after the searches alone:", young.count)
+    ask_and_show("asked with a late index:", young)
+    var asking = lines_with("SetIndexedAloneIsAskedInBands.Asker.ask", "List_of_String.contains$asked(")
+    console.print("searches in a band that only ask:", asking)
+    var building = lines_with("List_of_String.contains$asked", "$set(")
+    console.print("asking builds an index:", building)
+    var adding = lines_with("SetIndexedAloneIsAskedInBands.add_names", "List_of_String.contains$set(")
+    console.print("searches alone that may build it:", adding)
+}
+
+func add_names(names: List<String>, first: Integer, end: Integer) {
+    var number = first
+    while number < end {
+        var name = "name{number}"
+        if not names.contains(name) {
+            names.append(name)
+        }
+        number = number + 1
+    }
+}
+
+func ask_and_show(shown: String, names: List<String>) {
+    var askers = List<Asker>()
+    var index = 0
+    while index < _asker_count {
+        var asker = Asker(index)
+        askers.append(asker)
+        index = index + 1
+    }
+    survey.ask_each(askers, names)
+    var found = askers.sum_found()
+    console.print(shown, found)
+}
+
+func lines_with(function_key: String, wanted: String): Integer {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    var lines = written.split("\n")
+    var in_the_function = false
+    var was_found = false
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with("function {function_key}(")
+            was_found = was_found or in_the_function
+        } else if in_the_function and line.contains(wanted) {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return counted
+}

@@ -1,0 +1,73 @@
+var console = Console()
+var program = Program()
+var menus = List<Menu>()
+
+var _menu_count = 1000
+
+func ADictionaryOfConstantsIsMadeOnce() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _menu_count {
+        var menu = Menu(index)
+        menus.append(menu)
+        index = index + 1
+    }
+    var held = program.live_allocations() - before
+    console.print("a menu holds no table of its own:", held < _menu_count * 2)
+    var priced = 0
+    var placed = 0
+    var offered = 0
+    index = 0
+    while index < _menu_count {
+        var menu = menus[index]
+        crash menu and menu.number == index
+        var asked = asked_name(index)
+        priced = priced + menu.price_of(asked)
+        placed = placed + menu.place_of(asked)
+        if menu.offers(asked) {
+            offered = offered + 1
+        }
+        index = index + 1
+    }
+    console.print("priced {priced}, placed {placed}, offered {offered}")
+    var after = program.live_allocations() - before
+    console.print("asking them made none:", after < _menu_count * 2)
+    show_a_menu()
+    show_the_growing()
+}
+
+func asked_name(index: Integer): String {
+    var names = "soup watermelon sauerkraut grape stone mushrooms butter pumpernickel honeyed ice".split(" ")
+    var name = names[index % names.count]
+    crash name
+    return name
+}
+
+func show_a_menu() {
+    var menu = Menu(0)
+    var asked = "goose mouse cat".split(" ")
+    var index = 0
+    while index < asked.count {
+        var plural = menu.plural_of(asked[index])
+        console.print(plural)
+        index = index + 1
+    }
+    var nothing = menu.plural_of("")
+    var least = menu.name_of(-40)
+    var most = menu.name_of(100000)
+    var missing = menu.name_of(2)
+    console.print(nothing, least, most, missing)
+    var first = menu.place_of("soup")
+    var last = menu.place_of("watermelon")
+    var stone = menu.place_of("stone")
+    console.print("places:", first, last, stone)
+}
+
+func show_the_growing() {
+    var growing = Growing()
+    var other = Growing()
+    growing.add("fish", 20)
+    var grown = growing.total()
+    var kept = other.total()
+    console.print("a dictionary that grows is its object's own:", grown, kept)
+}

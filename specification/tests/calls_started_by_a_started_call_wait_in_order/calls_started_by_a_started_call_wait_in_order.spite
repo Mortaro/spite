@@ -1,0 +1,38 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+
+var note = Note()
+var first = Writer("first", 9)
+var second = Writer("second", 3)
+var helper = Helper()
+var frames = 0
+
+func CallsStartedByAStartedCallWaitInOrder() {
+    while frames < 90 {
+        frames = frames + 1
+        if frames == 1 {
+            helper.let_one_go(this)
+        }
+        if frames == 60 {
+            write_both()
+        }
+        rest()
+    }
+    console.print("written:{note.words}")
+}
+
+func write_both() {
+    var index = 0
+    while index < 2 {
+        first.write(note)
+        second.write(note)
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

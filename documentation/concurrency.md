@@ -114,7 +114,7 @@ compiler splits the function at the wait. It keeps the function's variables, goe
 itself is done by a helper thread, which touches nothing of your program.
 
 Only one piece of your code runs on the program's thread at a time, and it only changes over at a wait. So nothing changes under your hands between two
-lines.
+lines. A loop that runs in bands isn't a wait: the program goes on when its last piece is done.
 
 A read from the network always waits for its answer ([network.md](../standard_library/documentation/network.md#tcpclient-tcpconnection)). There is no form that returns "nothing yet".
 

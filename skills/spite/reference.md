@@ -37,7 +37,7 @@ spite --repl                            run with a console of Spite lines (a REP
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
 spite --validate-unreached              check the code nothing reaches too: every file and function, called or not (builds nothing, keeps an old executable; with --build it also builds)
 spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
-spite --validate-unreached --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents, links to a parent and whether they can be lost), each with its line and why, linked relative to the report (absolute when on another drive); with --validate-unreached it runs every optimisation but the machine code, so it lists what a build would, except that the heap objects, lists and copies are the ones a line may let go: only a build says which it really made on the heap, and it also lists every drop place (what goes and why)
+spite --validate-unreached --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lists that code run at once keeps from being a set, a queue or a priority queue, lookups that walk their parents, links to a parent and whether they can be lost), each with its line and why, linked relative to the report (absolute when on another drive); with --validate-unreached it runs every optimisation but the machine code, so it lists what a build would, except that the heap objects, lists and copies are the ones a line may let go: only a build says which it really made on the heap, and it also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --machine-code --build             also write .spite/build/program.machine_code.txt: the bytes of every function in hexadecimal, each beside the low instruction (as --low-ir writes it) they were made from
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
@@ -513,7 +513,7 @@ its read is the error everywhere.
   `last` (both a `T?`, `null` on an empty list, like `[]`: `var first = names.first` then `crash first`), `count`, `contains` (compares with `==`, so on a list of a class it asks the class's `equals`, the given one
   comparing attributes; to search by one member use `any(f)` or `find_by_<member>`; a list of texts or whole numbers only
   appended to, searched, compared with `==` and read gets a hash index from the compiler (a small one costs what a plain search costs), so `if not seen.contains(name) {
-  seen.append(name) }` is how to write a set, never a `Dictionary` kept beside it; a list only appended to, taken from with `remove_first`, counted and peeked at is a queue whose `remove_first` moves nothing, so write a queue as a plain list, never with an index of your own; a list only appended to, counted, cleared and taken from by a scan for the smallest key (`if step.cost < held.cost { chosen = index }`, then `list.remove_at(chosen)`; whole-number or `Float` keys, `nan` included, `<=`, a kept key, a key read through a function, or ties broken by a whole-number attribute such as `or entry.key == held.key and entry.node < held.node`) is kept as a heap, and so is a `Dictionary<Node, Float>` taken from by a scan of `keys()` for the smallest value then `remove_at(best)`, where writing a node again is the decrease of its cost; so write a priority queue as that scan, never as a heap of your own), `index_of` (an `Integer?`, compared
+  seen.append(name) }` is how to write a set, never a `Dictionary` kept beside it; a list only appended to, taken from with `remove_first`, counted and peeked at is a queue whose `remove_first` moves nothing, so write a queue as a plain list, never with an index of your own; a list only appended to, counted, cleared and taken from by a scan for the smallest key (`if step.cost < held.cost { chosen = index }`, then `list.remove_at(chosen)`; whole-number or `Float` keys, `nan` included, `<=`, a kept key, a key read through a function, or ties broken by a whole-number attribute such as `or entry.key == held.key and entry.node < held.node`) is kept as a heap, and so is a `Dictionary<Node, Float>` taken from by a scan of `keys()` for the smallest value then `remove_at(best)`, where writing a node again is the decrease of its cost; so write a priority queue as that scan, never as a heap of your own; each item of a loop run in bands keeps its own such lists in their form, and a set the bands only search, handed to them from before the loop, is searched through its index), `index_of` (an `Integer?`, compared
   like `contains`), `is_empty`, `clear`, `reverse`,
   `join` (text, numbers, `Boolean` and enum values all join), never `add` or `pop`. `list[index]` is a `T?` (out of range gives nothing), and `crash names[index]` narrows it like a path,
   and so does `crash glyphs[code - 32]`, or any index with no call in it, with no copy into a local first;
@@ -1333,8 +1333,8 @@ its read is the error everywhere.
   the blocks not yet freed and their bytes). A class that needs room for bytes holds a `Buffer`; a
   container of your own is written over a `List` or a `Buffer`. Only `--debug-memory` reports leaks, from outside the
   program. How a text is held is the compiler's too: a short text a function keeps to itself allocates nothing, a
-  literal is made once in the program's data and never counted (and so is an attribute's list of constant numbers that
-  nothing changes, one list for every object), `==` between texts that only ever hold literals (through
+  literal is made once in the program's data and never counted, so is an attribute's list or dictionary of constants that nothing
+  changes or is handed (`var _names = ["a", "b"]`: keep it in the class that uses it), `==` between texts that only ever hold literals (through
   names, parameters, attributes, list items and dictionary values) compares two addresses, a dictionary whose keys are only
   ever literals hashes their addresses, `text.split(separator).contains(word)` makes no list, and an
   interpolation only compared (`key == "r{index}"`, `line.contains("r{index} ")`) makes no text, so write the plain
@@ -1384,7 +1384,8 @@ its read is the error everywhere.
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
   an attribute). A live piece only reads: a brace or block that
   assigns an attribute, writes through one or changes a list it holds (in its lines or a function it calls) is
-  refused (`... a live piece only reads: it writes in 'count = count + 1'`). A tag on its own line elsewhere, and a statement
+  refused (`... a live piece only reads: it writes in 'count = count + 1'`); a function it calls may write into an item
+  of a list it reads, and whatever reads that item runs again. A tag on its own line elsewhere, and a statement
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
   (`'box': <Cube />`, `'box': return <Cube size={2} />`) is one statement.
 - In such a constructor, code whose result reaches a tag is live: it runs again when something it read is written,
@@ -1406,11 +1407,14 @@ its read is the error everywhere.
   by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value; of two equal keys the one
   made first is taken first) or else by position; a matched object keeps its state, new ones are made, missing ones
   taken out of the tree; what stays in its place is not touched, so one more row costs one placing. A write runs the pieces it reaches inside the write, before the next line, in every
-  program (no frame, no flush): a read right after it sees the new value, and ten writes in a row run the pieces ten
+  program (no frame, no flush): a read right after it sees the new value, and ten new values in a row run the pieces ten
   times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
   and the loop reads none of them), which runs them once after the loop. A live block of a component finishes before
   it or another block of the component runs again: if placing its tags changes what one reads (also when a child
-  calls a function that writes an attribute), that one runs right after it, once per change. A brace among the
+  calls a function that writes an attribute), that one runs right after it, once per change. Writing the value an
+  attribute already has runs nothing, however the object was reached (numbers, texts, `Boolean`s and enums by `==`, an
+  object only when it is the same one: a new `Vector2` with equal contents is a change). A block that changes what it
+  reads itself on every run stops the program after 1000 runs in a row, with an error at the block's line. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. While a brace or live block runs, every tag it makes, in the block or in
   a function it calls at any depth (`{badge()}` with `return <Badge text={title} />`), takes back the object the
@@ -1646,19 +1650,22 @@ A program never says what runs at once: call the function itself. The compiler r
 whose functions only compute a number; blocking IO runs on the pool's helper threads),
 an `each_<member>()` walk in bands when it proves each pass
 touches only its own element and what it made, and a `while index < list.count` loop that takes `list[index]`
-first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
+first (a list of numbers needn't, but a pass that writes its number may read no other position of that list) and
+steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
 made and its own slot (checked held once when it runs); a pass that adds to or takes from the walked list runs as written, new items included; `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order (each of these walks, `each_<member>()` too, is known by its loop, so a `List` or `Range` reopening that writes
 the same loop under its own name bands too); a pass may take `fallback`s and call a singleton's
-function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
-calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
-order); a `while` pass may also write attributes of the
+function that answers nothing with at most eight numbers, enums, texts or plain objects of the program (a band writes
+those calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
+order, and so does one that changes such an object, prints a text it made, or hands more than two arguments, an object
+or a made text to a function that may take a `fallback`); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
 last position writes them back; one a pass may skip must be read only by the passes); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
-the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
-lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
+the loop starts; the getters of the singleton whose locked function holds the loop count as reads), call a singleton
+that remembers answers by key in a list or dictionary only it uses (under its lock; further arguments must follow from
+the key the same way at every call; passes that do little beside asking run in order), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
 its own, joined in order after the loop); a short list whose items hide their work from the compiler (an inner loop to `parts.count`)
 runs its first item alone and measures it, so a few heavy items run in bands too, in a loop, an `each(f)` or an `each_<member>()`; a light pass
 that touches only its item runs in as many bands as its items pay for, so a hundred particles run in order and a million on every processor; bands take small chunks of the list in turn, so uneven

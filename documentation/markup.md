@@ -654,8 +654,14 @@ A piece runs inside the write that it hears.
 
 ### A write has run its pieces by the next line
 
-There is no frame to wait for. After `slot.count = 2`, the next line already sees the panel's new title. Ten writes run the piece ten times, except in a
+There is no frame to wait for. After `slot.count = 2`, the next line already sees the panel's new title. Ten new values run the piece ten times, except in a
 loop where nobody could tell the difference. There it runs once, after the loop.
+
+### A write that changes nothing runs nothing
+
+Writing the value that an attribute already has runs no piece, however you reached the object: `slot.count = 2` a second time, or
+`slots[0].count = 2` through the item of a list. Numbers, texts, `Boolean`s and enums are compared by value. An object counts as the same only when it
+is the very same object, so a new object is a change even when its contents are equal: `blow.spot = Vector2(1.0, 2.0)` runs the pieces every time.
 
 ### One change runs a piece once
 
@@ -674,7 +680,18 @@ A live piece must not write to the component, since that would run it again:
 shelf.spite:9: error: 'if shown' is live, so it runs again whenever what it reads is written, and a live piece only reads: it writes in 'count = count + 1'. Write it in a function a handler calls, and let the piece read what it wrote
 ```
 
-Its own locals, such as the counter of a loop, are fine.
+Its own locals, such as the counter of a loop, are fine. A function called from markup may also write into an item of a list, and whatever reads that
+item draws again.
+
+### A block that never settles stops
+
+If a block changes what it reads itself on every run, the program stops with an error once the block has run 1000 times in a row:
+
+```
+spite: the program stopped at overheads.spite:6 in Overheads.Overheads, site 5c0f93d1: this live block ran 1000 times in a row: a call between two of its runs below writes what it reads, and a new object is a change even when its contents are equal
+```
+
+The lines below it are the calls, the innermost first. The block stands there twice, and the write is in one of the calls between.
 
 ### A piece gives its value to the tag that stands
 

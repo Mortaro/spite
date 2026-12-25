@@ -214,6 +214,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-list-made-only-to-be-walked-is-never-made)).
 1. `setup_list_calls`: each recorded loop over a setup's list is one direct call per item, to the function of the
    item's class. This is what makes a stage's `run` direct calls in order.
+   Right after the first pass over the observers, `constant_tables` takes tables of constants nothing changes out of the
+   defaults, so that every later pass has them no more to read: a list becomes one list in the data
+   ([optimizations.md](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)).
 2. `fused_chains`: a `List` template called on the answer of `filter_` and `map_` steps is one call to
    a function written from the last template's body, with the steps inside its loop.
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
@@ -267,8 +270,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap)); the moves of an
    entry and the walk of its slots are written by `entry_holes.spite`, the slot kept for each place by
    `entry_slots.spite`.
-6. `untouched_attributes`: attributes nothing reads have no slot, a list of constant numbers nothing changes is one
-   list in the data (`ConstantLists`), and attributes nothing writes are rebuilt where
+6. `untouched_attributes`: attributes nothing reads have no slot, and attributes nothing writes are rebuilt where
    they are read, from the walk `AttributeUses` that `ranges` ran too, run again over what passes built since. It hands each attribute of a class it shrinks, with whether it left it out, to
    `validators/high_intermediary_representation/recursive_default`, which decides whether a kept attribute of
    `String` makes texts. A `--validate-unreached` and an inspectable build lay out no class, so there it shrinks only `String`,
@@ -484,7 +486,9 @@ passes from settling the singletons to the last live values, the registers writt
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
 and the cleaning again on the functions it changed, and
 [once more where a placed object held another](optimizations.md#what-a-placed-object-held-is-placed-next); then, on every function again, lending rooms to the short texts
-functions answer, leaving out the counts of data constants, releasing in place, vector loops,
+functions answer, leaving out the counts of data constants, releasing in place, taking out
+[the shares of a lock that gain nothing](optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock),
+vector loops,
 and the last shaping of blocks, [the shifts that make a rotation](optimizations.md#two-shifts-that-meet-are-a-rotation), live values, copy coalescing and
 [the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values
 once more after them. Last come two passes over the whole program, the one
@@ -570,7 +574,7 @@ replaces code and state the build cannot see:
 | `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
 | `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
 | `frees_every_cycle_at_the_end` | `lowering.spite` | true |
-| `runs_swapped_code` | `lowering.spite` (the fault handler) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
+| `runs_swapped_code` | `lowering.spite` (the fault handler), `statements.spite` ([an item that may be missing](optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted) is counted) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
 | `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | true |
 | `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
 
@@ -2002,7 +2006,7 @@ program's.
 
 ## A refusal names what the program wrote
 
-A crash report holds each call's answer in a hidden local (`___reported_1`, `reports.spite`: `held_answer_of`), so
+A crash report holds each call's answer in a hidden local (`reported 1`, `reports.spite`: `held_answer_of`), so
 the condition it builds names that local. `Context.reported_texts` keeps what each one holds as the program wrote it,
 and a refusal that prints a part of that condition prints it with `Context.written_text_of`, which shows the call
 instead of the local (`crash thing.pop().class == Thing`: "'thing.pop()' is a Thing here, ..."). Paths and keys
@@ -2188,6 +2192,8 @@ and low proofs read the same way is a reader at the top of `low_optimization_pas
 function or class at a time; a program pass needs the whole program (tree shaking, inlining across classes,
 placement of objects that leave their function). Each optimisation and each proof is a pass of its own (D1086,
 D1087), and nothing that builds a representation also optimises it.
+
+A high pass is let go of as soon as it has run, with everything it gathered: what a later pass needs is on the program.
 
 ### A copy carries every field
 

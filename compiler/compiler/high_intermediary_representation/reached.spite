@@ -1,0 +1,37 @@
+# ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
+
+var words = List<UnsignedLong>()
+var count: Integer
+
+var _bits = 64
+var _one: UnsignedLong = 1
+
+func Reached(starting_count: Integer) {
+    count = starting_count
+    while words.count * _bits < starting_count {
+        words.append(0)
+    }
+}
+
+func holds(index: Integer): Boolean {
+    var word = words[index / _bits]
+    fallback word.class == UnsignedLong
+    var moved = word.shifted_right(index % _bits)
+    return moved.bits_and(_one) == _one
+}
+
+func add(index: Integer) {
+    var place = index / _bits
+    var word = words[place]
+    crash word.class == UnsignedLong
+    var bit = _one.shifted_left(index % _bits)
+    words[place] = word.bits_or(bit)
+}
+
+func add_all(known: Reached) {
+    var place = 0
+    while place < known.words.count and place < words.count {
+        words[place] = words[place].bits_or(known.words[place])
+        place = place + 1
+    }
+}
