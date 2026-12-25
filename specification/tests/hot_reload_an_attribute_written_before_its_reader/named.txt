@@ -8,18 +8,21 @@ var teller = Teller()
 var _most_waits = 2400
 
 func Named() {
-    var greeting = greeter.greeting()
+    var greeting = greeter.greeting
     console.print(greeting)
-    var first_told = teller.told()
+    var first_told = teller.told
     console.print(first_told)
     wait_for_the_server()
     console.print("the compile server listens")
-    write_a_file("greeter.spite", "var name = \"world\"\n\nfunc greeting(): String \{\n    return \"hello again\"\n}\n")
+    write_a_file(
+        "greeter.spite",
+        "var name = \"world\"\n\nfunc get_greeting(): String \{\n    return \"hello again\"\n}\n",
+    )
     var greeted = wait_until_greeted("hello again")
     console.print("the save went in: {greeted}")
     write_a_file(
         "teller.spite",
-        "var greeter = Greeter()\n\nfunc told(): String \{\n    return \"hello \{greeter.name}\"\n}\n",
+        "var greeter = Greeter()\n\nfunc get_told(): String \{\n    return \"hello \{greeter.name}\"\n}\n",
     )
     var told = wait_until_told("hello world")
     console.print("the next file reads it: {told}")
@@ -29,21 +32,21 @@ func Named() {
 func wait_until_greeted(text: String): Boolean {
     var fifty_milliseconds = Duration(50, 'milliseconds')
     var waited = 0
-    while greeter.greeting() != text and waited < _most_waits {
+    while greeter.greeting != text and waited < _most_waits {
         program.sleep(fifty_milliseconds)
         waited = waited + 1
     }
-    return greeter.greeting() == text
+    return greeter.greeting == text
 }
 
 func wait_until_told(text: String): Boolean {
     var fifty_milliseconds = Duration(50, 'milliseconds')
     var waited = 0
-    while teller.told() != text and waited < _most_waits {
+    while teller.told != text and waited < _most_waits {
         program.sleep(fifty_milliseconds)
         waited = waited + 1
     }
-    return teller.told() == text
+    return teller.told == text
 }
 
 func wait_for_the_server() {

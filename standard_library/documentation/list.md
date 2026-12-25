@@ -29,7 +29,7 @@ The first place is 0, so the last one is `count - 1`.
 | `var names: List<String>? = json` | the list in a [`Json`](json.md) value, or `null` if it isn't a list or something in it isn't a text |
 
 A `List<String?>` may also hold `null`. More about writing lists out is in
-[collections.md](../../documentation/collections.md#a-literal-converts-like-any-value).
+[collections.md](../../documentation/collections.md#a-literal-is-cast-like-any-value).
 
 ## Look into it
 

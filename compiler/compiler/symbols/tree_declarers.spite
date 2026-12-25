@@ -1,0 +1,71 @@
+var library = Mapping.LibraryFile()
+var class_names = Mapping.Names()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var symbols: SymbolTable
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func TreeDeclarers(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+}
+
+# ../../documentation/architecture.md#a-trees-type-is-read-with-the-class-that-names-it
+func read_from(start: Integer) {
+    var index = start
+    while index < symbols.paths_read.count {
+        var path = symbols.paths_read[index]
+        read_the_declarers_for(path)
+        index = index + 1
+    }
+}
+
+func read_the_declarers_for(path: String) {
+    var tree = symbols.file_for(path)
+    fallback tree and not library.holds(path)
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var own = placing.tree_type()
+    read_the_declarer(own, tree)
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+            var member = declaration.member_named(tree_names.variable)
+            if member {
+                var held = placing.tree_type_in(member.result)
+                read_the_declarer(held, tree)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func read_the_declarer(named: String, where: AbstractSyntaxTree.Shapes.SourceFile) {
+    fallback not named.is_empty and not named.starts_with("$")
+    var itself = symbols.find(named, where.namespace)
+    if itself {
+        symbols.read(itself)
+        return
+    }
+    var outer = class_names.enclosing(named)
+    if not outer.is_empty {
+        var holder = symbols.find(outer, where.namespace)
+        fallback holder
+        symbols.read(holder)
+        return
+    }
+    var around = where.namespace
+    while not around.is_empty {
+        var class_file = symbols.find(around, "")
+        if class_file {
+            symbols.read(class_file)
+            fallback not declares_the_type(class_file.path, named)
+        }
+        around = class_names.enclosing(around)
+    }
+}
+
+func declares_the_type(path: String, named: String): Boolean {
+    var tree = symbols.file_for(path)
+    fallback tree
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    return placing.declares_the_type(named)
+}

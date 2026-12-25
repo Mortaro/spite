@@ -1,0 +1,146 @@
+# What a fix does exactly
+
+[The self-healing compiler](../../documentation/self_healing.md) tells a program's author what the compiler repairs. This page is for someone who works on the
+fixes: it holds the exact rules of those that need more than a line, and says when each one becomes an error instead. How the fixes are built and who
+writes the files is in [architecture.md](architecture.md#fixes).
+
+Two rules hold for all of them. A fix is made only where one answer is right, and otherwise the mistake is an error that says what to write. And a fix is
+made only in the program's own files.
+
+## Files and folders
+
+### A misnamed file or folder is renamed
+
+Files and folders are named in `snake_case`. When one isn't, the compiler renames it on the disk, corrects every `load` that names it, and compiles again:
+
+    ToolHelper.spite: fixed: 'ToolHelper.spite' was not named in snake_case, every file is lowercase words joined by '_'; renamed it 'tool_helper.spite'
+
+`toolHelper`, `tool-helper`, `tool helper` and `tool__helper` all become `tool_helper` as well. It is an error instead
+
+- when the name still wouldn't be right, as with `2kit`;
+- when something else already has the new name;
+- when the file isn't part of the program;
+- when a `load` names a path through the folder, as in `load "BadFolder/inner"`.
+
+The program's own folder is never renamed, and neither is its entry file. `x_y.spite` and `xy.spite` side by side both name the class `Xy`, which is an error.
+
+### What a moved file names follows it
+
+When a fix moves or renames a file, it also corrects every path that this changes: links to a page in comments, `load` and `preload` lines, and links in
+markdown pages. The line about the move counts them:
+
+    game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
+
+It looks at the files of the program, and at the markdown pages in its folder and in the same repository, as long as git doesn't ignore them. Loaded packages
+and generated files are never changed.
+
+### A file of the program's repository is grouped by its compile
+
+A folder that a program loads from its own git repository belongs to the program's author, so its declarations are put
+[in order](../../documentation/style.md#a-file-is-ordered) as well. A small test program can so keep the sources it loads in shape. A file outside of the
+repository is never refused because of its order.
+
+What is right in a package doesn't depend on who loads it. So a check that isn't needed in one program stays in the package without an error, and so does a
+local made only to be checked, such as `var last = numbers.last`, when a call stands between it and where it is read.
+
+### Files that become a folder
+
+Three files with the same first word become [a folder](../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder), and every place that
+names them changes too. Where the new folder hides a class of the standard library, the places that meant the library's say `Spite.Path` from then on. It is an
+error when the folder is already there.
+
+## Declarations
+
+### A default the constructor replaces is removed
+
+A default that the constructor overwrites before anything reads it is never seen, so `var values = List<Integer>()` becomes `var values: List<Integer>`. This is
+done for numbers, texts, enum values, `null` and empty collections. A default that makes an object of the program, such as `Pet()`, stays, since making it may
+do something. So does one that is converted to the written type: `var gate: Gate? = "north"` runs `Gate(from: String)`.
+
+### A union declared twice
+
+Two classes of one folder that declare the same `union` or `type`, with the same name and members, get
+[one in the folder's class](../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare). Two with the same name and different members stay,
+unless they would end up in the same class. That is an error.
+
+### A passed singleton is taken out
+
+A parameter whose type is a singleton is [taken out](../../documentation/classes_and_files.md#a-singleton-is-never-passed), with its argument at each call, and the
+function reads the singleton. It is an error when the singleton takes arguments, the parameter may be `null`, the function is used as a value or assigns the
+parameter, or another class has a function of the same name.
+
+### A getter and a function change places
+
+A function that only answers a value of its object becomes a getter, and a getter that makes something new becomes a function
+([the rule](../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)), with all their reads and calls. A name stays where the
+function is passed as a value, wrapped, called by a tag, or asked for by a `type`. It is an error that names both places where the new name is taken, a `type` reads
+the getter as an attribute, or a read stands inside an argument.
+
+A read that is [compared through](../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through) needs a `var` once it is a
+call. The `var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while` condition, an `else if`, what
+stands right of an `and` or an `or`, after something else that is worked out first, or in a tag. There the getter stays as it is, and the error names the line.
+
+## Statements
+
+### A condition that is always the same
+
+`if 2 > 1` is replaced by the code that runs. A condition on a field of `Build` or on what a generic class is filled with stays, since it is known only in
+this build or this copy.
+
+### An `if` that is a guard
+
+An `if` that only returns `null`, `0`, `false` or `""` becomes a `fallback` with the opposite condition. With a comment in the `if`, or in a constructor, it is an
+error.
+
+### A comparison no copy builds
+
+`value.class == Named` with a `type` or a union is fixed while the function is built. A generic class that nothing fills and a function that nobody calls are
+never built. So after building, the compiler looks for such comparisons in the program's files that no copy built, and fixes or refuses them in the same
+way.
+
+### One call gets one fix
+
+`debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.
+
+## In a file with tags
+
+Fixes are made in a file with tags as in any other, also inside a tag. Where one would have to change a statement around a tag, it may be an error instead.
+
+### A fix of one value reaches a tag
+
+A fix of a single value changes only that value. `<Label count={_count.sum(1)} text={'calm'} size={2} />` becomes
+`<Label count={_count + 1} text="calm" size={2.0} />`.
+
+### A fix of a statement reaches a tag
+
+A statement inside a block, such as an `if` or a `while` among the tags, is fixed as well. One that stands directly among the tags stays an error. Three `if`s that
+each return a tag don't become a `switch`.
+
+### A local that only returns its tag
+
+`var badge = <Badge text="kept" />` followed by `return badge` becomes `return <Badge text="kept" />`.
+
+### Branches that make the same tag
+
+Two branches that make the same tag with one different prop become
+[one tag and a getter](../../documentation/markup.md#branches-that-make-the-same-tag-become-one). The getter's name is made from the tag and the prop.
+
+### A loop a member template replaces is rewritten in a file that holds tags
+
+This goes for a loop that a function of the list does in one line ([style.md](../../documentation/style.md#the-short-form-is-the-only-form)), and for an attribute
+that nobody reads. A loop that writes tags stays.
+
+## Where to look
+
+| To change | Look in `compiler/compiler/` at |
+|---|---|
+| who writes the files and starts the compile again | `fixes/fixes.spite` |
+| a word or mark from another language | `fixes/tokens/` |
+| the shape or order of one file | `fixes/abstract_syntax_tree/` |
+| names, files and folders of the whole program | `fixes/symbols/`, `fixes/move.spite` |
+| what needs the types or the proofs | `fixes/after_building/` |
+| whether something can be fixed | the rule of the same name in `validators/` |
+
+---
+
+Back to: [The Spite compiler](README.md).

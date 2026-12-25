@@ -95,7 +95,7 @@ With whole numbers, `length`, `distance_to` and `normalized()` are cut off to wh
 # `Radians`, `Degrees`
 
 An angle that says how it is measured, so nobody has to guess. A whole turn is 360 degrees or about 6.28 radians. Give either one where the
-other is wanted, and it is converted.
+other is wanted, and it is cast.
 
 ```gdscript title=game_angles/game_angles.spite entry
 var console = Console()

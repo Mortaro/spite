@@ -41,39 +41,17 @@ ends a statement and separates the entries of a list, an enum, a union or a `typ
 These words can't be names: `var func return if else while switch type enum union generic fallback crash and or not null true false
 this`. `load`, `preload` and `singleton` are special only where they are used.
 
-If you write a word from another language, such as `let`, `const`, `do` or `class`, the compiler says what Spite has instead, or
-corrects it. Such a word is still free as a name, and so are the names of library classes.
+Spite has no `let`, `const`, `do` or `class`, so words like these are free as names, and so are the names of library classes. The
+compiler writes a name in its shape where it is safe to ([self_healing.md](self_healing.md#what-it-heals)).
 
 Every object already has `class`, `attributes`, `functions` and `instances` ([reflection.md](reflection.md)), so nothing of
 yours may have one of these names.
 
-## A misnamed file or folder is renamed
-
-Files and folders are named in `snake_case`. When one isn't, the compiler renames it on the disk, corrects every `load` that names
-it, and compiles again:
-
-    ToolHelper.spite: fixed: 'ToolHelper.spite' was not named in snake_case, every file is lowercase words joined by '_'; renamed it 'tool_helper.spite'
-
-`toolHelper`, `tool-helper`, `tool helper` and `tool__helper` all become `tool_helper` as well. You get an error and rename it
-yourself when the compiler can't be sure: the name still wouldn't be right (`2kit`), something else already has the new name, the
-file isn't part of your program, or a `load` names a path through the folder (`load "BadFolder/inner"`). The program's own folder is
-never renamed, and neither is its entry file. If `x_y.spite` and `xy.spite` stand side by side, both name the class `Xy`, which is an
-error.
-
-### What a moved file names follows it
-
-When the compiler moves or renames a file, it also corrects every path that this changes: links to a page in comments, `load` and
-`preload` lines, and links in markdown pages. The line about the move counts them:
-
-    game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
-
-It looks at the files of your program, and at the markdown pages in its folder and in the same repository, as long as git doesn't ignore
-them. Loaded packages and generated files are never changed.
-
 ## Capitals in a row are one word
 
 `XYPlot` is the words `xy` and `plot`, and `HTTPHelper` is `http` and `helper`. So the file of `XYPlot` is `xy_plot.spite`. In code you may
-write `XYPlot` or `XyPlot`. The formatter writes the constructor as `func XyPlot()`. The texts `snake_case` and `pascal_case` follow the same rule
+write `XYPlot` or `XyPlot`; its constructor is `func XyPlot()`. `x_y.spite` and `xy.spite` both name the class `Xy`, so having both is an error.
+The texts `snake_case` and `pascal_case` follow the same rule
 ([text.md](../standard_library/documentation/text.md#names-in-another-form)):
 
 ```gdscript title=capitals_in_a_row/capitals_in_a_row.spite entry
@@ -157,7 +135,7 @@ A file holds declarations and nothing else, in this order:
 5. the constructor;
 6. the other functions, public ones first.
 
-A file in another order is put in order by the compiler. This one has most of it:
+This file has most of it:
 
 ```gdscript title=ordered_file/inventory.spite
 generic $item_type
@@ -281,17 +259,16 @@ Values of an enum are written by themselves, `'mage'`. Only a variable's type ne
 
 ### A union or type two classes declare
 
-Declare a union or a type in the class that uses it. When two classes of one folder declare the same one, with the same name and the
-same members, the compiler moves it to the folder's class and both use that one. For classes in different folders, it goes to the
-nearest folder around both.
+Declare a union or a type in the class that uses it. When two classes of one folder use the same one, it belongs in the folder's class.
+For classes in different folders, it belongs in the class of the nearest folder around both.
 
-Two unions with the same name and different members stay as they are, unless they would end up in the same class. Then you get an
-error and rename one.
+Two unions with the same name and different members are two unions, each in its own class.
 
 ## Constructors
 
-The function named like the class is its constructor. A class needs one only when there is something to set up. Without it, an object
-is made from the defaults:
+The function named like the class is its constructor. There are two more kinds, the [cast constructor](#a-cast-constructor) and the [preset
+constructor](#a-preset-constructor). A class needs a constructor only when there is something to set up. Without it, an object is made from the
+defaults:
 
 ```gdscript title=team_roster/member.spite
 var name = "unnamed"
@@ -318,22 +295,7 @@ first name unnamed level 1
 ```
 
 There is no `new`. A constructor is for setting up: `fallback` isn't allowed in it, and `crash` is how it says that something is a bug
-([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). An empty constructor is removed by the compiler, unless it takes
-parameters, which is an error:
-
-```gdscript title=empty_constructor_error/holder.spite
-var held = 0
-
-func Holder() { }
-```
-```gdscript title=empty_constructor_error/empty_constructor_error.spite entry
-var console = Console()
-
-func EmptyConstructorError() {
-    var holder = Holder()
-    console.print(holder.held)
-}
-```
+([failure.md](failure.md#fallback-is-not-allowed-in-a-constructor)). A constructor that would be empty isn't written.
 
 ### An attribute the constructor fills has no default
 
@@ -347,6 +309,9 @@ func Hunt(given: Pet) {
     target = given
 }
 ```
+
+The same holds for a number, a text, an enum value or an empty collection: a default that the constructor replaces before anything
+reads it is never seen, so it isn't written.
 
 Every way through the constructor must give it a value, and nothing may read it before that, neither a default nor a function the
 constructor calls. The error names the attribute and the path or line. A default may name a function that reads it, as long as nothing
@@ -382,23 +347,6 @@ When another file [reopens](#reopening-a-class) the class and replaces the const
 
 A few library classes (`Buffer`, `ForeignCallback` and the reflection classes) are laid out in memory in the order of their
 attributes, so the compiler doesn't sort those.
-
-### A default the constructor replaces is removed
-
-A default that the constructor overwrites before anything reads it is never seen. The compiler removes it:
-
-```spite
-var values = List<Integer>()
-
-func Holder(start: Integer) {
-    values = List<Integer>()
-    values.append(start)
-}
-```
-
-becomes `var values: List<Integer>`. It does this for numbers, texts, enum values, `null` and empty collections. A default that makes an
-object of yours, such as `Pet()`, stays, since making it may do something. So does one that is converted to the written type:
-`var gate: Gate? = "north"` runs your `Gate(from: String)`.
 
 ### Defaults are given in the order their reads need
 
@@ -481,8 +429,8 @@ the default
 the constructor, after the default
 ```
 
-The same holds for a class without a constructor and for an object that a
-[conversion or a preset](#constructors-conversions-and-presets) makes.
+The same holds for a class without a constructor and for an object that a [cast constructor or a preset
+constructor](#constructors-cast-constructors-and-preset-constructors) makes.
 
 ### A constructed object is kept and used
 
@@ -538,15 +486,15 @@ func MakingCircle() {
 
 Break the circle where one of them can wait: `var grid: Grid? = null`, set later, or an object handed in through the constructor.
 
-## Constructors, conversions and presets
+## Constructors, cast constructors and preset constructors
 
-A class is built in three ways, and each has a fixed shape so it can't be mistaken for another:
+A class has three kinds of constructors, and each has a fixed shape so it can't be mistaken for another:
 
 | Kind | Shape | Who calls it |
 |---|---|---|
 | **constructor** | named after the class, no return type, fills `this` | the program: `Meters(42195)` |
-| **conversion** | named after the class, one parameter named `from`, returns its class's `?` | the compiler, wherever a value of the `from` type meets the class |
-| **preset** | a PascalCase name of its own, no parameters, returns exactly the class | the program: `Meters.Marathon()` |
+| **cast constructor** | named after the class, one parameter named `from`, returns its class's `?` | the compiler, wherever a value of the `from` type meets the class |
+| **preset constructor** | a PascalCase name of its own, no parameters, returns exactly the class | the program: `Meters.Marathon()` |
 
 ```gdscript title=distances/meters.spite
 var amount: Integer
@@ -580,31 +528,39 @@ func Distances() {
 1200
 ```
 
-**A conversion** lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It
-always answers its class's `?`: `Meters(from: String): Meters?` answers `null` for text that isn't a number, and the
-caller narrows it. The compiler writes that answer when it is missing: `: Meters` becomes `: Meters?`, and so does no
-answer at all on a function whose `return`s give a value (`fixed: the conversion 'Meters(from: String)' answers its
-class's '?', whether or not it can fail; wrote ': Meters?'`). A function named after its class that takes `from` and
-returns nothing is an error at its own line: a constructor names its parameter otherwise. Only a function named after a class is a conversion: any
-other function may call its only parameter `from` (`func distance(from: Integer): Integer`). A value's text, truth and bytes always exist, so
-`String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. A literal needs no narrowing: `var walked: Meters = "1200"` is read while compiling, and
-`var walked: Meters = "far"` is a compile error (`the literal "far" does not convert: 'Meters(from: String)' answers null
-for it`). Text held in a local, or with a hole in it, is read at run time. A conversion that does more than work out its
-answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not, and stays a `T?`. A
-conversion with no `null` path needs no narrowing. A class has at most one conversion from each type. It is never
-called by name: where a `String` is given and a `Meters?` is wanted, the compiler calls it, and writing the call
-yourself is not kept. `var walked: Meters? = Meters("1200")` is rewritten to `var walked: Meters? = "1200"` with
-`fixed: 'Meters("1200")' is what writing '"1200"' here already does, since its place casts it; wrote '"1200"'`, and
-`var walked = Meters("1200")`, where nothing wants a `Meters`, asks for a place that does, `var converted: Meters? =
-"1200"`. The same holds for numbers and enums: `Float(count)` and `Mood(text)` are written `count` and `text` where a
-`Float` or a `Mood?` is wanted. An enum or a union declared in a class gets its conversions in that class, named by the type
-alone (`func Job(from: String): Job?`). Text already converts to an enum by its values with nothing written. A
-generic class names its filled self in a conversion, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler
-calls it wherever a value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
+Only these three shapes build a class.
 
-### A conversion taking a type
+### A cast constructor
 
-A conversion may take a `type`, or name generic arguments that are `type`s, and then it converts every value that
+A cast constructor makes an object of its class from a value of another type. The program never calls it by name. It gives the value to a place
+that wants the class, and the compiler calls the cast constructor there: `"1200"` is **cast** to `Meters` above. There are no casts to write in
+Spite, only places that want a type.
+
+It lives in the class it builds, so `String` knows nothing of `Meters`, `IpAddress` or `Color`. It always answers its class's `?`:
+`Meters(from: String): Meters?` answers `null` for text that isn't a number, and the caller narrows it. A value's text, truth and bytes always exist, so
+`String(from: X)`, `Boolean(from: X)` and `Buffer(from: X)` may answer `String`, `Boolean` and `Buffer` plainly. The answer of a cast constructor with no
+`null` path needs no narrowing, and a class has at most one cast constructor for each type. It answers with `return` and never assigns `this`.
+
+Only a function named after a class is a cast constructor: any other function may call its only parameter `from`
+(`func distance(from: Integer): Integer`), and an ordinary constructor never does.
+
+**A literal needs no narrowing.** `var walked: Meters = "1200"` is read while compiling, and `var walked: Meters = "far"` is a compile error (`the
+literal "far" does not convert: 'Meters(from: String)' answers null for it`). For `Color` and `Path` this is the usual way to write a value, so
+they are called [pseudo literals](values_and_types.md#pseudo-literals). Text held in a local, or with a hole in it, is read at run time. A cast
+constructor that does more than work out its answer (it prints, reads the system, changes a singleton) always runs at run time, literal or not,
+and its answer stays a `T?`.
+
+Numbers and enums are cast the same way: write `count` where a `Float` is wanted, and `text` where a `Mood?` is.
+
+An enum or a union declared in a class gets its cast constructors in that class, named by the type alone (`func Job(from: String): Job?`). Text is
+already cast to an enum by its values with nothing written.
+
+A generic class names its filled self in a cast constructor, `func Wrapper(from: $held): Wrapper<$held>?`, and the compiler calls it wherever a
+value of the filled type meets that copy (`var wrapped: Wrapper<Integer> = 5`).
+
+### A cast constructor taking a type
+
+A cast constructor may take a `type`, or name generic arguments that are `type`s, and then it casts every value that
 meets them, compiled once per class it meets, the way a function taking a `type` is
 ([functions_and_operators.md](functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type)).
 The library writes emptiness once, `type Sized { is_empty: Boolean }` with `func Boolean(from: Sized)`, so a `List`,
@@ -612,21 +568,22 @@ a `Dictionary`, a `String` and a program's own collection are false in a conditi
 written, and a list's text is `func String(from: List<Printable?>)`, for a list of anything that has a text. A
 `type` a generic class declares is named through the class, the same for every copy: `Matrix3` declares `type
 Element` for its `$number_type`, and `func String(from: Matrix3<Matrix3.Element>)` is the text of every matrix. Such
-a conversion is checked in each copy, as the class it meets: its holes on `from.column_0_row_0` show a `Float` in
-`Matrix3<Float>`'s copy, though `Element` itself names no text. A conversion written for a class exactly comes
+a cast constructor is checked in each copy, as the class it meets: its holes on `from.column_0_row_0` show a `Float` in
+`Matrix3<Float>`'s copy, though `Element` itself names no text. A cast constructor written for a class exactly comes
 first; where a class meets two `type`s that each have one, neither is the one, and that is an error naming both:
 `'Shelf' meets both 'Sized' and 'Stocked', and each has a Boolean(from:), so neither is the one: write Boolean(from:
 Shelf) for it`.
 
-**A preset** names a special value of its class: `Float.Pi()`, `Integer.Largest()`. It builds a fresh
-value on each call, so nobody can change a shared one. Its body is a single `return` of literals (`null` among them),
-other presets or a constructor call on literals: it does no work but building. The compiler folds a preset into one
+### A preset constructor
+
+A preset constructor makes an object that has a name of its own, a special value of its class: `Meters.Marathon()`, `Float.Pi()`,
+`Integer.Largest()`. It builds a fresh value on each call, so nobody can change a shared one. Its body is a single `return` of literals
+(`null` among them), other preset constructors or a constructor call on literals: it does no work but building. The compiler folds it into one
 value made while compiling only when the constructor it calls reads nothing; one whose constructor reads the system
 runs at each call. `Random.Unpredictable()` is `return Random(null)`, and `Random`'s constructor seeds itself from
 `Cryptography.SecureRandom` when given `null`, so each call answers a different generator.
 
-A preset is a function, so it is called: `Float.Pi` where a value belongs is rewritten to `Float.Pi()`. Where a type
-belongs, or with an argument, it is an error that says what the name is:
+It is called like any function: `Float.Pi()`. It isn't a type, and it takes no argument:
 
 ```gdscript title=preset_type/preset_type.spite entry error
 var console = Console()
@@ -639,8 +596,6 @@ func PresetType() {
 ```diagnostic
 'Float.Pi' is a preset of 'Float', not a type: call it with no arguments, 'Float.Pi()'
 ```
-
-A conversion and a preset answer with `return` and never assign `this`. Only these three shapes build a class.
 
 ## Singletons
 
@@ -674,18 +629,7 @@ func SingletonBasics() {
 `Console`, `Program`, `Environment`, `Build` and `Clock` are singletons. `File` and `Directory` aren't, since there are many files.
 
 **Bind it once, as an attribute.** `var console = Console()` stands with the other attributes, so the top of a file shows every
-singleton the class uses. Written inside a function, the compiler moves it there:
-
-```gdscript title=singleton_inline_error/singleton_inline_error.spite entry
-var console = Console()
-
-func SingletonInlineError() {
-    console.print("built for {Build().target_operating_system}")
-}
-```
-```diagnostic
-fixed: 'Build()' is a singleton, and was made here; bound it once beside the attributes, 'var build = Build()', and used 'build'
-```
+singleton the class uses.
 
 Only a function you add to `String`, a number, `List`, `Dictionary` or `Buffer` binds a singleton as a local, since every text or
 list would otherwise carry the attribute.
@@ -767,30 +711,11 @@ true 2 0
 
 ### A singleton is never passed
 
-A parameter can't have a singleton class as its type. Every class reaches a singleton itself, so the parameter would only be a second way to the same
-object. The compiler removes the parameter and its argument at each call, and the function reads the singleton:
-
-```gdscript title=passed_singleton/passed_singleton.spite entry
-var console = Console()
-
-func PassedSingleton() {
-    announce(console, "ready")
-}
-
-func announce(output: Console, text: String) {
-    output.print(text)
-}
-```
-```diagnostic
-fixed: 'announce' was given 'console', a singleton it reaches itself; wrote 'announce("ready")'
-fixed: 'announce' took the singleton 'Console' as 'output', which every class reaches itself; removed the parameter and read 'console', bound beside the attributes
-```
-
-It is an error for you to repair when the compiler can't tell what to write: the singleton takes arguments, the parameter may be `null`, the function is
-used as a value or assigns the parameter, or another class has a function of the same name. The error names the function and the parameter.
+A parameter can't have a singleton class as its type. Every class reaches a singleton itself, so the parameter would only be a second
+way to the same object: a function that prints reads its class's own `console`.
 
 A parameter whose type is a [`type`](values_and_types.md#inline-types-and-duck-typing) takes any class that fits it, a singleton too. So does a `$name`. Write one of these when other
-classes should fit as well. A conversion, `X(from: Y)`, may name a singleton, because the class of the value picks it.
+classes should fit as well. A cast constructor, `X(from: Y)`, may name a singleton, because the class of the value picks it.
 A written setter, `set_console(value: Console)` beside `var console = Console()`, takes the type of its attribute, as every setter does.
 
 ## Classes are references
@@ -849,8 +774,8 @@ independent level 9
 
 ## `this`
 
-A class reads and calls its own members by name: `level`, `score(2)`. Writing `this.level` is corrected to `level`. `this` is for
-handing the object itself to something else:
+A class reads and calls its own members by name: `level`, `score(2)`. `this` is for handing the object itself to
+something else:
 
 ```gdscript title=this_basics/registry.spite
 var names = List<String>()
@@ -952,7 +877,7 @@ What the rest of the program relies on must stay true:
 - an attribute may get another default, but keeps its type;
 - a function may get another body, but keeps its parameters and what it returns;
 - a constructor keeps its parameters. To make the class from something else, add a
-  [conversion](#constructors-conversions-and-presets).
+  [cast constructor](#a-cast-constructor).
 
 Within one file, a name is declared once. There is no overloading.
 
@@ -1002,14 +927,11 @@ A folder inside a loaded package that has the name of another loaded package reo
 
 ## A word every name repeats is a folder
 
-`HighBlock`, `HighFunction` and `HighValue` have a folder written into their names. With three such files in one folder, the
-compiler makes the folder: they become `high/block.spite`, `high/function.spite` and `high/value.spite`, and the classes
-`High.Block`, `High.Function` and `High.Value`. It also changes every place that names them. When the new folder
-hides a class of the standard library, as `path/` hides `Path`, the places that meant the library's say `Spite.Path` from then on.
+`HighBlock`, `HighFunction` and `HighValue` have a folder written into their names. Three such files in one folder are a folder of
+their own: `high/block.spite`, `high/function.spite` and `high/value.spite`, with the classes `High.Block`, `High.Function` and
+`High.Value`. Only whole words count, so `Higher` isn't one of them, and two files with the same word are fine. Folders don't count.
 
-You get an error and move them yourself when that could go wrong, for example when the folder is already there.
-
-Only whole words count, so `Higher` isn't one of them, and two files with the same word are fine. Folders don't count.
+Where such a folder hides a class of the standard library, as `path/` hides `Path`, the library's is written `Spite.Path`.
 
 ---
 
