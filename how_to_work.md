@@ -10,6 +10,8 @@
 
 If something stops you, open a draft pull request against `next` and write it there: that is where the main session reads you.
 
+**Before you begin an issue, check that no newer decision has replaced it** (the owner, 2026-12-24). Many issues are older than the decisions that changed the language. Search `decisions/DECISIONS.md` for the issue's number, its feature and the names it uses, and read the newest rows about them; a later row wins over an earlier one and over the issue. If a decision makes the issue pointless, or asks for something else, change nothing: write the number of the decision and one sentence in the pull request, and go on with the next issue. If only a part is outdated, leave out that part and say so.
+
 ## How to work here
 - **Your base is the branch `next`**, the version that lands on `master` next: `git fetch origin next && git reset --hard origin/next` on your own `claude/...` branch, before anything else. Its library doesn't work with the compiler that is installed on this machine. Get the one that fits: `sed 's/latest/next/g' "$(command -v spite-update)" > /tmp/spite_next.sh && bash /tmp/spite_next.sh`. It checks the signature like the original. Then build a small `hello` in `--release` and `--development`; if that fails, stop and say so.
 - Read `AGENTS.md`, then `compiler/skills/compiler/SKILL.md` ("Repairing an issue" and "Building with the cache" included), then `skills/spite/SKILL.md`. They bind you.
