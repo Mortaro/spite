@@ -5,7 +5,6 @@ var lowering = FunctionLowering(state)
 var machine = MachineWriting(lowering)
 
 var _running_loops_offset = 40
-var _program_thread_offset = 72
 
 func StartedCalls(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -17,10 +16,8 @@ func StartedCalls(starting_state: FunctionLoweringState) {
 func start_or_wait(evaluate: HighIntermediaryRepresentation.Statements.Evaluate, in_place: Compiler.Value) {
     crash evaluate.value
     var table = machine.data_at(state.program.in_flight_table)
-    var is_mine = runs_on_the_programs_thread(table)
     var running = machine.loaded(table, _running_loops_offset)
-    var some_run = machine.compared_to('not_equal', running, 0)
-    var in_a_frame = machine.both(is_mine, some_run)
+    var in_a_frame = machine.compared_to('not_equal', running, 0)
     var started = machine.opened_when(in_a_frame)
     lower_alone(evaluate.value, evaluate.line)
     machine.closed(started)
@@ -54,23 +51,7 @@ func leave_every_frame_loop() {
 
 func count_the_running_loops(amount: Long) {
     var table = machine.data_at(state.program.in_flight_table)
-    var is_mine = runs_on_the_programs_thread(table)
-    var elsewhere = machine.opened_when(is_mine)
-    var before = machine.loaded(table, _running_loops_offset)
-    var after = machine.plus_number(before, amount)
-    machine.stored(table, _running_loops_offset, after)
-    machine.closed(elsewhere)
-}
-
-func note_the_programs_thread() {
-    var table = machine.data_at(state.program.in_flight_table)
-    var thread = machine.thread_now()
-    machine.stored(table, _program_thread_offset, thread)
-}
-
-# ../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
-func runs_on_the_programs_thread(table: Integer): Integer {
-    var thread = machine.thread_now()
-    var programs_thread = machine.loaded(table, _program_thread_offset)
-    return machine.compared('equal', thread, programs_thread)
+    var after = lowering.new_register()
+    var counted = LowIntermediaryRepresentation.Instructions.AtomicAdd(after, table, _running_loops_offset, amount)
+    lowering.emit(counted)
 }

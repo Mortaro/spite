@@ -1,8 +1,9 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var machine = MachineWriting(lowering)
-var circle_text = "spite: the program stopped: a call that a frame loop started waits for a call that waits for it, so neither can finish (waits_for_a_call_that_waits_for_it=true)\n"
-var stuck_text = "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)\n"
+var circle_text = "spite: the program stopped at a join of a Concurrent that waits for this one, so neither can finish (joins_a_concurrent_that_waits_for_this_one=true)\n"
+var stuck_text = "spite: the program stopped waiting: every Concurrent waits for another and none sleeps, so none can finish (every_concurrent_waits_for_another=true)\n"
+var poll_text = "spite: the program stopped polling a Concurrent that nothing steps between two reads (unfinished_polls_with_no_frame_stepped=1000000)\n"
 var timer_text = "spite: the program stopped: the system's timer could not be waited for\n"
 var frequency_text = "spite: the program stopped: the system's performance counter has no frequency (QueryPerformanceFrequency failed)\n"
 
@@ -35,6 +36,7 @@ func write_the_scheduler() {
     write_drain()
     write_any_running()
     write_pause()
+    write_polled_unfinished()
     write_waits_on()
     write_stepping_now()
     write_sleep()
@@ -224,6 +226,8 @@ func write_start() {
 
 func write_step() {
     machine.begin("_scheduler_step", 1)
+    var scheduler = state()
+    machine.stored_number(scheduler, 32, 0)
     var here = loop_here()
     var outer = machine.loaded(here, 32)
     machine.stored(0, 56, outer)
@@ -243,9 +247,6 @@ func write_step() {
     machine.stored_number(0, 8, 1)
     machine.answered(finished)
     machine.closed(unfinished)
-    var first_waited = machine.loaded(0, 32)
-    var waits_for_one = machine.compared_to('not_equal', first_waited, 0)
-    var waits_for_none = machine.opened_when(waits_for_one)
     var count = machine.variable(1)
     var head = machine.loaded(here, 0)
     var walking = machine.kept(head)
@@ -256,6 +257,7 @@ func write_step() {
     var next = machine.loaded(walking, 48)
     machine.copied(walking, next)
     machine.loop_back(counting, counted)
+    var first_waited = machine.loaded(0, 32)
     var waited = machine.kept(first_waited)
     var following = machine.loop_top()
     var waits = machine.compared_to('not_equal', waited, 0)
@@ -270,7 +272,6 @@ func write_step() {
     machine.copied(waited, further)
     machine.step_by(count, -1)
     machine.loop_back(following, followed)
-    machine.closed(waits_for_none)
     machine.answered(finished)
     machine.finish()
 }
@@ -461,6 +462,20 @@ func write_pause() {
     var waiting = machine.quotient_of(rounded_up, thousand)
     call_with("_scheduler_rest", waiting)
     machine.closed(is_due)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_polled_unfinished() {
+    machine.begin("_scheduler_polled_unfinished", 0)
+    var scheduler = state()
+    var polls = machine.loaded(scheduler, 32)
+    var more = machine.plus_number(polls, 1)
+    machine.stored(scheduler, 32, more)
+    var too_many = machine.compared_to('greater_or_equal', more, 1000000)
+    var below = machine.opened_when(too_many)
+    machine.halted(poll_text)
+    machine.closed(below)
     machine.answered_nothing()
     machine.finish()
 }

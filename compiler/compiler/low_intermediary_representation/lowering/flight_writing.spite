@@ -201,9 +201,6 @@ func work_to_wait_for(table: Integer): Integer {
     var stepping = machine.called("_scheduler_stepping_now", nothing)
     var asker_ticket = own_ticket_of_the_asker(table)
     var found = machine.variable(0)
-    var starting = StartedCalls(lowering.state)
-    var is_mine = starting.runs_on_the_programs_thread(table)
-    var elsewhere = machine.opened_when(is_mine)
     var count = machine.loaded(table, 16)
     var entries = machine.loaded(table, 32)
     var position = machine.variable(0)
@@ -222,7 +219,6 @@ func work_to_wait_for(table: Integer): Integer {
     machine.closed(matched)
     machine.step_by(position, 1)
     machine.loop_back(top, walked)
-    machine.closed(elsewhere)
     return found
 }
 
@@ -333,11 +329,6 @@ func write_first_ticket_of_the_pass() {
 func write_begin_a_pass() {
     machine.begin("{key}._begin_a_pass", 1)
     var table = machine.data_at(table_label)
-    var starting = StartedCalls(lowering.state)
-    var is_mine = starting.runs_on_the_programs_thread(table)
-    var here = machine.opened_unless(is_mine)
-    machine.answered_nothing()
-    machine.closed(here)
     enter_the_table(table)
     var running_loops = machine.loaded(table, _running_loops)
     var is_the_only_one = machine.compared_to('less_or_equal', running_loops, 1)
