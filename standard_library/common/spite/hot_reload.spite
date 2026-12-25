@@ -31,6 +31,8 @@ var _asks = false
 var _asked_at: Long = 0
 var _heard = List<String>()
 var _heard_the_end = false
+var _saved_meanwhile = List<String>()
+var _saved_at: Long = 0
 var _compiles_in_full = "compiles in full"
 var _said_it_compiles = false
 var _started_a_server = false
@@ -97,6 +99,7 @@ func check_point() {
     var changed = _saved_files()
     if holds_saved_code(changed) {
         _a_save_waits = true
+        _note_the_saves(changed)
     }
     fallback not _asks_for_a_line
     fallback not _asks or _heard_the_whole_answer()
@@ -127,6 +130,9 @@ func _is_time_to_look(): Boolean {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
 func _reloaded_at_a_check_point(): String {
+    if _asks and _heard_the_end and _the_answer_holds_the_saves() {
+        _a_save_waits = false
+    }
     if _asks and not _a_save_waits and _asked_at == next_address {
         _asks = false
         _question.close()
@@ -140,6 +146,45 @@ func _reloaded_at_a_check_point(): String {
     _drop_the_question()
     _a_save_waits = false
     return reload_now()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
+func _note_the_saves(paths: List<String>) {
+    fallback _asks
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var forward = path.replace("\\", "/")
+        if _is_saved_code(forward) and not _saved_meanwhile.contains(forward) {
+            _saved_meanwhile.append(forward)
+        }
+        index = index + 1
+    }
+    var noticed = _clock.elapsed()
+    _saved_at = noticed.total('nanoseconds')
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
+func _the_answer_holds_the_saves(): Boolean {
+    fallback not _saved_meanwhile.is_empty
+    var held = List<String>()
+    var index = 0
+    while index < _heard.count {
+        var line = _heard[index]
+        var parts = line.split(" ")
+        if parts.count > 2 and parts[0] == "holds" {
+            var time_part = parts[1]
+            var looked_at: Long? = time_part
+            if looked_at.class == Long and looked_at > _saved_at {
+                var line_length = line.length
+                var path = line.slice(time_part.length + 7, line_length)
+                crash path.class == String
+                held.append(path)
+            }
+        }
+        index = index + 1
+    }
+    return _saved_meanwhile.all(held.contains)
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
@@ -164,12 +209,16 @@ func holds_saved_code(paths: List<String>): Boolean {
     while index < paths.count {
         var path = paths[index]
         var forward = path.replace("\\", "/")
-        if forward.ends_with(".spite") and not forward.contains("/.spite/") {
+        if _is_saved_code(forward) {
             return true
         }
         index = index + 1
     }
     return false
+}
+
+func _is_saved_code(forward: String): Boolean {
+    return forward.ends_with(".spite") and not forward.contains("/.spite/")
 }
 
 func reload_now(): String {
@@ -209,6 +258,7 @@ func reload_now(): String {
 func _asked_and_went_on(executable: String, address: Long): String {
     _heard = List<String>()
     _heard_the_end = false
+    _saved_meanwhile = List<String>()
     if not _sent_the_question(_question, executable, address) {
         return _waits_for_the_server_now()
     }
@@ -278,7 +328,7 @@ func _took_the_answer(address: Long): String {
             var fact = plain.slice(8, plain_length)
             crash fact.class == String
             session_facts.append(fact)
-        } else if not plain.is_empty {
+        } else if not plain.is_empty and not plain.starts_with("holds ") {
             said.append(plain)
         }
         if plain.starts_with("rebuilt ") {

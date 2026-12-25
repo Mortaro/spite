@@ -9020,9 +9020,15 @@ to `DynamicLibrary.Call`, nothing reads the entry while the program runs, so the
 make are left out. The standard library's `Windows.*` and `Linux.C` singletons are this shape, so making one costs
 its library's opening and no declarations.
 
-**When it applies:** a private `DynamicLibrary` attribute whose `declarations` the class only fills with literal-named
-declarations and hands to `DynamicLibrary.Call`. A guarded read (`var declared = _library.declarations["x"]`), a
-declaration naming an `Export`, or any other read keeps every write. **What a user can observe:** the allocation
+The same holds for a library that a function makes for itself (`var system = DynamicLibrary()`). Such a declaration may also
+name an `Export` that the function made (`var closing = DynamicLibrary.Export("dlclose", _closing)`): the call then goes
+straight to the export's address. That is how the Linux part of the library gives memory back and closes a C library, so a
+program that opens no library doesn't carry the reflection a declaration would bring.
+
+**When it applies:** a private `DynamicLibrary` attribute, or a local variable the function makes once and never hands on,
+whose `declarations` are only filled with literal-named declarations and handed to `DynamicLibrary.Call`. For a local
+variable, an `Export` made once in the same function and read only there is as good as a literal name. A guarded read
+(`var declared = _library.declarations["x"]`), any other declaration naming an `Export`, or any other read keeps every write. **What a user can observe:** the allocation
 counts of `--debug-memory`.
 
 ## A filled argument nothing changes is passed itself

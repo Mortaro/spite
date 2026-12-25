@@ -287,6 +287,9 @@ references slower everywhere.
 
 - **A newer save makes the answer old.** The program lets the old answer come in, drops it, and asks again. So it never swaps in code that is older than the last save. Of
   ten quick saves, at most one is being answered and one waits, for the newest files.
+- **What the compiler repaired is no newer save.** A full compile may write a repaired source file back, and the program sees that like a save. So when the compile is
+  done, the compiler compares each changed file on the disk with what it compiled, and answers `holds <time> <file>` for each that is the same. The program takes the
+  answer when it holds every file that changed meanwhile and was compared after the change was seen (`_the_answer_holds_the_saves`).
 - **An answer is made for one address.** If a typed line took that room meanwhile, the program asks again for the next one.
 - **A typed line waits for the save** that is being answered, and is asked after it.
 - **A full compile is announced once.** The server first answers `compiles in full`, and the program prints that it goes on with the code it has.
