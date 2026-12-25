@@ -523,7 +523,39 @@ func swap_in(path: String, address: Long): String {
 
 func _placed_runnable(bytes: Buffer, address: Long, size: Integer): String
 
-func _imports_answered(bytes: Buffer, imports_at: Integer): String
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#system-functions-a-reload-adds
+func _imports_answered(bytes: Buffer, imports_at: Integer): String {
+    var import_count = bytes.read_integer_little_endian_at(imports_at)
+    crash import_count.class == Integer
+    var at = imports_at + 4
+    var index = 0
+    while index < import_count {
+        var cell = bytes.read_long_little_endian_at(at)
+        crash cell.class == Long
+        at = at + 8
+        var library_length = bytes.read_integer_little_endian_at(at)
+        crash library_length.class == Integer
+        var library = bytes.read_string_at(at + 4, library_length)
+        crash library.class == String
+        at = at + 4 + library_length
+        var name_length = bytes.read_integer_little_endian_at(at)
+        crash name_length.class == Integer
+        var name = bytes.read_string_at(at + 4, name_length)
+        crash name.class == String
+        at = at + 4 + name_length
+        var found = _address_of_an_import(library, name)
+        if found == 0 {
+            return _missing_import_told(library, name)
+        }
+        _write_a_slot(cell, found)
+        index = index + 1
+    }
+    return ""
+}
+
+func _address_of_an_import(library: String, name: String): Long
+
+func _missing_import_told(library: String, name: String): String
 
 func _settle_the_new_code(address: Long, size: Integer)
 
