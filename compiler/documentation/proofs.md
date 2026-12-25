@@ -2691,7 +2691,8 @@ every build.
 - **What a program can observe**: the time and the memory of a deep copy.
 - **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
   `is_looked_up_at_the_end`).
-- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold and the deep copy tests above.
+- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold,
+  tests/a_deep_copied_list_keeps_what_others_hold_and_name, the same one in development, and the deep copy tests above.
 
 ### A deep copy is written when every class is known
 
