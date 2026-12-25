@@ -771,6 +771,8 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     site.reads_quietly = true
     state.context.note_a_check_site(site)
     state.context.rechecked_site = site
+    var loop_tests = LoopTests(state.context)
+    loop_tests.note(site, fact_path, narrowed_type)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
@@ -886,6 +888,10 @@ func note_a_proven_check(condition: Compiler.Expression?) {
     state.context.note_a_check_site(site)
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = site
+    var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
+    fallback narrowed_type
+    var loop_tests = LoopTests(state.context)
+    loop_tests.note(site, fact_path, narrowed_type)
 }
 
 func note_the_checks(keyword: String, condition: Compiler.Expression?, line: Integer) {
@@ -1672,7 +1678,9 @@ func read_a_fact(condition: Compiler.Expression?) {
     var fact_path = path_of(condition, path)
     var is_rechecked = state.context.rechecked_paths.contains(fact_path)
     var loops = Loops(state)
-    var written_value = loops.fact_value_of(condition, fact_path, is_rechecked)
+    var loop_tests = LoopTests(state.context)
+    var is_asked = is_rechecked or loop_tests.is_asked_in_a_loop(condition, fact_path)
+    var written_value = loops.fact_value_of(condition, fact_path, is_asked)
     var value = state.values.result_of_handle(written_value)
     fallback value.value_type.is_nullable or is_rechecked
     var present = value.value_type.present()
@@ -1682,7 +1690,6 @@ func read_a_fact(condition: Compiler.Expression?) {
 }
 
 func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var operators = Operators(state.values.context, state.values)
     var loops = Loops(state)
     fallback not loops.read_a_present_class_test(binary)
     if binary.operator == 'and' {
@@ -1708,6 +1715,14 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         read_a_count_fact(binary, binary.left)
         return
     }
+    var loop_tests = LoopTests(state.context)
+    var outer_path = loop_tests.start_asking(binary)
+    read_a_class_fact(binary)
+    loop_tests.stop_asking(outer_path)
+}
+
+func read_a_class_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var operators = Operators(state.values.context, state.values)
     fallback binary.operator == 'equal_equal'
     var codegen_path = operators.codegen_path_of(binary.left)
     fallback codegen_path.is_empty
