@@ -8,7 +8,6 @@ var empty_slots = Dictionary<String, List<String>>()
 var singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
 var answered = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var refused = Dictionary<String, Boolean>()
-var standing_alone = Dictionary<String, Boolean>()
 var locals = Dictionary<String, Value>()
 var declared_in = Dictionary<String, Integer>()
 var held_this: Value? = null
@@ -26,7 +25,6 @@ var has_read_a_missing_this = false
 var has_returned = false
 var has_answered = false
 var has_failed = false
-var reads_only_its_own = false
 var steps = 0
 var allowed_steps: Long = 0
 var depth = 0
@@ -73,23 +71,6 @@ func runs_to_its_end_after(
     var result = value_of(made)
     fallback not has_failed and result.kind == 'object'
     return singletons_made
-}
-
-# ../../../documentation/proofs.md#a-making-that-reads-only-what-it-makes-gives-the-same-object-later
-func stands_alone(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
-    var question = question_of(made)
-    var known = standing_alone[question]
-    if known.class == Boolean and question != "" {
-        return known
-    }
-    start_afresh()
-    has_read_a_missing_this = false
-    reads_only_its_own = true
-    var result = value_of(made)
-    reads_only_its_own = false
-    var stands = not has_failed and result.kind == 'object' and singletons_made.is_empty and not has_read_a_missing_this
-    standing_alone[question] = stands
-    return stands
 }
 
 func start_afresh() {
@@ -290,9 +271,6 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
         return failed()
     }
     places.note_a_read(read.attribute.name)
-    if not object.object and reads_only_its_own {
-        return failed()
-    }
     if not object.object {
         return outside_value_of(read.attribute)
     }
@@ -306,9 +284,6 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
     }
     if object.object.is_constant {
         return sole_value_of(read.attribute)
-    }
-    if reads_only_its_own {
-        return failed()
     }
     return unknown()
 }

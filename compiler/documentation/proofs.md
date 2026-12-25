@@ -1592,20 +1592,6 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/every_way_to_an_empty_list_finds_the_objects_own, tests/a_child_put_later_into_an_empty_dictionary_keeps_its_parent,
   tests/letting_go_of_an_empty_list_leaves_the_shared_one_alone.
 
-### A making that reads only what it makes gives the same object later
-
-- **Status**: built (D-next, Claude's; mortaro/spite#1129).
-- **Rule**: a making [that runs to its end on what it makes](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing)
-  can run at any later moment, any number of times, and give an object nobody can tell from the first, when it also reads
-  nothing else: it uses no singleton at all, reads no attribute of an object the run doesn't know, and its arguments are
-  numbers, texts and `null` written out. The run gives up at the first such read.
-- **Buys**: [a default that makes many objects waits for its first
-  read](optimizations.md#a-default-that-makes-many-objects-waits-for-its-first-read).
-- **Falls back**: the default is made with its object.
-- **Lives in**: `high_intermediary_representation/closed/makings.spite` (`stands_alone`).
-- **Checked by**: tests/a_default_that_makes_many_objects_waits, tests/every_way_to_a_waiting_default_finds_the_same_object,
-  tests/a_default_that_may_be_noticed_does_not_wait, tests/a_waiting_default_two_bands_ask_for_is_made_once.
-
 ### An attribute nothing writes is read as its default
 
 - **Status**: built (#395, mortaro/spite#1302).
@@ -3727,23 +3713,6 @@ refuses nothing (D1781).
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
   before the loop and searched by every band keeps its plain `contains`).
 
-### A list that never pays for its index
-
-- **Status**: built.
-- **Rule**: a family of [lists used only as a set](#a-list-used-only-as-a-set) pays for an index only when a list of it holds
-  at least 16 items and is searched at least 16 times. The proof counts, for each family, the items of its longest list and the
-  places that search it. The items are known when every list of the family is declared with a new empty list and filled by the
-  `append`s right after that; any other `append`, a copy, or an answer of a function that is not walked makes them unknown. The
-  searches of one list are known when each search stands in the same function and the same loop body as the making, and no list of
-  the family is assigned to a name that exists already, kept in an attribute, answered or put into another list: then a list
-  is gone, or out of reach of those places, before any of them runs again, so each asks it once.
-- **Why it is sound**: the answer decides only between an index and the plain search, which gives the same places. A wrong count
-  would cost time, never an answer.
-- **Buys**: [a list that never pays for an index keeps none](optimizations.md#a-list-that-never-pays-for-an-index-keeps-none).
-- **Falls back**: the family is indexed once it has paid, as before.
-- **Lives in**: `proofs/set_lists` (`places.spite`, `index_price.spite`).
-- **Checked by**: tests/a_small_known_list_keeps_no_index.
-
 ### A list used only as a queue
 
 - **Status**: built (mortaro/spite#828).
@@ -4383,24 +4352,6 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   those places is written, so a member that appends to another list of the same class leaves the value as it was.
 - **Checked by**: tests/a_step_changes_what_a_later_step_is_given, tests/every_step_of_a_chain_keeps_its_order,
   tests/a_sum_that_does_not_fit_stops_before_the_chain, tests/a_chain_of_passed_functions_changes_its_list.
-
-### A map may wait for the steps before it
-
-- **Status**: built.
-- **Rule**: a chain that ends in a map may run its other steps over the whole list first, and the map after them, when nothing
-  tells that order from one element after the other (D3350). Two things are asked:
-  - The steps before the map are unseen. What they do for an item reaches only [pure](#whether-a-function-is-pure) functions
-    and can't stop the program: no `crash`, no whole number that isn't proven to fit, no conversion that may halt, no object of
-    a class with a `drop()`. A taken `fallback` is only noted, so it is allowed as long as the map's function takes none and the
-    build doesn't print them.
-  - The map's function is pure, and it leaves alone what those steps read, a `drop()` it may run included.
-- **Buys**: [the map runs in bands over a long list](optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
-- **Falls back**: the chain is one loop at every length.
-- **A map's function may stop the program.** In bands, of two of its calls that would stop, either may be the one reported, as in
-  [any band](optimizations.md#a-walk-given-a-named-function-runs-in-bands).
-- **Lives in**: `proofs/chains_leave_their_list` (`WaitingMaps`), asked by `fused_chains/maps_apart.spite` only for a chain that
-  ends in a map given a named function. The study of the program's bodies is made for the first such chain.
-- **Checked by**: tests/a_map_waits_only_for_steps_nobody_sees.
 
 ### What still switches an optimisation off for the whole program
 

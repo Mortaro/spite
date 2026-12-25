@@ -173,7 +173,6 @@ func registers_of_the_function(): Registers {
         }
         block_index = block_index + 1
     }
-    keep_what_comes_from_the_fresh_apart(counts)
     var made = Registers(total)
     index = 0
     while index < total {
@@ -188,57 +187,6 @@ func registers_of_the_function(): Registers {
         index = index + 1
     }
     return made
-}
-
-# ../../../../documentation/optimizations.md#an-object-made-in-a-loop-is-another-one-in-each-pass
-func keep_what_comes_from_the_fresh_apart(counts: List<Integer>) {
-    var fresh = Dictionary<Integer, Boolean>()
-    var known_before = -1
-    while fresh.count != known_before {
-        known_before = fresh.count
-        var block_index = 0
-        while block_index < function.blocks.count {
-            var block = function.blocks[block_index]
-            var index = 0
-            while index < block.instructions.count {
-                var instruction = block.instructions[index]
-                if makes_fresh_objects(instruction) or comes_from_the_fresh(instruction, fresh) {
-                    note_the_fresh(instruction, fresh)
-                }
-                index = index + 1
-            }
-            block_index = block_index + 1
-        }
-    }
-    var register = 0
-    while register < counts.count {
-        if fresh[register] == true and counts[register] == 1 {
-            counts[register] = 2
-        }
-        register = register + 1
-    }
-}
-
-func note_the_fresh(instruction: Compiler.Instruction, fresh: Dictionary<Integer, Boolean>) {
-    operands.read(instruction)
-    var index = 0
-    while index < operands.defines.count {
-        var register = operands.defines[index]
-        if register >= 0 {
-            fresh[register] = true
-        }
-        index = index + 1
-    }
-}
-
-func comes_from_the_fresh(instruction: Compiler.Instruction, fresh: Dictionary<Integer, Boolean>): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return fresh[instruction.source] == true
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        return instruction.width == 'bits_64' and fresh[instruction.address] == true
-    }
-    return false
 }
 
 func count_the_definitions(instruction: Compiler.Instruction, counts: List<Integer>) {

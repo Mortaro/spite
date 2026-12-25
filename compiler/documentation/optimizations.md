@@ -3567,9 +3567,8 @@ sharing saves nothing there, and a local's list
 be in its place.
 
 A `Dictionary` is such a class too: its lists of keys and values are shared while it is empty, so an empty one is two
-allocations (itself and its table) instead of four. In an object's attribute, those two
-[wait for the first read](#a-default-that-makes-many-objects-waits-for-its-first-read). A `Buffer` is still made with its
-object.
+allocations (itself and its table) instead of four. The `Dictionary` itself and a `Buffer` are still made with their
+object: their functions read their parts, which the proof doesn't follow yet.
 
 It fits beside what else leaves a list out: a default the constructor replaces is still [never
 made](#defaults-the-constructor-replaces-are-never-made), a list of fixed size still lies inside its object, and [a list in
@@ -3589,80 +3588,6 @@ apart, since a read for `===` makes it. `drop()` runs as before, as an empty lis
 The pass `high_optimization_passes/shared_empty_lists` decides it, last among those that fill the layout, and records it
 there (`Layout.shared_empty_lists`) and at each default and read (`MakeObject.is_the_shared_empty_list`,
 `AttributeRead.only_looks`). `lowering/shared_lists.spite` writes the shared list and the function that makes one.
-
-## A default that makes many objects waits for its first read
-
-```spite
-var name = ""
-var codec = Codec()
-
-func pack(text: String): Integer {
-    return codec.pack(text)
-}
-```
-
-`Codec()` makes eight packers, each packer its own compressor, and each compressor sixteen buffers: 146 objects for
-every holder, and most holders never pack anything. Now the attribute starts as nothing, and the first read makes the
-`Codec`. A thousand holders make 1,000 objects instead of 147,000.
-
-**Why it can't be noticed.** The making is run to its end while compiling, as for [a default nobody
-reads](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet), and here one thing more is asked: it [reads only what it
-made itself](proofs.md#a-making-that-reads-only-what-it-makes-gives-the-same-object-later). So it prints nothing, can't
-stop, has no `drop()`, uses no singleton, and gives the same object whenever it runs. The singleton is the case that went
-wrong in an earlier attempt: made later, singletons came to life in another order, and a default read a setting that had
-changed since.
-
-**How it works.** The default stores a zero. Each read of the attribute compares what it loaded with zero and, only then,
-calls a function that makes the object and stores it, the same one [an empty list](#an-empty-list-an-object-holds-is-not-made)
-gets its own list from. A second read through `this` in the same straight line of code has no test, since nothing
-turns the attribute back into a zero. `copy()`, `==`, `===`, reflection, a conversion to `Json` or bytes and `drop()` are reads like any
-other, so they find the object. Letting go of a zero does nothing, as for any attribute that may hold `null`, and an
-assignment before the first read replaces the zero, so the default is never made.
-
-**When it applies:** in a release build that swaps no code, to an attribute that can't be `null`, whose default is a class
-made with nothing or with numbers and texts written out, when
-
-- the making stands on its own, as above;
-- it makes at least two objects, the class itself included. One object is what it costs to begin with, and a `Buffer` read
-  in a loop shouldn't pay for a test. When the program reads or writes a number right through the attribute
-  (`mover.place.across`), it must make eight, since such reads stand in the loops that count;
-- neither another default nor every constructor of the holder reads it straight away, since it would be made anyway;
-- the holder is a class the program may hold many of, as for the empty list;
-- the attribute has a slot of its own: it isn't read through a `type`, doesn't lie [inside its
-  holder](#an-object-only-its-holder-holds-lives-inside-it) and isn't a back reference;
-- neither the holder nor the class belongs to [a parent and children that keep it](proofs.md#a-held-child-keeps-its-parent),
-  whose marks one made later would miss.
-
-A class that qualifies can hold others that do: the `Codec` waits in its holder, and once it is read, each of its packers
-waits in turn. A default that reads a singleton is made with its object, but the parts of it that don't still wait.
-
-An empty `Dictionary` is two objects (itself and its table), so it waits too. A `Buffer` is one and doesn't.
-
-**Threads.** Two threads may read at the same moment. As for the empty list, one compare and exchange decides, and the
-other thread lets go of what it made.
-
-**What a program can observe:** fewer allocations and less memory under `--debug-memory`, and `live_bytes()` growing at the
-first read instead of when the holder is made. In a crash report, a `fallback` taken while such a default is made stands
-where it was first read.
-
-**Why this step and not another** (mortaro/spite#1129). Three were weighed for the codec above, by what a thousand of
-them make:
-
-| Step | Allocations | Why or why not |
-| --- | --- | --- |
-| today | 147,000 | |
-| (a) one shared empty `Buffer` | 19,000 | knows the `Buffer` by name, and each use of one is a write, so it needs a new proof |
-| (b) one shared empty `Dictionary` | 147,000 | does nothing here, and its table is read by code that asks how many hold it |
-| (c) the default waits for its first read | 1,000 | knows no class, uses a proof that exists, and gives (b) as well |
-
-The plan fits the work on attribute defaults (mortaro/spite#952, mortaro/spite#983): the mark lies on the making, not on
-the function that holds the defaults, so it stays right when the defaults become the first lines of each constructor. A
-default that only keeps a singleton could wait too, if the singleton is still made at the old place; that is left for a
-later step.
-
-The pass `high_optimization_passes/late_defaults` decides it after `shared_empty_lists`, and records it in
-`Layout.late_defaults` and at each default (`MakeObject.is_made_late`). `lowering/shared_lists.spite` writes the test and
-the function that makes the object.
 
 ## A list's objects sit inside its storage
 
@@ -3852,29 +3777,6 @@ It is proven by `proofs/set_lists` and made by the high pass `high_optimization_
 `contains$set`, `index_of$set`, `append$set`, `_index_paid_for$set` and `_index_built$set` for each indexed list
 class; they are in the function map. `tests/small_set_searched_in_a_loop` searches a 22-item set made from a literal
 three million times and checks it takes no longer than the same search of a list that is not a set.
-
-### A list that never pays for an index keeps none
-
-A list whose searches can never pay for an index is searched as written: `contains` and `index_of` only read it, no search
-counts what it read, and the list keeps [its place in the frame](#a-local-list-of-known-size-lives-in-the-frame). Paying
-takes 16 items and 16 searches of the same list, the two numbers of the section above, and the compiler knows that one of
-them is out of reach when:
-
-- every list of the family is written out where it is made and never appended to after that, and the longest has fewer than
-  16 items, however often it is searched and wherever it goes; or
-- the lists are written out, and each stays in the loop pass (or, outside a loop, in the call) that makes it: fewer than 16
-  places search it, each once for each list.
-
-```spite
-func place_of_a_day(first: Integer): Integer? {
-    var days = [first, 28, 31, 30]
-    return days.index_of(31)
-}
-```
-
-`days` has 4 items, so it is walked, and it lives in the frame: no list, no buffer and no index are made. A list of 17 years
-searched in a loop is indexed as before. The two numbers are in `proofs/set_lists/index_price.spite`, where the proof and
-the written functions both read them (`tests/a_small_known_list_keeps_no_index`).
 
 ### A search loop over such a list is one lookup
 
@@ -4166,9 +4068,8 @@ it is handed to, or held by a function that waits is made as before, and so is a
 than once (in two blocks, say), and one of objects that sit [inside its
 storage](#a-lists-objects-sit-inside-its-storage) or [in one array per
 attribute](#a-lists-objects-sit-in-one-array-per-attribute). Handed on, a list whose items can lead back to themselves is
-made too, since the cycle collector could remember its address, and so is one that [may come to
-keep a hash index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list; a list
-of fewer than 16 written out items [never does](#a-list-that-never-pays-for-an-index-keeps-none). A development build and one that swaps code place
+made too, since the cycle collector could remember its address, and so is one searched through [a hash
+index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list. A development build and one that swaps code place
 only lists of numbers that are counted and read by index.
 
 **For the passes after lowering** the list is still one the function made (`FrameRoom.holds_a_list`), so nothing they did for
@@ -4459,29 +4360,6 @@ closure too, so the call through it stayed a call through a pointer and no copy 
 ([a call given a known closure gets its own copy of the callee](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee),
 mortaro/spite#813).
 
-### An object made in a loop is another one in each pass
-
-The evaluation walks a loop until nothing it knows changes, and an object the loop makes is a new one in each walk. Where the
-walks meet, neither is known any more, and the address of one or the other is an address of no known object. It is kept as
-that, not as an address that may point at any known object: with such a one, the first call the evaluation can't see forgot
-every object. That was the end of a function value made one line above it: in the loop below each pass made one for
-`items.each(add)`, since inside the copy of `each` the call of `add` hands on the shelf, and the shelf was such an address. Now
-[the copy is made](#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee) and nothing is left to allocate for the walk
-(`tests/a_walk_in_a_loop_makes_no_function_value`).
-
-```spite
-while round < 100 {
-    var shelf = Shelf()
-    var items = [round, 7]
-    shelf.append_every(items)
-    round = round + 1
-}
-```
-
-For this a register that is given a new object, and one that is a copy of it or a word read from it, is kept for each block
-apart (`keep_what_comes_from_the_fresh_apart`); the others keep one value for the whole function. An address that may be one
-of two objects of which at least one is still known forgets as much as before.
-
 When it does not apply: a function that waits; one of more than 20 000 instructions, or whose registers times
 blocks pass 600 000; and a function whose walk passes 20 000 instructions plus 40 for each of its own is left as
 it was. A call is run on at most 100 000 instructions, with 300 000 for each function and 20 000 000 for the
@@ -4489,8 +4367,8 @@ program; past them it is left as written. Nothing is guessed: what is not known 
 
 How it works (`low_optimization_passes/compile_time_evaluation/known/`): `flow.spite` walks the blocks in reverse
 postorder, sweeping until nothing changes; a register written once in the function keeps one value for the whole
-function (its reads are walked again when it changes), and only registers written more than once, those an
-allocation or a call writes, and those that come from such a one, are kept per block (`registers.spite`); `state.spite` holds a block's registers and
+function (its reads are walked again when it changes), and only registers written more than once, and those an
+allocation or a call writes, are kept per block (`registers.spite`); `state.spite` holds a block's registers and
 its objects, sharing each object's words with the states it was copied from until one of them writes it. The
 lowered program's interpreter (`machine.spite`) computes every instruction with the machine's own semantics.
 
@@ -8141,64 +8019,6 @@ loop never goes past the count the list had when it started
 
 **Not built:** a loop a program writes in a class of its own that fills a list and answers it. Its order is what the program
 wrote, so it may join only when a changed order cannot be noticed, and there is no proof for that yet.
-
-### A map that ends a chain runs in bands over a long list
-
-`numbers.filter(is_prime).map(mixed)` is one loop, and one loop runs on one thread. Alone, `kept.map(mixed)`
-[runs in bands](#a-walk-given-a-named-function-runs-in-bands) when `kept` is long and `mixed` is heavy enough. So where the
-map would run in bands, the program holds both and asks the length of the first list each time:
-
-```spite
-var answers = numbers.filter(is_prime).map(mixed)
-```
-
-is built as if this were written, with 134 worked out by the compiler:
-
-```spite
-if numbers.count > 134 {
-    var kept = numbers.filter(is_prime)
-    var answers = kept.map(mixed)
-} else {
-    var answers = numbers._fused_filter__then___map_to_Integer(is_prime, mixed)
-}
-```
-
-**The rule is the bands' own.** Nothing is weighed or measured in a new way:
-
-- `banded_loop` judges the map as it judges any, with the same proof and the same [weights](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands).
-  Where it refuses, the chain stays one loop.
-- The length is the count from which that map may start bands: the count they pay from, or 2 where
-  [the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item). No more items than the first list
-  has can reach the map, so a shorter list never gains from a list in between.
-- Over a longer list the steps before may keep only a few items. Then the map runs in order, and the list in between holds no
-  more than those few.
-- The list in between has a price, one `append` for each item kept. A map that weighs less than `append` does keeps the one
-  loop at every length (`weight_of_a_kept_item` in `banded_loops/maps_by_length.spite`).
-
-**Which maps.** The last step is a map by its loop, given a function named where the chain is written, and the chain is the
-value of a `var`, as for any walk in bands. The steps before it have to be such that
-[no program can see them run first](proofs.md#a-map-may-wait-for-the-steps-before-it). `fused_chains/maps_apart.spite` asks that
-and keeps both forms in `HighProgram.merged_maps`, which `banded_loops` reads.
-
-**Measured** on 4 processors, one chain in microseconds, `mixed` with 500 rounds, `mixed_a_little` with 20, `tripled` with
-none:
-
-| Chain | Items | One loop | Filter, then the map in bands |
-| --- | --- | --- | --- |
-| 98% kept, `tripled` | 1,000,000 | 7,400 | 11,400 |
-| 98% kept, `mixed_a_little` | 1,000 | 80 | 80 |
-| 98% kept, `mixed_a_little` | 1,000,000 | 82,000 | 37,000 |
-| 98% kept, `mixed` | 1,000 | 2,570 | 940 |
-| 2% kept, `mixed` | 1,000 | 55 | 55 |
-| 2% kept, `mixed` | 1,000,000 | 55,900 | 21,800 |
-
-**What it costs:** the code of both forms, and a comparison for each chain. A map whose weight is a guess makes the list in
-between from three items on, also when its first item then turns out to be light.
-
-**When it does not apply:** a step before the map that may be seen or may stop the program, such as a `filter` that prints or
-adds numbers no proof bounds; there the chain is one loop. So is a chain that isn't the value of a `var`, and every chain of a
-build that swaps code. **What a program can observe:** the time. Checked by
-`tests/a_map_that_ends_a_chain_runs_in_bands_over_a_long_list` and `tests/a_map_waits_only_for_steps_nobody_sees`.
 
 ## A parameter every call passes the same constant is that constant
 

@@ -893,9 +893,6 @@ item, as written. An inspectable build keeps no index.
 
 Until the index is built a search costs what the plain search costs, with a few counts beside it, copied where the
 search is written: a small set, or one made from a literal and searched once, is as fast as a list that is not one.
-A list written out with fewer than 16 items that nothing is appended to never keeps an index, however often it is searched,
-and neither does a longer one that fewer than 16 places search in the loop pass that makes it. Such a list is only read, so it
-can lie in the frame: `var days = [28, 31, 30]` followed by `days.index_of(31)` allocates nothing.
 
 What you can notice is time and memory: the index is a `Dictionary` the list holds, and `--debug-memory` counts it.
 
