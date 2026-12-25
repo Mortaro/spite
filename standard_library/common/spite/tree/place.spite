@@ -58,16 +58,27 @@ func let_go(child: Spite.Tree.Place) {
 }
 
 func remove_children(start: Integer, count: Integer) {
-    var first = start
-    if first < 0 {
-        first = 0
+    var first = start.maximum(0)
+    var end = children.count
+    if count < end - first {
+        end = first + count
     }
-    var removed = 0
-    while removed < count and first < children.count {
-        var child = children[first]
-        child.remove_from_parent()
-        removed = removed + 1
+    fallback first < end
+    if _is_heard_between(first, end) {
+        _remove_one_by_one(first, end)
+        return
     }
+    var gone = List<Spite.Tree.Place>()
+    var index = first
+    while index < end {
+        var child = children[index]
+        crash child
+        child.parent = null
+        child.is_listed = false
+        gone.append(child)
+        index = index + 1
+    }
+    children.remove_where(_has_left)
 }
 
 func owners(): List<Spite.Tree.Placed> {
@@ -205,6 +216,36 @@ func _watch_the_branch(heard: Spite.Function<Spite.Tree.Place, Nothing>) {
     }
     crash _branch_watchers
     _branch_watchers.subscribe(heard)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps
+func _is_heard_between(first: Integer, end: Integer): Boolean {
+    if _is_watched_above() {
+        return true
+    }
+    var index = first
+    while index < end {
+        crash children[index]
+        if children[index]._watched_count > 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps
+func _remove_one_by_one(first: Integer, end: Integer) {
+    var left = end - first
+    while left > 0 and first < children.count {
+        var child = children[first]
+        child.remove_from_parent()
+        left = left - 1
+    }
+}
+
+func _has_left(child: Spite.Tree.Place): Boolean {
+    return not child.is_listed
 }
 
 func _listed_above(): Spite.Tree.Place? {
