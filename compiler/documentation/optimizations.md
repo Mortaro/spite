@@ -8482,6 +8482,17 @@ compiler".
 The vector loop runs while `index` is below both `from.count` and `into.count` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
 
+### A part inside its holder is read at its place in the holder
+
+The address of a part is the holder's address and a number. Code that keeps it in a register of its own (`this` of an inlined
+constructor, `item.owner` written over) would look as if the holder's address had gone somewhere, and a holder that never leaves
+its function would then be made on the heap. So before objects are placed, each load and store through a part's address goes
+through the holder instead, and the address is left out where nothing else uses it
+(`low_optimization_passes/parts_through_holders`). The holder then lives in registers or in the frame, and its parts with it.
+
+This is done for an object the function itself makes, when both addresses are written once. The address stays where something
+else takes it, such as a call that isn't inlined; that holder is made on the heap, in one allocation with its parts.
+
 ## A sum over a loop is kept in lanes
 
 A loop of the last section that keeps a running total (`total = total + term`, or a chain of such additions and
