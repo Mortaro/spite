@@ -18,34 +18,32 @@ func exports(): List<DynamicLibrary.Export> {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
 func _is_a_system_library(path: String): Boolean {
-    var names = [
-        "advapi32.dll"
-        "bcrypt.dll"
-        "crypt32.dll"
-        "dnsapi.dll"
-        "dwmapi.dll"
-        "gdi32.dll"
-        "icu.dll"
-        "iphlpapi.dll"
-        "kernel32.dll"
-        "ncrypt.dll"
-        "ntdll.dll"
-        "secur32.dll"
-        "ucrtbase.dll"
-        "user32.dll"
-        "userenv.dll"
-        "uxtheme.dll"
-        "version.dll"
-        "winhttp.dll"
-        "wininet.dll"
-        "winmm.dll"
-        "ws2_32.dll"
-    ]
+    fallback not path.contains("/") and not path.contains("\\")
+    if _names_a_system_library(path) {
+        return true
+    }
     var name = path.lower_case
     if not name.contains(".") {
         name = "{name}.dll"
     }
-    return names.contains(name)
+    return _names_a_system_library(name)
+}
+
+func _names_a_system_library(name: String): Boolean {
+    var graphics_and_sound = " dwmapi.dll gdi32.dll user32.dll uxtheme.dll winmm.dll "
+    var network = " dnsapi.dll iphlpapi.dll winhttp.dll wininet.dll ws2_32.dll "
+    var security = " advapi32.dll bcrypt.dll crypt32.dll ncrypt.dll secur32.dll userenv.dll "
+    var system = " icu.dll kernel32.dll ntdll.dll ucrtbase.dll version.dll "
+    var is_first = _is_a_word_of(graphics_and_sound, name) or _is_a_word_of(network, name)
+    return is_first or _is_a_word_of(security, name) or _is_a_word_of(system, name)
+}
+
+func _is_a_word_of(words: String, name: String): Boolean {
+    var at = words.index_of(name)
+    fallback at.class == Integer and at > 0
+    var space = 32
+    var after = at + name.length
+    return words.byte_at(at - 1) == space and words.byte_at(after) == space
 }
 
 func _exports_in_the_image(): List<DynamicLibrary.Export> {
