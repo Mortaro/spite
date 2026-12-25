@@ -1707,6 +1707,9 @@ byte on any number of threads.
 - **The copies that count plainly** ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly))
   have the values of the function they copy, so they take its registers too. Each stretch ends with the copies of its own
   functions, and no register is given out twice.
+- **A written function is let go:** nothing reads a function's blocks once its code and its copy's are written, so the
+  end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
+  the program runs keeps them (`Slotted`), since a reload writes from them again.
 
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
@@ -1852,12 +1855,19 @@ scratch) gives them back as it ends, instead of the program keeping its peak of 
 until it ends. Measured on the compiler's own `--build` (mortaro/spite#684): about 3 GB of free blocks were held
 from the low passes on.
 
+A program that lets go of everything and makes the same again would give its chunks back every round and fetch them again
+at once: a third of the time of one that builds a tree of 524,288 objects 40 times (mortaro/spite#1364). So a thread keeps
+an account. A new chunk counts as fetched again as long as fewer came than its sweeps gave back, and no sweep runs while
+sixteen times that is more than all the thread asked for and let go of: the large blocks it asked for, and 64 bytes for each
+small block its lists gained or lost between two looks. A phase that ends once pays nothing and is swept at once. A
+program that repeats itself sweeps in its first rounds and then about once for every sixteen times it lets go of as much.
+
 **When it does not apply:** a chunk with a block still live, or one another thread let go of and the owner has
 not taken back, stays; a thread that never asks for a large block never sweeps; a sweep walks the thread's free
 lists once to count and once to keep, so it waits until the thread has asked for an eighth of what it holds again.
 
 **What a user can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
-which is one walk of the free lists.
+which is one walk of the free lists. A program that repeats itself keeps what one round needs.
 
 ## A hot-reload build finds its objects in the allocator's chunks
 
@@ -4223,9 +4233,9 @@ it keeps is one it stopped before it settled (#548).
   instructions; a longer loop is not unrolled. At most 8 loops are unrolled in a function. Each is kept only once
   the function is evaluated again and the loop is unreached, so stopping after the eighth leaves a function whose
   evaluation is complete, with its other loops as written.
-- A call run while compiling stops after 100 000 steps, 300 000 in one function's evaluation and 20 000 000 in the
-  program, or past 4 194 304 words of memory (`Machine`); a call that does not finish is not answered and stays a
-  call.
+- A call run while compiling stops after 100 000 steps, 300 000 in one function's evaluation, or past 4 194 304
+  words of memory (`Machine`); a call that does not finish is not answered and stays a call. The program as a whole
+  has no budget here: what one function finds would then depend on the functions before it.
 - At most 64 copies for known arguments and 64 split copies are made in a program, each of a function of at most
   4 000 instructions; a call past them calls the function as written. They are size budgets: a chain of copies (a
   copy evaluated knowing its arguments that finds a call to copy again, as a recursion does) ends where it would
@@ -4246,6 +4256,17 @@ find their function's steps spent 6 004 times; no function's work runs out.
 Measured (#601): building the compiler, the 64 copies stop with 2 478 candidate calls left, and every copy is the
 first of its chain; over the 3 143 spec programs 172 copies are made, in chains of at most 2, none of which reaches a
 function already on it, so the chain rule changed no program.
+
+### Each function is evaluated beside the others
+
+A function is evaluated on a copy of its blocks (`FunctionEvaluation`), and the call it runs while compiling reads the
+callee as it stood before the pass. So no function's evaluation sees another's, the loop over the functions runs on
+all threads, and what comes out is the same on one thread and on many. When every function is done, each takes its
+new blocks in the program's order, and the calls worth a copy are listed in that order too
+(`EvaluatedFunction.hand_over_to`). What is known of the program (its functions, their places, which data is only
+read) is gathered once and only read after that (`KnownProgram`).
+
+The copies for known arguments are made one after another, since each may bring calls that are worth a copy again.
 
 The loops in it settle with no limit. The impure functions are found by rounds that only mark functions, so they end
 within one round per function. The dominators the unrolling finds are settled by rounds (#495), and two walks up
@@ -5167,6 +5188,13 @@ func ended(steps: Integer): Offset {
 
 The attributes of `position`, `velocity` and `moved` are decimal registers; their zero defaults and the copies
 between the three objects are gone, and the loop is three multiplications and three additions.
+
+### A register that stays inside one block is looked at there alone
+
+Most registers are written and read in one block only. So the search first finds the ones that cross a block: read
+before their block writes them, or named in more than one. Only those are carried between the blocks; the others are
+dead at both ends of their block by themselves, and cost nothing outside it. A function that was too large for the
+search because of its many short-lived registers is searched now too.
 
 ## A decimal is never masked to its own width
 
@@ -6436,8 +6464,8 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
 | `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |
-| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | `mmap`, trimmed to a 64 KiB boundary |
-| `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`, `munmap` |
+| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` trimmed to a 64 KiB boundary |
+| `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`; a piece given back is kept for the next `pages` |
 | `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
 | `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
 | `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
@@ -8320,6 +8348,10 @@ function itself as "itself", so two functions that each call themselves fold tog
 second round. An overflow check inlined from a function compares by the function it names once folded too, so two
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
+
+**What is compared at all:** a function has a twin only if another one has as many parameters, registers, blocks and
+instructions. The pass counts these shapes first (`Pass.count_its_shape`) and writes a text only for the functions that
+share theirs. The long functions, which would have the longest texts, almost never do.
 
 **What a round costs:** the texts the functions are compared by are written at once, on every thread
 (`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no

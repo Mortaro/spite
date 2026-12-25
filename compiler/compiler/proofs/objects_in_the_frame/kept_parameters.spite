@@ -4,6 +4,10 @@ var operands = LowOptimizationPasses.Operands()
 var parents = List<Integer>()
 var derived = List<Boolean>()
 var lets_go_by_releasing = false
+var made_parents = List<Integer>()
+var made_roots = List<Boolean>()
+var library_members = Symbols.LibraryMembers()
+var buffer_region = "String.{library_members.buffer}"
 
 # ../../../documentation/proofs.md#objects-that-never-leave-their-function-live-in-the-frame
 func answered(program: LowIntermediaryRepresentation.LoweredProgram): ParameterAnswers {
@@ -25,6 +29,7 @@ func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func ask_about_its_calls(function: LowIntermediaryRepresentation.LowFunction) {
+    find_what_it_makes(function)
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
@@ -33,13 +38,57 @@ func ask_about_its_calls(function: LowIntermediaryRepresentation.LowFunction) {
     }
 }
 
+# ../../../documentation/proofs.md#objects-that-never-leave-their-function-live-in-the-frame
+func find_what_it_makes(function: LowIntermediaryRepresentation.LowFunction) {
+    join_the_copies(function)
+    made_parents = parents
+    made_roots = List<Boolean>()
+    while made_roots.count < made_parents.count {
+        made_roots.append(false)
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_a_made_place)
+        block_index = block_index + 1
+    }
+}
+
+func note_a_made_place(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+        note_a_made_root(instruction.target)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        if instruction.operator == 'add' {
+            note_a_made_root(instruction.target)
+        }
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == buffer_region {
+        note_a_made_root(instruction.target)
+    }
+}
+
+func note_a_made_root(register: Integer) {
+    fallback register >= 0 and register < made_roots.count
+    var root = root_of(register)
+    made_roots[root] = true
+}
+
 func ask_about_a_call(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
     var index = 0
     while index < instruction.arguments.count {
-        settle(instruction.function, index)
+        var argument = instruction.arguments[index]
+        parents = made_parents
+        if may_be_made_here(argument) {
+            settle(instruction.function, index)
+        }
         index = index + 1
     }
+}
+
+func may_be_made_here(register: Integer): Boolean {
+    fallback register >= 0 and register < made_roots.count
+    var root = root_of(register)
+    return made_roots[root] == true
 }
 
 func keeps_nothing_of(key: String, index: Integer): Boolean {
@@ -80,7 +129,6 @@ func every_text_buffer_stays(program: LowIntermediaryRepresentation.LoweredProgr
 }
 
 func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): Boolean {
-    var library_members = Symbols.LibraryMembers()
     var loaded = List<Integer>()
     var block_index = 0
     while block_index < function.blocks.count {
@@ -88,7 +136,7 @@ func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): 
         var index = 0
         while index < block.instructions.count {
             var instruction = block.instructions[index]
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == "String.{library_members.buffer}" {
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == buffer_region {
                 loaded.append(instruction.target)
             }
             index = index + 1
@@ -339,7 +387,7 @@ func in_the_group(register: Integer, root: Integer): Boolean {
 
 func join_the_copies(function: LowIntermediaryRepresentation.LowFunction) {
     parents = List<Integer>()
-    var total = operands.most_register_of(function)
+    var total = function.register_count
     var index = 0
     while index < total {
         parents.append(index)

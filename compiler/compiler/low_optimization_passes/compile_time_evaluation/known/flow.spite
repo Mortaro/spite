@@ -1,7 +1,5 @@
 # ../../../../documentation/optimizations.md#what-the-evaluation-while-compiling-stops-at
 
-var program = LowIntermediaryRepresentation.LoweredProgram()
-var machine = LowOptimizationPasses.Machine(program)
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
@@ -13,7 +11,6 @@ var pending = List<Boolean>()
 var state = State(0)
 var scratch = LowOptimizationPasses.Frame(0)
 var successors = List<Integer>()
-var remaining_steps = 20000000
 var function_steps = 0
 var steps_per_call = 100000
 var known_answers = Dictionary<String, Long>()
@@ -51,27 +48,21 @@ var saved_registers = Registers(0)
 var saved_order = List<Integer>()
 var saved_uses = List<List<Integer>>()
 var trip_registers = Registers(0)
-var candidate_calls = List<LowIntermediaryRepresentation.Instructions.Call>()
-var candidate_states = List<State>()
-var candidate_callers = List<LowIntermediaryRepresentation.LowFunction>()
-var candidate_blocks = List<Integer>()
-var candidate_places = List<Integer>()
+var candidates = List<Candidate>()
+var failed_calls = Dictionary<String, Boolean>()
+var known_program: LowOptimizationPasses.KnownProgram
+var machine: LowOptimizationPasses.Machine
 var never_pure: Dictionary<String, Boolean>
-var failed_calls: Dictionary<String, Boolean>
 
-func Flow(
-    starting_machine: LowOptimizationPasses.Machine,
-    impure: Dictionary<String, Boolean>,
-    calls_failed: Dictionary<String, Boolean>,
-) {
-    machine = starting_machine
+func Flow(starting: LowOptimizationPasses.KnownProgram, impure: Dictionary<String, Boolean>) {
+    known_program = starting
+    machine = LowOptimizationPasses.Machine(starting)
     never_pure = impure
-    failed_calls = calls_failed
 }
 
 func analysed(lowered: LowIntermediaryRepresentation.LowFunction, work_limit: Integer): Boolean {
     function = lowered
-    total = operands.most_register_of(function)
+    total = function.register_count
     next_register = total
     entries = List<State>()
     failing_sites = Dictionary<String, Boolean>()
@@ -1065,7 +1056,7 @@ func arguments_are_known(arguments: List<Integer>): Boolean {
 }
 
 func is_simulable(key: String): Boolean {
-    return never_pure[key] != true and machine.known_functions.contains(key) and not key.contains("$cold")
+    return never_pure[key] != true and known_program.by_key.contains(key) and not key.contains("$cold")
 }
 
 func memo_key_of(key: String, arguments: List<Integer>): String {
@@ -1092,9 +1083,6 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
         return remembered(memo_key)
     }
     var limit = steps_per_call
-    if remaining_steps < limit {
-        limit = remaining_steps
-    }
     if function_steps < limit {
         limit = function_steps
     }
@@ -1116,7 +1104,6 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
     machine.step_limit = limit
     machine.depth = 0
     var finished = machine.run(key, values, argument_tags)
-    remaining_steps = remaining_steps - machine.steps
     function_steps = function_steps - machine.steps
     if not finished {
         machine.failed = false
@@ -1209,7 +1196,7 @@ func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean
         }
         return false
     }
-    var known_callee = machine.known_functions.contains(called.function)
+    var known_callee = known_program.by_key.contains(called.function)
     if rewriting and known_callee and passes_a_known_closure(called.arguments) {
         note_a_candidate(called)
     }
@@ -1239,12 +1226,8 @@ func is_a_known_closure(register: Integer): Boolean {
 
 func note_a_candidate(called: LowIntermediaryRepresentation.Instructions.Call) {
     var snapshot = state.copied()
-    candidate_calls.append(called)
-    candidate_states.append(snapshot)
-    candidate_callers.append(function)
-    candidate_blocks.append(walking)
-    var place = kept.count
-    candidate_places.append(place)
+    var candidate = Candidate(called, snapshot, function, walking, kept.count)
+    candidates.append(candidate)
 }
 
 func called_name(called: LowIntermediaryRepresentation.Instructions.CallAt): String {
@@ -1252,13 +1235,13 @@ func called_name(called: LowIntermediaryRepresentation.Instructions.CallAt): Str
     var tag = state.tag_of(called.address)
     fallback machine.is_function(tag)
     var index = machine.function_of(tag)
-    var name = machine.function_names[index]
+    var name = known_program.function_names[index]
     crash name.class == String
     return name
 }
 
 func is_directly_callable(name: String, called: LowIntermediaryRepresentation.Instructions.CallAt): Boolean {
-    var callee = machine.known_functions[name]
+    var callee = known_program.by_key[name]
     fallback callee
     var plain = called.decimal_sizes.is_empty and called.answer_decimal_size == 0
     var plain_callee = callee.parameter_decimal_sizes.is_empty and callee.answer_decimal_size == 0

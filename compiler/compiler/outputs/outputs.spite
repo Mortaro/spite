@@ -152,17 +152,8 @@ func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
 }
 
 func write_the_crash_map(sites: List<String>) {
-    var sorted = List<String>()
-    var index = 0
-    while index < sites.count {
-        var site = sites[index]
-        var place = sorted.count
-        while place > 0 and comes_after(sorted, place - 1, site) {
-            place = place - 1
-        }
-        sorted.insert(place, site)
-        index = index + 1
-    }
+    var order = Compiler.TextOrder()
+    var sorted = order.sorted(sites)
     var body = sorted.join("\n")
     var build_hash = hash_of(body)
     var lines = List<String>()
@@ -171,12 +162,6 @@ func write_the_crash_map(sites: List<String>) {
     lines.append("")
     var text = lines.join("\n")
     write_text(text, "crashes")
-}
-
-func comes_after(sorted: List<String>, place: Integer, site: String): Boolean {
-    var earlier = sorted[place]
-    crash earlier.class == String
-    return site < earlier
 }
 
 func hash_of(text: String): String {

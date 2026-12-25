@@ -1,5 +1,6 @@
 var program = LowIntermediaryRepresentation.LoweredProgram()
-var machine = LowOptimizationPasses.Machine(program)
+var known_program = LowOptimizationPasses.KnownProgram(program)
+var machine = LowOptimizationPasses.Machine(known_program)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
 var never_pure = Dictionary<String, Boolean>()
@@ -23,18 +24,13 @@ var _byte_mask: Long = 255
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
-    machine = LowOptimizationPasses.Machine(starting_program)
+    known_program = LowOptimizationPasses.KnownProgram(starting_program)
+    machine = LowOptimizationPasses.Machine(known_program)
 }
 
 func transformed() {
-    program.lowered_functions.each(register_the_function)
     find_the_impure()
     program.lowered_functions.each(evaluate_the_function)
-}
-
-func register_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
-    var total = operands.most_register_of(lowered)
-    machine.add_function(lowered, total)
 }
 
 func find_the_impure() {
@@ -70,7 +66,7 @@ func calls_the_impure(called: List<String>): Boolean {
     var index = 0
     while index < called.count {
         var key = called[index]
-        if never_pure[key] == true or not machine.known_functions.contains(key) {
+        if never_pure[key] == true or not known_program.by_key.contains(key) {
             return true
         }
         index = index + 1
@@ -117,7 +113,7 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Exit: return true
         LowIntermediaryRepresentation.Instructions.ImportCall: return true
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: return true
-        LowIntermediaryRepresentation.Instructions.DataAddress: return not is_constant_data(instruction.label) and not machine.is_the_shared_room(instruction.label)
+        LowIntermediaryRepresentation.Instructions.DataAddress: return not known_program.is_constant(instruction.label) and not machine.is_the_shared_room(instruction.label)
         LowIntermediaryRepresentation.Instructions.Return: return instruction.is_a_suspension
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
@@ -147,20 +143,10 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
     }
 }
 
-func is_constant_data(label: Integer): Boolean {
-    fallback label >= 0 and label < machine.read_only.count
-    var text_buffer = machine.program.constant_text_buffers[label]
-    if text_buffer.class == Integer {
-        return true
-    }
-    return machine.read_only[label] == true
-}
-
 func evaluate_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
     fallback not lowered.is_resumable and remaining_steps > 0
     function = lowered
-    var total = machine.register_totals[lowered.key]
-    crash total.class == Integer
+    var total = lowered.register_count
     next_register = total
     note_the_seeds(total)
     seed_the_frame(total)
@@ -180,9 +166,6 @@ func evaluate_the_function(lowered: LowIntermediaryRepresentation.LowFunction) {
             follow_the_straight_line(block)
         }
         block_index = block_index + 1
-    }
-    if next_register > function.register_count {
-        function.register_count = next_register
     }
 }
 
@@ -380,8 +363,7 @@ func seed_the_frame(total: Integer) {
 
 func evaluate_the_block(block: LowIntermediaryRepresentation.LowBlock) {
     machine.reset()
-    var total = machine.register_totals[function.key]
-    crash total.class == Integer
+    var total = function.register_count
     frame.back_to_the_start(total)
     evaluate_the_instructions(block)
 }
@@ -607,7 +589,7 @@ func evaluate_the_call(call: LowIntermediaryRepresentation.Instructions.Call) {
 func new_register(): Integer {
     var register = next_register
     next_register = next_register + 1
-    machine.register_totals[function.key] = next_register
+    function.register_count = next_register
     return register
 }
 
@@ -854,7 +836,7 @@ func base_register(tag: Integer, reached: List<Integer>, registers: List<Integer
         return made
     }
     var index = machine.function_of(tag)
-    var name = machine.function_names[index]
+    var name = known_program.function_names[index]
     crash name.class == String
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(made, name)
     emit(found)

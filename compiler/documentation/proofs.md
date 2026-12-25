@@ -615,6 +615,8 @@ long chain still reads each left side once, as below. The building itself reads 
   program: `segments.first` holds across `ends_with` beside a `Resource` that lists itself when it goes.
 - **Falls back**: a call that reaches anything holding such a type counts the `drop()` as before, the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming the call.
+- **How**: for every `drop()` the functions that may run it are listed once; a call's reach is then asked for each
+  `drop()` until one of its runners is found, not walked function by function.
 - **Lives in**: `high_intermediary_representation/held_drops.spite` (`HeldDrops`: the types each function holds, `note`,
   and which drops they may run, `drops_run_in`), asked by `assignments.spite` (`drops_reached_by`, `may_assign`,
   `may_write_items`, `note_the_drops_reached`).
@@ -1712,6 +1714,8 @@ long chain still reads each left side once, as below. The building itself reads 
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
+  Every pass reads a function after the functions it calls (`CallCycles.callees_first`), so a fact climbs a whole chain
+  of calls in one pass, not one level.
   Whether a function waits, and whether it calls the system, is known for every function read so far: a function that waits
   marks everyone who calls it, and a call noted later marks its caller when the callee is marked (`building/reaching.spite`).
   A question is one lookup.
@@ -1754,6 +1758,9 @@ value it is given, a call from what its function's answer comes from, and `null`
 nothing. An object made on any path, the answer of a function value, and a function that reaches itself in a circle
 are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
 same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
+
+What a function writes is known only once everything it reaches is studied. So a function that makes a new object, or whose
+own lines change its object or a singleton, is left out before that study: it stays a function whatever it calls.
 
 A function that is used as a value stays a function: one that is handed on, that a wrapper wraps, that a walk calls
 through its declaration (`door.route()`), that is looked up by its name (`troll.functions["alive"]`), or that a question
@@ -2303,6 +2310,7 @@ every build.
   What the callees keep is asked first, for every call of a function that makes something, and held in
   `parameter_answers.spite`. The studies of the functions then only read, so they run on every thread. The order of
   asking doesn't matter: a parameter handed on around a cycle of calls is kept, whichever call is asked about first.
+  Only an argument that may be an object, a text's buffer or an address made in the calling function is asked about.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 
@@ -2764,6 +2772,9 @@ every build.
   calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge
   found late can make one round deepen through it before the cycles are worked out again, and the program has
   finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
+- **Order**: a round reads a function after the functions it calls (the order in which the walk for the cycles finishes
+  them), so a store reaches the top of a chain of calls in one round. In the order of the program it climbs one
+  call per round, and every function on the way is read again each time.
 
 ### A held child keeps its parent
 
@@ -4228,6 +4239,9 @@ everywhere, each for a reason:
   functions does.
 - **Missing**: a reader that always writes the attribute first and never reaches the loop.
 - **Falls back**: the loop runs in order, and the optimization report names the attribute.
+- **How**: which functions name which classes is read once from the whole program, then kept up to date with the
+  functions the pass changes or adds (`owned/mentioning_functions.spite`), so a question about one class walks only
+  the functions that name it, and those that call through a `type`, which may reach any class.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
   What the program reads and calls of a class is gathered once and kept until a loop changes the program
   (`Writes.mentions_of`), since many loops ask it of the same class.

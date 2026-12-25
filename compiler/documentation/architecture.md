@@ -490,6 +490,13 @@ them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
+### A pass that adds a register counts it
+
+`LowFunction.register_count` is one more than the highest register its instructions name, or higher. It is settled for
+every function on every thread before the first low pass, since lowering writes some functions with registers numbered
+by hand. From then on a pass that adds a register raises the count, and every pass and proof reads it instead of
+reading all the instructions again to find the highest. The generator still reads the function itself.
+
 ### An object in the pass list keeps nothing between runs
 
 The object registered for a low pass or a low proof stays in the list until the last pass is through. So it declares no
@@ -1138,8 +1145,8 @@ compares, folded addresses, rematerialised loads), `find_the_lives` (`lives.spit
 `build_the_intervals` (`intervals.spite`: segments and joined copies) and `place_the_values` (`placement.spite`, which asks
 `occupancy.spite` what a physical register may hold where and `splits.spite` for the split and spill choice). `answers.spite` holds
 what the emitter asks once the registers are placed (`home_of`, `moves_on_the_edge`, ...) and the small readers of the tables the phases share.
-`No.Allocation` (`no/allocation.spite`) is the state a phase holds until its constructor is given the real one, so making a phase
-builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
+A phase has no state of its own until its constructor is given one, so making a phase builds no lists and the allocations of
+two functions share nothing: registers are given out on every thread. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
 ### What a target's folder holds
@@ -1401,9 +1408,8 @@ every function is placed): there the caller's `rbp` and return address are on th
 A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
 whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
 no caller, so the walk ends there and a band's report goes on at its starter's note.
-`pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
-header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
-the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
+`pages` and `pages_given_back` are [below](#the-pages-of-a-linux-build); `pages_emptied` is `madvise` with
+`MADV_DONTNEED`. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
 the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` past the 336th, where the block's
 record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
 as on Windows, instead of ending the program; a program it starts inherits that. `command_line` rebuilds the command line from the kernel's arguments with Windows'
@@ -1418,6 +1424,26 @@ to the filter `last_fault_handler` kept (`_unhandled_fault`), as Windows does wh
 took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
+
+#### The pages of a Linux build
+
+The small block allocator asks for its chunks one at a time, 64 KiB each, and finds a block's chunk by masking the
+block's address, so each starts at a multiple of 64 KiB. The system counts every mapping of a program, and most
+systems allow 65,530 (`vm.max_map_count`). A chunk that is a mapping of its own ends a program at 4 GB with memory
+left (mortaro/spite#1380), so `pages(65536)` cuts the chunks from regions of 16 MiB, each one mapping and one call to
+the system for 256 chunks. A region starts right below the one before it whenever the system can put it there, and
+then both are one mapping.
+
+`pages_given_back` empties such a chunk (`madvise`, `MADV_DONTNEED`), so its memory goes back at once, and notes its
+address for the next `pages(65536)`, which finds it zeroed. Unmapping it would cut a hole into its region, and every
+hole makes one more mapping. The addresses given back stand in a room of 8 MiB, mapped when the first comes back and
+filled only as far as it is used: 1,048,576 chunks, 64 GB. One lock serves the regions and the noted addresses
+(`pages.pieces`). It is never held while the system empties a chunk.
+
+What can't be done this way is done as for any other size: `pages` maps 64 KiB more than it was asked for and gives
+back what sticks out on both sides, `pages_given_back` unmaps. That is a chunk when the system has no 16 MiB left in
+one piece, or one that comes back when the room is full or the system refuses to empty it. Checked by:
+tests/many_objects_take_few_mappings_on_linux.
 
 #### The heap of a Linux build
 
@@ -1440,8 +1466,11 @@ chunks mapped, sweeps the lists. The first two pages of a chunk count, for each 
 free. A block on a page that is free whole leaves its list for good, that page goes back (`madvise`), its other pages
 follow when their other blocks go, and a chunk with nothing left in it is unmapped. So a sweep costs in proportion to
 what was let go, and a program that keeps taking and letting go of the same sizes never sweeps. Before, nothing of a
-chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes. Checked by:
-tests/lists_let_go_give_their_memory_back_on_linux.
+chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes.
+A program that makes and drops the same every round would give its chunks back and fetch them again each time, so the heap
+keeps the same account as the small chunks: no sweep runs while sixteen times what was fetched again is more than all
+that was let go. Checked by: tests/lists_let_go_give_their_memory_back_on_linux,
+tests/what_a_program_rebuilds_every_round_stays_on_linux.
 
 ## What the compiler writes itself
 
@@ -1967,7 +1996,8 @@ A section of the optimisation report (`printers/optimization_report/section.spit
 were added, with a dictionary of the lines it holds so a repeated line is left out at once, and the line numbers of each
 file. Before the section is written it is sorted once: its files by name, then each file's lines by number, lines on
 the same number in the order they came. So a section of a hundred thousand drop places costs one sort, not a search
-and a sorted insert for every line.
+and a sorted insert for every line. The crash map and the digest of the compiler's own sources are put in order the same
+way (`text_order.spite`).
 
 ### A link to a parent is reported
 
