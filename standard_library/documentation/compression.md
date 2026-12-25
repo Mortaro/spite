@@ -37,3 +37,28 @@ smaller true same true
 
 **A small gzip can open into something huge.** 48 KB can hold 50 MB of zeros, and all of it goes into memory. Refuse large packed bytes
 from strangers before you open them: each byte can become about a thousand. The room grows with what is really unpacked, never by a size the bytes claim.
+
+```gdscript title=three_wrappings/three_wrappings.spite entry
+var console = Console()
+var gzip = Gzip()
+var zlib = Zlib()
+
+var deflate = Deflate()
+
+func ThreeWrappings() {
+    var bytes: Buffer = "la la la la la la la la la la la la"
+    var wrapped = zlib.compress(bytes)
+    var bare = deflate.compress(bytes)
+    var from_zlib = zlib.decompress(wrapped)
+    var from_deflate = deflate.decompress(bare)
+    console.print(from_zlib == bytes, from_deflate == bytes)
+    var packed = gzip.compress(bytes)
+    packed.truncate(10)
+    var cut_off = gzip.decompress(packed)
+    console.print("cut off:", cut_off.class == Buffer)
+}
+```
+```output
+true true
+cut off: false
+```

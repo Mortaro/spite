@@ -50,6 +50,35 @@ a ball hits its wall from within.
 You can also read and set the numbers one by one: `ray.origin_x`, `ray.origin_y`, `ray.origin_z`, `ray.direction_x`, `ray.direction_y` and
 `ray.direction_z`. `RayHit(4.0, normal)` makes a hit of your own.
 
+```gdscript title=shot_targets/shot_targets.spite entry
+var console = Console()
+
+func ShotTargets() {
+    var origin = Vector3(0.0, 2.0, 0.0)
+    var down = Vector3(0.0, -1.0, 0.0)
+    var ray = Ray(origin, down)
+    var ball = Vector3(0.0, -2.0, 0.0)
+    var hit = ray.hit_sphere(ball, 1.0)
+    crash hit
+    console.print("the ball at", hit.along, "facing", hit.normal)
+    var floor = Plane()
+    var to_the_floor = ray.hit_plane(floor)
+    var first = Vector3(-1.0, 1.0, -1.0)
+    var second = Vector3(1.0, 1.0, -1.0)
+    var third = Vector3(0.0, 1.0, 2.0)
+    var to_the_triangle = ray.hit_triangle(first, second, third)
+    console.print("the floor at", to_the_floor, "the triangle at", to_the_triangle)
+    var start = ray.origin()
+    var direction = ray.direction()
+    console.print(start, direction, ray.direction_y)
+}
+```
+```output
+the ball at 3 facing (0, 1, 0)
+the floor at 2 the triangle at 1
+(0, 2, 0) (0, -1, 0) -1
+```
+
 # `AxisAlignedBox`
 
 A box whose sides aren't turned. It is quick to test, so games put one around everything.
@@ -65,9 +94,9 @@ func CrateBox() {
     var near_crate = crate.expanded(1.0)
     console.print("{crate.contains(player)} {near_crate.contains(player)}")
     var touched = crate.closest_point(player)
-    var center = crate.center()
-    var size = crate.size()
-    console.print(touched, center, size)
+    var middle = crate.center()
+    var sides = crate.size()
+    console.print(touched, middle, sides)
 }
 ```
 ```output
@@ -93,6 +122,39 @@ false true
 The corners are also there number by number: `box.lowest_x`, `box.lowest_y`, `box.lowest_z`, `box.highest_x`, `box.highest_y` and
 `box.highest_z`.
 
+```gdscript title=two_boxes/two_boxes.spite entry
+var console = Console()
+
+func TwoBoxes() {
+    var low = Vector3(0.0, 0.0, 0.0)
+    var high = Vector3(1.0, 1.0, 1.0)
+    var box = AxisAlignedBox(low, high)
+    var far_away = Vector3(5.0, 0.0, 0.0)
+    var wide = box.including(far_away)
+    var touches = box.intersects(wide)
+    var lowest = wide.lowest()
+    var highest = wide.highest()
+    console.print(touches, lowest, highest)
+    var move = Matrix4<Float>()
+    move.translation = far_away
+    var moved = box.transformed(move)
+    var is_apart = not box.intersects(moved)
+    var both = box.united(moved).highest()
+    console.print(is_apart, moved.lowest_x, both)
+    var points = [low, far_away]
+    var around: AxisAlignedBox? = points
+    crash around
+    var size = around.size()
+    var empty = AxisAlignedBox.Empty().including(high)
+    console.print(size, empty.lowest_x)
+}
+```
+```output
+true (0, 0, 0) (5, 1, 1)
+true 5 (6, 1, 1)
+(5, 0, 0) 1
+```
+
 # `Plane`
 
 A flat surface without an end. A new one, `Plane()`, is the floor, facing up.
@@ -110,6 +172,33 @@ A flat surface without an end. A new one, `Plane()`, is the floor, facing up.
 
 The four numbers are `plane.normal_x`, `plane.normal_y`, `plane.normal_z` and `plane.distance`, which is the distance from the plane to (0, 0, 0),
 below 0 when that point is behind it.
+
+```gdscript title=wall_side/wall_side.spite entry
+var console = Console()
+
+func WallSide() {
+    var wall = Plane()
+    var up = wall.normal()
+    console.print("a new one faces", up)
+    var point = Vector3(3.0, 0.0, 0.0)
+    var facing = Vector3(2.0, 0.0, 0.0)
+    wall.set_point_normal(point, facing)
+    var player = Vector3(5.0, 1.0, 1.0)
+    var origin = Vector3(0.0, 0.0, 0.0)
+    var in_front = wall.signed_distance_to(player)
+    var behind = wall.signed_distance_to(origin)
+    console.print(in_front, behind, wall.normal_x, wall.distance)
+    wall.set_parts(0.0, 2.0, 0.0, -4.0)
+    wall.normalize()
+    var upward = wall.normal()
+    console.print(upward, wall.distance)
+}
+```
+```output
+a new one faces (0, 1, 0)
+2 -3 1 -3
+(0, 1, 0) -2
+```
 
 # `Frustum`
 
@@ -142,8 +231,35 @@ true false
 | `seen.intersects_sphere(center, radius)` | whether a part of the ball may be seen |
 | `seen.intersects_box(box)` | whether a part of the box may be seen |
 | `seen.reaches(plane, box)` | whether a part of the box is in front of that plane |
-| `seen.left`, `seen.right`, `seen.bottom`, `seen.top`, `seen.near`, `seen.far` | the six planes, all facing inward |
+| `seen.left`, `seen.right`, `seen.bottom`, `seen.top`, `seen.near`, `seen.far` | the six planes, all facing inward. With the projections of `Matrix4`, where y points down, `bottom` is the plane at the upper edge and `top` the one at the lower |
 
 A box just outside of a corner may count as seen. One that is seen always does.
 
 These classes use `Float`.
+
+```gdscript title=seen_parts/seen_parts.spite entry
+var console = Console()
+
+func SeenParts() {
+    var projection = Matrix4<Float>()
+    projection.set_perspective(1.0, 1.0, 1.0, 100.0)
+    var seen = Frustum()
+    seen.from_view_projection = projection
+    var ahead = Vector3(0.0, 0.0, -10.0)
+    var ball = seen.intersects_sphere(ahead, 1.0)
+    var low = Vector3(-1.0, -1.0, 5.0)
+    var high = Vector3(1.0, 1.0, 6.0)
+    var behind = AxisAlignedBox(low, high)
+    var box = seen.intersects_box(behind)
+    var before_the_end = seen.reaches(seen.far, behind)
+    var after_the_start = seen.reaches(seen.near, behind)
+    console.print(ball, box, before_the_end, after_the_start)
+    var sideways = seen.left.normal_x > 0.0 and seen.right.normal_x < 0.0
+    var upright = seen.bottom.normal_y < 0.0 and seen.top.normal_y > 0.0
+    console.print("all face inward:", sideways and upright)
+}
+```
+```output
+true false true false
+all face inward: true
+```

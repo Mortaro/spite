@@ -44,6 +44,9 @@ var is_late = false
 var caller_counts_alone = false
 var widened_on = false
 var only_in_loops = Dictionary<String, Boolean>()
+var wanting_to_be_the_only_call = Dictionary<String, Boolean>()
+var holding_an_only_call = Dictionary<String, Boolean>()
+var adds_its_calls = false
 var caller_size = 0
 var made_registers = Dictionary<Integer, Boolean>()
 var knows_the_made = false
@@ -138,6 +141,9 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     fallback count <= largest and not widened_on or looped
     if looped {
         wanting_a_loop[function.key] = true
+        if count > largest_looped_callee {
+            wanting_to_be_the_only_call[function.key] = true
+        }
     }
     if widened_on {
         only_in_loops[function.key] = true
@@ -196,11 +202,26 @@ func count_the_calls(function: LowIntermediaryRepresentation.LowFunction) {
 
 func count_a_call(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
-    var known = call_counts[instruction.function]
-    if known.class == Integer {
-        call_counts[instruction.function] = known + 1
-    } else {
-        call_counts[instruction.function] = 1
+    var calls = calls_of(instruction.function)
+    call_counts[instruction.function] = calls + 1
+}
+
+func calls_of(name: String): Integer {
+    var known = call_counts[name]
+    fallback known.class == Integer
+    return known
+}
+
+# ../../../documentation/optimizations.md#a-function-called-in-a-loop-is-inlined-into-it
+func note_the_copy(
+    function: LowIntermediaryRepresentation.LowFunction,
+    callee: LowIntermediaryRepresentation.LowFunction,
+) {
+    var left = calls_of(callee.key) - 1
+    call_counts[callee.key] = left
+    adds_its_calls = left > 0
+    if wanting_to_be_the_only_call[callee.key] == true or holding_an_only_call[callee.key] == true {
+        holding_an_only_call[function.key] = true
     }
 }
 
@@ -722,8 +743,11 @@ func is_worth_it(
     caller: LowIntermediaryRepresentation.LowFunction,
     block_index: Integer,
 ): Boolean {
+    var is_the_only_call = calls_of(callee.key) == 1
+    fallback is_the_only_call or holding_an_only_call[callee.key] != true
     var looped = wanting_a_loop[callee.key] == true
-    if looped and is_in_a_loop(caller, block_index) {
+    var is_paid = is_the_only_call or wanting_to_be_the_only_call[callee.key] != true
+    if looped and is_paid and is_in_a_loop(caller, block_index) {
         return true
     }
     fallback only_in_loops[callee.key] != true
@@ -798,6 +822,7 @@ func inline_the_call(
     answer = call.target
     answer_presence = call.presence
     callee_key = callee.key
+    note_the_copy(function, callee)
     caller_counts_alone = function.counts_alone
     callee_is_placeless = callee.place.is_empty
     note_the_callee_places(callee)
@@ -1107,6 +1132,9 @@ func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermedia
         copied.frames = call_frames.joined(call.frames, inlined_frames)
     }
     made.instructions.append(copied)
+    if adds_its_calls {
+        count_a_call(copied)
+    }
 }
 
 func copy_call_at(

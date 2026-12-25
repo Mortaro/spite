@@ -603,11 +603,9 @@ func copy_in_of(model: Model.ClassModel): Model.FunctionModel {
     statements = List<Compiler.Statement>()
     var namespace = model.file.namespace
     var is_late = false
-    if namespace == "List" {
-        copy_a_list_through_the_table(model, own_type, table_type)
-    } else if namespace == "Dictionary" {
+    if namespace == "Dictionary" {
         copy_a_dictionary_through_the_table(model, own_type, table_type)
-    } else if copies_itself(declared) {
+    } else if namespace != "List" and copies_itself(declared) {
         copy_itself_once(own_type, table_type)
     } else {
         context.need_defaults(model.key)
@@ -646,7 +644,11 @@ func write_a_late_copy(late: LateCopy) {
     var table_type = table_model.type_of_an_instance()
     var outer = statements
     statements = List<Compiler.Statement>()
-    copy_through_the_table(late, own_type, table_type)
+    if late.model.file.namespace == "List" {
+        copy_a_list_through_the_table(late.model, own_type, table_type)
+    } else {
+        copy_through_the_table(late, own_type, table_type)
+    }
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     body.statements = statements
     statements = outer
@@ -669,13 +671,13 @@ func copy_a_list_through_the_table(model: Model.ClassModel, own_type: Model.Type
     var boolean = context.boolean()
     var table = HighIntermediaryRepresentation.Values.LocalRead(table_type, "table")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    answer_a_copy_already_made(own_type, table)
+    var asks_who_holds_it = answer_unless_held_once(model, table)
     var no_arguments = List<Compiler.Value>()
     var fresh = HighIntermediaryRepresentation.Values.MakeObject(own_type, null, no_arguments, "", false)
     var declared = HighIntermediaryRepresentation.Statements.Declare("copied", own_type, fresh, 0, "")
     statements.append(declared)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
-    remember_the_copy(own_type, copied, table)
+    remember_unless_held_once(own_type, copied, table, asks_who_holds_it)
     var start = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
     var index_declared = HighIntermediaryRepresentation.Statements.Declare("index", integer, start, 0, "")
     statements.append(index_declared)
@@ -804,14 +806,14 @@ func copy_through_the_table(late: LateCopy, own_type: Model.Type, table_type: Mo
     var model = late.model
     var table = HighIntermediaryRepresentation.Values.LocalRead(table_type, "table")
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    answer_a_copy_already_made(own_type, table)
+    var asks_who_holds_it = answer_unless_held_once(model, table)
     context.need_defaults(model.key)
     var no_arguments = List<Compiler.Value>()
     var fresh = HighIntermediaryRepresentation.Values.MakeObject(own_type, null, no_arguments, "", false)
     var declared = HighIntermediaryRepresentation.Statements.Declare("copied", own_type, fresh, 0, "")
     statements.append(declared)
     var copied = HighIntermediaryRepresentation.Values.LocalRead(own_type, "copied")
-    remember_the_copy(own_type, copied, table)
+    remember_unless_held_once(own_type, copied, table, asks_who_holds_it)
     var own_parts = OwnParts(context)
     var index = 0
     while index < model.declared_attributes.count {
@@ -839,6 +841,105 @@ func copy_through_the_table(late: LateCopy, own_type: Model.Type, table_type: Mo
     }
     var answered = HighIntermediaryRepresentation.Statements.Return(copied, 0)
     statements.append(answered)
+}
+
+# ../../../documentation/proofs.md#an-object-with-one-holder-is-copied-without-the-table
+func answer_unless_held_once(model: Model.ClassModel, table: Compiler.Value): Boolean {
+    var own_type = model.type_of_an_instance()
+    if is_looked_up_at_the_end(model) {
+        answer_a_copy_already_made(own_type, table)
+        return false
+    }
+    var boolean = context.boolean()
+    var forms = HeldOnceForms(context)
+    var asking = forms.intrinsic(model, "_is_held_once$made", boolean)
+    var no_arguments = List<Compiler.Value>()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var held_once = HighIntermediaryRepresentation.Values.Call(asking, own, no_arguments, "", "")
+    var started = table_holds_a_copy(table)
+    var never = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
+    var declared = HighIntermediaryRepresentation.Statements.Declare("is_met_once", boolean, never, 0, "")
+    statements.append(declared)
+    var is_a_part = HighIntermediaryRepresentation.Statements.Block(0)
+    var noted = HighIntermediaryRepresentation.Statements.Assign("is_met_once", held_once, 0)
+    is_a_part.statements.append(noted)
+    var asked = HighIntermediaryRepresentation.Statements.If(started, is_a_part, null, 0, "")
+    statements.append(asked)
+    var looked_up = HighIntermediaryRepresentation.Statements.Block(0)
+    var outer = statements
+    statements = looked_up.statements
+    answer_a_copy_already_made(own_type, table)
+    looked_up.statements = statements
+    statements = outer
+    var skipped = HighIntermediaryRepresentation.Statements.Block(0)
+    var met_once = HighIntermediaryRepresentation.Values.LocalRead(boolean, "is_met_once")
+    var looking = HighIntermediaryRepresentation.Statements.If(met_once, skipped, looked_up, 0, "")
+    statements.append(looking)
+    return true
+}
+
+func remember_unless_held_once(
+    own_type: Model.Type,
+    copied: Compiler.Value,
+    table: Compiler.Value,
+    asks_who_holds_it: Boolean,
+) {
+    if not asks_who_holds_it {
+        remember_the_copy(own_type, copied, table)
+        return
+    }
+    var remembered = HighIntermediaryRepresentation.Statements.Block(0)
+    var outer = statements
+    statements = remembered.statements
+    remember_the_copy(own_type, copied, table)
+    remembered.statements = statements
+    statements = outer
+    var skipped = HighIntermediaryRepresentation.Statements.Block(0)
+    var boolean = context.boolean()
+    var met_once = HighIntermediaryRepresentation.Values.LocalRead(boolean, "is_met_once")
+    var remembering = HighIntermediaryRepresentation.Statements.If(met_once, skipped, remembered, 0, "")
+    statements.append(remembering)
+}
+
+func table_holds_a_copy(table: Compiler.Value): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
+    var table_model = copy_table()
+    var copies = table_model.attribute_named(library_members.copy_table_copies)
+    crash copies
+    var copies_model = context.class_of(copies.attribute_type)
+    var slot_count = copies_model.attribute_named(library_members.dictionary_slot_count)
+    crash slot_count
+    var integer = context.scalar_type("Integer")
+    var boolean = context.boolean()
+    var held = HighIntermediaryRepresentation.Values.AttributeRead(table, copies)
+    var counted = HighIntermediaryRepresentation.Values.AttributeRead(held, slot_count)
+    var none = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less', none, counted, null)
+}
+
+# ../../../documentation/proofs.md#an-object-with-one-holder-is-copied-without-the-table
+func is_looked_up_at_the_end(model: Model.ClassModel): Boolean {
+    var index = 0
+    while index < context.program.order.count {
+        var holder = context.program.order[index]
+        var place = 0
+        while place < holder.declared_attributes.count {
+            var attribute = holder.declared_attributes[place]
+            if may_hold(attribute.attribute_type, model) and is_settled_at_the_end(holder, attribute) {
+                return true
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func may_hold(held: Model.Type, model: Model.ClassModel): Boolean {
+    if held.kind == 'shape' or held.kind == 'union' {
+        return true
+    }
+    return held.kind == 'object' and held.name == model.key
 }
 
 # ../../../documentation/proofs.md#a-deep-copy-copies-a-graph-with-its-shape

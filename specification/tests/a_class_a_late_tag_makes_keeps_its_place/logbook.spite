@@ -1,0 +1,22 @@
+singleton
+
+var presses = 0
+
+func Logbook() {
+    Class.instances.each(wrap_a_class)
+}
+
+func wrap_a_class(owner: Class) {
+    fallback owner.has_function("press")
+    owner.functions.each(wrap_press)
+}
+
+func wrap_press(function: FunctionDeclaration) {
+    fallback function.name == "press"
+    function.wrappers.append(told)
+}
+
+func told(wrapped: Function, call: Call<Area>): wrapped.returns {
+    presses = presses + 1
+    call.call()
+}
