@@ -2708,7 +2708,8 @@ var maybe: Tiny? = masked
 crash maybe
 ```
 
-is the narrowing alone. It is proven on every compilation, per function and per copy of a generic class, and never
+is the narrowing alone. In a file the compiler may correct, the simple form of such a check doesn't stay written either
+([proofs.md](proofs.md#a-check-of-a-number-that-always-fits-is-taken-out)). It is proven on every compilation, per function and per copy of a generic class, and never
 read from the source. When it applies: every build that lowers. What a user can observe: the executable's size; the
 output is unchanged (`tests/fitted_narrowing_check_is_not_made`).
 

@@ -1400,6 +1400,27 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/decimal_argument_loses_its_fraction, conformance/decimal_returned_loses_its_fraction,
   conformance/decimal_declared_may_not_fit.
 
+### A check of a number that always fits is taken out
+
+- **Status**: built (D-next, #596).
+- **Rule**: a check of a `T?` whose number the ranges prove always fits tells a reader nothing, so the compiler writes
+  the declaration without its `?` and says so in a `fixed:` line. The next compile then takes out the check, which is
+  now a check of a plain number. Only the declaration of a local is written, and only when all of this holds:
+  - the local is declared once and never assigned again;
+  - each test of it is the whole condition of an `if`, `crash` or `fallback`, and every other read of it stands behind
+    such a test. A `while`, a `switch`, a test beside an `and` and a read that hands the `T?` on leave it alone;
+  - the branch that never runs holds nothing but a `return` of a written value, so no code of the program is lost;
+  - the range holds in every copy of the function that was built;
+  - the range rests on nothing another build of the same file answers differently: not on a setting of the build, and not
+    on an attribute that only this program never writes.
+- **Buys**: a check that can't fail isn't written down as if it could. The executable stays the same: `answered_facts`
+  already left the check out ([optimizations.md](optimizations.md#a-check-of-a-narrowing-the-ranges-prove-is-not-made)).
+- **Falls back**: the source stays as it is and the check is left out silently, as it was.
+- **Lives in**: `proofs/fitted_checks`, which reads the `NarrowingSite`s that `proofs/ranges` recorded,
+  `validators/high_intermediary_representation/fitted_check` and `fixes/after_building/fitted_check`. A function whose
+  ranges or folded code rest on this build alone is marked by `HighFunction.rests_on_one_build`.
+- **Checked by**: conformance/check_of_a_number_that_always_fits, tests/check_of_a_number_left_alone.
+
 ### A range proves arithmetic fits
 
 - **Status**: partly built (D768).

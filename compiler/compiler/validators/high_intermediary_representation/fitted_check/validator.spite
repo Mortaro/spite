@@ -1,0 +1,15 @@
+# ../../../../documentation/proofs.md#a-check-of-a-number-that-always-fits-is-taken-out
+func check(
+    statement: Compiler.WrittenStatement?,
+    name: String,
+    only_checks_and_narrowed_reads: Boolean,
+    tree: AbstractSyntaxTree.Shapes.SourceFile?,
+): Validators.Answer {
+    var answer = Validators.Answer()
+    fallback tree and only_checks_and_narrowed_reads
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name
+    fallback not statement.is_written_by_the_compiler and statement.declared_type
+    fallback statement.declared_type.is_nullable and not statement.declared_type.made_by
+    answer.fix = "write the type without its '?'"
+    return answer
+}

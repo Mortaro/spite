@@ -1,0 +1,105 @@
+# ../../../documentation/proofs.md#a-check-of-a-number-that-always-fits-is-taken-out
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var writes = 0
+var tests = 0
+var whole_tests = 0
+var nullable_reads = 0
+var narrowed_reads = 0
+var step = 1
+var loses_code = false
+var name: String
+
+func LocalUses(starting_name: String, body: HighIntermediaryRepresentation.Statements.Block) {
+    name = starting_name
+    count_the_values(body)
+    var statements = walk.statements_in(body)
+    statements.each(read_a_statement)
+}
+
+func get_only_checks_and_narrowed_reads(): Boolean {
+    fallback writes == 1 and not loses_code
+    return tests > 0 and tests == whole_tests and nullable_reads == narrowed_reads
+}
+
+func count_the_values(block: HighIntermediaryRepresentation.Statements.Block) {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(block)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and is_nullable_read(value) {
+        nullable_reads = nullable_reads + step
+    }
+    if value.class == HighIntermediaryRepresentation.Values.PresenceTest and is_nullable_read(value.tested) {
+        tests = tests + step
+        narrowed_reads = narrowed_reads + step
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and is_nullable_read(value.converted) and (value.kind == 'present' or value.kind == 'proven') {
+        narrowed_reads = narrowed_reads + step
+    }
+    return value
+}
+
+func is_nullable_read(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name and value.value_type.is_nullable
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
+        writes = writes + 1
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name {
+        writes = writes + 1
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    read_a_branch(statement)
+}
+
+func read_a_branch(branch: HighIntermediaryRepresentation.Statements.If) {
+    var condition = branch.condition
+    var is_negated = condition.class == HighIntermediaryRepresentation.Values.Negation
+    if condition.class == HighIntermediaryRepresentation.Values.Negation {
+        condition = condition.negated
+    }
+    fallback condition.class == HighIntermediaryRepresentation.Values.PresenceTest and is_nullable_read(condition.tested)
+    whole_tests = whole_tests + 1
+    if not branch.crashes_unless.is_empty {
+        leave_out_the_report(branch.then_branch)
+        return
+    }
+    var never_runs = branch.else_branch
+    if is_negated {
+        never_runs = branch.then_branch
+    }
+    fallback never_runs
+    loses_code = loses_code or not never_runs.statements.all(only_ends)
+}
+
+func leave_out_the_report(report: HighIntermediaryRepresentation.Statements.Block) {
+    step = -1
+    count_the_values(report)
+    step = 1
+}
+
+func only_ends(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Return
+    if statement.line == 0 {
+        return true
+    }
+    return is_written_out(statement.value)
+}
+
+func is_written_out(value: Compiler.Value?): Boolean {
+    if not value {
+        return true
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return is_written_out(value.converted)
+    }
+    var is_a_number = value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    is_a_number = is_a_number or value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    var is_a_text = value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return is_a_number or is_a_text or value.class == HighIntermediaryRepresentation.Values.NullConstant
+}
