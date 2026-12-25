@@ -467,6 +467,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/a_call_that_cannot_reach_a_list_keeps_its_proof,
   tests/a_call_filling_its_own_list_keeps_a_proof_beside_a_singleton,
   conformance/a_call_handed_an_alias_of_a_list_undoes_its_proof,
+  conformance/a_call_that_fills_a_heard_list_undoes_a_proof_its_listener_changes,
   conformance/a_call_reaching_a_singleton_that_holds_the_list_undoes_its_proof,
   conformance/a_call_making_an_object_whose_singleton_holds_the_list_undoes_its_proof,
   conformance/a_listener_a_call_notifies_undoes_a_proof_on_its_list (an `Observer` some reached code subscribes to holds function values, which reach
