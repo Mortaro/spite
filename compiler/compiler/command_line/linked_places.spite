@@ -1,6 +1,9 @@
 var links = Links()
 var program_folder: String
 
+var _checked = Dictionary<String, Boolean>()
+var _left_out = ""
+
 # ../../../documentation/compiler.md#a-place-the-programs-files-name
 func LinkedPlaces(starting_program_folder: String) {
     program_folder = starting_program_folder
@@ -43,6 +46,17 @@ func check_beside(executable: String) {
     check(beside)
 }
 
+func leave_out(folder: String) {
+    _left_out = folder
+}
+
+# ../../documentation/cache.md#where-it-lives
+func check_once(place: String) {
+    fallback not program_folder.is_empty and not _checked.contains(place)
+    _checked[place] = true
+    check([place])
+}
+
 func check(places: List<String>) {
     var outside = links.leading_outside(program_folder, places)
     var rule = Validators.CommandLine.OutsidePlace.Validator()
@@ -67,7 +81,7 @@ func add_what_is_in(folder: String, depth: Integer, places: List<String>) {
     while index < folder_names.count {
         var inner = "{folder}/{folder_names[index]}"
         places.append(inner)
-        if depth > 1 {
+        if depth > 1 and inner != _left_out {
             add_what_is_in(inner, depth - 1, places)
         }
         index = index + 1

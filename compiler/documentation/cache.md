@@ -26,6 +26,10 @@ No entry holds an absolute path or anything else of the machine. A cache folder 
 computer and used there, and an entry made on Windows is used on Linux
 (`compiler/scripts/cache_moves_with_its_folder.sh` checks a moved folder).
 
+In a program's own folder, or one its `.env` names, a folder in here may have come as a link to somewhere else. A build asks about each
+folder right before it first writes or removes something in it (`check_once`), and refuses one that leads outside the program. A start that
+writes nothing asks nothing.
+
 Once a day a build sweeps the folder: trees of compilers unused for 30 days go, and past 8 GB the oldest entries go until
 6 GB are left. A build that loses an entry to the sweep makes it again.
 

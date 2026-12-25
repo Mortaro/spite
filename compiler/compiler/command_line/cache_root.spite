@@ -4,15 +4,15 @@ var environment = Environment()
 var settings_file = SettingsFile()
 
 var is_keyed = false
+var checks_the_links = false
 var setting_name = "cache_path"
-
-var _deepest_group = 3
 
 # ../../documentation/cache.md#where-it-lives
 func folder(program_folder: String): String {
     var given = written
     if given.is_empty {
         is_keyed = true
+        checks_the_links = true
         return "{program_folder}/.spite/cache"
     }
     if environment.cache_path.is_empty {
@@ -47,7 +47,8 @@ func check_the_place(program_folder: String, given: String) {
     answer.tell()
     var named = place_of(given, program_folder)
     var linked = LinkedPlaces(program_folder)
-    linked.check_a_folder(named, _deepest_group)
+    linked.check([named])
+    checks_the_links = true
 }
 
 # ../../../documentation/compiler.md#the-content-cache

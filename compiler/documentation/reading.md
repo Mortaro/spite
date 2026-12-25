@@ -34,8 +34,7 @@ is the same bytes.
 
 A program can hold a link to a file of the person compiling it, so a file reached through a link that leads outside the
 program's folder is never rewritten, regrouped, renamed or moved. `Mapping.LinkedSources` notes every folder and file the map reads and
-asks about all of them at once, since on Linux the question starts a `sh`. Without one no link is found, and nothing is refused. A
-file of the `spite` folder beside the program, or of a loaded folder, may end anywhere inside the folder it shares with the program.
+asks about all of them when the first fix wants to know. A file of the `spite` folder beside the program, or of a loaded folder, may end anywhere inside the folder it shares with the program.
 `FolderMap.is_past_the_root` answers `true` for such a file, so its fixes are told as errors, the way they are for a package.
 
 ## From text to tree
