@@ -1,0 +1,50 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+# ../../../compiler/documentation/hot_reload.md#the-manifest
+func HotReloadASaveBringsTheFirstParentAndChild() {
+    var child = "{build.program}/orchard"
+    make_a_folder(child)
+    copy_a_text("orchard.txt", "{child}/orchard.spite")
+    copy_a_text("keeper_first.txt", "{child}/keeper.spite")
+    copy_a_text("keeper_changed.txt", "{child}/keeper_changed.txt")
+    copy_a_text("tree.txt", "{child}/tree.spite")
+    copy_a_text("leaf.txt", "{child}/leaf.spite")
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var running = Process(compiler, ["--hot-reload", "--standard-library-path={here}/../standard_library"])
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit", code)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("error:") or trimmed.contains(" save: ") or trimmed.starts_with("once more:")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    var to_path: Path? = to
+    crash from_path and to_path
+    var text = File(from_path).read_as_string()
+    crash text.class == String
+    crash File(to_path).write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

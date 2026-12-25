@@ -125,12 +125,7 @@ var console = Console()
 
 func Shop() {
     var prices = [3, 12, 30]
-    var total = 0
-    var index = 0
-    while index < prices.count {
-        total = total + prices[index]
-        index = index + 1
-    }
+    var total: Integer = prices.sum()
     if total > 40 and not prices.is_empty {
         console.print("total:", total)
     }

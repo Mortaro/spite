@@ -19,28 +19,55 @@ var cache_path = ""
 ```
 
 The library fills each from its flag or its variable (`--cache-path=...`, `CACHE_PATH`), checks its type, and refuses a
-word given by position. The rest of the file only sorts flags into groups that say more about some of them: which ones a
-program may read as `Build.<name>`, which only choose what is written, which a reload leaves out. The lists name a flag
-through reflection (`Environment.attributes["high_ir"].name`), so removing or misspelling one stops the build.
+word given by position. Beside the settings, that file holds only how they are read and handed on: no list sorts them.
 `compiler/scripts/flag_is_one_line.sh` shows that adding a flag takes that one line.
 
 A flag that is no setting of the compiler may be a field of the program's own `Build`. Only the program's code can tell, so
 it is judged once the program's `Build` has been read. For that, the file replaces the library's `_refuse_the_undeclared`: here it refuses only words
 given by position.
 
+`CommandLine` then finds the program's folder and entry (always the folder the compiler runs in), the standard library
+(the one the compiler carries, or `--standard-library-path`), and removes what the last build left.
+
 ### What it answers
 
-The stages read a setting as an ordinary typed attribute, `environment.hot_reload`. Beside that, `Environment` answers:
+The stages read a setting as an ordinary typed attribute, `environment.hot_reload`, and so does the plan. A value the
+library already checked (a Boolean, a number, a text after `=`) is never checked again; the compiler only checks what the
+library cannot know, such as a port from 1 to 65535 or a system it writes for. Beside that, `Environment` answers:
 
 - `is_given(name)`: whether a flag or a variable gave the setting. A default from the program's own `spite/build.spite` counts only where nothing did
   (`take_an_option`).
-- `given_flags()`: every flag as written, also those of the program's `Build`.
-- `handed_settings()`: the settings as flags again, for a process that the compiler starts, such as a reload or the compile server.
+- `given_flags`: every flag as written, also those of the program's `Build`.
+- `setting_texts()`: every setting that is on, given or not empty, as a text by name ([a setting as text](#a-setting-as-text)).
 
-What the program reads as `Build.<name>` comes from `CommandLine.build_constants()`, as the texts that conditions are folded from.
+### What more is said about some settings
 
-`CommandLine` then finds the program's folder and entry (always the folder the compiler runs in), the standard library
-(the one the compiler carries, or `--standard-library-path`), and removes what the last build left.
+A setting is a build option, one the program's `spite/build.spite` may decide, when the library's `Build` declares a field
+of the same name. The few settings that need more said about them are named once, in `command_line/setting_kinds.spite`:
+
+- the ones the compiler supplies to `Build` itself, never taken from the program: `target_operating_system` and
+  `standard_library_path`;
+- the outputs, which only choose what is written: a reload leaves them out, the program's `Build` reads their declared
+  value, and a start given one builds again instead of running the kept build;
+- `build` and `executable_path`, outputs that a start leaves out too, since whoever starts the compile writes them;
+- `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program` and `writes_the_start`, given only to
+  a process the compiler starts;
+- the places a program's files may name, `executable_path`, `final_classes`, `optimization_report` and `cache_path`, which
+  must end up inside the program's folder when the program decides them
+  ([a place the program's files name](../../documentation/compiler.md#a-place-the-programs-files-name)).
+
+### A setting as text
+
+Two things still need the settings as texts: the conditions a program's `Build` fields are folded from, and the words a
+process the compiler starts is given. `Environment.setting_texts()` is the one walk that makes them: a Boolean that is on is
+`true`, one given as off is `false`, and any other setting that is not empty or `0` is its text. The plan counts a text
+setting as given by the same rule (`BuildPlan.is_set`).
+`CommandLine.build_constants()` puts them beside the program's own `Build` fields, and `SettingKinds.flag_words` turns
+such a dictionary back into `--name=value` words, leaving out what a reload or a start must not be given. Only a Boolean
+that is `true` becomes the bare `--name`: a setting of the compiler's whose declaration is a Boolean, and a field of the
+program's `Build` that was given bare or, in the reload code, is declared a Boolean. Any other value keeps `=value`, `true`
+included, so a text given as `--title=true` is handed on as written. The compile server, its keeper and watcher, a
+start, a reload, the kept build's key and the reload code written into a development program all take their words from it.
 
 ### Runs that compile nothing
 
@@ -54,8 +81,8 @@ Some runs are answered before any stage starts, each by a class in `command_line
 
 ## The build plan
 
-The plan is made from the settings by `BuildPlan`, once the settings are read and again when the program's `Build` has
-been read. It says which kind of build this is:
+The plan is made from the settings by `BuildPlan()`, which reads the typed `Environment` itself, once the settings are
+read and again (`decide()`) when the program's `Build` has been read. It says which kind of build this is:
 
 | Kind | When |
 |---|---|
@@ -130,7 +157,7 @@ Older test hooks have process variables of their own and could move here: `SPITE
 | What | In `compiler/compiler/` |
 |---|---|
 | the order of everything | `compiler.spite` |
-| the settings | `../spite/environment.spite`, `command_line/settings.spite`, `command_line/command_line.spite` |
+| the settings | `../spite/environment.spite`, `command_line/settings.spite`, `command_line/setting_kinds.spite`, `command_line/command_line.spite` |
 | what a wrong flag is told | `validators/command_line/` |
 | the plan and its three lists | `build_plan/` |
 

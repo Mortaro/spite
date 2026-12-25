@@ -1221,8 +1221,7 @@ func decimal_constant_of(value: Compiler.Value?): Double? {
         return written_decimal(value)
     }
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var key = "{value.attribute.owner}.{value.attribute.name}"
-        var number = numbers_nothing_writes[key]
+        var number = number_nothing_writes(value.attribute)
         return decimal_constant_of(number)
     }
     if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
@@ -1466,8 +1465,7 @@ func constant_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.
         return value
     }
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var key = "{value.attribute.owner}.{value.attribute.name}"
-        var number = numbers_nothing_writes[key]
+        var number = number_nothing_writes(value.attribute)
         if number.class == HighIntermediaryRepresentation.Values.WholeNumber {
             return number
         }
@@ -1783,10 +1781,18 @@ func any_value_of(value: Compiler.Value?): NumberRange? {
     return type_range(value.value_type)
 }
 
+# ../../../documentation/proofs.md#a-check-of-a-number-that-always-fits-is-taken-out
+func number_nothing_writes(attribute: Model.AttributeModel): Compiler.Value? {
+    var number = numbers_nothing_writes[attribute.key]
+    if number and proving {
+        proving.rests_on_one_build = true
+    }
+    return number
+}
+
 # ../../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func attribute_range(read: HighIntermediaryRepresentation.Values.AttributeRead): NumberRange? {
-    var key = "{read.attribute.owner}.{read.attribute.name}"
-    var number = numbers_nothing_writes[key]
+    var number = number_nothing_writes(read.attribute)
     if number.class == HighIntermediaryRepresentation.Values.WholeNumber {
         return constant_range(number)
     }

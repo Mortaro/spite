@@ -1,0 +1,57 @@
+# ../../../documentation/architecture.md#a-windows-program-takes-the-systems-libraries-from-the-systems-folder
+
+var load_configuration_size = 320
+var resources_size = 0
+
+var _dependent_load_flags_at = 78
+var _only_the_system_folder = 2048
+var _directory_size = 16
+var _entry_size = 8
+var _data_entry_at = 72
+var _manifest_at = 88
+var _manifest_type = 24
+var _first_name = 1
+var _neutral_language = 0
+var _one_entry = 65536
+var _deeper = -2147483648
+var _manifest = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\"></assembly>"
+
+func written(address: Integer): Buffer {
+    var bytes = Buffer()
+    write_the_load_configuration(bytes)
+    write_the_resources(bytes, address + load_configuration_size)
+    resources_size = bytes.filled_bytes - load_configuration_size
+    return bytes
+}
+
+func write_the_load_configuration(bytes: Buffer) {
+    var index = 0
+    while index < load_configuration_size {
+        bytes.append(0)
+        index = index + 1
+    }
+    bytes.write_integer_little_endian_at(0, load_configuration_size)
+    bytes.write_integer_little_endian_at(_dependent_load_flags_at, _only_the_system_folder)
+}
+
+func write_the_resources(bytes: Buffer, address: Integer) {
+    var level_size = _directory_size + _entry_size
+    var manifest: Buffer = _manifest
+    write_a_directory(bytes, _manifest_type, _deeper + level_size)
+    write_a_directory(bytes, _first_name, _deeper + 2 * level_size)
+    write_a_directory(bytes, _neutral_language, _data_entry_at)
+    bytes.append_integer_little_endian(address + _manifest_at)
+    bytes.append_integer_little_endian(manifest.filled_bytes)
+    bytes.append_integer_little_endian(0)
+    bytes.append_integer_little_endian(0)
+    bytes.append_buffer(manifest, 0, manifest.filled_bytes)
+}
+
+func write_a_directory(bytes: Buffer, identity: Integer, place: Integer) {
+    bytes.append_integer_little_endian(0)
+    bytes.append_integer_little_endian(0)
+    bytes.append_integer_little_endian(0)
+    bytes.append_integer_little_endian(_one_entry)
+    bytes.append_integer_little_endian(identity)
+    bytes.append_integer_little_endian(place)
+}

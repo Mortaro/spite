@@ -271,8 +271,7 @@ func log_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eval
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func log_a_condition_that_calls(written: Compiler.Expression?, condition: Compiler.Value, line: Integer) {
-    var called = CallsInConditions(state.context)
-    fallback called.runs_a_call(written)
+    fallback runs_a_call(written)
     log_a_value(condition, line)
 }
 
@@ -1420,18 +1419,16 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
     note_a_check_of_a_plain_value(statement.condition, "fallback")
     note_a_repeated_check(statement.condition, statement.line)
     note_a_proven_divisor(statement.condition, statement.line)
-    var parts = List<Compiler.Expression>()
-    crashes.gather_the_parts(statement.condition, parts)
-    var symbols = state.context.resolver.state.symbols
-    var path = state.context.path
-    if parts.count < 2 or symbols.is_library_path(path) {
+    var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
+    var guards = fallbacks.guards_of(statement)
+    if guards.count < 2 {
         var whole_holds = build_a_guard(statement, true)
         state.context.removes_a_plain_check = false
         fallback whole_holds
         return
     }
     state.context.removes_a_plain_check = false
-    crashes.build_each_part(statement, parts)
+    crashes.build_each_part(statement, guards)
 }
 
 func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement, is_whole: Boolean): Boolean {
@@ -1501,6 +1498,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     }
     var negated = HighIntermediaryRepresentation.Values.Negation(condition)
     var made = HighIntermediaryRepresentation.Statements.If(negated, failed, null, statement.line, "")
+    made.tests_one_part = not is_whole
     log_a_value(condition, statement.line)
     add(made)
     var condition_start = state.context.logged_calls.count
@@ -1550,6 +1548,15 @@ func holds_a_call(written: Compiler.Expression?): Boolean {
     return calls.holds_a_call(written)
 }
 
+# ../../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
+func runs_a_call(written: Compiler.Expression?): Boolean {
+    if holds_a_call(written) {
+        return true
+    }
+    var getters = Written.Getters()
+    return getters.reads_a_getter(state.context, written)
+}
+
 func read_facts(condition: Compiler.Expression?) {
     state.facts_paths = List<String>()
     state.facts_types = List<Model.Type>()
@@ -1560,8 +1567,7 @@ func read_facts(condition: Compiler.Expression?) {
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_the_facts_before_a_call(later_side: Compiler.Expression?) {
-    var called = CallsInConditions(state.context)
-    fallback called.runs_a_call(later_side)
+    fallback runs_a_call(later_side)
     var index = 0
     while index < state.facts_paths.count {
         var path = state.facts_paths[index]

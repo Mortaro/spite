@@ -703,7 +703,9 @@ func greeting(first: String, second: String): String {
 }
 ```
 
-The same code writes a written text on its own (`"gold"` is one allocation and one copy) and an
+A template reaches the passes as [its plain joins](high_representation.md#a-text-template-is-its-joins), the sums of
+its pieces, and a join is [read from the shape](architecture.md#a-join-is-read-from-its-shape) of those calls. The same
+code writes a written text on its own (`"gold"` is one allocation and one copy) and an
 [append in place](#text-appended-to-itself-grows-in-place).
 
 When it does not apply: a join written as calls (`first.sum(second)`) is a call, and a program that replaces
@@ -1425,8 +1427,30 @@ go of an object starts a list of its own, so what it frees is freed before it re
 branches, a tree whose first child holds the next level, and a list whose items hold lists all free in the stack of one
 free, and nothing limits the depth but memory.
 
-**When it does not apply:** a `FunctionValue`, a `Work` and a box are freed as before: a structure deep through what a
-function value holds still takes a frame per level. The pending list costs 144 bytes of the stack while a structure is freed, a heap
+A function value holds one thing, the object its function is called on, and lets go of it last, after its own memory is
+given back, so a chain held through function values is freed by jumps like any other
+([Freeing a chain takes no stack per link](#freeing-a-chain-takes-no-stack-per-link)). In a program with a class freed onto
+a pending list, a function value found on that list puts the object on it too (`_free_onto_Spite.FunctionValue`), in place
+of starting a second list inside the first. A chain of a million `Link`s, each holding `reach` of the one before, is let go
+in the stack of one free (`tests/free_a_long_chain_of_function_values`); it overflowed the stack before.
+
+```spite
+var held: Function<Integer>?
+
+func Link(given: Function<Integer>?) {
+    held = given
+}
+
+func reach(): Integer {
+    if held {
+        return 1
+    }
+    return 0
+}
+```
+
+**When it does not apply:** a `Work` and a box are freed as before: a structure deep through what a waiting function
+holds still takes a frame per level. The pending list costs 144 bytes of the stack while a structure is freed, a heap
 block when more than 16 links wait, and a call per link that is not a list's item.
 
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
@@ -2442,8 +2466,9 @@ or of objects is made as before, and so is every list of a development, hot-relo
 
 ## Dense, aligned slots
 
-Each class's remaining attributes are packed by size, 8 bytes first (references, enums, `Long`, `Double`), then
-4 (`Integer`, `Float`), 2 and 1 (`Boolean`, `Byte`, `Tiny`), each at its natural alignment; the presence of a
+Each class's remaining attributes are packed by size, 8 bytes first (references, `Long`, `Double`, an enum with a
+number past 255), then 4 (`Integer`, `Float`), 2 and 1 (`Boolean`, `Byte`, `Tiny`, [an enum of few
+numbers](#an-enum-of-few-numbers-takes-one-byte)), each at its natural alignment; the presence of a
 `T?` number is one byte, and the object rounds up to 8 bytes. Within one size the declared order holds. A class
 whose layout the generated code knows by offset keeps its declared layout: `Buffer`, `ForeignCallback`, the
 number classes and the compiler's own `Spite.` classes.
@@ -2457,6 +2482,39 @@ var target: Monster? = null
 
 Declared order would take 8 bytes a slot, 32 after the header; packed, `target` takes 8, `health` 4 and the two
 `Boolean`s one each, 16 after the header.
+
+## An enum of few numbers takes one byte
+
+An enum whose numbers are all between 0 and 255 is one byte wherever it is kept: an attribute, an item of a list, a
+slot of a column. It is read as an unsigned byte and compared, switched on and passed as the number it always was, in
+a register of its own. Most enums count their values from 0, so most enums are one byte.
+
+```spite
+enum Phase {
+    'idle'
+    'running'
+    'done'
+}
+
+var phase: Phase = 'idle'
+var visible = true
+var health = 100
+```
+
+Packed, `health` takes 4 bytes and `phase` and `visible` one each, where `phase` took 8 before. A `List<Phase>` of a
+thousand values holds 1,000 bytes, not 8,000.
+
+What stays 8 bytes, and why:
+
+- **An enum with a number past 255 or below 0**, such as a C constant numbered `0x80000000`: its numbers need the
+  room.
+- **A `Phase?`**: it travels as two words, a value and its presence, and its list items stay 9 bytes.
+- **A build that swaps code in, `--hot-reload` or a development build**: a reload may add values to an enum, and the
+  objects and lists of the running program keep their widths, so such a build keeps every enum at 8 bytes.
+
+A C function still gets the number in a whole register, so what crosses to C does not change.
+`Model.ByteEnums` decides once per build, before anything is built, and the layout, the loads and stores, the list
+items and what the compiler works out while compiling all ask it.
 
 ## Attributes read together through a union share one block
 
@@ -2809,7 +2867,8 @@ var maybe: Tiny? = masked
 crash maybe
 ```
 
-is the narrowing alone. It is proven on every compilation, per function and per copy of a generic class, and never
+is the narrowing alone. In a file the compiler may correct, the simple form of such a check doesn't stay written either
+([proofs.md](proofs.md#a-check-of-a-number-that-always-fits-is-taken-out)). It is proven on every compilation, per function and per copy of a generic class, and never
 read from the source. When it applies: every build that lowers. What a user can observe: the executable's size; the
 output is unchanged (`tests/fitted_narrowing_check_is_not_made`).
 
@@ -3278,6 +3337,9 @@ loop or outside every loop, of at most 4096 bytes, in a function that never touc
 texts are held whole (the buffer's free function reads the mark). The object that held it is often placed first
 (the list in registers), so the placement runs a second time right after the first cleaning, when the buffer is
 handed only to its own functions and released.
+
+A buffer whose constructor ran while compiling is written out finished, with the address of its own room in it. That address
+is the buffer's own as long as it is only read through, compared, or stored into the buffer itself.
 
 **When it does not apply:** a buffer stored in an object that stays on the heap, answered, or passed to a call
 that keeps it.
@@ -4070,7 +4132,7 @@ made in the same block.
 
 ```spite
 func label(count: Integer): String {
-    var plural = "cactus".pluralize()
+    var plural = "cactus".plural
     return "{count} {plural}"
 }
 
@@ -4080,31 +4142,36 @@ func turn(point: Point) {
 }
 ```
 
-`"cactus".pluralize()` is the text `cacti` made in three allocations, with none of the inflection tables built or
+`"cactus".plural` is the text `cacti` made in three allocations, with none of the inflection tables built or
 searched; `0.5.cosine()` and `0.5.sine()` are the constants whose bits are `0x3f60a940` and `0x3ef57744`.
-Measured on `a_word_inflected_while_compiling`, which calls `label` a million times: 4.3 s while the inflection ran
-every time, 67 ms with it answered while compiling.
+Measured on a loop that reads `"cactus".plural` a million times: 1.74 s while the inflection ran every time, 8 ms with it
+answered while compiling (`tests/a_call_that_lets_objects_go_is_worked_out_while_compiling`).
 
 How it works (`low_optimization_passes/compile_time_evaluation`): the pass runs twice, once before inlining (so a
-call like `"cactus".pluralize()` is answered while it is still one call, before its body is spread into the
+call like `"cactus".plural` is answered while it is still one call, before its body is spread into the
 caller) and once after it (for the calls inlining leaves with known arguments); before the first run each function's
 constants are folded and its jumps threaded. Each block is followed from its start with a model of memory in which
 only the objects the block itself allocates exist, and the model carries on into the next block when that block is
 entered only from this one: through a jump, or through a branch whose condition the model knows, which is then
 written as a jump (so a text literal, whose room is chosen by a branch on its length, is known whole). A register is known when it holds a
-constant (a register written once, by a constant, anywhere in the function) or what a known instruction computed;
+constant (a register written once, by a constant, anywhere in the function), the address of a text or other constant
+data (written once too, and read again in each block that needs it; a register written once as a copy of it holds the
+same text) or what a known instruction computed;
 an object stays known as long as everything that touches it is known. A call whose arguments are all known runs in
 the compiler's interpreter of the low representation (`machine.spite`), instruction by instruction, with the
 machine's own semantics: the same wrapping and the same checks for whole numbers, the same IEEE operations for
 decimals, the C library's own functions for the maths, every allocation zeroed as `HeapAlloc` zeroes it, and a
 copy of bytes from a constant text or from another known object (pointers it copies stay pointers when they sit
-on whole words). Then:
+on whole words). An object
+let go inside the call is freed there too: its class number is read from
+[the allocator's tag](#the-allocators-tag-carries-the-class-number), which for an object the call made is the class it was
+allocated with. Then:
 
 - when the call changed none of the objects that existed before it, its answer replaces it, and the objects it
   made are written out as allocations and stores (a pointer to another of them becomes its register, a pointer to
   a text the address of that text);
 - when it changed objects the block made, and nothing else, the call stays, and the block goes on knowing what the
-  call left in them, so `"cactus"` built by its `_append_code` calls is known when `pluralize` is called on it.
+  call left in them, so `"cactus"` built by its `_append_code` calls is known when `plural` is asked of it.
 
 A third evaluation, after these two, follows each function over all its paths and through its loops (see [what a
 function knows is followed through all its paths](#what-a-function-knows-is-followed-through-all-its-paths)), so a
@@ -4739,6 +4806,7 @@ site that waited only through it now waits in place: the hazards are checked aga
 until no site is held (`Frame.Starts.hold_the_hazards`), and a site is never started before its hazards are checked.
 The report names, for each side, the function of the program that touches what both touch; for a function of the library it
 names the one that asked for it.
+"Frame work that may end in a later frame" lists every started call and every rest of a block that moved with one.
 
 ## What stands after a started call goes with it
 
@@ -4969,7 +5037,7 @@ moved. The functions a later pass builds go through the same
 pass (`FunctionBuilding.build_the_needed`). It is decided per `Observer` class, so one subscription to a
 `List<Integer>` keeps the telling in every `List<Integer>`. A build that inspects the running program
 (`--development`, `--hot-reload`, `--repl`) keeps every observer, made at its first subscription
-([below](#a-development-build-makes-an-observer-at-its-first-subscription)). What runs before the pass reads such an
+([below](#a-list-makes-its-observer-at-its-first-subscription)). What runs before the pass reads such an
 observer the same way: a call through a function value inside it reaches nothing, for what a call may assign
 (`Assignments`) and whether it waits (`Building.Facts`), since nothing was ever stored for it to call
 (`HighIntermediaryRepresentation.UntoldObservers`), so a list that tells nobody does not make its callers wait or
@@ -5033,9 +5101,9 @@ call for every list or dictionary change nobody hears. Before, that was about a 
 console_error. It is a plain rewrite of one function at a time, so a naive build stays a translation. A production
 build has no need of it: there an observer class nothing subscribes to is never told at all (above). The
 `if` stands inside one more, which asks whether the observer was made at all
-([below](#a-development-build-makes-an-observer-at-its-first-subscription)).
+([below](#a-list-makes-its-observer-at-its-first-subscription)).
 
-## A development build makes an observer at its first subscription
+## A list makes its observer at its first subscription
 
 ```spite
 var _observer = Observer<ListChange<$element_type>>()
@@ -5045,9 +5113,11 @@ func subscribe(function: Spite.Function<ListChange<$element_type>, Nothing>) {
 }
 ```
 
-A build that inspects the running program keeps every observer, but it does not make one for every list: a
-`List` or `Dictionary` gets its `Observer` (104 bytes) when something first subscribes to it, and most never do. In
-a compiler built for development, those observers were 62 of the 368 MB the spec runner needed (mortaro/spite#985).
+A `List` or `Dictionary` gets its `Observer` (104 bytes) when something first subscribes to it, and most never do.
+A build that inspects the running program keeps every observer: in a compiler built for development, those observers
+were 62 of the 368 MB the spec runner needed (mortaro/spite#985). A release build leaves out the observers of a list
+type nobody subscribes to ([above](#an-observer-nothing-subscribes-to-is-never-told)), but one subscription to a
+`List<Integer>` kept an observer in every `List<Integer>`; now only the lists something subscribed to have one.
 
 `unsubscribed_observers/made_at_first_use.spite` takes the default `Observer<...>()` out of the class's
 `_attribute_defaults`, so the slot holds null until it is needed. It applies to an attribute a library class holds
@@ -5063,10 +5133,13 @@ read such a private attribute. Then, one function at a time:
 
 Two threads may make the observer at the same time: the write keeps the first one (`keeps_the_first`, one compare and
 exchange) and the other thread lets go
-of its own, so both subscribe to the same observer. A `notify` that finds no observer yet comes before every
+of its own, so both subscribe to the same observer. Bands never come to that: a loop whose pass reaches an observer's `subscribe`
+runs in order, over one shared list or over each item's own. A `notify` that finds no observer yet comes before every
 subscription, so it had nobody to tell. The pass runs after the passes that decide the
 layout, and leaves alone an attribute that is read through a `type`, absent, rebuilt, folded, a back reference or
-inside its holder. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite. The
+inside its holder. An attribute some function reads through anything but `this` or a local (a list read inlined from
+an attribute, `holder.items._observer`) keeps its observer made with the list, since only those reads can be guarded
+without reading their holder twice. Once it ran, `FunctionBuilding` gives every function a later pass builds the same rewrite. The
 slots left empty are noted (`HighProgram.empty_slots`), so the run of [a making while
 compiling](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet) knows that a list just made has nobody to tell, and
 a default that fills a list still counts as quiet.
@@ -5074,8 +5147,6 @@ a default that fills a list still counts as quiet.
 A reload builds the functions of a save with the same rewrite (`QuickReload.rebuilt_functions`), so a function a save
 calls for the first time, like `subscribe` on a list that was made before, finds its observer the same way. Making the
 observer later changes nothing a program can see: making it does nothing else, and an empty observer tells nobody.
-A release build has no need of it, since there an observer nothing subscribes to is left out
-([above](#an-observer-nothing-subscribes-to-is-never-told)).
 
 ## An observer finds an equal subscriber by its hash
 
@@ -7639,12 +7710,15 @@ their own (`walk$list1`, `walk$receiver1`), as the call read them once, and each
 (`_read_value`, or for a range `_value_at$made`, `from + position * step`, a function the compiler writes on `Range`)
 and calls the function directly. A `map` makes its answer list first and fills it to the walk's count with the
 first element's answer, computed in order; each later position then writes its answer into its own slot
-(`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. That loop is
+(`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. These names and the
+loop stand in a block of their own, so the hold on the list ends with the walk: a list replaced later in the same
+function is let go right there (`tests/a_list_walked_on_threads_is_let_go_after_the_walk`), and only the answer of a
+`map` lives on. That loop is
 handed to the position-loop banding, and only when it bands does it replace the call; otherwise the call to the
-library's `each` or the map member stays exactly as it was. A map is known by the shape of its member's loop, never
-by its name (`map_loops.spite`, mortaro/spite#953): a new list, a walk over the positions (`_read_value`) or a
-range's values (`_reaches`, `step`), the given function's answer appended, the list returned. The member the
-compiler writes for `map` is that loop, and so is one a reopening of `List` writes the same way.
+library's `each` or the map member stays exactly as it was. An `each` and a `map` are known by
+[the shape of their loop](#a-walk-is-known-by-its-loop), never by their names (mortaro/spite#953, #1143): the
+member the compiler writes for `map` is that loop, and so is a member a reopening of `List` writes the same way
+under a name of its own.
 
 **When it pays.** As for any loop over positions: the function must weigh 256 or more, and the walk runs in bands
 only from the count at which the work per band reaches a million, and at least two. Below it the driver
@@ -7655,6 +7729,32 @@ and of two calls that would crash either may be the one reported. When it does n
 lists the walk under "Loops run in order" with what refused it (`` a `map` over a `List<Shape>` runs in order: it
 writes into a `List<Integer>` it does not own (in `List_of_Integer._reserve`, reached from `Worker.tallied`) ``).
 Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
+
+## A walk is known by its loop
+
+The passes and proofs that work on a walk over a list or a range know it by what its member does, read from the
+high representation of the member, never by the member's name (`high_intermediary_representation/walk_shapes.spite`,
+mortaro/spite#1143, #955). A member written by hand in a reopening of `List` or `Range` that walks the same way
+is banded, studied and proven as the library's `each`, `each_with_index`, `map`, `map_with_index` and
+`each_<member>` are.
+
+- **An each:** the member takes one function. It starts at position 0 and walks while the position is below
+  `_length`, reading the item with `_read_value`, calling the function with it (and the position, when the function
+  takes two), and adding one. On a range it starts at `from`, walks while `_reaches` says so, calls the function
+  with the value (and a count from 0), and adds `step`.
+- **A map:** the same walk, with a new list made first, the function's answer appended to it at each step, and the
+  list returned.
+- **An each over a member:** a member template that takes nothing and walks the positions as above, calling the
+  bound member on each item.
+
+Readers: the [bands for a walk](#a-walk-given-a-named-function-runs-in-bands) and for a
+[walk over a member](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), the proof that
+[a list its callee only walks is never made](proofs.md#a-list-its-callee-only-walks-is-never-made), and the
+[fixed-point loop](#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed).
+
+The names the shapes still read are those no body can tell: `_length`, `_read_value` and `append` are the list's
+own storage, and a range's `from`, `step` and `_reaches` are what say how many values it walks (its `count` agrees
+with them).
 
 ## A fixed-point loop revisits only the passes whose inputs changed
 
@@ -8393,22 +8493,36 @@ an item is one allocation instead of two, and reading `item.owner.age` is one lo
 `template_chains_run_as_one_loop`: 22.6 ms before, 18.2 ms after). The room's header holds the class and a count no
 release brings to zero, so the code that reads an `Owner` is the code that reads any `Owner`.
 
+An object made in the holder's first write of the attribute (`var owner = Owner(0)`, or a constructor's
+`margin = Length(3)`) is made in the room itself: the room gets its header, and the constructor runs with the room's address.
+Nothing is copied, and the defaults stay small enough to be inlined where the holder is made, so the holder can live in
+registers. A later write copies, because its value may still read the old numbers. So does a default that stands after one which
+reads or hands out the object being made: that one could have written the room already.
+
 The decision is made for the whole program while compiling (the high pass
 `high_optimization_passes/embedded_attributes`),
 from the functions the program can reach (a function made from a template only when something calls it):
 
 - the held class is the program's own, holds only plain numbers (no object, text, nullable value or type argument),
-  has no `drop()` and fills no shape; the holder is the program's own, not a singleton, the entry class or generic,
-  and fills no shape;
-- the attribute is written only by the holder's defaults with a new object of the class, or by a constructor,
-  outside any `if` or loop, from a parameter it takes (see [an object handed to the place that keeps it is not
-  counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere else, when every call of
-  that constructor hands it a new object: made in the call, or a local made in the same block and read only there;
+  has no `drop()`, fills no shape and is held by no link that keeps no count (a [link to a
+  parent](proofs.md#a-held-child-keeps-its-parent) reads `null` once its object is gone, and a room is never let go on its
+  own); the holder is the program's own, not a singleton, the entry class or generic, and fills no shape;
+- the attribute is written with a new object of the class made in the write itself (`style.margin = Length(3)`), anywhere
+  when no [other thread counts the holder](proofs.md#no-other-thread-counts-a-class) and in the holder's defaults and
+  constructor always; or by a constructor, outside any `if` or loop, from a parameter it takes (see [an object handed to
+  the place that keeps it is not counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere
+  else, when every call of that constructor hands it a new object: made in the call, or a local made in the same block and
+  read only there;
+- the held class's constructor uses `this` only for its own attributes, so the new object is known nowhere else;
+- no call made on the attribute, and no value written into a part of it, can write the attribute meanwhile;
 - every read of the attribute is a part of it (`item.owner.age`, `item.owner.age = 3`, or a call of a function of
   the class that uses `this` only for its own attributes), or a name declared from it in a block that uses the name
   only that way and in which nothing can write the attribute, the list slot or any attribute on the path it was
   read through;
 - no reflection names either class.
+
+A `Style` whose thirty attributes are `Length`s is one allocation, where it was 31
+(`tests/an_object_only_its_holder_holds_lives_inside_it`).
 
 **When it does not apply:** anything else refuses the attribute, which stays a counted pointer as before: a read of
 it kept anywhere (a list, another attribute, an answer), compared, passed to a function, copied with `copy()`, a
@@ -8422,6 +8536,24 @@ compiler".
 
 The vector loop runs while `index` is below both `from.count` and `into.count` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
+
+### A part inside its holder is read at its place in the holder
+
+The address of a part is the holder's address and a number. Code that keeps it in a register of its own (`this` of an inlined
+constructor, `item.owner` written over) would look as if the holder's address had gone somewhere, and a holder that never leaves
+its function would then be made on the heap. So before objects are placed, each load and store through a part's address goes
+through the holder instead, and the address is left out where nothing else uses it
+(`low_optimization_passes/parts_through_holders`). The holder then lives in registers or in the frame, and its parts with it.
+
+This is done for an object the function itself makes, when both addresses are written once. The address stays where something
+else takes it, such as a call that isn't inlined; that holder is made on the heap, in one allocation with its parts.
+
+### What a placed object held is placed next
+
+An object stored in another one seems to leave the function until the other one is placed itself. The cleaning after a placement
+takes the store away, so the next placement finds the held object free to stand in the frame too. After the last placement
+`low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
+made on the heap, and those alone are placed and cleaned once more.
 
 ## A sum over a loop is kept in lanes
 
@@ -8673,11 +8805,9 @@ that name alone. The comparison numbers those names in the order the function re
 meet the same place, and which place holds the room of a list (the marks on rare blocks ask that)
 (`FunctionText.region_text`, mortaro/spite#506).
 
-**What is compared at all:** a function has a twin only if another one has as many parameters, registers, blocks and
-instructions. The pass counts these shapes first (`Pass.count_its_shape`) and writes a text only for the functions that
-share theirs. The long functions, which would have the longest texts, almost never do.
-
-**What a round costs:** the texts the functions are compared by are written at once, on every thread
+**What a round costs:** only a function with a twin in shape (as many parameters, registers, blocks and instructions
+as another one) is compared at all (`Pass.shares_its_shape`). The long functions, which would have the longest texts,
+almost never have one. The texts the functions are compared by are written at once, on every thread
 (`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no
 other text can have changed.
 
@@ -8722,7 +8852,7 @@ above, and one of each group stays (`IdenticalFunctions.TypedCopies`, mortaro/sp
 on one body where it worked on several, and a caller that inlines it inlines the same one.
 
 **What is compared:** more than at the end, since passes still read the code: the names of the places in memory, whether a read can fault, what is known of
-a call's arguments, and which class an address stands for. Two copies that read an attribute of two classes stay
+a call's arguments, which class a release frees, and which class an address stands for. Two copies that read an attribute of two classes stay
 apart here, and may be folded at the end.
 
 **What a user can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.

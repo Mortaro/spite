@@ -113,7 +113,7 @@ func lower_attribute_of(read: HighIntermediaryRepresentation.Values.AttributeRea
         singletons.unlock_a_singleton(owner_key)
     }
     if state.layout.is_back(read.attribute) and not read.value_type.is_nullable {
-        conversions.stop_if_gone(loaded, "{read.attribute.owner}.{read.attribute.name}")
+        conversions.stop_if_gone(loaded, read.attribute.key)
     }
     var is_a_temporary = lowering.may_point(read.object.value_type) and object.owned
     if state.gathers_for_the_statement and is_a_temporary {
@@ -136,7 +136,7 @@ func lower_the_holder(read: HighIntermediaryRepresentation.Values.AttributeRead,
 # ../../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
 func read_first_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Lowered? {
     fallback read.object and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var register = state.read_first["{read.attribute.owner}.{read.attribute.name}"]
+    var register = state.read_first[read.attribute.key]
     fallback register.class == Integer
     var lowering = FunctionLowering(state)
     var class_word = state.class_words[register]
@@ -173,7 +173,7 @@ func is_a_plain_read(value: Compiler.Value): Boolean {
 
 func region_of(object_type: Model.Type, attribute: Model.AttributeModel): String {
     fallback object_type.kind == 'object' and object_type.name == attribute.owner
-    return "{attribute.owner}.{attribute.name}"
+    return attribute.key
 }
 
 func load_attribute(object_register: Integer, attribute: Model.AttributeModel): Lowered {
@@ -249,7 +249,6 @@ func the_part_inside(object: Integer, offset: Integer): Lowered {
 }
 
 func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, value: Lowered) {
-    var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var writes_what_nothing_else_holds = value.owned
     crash writes_what_nothing_else_holds
@@ -258,14 +257,7 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     var held = attribute.attribute_type.name
     var model = state.layout.program.class_named(held)
     crash model
-    if state.layout.has_a_class_word(held) {
-        var class_id = lowering.class_id_constant(held)
-        var stored_id = state.program.class_word_write(part.value, class_id)
-        lowering.emit(stored_id)
-    }
-    var count = lowering.constant(state.layout.immortal_count)
-    var stored_count = LowIntermediaryRepresentation.Instructions.Store(part.value, 8, count, 'bits_64', "", false)
-    lowering.emit(stored_count)
+    head_the_part(part.value, held)
     var index = 0
     while index < model.declared_attributes.count {
         var copied = model.declared_attributes[index]
@@ -275,13 +267,44 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     counting.release(value.value)
 }
 
+func head_the_part(part: Integer, class_key: String) {
+    var lowering = FunctionLowering(state)
+    if state.layout.has_a_class_word(class_key) {
+        var class_id = lowering.class_id_constant(class_key)
+        var stored_id = state.program.class_word_write(part, class_id)
+        lowering.emit(stored_id)
+    }
+    var count = lowering.constant(state.layout.immortal_count)
+    var stored_count = LowIntermediaryRepresentation.Instructions.Store(part, 8, count, 'bits_64', "", false)
+    lowering.emit(stored_count)
+}
+
+# ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+func make_the_part_inside(
+    object: Integer,
+    attribute: Model.AttributeModel,
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+) {
+    var lowering = FunctionLowering(state)
+    var held = attribute.attribute_type.name
+    var offset = state.layout.offset_of(attribute)
+    var part = the_part_inside(object, offset)
+    head_the_part(part.value, held)
+    var defaults_key = defaults_key_of(held, made)
+    if not defaults_key.is_empty {
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, [part.value], -1, false)
+        lowering.emit(defaults)
+    }
+    call_the_constructor(part.value, made)
+}
+
 func copy_a_number(from: Integer, into: Integer, copied: Model.AttributeModel) {
     var lowering = FunctionLowering(state)
     fallback state.layout.has_a_slot(copied)
     crash state.layout.class_word_offset_of(copied) < 0
     var offset = state.layout.offset_of(copied)
     var width = lowering.width_of(copied.attribute_type)
-    var region = "{copied.owner}.{copied.name}"
+    var region = copied.key
     var number = lowering.new_register()
     var signed = lowering.is_signed(copied.attribute_type)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(number, from, offset, width, signed, region, false)
@@ -1237,9 +1260,13 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
         lowering.emit(loaded)
     }
     var after = lowering.new_block()
+    var candidates = made.candidates
+    if state.program.hot_reload {
+        candidates = made.candidates.sort_by(state.layout.known_class_id)
+    }
     var index = 0
-    while index < made.candidates.count {
-        var candidate = made.candidates[index]
+    while index < candidates.count {
+        var candidate = candidates[index]
         var wanted_register = lowering.class_id_constant(candidate)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(

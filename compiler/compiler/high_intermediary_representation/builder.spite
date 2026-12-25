@@ -1,5 +1,6 @@
 var gathering = Diagnostics.Gathering()
 var scalar_answers = Model.ScalarAnswers()
+var byte_enums = Model.ByteEnums()
 var error_lines = Diagnostics.ErrorLines()
 var awaited = Diagnostics.Awaited()
 
@@ -102,6 +103,7 @@ func start_again() {
 func built_once(): HighProgram {
     bridge_every_class()
     scalar_answers.settle(context.program)
+    byte_enums.settle(context.program, not context.plan.holds)
     find_the_wrapped_functions()
     var entry_class = context.program.class_named(context.program.entry)
     crash entry_class
@@ -501,6 +503,9 @@ func start_the_frame_calls() {
     program.frame_hold_paths = starts.held_paths
     program.frame_hold_lines = starts.held_lines
     program.frame_hold_texts = starts.held
+    program.frame_start_paths = starts.started_paths
+    program.frame_start_lines = starts.started_lines
+    program.frame_start_texts = starts.started_texts
 }
 
 func folder_of(path: String): String {
@@ -1027,6 +1032,7 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_function = function
     context.body_reads.start(context.plan.checks_the_body_reads)
     context.object_count = 0
+    context.build_reads_before_the_body = context.folded_build_reads
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
     context.reported_texts = Dictionary<String, String>()
@@ -1103,6 +1109,7 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     var made = HighFunction(function, body)
     made.is_from_the_source = true
     made.dropped_reads = context.dropped_reads
+    made.rests_on_one_build = context.folded_build_reads > context.build_reads_before_the_body
     program.built_functions.append(made)
     keep_the_reads(function)
 }
@@ -1315,7 +1322,14 @@ func build_defaults(class_key: String) {
     }
     leave_out_an_earlier(function)
     finish(function, body)
+    mark_the_defaults(body)
     default_order.note(owner, groups, body)
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func mark_the_defaults(body: Statements.Block) {
+    crash program.built_functions.last
+    program.built_functions.last.defaults = body
 }
 
 # ../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function

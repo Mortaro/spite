@@ -103,25 +103,10 @@ func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: In
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
     fallback is_foldable(function) and shares_its_shape(function)
-    var text = FunctionText(folded, shows_places, joins_the_copies)
-    if joins_the_copies {
-        text.what_is_known = what_is_known_of(function)
-    }
+    var text = FunctionText(folded, shows_places)
+    text.joins_the_copies = joins_the_copies
+    text.is_split = program.split_parameter_keys.contains(function.key)
     return text.written(function)
-}
-
-# ../../../documentation/optimizations.md#copies-per-type-that-are-the-same-are-joined-first
-func what_is_known_of(function: LowIntermediaryRepresentation.LowFunction): String {
-    var is_split = program.split_parameter_keys.contains(function.key)
-    var integers = List<String>()
-    var index = 0
-    while index < function.integer_parameters.count {
-        var is_an_integer = function.integer_parameters[index]
-        integers.append(is_an_integer)
-        index = index + 1
-    }
-    var shown_integers = integers.join(",")
-    return "{is_split} {function.calls_function_values} {function.checks_points} {function.answers_an_integer} {shown_integers}"
 }
 
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one

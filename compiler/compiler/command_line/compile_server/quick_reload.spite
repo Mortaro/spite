@@ -66,6 +66,7 @@ var built_texts = BuiltTexts()
 var class_skeletons = ClassSkeletons()
 var line_reach = LineReach()
 var tree_pairs = TreePairs()
+var removed_functions = RemovedFunctions(high)
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -77,6 +78,7 @@ func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) 
 func keep(built: HighIntermediaryRepresentation.HighProgram) {
     high = built
     line_reach.forget_everything()
+    removed_functions = RemovedFunctions(high)
     high.built_functions.each(built_texts.keep_a_raw_text)
     crash high.context
     high.context.fills.each(built_texts.keep_a_fill_text)
@@ -241,6 +243,7 @@ func answered(address: String): List<String> {
         return answer
     }
     if not changed_paths.is_empty and not pairs_the_changed_trees() {
+        tree_pairs.removed_keys = List<String>()
         checks.forget_what_was_found()
         var fresh = fresh_model()
         changed_paths.each(note_the_digest_now)
@@ -278,6 +281,15 @@ func answered(address: String): List<String> {
     }
     if rebuilt.is_empty {
         return full("the changed functions could not be built again: {mismatch}")
+    }
+    if not tree_pairs.removed_keys.is_empty {
+        var still_called = removed_functions.still_called(tree_pairs.removed_keys)
+        if not still_called.is_empty {
+            return full(still_called)
+        }
+        if not removed_functions.keeps_the_counted_links() {
+            return full("a function was removed, and without it the program counts other links between its objects")
+        }
     }
     if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
         return full("the checks refuse the typed line")
@@ -629,7 +641,7 @@ func fresh_model(): Model.ProgramModel? {
     var resolution = NameResolution(
         symbols,
         command_line.program_folder,
-        constants,
+        command_line.build_values,
         command_line.written_flags,
         command_line.bare_flags,
     )
@@ -856,6 +868,10 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         if is_changed_defaults {
             var defaults_key = built.function.key
             rebuilt_keys.append(defaults_key)
+            replaced_functions.append(built.function)
+        } else if tree_pairs.is_removed(built.function) {
+            var removed_key = built.function.key
+            rebuilt_keys.append(removed_key)
             replaced_functions.append(built.function)
         } else if swapped {
             var key = built.function.key
@@ -1485,7 +1501,7 @@ func pairs_the_changed_trees(): Boolean {
         fallback heard.reads_alike(high.context.resolver.state.symbols, kept_tree, tree)
         var kept_shape = file_shapes.shape_of(kept_tree)
         var now_shape = file_shapes.shape_of(tree)
-        fallback kept_shape == now_shape or class_skeletons.only_adds_private_parts(kept_shape, now_shape, "func _")
+        fallback kept_shape == now_shape or class_skeletons.only_changes_private_parts(kept_shape, now_shape)
         fresh_trees[path] = tree
         index = index + 1
     }
@@ -1496,6 +1512,12 @@ func pairs_the_changed_trees(): Boolean {
         crash tree
         var owner = class_of_the_file(path)
         crash owner
+        var kept_tree = kept_trees[path]
+        crash kept_tree
+        var kept_shape = file_shapes.shape_of(kept_tree)
+        var now_shape = file_shapes.shape_of(tree)
+        tree_pairs.removed_lines = class_skeletons.removed_private_functions(kept_shape, now_shape)
+        fallback tree_pairs.removed_lines.is_empty or removed_functions.reflects_none_of(owner)
         fallback tree_pairs.pairs_a_tree(owner, path, tree, false)
         index = index + 1
     }
@@ -1507,6 +1529,7 @@ func pairs_the_changed_trees(): Boolean {
         var owner = class_of_the_file(path)
         crash owner
         read_the_new_attributes(owner, tree)
+        tree_pairs.drop_the_removed_from(owner)
         tree_pairs.read_the_new_functions(owner, path)
         skeletons[owner.key] = class_skeletons.skeleton_of(owner)
         take_the_new_defaults(owner, tree)

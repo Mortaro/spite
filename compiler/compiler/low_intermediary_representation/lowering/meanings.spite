@@ -12,8 +12,12 @@ enum Operand {
 }
 
 var scalars = Model.ScalarAnswers()
+var byte_enums = Model.ByteEnums()
 
 func width_of(of_type: Model.Type): LowIntermediaryRepresentation.Instructions.Load.Width {
+    if byte_enums.holds(of_type) {
+        return 'bits_8'
+    }
     if of_type.kind != 'scalar' {
         return 'bits_64'
     }
@@ -31,6 +35,7 @@ func width_of(of_type: Model.Type): LowIntermediaryRepresentation.Instructions.L
 }
 
 func is_signed(of_type: Model.Type): Boolean {
+    fallback not byte_enums.holds(of_type)
     if of_type.kind != 'scalar' {
         return true
     }
@@ -94,6 +99,9 @@ func item_size_in(element: Model.Type, program: Model.ProgramModel): Integer {
 func item_size_of(element: Model.Type): Integer {
     if element.kind == 'enumeration' and element.is_nullable {
         return 9
+    }
+    if byte_enums.holds(element) {
+        return 1
     }
     if element.kind != 'scalar' {
         return 8

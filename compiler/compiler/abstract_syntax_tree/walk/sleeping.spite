@@ -1,0 +1,78 @@
+# ../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+
+var known = List<String>()
+var followed = List<String>()
+var sleeps = false
+var library_members = Symbols.LibraryMembers()
+var walked: AbstractSyntaxTree.Walk
+
+func Sleeping(starting_walk: AbstractSyntaxTree.Walk) {
+    walked = starting_walk
+    walked.attribute_declarations.each(note_an_attribute)
+    walked.function_declarations.each(note_the_parameters)
+    walked.statements.each(note_a_local)
+}
+
+func note_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    known.append(attribute.name)
+}
+
+func note_the_parameters(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    function.parameters.each(note_a_parameter)
+}
+
+func note_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    known.append(parameter.name)
+}
+
+func note_a_local(found: Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    known.append(statement.name)
+}
+
+# ../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+func may_sleep(block: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean {
+    follow(block)
+    return sleeps
+}
+
+func follow(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var inside = AbstractSyntaxTree.Walk(empty_file)
+    inside.read_block(block)
+    inside.expressions.each(follow_an_expression)
+}
+
+func follow_an_expression(found: Found.Expression) {
+    fallback not sleeps
+    var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        sleeps = expression.name == library_members.program_sleep
+        return
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    follow_a_name(expression.name, found.is_called)
+}
+
+func follow_a_name(name: String, is_called: Boolean) {
+    fallback not name.is_empty and not followed.contains(name)
+    followed.append(name)
+    var is_followed = false
+    var index = 0
+    while index < walked.function_declarations.count {
+        var function = walked.function_declarations[index]
+        if function.name == name or function.name == "get_{name}" {
+            is_followed = true
+            follow(function.body)
+        }
+        index = index + 1
+    }
+    fallback not is_followed and not names_a_class(name)
+    sleeps = sleeps or is_called or not known.contains(name)
+}
+
+func names_a_class(name: String): Boolean {
+    var first = name.byte_at(0)
+    return first >= 65 and first <= 90
+}
