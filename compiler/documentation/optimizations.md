@@ -4816,20 +4816,6 @@ A started call that follows never makes the earlier one wait in place: the queue
 a piece, the earlier one waits in place, and "Waits that hold the frame" names it. A call that waits in place inside a started piece
 holds only that piece, so the report leaves it out (`Rests.runs_beside_the_frame`).
 
-## What follows a frame loop waits for what it started
-
-mortaro/spite#1420. After `while frames < 3 { counter.count_later() … }` the line `console.print(counter.count)` ran before the
-calls were done. `AfterLoops` looks at every statement after a frame loop: in its block, in the blocks around it, and in each function that calls
-the one with the loop. Before the first one that reads or writes what a started call may still write it puts the same loop of waits
-as above, for calls of every frame. It waits in place, since no frame is running any more.
-
-- A statement that shares nothing with those calls doesn't wait.
-- A call that never ends holds nothing, unless a later line needs what it writes. Then that line waits for it.
-- A line that tells such a call to stop runs at once, as above.
-- A second frame loop doesn't wait: its body looks again each frame.
-
-In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.
-
 ## A moved line never decides whether its call runs again
 
 mortaro/spite#1319. `if not started { step() }`, and in `step()` a `store.begin(job)`, a read of `job.loans.count` and then
