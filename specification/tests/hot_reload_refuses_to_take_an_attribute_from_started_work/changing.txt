@@ -1,0 +1,61 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var reader = Reader()
+
+var _most_rounds = 1200
+var _pause = 50
+
+func Changing() {
+    write("words", "a few words")
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    var saves = 0
+    while rounds < _most_rounds and not reader.told.starts_with("new") {
+        reader.apple.weight = 150
+        if not reader.busy {
+            reader.fetch()
+        }
+        if saves == 0 and reader.told.starts_with("old") {
+            console.print("started work:", reader.told)
+            save("taken_teller", "teller")
+            save("taken_apple", "apple")
+            save("taken_reader", "reader")
+            saves = 1
+        }
+        if saves == 1 and was_refused() {
+            console.print("after the refusal:", reader.told)
+            save("apple", "apple")
+            saves = 2
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("new code:", reader.told)
+}
+
+func was_refused(): Boolean {
+    var path: Path? = "{build.program}/.spite/build/changing.compile_server.log"
+    crash path
+    var log = File(path)
+    fallback log.exists()
+    var text = log.read_as_string()
+    return text.class == String and text.contains("status 1")
+}
+
+func save(from: String, name: String) {
+    var changed_path: Path? = "{build.program}/{from}.txt"
+    crash changed_path
+    var text = File(changed_path).read_as_string()
+    crash text.class == String
+    var saved_path: Path? = "{build.program}/{name}.spite"
+    crash saved_path
+    crash File(saved_path).write_string(text)
+}
+
+func write(name: String, text: String) {
+    var path: Path? = "{build.program}/{name}.txt"
+    crash path
+    crash File(path).write_string(text)
+}

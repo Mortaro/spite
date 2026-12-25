@@ -154,7 +154,7 @@ putting the attribute back lets the save in. These cases refuse, always only if 
 | a loop that never ends, such as the program's own | it does call it, on every pass |
 | a function that has a loop or waits, or calls one that does | the save may have come while it ran, even if it ended long ago |
 | whoever holds it as a function value | nothing counts who does |
-| anything, in a program with threads | another thread may stand anywhere |
+| a function that C calls back or that runs as started work, or what one of them calls | another thread may stand in it while the new code goes in |
 
 ### System functions a reload adds
 

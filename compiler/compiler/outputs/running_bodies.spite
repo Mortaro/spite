@@ -7,6 +7,8 @@ var host: Model.ReloadHost
 var _of_the_program = Dictionary<String, Boolean>()
 var _named = Dictionary<String, List<String>>()
 var _touched = List<String>()
+var _run_by_threads = Dictionary<String, Boolean>()
+var _any_may_run_there = false
 
 func RunningBodies(starting_high: HighIntermediaryRepresentation.HighProgram, starting_host: Model.ReloadHost) {
     high = starting_high
@@ -16,12 +18,13 @@ func RunningBodies(starting_high: HighIntermediaryRepresentation.HighProgram, st
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
 func note(low: LowIntermediaryRepresentation.LoweredProgram) {
     high.built_functions.each(note_one_of_the_program)
+    note_what_threads_run()
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
         var key = built.function.key
         if low.lowered_digests.contains(key) or low.lowered_digests.contains("{key}$step") {
-            note_a_body(built, low.uses_threads)
+            note_a_body(built)
         }
         index = index + 1
     }
@@ -43,13 +46,34 @@ func note_one_of_the_program(built: HighIntermediaryRepresentation.HighFunction)
 }
 
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
-func note_a_body(built: HighIntermediaryRepresentation.HighFunction, uses_threads: Boolean) {
+func note_what_threads_run() {
+    var waits = high.waits
+    if not waits or waits.has_unknown_callbacks {
+        _any_may_run_there = true
+        return
+    }
+    var pending = waits.callback_roots.copy()
+    waits.started_in_parallel.each(pending.append)
+    waits.started.each(pending.append)
+    waits.resumable.each(pending.append)
+    while not pending.is_empty {
+        var key = pending.remove_last()
+        crash key.class == String
+        if not _run_by_threads.contains(key) {
+            _run_by_threads[key] = true
+            waits.add_the_callees(key, pending)
+        }
+    }
+}
+
+# ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
     var key = built.function.key
     var is_the_programs = _of_the_program.contains(key)
     var stops = not is_the_programs or may_be_stopped(built)
     if is_the_programs {
         host.body_reads[key] = attributes_touched_by(built)
-        if uses_threads {
+        if _any_may_run_there or _run_by_threads.contains(key) {
             host.note_a_stopped_caller(key)
         }
         if stops {
