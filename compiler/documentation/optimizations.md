@@ -4700,8 +4700,10 @@ is asked behind that wait is asked by the call already running, never by a secon
 
 What doesn't count:
 
-- **The condition of the frame loop itself.** It decides whether there is another frame, for every line in it. Counted, a call
-  that can end the program would stop its frames.
+- **The condition of the frame loop itself, when a function called by the frame changes it.** It decides whether there is another
+  frame, for every line in it. Counted, a `step()` that can end the program would stop its frames. A line of the loop's own body
+  that changes it after the wait does count (`Reruns.reason_of_the_loop`): `while rounds < 3` with `rounds = rounds + 1` behind
+  `var loans = desk.give(shelf)` is three passes and three calls. Moved, the line came some frames late, and the loop called 23 times.
 - **A way the lines before the wait closed already.** `busy = true` under `if not busy` lets no second call begin, whatever `busy = false`
   after the wait does. A constant given to an attribute of the own object is known until something may change it.
 - **A way through one frame alone.** A counter that every write in the frame only raises (`frames = frames + 1`, `Frame.Steps`) equals

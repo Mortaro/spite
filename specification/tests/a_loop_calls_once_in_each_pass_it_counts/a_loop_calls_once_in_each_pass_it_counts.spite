@@ -1,0 +1,57 @@
+# ../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
+
+var console = Console()
+var program = Program()
+
+var desk = Desk()
+var rounds = 0
+var total = 0
+var is_over = false
+var frames = 0
+var names = List<String>()
+
+func ALoopCallsOnceInEachPassItCounts() {
+    while rounds < 3 {
+        var loans = desk.give()
+        total = total + loans
+        rounds = rounds + 1
+        rest()
+    }
+    console.print("counted passes:", rounds, "calls:", desk.calls, "total:", total)
+    desk.calls = 0
+    while names.count < 3 {
+        var loans = desk.give()
+        names.append("loan {loans}")
+        rest()
+    }
+    console.print("listed passes:", names.count, "calls:", desk.calls)
+    desk.calls = 0
+    while not is_over {
+        frames = frames + 1
+        if frames == 1 {
+            var loans = desk.give()
+            is_over = loans > 0
+            console.print("one call lets the frames go on:", frames > 1)
+        }
+        rest()
+    }
+    is_over = false
+    var before = frames
+    while not is_over {
+        frames = frames + 1
+        if frames == before + 1 {
+            desk.close(this)
+        }
+        rest()
+    }
+    console.print("a call that ends the loop lets the frames go on:", frames > before + 1)
+}
+
+func finish() {
+    is_over = true
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

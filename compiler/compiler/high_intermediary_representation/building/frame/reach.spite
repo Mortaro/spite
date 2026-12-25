@@ -21,6 +21,7 @@ var loop_edge_sites = List<List<Integer>>()
 var loop_arities = List<List<Integer>>()
 var loop_waits = List<Boolean>()
 var loop_sites = List<List<Integer>>()
+var frame_loops = List<HighIntermediaryRepresentation.Statements.While>()
 var open_loops = List<Integer>()
 var current_edges = List<String>()
 var current_edge_sites = List<Integer>()
@@ -321,6 +322,18 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     walk_block(loop.body)
     var closed = open_loops.remove_last()
     crash closed.class == Integer
+}
+
+func condition_of_the_loop(body: HighIntermediaryRepresentation.Statements.Block): Compiler.Value? {
+    var index = 0
+    while index < frame_loops.count {
+        var loop = frame_loops[index]
+        if loop.body === body {
+            return loop.condition
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func is_a_frame_loop(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
