@@ -9,6 +9,7 @@ var _beside_watchers: Observer<Spite.Tree.Place>? = null
 var _branch_watchers: Observer<Spite.Tree.Place>? = null
 var _watched_count = 0
 var _beside_count = 0
+var _mirrored: Dictionary<Integer, Integer>? = null
 var _left_out_spot = -1
 var owner: Spite.Tree.Placed
 var parent: Spite.Tree.Place?
@@ -30,14 +31,7 @@ func place_child(child: Spite.Tree.Place, written_spot: Integer) {
 }
 
 func insert_child(child: Spite.Tree.Place, index: Integer) {
-    crash child !== this
-    crash not child.is_above(this)
-    child.remove_from_parent()
-    child.parent = this
-    child.is_listed = true
-    child.spot = 0
-    children.insert(index, child)
-    child._tell_the_move(this, true)
+    _put_in(child, index, 0)
 }
 
 func remove_from_parent() {
@@ -46,9 +40,33 @@ func remove_from_parent() {
     fallback above and is_listed
     var place = above.place_of(this)
     crash place.class == Integer
-    is_listed = false
-    above.children.remove_at(place)
-    _tell_the_move(above, false)
+    if spot > 0 {
+        above._mirrored = null
+    }
+    above._take_out(place)
+}
+
+func _put_in(child: Spite.Tree.Place, index: Integer, written_spot: Integer) {
+    crash child !== this
+    crash not child.is_above(this)
+    child.remove_from_parent()
+    child.parent = this
+    child.is_listed = true
+    child.spot = written_spot
+    if written_spot == 0 {
+        _mirrored = null
+    }
+    children.insert(index, child)
+    child._tell_the_move(this, true)
+}
+
+func _take_out(place: Integer) {
+    var child = children[place]
+    crash child
+    child.parent = null
+    child.is_listed = false
+    children.remove_at(place)
+    child._tell_the_move(this, false)
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed
@@ -89,6 +107,10 @@ func leave_out(places: List<Spite.Tree.Place>) {
         var place = places[index]
         if not is_above(place) {
             place.spot = _left_out_spot
+            place._mirrored = null
+            if place.parent {
+                place.parent._mirrored = null
+            }
         }
         index = index + 1
     }
