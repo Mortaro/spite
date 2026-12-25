@@ -74,7 +74,7 @@ for the lowering.
 
 ## A name holding an item or an attribute is not counted
 
-`var held = this.part`, `var point = points[position]` once the read is proven, or a list's own
+`var held = this.part`, `var point = points[position]`, or a list's own
 `var held = _read_value(index)`, does not count `held` when nothing after it in its block can write the slot it
 came from: no assignment of an attribute on its path and no call that may
 write one, no write into a list of that class (`_write_value`, `_forget_value`) and no call that may make one. The
@@ -83,6 +83,9 @@ name is then read as it is and let go of nothing when its block ends. This is wh
 items without counting them, and a loop that reads `var point = points[position]` and only reads its attributes
 neither counts nor lets go of each point (`objects_of_one_class_sit_together`: 94 ms before, 64 ms after;
 `report_over_records`: 866 ms before, 517 ms after).
+
+An item that may be missing (`var card = cards[place]`, before `if card`) is held the same way: the item inside the list,
+nothing outside it (`tests/an_item_that_may_be_missing_is_held_uncounted`). A build that swaps code counts such an item.
 
 **When it does not apply:** when the name is assigned again anywhere in the function, when what it came from is
 itself a name that is assigned again, when anything after it in the block may write the slot (by the same rules as
@@ -6760,11 +6763,24 @@ reaching another lock, takes the lock alone.
 ## A function that changes nothing shares its singleton's lock
 
 In a program whose threads come from a C library, through a `ForeignCallback`, a function of a locked singleton that
-writes nothing of what the singleton holds takes the readers' side of its lock for its whole call, and so do the
-functions of the singleton that it calls: they run as copies that ask for no lock, under the share their caller has.
-So ten threads that ask `ledger.balance_of(name)` run at once. What it holds is found as for
+writes nothing of what the singleton holds lets other readers in while it is in a long loop, and so do the functions of
+the singleton that it calls: they run as copies that ask for no lock, under the share their caller has. So ten threads
+that add up `ledger.balances` run at once. What it holds is found as for
 [a counted loop of reads](#a-counted-loop-of-reads-shares-its-singletons-lock), and a class holding a `type` or a union
 keeps the lock for one, as those name no class to look for.
+
+The function starts with the lock for one. Before a loop `while place < end`, outside any other loop, it compares what is
+left to `end`: from 64 rounds on (512 when the loop calls nothing and holds no loop) it counts itself as a reader and then
+lets the lock go. It does so in this order, so no writer comes in between and what it read before the loop stays true. A
+short call keeps the cost it had: under two short readers the shared count of readers costs more than waiting does. A
+loop with a `return` in it, or whose end isn't a number, an attribute or a list's count, keeps the lock for one, and so
+does a function that already ran inside the lock of its caller.
+
+A share gains nothing where the readers then compete for something else. So a low pass (`worthwhile_shares`) looks at the
+machine-near form of the loop and of every function it calls: when one of them counts an object that other threads can
+have, or changes anything else in one step, the share is taken out again. Two threads that each count the same two texts
+200 times would take three times as long with it. Most reads count nothing:
+[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted.
 
 A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
 the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
@@ -6774,9 +6790,10 @@ call, the constructor of something it makes, or a `drop()` [it can run](proofs.m
 A writer is not starved: it claims the lock first and then waits for the readers inside, and a reader that comes later
 steps back until the writer is done.
 
-**What a program can observe:** only the time (`tests/a_function_that_changes_nothing_shares_its_lock`). A share is two
-locked additions where the lock alone is one compare-exchange, so a call no other thread competes with costs a few
-nanoseconds more. A program without such threads has no such lock at all.
+**What a program can observe:** only the time (`tests/a_function_that_changes_nothing_shares_its_lock`). Eight threads on
+four cores that add up 200 balances by name, 20 000 times each with a payment every 50 times: 2.04 s before, 0.21 s after;
+512 numbers, 400 000 times each: 1.54 s before, 1.11 s after. A program without such threads has no such lock at all, and
+a development build shares nothing.
 
 ## A function that calls one function of its singleton takes no lock
 

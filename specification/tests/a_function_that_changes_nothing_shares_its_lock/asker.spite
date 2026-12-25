@@ -3,10 +3,15 @@ singleton
 var ledger = Ledger()
 
 var _payment_every = 50
+var _most_in_debt = 100
 
 func ask(_thread: Long, round: Long): Integer {
     if round % _payment_every == 0 {
         ledger.pay(round)
+        var in_debt = ledger.names_in_debt()
+        if in_debt.count > _most_in_debt or ledger.first_and_last != 0 {
+            return 1
+        }
     }
     if ledger.whole != 0 {
         return 1

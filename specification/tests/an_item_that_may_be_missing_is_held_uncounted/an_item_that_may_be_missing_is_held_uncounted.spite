@@ -1,0 +1,124 @@
+var console = Console()
+var program = Program()
+
+var _card_count = 3
+var _far = 9
+
+# ../../../compiler/documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
+func AnItemThatMayBeMissingIsHeldUncounted() {
+    var deck = a_deck("first deck")
+    var points = deck.points_at([0, 1, 2, _far, -1])
+    var last_points = deck.points_at([2, _far])
+    var first_points = deck.points_at([0, 0, _far])
+    var other_points = a_deck("other deck").points_at([1, _far])
+    console.print("points:", points, last_points, first_points, other_points)
+    var missing = deck.title_at(_far)
+    console.print("at {_far}:", missing)
+    var before = deck.title_at(-1)
+    console.print("before the first:", before)
+    keep_an_item_its_list_forgets()
+    keep_an_item_another_function_takes_away()
+    keep_an_item_its_own_drop_replaces()
+    var answered = answered_item()
+    console.print("answered:", answered.title)
+    var stored = stored_item()
+    crash stored.card
+    console.print("stored:", stored.card.title)
+    var turned = last_item_of_a_changing_list
+    console.print("turned:", turned)
+    show("Deck.points_at")
+}
+
+func a_deck(name: String): Deck {
+    var deck = Deck()
+    while deck.cards.count < _card_count {
+        var number = deck.cards.count + 1
+        var card = Card("{name}, card {number}", number)
+        deck.cards.append(card)
+    }
+    return deck
+}
+
+func keep_an_item_its_list_forgets() {
+    var deck = a_deck("cleared deck")
+    var card = deck.cards[1]
+    crash card
+    deck.cards.clear()
+    var other = Card("a new card in the old one's place", 0)
+    console.print("cleared:", card.title, "beside", other.title)
+}
+
+func keep_an_item_another_function_takes_away() {
+    var deck = a_deck("emptied deck")
+    var card = deck.cards[0]
+    crash card
+    deck.empty_it()
+    console.print("emptied:", card.title)
+}
+
+func keep_an_item_its_own_drop_replaces() {
+    var deck = a_deck("replaced deck")
+    var card = deck.cards[2]
+    crash card
+    var index = 0
+    while index < deck.cards.count {
+        deck.cards[index] = Card("another card", index)
+        index = index + 1
+    }
+    console.print("replaced:", card.title)
+}
+
+func answered_item(): Card {
+    var deck = a_deck("answered deck")
+    var card = deck.cards[1]
+    crash card
+    return card
+}
+
+func stored_item(): Holder {
+    var deck = a_deck("stored deck")
+    var holder = Holder()
+    var card = deck.cards[1]
+    if card {
+        holder.card = card
+    }
+    return holder
+}
+
+func get_last_item_of_a_changing_list(): String {
+    var cards = a_deck("old list").cards
+    var card = cards[0]
+    crash card
+    cards = a_deck("new list").cards
+    var next = cards[0]
+    crash next
+    return "{card.title} and {next.title}"
+}
+
+func show(name: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written
+    var parts = written.split("\nfunction ")
+    var said = "is written in place"
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        if part.contains("{name}: ") {
+            said = counting_in(part)
+        }
+        index = index + 1
+    }
+    console.print("{name} {said}")
+}
+
+func counting_in(part: String): String {
+    if part.contains("    retain ") or part.contains("Card.get_at(") {
+        return "counts its item"
+    }
+    return "counts nothing"
+}

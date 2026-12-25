@@ -479,7 +479,9 @@ specialised calls; then the placement (known headers, object placement) and the 
 passes from settling the singletons to the last live values, the registers written more than once renamed into
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
 and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
-constants, releasing in place, vector loops,
+constants, releasing in place, taking out
+[the shares of a lock that gain nothing](optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock),
+vector loops,
 and the last shaping of blocks, live values, copy coalescing and
 [the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values
 once more after them. Last come two passes over the whole program, the one
@@ -558,7 +560,7 @@ replaces code and state the build cannot see:
 | `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
 | `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
 | `frees_every_cycle_at_the_end` | `lowering.spite` | true |
-| `runs_swapped_code` | `lowering.spite` (the fault handler) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
+| `runs_swapped_code` | `lowering.spite` (the fault handler), `statements.spite` ([an item that may be missing](optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted) is counted) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
 | `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | true |
 | `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
 
