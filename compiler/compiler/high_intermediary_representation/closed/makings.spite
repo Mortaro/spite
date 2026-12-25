@@ -21,6 +21,7 @@ var held_texts = HeldTexts()
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var numbers = LowIntermediaryRepresentation.Numbers()
 var outside: Outside? = null
+var has_read_a_missing_this = false
 var has_returned = false
 var has_answered = false
 var has_failed = false
@@ -239,6 +240,7 @@ func this_value(): Value {
     if held_this {
         return held_this
     }
+    has_read_a_missing_this = true
     return unknown()
 }
 
@@ -268,11 +270,26 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
     if known {
         return known
     }
+    var put_off = object.object.put_off[read.attribute.name]
+    if put_off {
+        return value_put_off(object.object, read.attribute.name, put_off)
+    }
+    if object.object.is_constant {
+        return sole_value_of(read.attribute)
+    }
     return unknown()
 }
 
 # ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
 func outside_value_of(attribute: Model.AttributeModel): Value {
+    if attribute.attribute_type.kind != 'object' {
+        return unknown()
+    }
+    return sole_value_of(attribute)
+}
+
+# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func sole_value_of(attribute: Model.AttributeModel): Value {
     if not outside {
         return unknown()
     }
@@ -403,11 +420,134 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     return held
 }
 
-func run_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, held: Value, arguments: List<Value>) {
+# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func value_put_off(object: Object, name: String, put_off: PutOffDefault): Value {
+    var outer_making = places.making
+    places.making = object.made_in
+    var held = value_of_a_default(put_off)
+    places.making = outer_making
+    object.put_off.remove_at(name)
+    object.held_values[name] = held
+    if object.is_constant and held.object {
+        held.object.freeze()
+    }
+    return held
+}
+
+func value_of_a_default(put_off: PutOffDefault): Value {
+    var outer_locals = locals
+    var outer_declared_in = declared_in
+    var outer_this = held_this
+    locals = Dictionary<String, Value>()
+    declared_in = Dictionary<String, Integer>()
+    held_this = null
+    put_off.statements.each(run_statement)
+    var held = value_of(put_off.value)
+    locals = outer_locals
+    declared_in = outer_declared_in
+    held_this = outer_this
+    return held
+}
+
+# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func run_the_defaults(key: String, held: Value) {
     var no_arguments = List<Value>()
+    var function = bodies[key]
+    var object = held.object
+    if not outside or not function or not object {
+        run(key, held, no_arguments)
+        return
+    }
+    var split = outside.split_defaults[key]
+    if not split {
+        split = defaults_split(key, function)
+    }
+    object.put_off = split.put_off.copy()
+    run_a_body(key, function, split.kept, held, no_arguments)
+}
+
+func defaults_split(key: String, function: HighIntermediaryRepresentation.HighFunction): SplitDefaults {
+    var whole = SplitDefaults()
+    whole.kept = function.body
+    if not outside {
+        return whole
+    }
+    outside.split_defaults[key] = whole
+    var split = SplitDefaults()
+    var gathered = List<Compiler.Statement>()
+    var index = 0
+    while index < function.body.statements.count {
+        var statement = function.body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+            sort_a_default(split, gathered, statement)
+            gathered = List<Compiler.Statement>()
+        } else {
+            gathered.append(statement)
+        }
+        index = index + 1
+    }
+    gathered.each(split.kept.statements.append)
+    outside.split_defaults[key] = split
+    return split
+}
+
+func sort_a_default(
+    split: SplitDefaults,
+    gathered: List<Compiler.Statement>,
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+) {
+    var put_off = default_that_waits(gathered, written)
+    if put_off {
+        split.put_off[written.attribute.name] = put_off
+        return
+    }
+    gathered.each(split.kept.statements.append)
+    split.kept.statements.append(written)
+}
+
+func default_that_waits(
+    gathered: List<Compiler.Statement>,
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+): PutOffDefault? {
+    fallback outside and not gathered.is_empty and gathered.all(only_fills)
+    var given = outside.only_default_of(written.attribute)
+    fallback given
+    var put_off = PutOffDefault(gathered, given)
+    fallback comes_to_an_end_alone(put_off)
+    return put_off
+}
+
+func only_fills(statement: Compiler.Statement): Boolean {
+    var is_a_local = statement.class == HighIntermediaryRepresentation.Statements.Declare
+    return is_a_local or statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+}
+
+func comes_to_an_end_alone(put_off: PutOffDefault): Boolean {
+    var outer_steps = steps
+    var outer_depth = depth
+    var outer_used = singletons_made
+    var outer_making = places.making
+    var had_read_this = has_read_a_missing_this
+    steps = 0
+    depth = 0
+    singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    places.making = 0
+    has_read_a_missing_this = false
+    var held = value_of_a_default(put_off)
+    var ends = held.kind == 'object' and not has_failed and singletons_made.is_empty and not has_read_a_missing_this
+    has_failed = false
+    steps = outer_steps
+    depth = outer_depth
+    singletons_made = outer_used
+    places.making = outer_making
+    has_read_a_missing_this = had_read_this
+    return ends
+}
+
+func run_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, held: Value, arguments: List<Value>) {
     if not made.skips_the_defaults {
         var defaults_key = defaults_of_a_making(made)
-        run(defaults_key, held, no_arguments)
+        run_the_defaults(defaults_key, held)
     }
     fallback made.constructor
     var constructor_key = made.constructor.key
@@ -774,6 +914,17 @@ func run(key: String, receiver: Value, arguments: List<Value>) {
         fail()
         return
     }
+    run_a_body(key, function, function.body, receiver, arguments)
+}
+
+func run_a_body(
+    key: String,
+    function: HighIntermediaryRepresentation.HighFunction,
+    body: HighIntermediaryRepresentation.Statements.Block,
+    receiver: Value,
+    arguments: List<Value>,
+) {
+    run_answer = unknown()
     if functions_not_quiet.contains(key) or depth >= _depth_limit {
         fail()
         return
@@ -799,7 +950,7 @@ func run(key: String, receiver: Value, arguments: List<Value>) {
         declare_a_local(parameter.name, argument)
         index = index + 1
     }
-    run_block(function.body)
+    run_block(body)
     var result = answer
     depth = depth - 1
     locals = outer_locals
