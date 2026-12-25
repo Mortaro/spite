@@ -3831,8 +3831,9 @@ refuses nothing (D1781).
   before the loop and searched by every band is made ready before them:
   [a set the bands search is made ready before them](#a-set-the-bands-search-is-made-ready-before-them)),
   tests/lists_of_its_own_object_keep_their_form_in_bands (a set, a queue and a priority queue each item of a loop
-  in bands holds keep their forms, read from the high representation), tests/a_set_written_beside_its_bands_is_asked_in_them
-  (a set a frame's work appends to between the bands that search it).
+  in bands holds keep their forms, read from the high representation), tests/a_list_written_beside_its_bands_is_searched_as_written
+  (a list a frame's work appends to between the bands that search it: all of its searches run beside a frame loop, so none
+  builds an index).
 
 ### A set the bands search is made ready before them
 
@@ -3858,8 +3859,8 @@ refuses nothing (D1781).
   index in the bands and made ready once in the loop's function),
   tests/a_set_of_the_loops_own_item_is_searched_in_bands and
   tests/a_set_held_by_an_object_that_may_be_null_is_searched_in_bands (neither is made ready before the bands),
-  tests/a_set_written_beside_its_bands_is_asked_in_them (a set a frame's work appends to between the runs of the
-  bands that search it keeps its index and answers as in order).
+  tests/a_list_written_beside_its_bands_is_searched_as_written (the function that starts the bands runs beside a
+  frame loop itself, so it makes nothing ready, and the searches answer as in order).
 
 ### A list used only as a queue
 
