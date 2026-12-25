@@ -504,8 +504,8 @@ never made, when its class frees nothing but its own memory.
 
 ### A local list of known size lives in the frame
 
-A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only counts and reads by index is
-never made: its items are written into room in the function's frame. No list, no buffer and no count is allocated.
+A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only reads is never made on the heap: its
+items are written into room in the function's frame. No list, no buffer and no count is allocated.
 
 ```spite
 func largest_remainder(round: Integer): Integer {
@@ -525,10 +525,13 @@ func largest_remainder(round: Integer): Integer {
 }
 ```
 
-It applies to a literal of numbers of at most 4096 bytes, never assigned again, whose every use is `count` or
-`list[index]`. A list passed to a call, answered, kept in an attribute, appended to or held by a function that
-waits is made as usual, and so is a list of objects or texts. An index outside the list still stops the program with
-the same report.
+It applies to a literal of numbers, texts or objects of at most 4096 bytes, never assigned again. You can read it by index,
+with `each`, `any` or `first`, and pass it to a function that only reads it, one that calls itself too. The texts and objects
+in it are let go where the list would have been, in the same order, and one that you keep stays alive.
+
+A list that is answered, kept in an attribute, written to, appended to later, searched with `contains` or held by a function
+that waits may be made as usual, and so may one of objects that sit in the list itself. An index outside the list still stops
+the program with the same report.
 
 ### A list made only to be walked is never made
 
