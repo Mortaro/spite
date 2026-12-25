@@ -63,9 +63,11 @@ process the compiler starts is given. `Environment.setting_texts()` is the one w
 `true`, one given as off is `false`, and any other setting that is not empty or `0` is its text. The plan counts a text
 setting as given by the same rule (`BuildPlan.is_set`).
 `CommandLine.build_constants()` puts them beside the program's own `Build` fields, and `SettingKinds.flag_words` turns
-such a dictionary back into `--name=value` words, a setting that is `true` as the bare `--name`, leaving out what a
-reload or a start must not be given. The compile server, its keeper and watcher, a start, a reload, the kept build's key
-and the reload code written into a development program all take their words from it.
+such a dictionary back into `--name=value` words, leaving out what a reload or a start must not be given. Only a Boolean
+that is `true` becomes the bare `--name`: a setting of the compiler's whose declaration is a Boolean, and a field of the
+program's `Build` that was given bare or, in the reload code, is declared a Boolean. Any other value keeps `=value`, `true`
+included, so a text given as `--title=true` is handed on as written. The compile server, its keeper and watcher, a
+start, a reload, the kept build's key and the reload code written into a development program all take their words from it.
 
 ### Runs that compile nothing
 

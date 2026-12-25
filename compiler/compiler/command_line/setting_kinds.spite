@@ -33,6 +33,7 @@ var _places: List<String> = [
     Environment.attributes["optimization_report"].name
     Environment.attributes["cache_path"].name
 ]
+var _switches = List<String>()
 
 # ../../documentation/settings_and_plan.md#what-more-is-said-about-some-settings
 func is_build_option(name: String): Boolean {
@@ -59,7 +60,7 @@ func is_left_out(name: String, for_a_start: Boolean): Boolean {
 }
 
 # ../../documentation/settings_and_plan.md#a-setting-as-text
-func flag_words(values: Dictionary<String, String>, for_a_start: Boolean): List<String> {
+func flag_words(values: Dictionary<String, String>, for_a_start: Boolean, switches: List<String>): List<String> {
     var words = List<String>()
     var names = values.keys()
     var index = 0
@@ -68,7 +69,7 @@ func flag_words(values: Dictionary<String, String>, for_a_start: Boolean): List<
         var value = values[name]
         crash value.class == String
         if not is_left_out(name, for_a_start) {
-            var word = flag_word(name, value)
+            var word = flag_word(name, value, switches)
             words.append(word)
         }
         index = index + 1
@@ -76,11 +77,42 @@ func flag_words(values: Dictionary<String, String>, for_a_start: Boolean): List<
     return words
 }
 
-func flag_word(name: String, value: String): String {
+func flag_word(name: String, value: String, switches: List<String>): String {
     var flag = name.replace("_", "-")
-    if value == "true" {
+    if value == "true" and is_a_switch(name, switches) {
         return "--{flag}"
     }
     var forward = value.replace("\\", "/")
     return "--{flag}={forward}"
+}
+
+# ../../documentation/settings_and_plan.md#a-setting-as-text
+func is_a_switch(name: String, switches: List<String>): Boolean {
+    if _switches.is_empty {
+        Environment.attributes.each(note_a_switch)
+    }
+    return _switches.contains(name) or switches.contains(name)
+}
+
+func note_a_switch(attribute: AttributeDeclaration) {
+    fallback not attribute.name.starts_with("_")
+    fallback attribute.class == Boolean
+    _switches.append(attribute.name)
+}
+
+# ../../documentation/settings_and_plan.md#a-setting-as-text
+func switches_of(build: Model.ClassModel?): List<String> {
+    var switches = List<String>()
+    if build {
+        var index = 0
+        while index < build.declared_attributes.count {
+            var field = build.declared_attributes[index]
+            var held = field.attribute_type
+            if held.kind == 'scalar' and held.name == "Boolean" {
+                switches.append(field.name)
+            }
+            index = index + 1
+        }
+    }
+    return switches
 }
