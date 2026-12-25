@@ -10,6 +10,7 @@ var freed = List<Boolean>()
 var poisoned = List<Boolean>()
 var owned = List<Boolean>()
 var class_ids = Dictionary<Integer, Integer>()
+var making = Dictionary<Integer, LowIntermediaryRepresentation.MadeSite>()
 var text_labels = Dictionary<Integer, Integer>()
 var text_words = Dictionary<Integer, List<Long>>()
 var text_count_slots = Dictionary<Integer, Integer>()
@@ -103,6 +104,7 @@ func function_of(tag: Integer): Integer {
 func reset() {
     words.clear()
     class_ids.clear()
+    making.clear()
     text_labels.clear()
     text_words.clear()
     text_count_slots.clear()
@@ -1364,6 +1366,9 @@ func allocate(made: LowIntermediaryRepresentation.Instructions.Allocate, frame: 
         return failure()
     }
     class_ids[object] = made.class_id
+    if made.making {
+        making[object] = made.making
+    }
     if program.fills_fresh_memory {
         fill_from(object, made.zeroed_bytes)
     }
@@ -1470,9 +1475,22 @@ func call(called: LowIntermediaryRepresentation.Instructions.Call, frame: Frame)
     if not finished {
         return failure()
     }
+    if called.making and is_object(answer_tag) {
+        note_the_making(answer_tag, called.making)
+    }
     frame.set(called.target, answer, answer_tag)
     frame.set(called.presence, presence, presence_tag)
     return 0
+}
+
+# ../../documentation/architecture.md#a-made-object-carries-its-declaration
+func note_the_making(object: Integer, site: LowIntermediaryRepresentation.MadeSite) {
+    var known = making[object]
+    if known {
+        making[object] = known.answering(site)
+        return
+    }
+    making[object] = site
 }
 
 func call_at(called: LowIntermediaryRepresentation.Instructions.CallAt, frame: Frame): Integer {

@@ -391,6 +391,9 @@ couldn't, each with a link to the line and the reason:
 ```
 
 | Section | What it lists | What may help |
+With `--build` beside it, the report says what the build really made on the heap. Alone, `--validate-unreached` takes the time of a
+check and can only say what a line may let go: a build may still keep some of those objects in the frame.
+
 |---|---|---|
 | Lists that hold references | lists whose items are not stored in the list itself | plain attributes, items made for the list |
 | Lists not in the frame | small local lists that need an allocation | |
