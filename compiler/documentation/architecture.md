@@ -1449,8 +1449,11 @@ chunks mapped, sweeps the lists. The first two pages of a chunk count, for each 
 free. A block on a page that is free whole leaves its list for good, that page goes back (`madvise`), its other pages
 follow when their other blocks go, and a chunk with nothing left in it is unmapped. So a sweep costs in proportion to
 what was let go, and a program that keeps taking and letting go of the same sizes never sweeps. Before, nothing of a
-chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes. Checked by:
-tests/lists_let_go_give_their_memory_back_on_linux.
+chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes.
+A program that makes and drops the same every round would give its chunks back and fetch them again each time, so the heap
+keeps the same account as the small chunks: no sweep runs while sixteen times what was fetched again is more than all
+that was let go. Checked by: tests/lists_let_go_give_their_memory_back_on_linux,
+tests/what_a_program_rebuilds_every_round_stays_on_linux.
 
 ## What the compiler writes itself
 

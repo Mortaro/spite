@@ -1855,12 +1855,19 @@ scratch) gives them back as it ends, instead of the program keeping its peak of 
 until it ends. Measured on the compiler's own `--build` (mortaro/spite#684): about 3 GB of free blocks were held
 from the low passes on.
 
+A program that lets go of everything and makes the same again would give its chunks back every round and fetch them again
+at once: a third of the time of one that builds a tree of 524,288 objects 40 times (mortaro/spite#1364). So a thread keeps
+an account. A new chunk counts as fetched again as long as fewer came than its sweeps gave back, and no sweep runs while
+sixteen times that is more than all the thread asked for and let go of: the large blocks it asked for, and 64 bytes for each
+small block its lists gained or lost between two looks. A phase that ends once pays nothing and is swept at once. A
+program that repeats itself sweeps in its first rounds and then about once for every sixteen times it lets go of as much.
+
 **When it does not apply:** a chunk with a block still live, or one another thread let go of and the owner has
 not taken back, stays; a thread that never asks for a large block never sweeps; a sweep walks the thread's free
 lists once to count and once to keep, so it waits until the thread has asked for an eighth of what it holds again.
 
 **What a user can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
-which is one walk of the free lists.
+which is one walk of the free lists. A program that repeats itself keeps what one round needs.
 
 ## A hot-reload build finds its objects in the allocator's chunks
 
