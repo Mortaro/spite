@@ -82,14 +82,7 @@ func remove_children(start: Integer, count: Integer) {
 }
 
 func owners(): List<Spite.Tree.Placed> {
-    var found = List<Spite.Tree.Placed>()
-    var index = 0
-    while index < children.count {
-        var child = children[index]
-        found.append(child.owner)
-        index = index + 1
-    }
-    return found
+    return children.map_owners()
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps
@@ -287,15 +280,8 @@ func _tell_the_move(above: Spite.Tree.Place, is_placed: Boolean) {
         higher = higher._listed_above()
     }
     _join_who_reads_a_place(watched)
-    var present = List<Integer>()
+    var present = watched.map(_start_telling_of)
     var index = 0
-    while index < watched.count {
-        var starting = watched[index]
-        var count = starting._start_telling()
-        present.append(count)
-        index = index + 1
-    }
-    index = 0
     while index < watched.count {
         var told = watched[index]
         var count = present[index]
@@ -304,6 +290,10 @@ func _tell_the_move(above: Spite.Tree.Place, is_placed: Boolean) {
         index = index + 1
     }
     watched.each(_finish_telling_of)
+}
+
+func _start_telling_of(told: Observer<Spite.Tree.Place>): Integer {
+    return told._start_telling()
 }
 
 func _finish_telling_of(told: Observer<Spite.Tree.Place>) {
