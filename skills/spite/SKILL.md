@@ -45,7 +45,7 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
 
 The listener has no authentication: any program on the machine can run code in the program through it, so it listens
 on `127.0.0.1` only; a connection that opens like a browser's request (`POST / HTTP/1.1`) is closed before any line
-of it runs, so a web page cannot.
+of it runs, so a web page cannot, and one that sends no whole first line within ten seconds is dropped.
 
 Never reach for `spite --validate-unreached` or a full build to validate a change while a program can run. They compile
 everything the program loads, every time. If the loop fails (a reload refuses what `--validate-unreached` accepts, hangs, crashes,

@@ -244,7 +244,9 @@ reaches too (mortaro/spite#1280). A browser always sends its request line first,
 handshake included, and a TLS handshake or any other binary start holds control bytes before its first newline. So a
 connection whose first line ends in a word starting `HTTP/`, or holds a control byte other than a tab, is closed at
 once: the compile server answers nothing of it, and the REPL closes it before any line of it is run, however the bytes
-arrive. Every other program on the machine can still reach both ports.
+arrive. The REPL also drops a client that has not sent a whole first line ten seconds after it took it, so one that
+never ends its line cannot keep the port from the next one. Every other program on the machine can still reach both
+ports.
 
 ### The program asks the compile server itself
 
