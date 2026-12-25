@@ -1,0 +1,30 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
+
+var console = Console()
+var program = Program()
+var desk = Desk()
+
+var kernel = Kernel()
+
+var _frame_of_the_program = 1
+var _frame_of_the_system = 20
+var _frames = 60
+
+func ACallFromAnotherThreadEndsThere() {
+    var asking = ForeignCallback(desk.answer_a_thread, 'context_first')
+    var one_millisecond = Duration(1, 'milliseconds')
+    var frames = 0
+    while frames < _frames {
+        frames = frames + 1
+        if frames == _frame_of_the_program {
+            desk.ask()
+        }
+        if frames == _frame_of_the_system {
+            var thread = kernel.start(asking.address, asking.context)
+            var waited = kernel.wait(thread)
+            console.print("the thread ended:", waited == 0, "rang", desk.bell.rang)
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("asked", desk.asked, "rang", desk.bell.rang)
+}
