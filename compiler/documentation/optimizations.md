@@ -6263,7 +6263,9 @@ The pass decides from the code alone. A block is rare when it can only be reache
 - **A wait:** the arm that pauses because another thread holds a lock.
 - **A missing value that ends the function.** `fallback parcel` answers at once when `parcel` is `null`. This counts only
   when the arm does nothing but answer and the function itself ends there: once the function is [inlined](#small-functions-are-inlined) and its `null` goes on in the caller, as in a
-  loop that skips what it doesn't find, it's ordinary code and stays where it is.
+  loop that skips what it doesn't find, it's ordinary code and stays where it is. A block that has just set the value to
+  `null` may jump to that arm without testing it again. Such a jump is one more way to the missing value, so the arm stays
+  rare.
 
 ```spite
 func add(number: Integer) {
