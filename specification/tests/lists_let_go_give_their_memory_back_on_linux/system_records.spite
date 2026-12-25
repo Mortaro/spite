@@ -1,0 +1,82 @@
+var c_library = DynamicLibrary()
+
+var _piece_length = 4096
+var _pages_in_a_megabyte = 256
+
+func SystemRecords() {
+    var opened = c_library.load_file("libc.so.6")
+    crash opened
+    c_library.declarations["open"] = DynamicLibrary.FunctionDeclaration(
+        "open",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CString)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    c_library.declarations["read"] = DynamicLibrary.FunctionDeclaration(
+        "read",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    c_library.declarations["close"] = DynamicLibrary.FunctionDeclaration(
+        "close",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+}
+
+func resident_megabytes(): Integer {
+    var text = text_of("/proc/self/statm")
+    var fields = text.split(" ")
+    var pages = fields[1]
+    crash pages.class == String
+    var count: Integer? = pages
+    crash count.class == Integer
+    return count / _pages_in_a_megabyte
+}
+
+func text_of(path: String): String {
+    var file = opened_file(path)
+    crash file >= 0
+    var room = DynamicLibrary.CBuffer(_piece_length)
+    var pieces = List<String>()
+    var arrived = read_into(room, file, _piece_length)
+    while arrived > 0 {
+        var counted: Integer? = arrived
+        crash counted.class == Integer
+        room.count = counted
+        var bytes: Buffer = room
+        var piece = bytes.read_string_at(0, counted)
+        crash piece.class == String
+        pieces.append(piece)
+        arrived = read_into(room, file, _piece_length)
+    }
+    crash close_file(file) == 0
+    return pieces.join("")
+}
+
+func opened_file(path: String): Integer {
+    var call = DynamicLibrary.Call(c_library.declarations["open"])
+    call.arguments["path"] = path
+    call.arguments["flags"] = 0
+    return call.call()
+}
+
+func read_into(room: DynamicLibrary.CBuffer, file: Integer, size: Long): Long {
+    var call = DynamicLibrary.Call(c_library.declarations["read"])
+    call.arguments["file"] = file
+    call.arguments["room"] = room
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func close_file(file: Integer): Integer {
+    var call = DynamicLibrary.Call(c_library.declarations["close"])
+    call.arguments["file"] = file
+    return call.call()
+}

@@ -103,7 +103,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 
 ### The proofs, in order
 
-0. `proven_present`: first the literal conversions (`literal_conversions`, which evaluates each conversion of a literal
+0. `proven_present`: first the cast literals (`literal_conversions`, which evaluates each cast of a literal
    the builder recorded over the high representation, so it runs in every build and `--validate-unreached` agrees with `--build`),
    and the lookups every tag placing their class proves (`placed_lookups`);
    then the `T?` locals, attributes and answers every assignment or `return` of which is present
@@ -119,7 +119,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    - `guard_asserts`: a guard `fallback` answers only "nothing", and a last `if` is not a hidden guard;
    - `lost_writes`: a write to an object only this function holds is read, and a name read from a list is not
      assigned as its last mention;
-   - `literal_conversions`: a literal's conversion did not answer `null`.
+   - `literal_conversions`: a literal's cast did not answer `null`.
    A refusal the builder still makes asks this walk first, for all but `present_values`.
 2. `rules_after_building`: the rules of `validators/abstract_syntax_tree` that need the built program (the call
    inside a call, unused names, and the lone hole, which reads whether each hole the builder built is text and
@@ -290,8 +290,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 11. `replaced_defaults`: the defaults a constructor replaces and those only left-out defaults read, trimmed for that
    constructor, and the slots it hands a fresh object (`HighProgram.trimmed_defaults`, `trimmed_keys`,
    `fresh_by_constructor`); also those a function assigns on a local right after making it, before reading it,
-   trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a conversion or a
-   preset that names no `this` is called on. Right after it, `buffer_rooms` marks the `Buffer` makings that keep the
+   trimmed for that making (`MakeObject.trimmed_defaults_key`), and the quiet ones of the object a cast constructor or a
+   preset constructor that names no `this` is called on. Right after it, `buffer_rooms` marks the `Buffer` makings that keep the
    room inside them (`MakeObject.keeps_its_room`: a local a later line appends to, an attribute's default every
    constructor appends to on its own lines); every other `Buffer(0)`, and every `Buffer(n)` with `n` over 47, is made
    without it ([optimizations.md](optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes)).
@@ -437,7 +437,7 @@ filled by the classes that reach it, and a value moved from one `type` into anot
 adds a class. A value narrowed to a `type` it may fit (`held.class.satisfies_type(Keyed)`) links its `type` to that one for
 the classes that fit it (`Fitting.fill_with_the_fitting`, a link ending `>fitting`), so a class that reaches the value
 later, as inside a copy per argument type built after the test, is tested and read as well (#712).
-A value's text is a function the compiler writes on every class with a conversion to `String` (`TextBridges`), named
+A value's text is a function the compiler writes on every class with a cast to `String` (`TextBridges`), named
 `value_text$made` (`Model.LanguageNames.value_text`), a name no program can write, so `to_string` and `to_debug` are
 ordinary names. A collection has a text only when what it holds has one, so `TextBridges.bridge` gives the held classes
 theirs first: which of the two the program makes first changes nothing. The function is listed at once and its body is
@@ -637,7 +637,7 @@ emitter writes the check with its arithmetic, as a jump to a cold stop, and writ
 ## A join is read from its shape
 
 A text template, `"a {x} b"`, is built as the plain calls it means, `"a ".sum(String(from: x)).sum(" b")` (D5050),
-the hole a call of `String`'s conversion from the hole's class (`Literals.converted_to_text`; an enum's text and a
+the hole a call of `String`'s cast constructor for the hole's class (`Literals.converted_to_text`; an enum's text and a
 `T?` hole, shown through `Printable`, keep their own forms), and the builder writes no mark on them. A call is a join (`Values.Call.is_a_join`, a getter) when it is the library's
 `String.sum` with one argument and its receiver is a fresh text, a text constant or another join, so the lowering may
 grow the receiver in place (`low_intermediary_representation/lowering/text_joins.spite`) and the passes that read joins
@@ -673,7 +673,7 @@ compiler builds; `shown()` answers the whole text or nothing), a function or han
 and variadic mark as a `Model.Signature` (`signature_or_empty()` answers no parameters and no answer for any other
 type), and a fused step `FunctionModel` its filters as a `Model.FusedStep`. A `Model.Type` keeps its two-field
 constructor, since 158 of its 166 constructions name no signature. A `FunctionModel` holds four such parts (D2001,
-D2060, D2075): what a written declaration says (`Model.DeclaredFunction`: constructor, conversion, preset, a template's
+D2060, D2075): what a written declaration says (`Model.DeclaredFunction`: constructor, cast constructor, preset constructor, a template's
 own index and the reflected answer, built once by `Reading.read_function`), what a specialisation binds
 (`Model.TemplateBinding`, with a walked function pattern as a `Model.BoundPattern` and a compared enum value as a
 `Model.ComparedValue`; each kind of specialisation builds it whole and hands it to `Reading.specialized`), what a walk
@@ -723,6 +723,12 @@ save or a typed line that names an unread class reads it then (D4855, #926). `Ty
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
+### A tree's type is read with the class that names it
+
+A loaded folder's files are read as far as they are named, and a plain `Component` in `TreeNode<Component>` names no file: the class around that declares the type
+may not be read yet. Which tree a tag stands in is judged before the types are resolved, so `TreeDeclarers` first reads the classes around, from the inside out,
+until one declares it.
+
 ## Each file is read once
 
 Before a file is parsed as a class, three questions may be asked about it: whether it opens with `singleton`, whether it may write a `load`, and which
@@ -744,11 +750,11 @@ A file that's added, removed or moved to another name can change any of these an
 `FoundFiles` starts over when the count has moved. The folders are mapped before most names are asked for, so that happens a few times in a build.
 A save that brings, removes or moves a file maps the folders again, so it begins with a new map and no answers.
 
-## A conversion waits for the class it takes
+## A cast constructor waits for the class it takes
 
-`String` has a conversion from each class of the library that shows as text, so reading every mention in `string.spite`
+`String` has a cast constructor for each class of the library that shows as text, so reading every mention in `string.spite`
 would read the vectors, matrices, dates and certificates for a program that prints one word (mortaro/spite#872). No
-value of a class exists in a program that reads no file of it, so its conversion could never be called: it waits until
+value of a class exists in a program that reads no file of it, so that cast constructor could never be called: it waits until
 something else reads a file of the class it takes. The rule is the same for a file of the library, of a package and of
 the program itself (D5414).
 
@@ -764,7 +770,8 @@ anything in a generic class, in a typed line, or in a build that reads every fil
 **What a program can observe:** the time. A program whose code, or the library code it reaches, asks for a class's
 `functions`, `instances`, `nested_classes`, `call_declarations` or a function by name, or that reopens `Class`, waits
 for nothing, so those lists stay the same. `class.spite` itself names them too, and doesn't count: its functions run
-only when other code asks.
+only when other code asks. A file every program reads, such as `buffer.spite`, must not name those lists: what needs them stands in a class of its own that is read
+when something asks for it (`Spite.Json.ClassReader`).
 
 ## A class of the library keeps its key
 
@@ -843,6 +850,22 @@ wrapper added here to '<function>' was found after code that may read or write i
 build that continues another asks this of every accessor, in a program that wrapped nothing before too, so a save that
 adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
 with the wrapper.
+
+### Which classes stand in a tree
+
+A type that lists `tree_node` is met only by a class the program places in a tree (D5425). The classes the syntax tells are known before anything is built:
+those a tag names, those that hold tags and those that declare the variable (`TreeMembers`, `SourceFile.is_placed`). The others are found while building, each at
+its placement: a call that puts an object under a place (`TreePlaces.judge_a_placement`) or a value handed over where such a type is asked for
+(`TreePlaces.note_a_fit`). Both go to `ProgramModel.standing`.
+
+A question (`satisfies_type`, `x.class == Piece`, a typed copy) is answered while compiling, so it may come before the placement. `TreeStanding` remembers
+which classes it told apart. If one of them is placed later, the build starts again with what it learned, as it does for
+[a late wrapper](#a-getter-with-a-wrapper-is-called). What stands in a tree only grows, so this ends, and a program that asks nothing never starts again. A quick
+reload can't start again: its save goes `full`. Placements in functions nobody calls count only for those functions, so `--validate-unreached` changes no answer.
+
+A class nobody declared a place for gets one when something asks for it (`TreePlaces.grow`), in its file and in its model. `TreeStanding.grown` lists those files, so a
+checkpoint can take the place out again, with the comparison written before it and the defaults built before it (`Context.left_out`). `DefaultOrder` judges
+only the defaults built for the attributes the class has at the end.
 
 ### A note is told once a build
 
@@ -1010,7 +1033,7 @@ text, enum and `this` values; `fitting` the fit of a value to a type (`fitted`),
 signatures; `collections` the list, dictionary and object literals, the index and the foreign call; `reads` the
 names, members, getters, attributes and what a build setting reads; `walked_lists` the walks over the classes, values
 and attributes a class declares; `arguments` the arguments of a call, their spreading and the refusals of a value passed;
-`calls` the calls, constructions, member calls, presets and function values; `templates` the specialising of a member
+`calls` the calls, constructions, member calls, preset constructors and function values; `templates` the specialising of a member
 template, pattern matching and the template match; `naming` plurals and inflection; `questions` the value calls,
 the reflection questions, the waits and writes questions and the folded counts. A caller outside names the concern:
 `operators.condition_of`, `fitting.fitted`.
@@ -1709,7 +1732,7 @@ other difference.
 
 Two settings are for tests. `SPITE_BREAK_THE_WORDS` names a file whose text takes the place of the printed one, like a fix that loses a word. `SPITE_REPORT_THE_WORDS` names a
 file to which each such mistake is added while the compile goes on, to try the check on many programs. What the author of a program sees is in
-[style.md](../../documentation/style.md#a-fix-changes-only-the-words-it-says).
+[style.md](../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says).
 
 ### A file is never written without what it held
 
@@ -1897,7 +1920,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
 
 ### Code the compiler writes is marked
 
-The compiler writes statements and calls of its own: an argument's cast to text, an enum's conversions, the lines a
+The compiler writes statements and calls of its own: an argument's cast to text, an enum's cast constructors, the lines a
 tag, a live block or a brace needs, the accessors of an attribute. Each is marked where it's made
 (`is_written_by_the_compiler`, `abstract_syntax_tree/made_code.spite`; a call a desugaring makes has
 `is_desugared`), and a copy of the program's own lines inside such code isn't. While a statement or call is built,
