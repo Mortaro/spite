@@ -105,6 +105,10 @@ func is_given_once(name: String): Boolean {
     return found >= _uses.many and found < 2 * _uses.many
 }
 
+func is_never_written(name: String): Boolean {
+    return _uses.in_block(body, name) < _uses.many
+}
+
 func is_a_new_library_object(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback not value.constructor and value.arguments.is_empty and value.foreign_place.is_empty
@@ -251,7 +255,8 @@ func local_of_the_item(walk: HighIntermediaryRepresentation.Statements.While): S
     var first = walk.body.statements.first
     fallback first.class == HighIntermediaryRepresentation.Statements.Declare and first.hides.is_empty
     fallback first.value and reads_the_item(first.value) and is_given_once(first.name)
-    fallback first.value.value_type.is_the_same_as(first.declared_type)
+    fallback item_type and first.declared_type.is_the_same_as(item_type)
+    fallback first.value.value_type.is_the_same_as(item_type)
     return first.name
 }
 
