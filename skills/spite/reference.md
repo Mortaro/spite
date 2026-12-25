@@ -1680,10 +1680,15 @@ with the answer, and finishes in a later frame. A wait with no such call around 
 (`var answer = server.ask(question)` in the loop, a library call, an answer nobody reads) makes the rest of its
 block, up to the frame's sleep, the piece.
 There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
-finish), and all of them finish before the program ends. A piece waits in place when what follows it in its
-function (or its own object's callers) would see the difference (`save()` then `load()`), when it would let a
-non-counted loop spin, or when a value read before a wait is written back; `--optimization-report` lists each under
-"Waits that hold the frame". Write the IO plainly where it is used.
+finish), and all of them finish before the program ends. What follows a call, in its function and in every
+function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
+then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Only the body of the frame loop itself
+polls (`while report.text.is_empty { … }`, or a flag set for the call on the next line): there only a line that mentions an
+object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
+the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition doesn't count. A piece waits in place, and the frame with it, when
+that rest can't move (it returns, or sets a name declared before the wait), when it would let a non-counted loop
+spin, or when a value read before a wait is written back; `--optimization-report` lists each under "Waits that hold
+the frame", naming both functions. Write the IO plainly where it is used.
 `update.arguments[1].is_mutated` (with `var update = $system_type.functions["last_each"]` narrowed by `crash update`)
 is decided while compiling the same way: `true` when the function, or anything it calls, changes what its argument
 number 1 (from 0) is given or anything reached through it (handing it to `each(f)` or another function value

@@ -898,6 +898,13 @@ call is resolved, is the getter's written name: `library_members.written(library
 through `Model.AccessorNames.read_by`, the rule the language reads getters with. A name that is no getter is written
 as it is declared, so `library_members.list_each` is compared as it is.
 
+## The library's names are made once
+
+`Symbols.LibraryNames` holds about a hundred made texts that never change while a compiler runs, and the study of a frame
+loop asks for them at every statement it looks at (`Frame.Accesses`, `Frame.Mentions`). So the class is a `singleton`: made for
+each of them, those texts were most of the time a program with a large frame loop took to build. Nothing may write to its lists;
+who needs another list copies one.
+
 ## The resolver and the reflection builder
 
 A class too large for one file keeps its fields in one state object, and each concern is a class beside it that takes

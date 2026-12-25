@@ -1,0 +1,324 @@
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+var followed = List<String>()
+var opened_above = Dictionary<String, Boolean>()
+var routes_to_calls = Dictionary<String, List<Route>>()
+var no_numbers = Dictionary<String, Long>()
+var program: Model.ProgramModel
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var reach: Reach
+var order: Order
+var work: StartedWork
+var steps: Steps
+var written: Accesses
+
+func Reruns(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_reach: Reach,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    reach = starting_reach
+    order = Order(starting_program, starting_bodies, starting_reach)
+    work = StartedWork(starting_program, starting_bodies, starting_reach, order)
+    steps = Steps(starting_program, starting_bodies, starting_reach)
+    written = Accesses(starting_program)
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func reason_for(
+    high: HighIntermediaryRepresentation.HighFunction,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+): String {
+    var key = high.function.key
+    var moved = Accesses(program)
+    moved.function_key = key
+    var index = first + 1
+    while index <= last {
+        var statement = block.statements[index]
+        crash statement
+        moved.gather_statement(statement)
+        index = index + 1
+    }
+    var waiting_statement = block.statements[first]
+    crash waiting_statement
+    var waiting = work.own_values_of(waiting_statement, key)
+    moved.join_names(waiting.writes, moved.writes)
+    var kept = work.kept_of(moved, key, false)
+    fallback writes_something(kept)
+    var routes = Routes(program, reach, order, work, steps, high)
+    var found = routes.to_a_block(block, first)
+    var decided = decided_along(found, key, no_numbers)
+    fallback decided.class == String
+    return shown_reason(decided)
+}
+
+func writes_something(kept: Accesses): Boolean {
+    written = order.near_to(kept)
+    followed = List<String>()
+    opened_above = Dictionary<String, Boolean>()
+    return not written.writes.is_empty
+}
+
+func shown_reason(decided: String): String {
+    fallback not decided.is_empty
+    return "a line after its wait changes {decided}, which decides whether it runs again"
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func reason_for_a_start(site: Site): String {
+    work = StartedWork(program, bodies, reach, order)
+    var index = 0
+    while index < site.callees.count {
+        var callee = site.callees[index]
+        var is_made = work.is_called_on_a_made_object(callee, site.holder)
+        work.gather_what_follows_a_wait(callee, is_made)
+        index = index + 1
+    }
+    fallback writes_something(work.later)
+    var high = bodies[site.holder]
+    fallback high
+    var routes = Routes(program, reach, order, work, steps, high)
+    var found = routes.to_a_line(site.evaluate)
+    index = 0
+    while index < site.callees.count {
+        var callee = site.callees[index]
+        var list = List<String>()
+        var ways = ways_into(callee, list)
+        var decided = decided_by_a_way(ways, found, site.holder)
+        if not decided.is_empty {
+            return shown_reason(decided)
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func decided_by_a_way(ways: List<Way>, found: List<Route>, holder: String): String {
+    var index = 0
+    while index < ways.count {
+        var way = ways[index]
+        var outside = decided_along(found, holder, way.settled)
+        if outside.class == String and not outside.is_empty {
+            return outside
+        }
+        if outside.class == String and not way.decided.is_empty {
+            return way.decided
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func ways_into(key: String, entered: List<String>): List<Way> {
+    var ways = List<Way>()
+    var high = bodies[key]
+    if not high or entered.contains(key) or not work.has_waiting_lines(key) {
+        var direct = Way()
+        ways.append(direct)
+        return ways
+    }
+    entered.append(key)
+    var routes = Routes(program, reach, order, work, steps, high)
+    var found = routes.to_the_waits()
+    var index = 0
+    while index < found.count {
+        var route = found[index]
+        add_the_ways_through(route, key, entered, ways)
+        index = index + 1
+    }
+    return ways
+}
+
+func add_the_ways_through(route: Route, key: String, entered: List<String>, ways: List<Way>) {
+    fallback route.calling and not route.is_closed_by(route.settled)
+    var here = changed_and_asked(route)
+    var made = work.own_values_of(route.calling, key)
+    var is_direct = true
+    var index = 0
+    while index < made.callees.count {
+        var callee = made.callees[index]
+        if work.has_waiting_lines(callee) {
+            is_direct = false
+            var deeper = ways_into(callee, entered)
+            add_the_deeper(deeper, route, here, ways)
+        }
+        index = index + 1
+    }
+    if is_direct {
+        var way = Way()
+        way.decided = here
+        way.settled = route.settled
+        ways.append(way)
+    }
+}
+
+func add_the_deeper(deeper: List<Way>, route: Route, here: String, ways: List<Way>) {
+    var index = 0
+    while index < deeper.count {
+        var inner = deeper[index]
+        var known = known_through(route, inner.settled)
+        if not route.is_closed_by(known) {
+            var way = Way()
+            way.decided = here
+            if here.is_empty {
+                way.decided = inner.decided
+            }
+            way.settled = known
+            ways.append(way)
+        }
+        index = index + 1
+    }
+}
+
+func known_through(route: Route, below: Dictionary<String, Long>): Dictionary<String, Long> {
+    var known = route.settled.copy()
+    add_the_later_numbers(route, below, known)
+    return known
+}
+
+func add_the_later_numbers(route: Route, below: Dictionary<String, Long>, known: Dictionary<String, Long>) {
+    fallback route.calls_its_own_object
+    var names = below.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var number = below[name]
+        crash number.class == Long
+        known[name] = number
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func decided_along(routes: List<Route>, key: String, below: Dictionary<String, Long>): String? {
+    var is_open = false
+    var index = 0
+    while index < routes.count {
+        var route = routes[index]
+        var decided = decided_on(route, key, below)
+        if decided.class == String {
+            is_open = true
+            if not decided.is_empty {
+                return decided
+            }
+        }
+        index = index + 1
+    }
+    if is_open {
+        return ""
+    }
+    return null
+}
+
+func decided_on(route: Route, key: String, below: Dictionary<String, Long>): String? {
+    var known = known_through(route, below)
+    fallback not route.is_closed_by(known) and not route.runs_in_one_frame(written)
+    var further: String? = ""
+    if not route.is_in_the_loop {
+        further = decided_above(key, known)
+    }
+    fallback further.class == String
+    var here = changed_and_asked(route)
+    if here.is_empty {
+        return further
+    }
+    return here
+}
+
+func decided_above(key: String, below: Dictionary<String, Long>): String? {
+    var names = below.keys()
+    var mark = "{key} {names.join(",")}"
+    if opened_above[mark] == true {
+        return ""
+    }
+    fallback not followed.contains(mark)
+    followed.append(mark)
+    var callers = order.callers_of(key)
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        var found = routes_between(caller, key)
+        var decided = decided_along(found, caller, below)
+        if decided.class == String {
+            opened_above[mark] = true
+            if not decided.is_empty {
+                return decided
+            }
+        }
+        index = index + 1
+    }
+    if opened_above[mark] == true {
+        return ""
+    }
+    return null
+}
+
+func routes_between(caller: String, callee: String): List<Route> {
+    var edge = "{caller} {callee}"
+    var known = routes_to_calls[edge]
+    if known.class == List<Route> {
+        return known
+    }
+    var found = List<Route>()
+    var high = bodies[caller]
+    if high {
+        var routes = Routes(program, reach, order, work, steps, high)
+        found = routes.to_the_calls_of(callee)
+    }
+    routes_to_calls[edge] = found
+    return found
+}
+
+func changed_and_asked(route: Route): String {
+    crash route.asked
+    var names = written.writes.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if route.asked.reads.contains(name) {
+            var shown = shown_change(name, route.asked)
+            if not shown.is_empty {
+                return "`{shown}`"
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func shown_change(name: String, asked: Accesses): String {
+    if not order.is_a_library_attribute(name) {
+        return name
+    }
+    var parts = name.split(".")
+    crash parts.remove_last()
+    var owner = parts.join(".")
+    var names = asked.reads.keys()
+    var index = 0
+    while index < names.count {
+        var holder = names[index]
+        if written.reads.contains(holder) and holds_an_object_of(holder, owner) {
+            return holder
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func holds_an_object_of(name: String, wanted: String): Boolean {
+    var parts = name.split(".")
+    var attribute_name = parts.remove_last()
+    crash attribute_name.class == String
+    var owner_key = parts.join(".")
+    var owner = program.class_named(owner_key)
+    fallback owner
+    var attribute = owner.attribute_named(attribute_name)
+    fallback attribute
+    return attribute.attribute_type.name == wanted
+}

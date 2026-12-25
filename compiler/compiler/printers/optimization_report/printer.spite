@@ -994,6 +994,12 @@ func add_the_singleton_forms() {
 
 func form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): String {
     var form = lock_form_of(waits, class_key)
+    var sharers = waits.sharers_of(class_key)
+    if not sharers.is_empty {
+        var names = sharers.map(shown_class)
+        var together = names.join(", ")
+        form = "{form}; it is one lock with {together}, since each of them reaches the others while it holds its own"
+    }
     var holders = waits.holds_the_lock_over_bands(class_key)
     var index = 0
     while index < holders.count {
@@ -1007,6 +1013,12 @@ func form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): St
         return "{form}; a band writes down its calls that only change it and makes them in order after the join"
     }
     return form
+}
+
+func shown_class(class_key: String): String {
+    var model = high.model.class_named(class_key)
+    crash model
+    return "`{model.shown}`"
 }
 
 func lock_form_of(waits: HighIntermediaryRepresentation.Waits, class_key: String): String {
