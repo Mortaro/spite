@@ -339,6 +339,7 @@ Beside the executable, a build keeps what it was made from:
 | `<program>.build_key` | which compiler built it, with which flags |
 | `<program>.build_folders` | what each folder held, since a new folder is a new class |
 | `<program>.build_library` | the files of a library given with `--standard-library-path` |
+| `<program>.build_seal` | that this user's compiler wrote all of this on this machine |
 
 If all of it is still the same at the next run, the run starts the executable at once, with a new server beside it. That server reads the program while it already runs, and listens
 once it is done. Until then, a function that still [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) waits for the server, and so does a typed line.
@@ -349,6 +350,15 @@ advice to start the program again.
 
 `<program>.build_kept` says what happened: `started the kept build`, or `built again:` and why. A run that asks for something only a compile writes, such as
 `--low-ir`, always builds.
+
+### The kept build is sealed
+
+A `.spite/build` that came with somebody's program may hold any executable, with files beside it that fit the sources. So a run starts only what this user's
+compiler wrote on this machine. `<program>.build_seal` holds a sum of the executable's bytes, its path and the files above, made with the same key as the
+[cache's](cache.md#sealed-by-this-machine). Where it's missing or doesn't fit, the program is built again, and only `build_kept` says why. A machine without a key builds at
+every start.
+
+The seal is checked before any path in those files is read, since a planted list could name a file on somebody's server.
 
 ### A compile server ends with its program
 
