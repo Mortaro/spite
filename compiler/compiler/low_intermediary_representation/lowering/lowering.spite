@@ -93,6 +93,9 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     crash high.context
     program.hot_reload = high.context.plan.swaps
     program.imports_the_system = not high.context.plan.holds
+    if program.hot_reload {
+        order_the_fillers()
+    }
     program.tags_classes = layout.tags_classes
     if layout.tags_classes {
         program.header = LowIntermediaryRepresentation.TaggedHeader()
@@ -338,8 +341,7 @@ func lay_out_the_flights() {
     writer_state.start_from(layout, program, singleton_slots)
     var writer = FunctionLowering(writer_state)
     var machine = MachineWriting(writer)
-    program.in_flight_table = machine.zeroed_label(48)
-    program.name_state(program.in_flight_table, "flights")
+    program.in_flight_table = machine.named_state(48, "flights")
 }
 
 func write_the_work() {
@@ -450,8 +452,6 @@ func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermed
     maker_state.assignments = assignments
     maker_state.trimmed_keys = trimmed_keys
     maker_state.makes_work = high.makes_work
-    maker_state.path = wanted.path
-    maker_state.line = wanted.line
     var singletons = Singletons(maker_state)
     singletons.make_the_wanted(wanted)
     return unit
@@ -1396,9 +1396,27 @@ func collect_the_cycles(lowering: FunctionLowering) {
     lowering.emit(collected)
 }
 
+# ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func order_the_fillers() {
+    var fillers = layout.program.shape_fillers
+    var keys = fillers.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var found = layout.program.fillers_of(key)
+        fillers[key] = found.sort_by(class_id_of_a_filler)
+        index = index + 1
+    }
+}
+
+func class_id_of_a_filler(filler: Model.Type): Integer {
+    return layout.known_class_id(filler.name)
+}
+
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func note_the_program_thread(lowering: FunctionLowering) {
-    fallback program.collects_cycles and program.marks_suspects and program.enters_the_cycles
+    fallback program.collects_cycles
+    fallback program.hot_reload or program.marks_suspects and program.enters_the_cycles
     var nothing_passed = List<Integer>()
     var noted = LowIntermediaryRepresentation.Instructions.Call(
         -1,

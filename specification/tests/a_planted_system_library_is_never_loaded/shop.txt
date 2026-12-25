@@ -1,0 +1,36 @@
+var console = Console()
+var program = Program()
+var random = Cryptography.SecureRandom()
+
+var _count = 16
+
+func Shop() {
+    var bytes = random.random_buffer(_count)
+    crash bytes.class == Buffer
+    var refused = List<String>()
+    var names = names_to_open()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var library = DynamicLibrary()
+        if not library.load_file(name) {
+            refused.append(name)
+        }
+        index = index + 1
+    }
+    var shown = refused.join(" ")
+    var brought = DynamicLibrary()
+    var is_brought = brought.load_file("brought.dll")
+    console.print("{bytes.filled_bytes} random bytes, not opened: [{shown}], brought: {is_brought}")
+}
+
+func names_to_open(): List<String> {
+    var here = program.working_directory()
+    crash here.class == String
+    var path: Path? = "{here}/names.txt"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text.split("\n")
+}

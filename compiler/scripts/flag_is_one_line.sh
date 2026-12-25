@@ -45,7 +45,7 @@ for name in standard_library specification documentation; do
 done
 mkdir -p "$work/compiler"
 (cd "$here" && tar --exclude=./.spite --exclude=./.git -cf - .) | (cd "$work/compiler" && tar -xf -)
-sed -i 's/^var connect = 0/var spare_flag = false\nvar connect = 0/' "$work/compiler/spite/environment.spite"
+sed -i 's/^var command = ""/var spare_flag = false\nvar command = ""/' "$work/compiler/spite/environment.spite"
 grep -q "^var spare_flag = false" "$work/compiler/spite/environment.spite" || { echo "FAILED: the line was not added"; exit 1; }
 
 cat > "$work/spare_program/spare_program.spite" <<'SPITE'

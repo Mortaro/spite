@@ -10,7 +10,7 @@ func read_the_program(high: HighIntermediaryRepresentation.HighProgram) {
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-priority-queue
 func is_steady(attribute: Model.AttributeModel): Boolean {
-    fallback not unsteady.contains("{attribute.owner}.{attribute.name}")
+    fallback not unsteady.contains(attribute.key)
     return not unsteady.contains("shape {attribute.name}")
 }
 
@@ -26,8 +26,8 @@ func are_steady(attributes: List<Model.AttributeModel>): Boolean {
 
 func read_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     var model = function.function
-    fallback model.name != "_attribute_defaults"
-    var statements = function.body.statements
+    var rest = function.rest_after_the_defaults()
+    var statements = rest.statements
     var leading = 0
     if model.is_a_constructor {
         leading = leading_writes(model, statements)
@@ -84,7 +84,7 @@ func read_a_statement(statement: Compiler.Statement) {
 func note_a_write(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
         var attribute = statement.attribute
-        unsteady.append("{attribute.owner}.{attribute.name}")
+        unsteady.append(attribute.key)
     }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape
     unsteady.append("shape {statement.member}")

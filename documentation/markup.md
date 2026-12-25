@@ -215,9 +215,11 @@ You can add and remove tags and change their order. What an object keeps:
 | the tags of an `if` or a `while` | are matched [as at every run](#a-tag-in-a-live-block-is-matched), by `key` or in order |
 | the object of a tag that you deleted | leaves the tree |
 
-A tag is known by its class and its place, counted in the tag around it: the first `Label` of the constructor, the second `Row` in that `Panel`. So write a new
-`Row` below the others if their state matters. Above them it takes the place of the first one, whether they have a `key` or not. A `Row` that you wrap in a new
-`Panel` is a new tag and starts afresh.
+A tag with a `key` is known by its class and that key, wherever it stands among the tags around it. So you can swap keyed rows, or write a new one above them, and each
+keeps its state. A tag without a `key` is known by its class and its place, counted in the tag around it: the first `Label` of the constructor, the second `Row` in
+that `Panel`. A new `Row` without a `key` above others takes the place of the first one.
+
+A tag that you wrap in another one, or take out of one, keeps its object too. If several could be meant, the `key` decides, and without one their order does.
 
 This works for a constructor that, from its first tag on, holds only tags, braces, blocks with tags, and `var`s with their assignments. Other work belongs
 before the first tag and runs once, when the object is made. Any other constructor can't be changed this way, and the reload says so

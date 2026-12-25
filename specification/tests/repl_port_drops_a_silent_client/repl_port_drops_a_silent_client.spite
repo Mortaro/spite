@@ -1,0 +1,46 @@
+var console = Console()
+var program = Program()
+
+var _port = 47396
+var _pauses = 20
+var _seconds_waited = 12
+
+# ../../../documentation/repl.md#remote---repl-port
+func ReplPortDropsASilentClient() {
+    var silent = Tcp.Client()
+    crash silent.connect_locally(_port)
+    send(silent, "console.print(\"a silent client's line ran\")")
+    var after = Tcp.Client()
+    crash after.connect_locally(_port)
+    send(after, "console.print(\"a line after a silent client ran\")\n")
+    var waited = 0
+    while waited < _seconds_waited {
+        wait_a_second()
+        waited = waited + 1
+    }
+    console.print("twelve seconds passed")
+    send(silent, "\n")
+    wait_a_second()
+    silent.close()
+    wait_a_second()
+    var answer = after.read_line()
+    crash answer.class == String
+    var answered = answer.starts_with("\{\"ok\":true")
+    console.print("the line after a silent client is answered: {answered}")
+    crash after.write_line("Program().exit(0)")
+    wait_a_second()
+    console.print("never reached")
+}
+
+func send(client: Tcp.Client, text: String) {
+    fallback client.write_string(text)
+}
+
+func wait_a_second() {
+    var waited = Duration(50, 'milliseconds')
+    var count = 0
+    while count < _pauses {
+        program.sleep(waited)
+        count = count + 1
+    }
+}

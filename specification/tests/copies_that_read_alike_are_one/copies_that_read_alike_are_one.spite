@@ -1,0 +1,54 @@
+type Stepping {
+    steps: Integer
+}
+
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#identical-functions-are-folded-into-one
+func CopiesThatReadAlikeAreOne() {
+    var path = program.executable_path()
+    crash path.class == String
+    var times = path.length
+    var cat = Cat()
+    var dog = Dog()
+    var bird = Bird()
+    bird.eggs = times
+    walk(cat, times)
+    walk(dog, times)
+    walk(bird, times)
+    console.print(cat.steps - times, dog.steps - times, bird.steps - times)
+    console.print(cat.lives, dog.bones, bird.eggs - times)
+    var stem = path.replace(".exe", "")
+    var map_path = "{stem}.functions"
+    var text_path: Path? = map_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    var written = lines.count_where(is_a_written_copy)
+    var folded = lines.count_where(is_a_folded_copy)
+    console.print("bodies:", written)
+    console.print("copies that share one:", folded)
+}
+
+func walk(stepping: Stepping, times: Integer) {
+    fallback times > 0
+    stepping.steps = stepping.steps + 1
+    walk(stepping, times - 1)
+}
+
+func is_a_written_copy(line: String): Boolean {
+    return names_a_copy(line) and not line.contains("\tfolded into ")
+}
+
+func is_a_folded_copy(line: String): Boolean {
+    return names_a_copy(line) and line.contains("\tfolded into ")
+}
+
+func names_a_copy(line: String): Boolean {
+    var fields = line.split("\t")
+    var key = fields[2]
+    fallback key.class == String
+    return key.starts_with("CopiesThatReadAlikeAreOne.walk")
+}

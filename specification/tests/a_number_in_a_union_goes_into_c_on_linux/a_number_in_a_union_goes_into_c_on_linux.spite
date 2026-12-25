@@ -1,0 +1,40 @@
+union Amount {
+    Integer
+    Boolean
+    String
+}
+
+var console = Console()
+
+var c_library = DynamicLibrary()
+
+func ANumberInAUnionGoesIntoCOnLinux() {
+    var opened = c_library.load_file("libc.so.6")
+    crash opened
+    c_library.declarations["distance"] = DynamicLibrary.FunctionDeclaration(
+        "abs",
+        [DynamicLibrary.Argument("number", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    var amounts = List<Amount>()
+    amounts.append(-12)
+    amounts.append("a text")
+    amounts.append(30)
+    amounts.each(tell)
+}
+
+func tell(amount: Amount) {
+    if amount.class == Integer {
+        var far: Integer = distance(amount)
+        var answered: Amount = far
+        console.print("C answers:", answered)
+        return
+    }
+    console.print("not a number:", amount)
+}
+
+func distance(number: Integer): Integer {
+    var call = DynamicLibrary.Call(c_library.declarations["distance"])
+    call.arguments["number"] = number
+    return call.call()
+}

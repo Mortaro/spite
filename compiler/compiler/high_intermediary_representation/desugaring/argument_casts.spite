@@ -4,10 +4,13 @@ func plain_argument(
     given: Compiler.Value,
     wanted: Model.Type,
     context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
 ): Compiler.Expression? {
     fallback written
-    fallback casts_to_text(given.value_type, wanted, context)
-    var callee = class_named_by("String")
+    var made = made_by_a_cast(given.value_type, wanted, context, values)
+    fallback made
+    var callee = class_named_for(made, context)
+    fallback callee
     var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var passed = List<Compiler.Expression>()
     passed.append(written)
@@ -15,7 +18,27 @@ func plain_argument(
     called.is_desugared = true
     called.line = written.line
     called.column = written.column
+    var places = HighIntermediaryRepresentation.Building.TreePlaces(context, values)
+    fallback not places.above_given_in(called, made)
     return called
+}
+
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
+func made_by_a_cast(
+    given: Model.Type,
+    wanted: Model.Type,
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+): Model.Type? {
+    fallback not given.is_nullable
+    var made = wanted.present()
+    if casts_to_text(given, wanted, context, values) or casts_a_number(given, made, context) {
+        return made
+    }
+    if reads_an_enum(given, made, context) or converts_by_its_class(given, made, context, values) {
+        return made
+    }
+    return null
 }
 
 # ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
@@ -23,6 +46,7 @@ func casts_to_text(
     given: Model.Type,
     wanted: Model.Type,
     context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
 ): Boolean {
     fallback wanted.kind == 'object' and wanted.name == "String"
     fallback not given.is_nullable and given.name != "String"
@@ -34,9 +58,106 @@ func casts_to_text(
         fallback exact.answer
         return not exact.answer.is_nullable
     }
-    var values = HighIntermediaryRepresentation.Building.Values(context)
     var conversions = HighIntermediaryRepresentation.Building.DefaultConversions(context, values)
     return conversions.surely_converts(text_model, given)
+}
+
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
+func casts_a_number(
+    given: Model.Type,
+    made: Model.Type,
+    context: HighIntermediaryRepresentation.Building.Context,
+): Boolean {
+    fallback context.is_a_number(made) and given.name != made.name
+    if given.kind == 'enumeration' {
+        return made.name == "Integer" and not given.name.starts_with("Spite.")
+    }
+    fallback context.is_a_number(given) and context.has_a_class(made)
+    var target = context.class_of(made)
+    var cast = target.conversion_from(given)
+    if cast {
+        return true
+    }
+    return false
+}
+
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
+func reads_an_enum(
+    given: Model.Type,
+    made: Model.Type,
+    context: HighIntermediaryRepresentation.Building.Context,
+): Boolean {
+    fallback made.kind == 'enumeration' and not made.name.starts_with("Spite.")
+    if given.kind == 'object' and given.name == "String" {
+        var owner_key = owner_key_of(made.name)
+        var owner = context.program.class_named(owner_key)
+        fallback owner
+        var conversion = owner.conversion_into(made.name, given)
+        if conversion {
+            return true
+        }
+        return false
+    }
+    fallback given.kind == 'scalar'
+    var whole = ["Tiny", "Byte", "Short", "UnsignedShort", "Integer", "UnsignedInteger", "Long", "UnsignedLong"]
+    return whole.contains(given.name)
+}
+
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
+func converts_by_its_class(
+    given: Model.Type,
+    made: Model.Type,
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+): Boolean {
+    fallback made.kind == 'object' and made.name != "String" and made.name != given.name
+    var takes_the_kind = given.kind == 'object' or given.kind == 'scalar' or given.kind == 'enumeration'
+    fallback takes_the_kind and context.has_a_class(made)
+    var crosses_as_data = made.name == "Json" or made.name == "Buffer" or given.name == "Json" or given.name == "Buffer"
+    var is_internal = made.name.starts_with("Spite.") or given.name.starts_with("Spite.")
+    fallback not crosses_as_data and not is_internal
+    var target = context.class_of(made)
+    var shown_given = context.shown(given)
+    fallback target.bound_types.is_empty and not shown_given.contains("<")
+    var exact = target.conversion_from(given)
+    fallback exact
+    var calls = HighIntermediaryRepresentation.Building.Calls(context, values)
+    fallback calls.may_be_converted(made)
+    var shown = calls.conversion_answer_shown(made, given)
+    return not shown.is_empty
+}
+
+# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
+func class_named_for(made: Model.Type, context: HighIntermediaryRepresentation.Building.Context): Compiler.Expression? {
+    var owner_key = made.name
+    if made.kind == 'enumeration' {
+        owner_key = owner_key_of(made.name)
+    }
+    var owner = context.program.class_named(owner_key)
+    fallback owner
+    var library = Mapping.LibraryFile()
+    var written_owner = owner.key
+    if library.holds(owner.file.path) and not owner.key.starts_with("Spite.") {
+        written_owner = "Spite.{owner.key}"
+    }
+    var namespace = context.current_class.file.namespace
+    var found = context.resolver.state.symbols.find(written_owner, namespace)
+    fallback found and found.namespace == owner.key
+    if made.kind != 'enumeration' {
+        return class_named_by(written_owner)
+    }
+    var segments = made.name.split(".")
+    crash segments.last.class == String
+    var declared = owner.enum_named(segments.last)
+    fallback declared and declared.key == made.name
+    return class_named_by("{written_owner}.{segments.last}")
+}
+
+func owner_key_of(key: String): String {
+    var segments = key.split(".")
+    var last = segments.count - 1
+    segments.remove_at(last)
+    return segments.join(".")
 }
 
 # ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call

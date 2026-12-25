@@ -1,3 +1,5 @@
+var known_quiet: HighIntermediaryRepresentation.Values.MachineOperation? = null
+
 func is_a_quiet_condition(value: Compiler.Value?): Boolean {
     if not value {
         return true
@@ -28,19 +30,32 @@ func is_a_quiet_condition(value: Compiler.Value?): Boolean {
     }
 }
 
+# ../../../documentation/proofs.md#a-chain-is-asked-about-each-side-once
+func is_a_quiet_left(left: Compiler.Value, answers: ChainAnswers): Boolean {
+    known_quiet = answers.quiet_test
+    fallback is_a_quiet_condition(left)
+    if left.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        answers.quiet_test = left
+    }
+    return true
+}
+
 # ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
 func is_a_quiet_test(test: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
     fallback answers_a_boolean(test)
     var links = [test]
     var lowest = test
     var next = quiet_test_left_link_of(lowest)
-    while next {
+    while next and next !== known_quiet {
         fallback answers_a_boolean(next)
         links.append(next)
         lowest = next
         next = quiet_test_left_link_of(lowest)
     }
-    var quiet = is_a_quiet_condition(lowest.left)
+    var quiet = true
+    if not next {
+        quiet = is_a_quiet_condition(lowest.left)
+    }
     var index = links.count - 1
     while quiet and index >= 0 {
         var link = links[index]

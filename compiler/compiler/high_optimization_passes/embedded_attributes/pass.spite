@@ -18,6 +18,7 @@ var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var assigned_here = List<String>()
 var depth = 0
+var studies_the_defaults = false
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -369,10 +370,14 @@ func rule_out_the_class(class_key: String) {
 
 func study_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     current = function
-    crash assignments
-    assigned_here = assignments.names_assigned_in(function.body)
+    var assigned_names = HighIntermediaryRepresentation.AssignedNames()
+    assigned_here = assigned_names.assigned_in(function.body)
     depth = 0
-    study_a_block(function.body)
+    studies_the_defaults = true
+    study_a_block(function.defaults)
+    studies_the_defaults = false
+    var rest = function.rest_after_the_defaults()
+    study_a_block(rest)
 }
 
 func study_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -409,7 +414,7 @@ func study_a_declare(
 ) {
     var given = declare.value
     if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var key = key_of(given.attribute)
+        var key = given.attribute.key
         if candidates.contains(key) {
             study_a_named_part(declare, given, key, statements, at)
             return
@@ -489,7 +494,7 @@ func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conve
 }
 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead, watched: List<String>): Boolean {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     watched.append(key)
     return gather(read.object, watched)
 }
@@ -682,7 +687,7 @@ func study_an_attribute_write(
 ) {
     keep_apart_a_part_replaced_meanwhile(written.object, written.value)
     study_value(written.object, written.attribute.owner, statements)
-    var key = key_of(written.attribute)
+    var key = written.attribute.key
     if candidates.contains(key) {
         study_a_kept_write(written, key, statements)
         return
@@ -700,7 +705,7 @@ func study_a_kept_write(
     var function = current.function
     var given = written.value
     var in_its_own_class = function.owner == written.attribute.owner
-    var in_its_making = in_its_own_class and (function.is_a_constructor or function.name == "_attribute_defaults")
+    var in_its_making = in_its_own_class and (function.is_a_constructor or studies_the_defaults)
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     if is_a_making_of(given, held) {
         if not (on_this and in_its_making) and high.another_thread_counts(written.attribute.owner) {
@@ -883,7 +888,7 @@ func study_a_read(
     part_owner: String,
     statements: List<Compiler.Statement>,
 ) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     var held = candidates[key]
     if held.class == String and held != part_owner {
         refused.append(key)
@@ -904,7 +909,7 @@ func study_a_call(call: HighIntermediaryRepresentation.Values.Call, statements: 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func keep_apart_a_part_replaced_meanwhile(part: Compiler.Value?, evaluated: Compiler.Value?) {
     fallback evaluated and part.class == HighIntermediaryRepresentation.Values.AttributeRead
-    var key = key_of(part.attribute)
+    var key = part.attribute.key
     fallback candidates.contains(key)
     crash assignments
     if assignments.value_may_assign(evaluated, part.attribute) {
@@ -972,8 +977,4 @@ func study_a_value_call(
 func study_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall, statements: List<Compiler.Statement>) {
     study_value(call.receiver, "", statements)
     study_values(call.arguments, statements)
-}
-
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
 }

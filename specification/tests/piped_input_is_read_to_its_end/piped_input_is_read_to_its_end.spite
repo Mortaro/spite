@@ -1,0 +1,59 @@
+var build = Build()
+var console = Console()
+var program = Program()
+
+# ../../../standard_library/documentation/console.md#read
+func PipedInputIsReadToItsEnd() {
+    var asked = program.environment("COUNTS_LINES")
+    if asked.class == String {
+        count_the_lines()
+        return
+    }
+    write_the_lines()
+    var executable = program.executable_path()
+    crash executable.class == String
+    var lines = "{build.program}/lines.txt"
+    var shows = "cat \"{lines}\""
+    if build.target_operating_system == "windows" {
+        lines = lines.replace("/", "\\")
+        shows = "type \"{lines}\""
+    }
+    show("a pipe", "{shows} | \"{executable}\"")
+    show("a file", "\"{executable}\" < \"{lines}\"")
+}
+
+func count_the_lines() {
+    var count = 0
+    var longest = 0
+    var line = console.read_line()
+    while line.class == String {
+        count = count + 1
+        longest = longest.maximum(line.length)
+        line = console.read_line()
+    }
+    var after = console.read_line()
+    console.print("{count} lines, the longest has {longest} bytes, nothing after them:", after.class == Null)
+}
+
+func write_the_lines() {
+    var bytes: Buffer = "one\ntwo "
+    bytes.append(26)
+    bytes.append_string(" here\nthree\n")
+    bytes.append(26)
+    bytes.append_string("\nfive")
+    var lines_path: Path? = "{build.program}/lines.txt"
+    crash lines_path
+    var file = File(lines_path)
+    crash file.write_buffer(bytes)
+}
+
+func show(name: String, command: String) {
+    var counting = Process(command, [])
+    counting.environment_variables["COUNTS_LINES"] = "yes"
+    counting.with_errors = true
+    var code = counting.run()
+    crash code.class == Integer
+    var output = counting.read_output_as_string()
+    crash output.class == String
+    console.print("{name}: {output.trimmed}")
+}
