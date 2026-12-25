@@ -6577,8 +6577,41 @@ func sum_to(last: Integer): Integer {
 jumps back to the top of its loop in 2 bytes, where it took 5 or 6.
 
 **What stays the same:** what every program does; development builds take the short form too, since nothing patches a
-jump to a place already written. A jump ahead, to a place not yet written, keeps the long form
-([#1117](https://github.com/mortaro/spite/issues/1117)).
+jump to a place already written. A jump ahead is [the next section](#a-jump-ahead-takes-two-bytes-when-it-lands-near).
+
+## A jump ahead takes two bytes when it lands near
+
+A jump ahead goes to a place that isn't written yet: past the arm of an `if`, to the next `else`, to the stop of a checked
+sum. How far that is, nobody knows while the jump is written. So a release build writes a function twice. The first writing
+takes the long form for every jump ahead and notes which of them landed at most 127 bytes away. When there is one, the
+function's bytes are taken back, with everything noted about them (the calls to fill in, the lines, the call sites), and it
+is written again, with the short form for those jumps.
+
+```spite
+func step(kind: Integer) {
+    if kind == 0 {
+        across = across + 1
+    } else if kind == 1 {
+        along = along + 1
+    }
+}
+```
+
+takes 2 bytes for each of its jumps, where a conditional one took 6 and a plain one 5.
+
+A shorter jump only brings places closer, except where a loop starts on its 32-byte boundary: the room before it can grow. A
+jump that no longer reaches is noted, and the function is written once more with that jump long. After four writings every
+jump of the function is long, so the writing always ends. `NearJumps` (`generators/x64/near_jumps.spite`) holds the plan and
+`WritingMarks` what is taken back.
+
+The compiler built by itself held 596,000 jumps ahead that landed near in their long form; 5,000 are left, and its code is 1%
+smaller (122.0 MB to 120.8 MB). It takes no longer to build itself. The starts of functions and loops, which stand at fixed
+distances, take back about half of the bytes the jumps save.
+
+**When it does not apply:** a jump to another function or to a routine of the runtime, the runtime routines themselves, and a
+development build, whose code is written once.
+**What a program can observe:** a smaller executable, and nothing else
+(`tests/a_jump_ahead_takes_two_bytes_when_it_lands_near`).
 
 ## The slow half of an allocation is written after the function
 
@@ -8110,7 +8143,9 @@ frames; when several would crash, the one reported may be another than the first
 
 **When it does not band**, `--optimization-report` lists the loop under "Loops run in order" with what refused it
 (`` a loop over the positions of a `List<Shape>` runs in order: it writes into a `List<Integer>` it does not own (in
-`List_of_Integer._reserve`, reached from `Worker.tallied`) ``). Only loops of this shape that weigh enough for bands are listed.
+`List_of_Integer._reserve`, reached from `Worker.tallied`) ``). A loop that counts over a list's positions in another
+shape is listed as well: one over a list of a `type`, a union or a nullable item, and one whose passes do not begin by
+reading their item into a name (`total = total + voices[index].sing()`). Only loops that weigh enough for bands are listed.
 
 ## A walk given a named function runs in bands
 
