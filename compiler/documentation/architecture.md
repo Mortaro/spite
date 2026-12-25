@@ -2005,6 +2005,14 @@ a proof that only makes code cheaper records its facts for the passes after it, 
 high representation as a `Proof`, or on the low representation as a `LowProof` run among the low passes. `proofs.md` lists every proof, the
 pass that makes it, and the ones still made inside a step or a pass, with why.
 
+`proofs/proofs.spite` holds the one list and says who runs what of it, so the checks after a swap keep no list of their own:
+
+| Run | What it checks |
+|---|---|
+| `run` | every proof, in a build |
+| `run_after_a_swap` | every proof one at a time (`PausedRun`), so the compile server can stop between two when a file is saved |
+| `run_for_a_typed_line` | the proofs registered with `register_for_a_typed_line_too` |
+
 ## A walk stops where it passed before
 
 A walk that follows names, functions or registers keeps what it passed and stops where it would pass one again,
