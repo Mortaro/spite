@@ -3533,7 +3533,10 @@ A `Dictionary` is such a class too: its lists of keys and values are shared whil
 allocations (itself and its table) instead of four. The `Dictionary` itself and a `Buffer` are still made with their
 object: their functions read their parts, which the proof doesn't follow yet.
 
-A default the constructor replaces is still [never made](#defaults-the-constructor-replaces-are-never-made).
+It fits beside what else leaves a list out: a default the constructor replaces is still [never
+made](#defaults-the-constructor-replaces-are-never-made), a list of fixed size still lies inside its object, and [a list in
+the frame](#a-local-list-of-known-size-lives-in-the-frame) is a local's, which no attribute holds. A build for `--repl` or
+`--hot-reload` and a development build make each list with its object, so a reload finds every slot as it always was.
 
 **Threads.** Where [other code may run at once](proofs.md#a-function-only-one-thread-runs-counts-plainly), two threads may
 ask for the list at the same moment. The first one stores its list with one compare and exchange, the other lets go of its
