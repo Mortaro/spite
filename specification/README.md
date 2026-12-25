@@ -49,6 +49,7 @@ The first run takes the two tests named. The second takes them all, the programs
 | `--documentation=<folder>` | runs only the programs in the pages of that folder |
 | `--linux` | builds for Linux ([below](#the-suite-on-linux)) |
 | `--both` | compares development and release builds ([below](#the-same-answers-in-both-builds)) |
+| `--without-hot-reload` | compares release builds with development builds that can't reload ([below](#a-development-build-without-hot-reload)) |
 
 You can also run one by hand, like any program:
 
@@ -180,7 +181,15 @@ Then it starts the test a third time as a hot-reload run, in which functions are
 program must be refused both ways with the same words. A test that is itself about the development build is compared with a release build too.
 
 Without `--tests` it takes the programs listed in `runner/same_in_both_builds.txt`, chosen where the two could differ most:
-reflection, singletons and the order they are made in, crash reports.
+reflection, singletons and the order they are made in, crash reports. A name in that list without a test of that name fails the run.
+
+### A development build without hot reload
+
+A build with `--development --hot-reload=false` runs some of a release's passes without the ones that follow them
+([where the passes are chosen](../compiler/documentation/settings_and_plan.md)), so it can be wrong where a release build and a
+hot-reload build are right. `runner.exe --without-hot-reload` compares it with a release build. Without `--tests` it takes the few
+programs in `runner/same_without_hot_reload.txt`: loops that run in bands, attributes and list items stored inside their holder,
+and attributes lent to a function.
 
 ### A program prints its lines in order
 
@@ -189,7 +198,7 @@ third line. Only the errors of a compile may come in any order.
 
 ### What a test may answer differently
 
-`--both` compares every line, with three exceptions:
+`--both` and `--without-hot-reload` compare every line, with three exceptions:
 
 - How many allocations `--debug-memory` counts. That as many were freed is compared.
 - A line that `expected_output.txt` writes with `...`.
