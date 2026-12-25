@@ -440,6 +440,8 @@ func fill_named(
     rule_answer = rule.check_a_refill(context, filled, call_name, argument_name)
     context.tell(rule_answer)
     var value = fitting.fitted_value_of(statement.value, parameter.parameter_type)
+    crash context.scope.open_blocks.last
+    context.known_call_blocks[key] = context.scope.open_blocks.last
     if passes_itself(statement, call_name) {
         context.known_call_arguments[key] = key
         context.known_call_fills[key] = value
@@ -561,6 +563,30 @@ func calls_through(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, c
     return target.name == call_name
 }
 
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func is_filled_in_a_branch(key: String): Boolean {
+    var block = context.known_call_blocks[key]
+    fallback block.class == Integer
+    return not context.scope.open_blocks.contains(block)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func carry_the_fills_out(left_block: Integer): Boolean {
+    var keys = context.known_call_blocks.keys()
+    var carried = false
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if context.known_call_blocks[key] == left_block {
+            crash context.scope.open_blocks.last
+            context.known_call_blocks[key] = context.scope.open_blocks.last
+            carried = true
+        }
+        index = index + 1
+    }
+    return carried
+}
+
 func filled_value(key: String, filled_type: Model.Type, hidden: String): Compiler.Value {
     var passed = context.known_call_fills[key]
     if passed {
@@ -614,6 +640,11 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
         rule_answer = rule.check_a_filled_argument(context, filled, call_name, parameter.name, declared.name)
         context.tell(rule_answer)
         if filled.class != String {
+            return values.unbuilt()
+        }
+        if is_filled_in_a_branch(key) {
+            rule_answer = rule.check_a_fill_in_a_branch(context, call_name, parameter.name)
+            context.tell(rule_answer)
             return values.unbuilt()
         }
         var passed = filled_value(key, parameter.parameter_type, filled)
