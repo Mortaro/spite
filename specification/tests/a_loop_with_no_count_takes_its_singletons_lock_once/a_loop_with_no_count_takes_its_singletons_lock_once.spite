@@ -1,0 +1,42 @@
+var console = Console()
+var program = Program()
+var walker = Walker()
+
+var _many = 64
+var _least = 920
+var _most = 1000000
+
+# ../../../compiler/documentation/optimizations.md#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs
+func ALoopWithNoCountTakesItsSingletonsLockOnce() {
+    var items = List<Item>()
+    var index = 0
+    while index < _many {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    items.each_ask()
+    var total = items.sum_answer()
+    console.print("answered beside each other: {total}")
+    var steps = walker.steps_until(_most)
+    var first = walker.first_above(_least, 5)
+    console.print("walked alone:", steps, first)
+    var written = _low_ir()
+    var is_called_unlocked = written.contains("Tally.answer_of$unguarded(")
+    var is_called_locked = written.contains("Tally.answer_of(")
+    console.print("the calls without a lock, and with one:", is_called_unlocked, is_called_locked)
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

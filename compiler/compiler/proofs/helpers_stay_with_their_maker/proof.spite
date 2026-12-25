@@ -1,0 +1,391 @@
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+var function: Model.FunctionModel = no_function
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var library = Mapping.LibraryFile()
+var helpers = Dictionary<String, Helper>()
+var built = Dictionary<String, Boolean>()
+var drops_that_do_more = Dictionary<String, Boolean>()
+var written_through_a_type = Dictionary<String, Boolean>()
+var names = SteadyNames()
+var is_gathering = false
+var is_started = false
+var is_a_drop = false
+var this_seen = 0
+var this_allowed = 0
+var walks: List<String> = ["each", "any", "all", "count_where", library_members.find, "remove_where"]
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func check(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    fallback starting_high.is_optimized and starting_high.layout
+    high = starting_high
+    is_gathering = true
+    high.built_functions.each(gather_in_a_function)
+    is_gathering = false
+    fallback not helpers.is_empty
+    high.built_functions.each(read_a_function)
+    helpers.each(keep_the_links_of)
+}
+
+func gather_in_a_function(found: HighIntermediaryRepresentation.HighFunction) {
+    var key = found.function.key
+    built[key] = true
+    function = found.function
+    fallback may_be_one_of_the_pair(function.owner)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(found.body)
+}
+
+func may_be_one_of_the_pair(class_key: String): Boolean {
+    fallback high.is_an_ordinary_class(class_key) and class_key != "String" and class_key != "Buffer"
+    var model = high.model.class_named(class_key)
+    fallback model
+    return model.bound_types.is_empty
+}
+
+func gather(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    var key = value.value_type.name
+    fallback value.constructor and not helpers.contains(key) and value.arguments.any(is_the_object_itself)
+    fallback may_be_one_of_the_pair(key)
+    helpers[key] = Helper(key)
+}
+
+func is_the_object_itself(value: Compiler.Value): Boolean {
+    var plain = without_conversions(value)
+    return plain.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func without_conversions(value: Compiler.Value): Compiler.Value {
+    var plain = value
+    var inner = inside_a_conversion(plain)
+    while inner {
+        plain = inner
+        inner = inside_a_conversion(plain)
+    }
+    return plain
+}
+
+func inside_a_conversion(value: Compiler.Value): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion
+    fallback keeps_the_type(value) or value.kind == 'into_shape'
+    return value.converted
+}
+
+func keeps_the_type(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    var kind = conversion.kind
+    return kind == 'present' or kind == 'nullable' or kind == 'proven'
+}
+
+func helper_in(value: Compiler.Value?): Helper? {
+    fallback value and value.class != HighIntermediaryRepresentation.Values.NullConstant
+    fallback value.value_type.kind == 'object'
+    return helpers[value.value_type.name]
+}
+
+func helper_held_by(attribute: Model.AttributeModel): Helper? {
+    fallback attribute.attribute_type.kind == 'object'
+    return helpers[attribute.attribute_type.name]
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func read_a_function(found: HighIntermediaryRepresentation.HighFunction) {
+    function = found.function
+    is_a_drop = function.name == language_names.drop_name
+    this_seen = 0
+    this_allowed = 0
+    names = SteadyNames()
+    names.read(found)
+    read_a_block(found.body)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(found.body)
+    if is_a_drop and this_seen != this_allowed {
+        drops_that_do_more[function.owner] = true
+    }
+}
+
+func allow(value: Compiler.Value?) {
+    var helper = helper_in(value)
+    fallback helper
+    helper.allowed_count = helper.allowed_count + 1
+}
+
+func allow_present(value: Compiler.Value) {
+    allow(value)
+}
+
+func allow_this(value: Compiler.Value?) {
+    fallback value.class == HighIntermediaryRepresentation.Values.ThisRead
+    this_allowed = this_allowed + 1
+}
+
+func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func read_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: allow(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: allow(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: read_a_store(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: note_a_write_through_a_type(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: read_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.If: read_the_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: read_a_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Stop: statement.shown.each(allow_present)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Return: return
+    }
+}
+
+func note_a_write_through_a_type(store: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    written_through_a_type[store.member] = true
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func read_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        read_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            read_a_block(current.else_branch)
+        }
+    }
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func read_an_evaluation(evaluation: HighIntermediaryRepresentation.Statements.Evaluate) {
+    allow(evaluation.value)
+    fallback evaluation.value and evaluation.waited
+    is_started = true
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    evaluation.value = rewriting.rewritten_value(evaluation.value)
+    is_started = false
+}
+
+func read_a_store(store: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    allow(store.object)
+    allow_this(store.object)
+    fallback store.value and store.value.class != HighIntermediaryRepresentation.Values.NullConstant
+    var linking = helpers[store.attribute.owner]
+    if linking {
+        read_a_link(linking, store, store.value)
+    }
+    if helper_held_by(store.attribute) and is_kept_by_its_maker(store, store.value) {
+        allow(store.value)
+    }
+}
+
+func read_a_link(
+    helper: Helper,
+    store: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    value: Compiler.Value,
+) {
+    var place = -1
+    var is_its_own = function.owner == helper.key and function.is_a_constructor
+    if is_its_own and store.object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        place = place_of_a_parameter(value)
+    }
+    if place < 0 {
+        helper.ruled_out[store.attribute.name] = true
+        return
+    }
+    helper.note_a_link(store.attribute.name, function.key, place)
+}
+
+func place_of_a_parameter(value: Compiler.Value): Integer {
+    var plain = without_conversions(value)
+    if plain.class == HighIntermediaryRepresentation.Values.LocalRead and names.is_steady(plain.name) {
+        var index = 0
+        while index < function.parameters.count {
+            var parameter = function.parameters[index]
+            if parameter.name == plain.name {
+                return index
+            }
+            index = index + 1
+        }
+    }
+    return -1
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func is_kept_by_its_maker(
+    store: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    value: Compiler.Value,
+): Boolean {
+    fallback store.object.class == HighIntermediaryRepresentation.Values.ThisRead and not is_a_drop
+    fallback store.attribute.owner == function.owner
+    var plain = without_conversions(value)
+    if plain.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return names.is_only_made_here(plain.name)
+    }
+    return plain.class == HighIntermediaryRepresentation.Values.MakeObject
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if is_gathering {
+        gather(value)
+        return value
+    }
+    var helper = helper_in(value)
+    if is_started {
+        if helper {
+            helper.leaves = true
+        }
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        this_seen = this_seen + 1
+    }
+    if helper {
+        helper.seen_count = helper.seen_count + 1
+        judge_where_it_comes_from(helper, value)
+    }
+    allow_the_parts_of(value)
+    return value
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func judge_where_it_comes_from(helper: Helper, value: Compiler.Value) {
+    fallback value.class != HighIntermediaryRepresentation.Values.LocalRead
+    fallback value.class != HighIntermediaryRepresentation.Values.ThisRead
+    fallback value.class != HighIntermediaryRepresentation.Values.Conversion or not keeps_the_type(value)
+    fallback value.class != HighIntermediaryRepresentation.Values.AttributeRead or not is_an_anchor(value.object)
+    fallback value.class != HighIntermediaryRepresentation.Values.MakeObject or not is_made_by_a_maker(helper, value)
+    helper.leaves = true
+}
+
+func is_made_by_a_maker(helper: Helper, made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    fallback made.constructor and made.foreign_place.is_empty and not is_a_drop
+    fallback function.owner != helper.key and may_be_one_of_the_pair(function.owner)
+    var constructor = made.constructor.key
+    helper.makers[function.owner] = true
+    var index = 0
+    while index < made.arguments.count {
+        var argument = made.arguments[index]
+        if argument.class != HighIntermediaryRepresentation.Values.NullConstant {
+            var is_the_maker = is_the_object_itself(argument)
+            helper.note_what_was_handed(constructor, index, is_the_maker)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func is_an_anchor(object: Compiler.Value?): Boolean {
+    fallback object
+    var plain = without_conversions(object)
+    if plain.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return not is_a_drop
+    }
+    if plain.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return names.is_steady(plain.name)
+    }
+    return false
+}
+
+func allow_the_parts_of(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        allow(value.object)
+        allow_this(value.object)
+        rule_out_a_link_a_drop_reads(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        allow_the_parts_of_a_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        if value.constructor {
+            allow_what_is_handed(value.constructor, value.arguments)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        if keeps_the_type(value) {
+            allow(value.converted)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        allow(value.tested)
+    } else if value.class == HighIntermediaryRepresentation.Values.Class.Membership {
+        allow(value.tested)
+    } else if value.class == HighIntermediaryRepresentation.Values.MachineOperation and value.value_type.kind == 'scalar' {
+        allow(value.left)
+        allow(value.right)
+    }
+}
+
+func rule_out_a_link_a_drop_reads(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    fallback is_a_drop and function.owner == read.attribute.owner
+    var helper = helpers[read.attribute.owner]
+    fallback helper
+    helper.ruled_out[read.attribute.name] = true
+}
+
+func allow_the_parts_of_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    if call.receiver and takes_it_for_the_call(call.function) {
+        allow(call.receiver)
+    }
+    allow_what_is_handed(call.function, call.arguments)
+    if walks.contains(call.function.name) and is_of_the_library(call.function.owner) {
+        call.arguments.each(allow_a_walking_function)
+    }
+}
+
+func allow_what_is_handed(called: Model.FunctionModel, arguments: List<Compiler.Value>) {
+    if takes_it_for_the_call(called) {
+        arguments.each(allow_present)
+    }
+}
+
+func takes_it_for_the_call(called: Model.FunctionModel): Boolean {
+    var key = called.key
+    fallback built.contains(key)
+    var model = high.model.class_named(called.owner)
+    fallback model
+    return model.bound_types.is_empty
+}
+
+func is_of_the_library(class_key: String): Boolean {
+    var model = high.model.class_named(class_key)
+    fallback model
+    return library.holds(model.file.path)
+}
+
+func allow_a_walking_function(argument: Compiler.Value) {
+    fallback argument.class == HighIntermediaryRepresentation.Values.Function.Value
+    allow(argument.receiver)
+}
+
+# ../../../documentation/proofs.md#a-helper-its-maker-keeps-holds-its-maker-without-a-count
+func keep_the_links_of(helper: Helper) {
+    fallback helper.stays and not helper.makers.is_empty and not drops_that_do_more.contains(helper.key)
+    var makers = helper.makers.keys()
+    fallback not makers.any(drops_that_do_more.contains)
+    var kept = helper.links.keys()
+    var index = 0
+    var is_linked = false
+    while index < kept.count {
+        var name = kept[index]
+        if helper.leads_only_to_its_maker(name) and may_go_without_a_count(helper.key, name) {
+            high.links_to_a_maker.append("{helper.key}.{name}")
+            is_linked = true
+        }
+        index = index + 1
+    }
+    fallback is_linked
+    high.helper_classes.append(helper.key)
+    makers.each(high.maker_classes.append)
+}
+
+func may_go_without_a_count(class_key: String, name: String): Boolean {
+    var model = high.model.class_named(class_key)
+    fallback model and high.layout and not written_through_a_type.contains(name)
+    var attribute = model.attribute_named(name)
+    fallback attribute and high.layout.has_a_slot(attribute) and not high.layout.is_back(attribute)
+    var kind = attribute.attribute_type.kind
+    return kind == 'object' and attribute.attribute_type.name != "String" or kind == 'shape'
+}

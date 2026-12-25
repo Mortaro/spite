@@ -1,0 +1,154 @@
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var edges = LowOptimizationPasses.BlockEdges()
+var keyed = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var called = List<String>()
+
+func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+func transformed() {
+    program.lowered_functions.each(note_its_key)
+    program.lowered_functions.each(study_a_function)
+}
+
+func note_its_key(noted: LowIntermediaryRepresentation.LowFunction) {
+    keyed[noted.key] = noted
+}
+
+func study_a_function(studied: LowIntermediaryRepresentation.LowFunction) {
+    fallback studied.blocks.any(enters_a_share)
+    function = studied
+    edges.read_the_function(studied)
+    var index = 0
+    while index < studied.blocks.count {
+        var block = studied.blocks[index]
+        if enters_a_share(block) and competes_from(index) {
+            never_enter(index)
+        }
+        index = index + 1
+    }
+}
+
+func enters_a_share(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return block.instructions.any(is_an_entry)
+}
+
+func leaves_a_share(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return block.instructions.any(is_an_exit)
+}
+
+func is_an_entry(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.AtomicAdd
+    return instruction.is_a_share and instruction.amount > 0
+}
+
+func is_an_exit(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.AtomicAdd
+    return instruction.is_a_share and instruction.amount < 0
+}
+
+func competes_from(entry: Integer): Boolean {
+    called = List<String>()
+    var seen = Dictionary<Integer, Boolean>()
+    seen[entry] = true
+    var waiting = [entry]
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken.class == Integer
+        var block = function.blocks[taken]
+        crash block
+        if taken != entry and competes_in(block) {
+            return true
+        }
+        var leaving = edges.successors[taken]
+        crash leaving.class == List<Integer>
+        if not leaving.any(is_the_way_out) {
+            add_the_new(leaving, seen, waiting)
+        }
+    }
+    return competes_in_a_call()
+}
+
+func is_the_way_out(block_index: Integer): Boolean {
+    var block = function.blocks[block_index]
+    fallback block
+    return leaves_a_share(block)
+}
+
+func add_the_new(leaving: List<Integer>, seen: Dictionary<Integer, Boolean>, waiting: List<Integer>) {
+    var position = 0
+    while position < leaving.count {
+        var next = leaving[position]
+        if not seen.contains(next) {
+            seen[next] = true
+            waiting.append(next)
+        }
+        position = position + 1
+    }
+}
+
+func competes_in_a_call(): Boolean {
+    var seen = Dictionary<String, Boolean>()
+    while not called.is_empty {
+        var key = called.remove_last()
+        crash key.class == String
+        if not seen.contains(key) {
+            seen[key] = true
+            var reached = keyed[key]
+            if not reached or reached.blocks.any(competes_in) {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+func competes_in(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    fallback not block.instructions.any(ends_the_program)
+    return block.instructions.any(competes)
+}
+
+func ends_the_program(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not instruction.continues
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Exit
+}
+
+func competes(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+        return instruction.is_atomic
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        called.append(instruction.function)
+        return false
+    }
+    var changes = instruction.class == LowIntermediaryRepresentation.Instructions.AtomicAdd
+    changes = changes or instruction.class == LowIntermediaryRepresentation.Instructions.CompareExchange
+    return changes or instruction.class == LowIntermediaryRepresentation.Instructions.CallAt
+}
+
+func never_enter(entry: Integer) {
+    var arriving = edges.predecessors[entry]
+    crash arriving.class == List<Integer>
+    var position = 0
+    while position < arriving.count {
+        var from = arriving[position]
+        var block = function.blocks[from]
+        crash block
+        pass_the_entry(block, entry)
+        position = position + 1
+    }
+}
+
+func pass_the_entry(block: LowIntermediaryRepresentation.LowBlock, entry: Integer) {
+    var last = block.instructions.last
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback last.when_true == entry and last.when_false != entry
+    var straight = LowIntermediaryRepresentation.Instructions.Jump(last.when_false)
+    block.instructions[block.instructions.count - 1] = straight
+}

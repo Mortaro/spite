@@ -1,6 +1,8 @@
 var state = FunctionLoweringState()
 var meanings = Meanings()
 
+var _word = 8
+
 func FrameLists(starting_state: FunctionLoweringState) {
     state = starting_state
 }
@@ -36,8 +38,7 @@ func lower_a_frame_list(declare: HighIntermediaryRepresentation.Statements.Decla
     var made = lowering.new_register()
     var room_at = 0
     if declare.is_a_whole_list {
-        var data_lists = DataLists(state)
-        room_at = data_lists.room_place(declare.declared_type.name)
+        room_at = room_place(declare.declared_type.name)
     }
     var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(made, room_at + count * size, -1)
     taken.holds_a_list = true
@@ -55,17 +56,17 @@ func lower_a_frame_list(declare: HighIntermediaryRepresentation.Statements.Decla
 func write_the_list_itself(list: Integer, list_key: String, count: Integer, bytes: Integer) {
     var lowering = FunctionLowering(state)
     var members = Symbols.LibraryMembers()
-    var data_lists = DataLists(state)
     var layout = state.layout
-    var buffer_at = data_lists.buffer_place(list_key)
-    var room_at = data_lists.room_place(list_key)
+    var buffer_at = buffer_place(list_key)
+    var room_at = room_place(list_key)
     write_the_head(list, 0, list_key)
     write_a_number(list, 0, list_key, members.length, count)
     write_a_number(list, 0, list_key, "_capacity", count)
     write_the_head(list, buffer_at, "Buffer")
     write_a_number(list, buffer_at, "Buffer", members.buffer_filled_bytes, bytes)
     write_a_number(list, buffer_at, "Buffer", members.buffer_reserved_bytes, bytes)
-    var buffer_attribute = data_lists.attribute_of(list_key, members.buffer)
+    var tables = ConstantTables(state)
+    var buffer_attribute = tables.attribute_of(list_key, members.buffer)
     if layout.is_embedded(buffer_attribute) {
         var one = lowering.constant(1)
         write_a_word(list, buffer_at + layout.embedded_flag_offset, one, 'bits_8', "")
@@ -76,6 +77,33 @@ func write_the_list_itself(list: Integer, list_key: String, count: Integer, byte
     }
     var room = place_inside(list, room_at)
     write_a_word(list, buffer_at + layout.storage_offset, room, 'bits_64', "Buffer.$storage")
+}
+
+func buffer_place(list_key: String): Integer {
+    var members = Symbols.LibraryMembers()
+    var tables = ConstantTables(state)
+    var buffer_attribute = tables.attribute_of(list_key, members.buffer)
+    if state.layout.is_embedded(buffer_attribute) {
+        return state.layout.offset_of(buffer_attribute)
+    }
+    var made_size = state.layout.made_size_of(list_key)
+    return rounded(made_size)
+}
+
+func room_place(list_key: String): Integer {
+    var members = Symbols.LibraryMembers()
+    var tables = ConstantTables(state)
+    var made_size = state.layout.made_size_of(list_key)
+    var list_size = rounded(made_size)
+    var buffer_attribute = tables.attribute_of(list_key, members.buffer)
+    if state.layout.is_embedded(buffer_attribute) {
+        return list_size
+    }
+    return list_size + state.layout.inline_offset
+}
+
+func rounded(size: Integer): Integer {
+    return (size + _word - 1) / _word * _word
 }
 
 func write_the_head(list: Integer, at: Integer, class_key: String) {
@@ -92,9 +120,9 @@ func write_the_head(list: Integer, at: Integer, class_key: String) {
 
 func write_a_number(list: Integer, at: Integer, class_key: String, name: String, number: Integer) {
     var lowering = FunctionLowering(state)
-    var data_lists = DataLists(state)
     fallback state.layout.has_slot_named("{class_key}.{name}")
-    var attribute = data_lists.attribute_of(class_key, name)
+    var tables = ConstantTables(state)
+    var attribute = tables.attribute_of(class_key, name)
     var offset = state.layout.offset_of(attribute)
     var written = lowering.constant(number)
     write_a_word(list, at + offset, written, 'bits_32', "{class_key}.{name}")

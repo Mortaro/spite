@@ -58,6 +58,10 @@ func made_from(
     context.known_foreign_holders[statement.name] = named.target.target
     context.known_foreign_files[statement.name] = loaded_file
     if is_named_by_an_export(entry) {
+        var holder_name = name_of_a_holder(named.target.target)
+        if is_a_local_only_calls_read(entry, holder_name) {
+            return kept_address(statement, entry)
+        }
         return kept_declaration(statement, handed)
     }
     return HighIntermediaryRepresentation.Statements.Block(statement.line)
@@ -89,6 +93,23 @@ func kept_declaration(
     var hidden = context.scope.declare("{statement.name}_declaration", present)
     context.known_foreign_declarations[statement.name] = hidden
     return HighIntermediaryRepresentation.Statements.Declare(hidden, present, kept, statement.line, "")
+}
+
+# ../../../documentation/optimizations.md#a-declaration-only-a-call-reads-is-never-made
+func kept_address(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    entry: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Compiler.Statement {
+    var library_members = Symbols.LibraryMembers()
+    var export = values.value_of(entry.arguments[0], null)
+    var model = context.program.class_named(export.value_type.name)
+    crash model
+    var attribute = model.attribute_named(library_members.foreign_export_address)
+    crash attribute
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(export, attribute)
+    var hidden = context.scope.declare("{statement.name}_address", read.value_type)
+    context.known_foreign_declarations[statement.name] = hidden
+    return HighIntermediaryRepresentation.Statements.Declare(hidden, read.value_type, read, statement.line, "")
 }
 
 func entry_read_by(handed: Compiler.Expression): AbstractSyntaxTree.Shapes.Expressions.IndexExpression? {
@@ -391,9 +412,12 @@ func call_through_the_export(
     context.line = call.line
     var calls = Calls(context, values)
     var collections = Collections(context, values)
-    var declaration_type = context.scope.type_of(kept)
-    crash declaration_type
-    var declaration = HighIntermediaryRepresentation.Values.LocalRead(declaration_type, kept)
+    var kept_type = context.scope.type_of(kept)
+    crash kept_type
+    var declaration = HighIntermediaryRepresentation.Values.LocalRead(kept_type, kept)
+    if kept_type.kind == 'scalar' {
+        return collections.call_at_an_address(declaration, shown, arguments, answer)
+    }
     var no_arguments = List<Compiler.Value>()
     var address = calls.method_call(declaration, library_members.foreign_function_address, no_arguments)
     return collections.call_at_an_address(address, shown, arguments, answer)
@@ -408,14 +432,85 @@ func is_a_write_nothing_reads(statement: AbstractSyntaxTree.Shapes.Statements.As
     crash listed.target
     crash listed.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var holder_name = name_of_a_holder(listed.target.target)
-    fallback holder_name.starts_with("_")
     var made = declaration_made_by(statement.value)
     fallback made
+    if not holder_name.starts_with("_") {
+        return is_a_local_only_calls_read(made, holder_name)
+    }
     fallback not is_named_by_an_export(made)
     var attribute = context.current_class.attribute_named(holder_name)
     fallback attribute
     fallback attribute.attribute_type.name == "DynamicLibrary"
     return only_calls_read(context.current_class, holder_name)
+}
+
+# ../../../documentation/optimizations.md#a-declaration-only-a-call-reads-is-never-made
+func is_a_local_only_calls_read(
+    made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    holder_name: String,
+): Boolean {
+    fallback context.current_function.declaration
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(context.current_function.declaration)
+    fallback is_made_once(walk, holder_name, "DynamicLibrary")
+    fallback reads_of(walk, holder_name) == members_read_of(walk, holder_name)
+    if is_named_by_an_export(made) {
+        var named = made.arguments[0]
+        fallback named
+        fallback named.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+        fallback is_made_once(walk, named.name, "DynamicLibrary.Export")
+        fallback reads_of(walk, named.name) == 1
+    }
+    return only_calls_read_in(walk, holder_name)
+}
+
+func is_made_once(walk: AbstractSyntaxTree.Walk, name: String, class_path: String): Boolean {
+    var made_count = 0
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if found.statement and found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.name == name {
+            fallback found.statement.value
+            fallback found.statement.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+            var path = values.class_path_of(found.statement.value.callee)
+            fallback path.join(".") == class_path
+            made_count = made_count + 1
+        }
+        index = index + 1
+    }
+    return made_count == 1
+}
+
+func reads_of(walk: AbstractSyntaxTree.Walk, name: String): Integer {
+    var count = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if is_the_name(found.expression, name) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func members_read_of(walk: AbstractSyntaxTree.Walk, name: String): Integer {
+    var count = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression and found.expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and is_the_name(found.expression.target, name) {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func is_the_name(expression: Compiler.Expression?, name: String): Boolean {
+    fallback expression
+    return expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and expression.name == name
 }
 
 func only_calls_read(model: Model.ClassModel, holder_name: String): Boolean {
@@ -429,6 +524,10 @@ func only_calls_read(model: Model.ClassModel, holder_name: String): Boolean {
         }
         index = index + 1
     }
+    return only_calls_read_in(walk, holder_name)
+}
+
+func only_calls_read_in(walk: AbstractSyntaxTree.Walk, holder_name: String): Boolean {
     var read_count = 0
     var written_count = 0
     var called_count = 0

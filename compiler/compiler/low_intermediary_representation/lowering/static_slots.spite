@@ -1,0 +1,105 @@
+# ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+
+var slot_count = 8
+var shift = 29
+var numbers = List<Integer>()
+var tags = List<UnsignedInteger>()
+
+var _slot_size = 8
+var _hash_multiplier: UnsignedLong = 6364136223846793005
+var _text_hash_offset_basis: UnsignedLong = 1469598103934665603
+var _text_hash_prime: UnsignedLong = 1099511628211
+
+func StaticSlots(keys: List<Compiler.Value>) {
+    while keys.count * 2 > slot_count {
+        slot_count = slot_count * 2
+        shift = shift - 1
+    }
+    var slot = 0
+    while slot < slot_count {
+        numbers.append(0)
+        tags.append(0)
+        slot = slot + 1
+    }
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var tag = tag_of(key)
+        place(index + 1, tag)
+        index = index + 1
+    }
+}
+
+func get_byte_count(): Integer {
+    return slot_count * _slot_size
+}
+
+func write_into(bytes: Buffer, start: Integer) {
+    var slot = 0
+    while slot < numbers.count and slot < tags.count {
+        var at = start + slot * _slot_size
+        bytes.write_integer_little_endian_at(at, numbers[slot])
+        bytes.write_unsigned_integer_little_endian_at(at + 4, tags[slot])
+        slot = slot + 1
+    }
+}
+
+func place(numbered: Integer, tag: UnsignedInteger) {
+    var home: Integer? = tag.shifted_right(shift)
+    crash home.class == Integer
+    var slot = home
+    while numbers[slot] != 0 {
+        slot = (slot + 1) % slot_count
+    }
+    numbers[slot] = numbered
+    tags[slot] = tag
+}
+
+func tag_of(key: Compiler.Value): UnsignedInteger {
+    var hashed: UnsignedLong = 0
+    if key.class == HighIntermediaryRepresentation.Values.TextConstant {
+        hashed = text_hash(key.text)
+    } else if key.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        var bits = key.number.bits_as_unsigned
+        hashed = bits.wrapping_multiply(_hash_multiplier)
+    }
+    return hashed.shifted_right(32)
+}
+
+# ../../../../standard_library/documentation/dictionary.md
+func text_hash(text: String): UnsignedLong {
+    var hashed = _text_hash_offset_basis
+    var at = 0
+    while at + _slot_size <= text.length {
+        var word = word_at(text, at)
+        var mixed = hashed.bits_exclusive_or(word)
+        hashed = mixed.wrapping_multiply(_hash_multiplier)
+        at = at + _slot_size
+    }
+    while at < text.length {
+        var code = code_at(text, at)
+        var mixed_code = hashed.bits_exclusive_or(code)
+        hashed = mixed_code.wrapping_multiply(_text_hash_prime)
+        at = at + 1
+    }
+    var folded = hashed.shifted_right(29)
+    var spread = hashed.bits_exclusive_or(folded)
+    return spread.wrapping_multiply(_hash_multiplier)
+}
+
+func word_at(text: String, start: Integer): UnsignedLong {
+    var word: UnsignedLong = 0
+    var index = _slot_size - 1
+    while index >= 0 {
+        var code = code_at(text, start + index)
+        var raised = word.shifted_left(8)
+        word = raised.bits_or(code)
+        index = index - 1
+    }
+    return word
+}
+
+func code_at(text: String, index: Integer): UnsignedLong {
+    var code: Long = text.byte_at(index)
+    return code.bits_as_unsigned
+}

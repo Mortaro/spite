@@ -1,0 +1,28 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+
+var server = Server()
+var watcher = Watcher()
+var frames = 0
+
+func ACallThatRunsUntilItIsToldHoldsNoOtherCall() {
+    while frames < 60 {
+        frames = frames + 1
+        if frames == 1 {
+            server.serve()
+            watcher.watch(server)
+        }
+        if frames == 50 {
+            console.print("watched while it still serves:", watcher.has_looked, server.is_open)
+            server.close()
+        }
+        rest()
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

@@ -2,6 +2,7 @@ var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var addressed_list = -1
 var library_members = Symbols.LibraryMembers()
+var places = LowIntermediaryRepresentation.Regions()
 
 var _report_names: List<String> = [
     library_members.fault_find_the_module
@@ -525,9 +526,7 @@ func asked_of_the_pool(call: HighIntermediaryRepresentation.Values.Call): Lowere
 
 # ../../../documentation/optimizations.md#a-band-that-finishes-early-takes-the-next-chunk
 func claim_room(): Lowered {
-    var room = lowering.new_register()
-    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, _claim_bytes, -1)
-    lowering.emit(taken)
+    var room = lowering.frame_room(_claim_bytes, -1)
     var no_claims = lowering.constant(0)
     var cleared = LowIntermediaryRepresentation.Instructions.Store(room, 0, no_claims, 'bits_64', "", false)
     lowering.emit(cleared)
@@ -551,9 +550,7 @@ func log_room(): Lowered {
         var nothing = lowering.constant(0)
         return lowering.single(nothing)
     }
-    var room = lowering.new_register()
-    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, _log_bytes, -1)
-    lowering.emit(taken)
+    var room = lowering.frame_room(_log_bytes, -1)
     return lowering.single(room)
 }
 
@@ -964,6 +961,7 @@ func read_at(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var read = lowering.new_register()
     loaded.target = read
     loaded.address = address
+    loaded.region = places.bytes_of_a_buffer
     lowering.emit(loaded)
     if buffer.owned {
         lowering_counting.release(buffer.value)
@@ -1019,6 +1017,7 @@ func write_at(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     crash stored
     stored.address = address
     stored.source = value
+    stored.region = places.bytes_of_a_buffer
     lowering.emit(stored)
     if buffer.owned {
         lowering_counting.release(buffer.value)

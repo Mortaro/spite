@@ -124,7 +124,7 @@ an import of a thread function. The pool is made at the first piece of work the 
 ### Conditions decided while compiling
 
 A condition the compiler can answer while compiling is answered then, and only the branch taken is built: a `Build`
-field, a question about a class (`$type.is_fixed_size`, whether a function waits, how many arguments it takes), a
+field, a question about a class (`$type.is_singleton`, whether a function waits, how many arguments it takes), a
 class test the value's type answers, and `not`, `and` and `or` over them. The branch not taken is not in the program,
 and in a generic class it is not even required to compile for that class: in `Store<String>` the
 `value * 2` below is never built, so it is never refused.
@@ -621,6 +621,9 @@ attributes; the compiler lays out each object with what the program uses.
   built where it is read, when it cannot be told apart. A singleton is the singleton itself. A table rebuilt where
   read is built at each read, so a function that reads it in a loop builds it on every call. An attribute written
   anywhere, read through a union, or whose default is not pure keeps its slot.
+- **A list or dictionary of constants nothing changes is made once.** `var _commands = ["CALL", "CD", "CLS"]`, only searched, counted
+  and walked, is written into the executable once in a release build, whatever the number of objects: it takes no slot
+  and no code. A list somebody changes, keeps or is handed stays each object's own.
 - **Slots are dense and aligned.** The rest of each class is packed by size: 8 bytes (references, enums, `Long`,
   `Double`), then 4, 2 and 1, each at its natural alignment, so a `Boolean` costs one byte, not eight. Declared order
   holds within a size, so attributes declared together stay on one cache line.
@@ -888,9 +891,15 @@ objects. A call through a `type` whose every filler is such a function is follow
 the list keeps its index. Comparing
 two lists with `==` only reads them, so a class whose given `equals` compares a set it holds keeps its index. A list
 searched or appended to from code the compiler runs at once (the bands of a loop, calls overlapped with each other,
-and everything they call) keeps no index either, since building one is a write, unless each pass of a band made
-that list itself: then no other thread reaches it, and its index is the band's own. Such a list is searched item by
-item, as written. An inspectable build keeps no index.
+and everything they call) keeps no index either, since building one is a write, unless the bands of a loop only
+search it, are handed it from before the loop, and nothing else run at once uses it: then its index is brought up
+to date once right before the bands start (when it holds at least 16 items and the loop runs at least 16 passes;
+otherwise the plain search costs less), and the bands only read it. It is kept too when each pass of a band made
+that list itself, or reaches it only through its own item that it writes too (`holder.seen` in a loop over
+`holders` that counts in `holder.found`, each holder held once): then no other thread reaches it, and its index is
+the band's own. Such a list is searched item by
+item, as written, and `--optimization-report` names the place under "Lists code run at once keeps as written". An
+inspectable build keeps no index.
 
 Until the index is built a search costs what the plain search costs, with a few counts beside it, copied where the
 search is written: a small set, or one made from a literal and searched once, is as fast as a list that is not one.
@@ -905,7 +914,10 @@ at each `remove_first`, so `while not waiting.is_empty { var next = waiting.remo
 time per item however long the queue is. Write the queue that way: no index of your own beside the list. The room
 in front is given back once the queue empties, or once it is at least half the list. Any other use of the list
 anywhere (`each`, `join`, `list[index] =`, `insert`, `remove_last`, handing it to a function value, holding it in
-another list, a thread reaching it) keeps it a plain list, which answers the same, only slower.
+another list, a thread reaching it) keeps it a plain list, which answers the same, only slower. The pass of a band
+that takes only from a queue of its own item (`holder.waiting` in a loop over `holders`) or one it made is no such
+thread: each pass keeps its own queue's form. `--optimization-report` names a place that keeps a queue plain under
+"Lists code run at once keeps as written".
 
 What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
 the plain list took minutes. A development build proves nothing about the whole program, so there every list takes from
@@ -947,7 +959,7 @@ those attributes. A
 its key is `nan`, and the heap answers the same, walking its order once per take while a `nan` key is in it. Any
 other use of the list anywhere (`each`, `first`, `list[index]` outside the take, `insert`, a copy, handing it to a
 function value, holding it in another list, a thread appending to it) keeps it a plain list, which answers the same,
-only slower.
+only slower; the pass of a band that reaches the list only through its own item, or made it, is no such thread.
 
 What you can notice is time and memory: the list holds the order its items came in, a `Long` each, beside them; a
 search of a 600 by 600 grid around a wall takes about 65 ms, where the plain scan took about 680 ms. A navigation
@@ -1215,10 +1227,10 @@ product by 1, and a sum, difference, or, exclusive or or shift by 0, are the oth
 ### A proven read tests only its bounds
 
 `values[index]` where a bound proves the read (`while index < values.count`) is written in place for a list whose
-items are not nullable: one unsigned comparison of the index with the list's length, which halts the same way when
+items are not nullable, whether numbers, enums, objects, unions or functions: one unsigned comparison of the index with the list's length, which halts the same way when
 the index is below 0 or the list changed, and one load of the item. `count` of a list, and
-`length` of a `String`, is one load. A list of `T?` items, of unions or of function values still calls `get_at`,
-and so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
+`length` of a `String`, is one load. A list of `T?` items calls `get_at`, since an item inside may be missing too, and
+so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
 nothing but time; the message of a read outside its list is the same.
 
 ### A bound a signed test already proved is not tested again
@@ -1243,6 +1255,58 @@ func add_up_doubled(values: List<Float>): Float {
 
 `values[index]` is the load alone: the loop's test already proved the index is inside the list. An index the tests
 cannot prove is still tested and still halts with the same report.
+
+One check before the loop proves the records of a buffer as well. Each pass of this loop only loads and adds:
+
+```spite
+func total_of(bytes: Buffer, count: Integer): Long {
+    crash count * 16 <= bytes.filled_bytes
+    var total: Long = 0
+    var index = 0
+    while index < count {
+        total = total + bytes.read_integer_little_endian_at(index * 16 + 4)
+        index = index + 1
+    }
+    return total
+}
+```
+
+Writing the bytes of a `Buffer` works the same way. Writing a byte changes no attribute, so the size and the place of
+the bytes are read once before the loop, and each pass only writes:
+
+```spite
+func clear(pixels: Buffer) {
+    var index = 0
+    while index < pixels.filled_bytes {
+        pixels[index] = 0
+        index = index + 1
+    }
+}
+```
+
+A loop that shrinks the buffer while it writes is still tested on every pass.
+
+### A loop that fills gets its room once
+
+A loop that adds to a list or a `Buffer` on every pass says before it starts how much it will add. The room for all of
+it is set aside once, so nothing is copied on the way and no room is left over:
+
+```spite
+func squares(count: Integer): List<Integer> {
+    var made = List<Integer>()
+    var index = 0
+    while index < count {
+        made.append(index * index)
+        index = index + 1
+    }
+    return made
+}
+```
+
+The same goes for `items.each(made.append)`. A loop that may leave early, adds only on some passes, or counts to
+something that changes on the way grows its room step by step, as before. So does a loop that may halt halfway, unless it
+counts to a written number or to the size of something already in memory: a size read from a file claims no room the loop
+never fills. `--optimization-report` names these loops, each with its reason.
 
 ### A proven divisor is not checked
 
@@ -1799,10 +1863,11 @@ func settle() {
 }
 ```
 
-A band never makes a call that only changes a singleton (one that answers nothing, given at most two numbers,
-`Boolean`s, enums or texts written in the source): it writes the call down, and after the loop the program's own
+A band never makes a call that only changes a singleton (one that answers nothing, given at most eight numbers,
+`Boolean`s, enums, texts or plain objects of the program): it writes the call down, and after the loop the program's own
 thread makes every band's calls in the order of the list's positions. Every taken `fallback` is such a call: it
-notes its site in the ring of the last 32 fallbacks a crash report prints. So `shapes.each_settle()` runs in bands
+notes its site in the ring of the last 32 fallbacks a crash report prints. A call with more than two arguments, an
+object or a text made in the pass waits only if its function takes no `fallback` itself; otherwise the loop runs in order. So `shapes.each_settle()` runs in bands
 although `settle` may fall back, and `Journal` and the ring end exactly as running in order leaves them. A
 singleton only bands call this way takes no lock at all. The bands run copies of the functions they reach that
 write such calls down, so the same functions called anywhere else run as written, with nothing tested.
@@ -1848,6 +1913,9 @@ first. Bands reach the singleton, so it takes its lock, and two bands never run 
 also read files (`read_as_string`, `read_as_buffer`, `read_buffer_at`, `byte_count`, `exists`, `last_written`):
 nothing in the bands writes them, and a band waits on a read as on any other wait. A pass that writes, removes or
 moves a file, or whose remembered answer has another effect, runs in order.
+
+`length_of` may take more than its key, as in `area_of(side, side * 2)`, when every call works the others out of the key in
+the same way. Passes that do little beside asking run in order: they would only wait for each other.
 
 A loop whose passes name a singleton runs in bands only when that singleton is already made as the loop starts;
 otherwise it runs in order, so the bands never make one.
@@ -2188,6 +2256,10 @@ func count_up(): Integer {
 atomics takes its lock instead when such a loop would hold it: one lock taken per loop costs less than one
 atomic step per call. What you can observe: other threads calling the singleton wait for the whole loop instead of
 for each call, which is one of the orders they could already run in.
+
+A `while` that counts to nothing, such as `while place < most { place = place + tally.add(place) }`, might never end, so it
+holds the lock only when no other work runs at the moment it starts. Beside other work each call takes the lock for
+itself, as written.
 
 ### A counted loop of reads shares its singleton's lock
 

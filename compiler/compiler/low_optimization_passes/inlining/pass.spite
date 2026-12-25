@@ -8,6 +8,7 @@ var largest_calling_callee = 40
 var calls_on = false
 var addresses_on = false
 var calls_others_on = false
+var calls_past_the_cold_on = false
 var makes_on = false
 var largest_plain_calling_callee = 24
 var largest_written_calling_callee = 12
@@ -91,6 +92,7 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
     makes_on = false
     addresses_on = false
     calls_others_on = false
+    calls_past_the_cold_on = false
     widened_on = false
     var block_index = 0
     while block_index < function.blocks.count {
@@ -153,7 +155,7 @@ func note_if_inlinable(function: LowIntermediaryRepresentation.LowFunction) {
 
 # ../../../documentation/optimizations.md#a-function-called-in-a-loop-is-inlined-into-it
 func fits_a_loop(function: LowIntermediaryRepresentation.LowFunction, count: Integer): Boolean {
-    fallback function.has_a_written_place or not calls_on
+    fallback function.has_a_written_place or not calls_on or only_calls_a_cold_part(count)
     fallback not has_a_loop(function)
     if count <= largest_looped_callee {
         return true
@@ -161,6 +163,11 @@ func fits_a_loop(function: LowIntermediaryRepresentation.LowFunction, count: Int
     var calls = call_counts[function.key]
     fallback calls.class == Integer
     return calls == 1 and count <= largest_lone_callee
+}
+
+# ../../../documentation/optimizations.md#a-function-called-in-a-loop-is-inlined-into-it
+func only_calls_a_cold_part(count: Integer): Boolean {
+    return count <= largest_callee and not calls_past_the_cold_on
 }
 
 func has_a_loop(function: LowIntermediaryRepresentation.LowFunction): Boolean {
@@ -313,7 +320,11 @@ func calls_a_function_named(name: String): Boolean {
     if name == _drop_point {
         return true
     }
-    if not name.starts_with("_make_") and not name.contains("$cold") {
+    if name.contains("$cold") {
+        calls_on = true
+        return true
+    }
+    if not name.starts_with("_make_") {
         calls_others_on = true
     }
     return calls_a_function()
@@ -326,6 +337,7 @@ func makes_an_object(): Boolean {
 
 func calls_a_function(): Boolean {
     calls_on = true
+    calls_past_the_cold_on = true
     return true
 }
 

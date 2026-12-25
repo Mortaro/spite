@@ -1,0 +1,201 @@
+# ../../../documentation/proofs.md#a-list-of-constants-nothing-changes
+
+var studied = false
+var reads = Dictionary<String, Integer>()
+var kept = Dictionary<String, Integer>()
+var passed_on = Dictionary<String, List<String>>()
+var candidates = Dictionary<String, Boolean>()
+var refused = Dictionary<String, Boolean>()
+var built_keys = Dictionary<String, Boolean>()
+var current_function = ""
+var reading_functions: List<String> = [
+    "get_count"
+    "get_is_empty"
+    "get_at"
+    "get_first"
+    "get_last"
+    "contains"
+    "index_of"
+]
+var program: HighIntermediaryRepresentation.HighProgram
+
+func HandedLists(starting_program: HighIntermediaryRepresentation.HighProgram) {
+    program = starting_program
+}
+
+# ../../../documentation/proofs.md#a-list-of-constants-nothing-changes
+func study() {
+    fallback not studied
+    studied = true
+    program.built_functions.each(note_the_parameters)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var index = 0
+    while index < program.built_functions.count {
+        var function = program.built_functions[index]
+        current_function = function.function.key
+        rule_out_the_written(function.body)
+        rewriting.rewrite_block(function.body)
+        index = index + 1
+    }
+    var changed = true
+    while changed {
+        changed = false
+        var names = candidates.keys()
+        var at = 0
+        while at < names.count {
+            var name = names[at]
+            if not refused.contains(name) and not is_only_read(name) {
+                refused[name] = true
+                changed = true
+            }
+            at = at + 1
+        }
+    }
+}
+
+func note_the_parameters(function: HighIntermediaryRepresentation.HighFunction) {
+    var key = function.function.key
+    built_keys[key] = true
+    var index = 0
+    while index < function.function.parameters.count {
+        var parameter = function.function.parameters[index]
+        var of_type = parameter.parameter_type
+        var is_a_list = of_type.kind == 'object' and not of_type.is_nullable and of_type.name.starts_with("List_of_")
+        if is_a_list and not parameter.is_variadic {
+            candidates["{key}|{parameter.name}"] = true
+        }
+        index = index + 1
+    }
+}
+
+func rule_out_the_written(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+            refused["{current_function}|{statement.name}"] = true
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            refused["{current_function}|{statement.name}"] = true
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            rule_out_the_written_in_an_if(statement)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            rule_out_the_written(statement.body)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            rule_out_the_written(statement)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func rule_out_the_written_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        rule_out_the_written(current.then_branch)
+        link = current.else_if
+        if not link {
+            rule_out_the_written(current.else_branch)
+        }
+    }
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        count_in(reads, value.attribute.key)
+    } else if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        count_in(reads, "{current_function}|{value.name}")
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value)
+    }
+    return value
+}
+
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var only_reads = call.function.owner.starts_with("List_of_") and reading_functions.contains(call.function.name)
+    if call.receiver and only_reads {
+        var held = held_name(call.receiver)
+        if not held.is_empty {
+            count_in(kept, held)
+        }
+    }
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var held = held_name(argument)
+        if not held.is_empty {
+            pass_on(held, call.function, index)
+        }
+        index = index + 1
+    }
+}
+
+func pass_on(held: String, function: Model.FunctionModel, index: Integer) {
+    var target = target_of(function, index)
+    var targets = passed_on[held]
+    if targets {
+        targets.append(target)
+        return
+    }
+    var started = List<String>()
+    started.append(target)
+    passed_on[held] = started
+}
+
+func target_of(function: Model.FunctionModel, index: Integer): String {
+    var key = function.key
+    fallback built_keys.contains(key) and index < function.parameters.count
+    var parameter = function.parameters[index]
+    return "{key}|{parameter.name}"
+}
+
+func held_name(value: Compiler.Value): String {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return value.attribute.key
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return "{current_function}|{value.name}"
+    }
+    return ""
+}
+
+func count_in(counts: Dictionary<String, Integer>, name: String) {
+    var known = counts[name]
+    if known.class == Integer {
+        counts[name] = known + 1
+        return
+    }
+    counts[name] = 1
+}
+
+# ../../../documentation/proofs.md#a-list-of-constants-nothing-changes
+func is_only_read(name: String): Boolean {
+    study()
+    return not refused.contains(name) and uses_left_over(name) == 0
+}
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func uses_left_over(name: String): Integer? {
+    var total = 0
+    var found = reads[name]
+    if found.class == Integer {
+        total = found
+    }
+    var allowed = 0
+    var known = kept[name]
+    if known.class == Integer {
+        allowed = known
+    }
+    var targets = passed_on[name]
+    if targets {
+        var index = 0
+        while index < targets.count {
+            var target = targets[index]
+            fallback candidates.contains(target) and not refused.contains(target)
+            allowed = allowed + 1
+            index = index + 1
+        }
+    }
+    return total - allowed
+}

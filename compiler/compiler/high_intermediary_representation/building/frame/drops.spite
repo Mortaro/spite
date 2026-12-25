@@ -1,0 +1,93 @@
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var library = Mapping.LibraryFile()
+var language_names = Model.LanguageNames()
+var class_keys = List<String>()
+var held_drops: HeldDrops
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func Drops(
+    program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    held_drops = HeldDrops(program)
+    bodies = starting_bodies
+    program.order.each(note_a_class)
+}
+
+func get_is_empty(): Boolean {
+    return class_keys.is_empty
+}
+
+func note_a_class(model: Model.ClassModel) {
+    var key = drop_of(model.key)
+    fallback bodies.contains(key) and not model.is_singleton and not library.holds(model.file.path)
+    class_keys.append(model.key)
+}
+
+func drop_of(class_key: String): String {
+    return "{class_key}.drop"
+}
+
+func classes_held_by(of_type: Model.Type): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < class_keys.count {
+        var class_key = class_keys[index]
+        if held_drops.may_hold(of_type, class_key) {
+            found.append(class_key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func run_after(value: Compiler.Value?, into: List<String>) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        add_when_let_go(value.receiver, into)
+        add_the_handed(value.arguments, into)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        add_when_let_go(value.receiver, into)
+        add_the_handed(value.arguments, into)
+    }
+}
+
+func add_the_handed(arguments: List<Compiler.Value>, into: List<String>) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        add_when_let_go(argument, into)
+        index = index + 1
+    }
+}
+
+func add_when_let_go(value: Compiler.Value?, into: List<String>) {
+    fallback value and not class_keys.is_empty
+    var keeper = keeper_of(value)
+    fallback keeper.class == HighIntermediaryRepresentation.Values.LocalRead or keeper.class == HighIntermediaryRepresentation.Values.MakeObject
+    add_what_is_held(value.value_type, into)
+}
+
+func add_what_is_held(of_type: Model.Type, into: List<String>) {
+    var held = classes_held_by(of_type)
+    var index = 0
+    while index < held.count {
+        var key = drop_of(held[index])
+        into.append(key)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func keeper_of(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.converted {
+        return keeper_of(value.converted)
+    }
+    return value
+}
+
+func is_an_item(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return value.function.name == language_names.get_at_name
+}

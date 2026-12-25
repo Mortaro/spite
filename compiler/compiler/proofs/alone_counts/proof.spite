@@ -3,16 +3,21 @@
 func check(checked: HighIntermediaryRepresentation.HighProgram) {
     fallback checked.is_optimized
     crash checked.waits
-    fallback not checked.waits.has_callbacks
+    var waits = checked.waits
+    fallback not waits.has_callbacks or waits.callbacks_are_followed
     var walk = HighIntermediaryRepresentation.RunAtOnce()
+    walk.roots_outside_the_program = waits.callback_roots
     walk.study(checked)
     fallback not walk.leaves_work_running
-    checked.counts_alone_outside_the_work = true
+    checked.counts_alone_outside_the_work = not waits.has_callbacks
+    checked.counts_alone_beside_callbacks = waits.has_callbacks
     var index = 0
     while index < checked.built_functions.count {
         var built = checked.built_functions[index]
         var key = built.function.key
-        built.runs_alone = walk.runs_alone(key)
+        var runs_alone = walk.runs_alone(key)
+        built.runs_alone = runs_alone and not waits.has_callbacks
+        built.runs_alone_beside_callbacks = runs_alone and waits.has_callbacks
         index = index + 1
     }
 }
