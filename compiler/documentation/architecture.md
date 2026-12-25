@@ -187,9 +187,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([proofs.md](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back)). A build that inspects the
    running program keeps every observer, so there `told_when_subscribed` only makes a change once its observer has
    a link, and tells it then
-   ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)), and
-   `made_at_first_use` makes a list's or dictionary's observer only when something first subscribes
-   ([optimizations.md](optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription)). `FunctionBuilding` runs the
+   ([optimizations.md](optimizations.md#a-change-is-made-only-for-an-observer-someone-subscribed-to)). `FunctionBuilding` runs the
    same leaving out over the functions a later pass builds, and it runs once more right before `untouched_attributes`, for the classes a pass made since (`indexed_lists` makes a `Dictionary` for its index).
    Then, in a release build, `renewed_lists`: a `clear()` of a list of lists right before a counted loop that only
    appends new empty lists empties the lists it holds in place instead
@@ -279,6 +277,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    only its constructor sets (`Call.known_arguments`), which the specialised calls read to split the class.
 8. `static_singletons`: the singletons that hold nothing and make nothing, each one object in the executable's data
    (`HighProgram.static_singletons`).
+   After it, in every build that optimises, `made_at_first_use` makes a list's or dictionary's observer only when
+   something first subscribes
+   ([optimizations.md](optimizations.md#a-list-makes-its-observer-at-its-first-subscription)).
 9. `call_assignments`: what each call may assign (`HighProgram.assignments`).
 10. `singleton_locks`: which functions wait or can be resumed, which singletons keep a lock and which loops share
    it (`HighProgram.waits`).
