@@ -154,7 +154,7 @@ program, there are two tests, one for each. A `conformance/` test is left out on
 
 A test is built with `--release`, as a program is shipped. A test of the development build asks for it in its `flags.txt` with
 `--development`, `--hot-reload`, `--repl` or `--repl-port`. The line such a program prints about the port it listens on is
-not compared.
+not compared, also when it stands behind a prompt.
 
 ### A rule is checked in every function
 
