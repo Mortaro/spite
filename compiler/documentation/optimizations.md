@@ -4666,7 +4666,8 @@ name of the attribute:
 
 `Frame.Handings` finds which locals, parameters and attributes hold an object that nothing else gets: it follows each one through
 assignments, arguments and answers. An attribute that keeps its object to itself adds a step (`receiver/Loader.names`), so the
-lists of two loaders differ as soon as the loaders do. What a call makes for itself, and what happens inside the library's own
+lists of two loaders differ as soon as the loaders do. Two paths of a different number of steps
+are never the same object, and past eight steps a place is only `deep`. What a call makes for itself, and what happens inside the library's own
 singletons, counts for nothing. Files are one place.
 
 An object that may be let go when the call ends counts with everything its `drop()` touches, and so does what the call lets go on
@@ -4689,6 +4690,15 @@ after a wait, it reads what `erase` left (tests/frame_starts_past_an_object_a_ca
 writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
 (`Touches.lets_it_end`), unless that call writes it too.
 
+**Two kinds of calls are never waited for beside them**, since the wait could stand still for ever:
+
+- One that runs until it is told: a loop with a wait asks a `Boolean` attribute that the call never writes and something else does
+  (`Touches.runs_until_it_is_told`). Nobody knows how many frames later that comes.
+- A server and its client. When one of the two calls waits for a client (`accept`, a datagram) and the other uses the network at all, each
+  may be what the other waits for (`Touches.talk_to_each_other`).
+
+Such calls overlap, as they did before mortaro/spite#1421.
+
 A started call that follows never makes the earlier one wait in place: the queue keeps their order. Where the later call can't become
 a piece, the earlier one waits in place, and "Waits that hold the frame" names it. A call that waits in place inside a started piece
 holds only that piece, so the report leaves it out (`Rests.runs_beside_the_frame`).
@@ -4703,6 +4713,7 @@ as above, for calls of every frame. It waits in place, since no frame is running
 - A statement that shares nothing with those calls doesn't wait.
 - A call that never ends holds nothing, unless a later line needs what it writes. Then that line waits for it.
 - A line that tells such a call to stop runs at once, as above.
+- Nor does a line before that one wait for the call: it can't end until the later line runs (`AfterLoops.note_what_ends_later`).
 - A second frame loop doesn't wait: its body looks again each frame.
 
 In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.

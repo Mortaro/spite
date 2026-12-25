@@ -26,7 +26,7 @@ var _the_receiver = "receiver"
 var _new = "new"
 var _inside_the_library = "inside"
 var _far_down = "deep"
-var _deepest = 5
+var _deepest = 8
 var _items = "its items"
 var _most_visits = 20_000
 
@@ -229,7 +229,13 @@ func note_a_read(place: String, name: String, may_end_a_loop: Boolean) {
     fallback at.stage != 'not_started'
     if at.in_a_waiting_loop and (at.in_a_condition or may_end_a_loop) {
         touched.note(touched.asked, name, place)
+        note_a_flag(name, may_end_a_loop)
     }
+}
+
+func note_a_flag(name: String, is_a_flag: Boolean) {
+    fallback is_a_flag and not touched.flags.contains(name)
+    touched.flags.append(name)
 }
 
 func note_a_write(place: String, name: String) {
@@ -534,6 +540,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         is_told_apart = true
     }
     note_a_file_use(key)
+    note_a_network_use(key)
     if not bodies.contains(key) {
         touch_the_items(call, place)
     }
@@ -542,6 +549,15 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     enter_the_handed(call.arguments)
     if library_names.every_wait.contains(key) {
         note_a_wait()
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func note_a_network_use(key: String) {
+    fallback key.starts_with("Tcp.") or key.starts_with("Udp.")
+    touched.uses_the_network = true
+    if library_names.waits_for_a_client.contains(key) {
+        touched.waits_for_a_client = true
     }
 }
 
@@ -704,7 +720,10 @@ func likeness_of(first: String, second: String, is_seen_from_elsewhere: Boolean)
         return 2
     }
     if first == _far_down or second == _far_down {
-        return 2
+        if is_seen_from_elsewhere {
+            return 2
+        }
+        return 0
     }
     var first_steps = first.split("/")
     var second_steps = second.split("/")
@@ -782,6 +801,7 @@ func strongest_of(places: List<String>, others: List<String>, is_seen_from_elsew
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 func shared_between(running: Touched, later: Touched, from_elsewhere: Boolean): Integer {
+    fallback not talk_to_each_other(running, later)
     if running.is_too_large or later.is_too_large {
         return 2
     }
@@ -792,6 +812,25 @@ func shared_between(running: Touched, later: Touched, from_elsewhere: Boolean): 
         return read
     }
     return written
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func talk_to_each_other(running: Touched, later: Touched): Boolean {
+    fallback running.uses_the_network and later.uses_the_network
+    return running.waits_for_a_client or later.waits_for_a_client
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func runs_until_it_is_told(running: Touched): Boolean {
+    var index = 0
+    while index < running.flags.count {
+        var flag = running.flags[index]
+        if not running.writes.contains(flag) and handings.is_written_again(flag) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with

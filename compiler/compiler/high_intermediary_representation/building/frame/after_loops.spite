@@ -6,6 +6,8 @@ var target_key = ""
 var walked_key = ""
 var seen = Dictionary<String, Boolean>()
 var pending = List<String>()
+var lines = List<LaterLine>()
+var placed = List<LaterLine>()
 var program: Model.ProgramModel
 var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 var turns: Turns
@@ -32,13 +34,93 @@ func place_the_waits() {
         crash holder.class == String
         target_loop = turns.reach.loop_bodies[index]
         target_key = ""
+        seen = Dictionary<String, Boolean>()
+        lines = List<LaterLine>()
         if is_met_in(holder) {
             target_loop = null
             follow_the_callers(holder)
         }
+        note_what_ends_later()
+        choose_the_waits()
         index = index + 1
     }
     turns.touches.stops_at_a_frame_loop = false
+    placed.each(place)
+}
+
+# ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+func note_what_ends_later() {
+    var ended = List<Integer>()
+    var index = lines.count - 1
+    while index >= 0 {
+        var later = lines[index]
+        crash later
+        later.ends_later = ended.copy()
+        turns.reach.append_the_numbers(later.ended, ended)
+        index = index - 1
+    }
+}
+
+func choose_the_waits() {
+    var waited = List<Integer>()
+    var waited_in: HighIntermediaryRepresentation.Statements.Block? = null
+    var index = 0
+    while index < lines.count {
+        var later = lines[index]
+        if later.block !== waited_in {
+            waited = List<Integer>()
+            waited_in = later.block
+        }
+        var numbers = numbers_to_wait_for(later)
+        if has_a_new_one(numbers, waited) {
+            turns.reach.append_the_numbers(numbers, waited)
+            add_a_wait(later, numbers)
+        }
+        index = index + 1
+    }
+}
+
+func numbers_to_wait_for(later: LaterLine): List<Integer> {
+    var kept = List<Integer>()
+    var index = 0
+    while index < later.numbers.count {
+        var number = later.numbers[index]
+        if not later.ends_later.contains(number) {
+            kept.append(number)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func add_a_wait(later: LaterLine, numbers: List<Integer>) {
+    var index = 0
+    while index < placed.count {
+        var known = placed[index]
+        if known.block === later.block and known.statement === later.statement {
+            turns.reach.append_the_numbers(numbers, known.numbers)
+            return
+        }
+        index = index + 1
+    }
+    later.numbers = numbers
+    placed.append(later)
+}
+
+func place(later: LaterLine) {
+    var high = bodies[later.holder]
+    crash high
+    var sites = turns.bits_of(later.numbers)
+    var waiting = waits.wait_after_a_loop(high.function, sites, later.line)
+    var index = 0
+    while index < later.block.statements.count {
+        if later.block.statements[index] === later.statement {
+            later.block.statements.insert(index, waiting)
+            return
+        }
+        index = index + 1
+    }
+    later.block.statements.append(waiting)
 }
 
 func follow_the_callers(holder: String) {
@@ -168,30 +250,32 @@ func is_found_in_a_while(loop: HighIntermediaryRepresentation.Statements.While):
     fallback not turns.reach.is_a_frame_loop(loop.body)
     look_after(loop.body, 0)
     var asked = turns.touches.of_a_value(loop.condition, walked_key)
-    var numbers = turns.numbers_shared_with(asked, walked_key)
-    if not numbers.is_empty {
-        var waiting = wait_for_the_sites(numbers, loop.line)
-        loop.body.statements.append(waiting)
-    }
+    note_a_line(asked, null, loop.line, loop.body)
     return true
 }
 
 # ../../../../documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
 func look_after(block: HighIntermediaryRepresentation.Statements.Block, first: Integer) {
-    var waited = List<Integer>()
     var index = first
     while index < block.statements.count {
         var statement = block.statements[index]
-        var later = turns.touches.of_a_statement(statement, walked_key, null)
-        var numbers = turns.numbers_shared_with(later, walked_key)
-        if has_a_new_one(numbers, waited) {
-            turns.reach.append_the_numbers(numbers, waited)
-            var waiting = wait_for_the_sites(numbers, statement.line)
-            block.statements.insert(index, waiting)
-            index = index + 1
-        }
+        var touched = turns.touches.of_a_statement(statement, walked_key, null)
+        note_a_line(touched, statement, statement.line, block)
         index = index + 1
     }
+}
+
+func note_a_line(
+    touched: Touched,
+    statement: Compiler.Statement?,
+    line: Integer,
+    block: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var later = LaterLine(walked_key, line, block)
+    later.statement = statement
+    later.numbers = turns.numbers_shared_with(touched, walked_key)
+    later.ended = turns.numbers_ended_by(touched, walked_key)
+    lines.append(later)
 }
 
 func has_a_new_one(numbers: List<Integer>, waited: List<Integer>): Boolean {
@@ -204,11 +288,4 @@ func has_a_new_one(numbers: List<Integer>, waited: List<Integer>): Boolean {
         index = index + 1
     }
     return false
-}
-
-func wait_for_the_sites(numbers: List<Integer>, line: Integer): Compiler.Statement {
-    var high = bodies[walked_key]
-    crash high
-    var sites = turns.bits_of(numbers)
-    return waits.wait_after_a_loop(high.function, sites, line)
 }
