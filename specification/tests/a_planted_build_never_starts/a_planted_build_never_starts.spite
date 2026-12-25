@@ -4,88 +4,106 @@ var build = Build()
 
 var compiler = ""
 var library = ""
+var ending = ""
 var outside: String
 var shop: String
-var built: String
+var brought: String
+
+var _shop_source = "var console = Console()\n\nfunc Shop() \{\n    console.print(\"the source\")\n}\n"
+var _planted_source = "var console = Console()\n\nfunc Shop() \{\n    var marker = File(\"marker\")\n    crash marker.write_string(\"ran\")\n    console.print(\"the planted executable\")\n}\n"
 
 # ../../../compiler/documentation/hot_reload.md#the-kept-build-is-sealed
 func APlantedBuildNeverStarts() {
     outside = "{build.program}/.spite/planted_build"
     shop = "{outside}/shop"
-    built = "{shop}/.spite/build"
+    brought = "{outside}/brought/shop"
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
     var here = program.working_directory()
     var named = program.environment("SPITE_COMPILER")
     crash here.class == String and named.class == String
     compiler = named
     library = "{here}/../standard_library"
     write_the_programs()
-    build_only(shop)
-    build_only("{outside}/planted")
-    start("the build this machine made", "")
+    build_only(shop, "")
+    build_only("{outside}/planted/shop", "")
+    start("the build this machine made", shop, "")
     plant()
-    start("another executable", "")
-    start("the build made again", "")
-    remove("{built}/shop.build_seal")
-    start("a build without a seal", "")
-    start("the build of another user", "{outside}/another_user")
-    var marker = file_of("{shop}/marker")
-    var it_ran = marker.exists()
+    start("another executable", shop, "")
+    start("the build made again", shop, "")
+    remove("{shop}/.spite/build/shop.build_seal")
+    start("a build without a seal", shop, "")
+    start("the build of another user", shop, "{outside}/another_user")
+    build_only(brought, "{outside}/another_user")
+    write_text("{brought}/shop.spite", _shop_source)
+    start("a whole .spite of another user", brought, "")
+    var it_ran = left_a_marker(shop) or left_a_marker(brought)
     console.print("the planted executable ran:", it_ran)
-    stop_the_compile_server()
+    stop_the_compile_server(shop)
+    stop_the_compile_server(brought)
 }
 
 func write_the_programs() {
     make_a_folder(outside)
     make_a_folder(shop)
     make_a_folder("{outside}/planted")
+    make_a_folder("{outside}/planted/shop")
+    make_a_folder("{outside}/brought")
+    make_a_folder(brought)
     make_a_folder("{outside}/another_user")
     remove("{shop}/marker")
-    write_text("{shop}/shop.spite", "var console = Console()\n\nfunc Shop() \{\n    console.print(\"the source\")\n}\n")
-    write_text(
-        "{outside}/planted/planted.spite",
-        "var console = Console()\n\nfunc Planted() \{\n    var marker = File(\"marker\")\n    crash marker.write_string(\"ran\")\n    console.print(\"the planted executable\")\n}\n",
-    )
+    remove("{brought}/marker")
+    write_text("{shop}/shop.spite", _shop_source)
+    write_text("{outside}/planted/shop/shop.spite", _planted_source)
+    write_text("{brought}/shop.spite", _planted_source)
 }
 
-func build_only(folder: String) {
-    var building = compiling(folder, ["--build"])
+func build_only(folder: String, user_folder: String) {
+    var building = compiling(folder, ["--build"], user_folder)
     var code = building.run()
     crash code == 0
 }
 
-func compiling(folder: String, given: List<String>): Process {
+func compiling(folder: String, given: List<String>, user_folder: String): Process {
     var flags = ["--standard-library-path={library}"]
     given.each(flags.append)
     var made = Process(compiler, flags)
     made.working_directory = path_of(folder)
     made.with_errors = true
+    if not user_folder.is_empty {
+        made.environment_variables["LOCALAPPDATA"] = user_folder
+        made.environment_variables["XDG_CACHE_HOME"] = user_folder
+    }
     return made
 }
 
 func plant() {
-    var planted_file = file_of("{outside}/planted/.spite/build/planted.exe")
+    var planted_file = file_of("{outside}/planted/shop/.spite/build/shop{ending}")
     var planted = planted_file.read_as_buffer()
     crash planted.class == Buffer
-    var kept = file_of("{built}/shop.exe")
+    var kept = file_of("{shop}/.spite/build/shop{ending}")
     crash kept.write_buffer(planted)
 }
 
-func start(name: String, user_folder: String) {
-    var starting = compiling(shop, [])
-    if not user_folder.is_empty {
-        starting.environment_variables["LOCALAPPDATA"] = user_folder
-    }
+func start(name: String, folder: String, user_folder: String) {
+    var starting = compiling(folder, [], user_folder)
     var code = starting.run()
     crash code.class == Integer
     var said = starting.read_output_as_string()
     crash said.class == String
-    var reason_file = file_of("{built}/shop.build_kept")
+    var reason_file = file_of("{folder}/.spite/build/shop.build_kept")
     var reason = reason_file.read_as_string()
     crash reason.class == String
     var lines = said.replace("\r", "").split("\n")
     var shown = lines.filter(is_shown).join(" ").trimmed
     var told = without_the_wait(reason.trimmed)
     console.print("{name}: {shown} ({told})")
+}
+
+func left_a_marker(folder: String): Boolean {
+    var marker = file_of("{folder}/marker")
+    return marker.exists()
 }
 
 func is_shown(line: String): Boolean {
@@ -103,7 +121,8 @@ func without_the_wait(told: String): String {
     return told
 }
 
-func stop_the_compile_server() {
+func stop_the_compile_server(folder: String) {
+    var built = "{folder}/.spite/build"
     var port_file = file_of("{built}/shop.compile_server")
     fallback port_file.exists()
     var told = port_file.read_as_string()
