@@ -41,34 +41,26 @@ func write_own_entry(label: Integer) {
     machine.begin("_waits_own_entry", 0)
     var table = machine.data_at(label)
     var me = machine.thread_now()
-    var found = machine.variable(0)
+    var mine = entry_of(me)
+    var found = machine.kept(mine)
     var index = machine.variable(0)
     var top = machine.loop_top()
     var below = machine.compared_to('less', index, _entries)
     var unfound = machine.is_zero(found)
     var looking = machine.both(below, unfound)
     var done = machine.loop_while(looking)
-    var size = machine.constant_of(_entry_size)
-    var offset = machine.product_of(index, size)
-    var at = machine.sum_of(table, offset)
-    var free = machine.constant_of(0)
+    var at = entry_at(table, index)
+    var owner = machine.loaded(at, _thread)
+    var free = machine.is_zero(owner)
+    var claiming = machine.opened_when(free)
+    var nobody = machine.constant_of(0)
     var before = machine.writing.new_register()
-    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
-        before,
-        at,
-        _thread,
-        free,
-        me,
-        'bits_64',
-        true,
-    )
-    machine.writing.emit(claimed)
+    exchange_the_thread(before, at, nobody, me)
     var was_free = machine.is_zero(before)
-    var was_mine = machine.compared('equal', before, me)
-    var ours = machine.either(was_free, was_mine)
-    var taking = machine.opened_when(ours)
+    var taking = machine.opened_when(was_free)
     machine.copied(found, at)
     machine.closed(taking)
+    machine.closed(claiming)
     machine.step_by(index, 1)
     machine.loop_back(top, done)
     machine.answered(found)
@@ -81,30 +73,40 @@ func write_entry_of(label: Integer) {
     var table = machine.data_at(label)
     var found = machine.variable(0)
     var index = machine.variable(0)
-    var going = machine.variable(1)
     var top = machine.loop_top()
     var below = machine.compared_to('less', index, _entries)
-    var still = machine.both(below, going)
-    var done = machine.loop_while(still)
-    var size = machine.constant_of(_entry_size)
-    var offset = machine.product_of(index, size)
-    var at = machine.sum_of(table, offset)
+    var unfound = machine.is_zero(found)
+    var looking = machine.both(below, unfound)
+    var done = machine.loop_while(looking)
+    var at = entry_at(table, index)
     var owner = machine.loaded(at, _thread)
-    var stop = machine.constant_of(0)
-    var unclaimed = machine.is_zero(owner)
-    var ending = machine.opened_when(unclaimed)
-    machine.copied(going, stop)
-    machine.closed(ending)
-    var asked = machine.compared('equal', owner, 0)
-    var is_it = machine.both(asked, going)
+    var is_it = machine.compared('equal', owner, 0)
     var taking = machine.opened_when(is_it)
     machine.copied(found, at)
-    machine.copied(going, stop)
     machine.closed(taking)
     machine.step_by(index, 1)
     machine.loop_back(top, done)
     machine.answered(found)
     machine.finish()
+}
+
+func entry_at(table: Integer, index: Integer): Integer {
+    var size = machine.constant_of(_entry_size)
+    var offset = machine.product_of(index, size)
+    return machine.sum_of(table, offset)
+}
+
+func exchange_the_thread(before: Integer, entry: Integer, expected: Integer, thread: Integer) {
+    var exchanged = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        entry,
+        _thread,
+        expected,
+        thread,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(exchanged)
 }
 
 func entry_of(thread: Integer): Integer {
@@ -259,12 +261,17 @@ func write_work() {
     machine.finish()
 }
 
+# ../../../documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
 func write_left() {
     machine.begin("_waits_left", 0)
-    var entry = own_entry()
+    var me = machine.thread_now()
+    var entry = entry_of(me)
     var some = machine.compared_to('not_equal', entry, 0)
     var clearing = machine.opened_when(some)
     machine.stored_number(entry, _kind, 0)
+    var nobody = machine.constant_of(0)
+    var before = machine.writing.new_register()
+    exchange_the_thread(before, entry, me, nobody)
     machine.closed(clearing)
     machine.answered_nothing()
     machine.finish()

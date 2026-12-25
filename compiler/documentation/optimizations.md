@@ -7568,6 +7568,8 @@ spite.frame	jobs/jobs.spite:38	Jobs	run_or_stop
 spite.frame	jobs/jobs.spite:73	Jobs	run_all
 spite.frame	jobs/jobs.spite:13	Jobs	Jobs
 ```
+A loop over a list of numbers needn't read its item first: `speeds[index] = speeds[index] + pulls[index] * step` is such a
+pass, as long as it reads [no other slot of the list it writes](proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list).
 
 - **Names.** The band is part of the function the loop stands in, so it has that function's name and the line in the loop. The
   calls between the two, and the function that splits the bands, have no line (`goes_on_in` and `splits_a_loop` in

@@ -1,0 +1,97 @@
+var rows = List<List<Integer>>()
+var kept = List<Integer>()
+
+var _shift = 30011
+var _most = 997
+var _rounds = 40
+
+func add_from_itself(numbers: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var other = numbers[(index * 7 + _shift) % numbers.count]
+        if other.class == Integer {
+            numbers[index] = mixed(number, other)
+        }
+        index = index + 1
+    }
+}
+
+func add_from(numbers: List<Integer>, others: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var other = others[(index * 7 + _shift) % others.count]
+        if other.class == Integer {
+            numbers[index] = mixed(number, other)
+        }
+        index = index + 1
+    }
+}
+
+func add_through_a_function(numbers: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var other = number_at(numbers, index * 7 + _shift)
+        numbers[index] = mixed(number, other)
+        index = index + 1
+    }
+}
+
+func number_at(numbers: List<Integer>, place: Integer): Integer {
+    var found = numbers[place % numbers.count]
+    fallback found.class == Integer
+    return found
+}
+
+func add_from_a_row(numbers: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var row = rows[index % rows.count]
+        if row {
+            var other = row[(index * 7 + _shift) % row.count]
+            if other.class == Integer {
+                numbers[index] = mixed(number, other)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func add_from_an_attribute(numbers: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var other = kept[(index * 7 + _shift) % kept.count]
+        if other.class == Integer {
+            numbers[index] = mixed(number, other)
+        }
+        index = index + 1
+    }
+}
+
+func sum_so_far(numbers: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        if index > 0 {
+            var before = numbers[index - 1]
+            if before.class == Integer {
+                numbers[index] = mixed(number, before)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func mixed(number: Integer, other: Integer): Integer {
+    var mixed_number = number
+    var round = 0
+    while round < _rounds {
+        mixed_number = (mixed_number * 7 + other + round) % _most
+        round = round + 1
+    }
+    return mixed_number
+}
