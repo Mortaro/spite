@@ -4289,10 +4289,13 @@ everywhere, each for a reason:
   A loop [proven on its item alone](#a-pass-that-writes-only-its-item-asks-only-for-the-item) doesn't need the rule: what its passes
   write is an attribute of the item, and reading that of another object takes a value that could be an element, which
   that proof refuses.
-- **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
+- **Falls back**: the loop runs in order, and `--optimization-report` names the attribute or the items, and in brackets
+  why the proof on its item alone refused it: "a pass may read `amount` of a `Part`, which another pass writes (it
+  writes into a `Part` it does not own (in `Work.follow`))".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
   `position_loops.spite`.
-- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items,
+  tests/an_ordered_loop_names_what_another_pass_writes.
 
 ### A pass that may change how long its own list is asks the count
 

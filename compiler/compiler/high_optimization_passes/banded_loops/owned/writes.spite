@@ -179,6 +179,30 @@ func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean 
     return held_by_no_count.any(reachable.contains)
 }
 
+func get_place_another_writes(): String {
+    var index = 0
+    while index < written_places.count {
+        var place = written_places[index]
+        if places_read_elsewhere.contains(place) {
+            return shown_place(place)
+        }
+        index = index + 1
+    }
+    return "an object"
+}
+
+func shown_place(place: String): String {
+    var parts = place.split(".")
+    var name = parts.remove_last()
+    crash name.class == String
+    var class_key = parts.join(".")
+    var shown_class = shown_class_of(class_key)
+    if name == "$items" {
+        return "the items of a `{shown_class}`"
+    }
+    return "`{name}` of a `{shown_class}`"
+}
+
 func note_a_write(place: String, origin: Integer) {
     note_a_use(place, origin)
     if has(origin, owned) or has(origin, item) {
