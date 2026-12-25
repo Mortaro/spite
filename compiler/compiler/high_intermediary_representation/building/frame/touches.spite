@@ -252,8 +252,17 @@ func is_a_library_singleton(of_type: Model.Type): Boolean {
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func place_of_the_holder(object: Compiler.Value?, attribute: Model.AttributeModel): String {
+    var place = place_of(object)
+    if place == _inside_the_library and not is_a_library_class(attribute.owner) {
+        return _somewhere
+    }
+    return place
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 func place_of_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead): String {
-    var place = place_of(read.object)
+    var place = place_of_the_holder(read.object, read.attribute)
     var name = handings.attribute_name_of(read.attribute)
     if place == _inside_the_library or place == _far_down {
         return place
@@ -445,7 +454,7 @@ func note_a_site(into: List<Integer>, number: Integer) {
 func walk_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     walk(write.value)
     walk(write.object)
-    var place = place_of(write.object)
+    var place = place_of_the_holder(write.object, write.attribute)
     var name = handings.attribute_name_of(write.attribute)
     note_a_write(place, name)
     let_go_of_what_was_there(write)
@@ -585,7 +594,7 @@ func walk_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperat
 
 func walk_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     walk(read.object)
-    var place = place_of(read.object)
+    var place = place_of_the_holder(read.object, read.attribute)
     var name = handings.attribute_name_of(read.attribute)
     var may_end_a_loop = read.attribute.attribute_type.name == "Boolean"
     note_a_read(place, name, may_end_a_loop)
