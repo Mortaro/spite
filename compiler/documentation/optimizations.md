@@ -3778,6 +3778,29 @@ It is proven by `proofs/set_lists` and made by the high pass `high_optimization_
 class; they are in the function map. `tests/small_set_searched_in_a_loop` searches a 22-item set made from a literal
 three million times and checks it takes no longer than the same search of a list that is not a set.
 
+### A list that never pays for an index keeps none
+
+A list whose searches can never pay for an index is searched as written: `contains` and `index_of` only read it, no search
+counts what it read, and the list keeps [its place in the frame](#a-local-list-of-known-size-lives-in-the-frame). Paying
+takes 16 items and 16 searches of the same list, the two numbers of the section above, and the compiler knows that one of
+them is out of reach when:
+
+- every list of the family is written out where it is made and never appended to after that, and the longest has fewer than
+  16 items, however often it is searched and wherever it goes; or
+- the lists are written out, and each stays in the loop pass (or, outside a loop, in the call) that makes it: fewer than 16
+  places search it, each once for each list.
+
+```spite
+func place_of_a_day(first: Integer): Integer? {
+    var days = [first, 28, 31, 30]
+    return days.index_of(31)
+}
+```
+
+`days` has 4 items, so it is walked, and it lives in the frame: no list, no buffer and no index are made. A list of 17 years
+searched in a loop is indexed as before. The two numbers are in `proofs/set_lists/index_price.spite`, where the proof and
+the written functions both read them (`tests/a_small_known_list_keeps_no_index`).
+
 ### A search loop over such a list is one lookup
 
 A loop that walks such a list from its first item and answers the place of the first item equal to a name is the
@@ -4068,8 +4091,9 @@ it is handed to, or held by a function that waits is made as before, and so is a
 than once (in two blocks, say), and one of objects that sit [inside its
 storage](#a-lists-objects-sit-inside-its-storage) or [in one array per
 attribute](#a-lists-objects-sit-in-one-array-per-attribute). Handed on, a list whose items can lead back to themselves is
-made too, since the cycle collector could remember its address, and so is one searched through [a hash
-index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list. A development build and one that swaps code place
+made too, since the cycle collector could remember its address, and so is one that [may come to
+keep a hash index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list; a list
+of fewer than 16 written out items [never does](#a-list-that-never-pays-for-an-index-keeps-none). A development build and one that swaps code place
 only lists of numbers that are counted and read by index.
 
 **For the passes after lowering** the list is still one the function made (`FrameRoom.holds_a_list`), so nothing they did for

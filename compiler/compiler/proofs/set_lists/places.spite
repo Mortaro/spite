@@ -11,6 +11,12 @@ var beside_a_queue = Dictionary<String, Boolean>()
 var held_as_items = Dictionary<String, Boolean>()
 var smallest_keys = Dictionary<String, String>()
 var beside_the_smallest = Dictionary<String, Boolean>()
+var most_items = Dictionary<String, Integer>()
+var questions = Dictionary<String, Integer>()
+var nests = Dictionary<String, String>()
+var grown = Dictionary<String, Boolean>()
+var asked_elsewhere = Dictionary<String, Boolean>()
+var price = IndexPrice()
 var fresh_count = 0
 
 func root_of(place: String): String {
@@ -51,6 +57,9 @@ func join(first: String, second: String) {
     carry(beside_a_queue, second_root, first_root)
     carry(held_as_items, second_root, first_root)
     carry(beside_the_smallest, second_root, first_root)
+    carry(grown, second_root, first_root)
+    carry(asked_elsewhere, second_root, first_root)
+    join_the_numbers(first_root, second_root)
     join_the_keys(first_root, second_root)
     join_the_elements(first_root, second_root)
     if is_tainted {
@@ -132,10 +141,81 @@ func note_a_search(place: String) {
     searched[root] = true
 }
 
+# ../../../documentation/proofs.md#a-list-that-never-pays-for-its-index
+func note_items(place: String, count: Integer) {
+    fallback not place.is_empty
+    var root = root_of(place)
+    if count > number_in(most_items, root) or not most_items.contains(root) {
+        most_items[root] = count
+    }
+}
+
+# ../../../documentation/proofs.md#a-list-that-never-pays-for-its-index
+func note_a_growth(place: String) {
+    fallback not place.is_empty
+    var root = root_of(place)
+    grown[root] = true
+}
+
+# ../../../documentation/proofs.md#a-list-that-never-pays-for-its-index
+func note_a_stay(place: String) {
+    fallback not place.is_empty
+    var root = root_of(place)
+    asked_elsewhere[root] = true
+}
+
+# ../../../documentation/proofs.md#a-list-that-never-pays-for-its-index
+func note_a_question(place: String) {
+    fallback not place.is_empty
+    var root = root_of(place)
+    questions[root] = number_in(questions, root) + 1
+}
+
+# ../../../documentation/proofs.md#a-list-that-never-pays-for-its-index
+func note_a_nest(place: String, nest: String) {
+    fallback not place.is_empty
+    var root = root_of(place)
+    var known = nests[root]
+    if known.class == String and known != nest {
+        asked_elsewhere[root] = true
+        return
+    }
+    nests[root] = nest
+}
+
+# ../../../documentation/proofs.md#a-list-that-never-pays-for-its-index
+func join_the_numbers(first_root: String, second_root: String) {
+    var count = most_items[second_root]
+    if count.class == Integer {
+        note_items(first_root, count)
+    }
+    questions[first_root] = number_in(questions, first_root) + number_in(questions, second_root)
+    var nest = nests[second_root]
+    fallback nest.class == String
+    note_a_nest(first_root, nest)
+}
+
+func number_in(numbers: Dictionary<String, Integer>, root: String): Integer {
+    var number = numbers[root]
+    fallback number.class == Integer
+    return number
+}
+
+# ../../../documentation/proofs.md#a-list-that-never-pays-for-its-index
+func never_pays(root: String): Boolean {
+    var items = most_items[root]
+    fallback items.class == Integer and not grown.contains(root)
+    var asked = price.searches
+    if not asked_elsewhere.contains(root) and not held_as_items.contains(root) {
+        asked = number_in(questions, root)
+    }
+    return not price.is_ever_paid(items, asked)
+}
+
 func is_a_set(place: String): Boolean {
     fallback not place.is_empty
     var root = root_of(place)
-    fallback searched.contains(root)
+    fallback searched.contains(root) and not never_pays(root)
     fallback not used_at_once.contains(root)
     return not tainted.contains(root) and not written_otherwise.contains(root)
 }

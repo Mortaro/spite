@@ -3713,6 +3713,23 @@ refuses nothing (D1781).
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
   before the loop and searched by every band keeps its plain `contains`).
 
+### A list that never pays for its index
+
+- **Status**: built.
+- **Rule**: a family of [lists used only as a set](#a-list-used-only-as-a-set) pays for an index only when a list of it holds
+  at least 16 items and is searched at least 16 times. The proof counts, for each family, the items of its longest list and the
+  places that search it. The items are known when every list of the family is declared with a new empty list and filled by the
+  `append`s right after that; any other `append`, a copy, or an answer of a function that is not walked makes them unknown. The
+  searches of one list are known when each search stands in the same function and the same loop body as the making, and no list of
+  the family is assigned to a name that exists already, kept in an attribute, answered or put into another list: then a list
+  is gone, or out of reach of those places, before any of them runs again, so each asks it once.
+- **Why it is sound**: the answer decides only between an index and the plain search, which gives the same places. A wrong count
+  would cost time, never an answer.
+- **Buys**: [a list that never pays for an index keeps none](optimizations.md#a-list-that-never-pays-for-an-index-keeps-none).
+- **Falls back**: the family is indexed once it has paid, as before.
+- **Lives in**: `proofs/set_lists` (`places.spite`, `index_price.spite`).
+- **Checked by**: tests/a_small_known_list_keeps_no_index.
+
 ### A list used only as a queue
 
 - **Status**: built (mortaro/spite#828).
