@@ -1,0 +1,86 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#an-item-written-back-to-the-slot-it-came-from-is-not-written
+func AKeptItemWrittenBackIsNotWritten() {
+    var tracks = List<Track>()
+    var index = 0
+    while index < 10 {
+        var made = Track("track {index}")
+        tracks.append(made)
+        index = index + 1
+    }
+    var kept = written_back(tracks)
+    var moved = written_over(tracks)
+    crash tracks[1]
+    console.print("tracks:", kept, moved, tracks[1].name, tracks[1].plays)
+    var back = _function_named("AKeptItemWrittenBackIsNotWritten.written_back")
+    var over = _function_named("AKeptItemWrittenBackIsNotWritten.written_over")
+    var writes_it_back = _writes_an_item(back)
+    var writes_another = _writes_an_item(over)
+    console.print("writes an item:", writes_it_back, writes_another)
+}
+
+func written_back(tracks: List<Track>): String {
+    var kept = Track("kept")
+    var index = 0
+    while index < tracks.count {
+        var track = tracks[index]
+        track.plays = track.plays + index
+        tracks[index] = track
+        if track.plays > 5 {
+            kept = track
+        }
+        index = index + 1
+    }
+    return kept.name
+}
+
+func written_over(tracks: List<Track>): String {
+    var kept = Track("kept")
+    var index = 0
+    while index < tracks.count {
+        var track = tracks[index]
+        track.plays = track.plays + index
+        tracks[index] = kept
+        if track.plays > 5 {
+            kept = track
+        }
+        index = index + 1
+    }
+    return kept.name
+}
+
+func _writes_an_item(steps: String): Boolean {
+    var lines = steps.split("\n")
+    return lines.any(_is_a_write_of_an_item)
+}
+
+func _is_a_write_of_an_item(line: String): Boolean {
+    return line.starts_with("    bits_64 at ") and line.contains(" + 0 = r") and not line.contains(", in ")
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
