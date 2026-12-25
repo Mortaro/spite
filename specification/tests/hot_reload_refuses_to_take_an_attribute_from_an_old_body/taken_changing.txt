@@ -1,0 +1,63 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var teller = Teller()
+var apple = Apple()
+var shown = ""
+
+var _most_rounds = 1200
+var _pause = 50
+
+func Changing() {
+    var pause = Duration(_pause, 'milliseconds')
+    var told = ""
+    var rounds = 0
+    var saves = 0
+    while rounds < _most_rounds and not shown.starts_with("new") {
+        told = "cost {teller.cost_of("four")}, weight {apple.weight}"
+        if saves == 0 {
+            console.print("running code:", told)
+            save("taken_teller", "teller")
+            save("taken_apple", "apple")
+            save("taken_changing", "changing")
+            saves = 1
+        }
+        if saves == 1 and was_refused() {
+            console.print("after the refusal:", told)
+            save("apple", "apple")
+            saves = 2
+        }
+        shown = told_by_new_code()
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("new code:", shown)
+    console.print("running code still:", told)
+}
+
+func told_by_new_code(): String {
+    apple.weight = 150
+    return "new {teller.cost_of("four")}, weight {apple.weight}"
+}
+
+func was_refused(): Boolean {
+    var path: Path? = "{build.program}/.spite/build/changing.compile_server.log"
+    crash path
+    var log = File(path)
+    fallback log.exists()
+    var text = log.read_as_string()
+    return text.class == String and text.contains("status 1")
+}
+
+func save(from: String, name: String) {
+    var changed_path: Path? = "{build.program}/{from}.txt"
+    var saved_path: Path? = "{build.program}/{name}.spite"
+    crash changed_path and saved_path
+    var text = File(changed_path).read_as_string()
+    crash text.class == String
+    var saved = File(saved_path)
+    if not saved.write_string(text) {
+        console.print("{name} could not be written")
+    }
+}
