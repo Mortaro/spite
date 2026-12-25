@@ -659,6 +659,12 @@ func get_locks_any(): Boolean {
     return not locked.is_empty
 }
 
+# ../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
+func may_be_joined_by_a_thread(key: String): Boolean {
+    var joined = has_callbacks or has_unknown_callbacks or waits(key)
+    return joined or not started_in_parallel.all(is_a_band)
+}
+
 # ../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
 func skips_the_lock_while_idle(class_key: String): Boolean {
     if not has_callbacks {

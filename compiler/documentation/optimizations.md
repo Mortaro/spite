@@ -85,7 +85,10 @@ neither counts nor lets go of each point (`objects_of_one_class_sit_together`: 9
 `report_over_records`: 866 ms before, 517 ms after).
 
 An item that may be missing (`var card = cards[place]`, before `if card`) is held the same way: the item inside the list,
-nothing outside it (`tests/an_item_that_may_be_missing_is_held_uncounted`). A build that swaps code counts such an item.
+nothing outside it (`tests/an_item_that_may_be_missing_is_held_uncounted`). It is counted in a
+build that swaps code, in a function that waits, and in a program into which a C library calls from threads of its own, but
+for the functions that [share their singleton's lock](#a-function-that-changes-nothing-shares-its-singletons-lock): another
+thread could empty the list while the item is in use.
 
 **When it does not apply:** when the name is assigned again anywhere in the function, when what it came from is
 itself a name that is assigned again, when anything after it in the block may write the slot (by the same rules as

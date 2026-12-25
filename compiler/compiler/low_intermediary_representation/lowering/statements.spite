@@ -186,13 +186,15 @@ func is_a_borrowed_item_or_null(
 ): Boolean {
     var lowering = FunctionLowering(state)
     fallback state.borrows_parameters and not state.resumable_mode and state.assignments
-    fallback not state.program.settings.runs_swapped_code
+    fallback not state.program.settings.runs_swapped_code and state.waits
     fallback lowering.may_point(declare.declared_type) and not lowering.travels_as_two_words(declare.declared_type)
     fallback not state.reassigned_names.contains(declare.name)
     var reads = ListReads(lowering)
     fallback reads.gets.is_a_plain_get(call) and not reads.holds_its_items_inside(call)
     var watched = List<String>()
     fallback gather_the_sources(call, watched)
+    var reads_shared = state.exclusive_hold >= 0 or state.skips_the_lock and state.coarse_class != ""
+    fallback reads_shared or not state.waits.may_be_joined_by_a_thread(state.function.key)
     return state.assignments.leaves_alone(state.block_statements, state.statement_index + 1, watched)
 }
 
