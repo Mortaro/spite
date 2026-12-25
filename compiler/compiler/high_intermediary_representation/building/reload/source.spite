@@ -1,7 +1,6 @@
 # ../../../../../documentation/repl.md#how-it-works
 
 var program = Program()
-var environment = Environment()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -273,31 +272,12 @@ func absolute_of(given: String?): String {
     return "{working}/{forward}"
 }
 
+# ../../../../documentation/settings_and_plan.md#a-setting-as-text
 func argument_words(): List<String> {
-    var words = List<String>()
-    var names = context.build_constants.keys()
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = context.build_constants[name]
-        crash value.class == String
-        if not is_left_out(name) {
-            var flag = name.replace("_", "-")
-            if value == "true" {
-                words.append("--{flag}")
-            } else {
-                var forward = value.replace("\\", "/")
-                words.append("--{flag}={forward}")
-            }
-        }
-        index = index + 1
-    }
+    var kinds = CommandLine.SettingKinds()
+    var words = kinds.flag_words(context.build_constants, false)
     words.append("--build")
     return words
-}
-
-func is_left_out(name: String): Boolean {
-    return name == "program" or environment.is_left_out_of_a_reload(name)
 }
 
 func text_literal_of(text: String): String {

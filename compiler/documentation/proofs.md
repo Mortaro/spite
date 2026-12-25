@@ -4891,12 +4891,15 @@ everywhere, each for a reason:
 
 - **Status**: built.
 - **Rule**: a flag's value, a variable's and a `.env` line's has its field's type, a field's type is one a text becomes, an unknown flag is refused, and an `if` around a `load` is decided
-  from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)).
-- **Lives in**: `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
+  from Build fields and literals ([programs.md](../../documentation/programs.md#compile-time-settings-build)). A
+  setting of the compiler's own is checked once, by the library's `Environment` as it reads it
+  ([settings](settings_and_plan.md#what-it-answers)); `known_flag` checks the program's own `Build` fields.
+- **Lives in**: the library's `Environment`, `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
   `validators/abstract_syntax_tree/load_statement`.
 - **Checked by**: conformance/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
   build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
-  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag.
+  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag, repl_port_not_a_number,
+  optimization_report_given_bare.
 
 ### A value fits a `type`
 

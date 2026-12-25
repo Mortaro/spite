@@ -8,6 +8,8 @@ enum Kind {
     'typed_line'
 }
 
+var environment = Environment()
+
 var kind: Kind = 'release'
 var holds = false
 var swaps = false
@@ -20,7 +22,7 @@ var starts_a_development_program = false
 var starts_through_the_server = false
 var writes_the_start = false
 var reads_the_console = false
-var repl_port = "0"
+var repl_port = 0
 var continues_a_session = false
 var answers_in_the_server = false
 var writes_a_reload_host = false
@@ -47,58 +49,49 @@ var drops_a_read = false
 var checks = AskedChecks()
 
 # ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
-func BuildPlan(flags: Dictionary<String, String>) {
-    decide(flags)
+func BuildPlan() {
+    decide()
 }
 
 # ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
-func decide(flags: Dictionary<String, String>) {
-    var serves_a_port = port_is_served(flags)
-    var asks_for_a_session = flags["repl"] == "true" or serves_a_port
-    swaps = asks_for_a_session or flags["hot_reload"] == "true"
+func decide() {
+    var asks_for_a_session = environment.repl or environment.repl_port != 0
+    swaps = asks_for_a_session or environment.hot_reload
     has_a_session = asks_for_a_session or swaps
     writes_a_reload_host = swaps
     calls_quickly = asks_for_a_session
-    holds = swaps or flags["development"] == "true"
+    holds = swaps or environment.development
     follows_the_compared_flows = not holds
     leaves_replaced_defaults_uncompared = not holds
     leaves_out_unheard_observers = not holds
-    checks_every_function = flags["validate_unreached"] == "true"
-    writes_machine_code = flags["machine_code"] == "true"
-    var report_path = flags["optimization_report"]
-    writes_a_report = report_path.class == String and not report_path.is_empty
-    is_lowered = not checks_every_function or flags["build"] == "true"
+    checks_every_function = environment.validate_unreached
+    writes_machine_code = environment.machine_code
+    writes_a_report = is_set(environment.optimization_report)
+    is_lowered = not checks_every_function or environment.build
     translates_alone = is_lowered and swaps
-    var helps_a_server = flags.contains("keeps_the_compile_server") or flags.contains("watches_the_program")
-    var asks_for_code = flags.contains("reload_at") or flags.contains("compile_server") or helps_a_server
-    reloads = asks_for_code and flags["writes_the_start"] != "true"
+    continues_a_session = is_set(environment.reload_at)
+    answers_in_the_server = is_set(environment.compile_server)
+    var helps_a_server = is_set(environment.keeps_the_compile_server) or is_set(environment.watches_the_program)
+    writes_the_start = environment.writes_the_start
+    reloads = (continues_a_session or answers_in_the_server or helps_a_server) and not writes_the_start
     kind = kind_of_the_build
     starts_a_development_program = kind == 'development' and swaps
-    var runs_it = flags["build"] != "true"
-    starts_through_the_server = starts_a_development_program and runs_it
-    writes_the_start = flags["writes_the_start"] == "true"
-    reads_the_console = flags["repl"] == "true"
-    repl_port = "0"
-    var asked_port = flags["repl_port"]
-    if asked_port.class == String {
-        repl_port = asked_port
-    }
-    continues_a_session = flags.contains("reload_at")
+    starts_through_the_server = starts_a_development_program and not environment.build
+    reads_the_console = environment.repl
+    repl_port = environment.repl_port
     has_a_running_program = reloads and continues_a_session
-    adds_live_hooks = flags["hot_reload"] == "true" or flags["repl"] == "true"
-    watches_the_folders = flags["hot_reload"] == "true"
+    adds_live_hooks = environment.hot_reload or environment.repl
+    watches_the_folders = environment.hot_reload
     checks_the_loaded_files = has_a_session and not watches_the_folders
     needs_the_fault_frames = swaps
     reports_through_the_rescue = swaps
-    checks_the_memory = flags["debug_memory"] == "true"
-    var runs_live = flags["hot_reload"] == "true" or flags["repl"] == "true" or flags["development"] == "true"
-    folds_every_build_setting = not runs_live
+    checks_the_memory = environment.debug_memory
+    folds_every_build_setting = not adds_live_hooks and not environment.development
     fallback_trace_streams = 0
-    if flags["trace_fallbacks"] == "true" {
+    if environment.trace_fallbacks {
         fallback_trace_streams = 1
     }
-    names_crash_sites_briefly = flags["optimized"] == "true"
-    answers_in_the_server = flags.contains("compile_server")
+    names_crash_sites_briefly = environment.optimized
 }
 
 # ../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
@@ -113,10 +106,9 @@ func ask_for_the_checks() {
     }
 }
 
-func port_is_served(flags: Dictionary<String, String>): Boolean {
-    var port = flags["repl_port"]
-    fallback port.class == String
-    return port != "0"
+# ../../documentation/settings_and_plan.md#a-setting-as-text
+func is_set(text: String): Boolean {
+    return not text.is_empty and text != "0"
 }
 
 func get_kind_of_the_build(): Kind {

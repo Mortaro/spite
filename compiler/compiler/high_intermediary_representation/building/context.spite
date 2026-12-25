@@ -2,7 +2,6 @@
 
 var shown_paths = Mapping.ShownPaths()
 var root_keys = Mapping.RootKeys()
-var environment = Environment()
 var scalars = Model.Scalars()
 var gathering = Diagnostics.Gathering()
 var generated_lines = Diagnostics.GeneratedLines()
@@ -115,7 +114,7 @@ var narrowed_reads = List<HighIntermediaryRepresentation.NarrowedRead>()
 var block_statements = List<Compiler.WrittenStatement>()
 var block_index = 0
 var build_constants = Dictionary<String, String>()
-var plan = BuildPlan(build_constants)
+var plan = BuildPlan()
 var folded_build_reads = 0
 var singleton_arguments = Dictionary<String, List<String>>()
 var counted_lists = Dictionary<String, Compiler.Expression>()
@@ -604,7 +603,8 @@ func tell_and_go_on(answer: Validators.Answer) {
 
 # ../../../../documentation/programs.md#compile-time-settings-build
 func build_value_given(name: String): String? {
-    fallback not environment.is_output(name)
+    var kinds = CommandLine.SettingKinds()
+    fallback not kinds.is_output(name)
     return build_constants[name]
 }
 
