@@ -11,7 +11,7 @@ Every hand optimisation is a decision a person makes once, with what they knew t
 true forever. A lock taken in the wrong order, a thread band sized for last year's machine, a structure of arrays
 kept in step by hand, a scratch pool someone forgot to clear: each is a place to be wrong, and most of them are
 wrong silently. They also hide the intention. Code full of threads, arenas and offsets says how it was made
-fast, not what it does, so the next reader (often an AI) has to reverse it before changing it.
+fast, not what it does, so the next reader has to reverse it before changing it.
 
 The compiler sees the whole program at once. It knows every function a call reaches, every field a loop reads,
 every place a value goes. A person tuning one system sees one system. So the work is split the other way round:
@@ -27,8 +27,8 @@ past the expert it can go.
 
 ## Why the compiler does what a rule would ask of you
 
-A rule that only works if someone remembers to follow it is a rule that fails, because people forget, and a cheaper
-model forgets more. So Spite does not ask: if something has to happen at a particular moment, the compiler arranges
+A rule that only works if someone remembers to follow it is a rule that fails, because people forget. So Spite does
+not ask: if something has to happen at a particular moment, the compiler arranges
 it. A debugging session is answered wherever the program already waits, without anyone calling a function to allow
 it. Breaking a value into its parts is forced by the type system and not left to advice. The same goes for
 optimisation, which is why this whole page asks you for so little.
@@ -105,8 +105,7 @@ func step() {
 
 Use what the standard library already has. Adding to `Matrix4` a function that rewrites a matrix from two matrices,
 which the library's `*` already answers, is an error that names the library form to write
-(`target = left * right`). The compiler learns each of these mistakes as it sees them made, so the list is short, and
-a piece of code that only looks like one of them is never refused. A program written the library's way is one the
+(`target = left * right`). A program written the library's way is one the
 compiler can make fast with confidence.
 
 No class stands for memory: [memory belongs to the compiler](memory.md#memory-belongs-to-the-compiler), and a

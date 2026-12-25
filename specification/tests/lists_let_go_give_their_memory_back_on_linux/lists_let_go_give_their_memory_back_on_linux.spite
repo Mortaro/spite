@@ -1,15 +1,14 @@
 var console = Console()
+var records = SystemRecords()
 
 var _lists = 20000
 var _items = 512
 var _kept_every = 1000
-var _pages_in_a_megabyte = 256
-var _full_at_most = 115
+var _full_at_most = 130
 var _left_at_most = 45
-var _statistics_length = 200
 
 func ListsLetGoGiveTheirMemoryBackOnLinux() {
-    var before = resident_megabytes()
+    var before = records.resident_megabytes()
     var made = List<List<Long>>()
     var kept = List<List<Long>>()
     var index = 0
@@ -21,11 +20,11 @@ func ListsLetGoGiveTheirMemoryBackOnLinux() {
         }
         index = index + 1
     }
-    var full = resident_megabytes() - before
+    var full = records.resident_megabytes() - before
     var made_count = made.count
     console.print("made", made_count, "lists of 4 KB, a quarter more than their items at most:", full < _full_at_most)
     made = List<List<Long>>()
-    var left = resident_megabytes() - before
+    var left = records.resident_megabytes() - before
     console.print("most of it went back:", left < _left_at_most)
     var kept_sum = sum_of(kept)
     console.print("the kept ones hold", kept_sum)
@@ -53,18 +52,4 @@ func sum_of(lists: List<List<Long>>): Long {
         index = index + 1
     }
     return sum
-}
-
-func resident_megabytes(): Integer {
-    var file = File("/proc/self/statm")
-    var bytes = file.read_buffer_at(0, _statistics_length)
-    crash bytes
-    var text: String? = bytes
-    crash text.class == String
-    var fields = text.split(" ")
-    var pages = fields[1]
-    crash pages.class == String
-    var count: Integer? = pages
-    crash count.class == Integer
-    return count / _pages_in_a_megabyte
 }

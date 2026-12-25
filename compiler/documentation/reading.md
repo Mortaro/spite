@@ -114,7 +114,7 @@ real place on every system. A `load` or `preload` through a name that is a link 
 | walking a tree | `abstract_syntax_tree/walk/` |
 | tags | `abstract_syntax_tree/markup/`, `symbols/desugaring.spite`, `symbols/live/` |
 | the library members the compiler names | `symbols/library_members.spite`, `symbols/library_names.spite` |
-| conversions that [wait for the class they take](architecture.md#a-conversion-waits-for-the-class-it-takes) | `symbols/waiting_conversions/` |
+| cast constructors that [wait for the class they take](architecture.md#a-cast-constructor-waits-for-the-class-it-takes) | `symbols/waiting_conversions/` |
 | the digest of each file read, for the next start | `symbols/read_digests.spite` |
 | the rules and fixes of a file | `validators/abstract_syntax_tree/`, `fixes/tokens/`, `fixes/abstract_syntax_tree/` |
 
