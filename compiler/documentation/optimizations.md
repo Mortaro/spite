@@ -3042,12 +3042,12 @@ more, is never made. A callee whose `if` already became [a pick with no branch](
 is copied with its picks, so the late inlining still copies a function whose loop was unrolled and whose tests were
 turned into picks by the first cleaning.
 
-It does not apply to a function the compiler wrote (the scheduler's, a list's machinery) that calls others, to a
-function that has a loop of its own, other than a lock's wait that sleeps until another thread lets go (its call
-costs little beside the loop, and the loop is
-[run in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) or [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
-where it stands), to a call outside every loop, or when the caller already holds 4000 instructions or has inlined
-64 calls.
+It does not apply to a function the compiler wrote (the scheduler's, a list's machinery) that calls others, unless it
+holds at most 24 instructions and only calls a [cold part](#a-crashs-report-is-a-cold-call), to a function that has a
+loop of its own, other than a lock's wait that sleeps until another thread lets go (its call costs little beside the
+loop, and the loop is [run in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) or [in
+bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) where it stands), to a call outside every loop, or
+when the caller already holds 4000 instructions or has inlined 64 calls.
 
 "The only call" is asked when the call is copied, not once before all copying. When a copy brings calls of its own along, those
 count from then on, and when it takes the place of the last call, that call is gone. A function that took in
@@ -7145,8 +7145,11 @@ func settle() {
 32 lines, each a place, how often it was taken in a row, and an epoch. `_trail_note` compares the place with the newest
 line's and adds one to its count, or writes the next line over the oldest. Nothing is counted, no lock is taken and no
 list position is checked: a place is the address of a [text in the program's
-data](#a-text-literal-is-made-once-in-the-programs-data). In a program without threads the trail is a room in the data.
-With threads each thread has its own, found through a thread slot, so no thread waits for another.
+data](#a-text-literal-is-made-once-in-the-programs-data). The first trail is a room in the program's data, and a
+program without threads has no other. With threads each thread has its own, so no thread waits for another. A trail names
+the thread that has it, and the program keeps which trail wrote last: when that one belongs to the thread and its newest
+line is the same place, `_trail_note` adds one and is done, without asking for the thread's slot. Everything else is
+`_trail_count$cold`, so the short part is copied into a loop.
 
 **Threads.** A thread takes a trail with its first line and gives it back when its work ends, with its lines still in
 it, so there are never more trails than threads that ran at once. A thread that waits and runs other work meanwhile
