@@ -1,0 +1,31 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+
+var told = List<String>()
+var host = Host(told)
+var guest = Guest(told)
+var frames = 0
+
+var _frames_at_most = 900
+
+func AServerAndAClientOfOneFrameNeverWaitForEachOther() {
+    crash host.listen()
+    while told.count < 2 and frames < _frames_at_most {
+        frames = frames + 1
+        if frames == 1 {
+            host.serve()
+            guest.talk()
+        }
+        rest()
+    }
+    var host_heard = told.contains("the host heard Ada")
+    var guest_heard = told.contains("the guest heard hello Ada")
+    console.print("both heard each other:", host_heard, guest_heard)
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}
