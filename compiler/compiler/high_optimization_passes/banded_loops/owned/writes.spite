@@ -53,6 +53,7 @@ var loose_lists = List<String>()
 var guarded_places = List<Compiler.Value>()
 var guarded_keys = List<String>()
 var touched_singletons = List<String>()
+var slot_list = ""
 var walked_deferred = List<String>()
 var touches_any_singleton = false
 var replayed_elsewhere = List<Model.FunctionModel>()
@@ -472,6 +473,9 @@ func supplied(
         if has(this_origin, item) or has(this_origin, shared) {
             held = joined(held, shared)
         }
+        if this_origin != fresh and may_be_a_singleton(function.answer) {
+            held = shared
+        }
         return checked(held, function.answer)
     }
     var asks = name == "_item_size" or name == "_item_held_once$made" or name == "_is_held_once$made" or name == library_members.dictionary_key_bits or name == library_members.observer_is_bound_to_a_freed_object
@@ -664,6 +668,7 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
             element_written = true
             add_once(written_places, "{value.function.owner}.$items")
             add_once(used_places, "{value.function.owner}.$items")
+            note_a_number_slot(value)
         }
         if value.arguments.last and not is_plain(value.arguments.last.value_type) {
             fills_a_slot = true
@@ -672,6 +677,82 @@ func read_an_evaluation(current: Study, evaluated: HighIntermediaryRepresentatio
         return
     }
     fallback reads(current, value)
+}
+
+# ../../../../documentation/proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list
+func note_a_number_slot(call: HighIntermediaryRepresentation.Values.Call) {
+    fallback slot_list.is_empty and call.receiver
+    fallback call.arguments.last and is_plain(call.arguments.last.value_type)
+    slot_list = call.receiver.value_type.name
+    stored_changed = true
+}
+
+# ../../../../documentation/proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list
+func reads_its_own_slot(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback current.is_a_loop_body and not slot_list.is_empty and is_the_walked_slot(current, call)
+    var name = call.function.name
+    if name == library_members.list_count {
+        return true
+    }
+    fallback name == language_names.get_at_name or name == library_members.list_read_value
+    var position = call.arguments.first
+    fallback call.arguments.count == 1 and position
+    return position.class == HighIntermediaryRepresentation.Values.LocalRead and position.name == current.index_name
+}
+
+# ../../../../documentation/proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list
+func note_a_slot_list(current: Study, value: Compiler.Value, origin: Integer) {
+    fallback not slot_list.is_empty and origin != fresh
+    fallback may_be_the_slot_list(value.value_type)
+    if current.is_a_loop_body and is_an_outer_place(current, value) {
+        guard_against_the_slot_list(current, value)
+        return
+    }
+    fallback value.class != HighIntermediaryRepresentation.Values.LocalRead
+    fallback value.class != HighIntermediaryRepresentation.Values.ThisRead
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback not holds_a_list_of_its_own(current, value.attribute)
+    }
+    var shown_list = shown_class_of(slot_list)
+    give_up("it reads a `{shown_list}` that could be the list whose numbers it writes")
+}
+
+func guard_against_the_slot_list(current: Study, value: Compiler.Value) {
+    var places = HighOptimizationPasses.BandedLoops.Places()
+    if places.is_the_same(value, current.slot) {
+        give_up("it reads the list whose numbers it writes at another position than its own")
+        return
+    }
+    if value.value_type.kind != 'object' {
+        give_up("it reads a value that could be the list whose numbers it writes")
+        return
+    }
+    var key = place_key(value)
+    if not guarded_keys.contains(key) {
+        guarded_keys.append(key)
+        guarded_places.append(value)
+    }
+}
+
+func may_be_the_slot_list(of_type: Model.Type): Boolean {
+    if of_type.kind == 'object' {
+        return of_type.name == slot_list
+    }
+    if of_type.kind == 'shape' {
+        return true
+    }
+    return of_type.kind == 'union' and of_type.members.any(may_be_the_slot_list)
+}
+
+func holds_a_list_of_its_own(current: Study, attribute: Model.AttributeModel): Boolean {
+    var model = high.model.class_named(attribute.owner)
+    fallback model
+    if current.slot.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var walked = current.slot.attribute
+        fallback walked.owner != attribute.owner or walked.name != attribute.name
+    }
+    var confinement = DeferredConfinement(high, built_by_key)
+    return confinement.is_private(model, attribute)
 }
 
 func is_the_walked_slot(current: Study, call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -731,6 +812,7 @@ func origin_of(current: Study, value: Compiler.Value?): Integer {
     fallback value
     var origin = origin_of_a_value(current, value)
     note_a_loose_read(current, value, origin)
+    note_a_slot_list(current, value, origin)
     return checked(origin, value.value_type)
 }
 
@@ -913,7 +995,22 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
     if has(object_origin, item) or has(object_origin, shared) {
         origin = joined(origin, shared)
     }
+    if object_origin != fresh and may_be_a_singleton(attribute.attribute_type) {
+        return shared
+    }
     return origin
+}
+
+# ../../../../documentation/proofs.md#a-singleton-a-pass-reaches-is-shared
+func may_be_a_singleton(of_type: Model.Type?): Boolean {
+    fallback of_type
+    if of_type.kind == 'union' {
+        return of_type.members.any(may_be_a_singleton)
+    }
+    fallback of_type.kind == 'object'
+    var model = high.model.class_named(of_type.name)
+    fallback model
+    return model.is_singleton
 }
 
 func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresentation.Values.Conversion): Integer {
@@ -1002,6 +1099,7 @@ func filled_member(filler: Model.Type, name: String): Model.FunctionModel? {
 }
 
 func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Values.Call): Integer {
+    fallback not reads_its_own_slot(current, call)
     if is_a_deferred_call(current, call) {
         defer(call.function)
         return 0
@@ -1024,6 +1122,10 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
         return checked(fresh, call.function.answer)
     }
     if is_a_memo_call(call, argument_origins) {
+        if not slot_list.is_empty {
+            give_up("it writes a number of its list and asks a singleton that remembers answers")
+            return shared
+        }
         add_once(read_singletons, call.function.owner)
         return checked(shared, call.function.answer)
     }
