@@ -666,7 +666,11 @@ func call_the_constructor(object: Integer, made: HighIntermediaryRepresentation.
         var working = Working(lowering)
         working.waited_into(constructor_key, arguments, -1, -1)
     } else {
-        var called = LowIntermediaryRepresentation.Instructions.Call(-1, constructor_key, arguments, -1, false)
+        var called_key = constructor_key
+        if not made.trimmed_defaults_key.is_empty {
+            called_key = "{made.trimmed_defaults_key}$defaults"
+        }
+        var called = LowIntermediaryRepresentation.Instructions.Call(-1, called_key, arguments, -1, false)
         lowering.emit(called)
     }
     counting.release_the_pending()

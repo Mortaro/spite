@@ -418,8 +418,9 @@ made with a copy of its defaults that leaves `children` out: the default list is
 **When it applies:** to a local declared with a making (`var panel = Panel()`), for each attribute assigned on it
 (`panel.children = ...`) in the statements right after, in the same block, before any statement that reads the
 local. A statement in between may declare, assign and call anything that does not name the local: until the local
-is read, nothing else holds the object, so nothing else can read its attributes. The making has no constructor: a
-constructor runs the defaults itself, and leaves out only what [it replaces](#defaults-the-constructor-replaces-are-never-made). The default left out follows
+is read, nothing else holds the object, so nothing else can read its attributes. Its constructor, if it has one,
+must not read the attribute or name `this` other than to assign or read an attribute; the making then calls a copy of the
+constructor whose defaults leave the attribute out. The default left out follows
 the [rules of a default the constructor replaces](#defaults-the-constructor-replaces-are-never-made): it is quiet,
 no default that stays reads it, and a singleton it uses first is still used there.
 
@@ -430,8 +431,8 @@ making that leaves out nothing more than its constructor already does, and a bui
 `--repl`), where the making's code would rest on what its constructor's body reads; what each constructor leaves out
 still goes there ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out)).
 
-**What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults,
-shared by every making that leaves out the same attributes.
+**What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults (of the
+constructor, when it has one), shared by every making that leaves out the same attributes.
 
 ## A receiver nothing reads is made without its defaults
 

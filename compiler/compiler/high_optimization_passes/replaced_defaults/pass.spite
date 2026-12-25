@@ -140,9 +140,12 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
     crash program
     crash unread
     fallback not made.is_never_made
-    fallback not made.constructor
     var class_key = made.value_type.name
     fallback program.is_an_ordinary_class(class_key) and not unread.keeps_its_declared_layout(class_key)
+    if made.constructor {
+        trim_through_the_constructor(made, written)
+        return
+    }
     var found = defaults[class_key]
     fallback found and defaults_can_be_left_out(found.body)
     replaced = List<String>()
@@ -160,6 +163,49 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
         trimmed_keys.append(key)
     }
     made.trimmed_defaults_key = key
+}
+
+# ../../../documentation/optimizations.md#a-default-replaced-right-after-its-making-is-never-made
+func trim_through_the_constructor(made: HighIntermediaryRepresentation.Values.MakeObject, written: List<String>) {
+    crash made.constructor
+    var constructor_key = made.constructor.key
+    var constructor = constructors[constructor_key]
+    fallback constructor and not constructor.runs_only_its_defaults
+    var leading = constructor.defaults
+    fallback leading and defaults_can_be_left_out(leading)
+    replaced = List<String>()
+    touched_before = Dictionary<String, List<String>>()
+    fallback leaves_unread(constructor, written)
+    written.each(replaced.append)
+    var skipped = attributes_left_out(leading)
+    fallback not skipped.is_empty
+    var joined = skipped.join("$")
+    var key = "{constructor_key}$made_without${joined}"
+    if not trimmed_keys.contains(key) {
+        var left = body_without(leading, skipped)
+        var body = HighIntermediaryRepresentation.Statements.Block(constructor.body.line)
+        body.statements.append(left)
+        var rest = constructor.rest_after_the_defaults()
+        rest.statements.each(body.statements.append)
+        var variant = HighIntermediaryRepresentation.HighFunction(constructor.function, body)
+        variant.defaults = left
+        trimmed.append(variant)
+        trimmed_keys.append(key)
+    }
+    made.trimmed_defaults_key = key
+}
+
+func leaves_unread(constructor: HighIntermediaryRepresentation.HighFunction, written: List<String>): Boolean {
+    var rest = constructor.rest_after_the_defaults()
+    note_the_leading_writes(rest)
+    fallback not escaped
+    var index = 0
+    while index < written.count {
+        var name = written[index]
+        fallback not observed.contains(name)
+        index = index + 1
+    }
+    return true
 }
 
 func note_a_default(function: HighIntermediaryRepresentation.HighFunction) {
