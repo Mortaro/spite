@@ -31,19 +31,19 @@ func put(index: Integer, wanted: Integer): Boolean {
 func _follow(index: Integer, wanted: Integer) {
     var moved = _gathered.last
     _gathered.clear()
-    fallback index >= 0 and moved and _held._mirrored.class == Dictionary<Integer, Integer>
-    var stood = _held._mirrored[_spot]
+    var mirrored = _held._mirrored
+    fallback index >= 0 and moved and mirrored.class == Dictionary<Integer, Integer>
+    var stood = mirrored[_spot]
     fallback stood.class == Integer and stood >= 0
     var place = _end() - stood + index
     if wanted == stood - 1 and index <= wanted and _held.children[place] === moved {
-        _held._mirrored[_spot] = wanted
+        mirrored[_spot] = wanted
+        _is_followed = true
         _held._take_out(place)
+    } else if wanted == stood + 1 and index <= stood and not moved.is_listed {
+        mirrored[_spot] = wanted
         _is_followed = true
-    }
-    if wanted == stood + 1 and index <= stood and not moved.is_listed {
-        _held._mirrored[_spot] = wanted
         _held._put_in(moved, place, _spot)
-        _is_followed = true
     }
 }
 
