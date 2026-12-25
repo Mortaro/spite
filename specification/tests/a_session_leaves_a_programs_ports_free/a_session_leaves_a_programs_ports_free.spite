@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var _most_starts = 3
+var _chosen_by_the_system = "the system chose the port of the compile server"
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func ASessionLeavesAProgramsPortsFree() {
+    var child = "{build.program}/started_beside/listening"
+    make_a_folder("{build.program}/started_beside")
+    make_a_folder(child)
+    copy_a_text("listening.txt", "{child}/listening.spite")
+    var printed = printed_by_a_start(child)
+    var starts = 1
+    while starts < _most_starts and not printed.contains(_chosen_by_the_system) {
+        printed = printed_by_a_start(child)
+        starts = starts + 1
+    }
+    var lines = printed.trimmed.split("\n")
+    lines.each(print_a_line)
+}
+
+func printed_by_a_start(child: String): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    var here = program.working_directory()
+    crash compiler.class == String and here.class == String
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var starting = Process(compiler, arguments)
+    var child_path: Path? = child
+    crash child_path
+    starting.working_directory = child_path
+    starting.with_errors = true
+    var code = starting.run()
+    var printed = starting.read_output_as_string()
+    crash printed.class == String
+    return "{printed.trimmed}\nexit {code}"
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.starts_with("spite: repl listening on")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

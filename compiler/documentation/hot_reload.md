@@ -240,8 +240,9 @@ A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard
 
 ### A compile server translates a changed body alone
 
-The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on the first
-free port from 47300, and writes the port and its own id into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
+The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on a
+free port that the system chooses, so it never takes one your program wants (`Tcp.Server.listen_at_a_free_port`, which only the compiler has), and writes the port and its own id
+into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
 
 It answers a save itself (`QuickReload`) when
 

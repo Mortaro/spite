@@ -1908,7 +1908,7 @@ Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 The compiler you start may be ended alone: by its process id, or because its terminal closes. What it started ends too,
 the same way on every system (`Diagnostics.Awaited`). No process has to look after another for it:
 
-- **The first compiler listens at a port of this machine** while a compile runs, and gives the compile its number in
+- **The first compiler listens at a port of this machine**, one the system chooses, while a compile runs, and gives the compile its number in
   `SPITE_WAITING_COMPILER`. Nobody ever connects there. A compile that can listen at that port itself knows that the first
   one is gone, since the system lets go of a port with its program, and since a started program gets no socket of its starter.
 - **A compile server looks for its stop file**, which [the watcher](hot_reload.md#a-compile-server-ends-with-its-program)
