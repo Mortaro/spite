@@ -5115,7 +5115,8 @@ It runs right after the first removal of unread values, and once more at the end
 `t = a > b` followed by `u = t == 0`, with nothing but constants between them, where `t` is read nowhere else, is
 `u = a <= b` (and `u = t != 0` is `t` itself), so the branch on `u` is one compare and jump instead of a compare, a byte set, a test of it and a
 jump. A list's growth test (`if not count > capacity`) is written that way. Only whole numbers are inverted: a
-decimal comparison against a value that is not a number is false both ways.
+decimal comparison against a value that is not a number is false both ways. The opposite still says that it was turned, so a test
+for a missing value stays one, and what follows a missing value is written after the function.
 
 ## A register that only ever holds one constant is that constant
 

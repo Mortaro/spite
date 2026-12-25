@@ -1,0 +1,87 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#arithmetic-a-range-proves-is-not-checked
+func ARemainderKeptOrNegatedIsNotChecked() {
+    var values = List<Integer>()
+    var index = 0
+    while index < 1000 {
+        values.append(index % 97)
+        index = index + 1
+    }
+    var negated = of_negated(values)
+    var kept = of_kept(values)
+    var unbounded = of_unbounded(values)
+    console.print("answers:", negated, kept, unbounded)
+    var negating = _function_named("ARemainderKeptOrNegatedIsNotChecked.of_negated")
+    var keeping = _function_named("ARemainderKeptOrNegatedIsNotChecked.of_kept")
+    var unbound = _function_named("ARemainderKeptOrNegatedIsNotChecked.of_unbounded")
+    var checks_a_negated = _checks(negating)
+    var checks_a_kept = _checks(keeping)
+    var checks_an_unbounded = _checks(unbound)
+    console.print("checked:", checks_a_negated, checks_a_kept, checks_an_unbounded)
+}
+
+func of_negated(values: List<Integer>): Integer {
+    var last = 0
+    var index = 0
+    while index < values.count {
+        var turned = -(values[index] % 1000)
+        last = turned * 1000 % 7
+        index = index + 1
+    }
+    return last
+}
+
+func of_kept(values: List<Integer>): Integer {
+    var before = 0
+    var last = 0
+    var index = 0
+    while index < values.count {
+        last = before * 1000 % 7
+        before = values[index] % 100
+        index = index + 1
+    }
+    return last
+}
+
+func of_unbounded(values: List<Integer>): Integer {
+    var before = 0
+    var last = 0
+    var index = 0
+    while index < values.count {
+        last = before * 1000 % 7
+        before = values[index]
+        index = index + 1
+    }
+    return last
+}
+
+func _checks(steps: String): Boolean {
+    return steps.contains("check that it fits")
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var tally = Tally()
+var written = List<String>()
+var chosen = List<Function<Integer, Nothing>>()
+
+func AFunctionWalkedOverAListIsPartOfTheLoop() {
+    var values = List<Integer>()
+    var index = 0
+    while index < 100 {
+        values.append(index)
+        index = index + 1
+    }
+    values.each(tally.count_value)
+    chosen.append(tally.count_down)
+    chosen.append(tally.count_value)
+    index = 0
+    while index < chosen.count {
+        call_for_each(values, chosen[index])
+        index = index + 1
+    }
+    console.print(tally.total, tally.large)
+    read_the_low_ir()
+    var walk = "List_of_Integer.each$known"
+    var loops = lines_with(walk, "vector loop of ")
+    var calls = lines_with(walk, "Tally.count_value(")
+    console.print("a function the walk knows: vector loops", loops, "calls", calls)
+}
+
+func call_for_each(values: List<Integer>, called: Function<Integer, Nothing>) {
+    values.each(called)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func lines_with(function: String, wanted: String): Integer {
+    var inside = false
+    var was_found = false
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with("function {function}")
+            was_found = was_found or inside
+        } else if inside and line.contains(wanted) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return found
+}
