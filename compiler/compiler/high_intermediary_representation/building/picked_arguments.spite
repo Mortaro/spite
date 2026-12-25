@@ -34,6 +34,62 @@ func declared_by(statement: AbstractSyntaxTree.Shapes.Statements.VariableStateme
     return true
 }
 
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func leaves_the_owner_unbuilt(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
+    var reads = Reads(context, values)
+    var place = context.unbuilt_declarations.index_of(statement.name)
+    if place.class == Integer {
+        context.unbuilt_declarations.remove_at(place)
+    }
+    fallback context.known_declarations[statement.name]
+    fallback not reads.is_assigned_again(statement.name)
+    fallback only_hands_what_is_known(statement.name)
+    var reflection = Reflection(context, values)
+    var declared_type = reflection.writing.reflection_type("Spite.FunctionDeclaration").nullable()
+    context.scope.add_written(statement.name, declared_type)
+    context.unbuilt_declarations.append(statement.name)
+    return true
+}
+
+func only_hands_what_is_known(name: String): Boolean {
+    fallback context.current_function.declaration
+    var known = KnownCalls(context, values)
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(context.current_function.declaration)
+    var named = 0
+    var known_uses = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if walk.is_the_name(found.expression, name) {
+            named = named + 1
+        }
+        if known.is_a_call_through(found.expression, name) {
+            known_uses = known_uses + 1
+        }
+        index = index + 1
+    }
+    fallback known_uses > 0
+    var statement_index = 0
+    while statement_index < walk.statements.count {
+        var found_statement = walk.statements[statement_index]
+        known_uses = known_uses + presence_asked_in(found_statement.statement, name)
+        known_uses = known_uses + arguments_picked_in(found_statement.statement, name)
+        statement_index = statement_index + 1
+    }
+    return named == known_uses
+}
+
+func arguments_picked_in(statement: Compiler.WrittenStatement?, name: String): Integer {
+    var reads = Reads(context, values)
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback not statement.declared_type and named_owner_of(statement.value) == name
+    fallback parameter_picked_from(context.known_declarations[name], statement.value)
+    fallback not reads.is_assigned_again(statement.name)
+    fallback is_asked_only_what_is_known(statement.name)
+    return 1
+}
+
 func forget(name: String) {
     fallback context.picked_arguments[name]
     context.picked_arguments.remove_at(name)
@@ -67,6 +123,13 @@ func argument_written(written: Compiler.Expression?): PickedArgument? {
 func argument_at(written: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): PickedArgument? {
     var owner = owner_of_the_arguments(written.target)
     fallback owner
+    return argument_of_at(owner, written)
+}
+
+func argument_of_at(
+    owner: Model.FunctionModel,
+    written: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+): PickedArgument? {
     var name = values.known_key_name_of(written.index)
     if name.class == String {
         var named = owner.parameters.find_by_name(name)
@@ -79,10 +142,40 @@ func argument_at(written: AbstractSyntaxTree.Shapes.Expressions.IndexExpression)
     return PickedArgument(owner.parameters[position])
 }
 
+func parameter_picked_from(owner: Model.FunctionModel?, written: Compiler.Expression?): Model.ParameterModel? {
+    fallback owner and lists_the_arguments(written)
+    var picked: PickedArgument? = null
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        picked = argument_of_at(owner, written)
+    } else if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        picked = argument_of_at_an_end(owner, written)
+    }
+    fallback picked
+    return picked.parameter
+}
+
+func lists_the_arguments(written: Compiler.Expression?): Boolean {
+    var listed = written
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        listed = written.target
+    } else if written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        listed = written.target
+    }
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return listed.name == library_members.written(library_members.declaration_get_arguments)
+}
+
 func argument_at_an_end(written: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): PickedArgument? {
-    fallback written.name == "first" or written.name == "last"
     var owner = owner_of_the_arguments(written.target)
     fallback owner
+    return argument_of_at_an_end(owner, written)
+}
+
+func argument_of_at_an_end(
+    owner: Model.FunctionModel,
+    written: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+): PickedArgument? {
+    fallback written.name == "first" or written.name == "last"
     if written.name == "first" {
         return PickedArgument(owner.parameters.first)
     }
@@ -137,9 +230,12 @@ func proven_parameter_asked_its_class(written: Compiler.Expression?): Model.Para
 # ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
 func is_known_there(written: Compiler.Expression?): Boolean {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback context.scope.internal_name_of(written.name).class == String
+    if context.unbuilt_declarations.contains(written.name) {
+        return true
+    }
     var known = context.picked_arguments[written.name]
     fallback known
-    fallback context.scope.internal_name_of(written.name).class == String
     return not known.is_built or context.builds_one_of_many_copies
 }
 
