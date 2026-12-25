@@ -227,6 +227,14 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     if is_an_intrinsic {
         return intrinsic.lowered(call)
     }
+    if state.program.notes_on_trails and call.function.owner == "Spite.Asserts" {
+        if call.function.name == library_members.asserts_failed {
+            return noted_on_the_trail(call)
+        }
+        if call.function.name == library_members.asserts_report {
+            gather_the_trails(call)
+        }
+    }
     if call.compares_constant_texts and state.layout.holds_texts_whole {
         return compared_constant_texts(call)
     }
@@ -339,6 +347,32 @@ func sleep_milliseconds(call: HighIntermediaryRepresentation.Values.Call): Integ
     var reading = HighIntermediaryRepresentation.Values.Call(total, duration_value, unit_arguments, "", "")
     var milliseconds = lowering.lower_value(reading)
     return milliseconds.value
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func noted_on_the_trail(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var lowering = FunctionLowering(state)
+    var site = call.arguments[0]
+    crash site.class == HighIntermediaryRepresentation.Values.TextConstant
+    var joins = TextJoins(lowering)
+    var text = joins.constant_text(site.text)
+    var nobody = lowering.constant(0)
+    var passed = List<Integer>()
+    passed.append(nobody)
+    passed.append(text.value)
+    var noted = LowIntermediaryRepresentation.Instructions.Call(-1, "_trail_note", passed, -1, false)
+    lowering.emit(noted)
+    return lowering.single(-1)
+}
+
+# ../../../documentation/optimizations.md#a-crash-report-joins-the-trails
+func gather_the_trails(call: HighIntermediaryRepresentation.Values.Call) {
+    var lowering = FunctionLowering(state)
+    var ring = lowering.lower_value(call.receiver)
+    var passed = List<Integer>()
+    passed.append(ring.value)
+    var gathered = LowIntermediaryRepresentation.Instructions.Call(-1, "_trail_gather", passed, -1, false)
+    lowering.emit(gathered)
 }
 
 func leaves_the_items(calling: List<String>, list_key: String): Boolean {
