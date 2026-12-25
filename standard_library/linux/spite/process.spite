@@ -1,7 +1,7 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 var _system = Linux.Kernel()
+var _program = Program()
 var _shell = "/bin/sh"
-var _environment_file = "/proc/self/environ"
 var _close_on_exec = 524288
 var _readable = 1
 var _no_hang = 1
@@ -131,11 +131,7 @@ func _command_block(line: String): Buffer? {
     var nothing: Long = 0
     var address = _system.map_memory(nothing, wanted, _readable_and_writable, _private_and_anonymous, -1, nothing)
     fallback address > 0
-    var pointer: DynamicLibrary.CPointer = address
-    var memory: DynamicLibrary.CMemory = pointer
-    memory.size = size
-    var block: Buffer? = memory
-    crash block.class == Buffer
+    var block = address._memory(size)
     var arguments_at: Long = 16
     var environment_at: Long = argument_count * 8 + 24
     block.write_long_little_endian_at(0, address + arguments_at)
@@ -209,44 +205,7 @@ func _command_line(): String? {
 }
 
 func _parent_environment(): List<String> {
-    var texts = List<String>()
-    var file = _system.open(_environment_file, _close_on_exec, 0)
-    if file < 0 {
-        return texts
-    }
-    var whole = Buffer(0)
-    var reading = true
-    while reading {
-        var room = Buffer(_chunk_size)
-        var size: Long = _chunk_size
-        var got = _system.read(file, room, size)
-        if got == _interrupted {
-            got = 0
-        } else if got <= 0 {
-            reading = false
-        } else {
-            var counted: Integer? = got
-            crash counted.class == Integer
-            room._take_written(counted)
-            whole.append_buffer(room, 0, counted)
-        }
-    }
-    _system.close(file)
-    var text_start = 0
-    var index = 0
-    while index < whole.filled_bytes {
-        var byte = whole[index]
-        crash byte.class == Byte
-        if byte == 0 {
-            var text = whole.read_string_at(text_start, index - text_start)
-            if text.class == String {
-                texts.append(text)
-            }
-            text_start = index + 1
-        }
-        index = index + 1
-    }
-    return texts
+    return _program._environment_texts()
 }
 
 func _read_until_finished(child: Integer, output_reading: Integer, errors_reading: Integer): Integer? {

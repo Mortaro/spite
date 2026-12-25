@@ -121,6 +121,8 @@ clearing a function's facts once it has, so no fact outlives the round that prov
      assigned as its last mention;
    - `literal_conversions`: a literal's cast did not answer `null`.
    A refusal the builder still makes asks this walk first, for all but `present_values`.
+   Then, `conversions_that_only_answer`: which conversions the program writes only work out their answer, so that an
+   unread name one of them makes can go; see `proofs.md`.
 2. `rules_after_building`: the rules of `validators/abstract_syntax_tree` that need the built program (the call
    inside a call, unused names, and the lone hole, which reads whether each hole the builder built is text and
    whether its value is surely there, and is written directly when it is), and the
@@ -478,7 +480,7 @@ passes from settling the singletons to the last live values, the registers writt
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
 and the cleaning again on the functions it changed; then, on every function again, leaving out the counts of data
 constants, releasing in place, vector loops,
-and the last shaping of blocks, live values, copy coalescing and
+and the last shaping of blocks, [the shifts that make a rotation](optimizations.md#two-shifts-that-meet-are-a-rotation), live values, copy coalescing and
 [the pairs of neighbouring numbers](optimizations.md#two-neighbouring-numbers-are-computed-at-once), with the live values
 once more after them. Last come two passes over the whole program, the one
 that leaves out the functions nothing reaches any more and the folding of identical functions, and then the marks on the
@@ -697,17 +699,26 @@ classes are read and merged in the order nested calls took. A class whose files
 are all merged already, and haven't changed since, isn't merged again at its next mention (`symbols/merged_classes.spite`). Every step moves an index forward or empties the found
 files, and a reading is added only for a file not yet read, so the steps end without a cap.
 
-Only what a reading names is read (#694), unless `--validate-unreached` asks for everything (#702). `read_the_program` and
-`read_the_packages` go through the plan's reading's `read_or_note`: a file of the program's folder, of a folder it loads
-or of a package is read when the reading is `EveryFile` (`--validate-unreached`, or a session without hot reload) or when it reopens
-a class declared outside its root; any
-other one is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the
-judgement stays the one a reading would give. `follow_the_root` lexes a root's files and
-parses only the ones that write a `load`, and applies those loads. When a build leaves files unread, it does this for
-every file of a loaded root, its folders included (`follow_the_files_of`), and `read_the_program` does it for the
-program's own root before it notes the unread ones, so a `load` in a file nothing names, or in one only a late read
-reaches (a `tests/` file naming the class whose constructor loads a package), counts as it does when every file is
-read (#705, D3342); the standard library's roots are followed for every file, their `spite/` folder's included, before the entry is read, so `common/` is a root by then and every class of the library is known to the entry's fixes. A standard library file
+### Every source is read one way
+
+A source is the program's folder, a folder it loads, a package or the standard library: a root of the map. `symbols/sources.spite`
+is the one place that answers which files a source holds and which of them are read (D5414, mortaro/spite#872), so what
+makes one of them faster makes all of them faster.
+
+- `follow` applies the loads of every file a root holds, its folders included, once per root: when it's loaded, and for the
+  program when its files are read. A `load` in a file nothing names counts as it does when every file is read (#705, D3342).
+  A file whose code never writes the word `load` isn't even lexed: `LoadWord` looks for it outside comments and longer names
+  (`payload`, `loaded`), which leaves 5 of the library's 212 files. Only one that writes the keyword is parsed.
+- `read_the` hands every unread file of one kind of source to the plan's `ProgramReading.read_or_note`. Only what a reading
+  names is read (#694), unless `--validate-unreached` asks for everything (#702): a file is read when the reading is
+  `EveryFile` (that flag, or a session without hot reload) or when it reopens a class declared outside its root. Any other one
+  is left unread, and when the entry's loads are judged its tokens are lexed for the mentions alone, so the judgement stays
+  the one a reading would give.
+- The standard library differs in one thing: a program doesn't fix or judge its files, so nobody asks for its unread ones
+  (`read_the_whole_library` does when the library itself is what's checked). Its roots are followed before the entry is
+  read, so `common/` is a root by then and every class of the library is known to the entry's fixes.
+
+A standard library file
 parsed by `tree_to_ask_about` is not parsed again when it is read (`parsed_once`). A reflection walk reads its classes late, through
 `Instances.read_later_class`, which also merges a class of several files; `Folded.NarrowedReads` answers a name, a
 position, `first()` and `is_empty()` over `nested_classes` or `Spite.Class.instances` from as few files as settle it,
@@ -720,8 +731,7 @@ rules that read files (`Validators.Mapping.EveryRule.check_the_late`). A session
 without hot reload (`--repl --hot-reload=false`) still reads every program file, since its lines are compiled against
 the files as the program loaded them; a hot-reload build, a session included, reads as a release build does, and a
 save or a typed line that names an unread class reads it then (D4855, #926). `Types.check_a_class_member` reads them all, packages' too, before it
-names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
-as well, since judging one reads `Build` as it always did.
+names who declares an unknown name.
 
 ### A tree's type is read with the class that names it
 
@@ -1039,6 +1049,11 @@ one it was handed (no swap, no comparison of equals, no maybe made present). The
 the links below up the chain (`prove_after_both` is handed both sides' ranges) instead of asking `range_of` of the
 left side, which would fold the whole chain below each link.
 
+A chain of calls is as deep as it is long too, so a rule asked at every call writes its receiver as text only when it
+refuses the call (`OperatorCall.Validator`, #1354). A chain of calls that answer texts still takes long: the room for
+each text in the frame is worked out over the whole function. `and` still costs the square of its length: each link reads again
+what the whole left side proves, asks again whether it is known while compiling and whether it is quiet.
+
 ### An operation is written out only when asked
 
 A `MachineOperation` keeps how it was written for the texts that name it: the constant overflow error, the overflow
@@ -1248,8 +1263,7 @@ kept under them.
 ### The plan chooses which files are read
 
 Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` the plan hands it
-(`BuildPlan.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` starts from the program's
-root, follows the loads, and reads a file only once something names it or it reopens a class from outside; the
+(`BuildPlan.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` reads a file only once something names it or it reopens a class from outside; the
 rest is only noted for its mentions. `symbols/every_file.spite`, for `--validate-unreached` and for a session without hot reload
 (`--repl --hot-reload=false`, whose lines are compiled against the files as the program loaded them), reads every file
 of the program; a hot-reload build, a session included, reads as a release build does (D4855, #926).
@@ -1384,6 +1398,9 @@ A crash report walks its callers through the frame pointers: `RtlCaptureContext`
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
+A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
+whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
+no caller, so the walk ends there and a band's report goes on at its starter's note.
 `pages` maps 64 KiB more and keeps the 64 KiB boundary inside, as the small block allocator finds a block's
 header by masking its address; `pages_emptied` is `madvise` with `MADV_DONTNEED` and `pages_given_back` is `munmap`, each of
 the size asked. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
@@ -1428,7 +1445,9 @@ tests/lists_let_go_give_their_memory_back_on_linux.
 
 ## What the compiler writes itself
 
-`Concurrent`, `Parallel` and their scheduler are not Spite classes: the lowering writes them as low functions
+A program never writes that a call runs beside another: the compiler starts such work itself. **Pool work** runs on a thread
+of the pool, and **frame work** takes turns with a frame loop on the program's own thread. In the source their handles have
+the kinds `Parallel` and `Concurrent`. Neither they nor their scheduler are Spite classes: the lowering writes them as low functions
 (`low_intermediary_representation/lowering/machine_writing.spite` is the kit). `scheduling.spite` writes the
 scheduler (`_scheduler_*`: the frames each thread steps, joins, sleeps, the poll limit and the circle of joins),
 `work_writing.spite` the functions of each handle and the table of calls in a row, and `cycle_guard_writing.spite`
@@ -1628,8 +1647,9 @@ place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixe
 errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
 found (D5233, D5236). An error on a line a fix waits for is not printed: a line is
 read more than once (an attribute's default while its type is found and while it is made, a tag in the piece the
-compiler wrote for it), and the second reading repeats what the fix rewrites. It stays gathered, so it is told if it
-is still there.
+compiler wrote for it), and the second reading repeats what the fix rewrites. A fix that gives a local another class (a
+list of bytes becomes a `Buffer`) holds back the printing for the rest of its function too, since the lines after it are written for the
+new class (`print_the_rest_of_this_check_later`). Such an error stays gathered, so it is told if it is still there.
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs
@@ -2021,6 +2041,17 @@ declarations, their counts and lengths, the pieces of a known text), never built
 finitely many; a per-type copy calls a function already on its way as written when its types grew since (above).
 They stopped after 8 copies or 8 calls before.
 
+Stopping where it is *in* isn't enough: a walk that forgets what it leaves takes every way through a program whose
+classes or helpers share the next ones, and the time multiplies with each (mortaro/spite#1354). So a walk remembers its
+answers too, once each. Whether a singleton is quiet to make (`untouched_attributes`), whether a constructor only keeps
+what it is handed (`replaced_defaults`), whether a known list stays as it was in a helper, whether a walk drops its
+answer, and the class a template's parameter gets from a helper are kept until the question they belong to is answered.
+A walk whose first "no" ends it keeps the "yes" alone. `singletons_that_hold_the_next_ones_are_each_studied_once`,
+`constructors_that_make_the_next_ones_are_each_studied_once` and `a_list_every_helper_hands_on_is_studied_once` never
+finished before. One walk still takes every way:
+`setup_lists` follows each call of a function that only fills a list, since it writes down what every call adds, in
+order; the program would take the same way when it runs.
+
 Measured (#581) building the compiler and the 3 027 spec programs: none of these walks went as far as its old
 limit.
 
@@ -2043,7 +2074,7 @@ answer walk followed one template, never a second.
     a borrowed one and releases what it held before;
   - an owned value nobody keeps (an argument, a receiver, a tested or discarded value) is released after its use;
   - a caller holds what it passes for the whole call, so a function counts only the parameters it assigns again
-    (and every parameter of a step of a `Concurrent` work); the caller counts an argument or a receiver read from
+    (and every parameter of a step of frame work); the caller counts an argument or a receiver read from
     a place the call may assign, and lets it go after the call (`high_intermediary_representation/assignments.spite`,
     recorded by the high pass `call_assignments`, answers what a call may assign, following every call to the end);
   - every block releases its locals when it ends or returns; a local declared from an attribute or a list slot

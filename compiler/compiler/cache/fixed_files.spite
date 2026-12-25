@@ -7,7 +7,7 @@ var library = Mapping.LibraryFile()
 var nothing = "nothing"
 var found_nothing = false
 
-var _version = 2
+var _version = 3
 
 # ../../documentation/cache.md#the-fixed-entry
 func fixed(
@@ -81,7 +81,8 @@ func keep_nothing_found(early_key: String, questions: Symbols.FileQuestions, rec
 # ../../documentation/cache.md#the-fixed-entry
 func early_key_of(tree: AbstractSyntaxTree.Shapes.SourceFile, text: String, class_name: String): String {
     var key = Key("fixed", _version)
-    key.add(text)
+    var digest = cache.file_digests.digest_of(tree.path, text)
+    key.add(digest)
     key.add(class_name)
     var in_a_library = library.holds(tree.path)
     key.add_flag(in_a_library)

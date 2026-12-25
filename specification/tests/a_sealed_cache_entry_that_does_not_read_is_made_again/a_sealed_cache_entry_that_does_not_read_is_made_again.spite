@@ -10,6 +10,8 @@ var _word_bytes = 8
 var _a_count_past_the_end = 127
 var _a_long_number_byte = 255
 var _bytes_of_a_long_number = 20
+var _bytes_of_a_deep_entry = 2000000
+var _deep_entries = 20
 
 # ../../../compiler/documentation/cache.md#a-damaged-entry-counts-as-missing
 func ASealedCacheEntryThatDoesNotReadIsMadeAgain() {
@@ -49,10 +51,37 @@ func ASealedCacheEntryThatDoesNotReadIsMadeAgain() {
         value = value + 1
     }
     try_with("every byte once", every_byte, compiler, store_path, first, entries)
+    var nested = a_deeply_nested_entry()
+    try_with("a value nested without end", nested, compiler, store_path, first, _deep_entries)
+}
+
+func a_deeply_nested_entry(): Buffer {
+    var one_attribute = [1, 5, 0, 1, 0, 1, 0, 1]
+    var nested = bytes_of(one_attribute)
+    var one_negation = [7, 0, 0, 0, 1]
+    var levels = bytes_of(one_negation)
+    while levels.filled_bytes < _bytes_of_a_deep_entry {
+        var twice = levels.copy()
+        levels.append_buffer(twice, 0, twice.filled_bytes)
+    }
+    nested.append_buffer(levels, 0, levels.filled_bytes)
+    return nested
+}
+
+func bytes_of(numbers: List<Integer>): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < numbers.count {
+        var byte: Byte? = numbers[index]
+        crash byte.class == Byte
+        bytes.append(byte)
+        index = index + 1
+    }
+    return bytes
 }
 
 func try_with(name: String, body: Buffer, compiler: String, store_path: String, first: String, entries: Integer) {
-    var replaced = replace_every_entry(store, body)
+    var replaced = replace_the_entries(store, body, entries)
     var again = checked(compiler, store_path)
     var once_more = checked(compiler, store_path)
     console.print(name, "replaced", replaced == entries, "same", again == first, "same again", once_more == first)
@@ -98,16 +127,16 @@ func files_in(path: String): List<File> {
     return found
 }
 
-func replace_every_entry(path: String, body: Buffer): Integer {
+func replace_the_entries(path: String, body: Buffer, most: Integer): Integer {
     var files = files_in(path)
     var index = 0
-    while index < files.count {
+    while index < files.count and index < most {
         var file = files[index]
         var sealed = sealed_copy(body)
         crash file.write_buffer(sealed)
         index = index + 1
     }
-    return files.count
+    return index
 }
 
 # ../../../compiler/documentation/cache.md#many-sessions-at-once

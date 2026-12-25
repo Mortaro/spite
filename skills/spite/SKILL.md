@@ -85,8 +85,10 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
    in the environment or the program's `.env`) names another, and programs naming the same folder share it, so a
    library or engine another program already loaded is read again only when its files change; it never changes a
-   result, and deleting it only costs time. The folder can be copied to another machine (Windows or Linux, same
-   compiler version) and named by `--cache-path`.
+   result, and deleting it only costs time. A cache inside the program or named by its `.env` is sealed with a key of
+   this user and machine, so a copied `.spite` folder is made again; a folder named by `--cache-path` or the
+   environment's `CACHE_PATH` outside the program can be copied to another machine (Windows or Linux, same compiler
+   version) and used there.
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).
@@ -221,6 +223,34 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
   so a public default may read a private attribute declared below it. A making works out its arguments, then the
   defaults run, then the constructor's body, which sees them.
+- **Settings are attributes that are already cast; never parse a flag, a variable or a command line yourself.** Chosen when the
+  program starts: `Environment`. Chosen when it is compiled: `Build`, and an `if` on it leaves one branch in the executable.
+
+  ```gdscript
+  # repo/spite/environment.spite      game.exe --worker-count=4, or WORKER_COUNT=4
+  var worker_count = 1
+
+  # repo/spite/build.spite            spite --serve=true, or SERVE=true
+  var serve = false
+
+  # repo/game/game.spite              the folder spite/ is beside game/, never inside it
+  var console = Console()
+  var environment = Environment()
+  var build = Build()
+
+  func Game() {
+      load "../spite"
+      if build.serve {
+          console.print("threads", environment.worker_count + 1)
+      }
+  }
+  ```
+
+  The default gives the type: no `Integer` cast, no `== "true"`, no `command_line().split(...)`. A variable
+  that is no setting of yours is a text to narrow, then cast: `var given = program.environment("PORT")`,
+  `fallback given.class == String`, `var port: Integer? = given`. A build answers only for itself: a client and a server
+  from one source are `if build.serve { } else { }`, each asks its own functions (`.reads`, `.writes`), and they tell
+  each other when they connect ([reference.md](reference.md), "Settings").
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
@@ -232,7 +262,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added
   (refused when `../spite/` already holds that name, or when the program's folder is its repository's top: then move
   the source down, `repo/game/game/` beside `repo/game/spite/`); a file in `spite/` that names no library class is refused, and
-  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable`, `Prompt`, `PromptPath` and `Settings`
+  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable` and `Settings`
   are never named or reopened. Every loaded folder is a root class
   named after it (`weather/forecast.spite` is `Weather.Forecast`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
@@ -257,7 +287,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `enum Component` beside `framework/component.spite` is an error.
 - Full words only: `message`, never `msg`; `Integer`, never `Int`. `snake_case` values and functions, `PascalCase`
   types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
-  class of yours may be called `Items`, `Lock` or `Color`.
+  class of yours may be called `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
   `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. Presence

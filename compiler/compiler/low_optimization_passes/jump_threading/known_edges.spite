@@ -5,6 +5,8 @@ var readers = List<Integer>()
 var known = List<Boolean>()
 var values = List<Long>()
 var booleans = List<Boolean>()
+var steady = List<Boolean>()
+var steady_values = List<Long>()
 var touched = List<Integer>()
 var copy_targets = List<Integer>()
 var copy_sources = List<Integer>()
@@ -23,8 +25,11 @@ func thread() {
         known.append(false)
         values.append(0)
         booleans.append(false)
+        steady.append(false)
+        steady_values.append(0)
         index = index + 1
     }
+    find_the_steady()
     var changed = true
     while changed {
         find_the_readers()
@@ -37,6 +42,64 @@ func thread() {
             block_index = block_index + 1
         }
     }
+}
+
+# ../../../documentation/optimizations.md#a-branch-its-predecessor-decides-goes-straight-to-its-side
+func find_the_steady() {
+    var written = List<Integer>()
+    var index = 0
+    while index < register_total {
+        written.append(0)
+        index = index + 1
+    }
+    index = 0
+    while index < function.parameter_count and index < register_total {
+        written[index] = 1
+        index = index + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var instruction_index = 0
+        while instruction_index < block.instructions.count {
+            var instruction = block.instructions[instruction_index]
+            operands.read(instruction)
+            index = 0
+            while index < operands.defines.count {
+                var register = operands.defines[index]
+                var count = written[register]
+                crash count.class == Integer
+                written[register] = count + 1
+                index = index + 1
+            }
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+                steady[instruction.target] = true
+                steady_values[instruction.target] = instruction.number
+            }
+            instruction_index = instruction_index + 1
+        }
+        block_index = block_index + 1
+    }
+    index = 0
+    while index < register_total {
+        if written[index] != 1 {
+            steady[index] = false
+        }
+        index = index + 1
+    }
+}
+
+func is_known(register: Integer): Boolean {
+    return known[register] == true or steady[register] == true
+}
+
+func known_value(register: Integer): Long {
+    var value = values[register]
+    if known[register] != true {
+        value = steady_values[register]
+    }
+    crash value.class == Long
+    return value
 }
 
 func find_the_readers() {
@@ -149,11 +212,10 @@ func decided(from_block: Integer, target: Integer, condition: Integer, condition
 }
 
 func chosen_side(branch: LowIntermediaryRepresentation.Instructions.Branch, target: Integer): Integer {
-    if known[branch.condition] != true {
+    if not is_known(branch.condition) {
         return -1
     }
-    var value = values[branch.condition]
-    crash value.class == Long
+    var value = known_value(branch.condition)
     var chosen = branch.when_false
     if value != 0 {
         chosen = branch.when_true
@@ -229,10 +291,8 @@ func releases_nothing(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         var released = instruction.arguments[0]
         crash released.class == Integer
-        fallback known[released] == true
-        var value = values[released]
-        crash value.class == Long
-        return value == 0
+        fallback is_known(released)
+        return known_value(released) == 0
     }
     return true
 }
@@ -354,9 +414,8 @@ func follow_a_constant(constant: LowIntermediaryRepresentation.Instructions.Cons
 func follow_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
     forget(copy.target)
     fallback copy.target >= 0 and copy.source >= 0
-    if known[copy.source] == true {
-        var value = values[copy.source]
-        crash value.class == Long
+    if is_known(copy.source) {
+        var value = known_value(copy.source)
         learn(copy.target, value)
     }
     if booleans[copy.source] == true {
@@ -373,11 +432,9 @@ func follow_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compar
         booleans[compare.target] = true
         touched.append(compare.target)
     }
-    fallback known[compare.left] == true and known[compare.right] == true
-    var left = values[compare.left]
-    var right = values[compare.right]
-    crash left.class == Long
-    crash right.class == Long
+    fallback is_known(compare.left) and is_known(compare.right)
+    var left = known_value(compare.left)
+    var right = known_value(compare.right)
     var number: Long = 0
     if compared(compare.comparison, left, right, compare.is_signed) {
         number = 1

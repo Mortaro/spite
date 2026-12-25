@@ -16,6 +16,12 @@ var moving: List<String> = [
     library_members.list_reverse
     language_names.set_at_name
 ]
+var handing_out: List<String> = [
+    language_names.get_at_name
+    library_members.first
+    library_members.last
+    library_members.list_read_value
+]
 var items = "$items"
 var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var owner = Model.ClassModel("", "", no_file, false)
@@ -41,6 +47,12 @@ func may_move_an_item(name: String): Boolean {
 
 func holds_items(class_key: String): Boolean {
     return class_key.starts_with("List_of_") or class_key.starts_with("Dictionary_of_")
+}
+
+# ../../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func hands_out_an_item(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and holds_items(value.function.owner)
+    return handing_out.contains(value.function.name)
 }
 
 func place_of(value: Compiler.Value?): Compiler.Value? {
