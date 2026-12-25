@@ -2766,7 +2766,11 @@ every build.
 - **The order of the stores**: a summary lists its stores as the reading meets them, a call's where the call stands.
   So the store that closes a circle ([a pair linked through one
   attribute](#a-pair-linked-through-one-attribute-is-cleared-when-it-goes)) is the later one in the source, and not
-  the one an earlier round happened to find first.
+  the one an earlier round happened to find first. Inside a cycle of calls it is the order of the last reading that found
+  something new, and what that reading didn't meet stands behind.
+- **Measured** on the compiler's own source, 59,441 functions, `--validate-unreached` on Linux: the readings after the
+  first go from 80,061 in 32 rounds to 8,791, and their time from 36.6 s to 10.2 s. The 944,359 stores and every link are
+  the same.
 
 ### The back-reference study ends
 
