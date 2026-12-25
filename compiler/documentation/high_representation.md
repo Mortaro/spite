@@ -388,7 +388,9 @@ A stage that treats the defaults apart from the rest asks the function, never it
 - `rest_after_the_defaults()`: the statements that run after it.
 - `HighProgram.defaults_blocks_of(class_key)`: every such block of a class, for a pass that changes what the defaults write.
 
-A pass that gives a function a new body keeps the block with `take_a_new_body`, and a copy of the defaults (the ones a
+A pass that gives a function a new body keeps the block with `take_a_new_body`; one that builds the body again
+statement by statement points `defaults` at its new copy of the block (`PassedConstants.decided_body_of`), since a
+write of the defaults found outside the block counts as a write after the making. A copy of the defaults (the ones a
 making leaves out, the fills of a reload) is marked as well. The defaults a constructor replaces are taken out of its
 own block, and `HighFunction.defaults_left_out` names them. The lowering sets `lowers_the_defaults` while it lowers
 the block.
