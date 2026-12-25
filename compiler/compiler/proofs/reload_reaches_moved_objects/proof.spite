@@ -19,64 +19,6 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
         index = index + 1
     }
     judge_the_literals(high, high.model.reload_host)
-    judge_the_old_bodies(high, high.model.reload_host)
-}
-
-# ../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
-func judge_the_old_bodies(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost) {
-    crash high.layout
-    var gone = List<String>()
-    var index = 0
-    while index < high.model.order.count {
-        var model = high.model.order[index]
-        var running = host.layouts[model.key]
-        var now = high.layout.described(model)
-        if running.class == String and running != now {
-            var names = rules.attributes_gone(running, now)
-            var name_index = 0
-            while name_index < names.count {
-                gone.append("{model.key}.{names[name_index]}")
-                name_index = name_index + 1
-            }
-        }
-        index = index + 1
-    }
-    fallback not gone.is_empty
-    var keys = host.old_bodies.keys()
-    index = 0
-    while index < keys.count {
-        var key = keys[index]
-        var read = host.attributes_read_by_an_old_body(key, gone)
-        var reload_answer = rules.check_an_old_body(key, read)
-        reload_answer.tell()
-        index = index + 1
-    }
-    judge_the_renewed(high, host, gone)
-}
-
-# ../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
-func judge_the_renewed(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost, gone: List<String>) {
-    var renewed = Dictionary<String, Boolean>()
-    var index = 0
-    while index < high.built_functions.count {
-        var function = high.built_functions[index].function
-        var is_known = host.digests.contains(function.key) and rules.is_written_by_the_program(high.model, function)
-        if is_known and host.is_called_otherwise(function.key, function.call_form) {
-            renewed[function.key] = true
-        }
-        index = index + 1
-    }
-    var keys = renewed.keys()
-    index = 0
-    while index < keys.count {
-        var key = keys[index]
-        if host.is_called_as_it_was(key, renewed) {
-            var read = host.attributes_read_by(key, gone)
-            var reload_answer = rules.check_an_old_body(key, read)
-            reload_answer.tell()
-        }
-        index = index + 1
-    }
 }
 
 func judge_the_literals(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost) {

@@ -281,7 +281,6 @@ A development build refuses what a release build refuses, with the same words. T
 | You change | What happens |
 |---|---|
 | the body of a function | the next call runs the new one. A call that is running ends with the old one |
-| what a function takes or answers | code that starts after the save calls the new one. Code that still runs, such as your main loop, and a function value taken before keep calling the old one. If you also remove or retype an attribute that the old one reads or writes, the save is refused and names it |
 | a new function | it can be called |
 | a function that you delete | it is gone. Who still holds it as a value keeps the old code |
 | an attribute's default value | new objects get it. So do objects that still have the old default, if it is a number, a `Boolean`, an enum value or a text |

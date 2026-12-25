@@ -205,49 +205,6 @@ func changed_attributes(running: String, now: String): List<String> {
     return changes
 }
 
-# ../../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
-func attributes_gone(running: String, now: String): List<String> {
-    var now_entries = attribute_entries(now)
-    var running_entries = attribute_entries(running)
-    var gone = List<String>()
-    var index = 0
-    while index < running_entries.count {
-        var entry = running_entries[index]
-        if entry.contains(":") and not now_entries.contains(entry) {
-            var name = entry.split(":")[0]
-            crash name
-            gone.append(name)
-        }
-        index = index + 1
-    }
-    return gone
-}
-
-func attribute_entries(described: String): List<String> {
-    var no_entries = List<String>()
-    var attributes = described.split(";")[1]
-    if attributes {
-        return attributes.split("|")
-    }
-    return no_entries
-}
-
-# ../../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
-func is_written_by_the_program(program: Model.ProgramModel, function: Model.FunctionModel): Boolean {
-    var owner = program.class_named(function.owner)
-    fallback owner
-    var library = Mapping.LibraryFile()
-    return not library.holds(owner.file.path)
-}
-
-# ../../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
-func check_an_old_body(key: String, read: String): Validators.Answer {
-    fallback not read.is_empty
-    return mistake(
-        "'{key}' takes or answers something else since a save, and running code may still call it as it was. As it was, it reads or writes '{read}', and the files remove that or give it another type: start the program again, or put it back as it was until then",
-    )
-}
-
 func attribute_names(described: String): List<String> {
     var names = List<String>()
     var parts = described.split(";")
