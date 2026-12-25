@@ -26,6 +26,9 @@ func goes_through_an_item(given: Compiler.Value?): Boolean {
 }
 
 func item_read_of(given: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    if given.class == HighIntermediaryRepresentation.Values.Call and reads_a_slot(given) {
+        return given
+    }
     fallback given.class == HighIntermediaryRepresentation.Values.Conversion and given.kind == 'proven'
     var read = given.converted
     if read.class == HighIntermediaryRepresentation.Values.Call {
@@ -34,6 +37,16 @@ func item_read_of(given: Compiler.Value?): HighIntermediaryRepresentation.Values
         return read
     }
     return null
+}
+
+# ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
+func reads_a_slot(read: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    fallback not read.function.has_a_body and read.receiver
+    fallback read.function.name == library_members.list_read_value and read.value_type.kind == 'object'
+    var list_key = read.function.owner
+    var layout = lowering.state.layout
+    return layout.inline_stride_of(list_key) == 0 and not layout.columnar.contains(list_key)
 }
 
 func is_steady(given: Compiler.Value?, called_keys: List<String>): Boolean {
@@ -79,6 +92,10 @@ func note_the_places(given: Compiler.Value?, watched: List<String>): Boolean {
         watched.append("{given.attribute.owner}.{given.attribute.name}")
         return note_the_places(given.object, watched)
     }
+    var read = item_read_of(given)
+    if read {
+        return note_the_places_read(read, watched)
+    }
     if given.class == HighIntermediaryRepresentation.Values.Conversion {
         return note_the_places_converted(given, watched)
     }
@@ -89,20 +106,20 @@ func note_the_places(given: Compiler.Value?, watched: List<String>): Boolean {
     return is_this or given.class == HighIntermediaryRepresentation.Values.LocalRead
 }
 
+func note_the_places_read(read: HighIntermediaryRepresentation.Values.Call, watched: List<String>): Boolean {
+    var list_key = read.function.owner
+    watched.append("[]{list_key}")
+    var layout = lowering.state.layout
+    if layout.inline_stride_of(list_key) > 0 or layout.columnar.contains(list_key) {
+        watched.append("[+]{list_key}")
+    }
+    return note_the_places(read.receiver, watched)
+}
+
 func note_the_places_converted(
     conversion: HighIntermediaryRepresentation.Values.Conversion,
     watched: List<String>,
 ): Boolean {
-    var read = item_read_of(conversion)
-    if read {
-        var list_key = read.function.owner
-        watched.append("[]{list_key}")
-        var layout = lowering.state.layout
-        if layout.inline_stride_of(list_key) > 0 or layout.columnar.contains(list_key) {
-            watched.append("[+]{list_key}")
-        }
-        return note_the_places(read.receiver, watched)
-    }
     fallback conversion.kind != 'join' and conversion.kind != 'into_handle'
     return note_the_places(conversion.converted, watched)
 }

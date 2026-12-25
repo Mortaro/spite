@@ -40,6 +40,77 @@ If a kept connection turns out to be dead, the request is sent a second time. A 
 | `http.largest_idle = 2` | how many connections it keeps. It starts at 8 |
 | `http.idle_limit = Duration(5, 'seconds')` | how long the server may be silent. A whole answer may take that long and one millisecond for each byte that came. After that the answer is `null`. It starts at `null`, which waits for ever, so set it for every server that isn't yours |
 
+```gdscript title=asked_twice/answering.spite
+func answer_two(port: Integer) {
+    var server = Http.Server()
+    crash server.listen_locally(port)
+    var answered = 0
+    while answered < 2 {
+        var request = server.next_request()
+        crash request
+        var response = Http.Response()
+        response.write_body_string("you asked for {request.path}")
+        crash server.respond(request, response)
+        answered = answered + 1
+    }
+    server.close()
+}
+```
+```gdscript title=asked_twice/asked_twice.spite entry
+var console = Console()
+var program = Program()
+
+var http = Http.Client()
+
+var _port = 47447
+
+func AskedTwice() {
+    if program.environment("ANSWERS").class == String {
+        var answering = Answering()
+        answering.answer_two(_port)
+        return
+    }
+    start_the_server()
+    http.idle_limit = Duration(5, 'seconds')
+    http.largest_idle = 2
+    show("/first")
+    http.largest_body = 4
+    show("/second")
+    http.close()
+}
+
+func start_the_server() {
+    var path = program.executable_path()
+    crash path.class == String
+    var other = Process(path, [])
+    other.environment_variables["ANSWERS"] = "true"
+    crash other.start()
+    var a_moment = Duration(20, 'milliseconds')
+    var knocking = Tcp.Client()
+    while not knocking.connect_locally(_port) {
+        program.sleep(a_moment)
+    }
+    knocking.close()
+}
+
+func show(path: String) {
+    var here: IpAddress = "127.0.0.1"
+    var request = Http.Request()
+    request.path = path
+    var response = http.send(here, _port, request)
+    if response {
+        var text = response.read_body_as_string()
+        console.print(response.status, text)
+    } else {
+        console.print("no answer that is small enough")
+    }
+}
+```
+```output
+200 you asked for /first
+no answer that is small enough
+```
+
 # `Http.Server`
 
 Answers browsers and other programs. It takes one request after the other, in a loop you write.
@@ -91,6 +162,30 @@ Answer each request once, also when something went wrong: otherwise the visitor 
 | `server.idle_limit = Duration(20, 'seconds')` | how long a visitor may send nothing, or take nothing of your answer. It starts at 5 seconds |
 | `server.largest_waiting = 200` | how many such connections it keeps. It starts at 64 |
 
+```gdscript title=strict_server/strict_server.spite entry
+var console = Console()
+
+var _port = 47448
+
+func StrictServer() {
+    var server = Http.Server()
+    server.largest_body = 100000
+    server.idle_limit = Duration(20, 'seconds')
+    server.largest_waiting = 200
+    var is_open = server.listen_everywhere(_port)
+    console.print(is_open)
+    server.close()
+    var request = server.next_request()
+    if not request {
+        console.print("nobody can ask any more")
+    }
+}
+```
+```output
+true
+nobody can ask any more
+```
+
 ### HTTP limits
 
 **One visitor can't hold up the others.** `next_request` reads from every connection as its bytes arrive and answers the first request that is whole, so a visitor who
@@ -134,6 +229,31 @@ What a visitor asks. You read the ones from a server and fill in your own for a 
 Everything in a request comes from a stranger: the path, the headers and the body. Never use `path` as the name of a file without the check
 in [files.md](files.md#file-names-from-other-people).
 
+```gdscript title=filled_request/filled_request.spite entry
+var console = Console()
+
+func FilledRequest() {
+    var request = Http.Request()
+    console.print(request.method, request.path, request.version)
+    request.method = "POST"
+    request.path = "/scores"
+    request.set_header("Accept", "text/plain")
+    request.write_body_string("Ada 12")
+    var accepted = request.header("ACCEPT")
+    var missing = request.header("cookie")
+    var body = request.read_body_as_string()
+    var bytes = request.read_body_as_buffer()
+    console.print(accepted, missing, body, bytes.filled_bytes)
+    var names = request.headers.keys()
+    console.print(names)
+}
+```
+```output
+GET / HTTP/1.1
+text/plain null Ada 12 6
+[accept]
+```
+
 # `Http.Response`
 
 What comes back.
@@ -158,6 +278,26 @@ second request. So a message with one is never sent: `send` answers `null`, `res
 `connect` of a WebSocket answers `false`. The same happens for a path that is empty or has a space in it, and for a header's name with
 anything but letters, digits and a few signs such as `-`. The headers that say where a message ends, `content-length` and
 `transfer-encoding`, are always the library's own.
+
+```gdscript title=filled_response/filled_response.spite entry
+var console = Console()
+
+func FilledResponse() {
+    var response = Http.Response()
+    console.print(response.status, response.reason)
+    response.status = 404
+    response.set_header("Content-Type", "text/plain")
+    var page: Buffer = "no such page"
+    response.write_body_buffer(page)
+    var kind = response.header("content-type")
+    var body = response.read_body_as_string()
+    console.print(response.reason, kind, body)
+}
+```
+```output
+200 OK
+Not Found text/plain no such page
+```
 
 # `WebSocket.Client`, `WebSocket.Connection`
 
@@ -252,3 +392,85 @@ logged in there, and the browser sends their cookies along. `origin` tells you w
 | `message.is_text` | whether it was sent as a text |
 | `message.read_as_string()` | the text, or `null` if it was sent as bytes |
 | `message.read_as_buffer()` | the bytes, for both kinds |
+
+```gdscript title=short_chat/answering.spite
+var http = Http.Server()
+var sockets = WebSocket.Server(http)
+
+func answer_one(port: Integer) {
+    crash http.listen_locally(port)
+    var request = http.next_request()
+    crash request
+    crash sockets.asks_to_upgrade(request)
+    var visitor = sockets.accept(request)
+    crash visitor
+    var message = visitor.receive()
+    crash message
+    var text = message.read_as_string()
+    crash visitor.send_string("you said {text}")
+    var bytes = message.read_as_buffer()
+    crash visitor.send_buffer(bytes)
+    var nothing = visitor.receive()
+    crash not nothing
+    http.close()
+}
+```
+```gdscript title=short_chat/short_chat.spite entry
+var console = Console()
+var program = Program()
+
+var chat = WebSocket.Client()
+
+var _port = 47449
+
+func ShortChat() {
+    if program.environment("ANSWERS").class == String {
+        var answering = Answering()
+        answering.answer_one(_port)
+        return
+    }
+    start_the_server()
+    var sign: Buffer = "still there?"
+    crash chat.send_ping(sign)
+    crash chat.send_string("hello")
+    hear()
+    hear()
+    console.print("the ping came back:", chat.last_pong == sign)
+    chat.close()
+    hear()
+    console.print("closed", chat.closed, "with", chat.close_code, chat.close_reason.is_empty)
+}
+
+func start_the_server() {
+    var path = program.executable_path()
+    crash path.class == String
+    var other = Process(path, [])
+    other.environment_variables["ANSWERS"] = "true"
+    crash other.start()
+    var here: IpAddress = "127.0.0.1"
+    var request = Http.Request()
+    request.path = "/chat"
+    var a_moment = Duration(20, 'milliseconds')
+    while not chat.connect(here, _port, request) {
+        program.sleep(a_moment)
+    }
+}
+
+func hear() {
+    var message = chat.receive()
+    if message {
+        var text = message.read_as_string()
+        var bytes = message.read_as_buffer()
+        console.print("a text", message.is_text, text, bytes.filled_bytes)
+    } else {
+        console.print("nothing more")
+    }
+}
+```
+```output
+a text true you said hello 14
+a text false null 5
+the ping came back: true
+nothing more
+closed true with 1000 true
+```

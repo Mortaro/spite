@@ -1159,7 +1159,8 @@ func pass_what_a_foreign_call_raised(
     var tested_heap = LowIntermediaryRepresentation.Instructions.Branch(is_heap, reporting, checking_the_call)
     handling.emit(tested_heap)
     handling.switch_to(checking_the_call)
-    var site = foreign_site_keeping_the_error(handling)
+    var handling_calls = Calls(handling.state)
+    var site = handling_calls.foreign_slot_value(0)
     var zero = handling.constant(0)
     var no_call = handling.new_register()
     var compared_site = LowIntermediaryRepresentation.Instructions.Compare(no_call, 'equal', site, zero, true)
@@ -1198,15 +1199,6 @@ func pass_what_a_foreign_call_raised(
     var swapped = walking.is_swapped_in(address)
     var tested_swap = LowIntermediaryRepresentation.Instructions.Branch(swapped, reporting, passing)
     handling.emit(tested_swap)
-}
-
-# ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
-func foreign_site_keeping_the_error(handling: FunctionLowering): Integer {
-    var handling_calls = Calls(handling.state)
-    var kept_error = handling_calls.kept_last_error()
-    var site = handling_calls.foreign_slot_value(0)
-    handling_calls.restore_last_error(kept_error)
-    return site
 }
 
 func lower_the_frame_handler() {
@@ -1343,17 +1335,23 @@ func know_a_running_singleton(state_name: String) {
 func note_the_exit_circles() {
     crash waits
     var order = ExitOrder(layout.program, waits)
+    var asked = Dictionary<String, Boolean>()
+    var wanted_functions = high.functions_to_lower
     var index = 0
-    while index < high.model.order.count {
-        var model = high.model.order[index]
-        if model.is_singleton {
-            note_an_exit_circle(order, model.key)
+    while index < wanted_functions.count {
+        var wanted = wanted_functions[index]
+        var owner_key = wanted.function.owner
+        if not asked.contains(owner_key) {
+            asked[owner_key] = true
+            note_an_exit_circle(order, owner_key)
         }
         index = index + 1
     }
 }
 
 func note_an_exit_circle(order: ExitOrder, class_key: String) {
+    var model = layout.program.class_named(class_key)
+    fallback model and model.is_singleton
     var circle = order.cycle_of(class_key)
     fallback circle.count > 1
     program.singletons_in_exit_circles.append(class_key)

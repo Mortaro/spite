@@ -1,0 +1,84 @@
+var console = Console()
+var program = Program()
+var order = Order()
+
+func AFreedStructureWaitsInTheFrame() {
+    small_let_go()
+    console.print("a small one:", order.text)
+    order.numbers.clear()
+    wide_let_go()
+    console.print("a wide one:", order.numbers.count, "in order:", order.is_in_order)
+    order.numbers.clear()
+    kept_let_go()
+    console.print("one held elsewhere:", order.text)
+    var waits = function_text("function _free_AFreedStructureWaitsInTheFrame.Branch")
+    var starts_in_the_frame = waits.contains("bytes in the frame")
+    console.print("the waiting links start in the frame:", starts_in_the_frame)
+}
+
+func small_let_go() {
+    var root = Branch(1)
+    var first = Branch(2)
+    var second = Branch(5)
+    var third = Branch(3)
+    var fourth = Branch(4)
+    first.children.append(third)
+    first.children.append(fourth)
+    root.children.append(first)
+    root.children.append(second)
+}
+
+func wide_let_go() {
+    var root = Branch(1)
+    var number = 2
+    while root.children.count < 90 {
+        var child = Branch(number)
+        number = number + 1
+        while child.children.count < 40 {
+            var grandchild = Branch(number)
+            child.children.append(grandchild)
+            number = number + 1
+        }
+        root.children.append(child)
+    }
+}
+
+func kept_let_go() {
+    var kept = Branch(9)
+    kept_in_a_root(kept)
+    console.print("still held:", kept.number)
+}
+
+func kept_in_a_root(kept: Branch) {
+    var root = Branch(1)
+    var last = Branch(2)
+    root.children.append(kept)
+    root.children.append(last)
+}
+
+func function_text(heading: String): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    var lines = written.split("\n")
+    var found = List<String>()
+    var in_the_function = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with(heading)
+        }
+        if in_the_function {
+            found.append(line)
+        }
+        index = index + 1
+    }
+    crash not found.is_empty
+    return found.join("\n")
+}

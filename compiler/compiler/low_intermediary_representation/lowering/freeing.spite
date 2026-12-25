@@ -963,20 +963,12 @@ func release_known(held: Integer, of_type: Model.Type) {
             "its holder is freed in {lowering.state.function.key}",
         )
     }
-    var key = known_class_of(of_type)
+    var key = layout.known_class_of(of_type)
     if key.is_empty {
         lowering_counting.release_counted_at(held, of_type, site)
     } else {
         release_directly(held, key, site)
     }
-}
-
-func known_class_of(of_type: Model.Type): String {
-    fallback of_type.kind == 'object' and not of_type.is_a_walked_name and layout.class_ids.contains(of_type.name)
-    fallback not of_type.name.starts_with("Spite.")
-    var model = high.model.class_named(of_type.name)
-    fallback model and not model.is_singleton
-    return of_type.name
 }
 
 func release_directly(held: Integer, key: String, site: LowIntermediaryRepresentation.DropSite) {
@@ -1303,7 +1295,8 @@ func lower_a_deep_free(key: String) {
     lowering.start("_free_{key}")
     var object = lowering.new_register()
     lowering.state.function.parameter_count = 1
-    var nothing_yet = lowering.constant(0)
+    var pending_frees = PendingFrees(lowering)
+    var nothing_yet = pending_frees.started()
     var left_pending = lowering.new_register()
     var arguments = List<Integer>()
     arguments.append(object)
@@ -1464,7 +1457,8 @@ func leave_the_items_pending(model: Model.ClassModel, element: Model.Type, objec
     var item = load_an_item(storage, position, element)
     var counting = Counting(lowering.state)
     var skipped = counting.skip_unless_it_points(item)
-    leave_pending(item)
+    var pending_frees = PendingFrees(lowering)
+    pending_frees.push(pending, item)
     counting.close_the_skip(skipped)
     lowering.jump_to(header)
     lowering.switch_to(after)

@@ -2,11 +2,11 @@
 
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
-var copied = Dictionary<String, Boolean>()
+var asking = Dictionary<String, Boolean>()
 var reached = Dictionary<String, Boolean>()
-var reached_copies = Dictionary<String, Boolean>()
+var reached_alone = Dictionary<String, Boolean>()
 var waiting = List<LowIntermediaryRepresentation.LowFunction>()
-var waiting_copies = List<LowIntermediaryRepresentation.LowFunction>()
+var waiting_alone = List<LowIntermediaryRepresentation.LowFunction>()
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -15,16 +15,16 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 func transformed() {
     program.lowered_functions.each(note_a_function)
     crash by_key.contains(program.entry)
-    var copies = LowIntermediaryRepresentation.AloneCopies(program)
-    copies.find()
-    copied = copies.copied
+    var counts = LowIntermediaryRepresentation.AskingCounts(program)
+    counts.find()
+    asking = counts.asking
     var named = program.keys_the_runtime_names()
     named.each(reach)
-    while not waiting.is_empty or not waiting_copies.is_empty {
+    while not waiting.is_empty or not waiting_alone.is_empty {
         follow_a_function()
-        follow_a_copy()
+        follow_from_alone_code()
     }
-    program.lowered_functions.each(count_alone_where_only_a_copy_is_reached)
+    program.lowered_functions.each(count_alone_where_only_alone_code_reaches)
     var every = program.lowered_functions
     var unreached = every.filter(is_unreached)
     unreached.each(program.left_out_functions.append)
@@ -41,8 +41,8 @@ func follow_a_function() {
     follow(function, function.counts_alone)
 }
 
-func follow_a_copy() {
-    var function = waiting_copies.remove_last()
+func follow_from_alone_code() {
+    var function = waiting_alone.remove_last()
     fallback function
     follow(function, true)
 }
@@ -59,15 +59,15 @@ func follow(function: LowIntermediaryRepresentation.LowFunction, counts_alone: B
 }
 
 func reach_from_alone_code(key: String) {
-    if not copied.contains(key) {
+    if not asking.contains(key) {
         reach(key)
         return
     }
-    fallback not reached_copies.contains(key)
+    fallback not reached_alone.contains(key)
     var function = by_key[key]
     fallback function
-    reached_copies[key] = true
-    waiting_copies.append(function)
+    reached_alone[key] = true
+    waiting_alone.append(function)
 }
 
 func reach(key: String) {
@@ -78,13 +78,13 @@ func reach(key: String) {
     waiting.append(function)
 }
 
-func count_alone_where_only_a_copy_is_reached(function: LowIntermediaryRepresentation.LowFunction) {
-    fallback reached_copies.contains(function.key) and not reached.contains(function.key)
+func count_alone_where_only_alone_code_reaches(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback reached_alone.contains(function.key) and not reached.contains(function.key)
     function.counts_alone = true
 }
 
 func is_reached(function: LowIntermediaryRepresentation.LowFunction): Boolean {
-    return reached.contains(function.key) or reached_copies.contains(function.key)
+    return reached.contains(function.key) or reached_alone.contains(function.key)
 }
 
 func is_unreached(function: LowIntermediaryRepresentation.LowFunction): Boolean {

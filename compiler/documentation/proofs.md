@@ -342,6 +342,28 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/a_way_that_leaves_is_never_the_unproven_one, conformance/a_way_that_ends_unproven_leaves_a_maybe,
   conformance/a_write_in_a_branch_undoes_what_was_proven_before_it.
 
+### A test in a loop that writes its name is asked again
+
+- **Status**: built (mortaro/spite#1425).
+- **Rule**: what was proven before a `while` answers a test in that loop, its condition included, only when nothing in the loop takes the
+  proof back. When the body writes the name, the test reads the value with its declared type and runs: `name.class == String`
+  stays a test after `crash name.class == String` when the body ends with `name = names.first`. What the test proves then holds inside the loop, so the
+  write in the body isn't [refused](#assigning-undoes-a-proof).
+- **Buys**: a loop that reads its name again at its end needs no check of its own before it.
+- **How**: `loops.spite` opens each loop with the names its body writes (`LoopTests.open`). `LoopTests.is_asked_in_a_loop` finds the first loop that was
+  opened after the proof. A name written there is read as declared (`Reads.name_value`, `Operators.class_test_value`). An
+  attribute is always read as declared there, since a function the body calls may change it. The
+  redundant check is recorded all the same, with its path and its proven type, and each write until the loop ends asks whether
+  it takes that proof back (`Assignments.take_back_the_loop_tests_of`). Reading only to see which test is written
+  (`EveryFix.fixed_a_type_test`) counts as no read of the loop. The report of a failed `crash` reads what was asked again as declared too
+  (`LoopTests.is_reported_as_declared`), since the value may be what is missing.
+- **Falls back**: when no write takes it back (`name = "bob"`), the check is refused or removed as
+  [proven already](#proving-what-is-proven-is-an-error).
+- **Lives in**: `high_intermediary_representation/building/loop_tests.spite`, judged by `proofs/proven_checks`.
+- **Checked by**: tests/a_loop_that_writes_its_name_asks_again, tests/a_check_in_a_loop_that_loses_its_proof_stays,
+  tests/a_crash_in_a_loop_names_the_attribute_it_lost;
+  conformance/a_loop_condition_nothing_undoes_is_told, conformance/a_name_read_after_the_loop_that_wrote_it.
+
 ### A call handed what holds a path may change it
 
 - **Status**: built (D2703 to D2706, to confirm; mortaro/spite#666).
@@ -371,6 +393,7 @@ long chain still reads each left side once, as below. The building itself reads 
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
   A read that asks whether the value is gone relies on no proof, so `crash not grass.placements` and `fallback not grass.placements` are allowed after such a call (`Crashes.note_a_question_for_absence`).
+  So is a class test (`holder.figure.class == Circle`): it reads the value as declared and proves it again.
   A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
@@ -425,7 +448,7 @@ long chain still reads each left side once, as below. The building itself reads 
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
   built since its check (`statements.spite`: `log_the_calls_of`); what a call may assign is
   `high_intermediary_representation/assignments.spite` read for narrowings (`read_for_narrowings`).
-- **Checked by**: tests/what_a_crash_reports_undoes_no_proof, tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
+- **Checked by**: tests/a_class_test_after_undoing_asks_again, tests/what_a_crash_reports_undoes_no_proof, tests/a_constructors_own_made_attribute_keeps_a_proof, tests/a_constructors_call_on_what_it_made_keeps_a_proof, conformance/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/receiver_call_effects, tests/same_name_call_effects, tests/foreign_callback_keeps_proofs,
   tests/value_call_reaches_functions_taken_later,
   tests/narrowing_kept_across_harmless_call, tests/copy_right_before_a_loop_is_kept;
   conformance/call_in_loop_right_after_the_check_undoes_narrowing,
@@ -677,6 +700,19 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/an_item_taken_out_or_written_over_undoes_a_proof,
   conformance/a_drop_that_empties_a_proven_list_undoes_its_proof,
   conformance/a_drop_that_runs_another_drop_undoes_a_proof.
+
+### A block that answers before its crash is studied
+
+- **Status**: built.
+- **Rule**: a proof may leave out a block that only ends the program, such as a `crash` and the report it builds: no
+  pass and no caller goes on after it. A block that ends in a `crash` but holds a `return` further up is no such block,
+  since the program goes on from that `return`, so everything it writes and calls counts as in any other block. The
+  body of a function whose last line is a bare `crash` is the usual case. A crash that goes on, in a build that swaps
+  code, is no end either.
+- **Lives in**: `high_intermediary_representation/statements/block.spite` (`Block.only_ends_the_program`), asked by the
+  band proof, the quiet work, the thread counts, what a started call touches, what a call may write, and the weights
+  of passes.
+- **Checked by**: tests/bands_count_what_is_written_before_an_answer.
 
 ### A crash's report changes no proof
 
@@ -2780,6 +2816,25 @@ every build.
   tests/back_reference_made_together_other_way, tests/back_reference_made_together_leaving,
   tests/back_reference_made_together_linked_elsewhere, tests/back_reference_constructor_keeps_this.
 
+### An object with one holder is copied without the table
+
+- **Status**: built (mortaro/spite#561).
+- **Rule**: a copy finds an object by following what holds it. An object that is held once is on one way only, so it
+  is met once: its copy is neither looked for in the table nor written into it. `List<Order>.deep_copy()` of orders that
+  nothing else holds then writes one entry, the list itself.
+- **How**: `_deep_copy_in` of a class or a list asks once whether the object has one holder (`_is_held_once$made`), keeps
+  the answer in `is_met_once` and tests it at both places.
+- **Always in the table**: the object the copy starts from, since the caller may hold it without counting while something it reaches holds it
+  too (an empty table says this is it); a class that an attribute without a count may name, since
+  that attribute is settled at the end by asking the table where its object went; a dictionary; a
+  class with its own `deep_copy()`.
+- **Falls back**: a count above one, whoever holds it, asks the table as before. The answer never changes the copy, only
+  whether the table is asked.
+- **What a program can observe**: the time and the memory of a deep copy.
+- **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
+  `is_looked_up_at_the_end`).
+- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold and the deep copy tests above.
+
 ### A deep copy is written when every class is known
 
 - **Status**: built (mortaro/spite#1207).
@@ -2798,7 +2853,8 @@ every build.
   and an object the program still held was freed.
 - **Lives in**: `high_intermediary_representation/builder.spite`, `building/late_copy.spite`, `building/copying.spite`,
   `model/program_model.spite` (`renew_the_study`).
-- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early.
+- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early, and for a class a save adds
+  tests/hot_reload_a_class_a_save_adds_keeps_its_parent.
 
 ### A link is known by its class and its attribute
 
@@ -3303,8 +3359,8 @@ object's fill gives.
 - **Falls back**: a table, whenever the proof cannot show the ways apart: a class that reaches a `type` (even when
   no filler reaches it back), two attributes of one class or of classes that reach a common one (even when the
   program only ever stores fresh objects in them), and any list or dictionary of objects.
-- **Missing**: a proof from the writes (each attribute and each list written only from an object made for it and
-  kept nowhere else) that would drop the table for a tree of such classes and for a list of fresh objects.
+- **While it runs**: a part with one holder leaves the table alone
+  ([below](#an-object-with-one-holder-is-copied-without-the-table)).
 - **Lives in**: embedded, `high_intermediary_representation/building/copying.spite` (`uses_a_table`,
   `two_ways_can_meet`, `classes_reached_from`, `holds_a_type`, `copy_in_call`, `deep_copy_call`).
 - **Checked by**: tests/deep_copy_graphs, tests/deep_copy_list_graph, tests/deep_copy_shared_collections,
@@ -4128,13 +4184,12 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   plain count beside another thread. A band's `<key>$logged` copy
   ([a call that only changes a singleton waits for the join](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
   never counts alone, whatever its function's mark: only bands call it, and they run at once.
-  A function both kinds of code call is written twice: from every function that runs alone (and `_start`, which
-  runs before any thread), each direct call the generator writes to a function that does not run alone reaches a
-  copy of it, `<key>$alone`, written from the same low function with no `lock` on its count updates (a retain, and
-  a count a release takes down), whose own calls reach copies the same way. A function that starts work (a call of
-  `_pool_submit` or a thread start), a resumable step and the end of a thread get no copy: the code that calls them
-  runs alone again once they answer. A function value always points to the copy with locked counts, and a stop's
-  words name the function as written.
+  A function both kinds of code call is written once and
+  [asks before it locks](optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks): from every function that runs
+  alone (and `_start`, which runs before any thread), each function a direct call reaches and that does not run alone asks the
+  pool, at each count, whether a work is unfinished. The answer is what is so at that moment, whoever called, so a
+  function that starts work may ask too: its next count reads that the work it just gave the pool is unfinished. A function that starts a
+  thread of its own, a resumable step and the end of a thread don't ask, and lock.
 - **Buys**: [plain counts in code no other thread runs](optimizations.md#a-function-only-one-thread-runs-counts-plainly).
 - **Missing**: inside a band, an object made and let go there, or held once through its item, still counts
   atomically unless its class does not reach another thread
@@ -4142,8 +4197,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the counts of [no other thread counts a class](#no-other-thread-counts-a-class).
 - **Lives in**: the proof `proofs/alone_counts`, registered last among the high passes, which marks
   `HighFunction.runs_alone`; the lowering (`counting.spite`) counts plainly where `FunctionLoweringState.counts_alone`
-  holds, and `lowering/alone_counts.spite` checks the calls it wrote; the copies are
-  `low_intermediary_representation/alone_copies.spite`, written by the emitter after every other function.
+  holds, and `lowering/alone_counts.spite` checks the calls it wrote; the functions that
+  ask are found by `low_intermediary_representation/asking_counts.spite`, and `generators/x64/count_locks.spite` writes the question.
 - **Checked by**: tests/plain_counts_alone (a function only the program's thread runs lets go of a class the bands
   count without a locked count, while one the bands call too keeps its locked counts; read from the low
   representation), tests/set_searched_in_bands, tests/band_passes (the same output on every run).
@@ -4396,15 +4451,16 @@ everywhere, each for a reason:
   the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
   attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
   with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
-  into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh); an object the pass did not make is
-  refused when it becomes a shape, since its shape may reach what the bands share.
+  into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh), and so does turning a number, a
+  Boolean or an enum value into one, as a text does with a value that may be null: nothing else holds it. An object the
+  pass did not make is refused when it becomes a shape, since its shape may reach what the bands share.
 - **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
   `header`, `rescue` and `check_pointing`, which the plan picks once (D4531) and the low passes read per function.
 - **Missing**: a shape value the pass did not make; a member a function the compiler supplies fills.
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
-- **Checked by**: tests/band_passes_call_through_a_shape.
+- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing.
 
 ### An observer the pass made tells no one
 

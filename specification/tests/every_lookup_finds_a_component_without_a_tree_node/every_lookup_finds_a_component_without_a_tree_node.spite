@@ -1,0 +1,49 @@
+type Piece {
+    key: String
+}
+
+var console = Console()
+
+var key = "top"
+var tree_node: TreeNode<EveryLookupFindsAComponentWithoutATreeNode.Piece>
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func EveryLookupFindsAComponentWithoutATreeNode() {
+    <Shelf key="shelf">
+        <Lamp key="lamp" />
+        <Bulb key="bulb" />
+    </Shelf>
+    look_down()
+    look_around()
+    var shelf = tree_node.find_first_child(Shelf)
+    crash shelf
+    shelf.tree_node.remove_from_parent()
+    var lamp = tree_node.find_first_child(Lamp)
+    if not lamp {
+        console.print("the lamp left with its shelf")
+    }
+}
+
+func look_down() {
+    var lamp = tree_node.find_first_child(Lamp)
+    crash lamp
+    var lamps = tree_node.find_all_children(Lamp).count
+    var shelves = tree_node.find_direct_children(Shelf).count
+    var keyed = tree_node.find_child_by_key("lamp")
+    crash keyed
+    console.print("first", lamp.key, "all", lamps, "direct", shelves, "by key", keyed === lamp)
+    var is_below = tree_node.has_child(lamp)
+    console.print("the lamp is below:", is_below)
+}
+
+func look_around() {
+    var lamp = tree_node.find_first_child(Lamp)
+    crash lamp
+    var bulb = tree_node.find_first_child(Bulb)
+    crash bulb
+    console.print("next", lamp.tree_node.next === bulb, "previous", bulb.tree_node.previous === lamp)
+    console.print("index", bulb.tree_node.index, "root", bulb.tree_node.root === this)
+    var siblings = lamp.tree_node.siblings().count
+    var parents = lamp.tree_node.find_all_parents(Shelf).count
+    console.print("siblings", siblings, "parents", parents)
+}
