@@ -46,6 +46,15 @@ call opens the file again.
 Ask for the size before you read a file that came from somebody else. `read_as_string` and `read_as_buffer` take all of it into
 memory.
 
+### Files the system makes while you read them
+
+Linux has files that aren't on a disk, such as those in `/proc` and `/sys`. The system writes their content while you read it, so it
+can't tell their length before, and `byte_count()` answers `null`, 0 or a number that is too big. Reading works all the same: it goes on
+until the file ends.
+
+Some of them never end, such as `/dev/zero`. `read_as_string` and `read_as_buffer` answer `null` for a file without a
+known length once they have read 256 MB, so take what you need with `read_buffer_at(0, 100)` instead.
+
 ## Write it
 
 | Write | It does |

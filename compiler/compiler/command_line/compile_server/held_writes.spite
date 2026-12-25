@@ -1,0 +1,121 @@
+# ../../../documentation/hot_reload.md#a-write-no-running-function-can-hold-changes-nothing
+
+var no_model = Model.ProgramModel()
+var rebuilt_keys = List<String>()
+var high: HighIntermediaryRepresentation.HighProgram
+var assignments: HighIntermediaryRepresentation.Assignments
+
+var _study: HighIntermediaryRepresentation.Assignments? = null
+
+func HeldWrites(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    kept: HighIntermediaryRepresentation.Assignments,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+) {
+    high = starting_high
+    assignments = kept
+    rebuilt.each(note_a_rebuilt)
+}
+
+func note_a_rebuilt(built: HighIntermediaryRepresentation.HighFunction) {
+    rebuilt_keys.append(built.function.key)
+}
+
+func may_change_what_is_held(key: String, written: String): Boolean {
+    var study = study_of_the_program()
+    fallback study.indices.contains(key)
+    var reached = study.reach_of(key)
+    return study.any_written(reached, written) and is_held_around_a_call(study, key, written)
+}
+
+func study_of_the_program(): HighIntermediaryRepresentation.Assignments {
+    if _study {
+        return _study
+    }
+    var no_program = HighIntermediaryRepresentation.HighProgram(no_model)
+    var made = HighIntermediaryRepresentation.Assignments(no_program)
+    made.read_for_narrowings(high)
+    _study = made
+    return made
+}
+
+func is_held_around_a_call(study: HighIntermediaryRepresentation.Assignments, key: String, written: String): Boolean {
+    var called_index = assignments.indices[key]
+    crash called_index.class == Integer
+    var giving = functions_giving(study, written)
+    var index = 0
+    while index < study.keys.count {
+        var holder = study.keys[index]
+        if holds(study, holder, written, giving) and reaches(holder, called_index) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func reaches(holder: String, called_index: Integer): Boolean {
+    fallback not rebuilt_keys.contains(holder) and assignments.indices.contains(holder)
+    var reached = assignments.reach_of(holder)
+    return reached[called_index] == true
+}
+
+func holds(
+    study: HighIntermediaryRepresentation.Assignments,
+    holder: String,
+    written: String,
+    giving: Dictionary<String, Boolean>,
+): Boolean {
+    return reads(study, holder, written) or calls_one_of(study, holder, giving)
+}
+
+func functions_giving(study: HighIntermediaryRepresentation.Assignments, written: String): Dictionary<String, Boolean> {
+    var giving = Dictionary<String, Boolean>()
+    var known = -1
+    while giving.count > known {
+        known = giving.count
+        add_the_functions_giving(study, written, giving)
+    }
+    return giving
+}
+
+func add_the_functions_giving(
+    study: HighIntermediaryRepresentation.Assignments,
+    written: String,
+    giving: Dictionary<String, Boolean>,
+) {
+    var index = 0
+    while index < study.keys.count {
+        var key = study.keys[index]
+        var body = study.bodies[key]
+        if body and body.function.answer and holds(study, key, written, giving) {
+            giving[key] = true
+        }
+        index = index + 1
+    }
+}
+
+func reads(study: HighIntermediaryRepresentation.Assignments, key: String, written: String): Boolean {
+    var read = study.reads_of[key]
+    fallback read.class == List<Compiler.Model.AttributeModel>
+    var index = 0
+    while index < read.count {
+        if study.attribute_key_of(read[index]) == written {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func calls_one_of(
+    study: HighIntermediaryRepresentation.Assignments,
+    key: String,
+    giving: Dictionary<String, Boolean>,
+): Boolean {
+    var position = study.indices[key]
+    fallback position.class == Integer
+    var calls = study.called[position]
+    fallback calls.class == List<String>
+    return calls.any(giving.contains)
+}

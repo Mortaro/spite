@@ -175,7 +175,7 @@ package's declaration stays, a flag setting it either way, so a package names it
 `load "../engine@6c7dca9/core"` is the root class `Core`, and two commits of one repository are that one root: where
 both declare one name the commit loaded last wins (the program settles it another way by loading a folder of its own
 named like the root after both, `load "patches/core"`; a file at its root is its own root's class). A pin writes only the folder it
-names into `.spite/git/`, with what its files load or link to in that commit; a program that asks for `.source_files` gets whole commits. A package opens the files
+names into `.spite/git/`, with what its files load or link to in that commit; a program that asks for `.source_files` gets whole commits. Nothing that came with a program runs while it compiles: git works only in its own copy of a repository in the user's folder, and a copy is believed only with this machine's seal (otherwise fetched again); a package fetched from the internet can't pin a path or `file://`. A package opens the files
 beside its own source through `class.source_files` (or `$item_type.source_files`, or `Recipe.source_files` for a
 class by name), a `List<File>` of every file that declares or reopens the class, and a folder's class's
 `.source_directories` a `List<Directory>` (empty for a file's class): absolute paths on the machine that built it, never a path relative to where
@@ -308,7 +308,8 @@ func is_alive(): Boolean {
 - A local that is never read is an error (`'total' is never read: remove it`); one never assigned whose value is a
   literal or a name is removed by the compiler (`fixed: ... removed it`), and so is one whose value was worked out
   while compiling when a fix took out all that read it. One whose written type converts its value stays as written with no
-  error (`var north: Gate? = "north"` runs `Gate(from: String)`, which may do more than build a value). Assigning is not reading, and no
+  error when the conversion does more than work out its answer (`var north: Gate? = "north"` runs `Gate(from: String)`, which
+  prints, assigns, may `crash` or holds a number that may not fit); a conversion that only works out its answer goes with the name. Assigning is not reading, and no
   spelling silences it. A parameter the signature needs but the body ignores is named `_name` (`the parameter
   'amount' is never read: remove it, or name it '_amount' if the signature needs it`); a `_name` that is read is
   renamed `name` in the file, with a `fixed:` line. A walked class used only as a type argument (`Box<part>()`) is read. The parameters of an operator function, of a one-parameter
@@ -695,7 +696,7 @@ its read is the error everywhere.
   just before (`var made = list.map(f)`, `map_with_index`), and a counter over numbers the same way into
   `(from..to).each(f)` / `.map(f)`; nothing wider. `map_` on a `Boolean` member (`map_is_alive()`)
   is an error naming `filter_`, `count_`, `any_` and `all_`. `Monster.is_alive` is no function value (a class is
-  its `Class` object, which has no `is_alive`): pass an instance's, `monster.is_alive`.
+  its `Class` object already, so `Monster.class` is an error too, and has no `is_alive`): pass an instance's, `monster.is_alive`.
   Two function values compare with `==` as the same function bound to equal instances (the instance's `==`, a number or a
   text by its value): `ada.heard == also_ada.heard` when `ada == also_ada`, never for two different functions; so
   `handlers.index_of(bob.heard)`, `contains` and `handlers.remove(bob.heard)` find and unsubscribe a handler in a
@@ -1268,7 +1269,7 @@ its read is the error everywhere.
   `Environment()` before its entry starts, so an undeclared flag is refused even where nothing else makes it.
   In a `--hot-reload` build, a save of `spite/environment.spite` that gives a setting a new default reads every setting
   again the same way (the command line it started with, the environment, a loaded `.env`, the new default).
-- Build settings: reopen `Build` in `spite/build.spite` the same way. A `Build` field is decided when compiling (`spite --serve=true`, else the `SERVE` variable, else a `SERVE=` line of the `.env` file in the folder built, else its default) and is a constant in the program, so `if build.serve { }`
+- Build settings: reopen `Build` in `spite/build.spite`, beside `environment.spite` and loaded by the same `load "../spite"`, then `var build = Build()` and `build.serve`. The text given is cast to the field's type, which its default says: any number, `Boolean`, `String` or `Path` (an enum or another class works only in `Environment` so far: mortaro/spite#1415). A `Build` field is decided when compiling (`spite --serve=true`, else the `SERVE` variable, else a `SERVE=` line of the `.env` file in the folder built, else its default) and is a constant in the program, so `if build.serve { }`
   keeps only one branch; in a `--hot-reload` build the program's own reads of a field are made while it runs, and
   the standard library's stay constants. The compiler's own options (`optimized`, `debug_memory`, `check`, `build`, ...) and
   `build.target_operating_system` are `Build` fields too; `target_operating_system`, `operating_system` and `program` cannot be declared in a program's or a package's `spite/build.spite` (the target is the flag's, the others the compiler's). A package's own `spite/build.spite` adds fields the same way. A flag is kebab-case (`--debug-memory`) and sets the

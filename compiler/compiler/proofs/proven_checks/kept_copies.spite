@@ -128,11 +128,20 @@ func is_a_written_call(value: Compiler.Value): Boolean {
         fallback value.converted
         return is_a_written_call(value.converted)
     }
-    var calls_a_function = value.class == HighIntermediaryRepresentation.Values.Call
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return not notes_a_fallback(value.function)
+    }
     var makes = value.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback not makes or value.value_type.name != "Spite.Asserts"
     var calls_a_value = value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
-    return calls_a_function or makes or calls_a_value or value.class == HighIntermediaryRepresentation.Values.ShapeCall
+    return makes or calls_a_value or value.class == HighIntermediaryRepresentation.Values.ShapeCall
+}
+
+# ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
+func notes_a_fallback(function: Model.FunctionModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    var key = function.key
+    return key == "Spite.Asserts.{library_members.asserts_failed}"
 }
 
 # ../../../documentation/proofs.md#a-call-handed-what-holds-a-path-may-change-it

@@ -217,7 +217,9 @@ func may_be_missing(
     if made.class == LowIntermediaryRepresentation.Instructions.Load {
         return made.width == 'bits_64'
     }
-    return compare.comparison == 'not_equal' or is_a_presence(tested, made)
+    var was_not_equal = compare.comparison == 'not_equal' and not compare.is_turned
+    var is_turned_from_it = compare.comparison == 'equal' and compare.is_turned
+    return was_not_equal or is_turned_from_it or is_a_presence(tested, made)
 }
 
 func is_a_presence(register: Integer, made: Compiler.Instruction?): Boolean {

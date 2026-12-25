@@ -1,0 +1,75 @@
+# ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+
+var keys = Dictionary<String, Boolean>()
+var quiet_note = ""
+var library = Mapping.LibraryFile()
+var language_names = Model.LanguageNames()
+
+func note(key: String) {
+    keys[key] = true
+}
+
+func passes_over(key: String): Boolean {
+    return key == quiet_note
+}
+
+func note_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop, key: String) {
+    fallback not stop.then
+    note(key)
+}
+
+func note_the_numbers(
+    operations: List<HighIntermediaryRepresentation.Values.MachineOperation>,
+    key: String,
+    path: String,
+) {
+    fallback not library.holds(path)
+    if operations.any(may_not_fit) {
+        note(key)
+    }
+}
+
+func may_not_fit(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var name = operation.value_type.name
+    return name != "Boolean" and name != "Float" and name != "Double"
+}
+
+func note_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion, key: String, path: String) {
+    fallback not library.holds(path) and not conversion.never_halts()
+    note(key)
+}
+
+func note_a_making(program: Model.ProgramModel, class_key: String, key: String) {
+    var made = program.class_named(class_key)
+    fallback made and made.function_named(language_names.drop_name)
+    note(key)
+}
+
+# ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+func is_met_from(key: String, callees: Dictionary<String, List<String>>): Boolean {
+    var seen = Dictionary<String, Boolean>()
+    var waiting = List<String>()
+    waiting.append(key)
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next.class == String
+        if keys.contains(next) {
+            return true
+        }
+        if not seen.contains(next) and not reports_a_stop(next) {
+            seen[next] = true
+            add_what_it_calls(waiting, callees[next])
+        }
+    }
+    return false
+}
+
+func add_what_it_calls(waiting: List<String>, called: List<String>?) {
+    fallback called.class == List<String>
+    called.each(waiting.append)
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func reports_a_stop(key: String): Boolean {
+    return key.starts_with("Fault.") or key.starts_with("Spite.Fault.")
+}

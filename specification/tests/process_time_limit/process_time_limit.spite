@@ -1,9 +1,10 @@
 var console = Console()
+var build = Build()
 
 var _patience_seconds = 300
 
 func ProcessTimeLimit() {
-    var timed = Process("cmd", ["/c", "echo", "answer"])
+    var timed = answering()
     timed.keeps_errors_apart = true
     timed.time_limit = Duration(_patience_seconds, 'seconds')
     var code = timed.run()
@@ -17,4 +18,11 @@ func ProcessTimeLimit() {
     var trimmed_output = output.trimmed
     var error_bytes = errors.length
     console.print(code, trimmed_output, "errors:", error_bytes)
+}
+
+func answering(): Process {
+    if build.target_operating_system == "windows" {
+        return Process("cmd", ["/c", "echo", "answer"])
+    }
+    return Process("sh", ["-c", "echo answer"])
 }
