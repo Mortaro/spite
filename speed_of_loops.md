@@ -1,6 +1,6 @@
 # Work a loop repeats, and checks made twice (2026-12-25 07:30)
 
-mortaro/spite#1398 is read up to 311b17f50 and lands with landing 12, without 214adbb91; go on on the same branch: merge `next` into it, get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before, and `linux_failures_of_next.txt` names the tests that fail on Linux without you.
+mortaro/spite#1398 is read up to 311b17f50 and lands with landing 12, without 214adbb91; you are a fresh session with your own branch: start from `next`, get the offered compiler, and open a draft pull request with your first push. `how_to_work.md` holds as before, and `linux_failures_of_next.txt` names the tests that fail on Linux without you.
 
 Merge #1398's branch into your own first (without 214adbb91): your work changes the same passes, and it lands after it.
 

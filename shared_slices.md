@@ -1,6 +1,6 @@
 # What is only read is not copied
 
-Go on on your own branch, with `next` merged in; no new branch. When these four are done: `Ready: <commit>` on the pull request. How to work, test and report: `how_to_work.md`. Don't build on another open pull request, #1440 included: whatever needs it waits until it has landed.
+You are a fresh session with your own branch; start from `next`. When these four are done: `Ready: <commit>` on the pull request. How to work, test and report: `how_to_work.md`. Don't build on another open pull request, #1440 included: whatever needs it waits until it has landed.
 
 1. **mortaro/spite#1457, appending to a list shown in a brace.** Do it first, it stands alone. The issue has the measurements and names the walk that starts at the list's beginning. Count the work in the test, not the time.
 

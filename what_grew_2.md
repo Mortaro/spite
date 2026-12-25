@@ -4,7 +4,7 @@ Read `how_to_work.md` first. One issue: **mortaro/spite#1437** (bug, hot reload,
 
 A development build of 12 lines that asks for `Class.instances` is 54 MB, 69 MB with hot reload; the release build is 475 KB. What reflection says about a class is code today, one function `Spite.Class._fill_<class>` each (`building/fills.spite`). It is the same for every run, so it belongs into the executable's data. mortaro/spite#1419 already removes the second copy of each function; this is the rest.
 
-**Where to start:** your finished branch of mortaro/spite#1419 with the newest `next` merged in. Stay on your own branch; no new one.
+**Where to start:** your finished branch of mortaro/spite#1419 with the newest `next` merged in. You are a fresh session with your own branch.
 
 **Look at first**
 - how objects that nothing changes are laid out as data already ("Class objects reachable from a drop are static data", mortaro/spite#632, and the deep constants in `compiler/documentation/optimizations.md`). One way to do it, not a second one beside it.

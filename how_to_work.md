@@ -8,10 +8,10 @@
 
 **Small pull requests, merged often, 2026-12-25 02:25.** The owner: "do make sure work of agents get merged when correct tho we wanna keep updating the installed compiler and the one agents use so its always a up to date version as best as possible, instead of having cloud machines running forever adding more to their trains". So:
 
-- **Never stop because a pull request is full.** After at most five finished issues, run the whole Linux suite once and write one comment on the pull request: `Ready: <commit>`, with the issues it holds. Take away the draft mark. Then go on with the next issues of your list **on the same branch**.
-- The main session lands exactly the commit you named. What you push after it belongs to your next part and waits for your next `Ready:` line. So the pull request may stay open and grow; that is fine.
-- A repair of a fault in a part you called ready is its own commit, named in a comment, so that it can be taken first.
-- If your pull request shows as merged, go on on the same branch and open a new pull request from it with your first new commit.
+- **One session, one branch, one pull request, at most five issues. Then you are finished.** The owner: "we should also probably just let these agents "finish" merge their work and start fresh ones".
+- How you finish: run the whole Linux suite once, take away the draft mark, and write one comment on the pull request: `Ready: <commit>`, the issues it holds, and under "Left" what of your list you didn't do and what you learned about it. Then end your turn. Don't begin another part and don't wait for the landing.
+- The main session reads exactly that commit, merges it, and starts a fresh session for what is left.
+- If a fault is found in your part, you get a message with it. Repair only that, on the same branch, and name the new commit with `Ready:`.
 - Something that takes long doesn't hold back what is finished: say so in the pull request, and leave it out of the branch until it's done.
 - Only the session with the language changes keeps its whole list in one piece. It too pushes each finished one.
 
@@ -26,7 +26,7 @@
 - Push only to the `claude/...` branch this session was given. No second branch, ever, whatever an earlier message or comment said. Nothing you do needs one.
 - Never end a turn with a question to the owner. What is about how to work, the order, the speed or the safety of the code: decide it yourself and write in one line on the pull request what you chose.
 - What changes the language or adds a public name: write it on the pull request under "Questions", leave that part out, and go on with the next issue. The main session gets the answer.
-- End a turn only when your list is empty, or when something outside your reach is broken. Say then on the pull request which of the two it is.
+- End a turn only when your part is finished with a `Ready:` comment, or when something outside your reach is broken. Say then on the pull request what it is.
 
 **For the session that builds the language changes, 2026-12-25:** mortaro/spite#1429 belongs to your work too, after mortaro/spite#1411: a negative index counts from the end, an index that is not proven has to be narrowed, and `first` and `last` leave `List` (D5461 on master). Begin with its measurement: how many reads in the compiler and the library the new proof would refuse. Leave the rewrite of the source for later, as with the other issues.
 
