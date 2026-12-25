@@ -1,4 +1,5 @@
 var console = Console()
+var program = Program()
 var shaders = Volume("shaders")
 
 var _noise = shaders.file("noise.txt").read_as_string()
@@ -24,4 +25,9 @@ func ATextReadFromAPreloadedFileIsAConstant() {
     console.print("nothing", nothing.length, "missing", missing)
     crash _noise.class == String
     console.print(_noise)
+    var before = program.live_allocations()
+    var held = shaders.file("long.txt").read_as_string()
+    var after = program.live_allocations()
+    crash held.class == String
+    console.print("held", held.length, "allocations", after - before)
 }
