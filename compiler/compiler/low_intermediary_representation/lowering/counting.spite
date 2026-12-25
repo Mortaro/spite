@@ -61,6 +61,23 @@ func release_overwritten(register: Integer, of_type: Model.Type, name: String) {
     release_counted_at(register, of_type, site)
 }
 
+# ../../../documentation/proofs.md#a-hold-that-moves-is-followed
+func follow_the_new_node(old: Integer, new: Integer, of_type: Model.Type) {
+    fallback of_type.kind == 'object' and state.layout.kept_trees.contains(of_type.name)
+    var lowering = FunctionLowering(state)
+    var passed = List<Integer>()
+    passed.append(old)
+    passed.append(new)
+    var following = LowIntermediaryRepresentation.Instructions.Call(
+        -1,
+        "_tree_follow_{of_type.name}",
+        passed,
+        -1,
+        false,
+    )
+    lowering.emit(following)
+}
+
 func release_counted_at(register: Integer, of_type: Model.Type, site: LowIntermediaryRepresentation.DropSite) {
     var lowering = FunctionLowering(state)
     var after = skip_unless_it_points(register)

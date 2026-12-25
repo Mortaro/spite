@@ -74,7 +74,8 @@ and a typed line took 118 ms instead of 72.
 the same code has the same digest wherever it lies. The number of a foreign call, which a fault report turns into a name and a line, is worked out from its text for the
 same reason. Each library brings the table of all of them, the program's and its own.
 
-**State is found by name.** Every piece of data that lowering makes for state gets a name there. If changed code reaches data that has neither a name nor a constant
+**State is found by name.** Every piece of data that lowering makes for state gets a name there. State that the generators' routines and a development build add gets
+its name on the line after it is made, and `tests/compiler_names_every_state_it_writes` reads the source for one that doesn't. If changed code reaches data that has neither a name nor a constant
 value, the reload is refused.
 
 **Classes keep their ids**, since every object carries one. A new class gets the next free id. A literal object, which has no name, is known by the function that
@@ -240,8 +241,9 @@ A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard
 
 ### A compile server translates a changed body alone
 
-The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on the first
-free port from 47300, and writes the port and its own id into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
+The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on a
+free port that the system chooses, so it never takes one your program wants (`Tcp.Server.listen_at_a_free_port`, which only the compiler has), and writes the port and its own id
+into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
 
 It answers a save itself (`QuickReload`) when
 
@@ -346,6 +348,15 @@ compile may read a file again, and what it finds then isn't what the build was m
 
 When you start the executable by hand, or the specification's runner does, no run has started a server for it. The program then starts one itself the first time it
 needs it, with `Process.start()`, and that server ends with it.
+
+#### One reload waits at a time
+
+The program waits for this server with short pauses, up to ten minutes. On Linux such a pause is a `Program.sleep`, and that is a check point like any other. So a check
+point begins no reload while one waits for its answer (`_waits_for_an_answer`). A second one inside the pause would take the room the first has asked for, and the
+first would then lay its own code over it: the next call would run into empty room and end the program. A save that arrives meanwhile is noticed right after.
+
+A typed line would begin a reload of its own there, so the REPL takes none either while a reload waits: the line runs with the new code. When new code crashes while it
+waits, the program goes on with the code it ran before, and `_put_back_the_swap` ends the wait too. Otherwise no later save would ever come in.
 
 ### A program started alone runs its build
 

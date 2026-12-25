@@ -100,6 +100,7 @@ var pointer_places = List<Integer>()
 var pointer_targets = List<Integer>()
 var pointer_target_labels = List<Integer>()
 var constant_labels = Dictionary<Integer, Boolean>()
+var table_counts = Dictionary<Integer, List<Integer>>()
 var entry = "_start"
 var free_keys = Dictionary<Integer, String>()
 var collects_cycles = false
@@ -196,6 +197,16 @@ func note_a_pointer_to(label: Integer, place: Integer, target_label: Integer, ta
     pointer_places.append(place)
     pointer_target_labels.append(target_label)
     pointer_targets.append(target)
+}
+
+# ../../documentation/optimizations.md#a-call-reads-a-constant-table-while-compiling
+func note_a_table_count(label: Integer, place: Integer) {
+    var places = table_counts[label]
+    if places.class == List<Integer> {
+        places.append(place)
+        return
+    }
+    table_counts[label] = [place]
 }
 
 # ../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit

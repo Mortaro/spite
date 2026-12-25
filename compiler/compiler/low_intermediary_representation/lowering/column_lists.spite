@@ -53,7 +53,31 @@ func declares_a_part(name: String, read: HighIntermediaryRepresentation.Values.A
     if held_by.class == HighIntermediaryRepresentation.Values.LocalRead {
         return declares_a_part_of(name, held_by.name, read.attribute)
     }
-    return false
+    return declares_a_part_of_a_read(name, read)
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+func declares_a_part_of_a_read(name: String, read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
+    fallback lowering.state.layout.is_embedded(read.attribute)
+    var place = place_of_the_object(read.object)
+    fallback not place.is_empty
+    var held = lowering.state.layout.program.class_named(read.attribute.attribute_type.name)
+    crash held
+    var index = 0
+    while index < held.declared_attributes.count {
+        var part = held.declared_attributes[index]
+        var column = column_of_a_part(read.attribute, part)
+        var address = column_address(column.owner, column, place)
+        lowering.state.column_addresses["{name}.{part.name}"] = address
+        lowering.state.column_regions["{name}.{part.name}"] = column.key
+        index = index + 1
+    }
+    lowering.state.column_parts.append(name)
+    return true
+}
+
+func column_of_a_part(room: Model.AttributeModel, part: Model.AttributeModel): Model.AttributeModel {
+    return Model.AttributeModel("{room.name}.{part.name}", room.owner, part.attribute_type, null, false)
 }
 
 func declares_a_part_of(name: String, item: String, room: Model.AttributeModel): Boolean {
@@ -140,11 +164,37 @@ func address_of(object: Compiler.Value?, attribute: Model.AttributeModel): Integ
         var stopped = handed_out_whole(attribute.attribute_type.name)
         return stopped.value
     }
+    if is_a_room(object) {
+        return address_in_a_room(object, attribute)
+    }
     var place = place_of_the_object(object)
     if place.is_empty {
         return -1
     }
+    if lowering.state.layout.is_embedded(attribute) {
+        var refused = handed_out_whole(attribute.attribute_type.name)
+        return refused.value
+    }
     return column_address(attribute.owner, attribute, place)
+}
+
+func is_a_room(object: Compiler.Value?): Boolean {
+    if object.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return lowering.state.layout.is_embedded(object.attribute)
+    }
+    return false
+}
+
+func address_in_a_room(room: Compiler.Value?, part: Model.AttributeModel): Integer {
+    if room.class != HighIntermediaryRepresentation.Values.AttributeRead {
+        return -1
+    }
+    var place = place_of_the_object(room.object)
+    if place.is_empty {
+        return -1
+    }
+    var column = column_of_a_part(room.attribute, part)
+    return column_address(column.owner, column, place)
 }
 
 func column_key_of(object: Compiler.Value?, attribute: Model.AttributeModel): String {
@@ -173,6 +223,10 @@ func region_of(object: Compiler.Value?, attribute: Model.AttributeModel): String
     var known = lowering.state.column_regions[key]
     if known.class == String {
         return known
+    }
+    if object.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var column = column_of_a_part(object.attribute, attribute)
+        return column.key
     }
     return attribute.key
 }
@@ -329,7 +383,7 @@ func ordered_attributes(element_key: String): List<Model.AttributeModel> {
     var flattening = 0
     while flattening < element.declared_attributes.count {
         var attribute = element.declared_attributes[flattening]
-        add_a_column(element_key, attribute, flattened)
+        add_a_column(attribute, flattened)
         flattening = flattening + 1
     }
     var ordered = List<Model.AttributeModel>()
@@ -344,7 +398,7 @@ func ordered_attributes(element_key: String): List<Model.AttributeModel> {
 }
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
-func add_a_column(element_key: String, attribute: Model.AttributeModel, flattened: List<Model.AttributeModel>) {
+func add_a_column(attribute: Model.AttributeModel, flattened: List<Model.AttributeModel>) {
     if not lowering.state.layout.is_embedded(attribute) {
         flattened.append(attribute)
         return
@@ -354,7 +408,7 @@ func add_a_column(element_key: String, attribute: Model.AttributeModel, flattene
     var index = 0
     while index < held.declared_attributes.count {
         var part = held.declared_attributes[index]
-        var column = Model.AttributeModel("{attribute.name}.{part.name}", element_key, part.attribute_type, null, false)
+        var column = column_of_a_part(attribute, part)
         flattened.append(column)
         index = index + 1
     }

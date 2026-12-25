@@ -100,7 +100,7 @@ func a_room_fits_columns(attribute: Model.AttributeModel): Boolean {
 }
 
 func keep_out_of_columns(list_key: String) {
-    if not not_columnar.contains(list_key) {
+    if not list_key.is_empty and not not_columnar.contains(list_key) {
         not_columnar.append(list_key)
     }
 }
@@ -441,6 +441,7 @@ func walk_a_declare(
         list_key = plainly_read_list(declare.value)
     }
     if list_key.is_empty {
+        note_a_named_part(declare)
         walk_a_value(declare.value)
         return
     }
@@ -457,6 +458,28 @@ func walk_a_declare(
     if not assignments.leaves_alone(statements, after, watched) {
         rule_out(list_key)
     }
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+func note_a_named_part(declare: HighIntermediaryRepresentation.Statements.Declare) {
+    var given = declare.value
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback is_a_room(given.attribute)
+    var list_key = list_holding(given.object)
+    if not list_key.is_empty {
+        made_locals[declare.name] = list_key
+    }
+}
+
+func list_holding(object: Compiler.Value?): String {
+    if object.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var held_from = made_locals[object.name]
+        if held_from.class == String and elements.contains(held_from) {
+            return held_from
+        }
+        return ""
+    }
+    return proven_read_list(object)
 }
 
 func proven_read_list(value: Compiler.Value?): String {
@@ -515,6 +538,10 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
     var list_key = list_key_of(written.object)
     if not list_key.is_empty {
         rule_out(list_key)
+    }
+    if is_a_room(written.attribute) {
+        var holding_list = list_holding(written.object)
+        keep_out_of_columns(holding_list)
     }
     walk_an_object(written.object)
     walk_a_value(written.value)
@@ -673,8 +700,8 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         return
     }
     var owner_key = call.function.owner
+    keep_a_receiver_out_of_columns(call.receiver)
     if is_an_element(owner_key) {
-        keep_a_receiver_out_of_columns(call.receiver)
         walk_an_object(call.receiver)
     } else {
         walk_a_value(call.receiver)
@@ -682,15 +709,13 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     call.arguments.each(walk_an_argument)
 }
 
+# ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
 func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
-    var read_from = proven_read_list(receiver)
-    if not read_from.is_empty {
-        keep_out_of_columns(read_from)
-    }
-    fallback receiver.class == HighIntermediaryRepresentation.Values.LocalRead
-    var held_from = made_locals[receiver.name]
-    if held_from.class == String and elements.contains(held_from) {
-        keep_out_of_columns(held_from)
+    var holding_list = list_holding(receiver)
+    keep_out_of_columns(holding_list)
+    if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and is_a_room(receiver.attribute) {
+        var outer_list = list_holding(receiver.object)
+        keep_out_of_columns(outer_list)
     }
 }
 

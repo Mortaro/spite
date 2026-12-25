@@ -1912,7 +1912,7 @@ Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 The compiler you start may be ended alone: by its process id, or because its terminal closes. What it started ends too,
 the same way on every system (`Diagnostics.Awaited`). No process has to look after another for it:
 
-- **The first compiler listens at a port of this machine** while a compile runs, and gives the compile its number in
+- **The first compiler listens at a port of this machine**, one the system chooses, while a compile runs, and gives the compile its number in
   `SPITE_WAITING_COMPILER`. Nobody ever connects there. A compile that can listen at that port itself knows that the first
   one is gone, since the system lets go of a port with its program, and since a started program gets no socket of its starter.
 - **A compile server looks for its stop file**, which [the watcher](hot_reload.md#a-compile-server-ends-with-its-program)
@@ -2172,7 +2172,8 @@ says what becomes of the link today:
   The line names the attribute that stops a held child from keeping its parent
   ([proofs.md](proofs.md#a-held-child-keeps-its-parent)).
 - **It is kept without a count:** a held child keeps its parent. Where an attribute of the parent takes a child that no
-  function links in the same way, the line says that it may hold a child of another parent.
+  function links in the same way, the line says that it may hold a child of another parent. In a tree of one class it
+  keeps every node above as well ([proofs.md](proofs.md#a-held-node-keeps-the-whole-way-up)).
 - **It is kept:** it is counted. A build says whether the count for cycles frees the two (both in one component of
   `LoweredProgram.cycle_capable`); `--validate-unreached` lowers nothing, so there the line says only that it is counted.
 

@@ -1515,6 +1515,8 @@ be null, a held-back function value) is freed by a count that knows it, written 
 - **The suspects.** A closing store calls `_cycle_suspect(holder)`: bit 63 of the holder's count marks it, and it goes
   into a hash set (on the process heap, never counted by `--debug-memory`). Every runtime cycle holds the holder of
   the store that closed it last, so every cycle holds a suspect. A suspect stays in the set while it lives.
+  A node that keeps its parent in a tree of one class carries the same bit, and its link is walked like an attribute
+  ([proofs.md](proofs.md#a-held-node-keeps-the-whole-way-up)).
 - **Letting go.** Every place that counts down (`_release`, its copies in place, a known class's direct release, the
   pending list) tests for zero as before; only on the path where the count stays above zero does a negative word (a
   suspect) call `_cycle_let_go`, which frees a suspect whose count reached zero (bit 63 alone). An object that is never a suspect pays one test there and nothing else. A count down the compiler writes in place for a value whose class can hold no cycle (`frees_no_suspect` on the release) leaves even that test out.
@@ -3698,8 +3700,12 @@ then; if it were, it would stop the program saying the item cannot be handed out
 
 An object an item holds inside it is laid out the same way, one array per number it holds: an `Item` holding its
 `Owner` inside it has a `price` array and an `owner.age` array, `items[index].owner.age` is a load from the second,
-and a name given `item.owner` stands for that item's place in those arrays. A list of such items is held this way
-only in one array per attribute, never whole in its storage: whole, the items are larger than the pointers they
+and a name given `item.owner` or `items[index].owner` stands for that item's place in those arrays. There is no whole
+`Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
+called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
+Checked by tests/a_part_of_an_item_is_read_from_its_column and tests/a_part_a_list_needs_whole.
+
+A list of such items is held this way only in one array per attribute, never whole in its storage: whole, the items are larger than the pointers they
 replace, and a list filled once and read once spends more on growing that storage than it saves
 (`defaults_the_constructor_replaces_are_never_made`: 6.6 ms as pointers, 14.6 ms whole in the storage, 4.4 ms in
 one array per attribute).
@@ -4289,6 +4295,19 @@ allocates nothing; the objects of its answer are still allocated where it was). 
 gets the maths library of the machine that compiles it, which is the one it runs on when both are the same
 Windows; `sqrt`, `floor`, `ceil`, `trunc`, `round` are exact everywhere, so only the transcendental functions can
 differ, by their last bit, between two versions of the C library.
+
+### A call reads a constant table while compiling
+
+[A list or dictionary of constants nothing changes](#a-list-of-constants-nothing-changes-is-made-once) stands once in
+the program's data, with its index finished. A call that reads one is still run while compiling: inside the call the
+model holds the table as one known object, with its texts, made the first time the call comes by it. `"cactus".plural`
+looks up its irregular words this way, and neither the inflection nor its tables stay in a program that asks for nothing
+else.
+
+Retaining and releasing change only the counts in the table (`table_counts` says where they stand), so an answer that
+holds the table points at the one in the data. A table met outside a call is its address and nothing more, and the
+[walk through a function's paths](#what-the-evaluation-while-compiling-stops-at) doesn't read tables: each block would
+carry their words along.
 
 ## What a function knows is followed through all its paths
 

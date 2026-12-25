@@ -1,0 +1,168 @@
+var console = Console()
+var program = Program()
+var build = Build()
+var _clock = Clock()
+
+var _system = DynamicLibrary()
+var _starts = 20
+var _shown_length = 110
+var _most_seconds = 30
+var _input_output_signal = 29
+var _ignored: Long = 1
+var _set_a_lease = 1024
+var _a_readers_lease = 0
+var _reading = 0
+var _leases = 0
+var _held = List<Integer>()
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadStartsAgainAtOnceOnLinux() {
+    crash _system.load_file("libc.so.6")
+    _system.declarations["open_a_file"] = DynamicLibrary.FunctionDeclaration(
+        "open",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CString)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["control_a_file"] = DynamicLibrary.FunctionDeclaration(
+        "fcntl",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("command", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["close_a_file"] = DynamicLibrary.FunctionDeclaration(
+        "close",
+        [DynamicLibrary.Argument("file", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["answer_a_signal"] = DynamicLibrary.FunctionDeclaration(
+        "signal",
+        [
+            DynamicLibrary.Argument("number", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("answer", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    ignore_the_question_of_a_writer()
+    var child = "{build.program}/quick"
+    make_a_folder(child)
+    copy_a_text("quick.txt", "{child}/quick.spite")
+    var ran = 0
+    var start = 0
+    while start < _starts {
+        if ran_once(child) {
+            ran = ran + 1
+        }
+        hold_what_the_watcher_reads("{child}/.spite/build")
+        start = start + 1
+    }
+    let_go_of_everything()
+    console.print("{ran} of {_starts} starts ran the program")
+    var was_held = _leases > 0
+    console.print("a watch file was held during a start: {was_held}")
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func hold_what_the_watcher_reads(folder: String) {
+    let_go_of_everything()
+    var folder_path: Path? = folder
+    crash folder_path
+    var directory = Directory(folder_path)
+    var entries = directory.entries()
+    crash entries
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File and entry.path.contains("compile_server_watch") {
+            hold(entry.path)
+        }
+        index = index + 1
+    }
+}
+
+func hold(path: String) {
+    var open_call = DynamicLibrary.Call(_system.declarations["open_a_file"])
+    open_call.arguments["path"] = path
+    open_call.arguments["flags"] = _reading
+    var file: Integer = open_call.call()
+    fallback file >= 0
+    _held.append(file)
+    var lease = DynamicLibrary.Call(_system.declarations["control_a_file"])
+    lease.arguments["file"] = file
+    lease.arguments["command"] = _set_a_lease
+    lease.arguments["value"] = _a_readers_lease
+    var leased: Integer = lease.call()
+    if leased == 0 {
+        _leases = _leases + 1
+    }
+}
+
+func let_go_of_everything() {
+    _held.each(let_go)
+    _held = List<Integer>()
+}
+
+func let_go(file: Integer) {
+    var call = DynamicLibrary.Call(_system.declarations["close_a_file"])
+    call.arguments["file"] = file
+    var closed: Integer = call.call()
+    crash closed == 0
+}
+
+func ignore_the_question_of_a_writer() {
+    var call = DynamicLibrary.Call(_system.declarations["answer_a_signal"])
+    call.arguments["number"] = _input_output_signal
+    call.arguments["answer"] = _ignored
+    var answered: Long = call.call()
+    crash answered == 0
+}
+
+func ran_once(child: String): Boolean {
+    var here = program.working_directory()
+    crash here.class == String
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../standard_library"]
+    var running = Process(compiler, arguments)
+    var folder: Path? = child
+    crash folder
+    running.working_directory = folder
+    running.with_errors = true
+    var began = _clock.elapsed()
+    var code = running.run()
+    var took = _clock.elapsed() - began
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.trimmed.split("\n")
+    if code == 0 and lines.last == "ran" and took.total('seconds') < _most_seconds {
+        return true
+    }
+    var said = printed.slice(0, _shown_length)
+    console.print("a start ended with {code}: {said}")
+    return false
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}

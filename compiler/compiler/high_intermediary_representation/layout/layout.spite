@@ -25,6 +25,7 @@ var shared_back_held = List<String>()
 var shared_back_offset = -1
 var kept_children = List<String>()
 var kept_owners = List<String>()
+var kept_trees = List<String>()
 var header_size = 16
 var slot_size = 8
 var storage_offset = 16
@@ -127,7 +128,7 @@ func described(model: Model.ClassModel): String {
     if back.class == Integer {
         parts.append("^back@{back}")
     }
-    if kept_children.contains(model.key) {
+    if kept_children.contains(model.key) or kept_trees.contains(model.key) {
         var link = link_to_the_kept_parent(model.key)
         parts.append("^keeps@{link.name}")
     }
@@ -767,6 +768,11 @@ func note_a_back_reference(attribute: Model.AttributeModel) {
 func keep_the_parent_of(child: String) {
     var link = link_to_the_kept_parent(child)
     var parent = link.attribute_type.name
+    if parent == child {
+        kept_trees.append(child)
+        hold_back(child)
+        return
+    }
     kept_children.append(child)
     hold_back(child)
     if not kept_owners.contains(parent) {
@@ -781,7 +787,7 @@ func link_to_the_kept_parent(child: String): Model.AttributeModel {
 }
 
 func keeps_a_parent(attribute: Model.AttributeModel): Boolean {
-    fallback kept_children.contains(attribute.owner)
+    fallback kept_children.contains(attribute.owner) or kept_trees.contains(attribute.owner)
     var link = link_to_the_kept_parent(attribute.owner)
     return link.name == attribute.name
 }
