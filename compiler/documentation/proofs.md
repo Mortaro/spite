@@ -2997,7 +2997,8 @@ every build.
 
 ### A held child keeps its parent
 
-- **Status**: built for a parent and a child of two classes.
+- **Status**: built for a parent and a child of two classes; a tree of one class has
+  [its own way](#a-held-node-keeps-the-whole-way-up) (#1459).
 - **Rule**: a back reference `c.a: P?` keeps its `P` while something outside `P` holds `c`, when every hold `P` itself
   can have on a `C` is in a place of `P`: an attribute of class `C`, a library `List<C>` or a library
   `Dictionary<K, C>` with a scalar or `String` key. Nothing else `P` or `C` holds, followed through its attributes,
@@ -3050,6 +3051,52 @@ every build.
   tests/a_child_held_beside_its_parents_list_stays_as_it_was,
   tests/a_walk_over_held_children_finds_the_next_one_nearby, tests/hot_reload_refuses_to_let_a_kept_parent_go,
   tests/links_to_a_parent_are_reported.
+
+### A held node keeps the whole way up
+
+- **Status**: built (#1459, D5295 to D5297).
+- **Rule**: a back reference `n.a: N?` of a class `N` to itself keeps its `N` while something outside the family holds
+  `n`, and with it every node above, when `N` keeps other `N` in an attribute, a library `List<N>` or a library
+  `Dictionary<K, N>` with a scalar or `String` key, and has no second attribute without a count. The members of a
+  family are the nodes found from its root through those places, each naming the node that holds it as its parent.
+- **How**: a program pays nothing while the root is held. When the count of a node reaches zero, `_tree_settle_N` asks
+  before anything of it is freed, its `drop()` included. `_tree_look_N` lists the members with a list of its own, so a
+  deep tree takes no stack, and adds up in each member's back word how many places of the family hold it. Then it goes
+  through them from the last to the first: a node with more counts than that is held from outside. It is marked, which
+  gives its parent one count, so the parent has more than its places as well and is marked in turn: the whole way up is
+  kept, up to the root. With no mark on the root the family is going, which is written into each member, so none of
+  them is looked at a second time while the family is freed.
+- **Letting go**: a marked node carries the bit a suspect carries, so its let-go comes by `_cycle_let_go`. When its
+  count falls to what its places hold, the mark goes, its parent gives the count up, and so on up, in a loop. A root
+  that comes to zero on the way is freed at once. A node taken out of its parent's places that still names it comes to
+  the same point and lets the parent go. Storing another parent takes the mark off.
+- **From one node to its neighbour**: `current = current.next` and `current = current.grow()` let go of one node while its
+  neighbour is held. Before a mark goes, `_tree_nearby_N` looks at the nodes directly below, and does so at each node on
+  the way up, in a list from the place where it found the last one, to both sides. A step down, up or to the side
+  costs a few looks at single nodes; a jump over several levels costs a look at the family.
+- **Why nothing is left over**: a mark is a count that an object holds, so a ring can run through it: two trees that hold
+  each other's nodes. The count that knows a cycle therefore walks from a marked node to its parent as along any other
+  attribute. A marked node is handed to it only where a ring is possible: where a member holds something outside the
+  family, where somebody else holds one of the lists, and where a neighbour was marked without a full look. `N` holds `N`,
+  so that count is there for it anyway; no class joins it for the link. When that count frees a ring whose nodes are
+  still held from outside through a node without a mark, the node is marked on the way, and the ring stays. Its places
+  are counted there as well (`_tree_places_N`), so the mark goes with the last hold and the tree is freed at once. A node
+  that stands in an attribute, in a class that has a list of nodes too, may stand in both: its mark waits for that count.
+- **Costs**: a node freed by itself is asked for the nodes below it. A family that goes is walked twice before it is
+  freed, once down and once up; no program code runs in between. A back word is written, nothing is allocated per node.
+- **Threads**: the looks, the marks and a link read on a node whose count is zero take the lock of the cycles. A node is
+  only looked into while nobody else can reach it: its count is hidden first, in one step that fails when somebody holds
+  it. A node held elsewhere is marked without looking below it, and handed to the count that knows a cycle.
+- **Reload**: a reload that would stop keeping such a link is refused, as for two classes.
+- **Falls back**: a node that a `drop()` of its family stores away while the family goes keeps what it holds, and its
+  link reads `null`, as does the link of a node of which another class keeps its parent.
+- **Lives in**: `model/parent_pair_study.spite` (`refusal_in_a_tree`), `Layout.kept_trees`, and in
+  `low_intermediary_representation/lowering`: `one_class_families.spite` (the functions `_tree_*`),
+  `nearby_nodes.spite`, `tree_reads.spite` (reads beside threads), `suspect_walks.spite` (the link in the cycle's walk).
+- **Checked by**: tests/a_held_node_keeps_the_whole_way_up, tests/a_leaf_far_below_keeps_its_root,
+  tests/a_held_node_lets_its_tree_go_at_once_after_a_jump, tests/trees_holding_each_others_nodes_are_freed,
+  tests/held_nodes_keep_their_trees_beside_threads,
+  tests/hot_reload_refuses_to_let_a_kept_root_go, tests/links_to_a_parent_are_reported.
 
 ### Children that never outlive their owner point back without a count
 

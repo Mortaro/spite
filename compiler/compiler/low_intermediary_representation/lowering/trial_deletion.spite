@@ -151,6 +151,9 @@ func write_the_suspect() {
     machine.answered_nothing()
     machine.closed(present)
     var word = machine.loaded(0, 8)
+    if not lowering.state.layout.kept_trees.is_empty {
+        suspect_a_marked_node(word)
+    }
     var plain = machine.compared_to('greater_or_equal', word, 0)
     var marking = machine.opened_when(plain)
     if lowering.state.program.uses_threads {
@@ -161,6 +164,47 @@ func write_the_suspect() {
     machine.closed(marking)
     machine.answered_nothing()
     machine.finish()
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func suspect_a_marked_node(word: Integer) {
+    var is_suspect = machine.compared_to('less', word, 0)
+    var noting = machine.opened_when(is_suspect)
+    var threads = CycleThreads(machine)
+    if lowering.state.program.uses_threads {
+        threads.locked()
+    }
+    var passed = machine.one_listed(0)
+    machine.called_for_nothing("_tree_suspected", passed)
+    if lowering.state.program.uses_threads {
+        threads.unlocked()
+    }
+    machine.answered_nothing()
+    machine.closed(noting)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func free_what_a_node_kept() {
+    var passed = machine.one_listed(0)
+    var root = machine.called("_tree_root_let_go", passed)
+    var keeps = machine.is_zero(root)
+    var freeing = machine.opened_unless(keeps)
+    var freed = machine.one_listed(root)
+    machine.called_for_nothing("_free_by_class", freed)
+    var no = machine.constant_of(0)
+    machine.answered(no)
+    machine.closed(freeing)
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func leave_what_a_link_took(threads: CycleThreads, bit: Integer) {
+    var nobody = machine.constant_of(0)
+    var before = threads.exchanged(0, 8, bit, nobody)
+    var is_taken = machine.compared('not_equal', before, bit)
+    var leaving = machine.opened_when(is_taken)
+    var no = machine.constant_of(0)
+    machine.answered(no)
+    machine.closed(leaving)
 }
 
 func mark_alone(word: Integer) {
@@ -203,6 +247,11 @@ func write_the_let_go() {
     var held = machine.opened_when(gone)
     var threads = CycleThreads(machine)
     var among_threads = lowering.state.program.uses_threads
+    var keeps_trees = not lowering.state.layout.kept_trees.is_empty
+    var reads_links_among_threads = among_threads and keeps_trees
+    if reads_links_among_threads {
+        leave_what_a_link_took(threads, bit)
+    }
     if among_threads {
         threads.locked()
     }
@@ -211,10 +260,15 @@ func write_the_let_go() {
     if among_threads {
         threads.unlocked()
     }
-    machine.stored_number(0, 8, 0)
+    if not reads_links_among_threads {
+        machine.stored_number(0, 8, 0)
+    }
     var yes = machine.constant_of(1)
     machine.answered(yes)
     machine.closed(held)
+    if keeps_trees {
+        free_what_a_node_kept()
+    }
     var base = record()
     if among_threads {
         threads.count_when_alone(base)

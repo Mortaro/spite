@@ -49,21 +49,27 @@ func FamilyWriting(starting_lowering: FunctionLowering) {
 }
 
 func write() {
-    fallback not layout.kept_children.is_empty
+    var keeps_trees = not layout.kept_trees.is_empty
+    fallback keeps_trees or not layout.kept_children.is_empty
+    write_the_add()
+    if not layout.kept_children.is_empty {
+        write_the_pairs()
+    }
+    fallback shares_with_threads
+    write_the_root()
+    write_the_gone_test()
+}
+
+func write_the_pairs() {
     if shares_with_threads {
         lock_label = machine.named_state(8, "family.lock")
         write_the_lock()
         write_the_unlock()
     }
-    write_the_add()
     searched_label = machine.named_state(8, "family.searched")
     mixed_label = machine.named_state(8, "family.mixed")
     layout.kept_owners.each(write_an_owner)
     layout.kept_children.each(write_a_child)
-    if shares_with_threads {
-        write_the_root()
-        write_the_gone_test()
-    }
 }
 
 func write_an_owner(owner: String) {
@@ -750,6 +756,8 @@ func write_the_root() {
         machine.closed(rooting)
         index = index + 1
     }
+    var trees = TreeReads(this)
+    trees.root_each_tree(class_number)
     answer_number(0)
     machine.finish()
 }
@@ -770,6 +778,8 @@ func write_the_gone_test() {
         machine.closed(testing)
         index = index + 1
     }
+    var trees = TreeReads(this)
+    trees.tell_whether_each_tree_is_gone(class_number)
     answer_number(1)
     machine.finish()
 }
