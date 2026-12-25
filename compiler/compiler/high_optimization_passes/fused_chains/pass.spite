@@ -1,25 +1,24 @@
-# ../../../documentation/optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
-var values = HighIntermediaryRepresentation.Building.Values(context)
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var building = HighOptimizationPasses.FunctionBuilding(no_high)
-var library = Mapping.LibraryFile()
 var chained_program = HighIntermediaryRepresentation.HighProgram(no_program)
+var chain = Chain(no_program, building)
 var walking: HighOptimizationPasses.Rewriting? = null
 var walked_function: Model.FunctionModel? = null
+var waiting_functions = List<HighIntermediaryRepresentation.HighFunction>()
+var built = List<HighIntermediaryRepresentation.HighFunction>()
+var is_waiting = false
 var kept_chains = List<String>()
 var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
-var chain_steps = List<String>()
-var chain_functions = List<Model.FunctionModel>()
-var chain_first: Compiler.Value? = null
-var loops = Dictionary<String, ListLoop>()
-var first_count_name = "fused_count"
+var changing_member = ""
+var kept_because = ""
 var keeps_to_its_first_items: Boolean
 
 # ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
@@ -30,9 +29,8 @@ func Pass(starting_keeps_to_its_first_items: Boolean) {
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized
     start_on(high)
-    var built = high.built_functions.copy()
-    built.each(fuse_the_chains_of)
-    building.build_the_needed()
+    var written = high.built_functions.copy()
+    fuse_the_chains_in(written)
 }
 
 # ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
@@ -45,6 +43,10 @@ func fused_again(
     fused_keys = List<String>()
     var asked = rebuilt.copy()
     var asked_keys = rebuilt.map(key_of)
+    var apart = TakenApart(high)
+    apart.take_apart_what_came_from(asked_keys)
+    var apart_keys = apart.changed.map(key_of)
+    apart_keys.each(high.keys_keeping_a_chain.append)
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
@@ -55,11 +57,17 @@ func fused_again(
         index = index + 1
     }
     high.keys_keeping_a_chain = List<String>()
-    asked.each(fuse_the_chains_of)
-    building.build_the_needed()
+    fuse_the_chains_in(asked)
+    apart_keys.each(note_a_changed_key)
     var changed = asked.filter(is_now_fused)
-    building.last_built.each(changed.append)
+    built.each(changed.append)
     return changed
+}
+
+func note_a_changed_key(key: String) {
+    if not fused_keys.contains(key) {
+        fused_keys.append(key)
+    }
 }
 
 func key_of(function: HighIntermediaryRepresentation.HighFunction): String {
@@ -74,19 +82,35 @@ func is_now_fused(function: HighIntermediaryRepresentation.HighFunction): Boolea
 func start_on(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
-    values = HighIntermediaryRepresentation.Building.Values(context)
     building = HighOptimizationPasses.FunctionBuilding(high)
     chained_program = high
+    chain = Chain(context.program, building)
     proving = Proofs.ChainsLeaveTheirList.Proof(high)
-    loops.clear()
+    built = List<HighIntermediaryRepresentation.HighFunction>()
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func fuse_the_chains_in(functions: List<HighIntermediaryRepresentation.HighFunction>) {
+    var asked = functions
+    while not asked.is_empty {
+        waiting_functions = List<HighIntermediaryRepresentation.HighFunction>()
+        asked.each(fuse_the_chains_of)
+        building.build_the_needed()
+        building.last_built.each(built.append)
+        asked = waiting_functions
+    }
 }
 
 func fuse_the_chains_of(function: HighIntermediaryRepresentation.HighFunction) {
     var rewriting = HighOptimizationPasses.Rewriting(this)
     walking = rewriting
     walked_function = function.function
+    is_waiting = false
     rewriting.rewrite_block(function.body)
     walking = null
+    if is_waiting {
+        waiting_functions.append(function)
+    }
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
@@ -97,44 +121,100 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func fuse(call: HighIntermediaryRepresentation.Values.Call) {
-    var fused = fused_step(call)
-    fallback fused
-    var first = first_list_of
-    chain_functions.each(building.replaced)
-    building.replaced(call.function)
+    chain.read_from(call)
+    is_waiting = is_waiting or chain.is_waiting_for_a_body
+    fallback chain.is_a_chain and not is_waiting
+    var first = chain.first_list
+    crash chain.steps.first
+    var first_class = context.program.class_named(chain.steps.first.function.owner)
+    crash first_class
+    if not leaves_its_list(first_class) {
+        note_a_chain_kept(first_class)
+        return
+    }
+    var fused = fused_function(first_class)
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < chain.calls.count {
+        var step = chain.calls[index]
+        step.arguments.each(arguments.append)
+        building.replaced(step.function)
+        index = index + 1
+    }
+    chain.functions_opened.each(building.replaced)
     call.function = fused
     call.receiver = first
-    building.need(fused)
+    call.arguments = arguments
     crash walked_function
-    var key = walked_function.key
-    if not fused_keys.contains(key) {
-        fused_keys.append(key)
-    }
+    note_a_changed_key(walked_function.key)
 }
 
-func fused_step(call: HighIntermediaryRepresentation.Values.Call): Model.FunctionModel? {
-    var owner = context.program.class_named(call.function.owner)
-    fallback owner and call.receiver
-    fallback owner.file.namespace == "List" and library.holds(owner.file.path)
-    chain_steps = List<String>()
-    chain_functions = List<Model.FunctionModel>()
-    chain_first = null
-    var receiver: Compiler.Value = call.receiver
-    fallback follows_a_chain(receiver)
-    var filters = chain_steps
-    var first = first_list_of
-    var first_class = values.present_class_of(first)
-    fallback first_class.file.namespace == owner.file.namespace and library.holds(first_class.file.path)
-    var steps = chain_functions.copy()
-    steps.append(call.function)
-    if not proving.leaves(steps, first_class.key) {
-        note_a_chain_kept(first_class)
-        return null
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+func leaves_its_list(first_class: Model.ClassModel): Boolean {
+    var index = 0
+    while index < chain.steps.count {
+        fallback step_leaves_its_list(index, first_class)
+        index = index + 1
     }
-    return fused_function(first_class, filters, call.function)
+    return true
 }
 
-# ../../../documentation/optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+func step_leaves_its_list(index: Integer, first_class: Model.ClassModel): Boolean {
+    var step = chain.steps[index]
+    var call = chain.calls[index]
+    crash step and call
+    if index > 0 {
+        var given = chain.worked_out_first(index)
+        var no_functions = List<Model.FunctionModel>()
+        changing_member = step.function.written_name
+        kept_because = "is given something that may change the list the chain walks"
+        fallback given.is_empty or proving.leaves_the_list(given, no_functions, first_class)
+    }
+    if step.only_counts {
+        return true
+    }
+    var copy = AskedCopy(step, call.arguments)
+    var asked = copy.statements()
+    if not copy.asks_something {
+        return true
+    }
+    changing_member = copy.shown_name
+    kept_because = "may change the list the chain walks"
+    fallback proving.leaves_the_list(asked, copy.called, first_class)
+    kept_because = "may change what a later step is given"
+    return leaves_what_is_given_after(index, asked)
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func leaves_what_is_given_after(index: Integer, asked: List<Compiler.Statement>): Boolean {
+    var step = chain.steps[index]
+    crash step and walked_function
+    var later = index + 1
+    while later < chain.steps.count {
+        var step_after = chain.steps[later]
+        var given = chain.arguments_worked_out(later)
+        fallback proving.leaves(asked, step.function.key, given, walked_function.key)
+        var started = step_after.worked_out_at_the_start().map(chain.evaluated)
+        fallback proving.leaves(asked, step.function.key, started, step_after.function.key)
+        later = later + 1
+    }
+    return true
+}
+
+func fused_function(first_class: Model.ClassModel): Model.FunctionModel {
+    var merged = MergedLoop(chain.steps, first_class, keeps_to_its_first_items)
+    var known = first_class.function_named(merged.function.name)
+    if known {
+        return known
+    }
+    first_class.declared_functions.append(merged.function)
+    var made = merged.written()
+    context.synthetic_functions.append(made)
+    return merged.function
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
 func note_a_chain_kept(first_class: Model.ClassModel) {
     crash walking
     crash walked_function
@@ -143,330 +223,12 @@ func note_a_chain_kept(first_class: Model.ClassModel) {
         chained_program.keys_keeping_a_chain.append(walked_key)
     }
     fallback walked_function.declaration
-    var member = proving.changing_member
     var path = walked_function.declaration.path
-    var kept_text = "a chain over a `{first_class.shown}` runs step by step: '{member}' may change the list the chain walks, so each step works on its own copy"
+    var kept_text = "a chain over a `{first_class.shown}` runs step by step: '{changing_member}' {kept_because}, so each step works on its own copy"
     var kept_key = "{path}:{walking.line}:{kept_text}"
     fallback not kept_chains.contains(kept_key)
     kept_chains.append(kept_key)
     chained_program.unfused_chain_paths.append(path)
     chained_program.unfused_chain_lines.append(walking.line)
     chained_program.unfused_chain_texts.append(kept_text)
-}
-
-func get_first_list_of(): Compiler.Value {
-    crash chain_first
-    return chain_first
-}
-
-func follows_a_chain(value: Compiler.Value): Boolean {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        var kind = step_kind(value.function)
-        var is_a_step = value.arguments.is_empty and not kind.is_empty
-        if is_a_step and value.receiver {
-            var inner: Compiler.Value = value.receiver
-            var steps = List<String>()
-            if value.function.fused {
-                value.function.fused.filters.each(steps.append)
-                chain_first = inner
-            } else {
-                steps = steps_before(inner)
-            }
-            var step = member_step(value.function, kind)
-            steps.append(step)
-            chain_steps = steps
-            chain_functions.append(value.function)
-            return true
-        }
-    }
-    return false
-}
-
-func steps_before(inner: Compiler.Value): List<String> {
-    if follows_a_chain(inner) {
-        return chain_steps
-    }
-    chain_first = inner
-    return List<String>()
-}
-
-func step_kind(function: Model.FunctionModel): String {
-    if function.fused {
-        return function.fused.kind
-    }
-    var loop = loop_of(function)
-    fallback loop and loop.is_one_walk
-    return loop.step
-}
-
-func loop_of(function: Model.FunctionModel): ListLoop? {
-    var binding = function.binding_or_empty()
-    fallback function.declaration and not binding.member.is_empty
-    var owner = context.program.class_named(function.owner)
-    fallback owner
-    fallback owner.file.namespace == "List"
-    var key = "{function.declaration.path}:{function.declaration.line}"
-    var known = loops[key]
-    if known {
-        return known
-    }
-    var loop = ListLoop(owner, function)
-    loops[key] = loop
-    return loop
-}
-
-func member_step(function: Model.FunctionModel, kind: String): String {
-    var binding = function.binding_or_empty()
-    var step = binding.member
-    if binding.member_is_a_function {
-        step = "{binding.member}()"
-    }
-    if kind == "map" {
-        return "={step}"
-    }
-    return step
-}
-
-func maps_in(filters: List<String>): Boolean {
-    var index = 0
-    while index < filters.count {
-        var filter = filters[index]
-        if filter.starts_with("=") {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func fused_function(owner: Model.ClassModel, filters: List<String>, last: Model.FunctionModel): Model.FunctionModel? {
-    fallback last.declaration and last.binding
-    var last_binding: Model.TemplateBinding = last.binding
-    fallback not last_binding.member.is_empty and last_binding.member_type
-    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = last.declaration
-    var loop = loop_of(last)
-    fallback loop and loop.is_one_walk
-    if maps_in(filters) {
-        fallback not loop.answers_the_items and not checks_what_a_map_answered(last, loop)
-    }
-    var steps = filters.join("_")
-    var unmapped_steps = steps.replace("=", "to_")
-    var plain_steps = unmapped_steps.replace("()", "")
-    var fused_name = "_fused_{plain_steps}_then_{last.name}"
-    var known = owner.function_named(fused_name)
-    if known {
-        return known
-    }
-    var body = fused_body(declaration, loop, filters)
-    fallback body
-    var written = AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration(
-        declaration.name,
-        declaration.parameters,
-        declaration.result,
-        body,
-    )
-    written.line = declaration.line
-    written.path = declaration.path
-    var bound = Model.TemplateBinding(
-        last_binding.template_index,
-        last_binding.member,
-        last_binding.member_type,
-        last_binding.member_is_a_function,
-        last_binding.member_index,
-        last_binding.shape,
-        last_binding.chained_function,
-        null,
-        last_binding.compared,
-    )
-    bound.member_owner = last_binding.member_owner
-    var fused: Model.FusedStep? = null
-    if not loop.step.is_empty {
-        fused = Model.FusedStep(loop.step, filters)
-    }
-    var made = context.resolver.reading.specialized(written, owner.key, bound, null, fused, fused_name, owner)
-    owner.declared_functions.append(made)
-    return made
-}
-
-func checks_what_a_map_answered(last: Model.FunctionModel, loop: ListLoop): Boolean {
-    fallback loop.readings.count > 1
-    var mapped_list = context.program.class_named(last.owner)
-    crash mapped_list
-    var mapped = mapped_list.bound_types["$element_type"]
-    crash mapped
-    return mapped.is_nullable
-}
-
-func fused_body(
-    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
-    loop: ListLoop,
-    filters: List<String>,
-): AbstractSyntaxTree.Shapes.Statements.Block? {
-    fallback declaration.body
-    var body: AbstractSyntaxTree.Shapes.Statements.Block = declaration.body
-    var statements = List<Compiler.WrittenStatement>()
-    var index = 0
-    while index < body.statements.count {
-        var statement = body.statements[index]
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
-            if keeps_to_its_first_items {
-                var counted = first_count(statement.line)
-                statements.append(counted)
-            }
-            var fused = fused_loop(statement, loop, filters)
-            statements.append(fused)
-        } else {
-            statements.append(statement)
-        }
-        index = index + 1
-    }
-    var made = AbstractSyntaxTree.Shapes.Statements.Block(statements)
-    made.line = body.line
-    made.end_line = body.end_line
-    return made
-}
-
-func fused_loop(
-    written: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
-    loop: ListLoop,
-    filters: List<String>,
-): Compiler.WrittenStatement {
-    crash written.body
-    crash written.condition
-    var stepping = written.body.statements.last
-    crash stepping
-    var steps = List<Compiler.WrittenStatement>()
-    var first_name = item_name(0, filters, loop.item)
-    var index = 0
-    while index < loop.readings.count {
-        var reading = loop.readings[index]
-        var renamed = renamed_reading(reading, first_name)
-        steps.append(renamed)
-        index = index + 1
-    }
-    var guarded = guarded_by(loop, filters, written.line)
-    guarded.each(steps.append)
-    steps.append(stepping)
-    var stepped = AbstractSyntaxTree.Shapes.Statements.Block(steps)
-    stepped.line = written.body.line
-    stepped.end_line = written.body.end_line
-    var condition = walked_condition(written.condition, loop.position)
-    var made = AbstractSyntaxTree.Shapes.Statements.WhileStatement(condition, stepped)
-    made.line = written.line
-    return made
-}
-
-# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
-func first_count(line: Integer): Compiler.WrittenStatement {
-    var length = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("_length")
-    var counted = AbstractSyntaxTree.Shapes.Statements.VariableStatement(first_count_name, null, length)
-    counted.line = line
-    return counted
-}
-
-# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
-func walked_condition(condition: Compiler.Expression, walked: String): Compiler.Expression {
-    if not keeps_to_its_first_items {
-        return condition
-    }
-    var position = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(walked)
-    var counted = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first_count_name)
-    var was_there = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(position, 'less', counted)
-    return AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(condition, 'and', was_there)
-}
-
-func renamed_reading(reading: Compiler.WrittenStatement, name: String): Compiler.WrittenStatement {
-    if reading.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        crash reading.value
-        var renamed = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, null, reading.value)
-        renamed.line = reading.line
-        return renamed
-    }
-    var read = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
-    var checked = AbstractSyntaxTree.Shapes.Statements.CrashStatement(read)
-    checked.line = reading.line
-    return checked
-}
-
-func item_name(step: Integer, filters: List<String>, written_name: String): String {
-    var maps_before = 0
-    var index = 0
-    while index < filters.count {
-        var filter = filters[index]
-        if filter.starts_with("=") and index >= step {
-            return "fused_item_{maps_before}"
-        }
-        if filter.starts_with("=") {
-            maps_before = maps_before + 1
-        }
-        index = index + 1
-    }
-    return written_name
-}
-
-func guarded_by(loop: ListLoop, filters: List<String>, line: Integer): List<Compiler.WrittenStatement> {
-    var inside = loop.middle
-    var index = filters.count - 1
-    while index >= 0 {
-        var filter = filters[index]
-        crash filter.class == String
-        var reading = item_name(index, filters, loop.item)
-        if filter.starts_with("=") {
-            var mapped = item_name(index + 1, filters, loop.item)
-            inside = mapped_into(filter, reading, mapped, inside, line)
-        } else {
-            inside = filtered_into(filter, reading, inside, line)
-        }
-        index = index - 1
-    }
-    return inside
-}
-
-func mapped_into(
-    filter: String,
-    reading: String,
-    mapped: String,
-    inside: List<Compiler.WrittenStatement>,
-    line: Integer,
-): List<Compiler.WrittenStatement> {
-    var length = filter.length
-    var member = filter.slice(1, length)
-    crash member.class == String
-    var value = member_read(member, reading)
-    var named = AbstractSyntaxTree.Shapes.Statements.VariableStatement(mapped, null, value)
-    named.line = line
-    var with_named = List<Compiler.WrittenStatement>()
-    with_named.append(named)
-    inside.each(with_named.append)
-    return with_named
-}
-
-func filtered_into(
-    filter: String,
-    reading: String,
-    inside: List<Compiler.WrittenStatement>,
-    line: Integer,
-): List<Compiler.WrittenStatement> {
-    var block = AbstractSyntaxTree.Shapes.Statements.Block(inside)
-    block.line = line
-    var condition = member_read(filter, reading)
-    var made = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, block, null)
-    made.line = line
-    var wrapping = List<Compiler.WrittenStatement>()
-    wrapping.append(made)
-    return wrapping
-}
-
-func member_read(filter: String, reading: String): Compiler.Expression {
-    var item = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(reading)
-    if filter.ends_with("()") {
-        var length = filter.length
-        var name = filter.slice(0, length - 2)
-        crash name.class == String
-        var callee = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(item, name)
-        var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-        var no_arguments = List<Compiler.Expression>()
-        return AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, no_arguments)
-    }
-    return AbstractSyntaxTree.Shapes.Expressions.MemberExpression(item, filter)
 }

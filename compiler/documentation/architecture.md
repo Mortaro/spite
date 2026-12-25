@@ -136,7 +136,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 5. `literal_dictionaries`: a local dictionary written out and only read by keys written out holds exactly its
    entries; it records each one and marks each read of a key it lacks (a speed proof, and what lets the next proof
    refuse a `crash` on such a read).
-6. `folded_crashes`: a `crash` that folds false in reached code is a compile error.
+6. `folded_crashes`: a `crash` that folds false in reached code, or that a run over a preloaded file works out as false, is a compile error.
 7. `every_attribute_is_read`: an attribute nothing reads is a compile error.
 8. `every_preload_is_read`: a `preload` no `Volume` reads is a compile error.
 9. `narrowings_kept_across_calls`: a narrowed attribute is not read past a call that may assign it.
@@ -148,10 +148,10 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    precision is written on its own line (`validators/high_intermediary_representation/narrowing_fit`).
 12. `setup_lists`: a list its setup fills with objects it makes holds exactly those (a speed proof: it records each
    counted loop over such a list in `HighProgram.setup_list_walks`).
-13. `lists_in_the_frame`: a local list of numbers filled at its own level and then only counted and read by
-   index holds a known count of items (a speed proof: it records the count on the list's declaration,
+13. `lists_in_the_frame`: a local list of numbers, texts or objects filled at its own level and then only counted and
+   read by index holds a known count of items (a speed proof: it records the count on the list's declaration,
    `Declare.frame_items`, which a high pass carries with the statement, and the lowering lays the list out in the
-   frame).
+   frame). A build that holds the program for its names or swaps code takes only lists of numbers.
 14. `reload_changed_classes`: in a reload compile (`--reload-at`), which of the program's files and classes changed
    since the running program's manifest; none answers `unchanged` before anything is lowered.
 16. `pure_boolean_casts`: every `Boolean(from:)` the program writes only reads, since conditions run it (D5010);
@@ -175,7 +175,9 @@ their narrowed types, the block and the statement's place in it); `proofs.md` li
 
 ### The high passes, in order
 
-Before them, the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
+Before all of them, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
+file is a constant ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). It runs while the library's loops over
+bytes still stand as written. Then the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
 fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped
 ([proofs.md](proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)); it changes nothing.
 Then `fixpoint_worklists` replaces each loop the proof accepted in a production build with a worklist
@@ -217,8 +219,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    Right after the first pass over the observers, `constant_tables` takes tables of constants nothing changes out of the
    defaults, so that every later pass has them no more to read: a list becomes one list in the data
    ([optimizations.md](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)).
-2. `fused_chains`: a `List` template called on the answer of `filter_` and `map_` steps is one call to
-   a function written from the last template's body, with the steps inside its loop.
+2. `fused_chains`: a `List` function called on the list another one gathers is one call to
+   a function that holds both loops as one ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
    pass by `member_walks.spite`; a counted loop of one such call runs its count inside each band), and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.
@@ -305,16 +307,19 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
 12. `taken_parameters`: the parameters a function keeps, which its callers hand over without counting
    (`HighProgram.taken_parameters`).
 13. `embedded_attributes`: an object only its holder holds lives inside it (into `HighProgram.layout`).
-14. `inline_items`: a list's objects sit inside its storage, or in one array per attribute (into the layout).
-15. `lent_attributes`: an attribute that only holds an item of its holder's list is not counted (into the layout).
+14. `inner_lists`: a list every constructor fills with the same number of numbers lies inside its object (into the
+   layout), only in a build of the whole program that swaps nothing.
+15. `inline_items`: a list's objects sit inside its storage, or in one array per attribute (into the layout).
+16. `lent_attributes`: an attribute that only holds an item of its holder's list is not counted (into the layout).
    Right after it, in a reload compile, the proof `reload_reaches_moved_objects`, registered through
    `HighOptimizationPasses.Proving` since it reads the final layout, refuses a reload whose layout of a class the
    running program holds, or whose numbers of an enum's values, differ from the manifest's.
    Then the proof `steady_singleton_attributes` records the singleton attributes nothing assigns after their
    singleton is made (`HighProgram.steady_singleton_attributes`), whose loads `made_singletons` marks invariant.
-   Last, the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
+   Then the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
    on the final representation and marks each function that runs alone (`HighFunction.runs_alone`), which the
-   lowering counts plainly. After it, the proof `constant_text_holders` follows every text from where it is made to
+   lowering counts plainly. After it, `lists_in_the_frame` runs a second time and takes the local lists handed to functions
+   that only read them, as each of those functions now stands. Last, the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
    ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).
@@ -329,7 +334,7 @@ classes of `high_intermediary_representation/`, beside the representation they d
 ### A high pass that rewrites and builds functions
 
 The builder builds what the program says, plain: a chain of templates builds each template, a dictionary literal
-makes its dictionary. A high pass that replaces such a call with a cheaper one uses two kits at the top of
+makes its dictionary. A high pass that replaces such a call with a cheaper one uses three kits at the top of
 `high_optimization_passes/`:
 
 - `Rewriting(rule)` walks every statement and value of a body and hands each value to the rule's
@@ -351,6 +356,10 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   In a build that holds the program for a reload, it leaves no observer out of what it builds: the whole-program
   pass that leaves out the observers nothing subscribes to does not run there either, so the attributes of a class
   stay the same in the running program and in every line or reload built for it, whatever the pass happened to build.
+  `need_a_plain_body` builds a function the program has a second time, as no pass has changed it, and keeps that body in
+  `plain_bodies` for the pass alone: it is never one of the program's functions.
+- `BodyCopy(rule)` copies statements and every value in them, and asks the rule what each value, local name, line and
+  statement becomes in the copy.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes: the sites and narrowed reads the building records for the new functions are dropped,
@@ -709,16 +718,16 @@ Three classes hold a part only some constructions build as one nullable value, w
 (D2001, D2060): a `MachineOperation` the source wrote holds its words as a `Values.WrittenOperation` (`null` on one the
 compiler builds; `shown()` answers the whole text or nothing), a function or handle `Model.Type` its parameters, answer
 and variadic mark as a `Model.Signature` (`signature_or_empty()` answers no parameters and no answer for any other
-type), and a fused step `FunctionModel` its filters as a `Model.FusedStep`. A `Model.Type` keeps its two-field
-constructor, since 158 of its 166 constructions name no signature. A `FunctionModel` holds four such parts (D2001,
+type), and a `FunctionModel` three. A `Model.Type` keeps its two-field
+constructor, since 158 of its 166 constructions name no signature. A `FunctionModel` holds three such parts (D2001,
 D2060, D2075): what a written declaration says (`Model.DeclaredFunction`: constructor, cast constructor, preset constructor, a template's
 own index and the reflected answer, built once by `Reading.read_function`), what a specialisation binds
 (`Model.TemplateBinding`, with a walked function pattern as a `Model.BoundPattern` and a compared enum value as a
 `Model.ComparedValue`; each kind of specialisation builds it whole and hands it to `Reading.specialized`), what a walk
-or known-argument copy knows (`Model.WalkCopy`, whose presence makes the function a walk copy) and the fused step.
+or known-argument copy knows (`Model.WalkCopy`, whose presence makes the function a walk copy).
 Readers take `binding_or_empty()`, `pattern_or_empty()` and `walk_copy_or_empty()`, or ask the function
 (`is_a_constructor`, `template_index`, `bound_parameter`, `is_a_walk_copy()`). `FunctionModel` takes every field
-a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the four parts and
+a construction decides in its constructor, placeholders included: name, owner, answer, declaration, the three parts and
 its four flags (`is_synthetic`, `is_written_by_the_compiler`, `is_an_attribute`, `is_a_function_member`), so none is
 forgotten (Mortaro, D2075); a construction names a flag it sets with a local. Its `parameters` and
 `known_parameter_functions` are filled by the constructions that have them, and `placed_at_line`, `inferred_owner` and

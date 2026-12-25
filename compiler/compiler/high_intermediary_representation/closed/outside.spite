@@ -1,0 +1,146 @@
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var attribute_values = Dictionary<String, Value>()
+var singletons = Dictionary<String, Value>()
+var singletons_used = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
+var split_defaults = Dictionary<String, SplitDefaults>()
+var preloaded_files = PreloadedFiles(high.preloads)
+
+var _bytes_behind = Dictionary<String, Long>()
+var _defaults = Dictionary<String, Compiler.Value>()
+var _written_after_the_default = Dictionary<String, Boolean>()
+var _written_after_making = Dictionary<String, Boolean>()
+var _members_written_through_shapes = Dictionary<String, Boolean>()
+var _owner = ""
+var _makes = false
+var _has_looked = false
+
+func Outside(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    preloaded_files = PreloadedFiles(starting_high.preloads)
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func note_the_files_read(key: String, bytes_before: Long) {
+    _bytes_behind[key] = preloaded_files.bytes_read - bytes_before
+}
+
+func read_its_files_again(key: String) {
+    var behind = _bytes_behind[key]
+    fallback behind.class == Long
+    preloaded_files.bytes_read = preloaded_files.bytes_read + behind
+}
+
+func only_default_of(attribute: Model.AttributeModel): Compiler.Value? {
+    look_at_every_write()
+    var key = "{attribute.owner}.{attribute.name}"
+    fallback not _written_after_the_default.contains(key)
+    fallback not _members_written_through_shapes.contains(attribute.name)
+    return _defaults[key]
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func keep_what_lasts(object: Object) {
+    look_at_every_write()
+    object.is_constant = true
+    object.put_off = Dictionary<String, PutOffDefault>()
+    var names = object.held_values.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var held = object.held_values[name]
+        var is_written = _written_after_making.contains("{object.class_key}.{name}") or _members_written_through_shapes.contains(name)
+        if held and (is_written or not lasts(held)) {
+            object.held_values.remove_at(name)
+        }
+        index = index + 1
+    }
+}
+
+func lasts(held: Value): Boolean {
+    if not held.object {
+        return true
+    }
+    var held_texts = HeldTexts()
+    return held_texts.settle(held.object)
+}
+
+func look_at_every_write() {
+    fallback not _has_looked
+    _has_looked = true
+    high.built_functions.each(look_at_a_function)
+}
+
+func look_at_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    _owner = function.function.owner
+    _makes = function.function.is_a_constructor
+    if function.defaults {
+        _makes = true
+        function.defaults.statements.each(look_at_a_default)
+    }
+    var rest = function.rest_after_the_defaults()
+    rest.statements.each(look_at_a_statement)
+}
+
+# ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func look_at_a_default(statement: Compiler.Statement) {
+    if not is_a_default(statement) {
+        look_at_a_statement(statement)
+    }
+}
+
+func is_a_default(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback writes_its_own(statement) and statement.value
+    var key = "{_owner}.{statement.attribute.name}"
+    fallback not _defaults.contains(key)
+    _defaults[key] = statement.value
+    return true
+}
+
+func writes_its_own(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    return written.object.class == HighIntermediaryRepresentation.Values.ThisRead and written.attribute.owner == _owner
+}
+
+func look_through(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at_a_statement)
+}
+
+func look_at_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: note_a_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: _members_written_through_shapes[statement.member] = true
+        HighIntermediaryRepresentation.Statements.If: look_through_the_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: look_through(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: look_through(statement)
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_through_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_through(current.then_branch)
+        link = current.else_if
+        if not link {
+            look_through(current.else_branch)
+        }
+    }
+}
+
+func note_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var key = "{written.attribute.owner}.{written.attribute.name}"
+    _written_after_the_default[key] = true
+    if not _makes or not writes_its_own(written) {
+        _written_after_making[key] = true
+    }
+}

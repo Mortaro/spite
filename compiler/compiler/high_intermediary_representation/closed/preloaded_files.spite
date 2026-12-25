@@ -1,0 +1,49 @@
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+
+var preloads = Symbols.Preloads()
+var held_texts = HeldTexts()
+var volume_table = Symbols.VolumeTable()
+var bytes_read: Long = 0
+
+var _largest_file: Long = 100000
+var _has_read = false
+
+func PreloadedFiles(starting_preloads: Symbols.Preloads) {
+    preloads = starting_preloads
+}
+
+func answer(call: HighIntermediaryRepresentation.Values.Call, arguments: List<Value>): Value? {
+    var library_members = Symbols.LibraryMembers()
+    fallback call.function.owner == "Path"
+    var name = call.function.name
+    if name == library_members.path_preloaded_count {
+        read_the_table()
+        var counted = Value('number')
+        counted.number = volume_table.paths.count
+        return counted
+    }
+    var is_a_path = name == library_members.path_preloaded_path_at
+    fallback is_a_path or name == library_members.path_preloaded_bytes_at
+    fallback arguments.first and arguments.first.kind == 'number'
+    read_the_table()
+    var index: Integer? = arguments.first.number
+    fallback index.class == Integer
+    var path = volume_table.paths[index]
+    fallback path.class == String
+    var held = Value('object')
+    if is_a_path {
+        held.object = held_texts.text_holding(path)
+        return held
+    }
+    var content = volume_table.content_below(index, _largest_file)
+    fallback content.class == Buffer
+    bytes_read = bytes_read + content.filled_bytes + 1
+    held.object = held_texts.buffer_holding(content)
+    return held
+}
+
+func read_the_table() {
+    fallback not _has_read
+    _has_read = true
+    volume_table.read(preloads)
+}

@@ -1010,6 +1010,34 @@ one line instead, at the place that breaks it or at the entry
 (`tests/text_literals_made_on_each_evaluation`, `tests/text_literals_all_made_when_a_text_is_shared`). An
 `--optimization-report` asked with `--validate-unreached` runs the proof too, so the report says what a build would do.
 
+## A text read from a preloaded file is a constant
+
+```spite
+var console = Console()
+var shaders = Volume("shaders")
+
+func draw() {
+    var source = shaders.file("dissolve.txt").read_as_string()
+    console.print(source)
+}
+```
+
+The file lies in the executable, so what the read answers is known while compiling. The read runs while compiling, over the
+bytes the executable will hold and through the library's own code, the way
+[a crash over a preloaded file](proofs.md#a-crash-over-a-preloaded-file-is-worked-out) does, and its answer is written as
+[a text in the program's data](#a-text-literal-is-made-once-in-the-programs-data). Nothing is looked up, copied or let go when the program
+runs, and a read in a loop costs an address.
+
+**When it applies:** to a call that gives a text and is the whole value of a `var`, an assignment or an attribute's default, when it
+read a preloaded file and every local it names is known. It is made in the high pass
+`high_optimization_passes/preloaded_texts`, for the release build. A singleton the read uses first is still made there, in front of it.
+
+**When it does not apply:** a read inside a larger expression, a name worked out while the program runs, a file of the disk, a text
+that is not UTF-8 (it answers `null`), and a file of more than 100000 bytes. Those read when the program runs, as written.
+
+**What a program can observe:** fewer allocations under `--debug-memory`, and the time. The executable holds the text a second
+time, beside the file (`tests/a_text_read_from_a_preloaded_file_is_a_constant`).
+
 ## A text that only ever holds constant texts is compared by its address
 
 Every distinct text literal is laid out once in the program's data ([a text literal is made once in the program's
@@ -2950,7 +2978,9 @@ frames) runs only once, as the program halts, so the compiler moves it out of th
 run of blocks that can only end the program, eight instructions or more, becomes a function of its own
 (`<function>$cold<n>`) that takes the values it reads, and the guard calls it. The passing path is unchanged, and
 the function holding the guard is as small as it was without it, so it is inlined again. Decimal steps move like every
-other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps_are_judged_by_what_they_do`).
+other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps_are_judged_by_what_they_do`). So does a
+report whose [list lives in the frame](#a-local-list-of-known-size-lives-in-the-frame), as the texts it prints do: the room
+moves into the cold function's own frame, which stays until the program has stopped.
 
     func checked_half(value: Integer): Integer {
         crash value >= 0
@@ -3400,7 +3430,9 @@ with `List()` and filled by appends) is room in the function's frame instead of 
 where the buffer is made, and the buffer is marked as living inside another value, the mark a buffer inside a
 `String` carries. Its count is kept as before, and the release that brings it to zero runs the buffer's own free
 function, which lets go of its bytes when they grew out of the room inside it and, seeing the mark, leaves the
-buffer itself alone. A buffer whose bytes fit in the room inside it (48 bytes) therefore costs no allocation at all.
+buffer itself alone. A buffer whose bytes fit in the room inside it (48 bytes) therefore costs no allocation at all. One
+that would be made [without that room](#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes) gets it in the
+frame, where it costs nothing to keep, and isn't marked as having none.
 
 **When it applies:** to a buffer that never leaves its function by the rules of [objects that never leave their
 function](#objects-that-never-leave-their-function-live-in-registers-or-the-frame), made at most one at a time in a
@@ -3581,6 +3613,8 @@ its first bytes at the first append, the room it would have carried.
   `_reserve` holds one way to make the `Buffer`, small enough to be copied into a function: there the list and its `Buffer`
   [live in the frame](#a-buffer-that-never-leaves-its-function-lives-in-the-frame), and no test for the room runs. A
   dictionary's table takes no room it would leave behind.
+- **A `Buffer` in the frame** always has the room
+  ([above](#a-buffer-that-never-leaves-its-function-lives-in-the-frame)).
 - **The mark.** A `Buffer` made without its room has a flag byte set (`Layout.roomless_flag_offset`): beside the marks
   of a text's `Buffer` and of an orphan in the spare bytes of the count's slot, or, when classes take a two-byte word,
   in the first byte a packed `Buffer` leaves free (after its `Boolean`, in the padding of its 32 bytes). Only `_resize_room` reads it, on the way where the storage is still
@@ -4110,18 +4144,48 @@ keys, whose moves count each key.
 ## A local list of known size lives in the frame
 
 A list literal kept in a local (`var weights = [4, 3, 2, 1]`) that the function only counts and reads by index is
-never made: its items are written into room in the function's frame (`FrameRoom`), its `count()` is the number of
+never made: its items are written into room in the function's frame (`FrameRoom`), its `count` is the number of
 items written, and `list[index]` tests the index against that number and loads the item from the room. No list, no
 buffer and no count is allocated, so nothing is freed either.
 
-**When it applies:** to a literal of numbers (any `Integer`, `Long`, `Byte`, `Float`, `Double`... list that is
-not nullable), of at most 4096 bytes, kept in a local that is never assigned again, and whose every use in the function is
-`count()`, `list[index]` (read, tested with `crash`, `fallback` or `if`), or the literal itself. A list passed to a
-call, answered, kept in an attribute, appended to, read by any other function of `List`, or held by a function
-that waits is made as before, and so is a list whose name the function declares more than once (in two blocks,
-say). A list of objects or texts is made as before. The proof is `proofs/lists_in_the_frame`
+**When it applies:** to a literal, or a `List<T>()` filled by `append` on the lines right after it, of at most 4096
+bytes, kept in a local that is never assigned again, and whose every use in the function is `count` or `list[index]`
+(read, tested with `crash`, `fallback` or `if`). Its items are numbers (any `Integer`, `Long`, `Byte`, `Float`,
+`Double`...), texts or objects, never nullable, and of the texts and objects at most 32 are anything but a written
+text, since each one is let go on its own wherever the function ends. The proof is `proofs/lists_in_the_frame`
 ([local and variadic lists in the frame](proofs.md#local-and-variadic-lists-in-the-frame)), which records the count
 on the list's declaration for the lowering.
+
+**Texts and objects.** The function holds each item itself, as if every one had a name of its own declared where the
+list is: the item is counted when it is written into the room and let go where the list would have been, in the order of
+the list, at the end of the block, at a `return` and at the end of each pass of a loop. An item that is read and kept
+(answered, stored, held by another name) is counted by whoever keeps it, so it outlives the frame.
+
+**A list handed on, or read by other functions of `List`,** is written into the frame whole: the list, its `Buffer`
+and its items in one room, laid out like [a list in the program's
+data](#a-list-of-constants-nothing-changes-is-made-once), with counts that never reach zero.
+Its address is handed on like any list's. This is done late, after the passes that rewrite functions, and only where every
+function that is given the list only reads it: `each`, `any`, `first`, a call of the program's own that isn't built in
+place, one that calls itself. A list of numbers that fits in the room of a `Buffer` (47 bytes) is written whole only when
+the function it is handed to stays a call: it calls itself, or it has a loop and isn't called in one, or its loop calls a
+function it was given, which is known too late for the list to become registers. Otherwise the call is
+[built in place](#small-functions-are-inlined), where the list becomes registers, which is better still.
+
+**When it does not apply:** a list that is appended to later, written to, answered, kept in an attribute or by a function
+it is handed to, or held by a function that waits is made as before, and so is a list whose name the function declares more
+than once (in two blocks, say), and one of objects that sit [inside its
+storage](#a-lists-objects-sit-inside-its-storage) or [in one array per
+attribute](#a-lists-objects-sit-in-one-array-per-attribute). Handed on, a list whose items can lead back to themselves is
+made too, since the cycle collector could remember its address, and so is one searched through [a hash
+index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list. A development build and one that swaps code place
+only lists of numbers that are counted and read by index.
+
+**For the passes after lowering** the list is still one the function made (`FrameRoom.holds_a_list`), so nothing they did for
+a list on the heap is lost. A small function that is copied only where it is given an object made there is copied for it too.
+The evaluation while compiling (`Machine`, `Flow`) takes the room for a new object that holds zeros, which is what the room is
+when the function reaches it, and lets go of it where the function that has it in its frame ends: a call given a constant
+list is still worked out, and a loop over one still unrolled (`tests/a_condition_of_two_parts_tests_each_once`), and writing the
+list makes nothing else unknown. The other rooms a function takes stay unknown to it.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
 the program with the same report.
@@ -4146,6 +4210,16 @@ func largest_remainder(round: Integer): Integer {
 
 Both lists live in the frame: four stores each, a count of 4 and loads at fixed offsets
 (`a_local_list_of_known_size_lives_in_the_frame`: 695 ms before, 98 ms after).
+
+```spite
+func sum_from(numbers: List<Integer>, at: Integer): Integer {
+    fallback at < numbers.count
+    return numbers[at] + sum_from(numbers, at + 1)
+}
+```
+
+`sum_from([4, 3, 2, 1], 0)` allocates nothing: the list is written into the caller's frame, and `sum_from` only reads it
+(`tests/a_list_handed_to_a_reader_lives_in_the_frame`).
 
 ## A list made only to be walked is never made
 
@@ -8448,33 +8522,56 @@ its slot never changes, so the loop reads the slot once. This is not done in a `
 a singleton a loop that never runs would have made counts one more allocation (`singletons_made_on_first_use_never_counted`
 went from 15.5 ms to 13.9 ms).
 
-## A chain of `filter_` steps runs as one loop
+## A chain of loops over lists runs as one loop
 
-`lamps.filter_is_lit().sum_brightness()` makes no list in between: when a `List`'s member template is called on
-the answer of a `filter_` template (or of a chain of them), the compiler writes one function on the first list's
-class, `_fused_is_lit_then_sum_brightness`, from the last template's body with its loop's step wrapped in an `if`
-per `filter_`, and calls that on the first list (the high pass `high_optimization_passes/fused_chains`).
-The last step may be `filter_`, `count_`, `any_`, `all_`, `sum_`, `map_` or `find_by_`. A `map_` may
-stand in the middle too: `items.filter_is_active().map_owners().filter_is_adult().sum_age()` is one loop over
-`items`, `_fused_is_active_to_owner_is_adult_then_sum_age`, that names each item's owner in the loop
-(`var item = fused_item_0.owner`) and filters and sums it there, with no list of owners made. After a `map_` the
-last step is `count_`, `any_`, `all_`, `sum_` or `map_` (a `filter_` or `find_by_` there answers the mapped
-class, so it runs on its own list). A program sees only the order: each element's members run before the next
-element's.
+`lamps.filter_is_lit().sum_brightness()` makes no list in between: the high pass
+`high_optimization_passes/fused_chains` writes one function on the first list's class,
+`_fused_filter_is_lit__then__sum_brightness`, and calls it on the first list. The function is the first step's body with
+the next step's loop body standing where the first step appends, and so on down the chain. A program sees only the
+order: each element's members run before the next element's.
 
-A walk that answers nothing, `each_` or one of the program's own, is no step of a chain: it runs on the list the steps
-before it made, so what it writes changes no answer of theirs, and it may run in bands
-(`tests/a_walk_without_an_answer_waits_for_the_chain`).
+The pass knows no function by its name and no shape of a body, such as a filter. It works on the high representation,
+after names and types are resolved, and asks `Step` (`fused_chains/step.spite`) two questions about each function:
 
-The pass knows no template by its name (mortaro/spite#1143): `ListLoop` (`fused_chains/list_loop.spite`) reads what
-the template's body does. It is one walk when it answers something and its only loop at the top starts at 0, runs while the position is below
-the list's count, reads the item first (`_read_value(index)` or `get_at(index)`, with a `crash item` after it), steps
-on by one last, and nothing else in it names the list, the position or a member of the list; inside the loop it calls
-only `append` on a list it made itself. A walk that appends the item when the member holds and answers that list is a
-`filter_` step, one that appends each member's value is a `map_` step, and any walk may be the last step, after a
-`map_` only when it names no `$element_type`. So a template a program adds to `List` in its own `spite/list.spite`
-joins a chain as the library's do, in the middle and at the end (`tests/own_chains_run_as_one_loop`), and one that
-divides by the list's `count` at its end runs on its own list.
+| Question | It holds when |
+| --- | --- |
+| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, from values that [have no effect](proofs.md#what-a-step-starts-with-has-no-effect) |
+| Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it. After the append, the rest of the pass only counts in locals, since the next step's body stands before it |
+
+A step in the middle answers yes to both, the first step too, and the last one only to the first. The functions are
+`List`'s own or those a program adds to `List`, with a member bound (`filter_is_lit`), a function passed (`filter(f)`)
+or neither (`copy()`). How the parts are put together:
+
+- **The item.** Where the step before appends a local, the next step reads that same local. Where it appends a value it
+  works out, as a `map_` does, the value gets a local of its own, which lets go of it at the end of each pass.
+- **A `return` in the loop**, as in `find`, ends the whole chain. Only the last step may have one.
+- **The position.** A step that names its position elsewhere (`map_with_index`, `find_index_by_`) keeps a counter of its
+  own, which counts the items that reach it.
+- **A step with no loop** that only reads its list's count (`filter(f).count`) is a counter as well.
+- **The words of a crash.** A report shows what the function can see, the list's `_length` among it. A later step has no
+  list of its own any more, so its report shows the first list's (`tests/a_merged_step_reports_its_list`).
+- **`values()` and `keys()`** of a `Dictionary` answer a copy of a list the object holds. A library function that is one
+  such answer is opened where it is called, so the copy is the chain's first step and the loop walks the held list. A
+  program's own function of that form is not opened: a reload swaps it alone, and its callers would keep the old body.
+- **Names.** The parameters and locals of the second step end in `$step1`, those of the third in `$step2`. The name of the
+  merged function lists its steps with `__then__` between them, which no name a program writes can hold. So one name on
+  one class is always the same functions in the same order, and a second chain of the same steps calls the same loop
+  (`tests/chains_with_the_same_words_are_their_own`).
+
+Every one of these questions is asked of the function as it is built, never of the source's tree. The declaration is asked
+for three things that are no question about a shape: whether there is a body to build at all, the file and line a crash
+names, and whether the library wrote the function.
+
+Four of `List`'s members are known by name, from `Symbols.LibraryMembers`: `_length` and `count`, which both say how many
+items there are, `_read_value` (or `get_at`), which reads one, and `append`, which adds one. They are the words a loop
+over a list is written in. A shape can't stand in for them: `_length` is a number like `_capacity`, `_read_value` has no
+body, since each generator writes it, and `append` writes past the end, counts and tells who listens, three things the
+merged loop leaves out as one because the function is `append`. No step is known by its name.
+
+`Step` reads a body no other pass has changed: `FunctionBuilding.need_a_plain_body` builds the function a second time and
+hands it to the pass alone, `BodyCopy` copies it, and the merged function goes the way of every new function (observers,
+ranges). A crash in it shows the place and the function of the last step a program wrote, or of the last step when the library has
+them all.
 
 ```spite
 var total = lamps.filter_is_lit().sum_brightness()
@@ -8483,25 +8580,36 @@ var total = lamps.filter_is_lit().sum_brightness()
 calls `is_lit` then `brightness` on the first lamp, then on the second (`tests/list_chain_order`), and allocates no
 list for the filtered lamps.
 
-Measured on `template_chains_run_as_one_loop`: 102 ms before the `map_` joined the loop, 35 ms after.
-
 The steps the fused call replaced are not compiled when nothing else calls them
 ([below](#a-function-only-a-replaced-call-reached-is-not-compiled)).
 
-The fused loop reads the first list in place, so a chain is fused only when no member its steps run can change
-that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). A member that may
+The fused loop reads the first list in place, so a chain is fused only when nothing its steps run can change
+that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). One that may
 append to it, remove from it or write its items keeps the chain step by step, each step on its own copy as written,
 and the optimisation report lists it under "Chains run step by step" (`tests/fused_chain_changes_its_list`).
 
 Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
 speed-up (`tests/fused_order`, `tests/fused_order_hot_reload`, `tests/fused_order_crash`). The loop holds no member's
-body, only a call of it, so a reload swaps a member alone and the loop calls the new one, and in such a build the
+body and no passed function's, only a call of it, so a reload swaps that one alone and the loop calls the new one, and in such a build the
 loop never goes past the count the list had when it started
 ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 
-**Not built:** a step in the middle that tests more than its member (`if item.attributes[member].value > 2`), a
-`filter_` or `find_by_` after a `map_`, a passed function (`filter(f)`), chains on a
-`Dictionary`'s values.
+`tests/every_step_of_a_chain_keeps_its_order` prints the order for every template and every loop of `List` behind a
+`filter_`, for a program's own steps and for each kind of argument, so a step that stops joining shows there.
+
+**Where a chain ends:**
+
+- The arguments of a later step, and what its function starts with, are worked out before the loop. A chain stays apart
+  when a step before it may write what they read
+  ([proofs.md](proofs.md#what-a-later-step-is-given-is-worked-out-first)).
+- A walk that answers nothing, `each(f)`, `each_` or one of the program's own, runs on the list the steps before it made,
+  so what it writes changes no answer of theirs, and it may run in bands
+  (`tests/a_walk_without_an_answer_waits_for_the_chain`).
+- `sum()`, `sort_by`, `reverse` and a program's step that divides by the list's `count` at its end ask their list for
+  more than each item.
+
+**Not built:** a loop a program writes in a class of its own that fills a list and answers it. Its order is what the program
+wrote, so it may join only when a changed order cannot be noticed, and there is no proof for that yet.
 
 ## A parameter every call passes the same constant is that constant
 
@@ -8548,7 +8656,7 @@ nothing else.
 
 ## A function only a replaced call reached is not compiled
 
-A high pass that replaces a call ([fused chains](#a-chain-of-filter_-steps-runs-as-one-loop),
+A high pass that replaces a call ([fused chains](#a-chain-of-loops-over-lists-runs-as-one-loop),
 [bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands),
 [folded dictionaries](#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded)) leaves the function that
 call reached built. The high pass `high_optimization_passes/unreached_functions` drops each such function nothing
@@ -8567,7 +8675,7 @@ func total(): Integer {
 }
 ```
 
-compiles `_fused_is_lit_then_sum_brightness` and not `filter_is_lit`, which nothing else calls.
+compiles `_fused_filter_is_lit__then__sum_brightness` and not `filter_is_lit`, which nothing else calls.
 
 **When it does not apply:** a constructor, `drop`, a value's text and the functions the lowering calls by
 name (`_read_value`, `_settled`, `_attribute_defaults`) are kept, and so is a function another class's function
@@ -9067,6 +9175,66 @@ An object stored in another one seems to leave the function until the other one 
 takes the store away, so the next placement finds the held object free to stand in the frame too. After the last placement
 `low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
 made on the heap, and those alone are placed and cleaned once more.
+
+## A list of fixed size lies inside its object
+
+```spite
+var margins = List<Float>()
+
+func Box(start: Integer) {
+    margins.append(start)
+    margins.append(start * 2)
+    margins.append(3.0)
+    margins.append(4.0)
+}
+
+func margin(side: Integer): Float? {
+    return margins[side]
+}
+```
+
+A list attribute that every constructor fills with the same number of numbers, and that nothing resizes afterwards, is
+never made. Its items lie at the end of the object: `Box` grows by 32 bytes, its constructor writes four numbers into
+them, and making a box is one allocation instead of three. `margins.count` is the number 4. `margins[2]` is one load at a
+fixed place in the box, and `margins[side]` tests `side` against 4 and loads one number, with no list and no buffer to go
+through. The 4 is known while compiling, so an index whose bounds prove it, such as `margins[index % 4]` for an `index` that
+counts up from 0, is [not compared with it](#a-test-its-operands-bounds-decide-is-answered-while-compiling).
+
+The decision is made for the whole program while compiling (the high pass `high_optimization_passes/inner_lists`, right
+after `embedded_attributes`, which records it in the layout):
+
+- the object's class is the program's own, is no singleton and not the entry class, has no parent and no child that refers
+  back to it, and does not lie inside another object itself; no `type` reads the attribute;
+- the items are numbers, booleans or values of an enum, none of them nullable, at most 4096 bytes of them, and nothing
+  subscribes to such a list;
+- the attribute is written only by its default, an empty list, and [every constructor fills it with the same
+  number](proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items);
+- everything else the program does with it is reading it (`count`, `is_empty`, an index, `first`, `last`, `contains`,
+  `index_of`), writing one of its items (`margins[side] = 3.0`), or handing it to a function that does only the first of
+  these with it and does not wait;
+- [the object is held while its list is read](proofs.md#an-inner-list-is-read-while-its-object-is-held).
+
+The lowering of a read is `lowering/inner_lists`.
+
+**When it does not apply:** the list stays an object of its own when anything appends to it later, takes an item off it,
+answers it, assigns it, copies or compares it, keeps it in a local, walks it with a function value, or fills the object from
+JSON or bytes; when two constructors, or two paths of one, fill it with different counts; and when it is filled in a loop.
+It is also off in a build that swaps code while the program runs, since a class keeps its layout there. A list of objects
+whose class holds such a list keeps a pointer to each of them ([a list's objects sit
+inside its storage](#a-lists-objects-sit-inside-its-storage) leaves the class out).
+
+**What a program can observe:** fewer allocations under `--debug-memory`, and time. An index outside the list still
+answers `null`, and a write outside it still stops the program with the same report
+(`a_list_filled_by_its_constructor_lies_inside_its_object`, `a_read_past_a_list_inside_its_object_stops`,
+`a_write_past_a_list_inside_its_object_stops`).
+
+### A reader is handed a list that points inside
+
+`contains`, `first`, a write at an index only known while running, and a function that takes a `List<Float>` read a list
+through its header. For those the lowering writes a `List` and a `Buffer` into the caller's frame, with the count and the
+address of the items inside the object, and hands over the address of that `List`. Their counts are ones no release brings
+to zero, so nothing frees them. The code of the reader is the code that reads any list. The header lasts as long as the
+function that wrote it, which is why the list must not be kept anywhere.
 
 ## A sum over a loop is kept in lanes
 

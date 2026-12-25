@@ -205,6 +205,10 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     }
     var object = lowering.single(object_register)
     var offset = state.layout.offset_of(attribute)
+    if state.layout.holds_items_inside(attribute) {
+        var inner_lists = InnerLists(lowering)
+        return inner_lists.handed_whole(object_register, attribute)
+    }
     if state.layout.is_embedded(attribute) {
         return the_part_inside(object_register, offset)
     }
@@ -1112,6 +1116,11 @@ func test_the_classes(fillers: List<Model.Type>, class_id: Integer, target: Inte
 func lower_presence_test(test: HighIntermediaryRepresentation.Values.PresenceTest): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
+    var inner_lists = InnerLists(lowering)
+    var from_inside = inner_lists.presence_of(test.tested)
+    if from_inside {
+        return from_inside
+    }
     var reads = ListReads(lowering)
     var ranged = reads.presence_of(test.tested)
     if ranged {

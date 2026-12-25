@@ -555,8 +555,9 @@ its read is the error everywhere.
   holds) is freed while the program only calls, narrows, stores, clears or subscribes that attribute (for the list:
   `append`/`insert`/`count`/`is_empty`/`clear`, items called directly or kept in a local only narrowed and
   subscribed) and never copies the class; any other use keeps the count, and the count that knows the cycle frees it.
-- A chain of templates, `teams.filter_active().map_leads().sum_age()`, runs as one loop with no list in between,
-  element by element: each element's members run before the next element's, even ones that print, and that order is the rule.
+- A chain, `teams.filter_active().map_leads().sum_age()` or `book.values().filter(is_open).count`, runs as one loop with no list in between,
+  element by element: each element's members and passed functions run before the next element's, even ones that print, and that order is the rule.
+  An argument (`.find_by_size(limit + 1)`) is worked out before the first item; a chain whose earlier step may change what it reads runs step by step.
   Your own template on `List` joins when it answers something and is one loop over every item that asks nothing else of
   the list. `each_` answers nothing: `teams.filter_active().each_grow()` asks every team first, then grows them.
 - To remove many elements, never call `remove_at` or `remove_swapping` in a loop: `creatures.remove_where_dead()`
@@ -1185,6 +1186,10 @@ its read is the error everywhere.
   under an `if`, `while` or `switch` case only the run decides is left to the run. A function that `.functions` only lists isn't reached by that; one that
   `troll.functions["roar"]` and `call_function()` call is judged only when every path from the program's start gets there. Write a library's rules as
   `crash $row_type.functions["update_each"]` and a class that breaks one fails the build.
+- A `crash` over what a preloaded file says is decided the same way: `crash source.contains("uniform float amount")` on
+  `shaders.file("dissolve.txt").read_as_string()`, also through functions without an effect. A text the program writes itself, a local assigned
+  again, a parameter, a file of the disk, a file of more
+  than 100000 bytes, anything with an effect and anything long is left to the run.
 - A getter with no setter makes a read-only attribute: `get_fahrenheit()` answers `.fahrenheit`, and assigning
   it is an error.
 - `person.age = 1` calls `set_age(1)` and `person.age` calls `get_age()` when the class has them, with or without

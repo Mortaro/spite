@@ -1,0 +1,129 @@
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+
+var asks_something = false
+var called = List<Model.FunctionModel>()
+var step: Step
+var arguments: List<Compiler.Value>
+
+func AskedCopy(starting_step: Step, starting_arguments: List<Compiler.Value>) {
+    step = starting_step
+    arguments = starting_arguments
+}
+
+func statements(): List<Compiler.Statement> {
+    crash step.loop
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.statements_of(step.loop.body.statements)
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(statement: Compiler.Statement): List<Compiler.Statement>? {
+    note_a_write(statement)
+    fallback not step.appends_to(statement).is_empty
+    var item = step.item_appended(statement)
+    crash item
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    var given = copy.value_of(item)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(given, statement.line)
+    var made = List<Compiler.Statement>()
+    made.append(evaluated)
+    return made
+}
+
+func note_a_write(statement: Compiler.Statement) {
+    var is_a_write = statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    var is_through_a_type = statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape
+    asks_something = asks_something or is_a_write or is_through_a_type
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    var made = copy.own_node(value)
+    note_a_call(value)
+    if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        return call_of_what_was_passed(value, made)
+    }
+    return made
+}
+
+func note_a_call(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Call and not step.reads_the_item(value) {
+        note_a_called(value.function)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        note_a_making(value)
+    }
+    var is_through_a_value = value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
+    var is_through_a_type = value.class == HighIntermediaryRepresentation.Values.ShapeCall
+    var is_foreign = value.class == HighIntermediaryRepresentation.Values.ForeignCall
+    var is_a_wait = value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'join'
+    asks_something = asks_something or is_through_a_value or is_through_a_type or is_foreign or is_a_wait
+}
+
+func note_a_called(function: Model.FunctionModel) {
+    asks_something = true
+    called.append(function)
+}
+
+func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    asks_something = true
+    fallback made.constructor
+    called.append(made.constructor)
+}
+
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+func call_of_what_was_passed(
+    call: HighIntermediaryRepresentation.Values.Function.ValueCall,
+    made: Compiler.Value,
+): Compiler.Value {
+    var passed = argument_named(call.called)
+    if passed.class != HighIntermediaryRepresentation.Values.Function.Value {
+        return made
+    }
+    note_a_called(passed.function)
+    var handed = call.arguments.copy()
+    return HighIntermediaryRepresentation.Values.Call(passed.function, passed.receiver, handed, "", "")
+}
+
+func argument_named(called: Compiler.Value?): Compiler.Value? {
+    fallback called.class == HighIntermediaryRepresentation.Values.LocalRead
+    var index = 0
+    while index < step.function.parameters.count {
+        var parameter = step.function.parameters[index]
+        if parameter.name == called.name and step.is_never_written(parameter.name) {
+            return arguments[index]
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func get_passed_function_name(): String {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.Function.Value {
+            return argument.function.written_name
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func get_shown_name(): String {
+    var binding = step.function.binding_or_empty()
+    if not binding.member.is_empty {
+        return binding.member
+    }
+    var passed = passed_function_name
+    if not passed.is_empty {
+        return passed
+    }
+    return step.function.written_name
+}
