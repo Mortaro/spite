@@ -164,8 +164,10 @@ Ten million such write-backs went from 0.36 s to 0.23 s.
 ## Defaults the constructor replaces are never made
 
 `var values = List<Integer>()` written beside a constructor that sets `values = List<Integer>()` itself made the
-default list and freed it at once. A constructor that assigns an attribute before anything can read it makes its
-objects with a copy of the class's defaults that leaves that attribute out, so the default is never made.
+default list and freed it at once. Every constructor starts with the class's defaults
+([classes_and_files.md](../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor)); a constructor
+that assigns an attribute before anything can read it has that default taken out of the ones it starts with, so the
+default is never made.
 
 **When it applies:** to an attribute the constructor assigns in its own body, outside any `if` or loop, before
 any statement that reads it or that names `this` other than to assign or read an attribute (a call on `this`, or
@@ -417,7 +419,8 @@ made with a copy of its defaults that leaves `children` out: the default list is
 (`panel.children = ...`) in the statements right after, in the same block, before any statement that reads the
 local. A statement in between may declare, assign and call anything that does not name the local: until the local
 is read, nothing else holds the object, so nothing else can read its attributes. Its constructor, if it has one,
-must not read the attribute or name `this` other than to assign or read an attribute. The default left out follows
+must not read the attribute or name `this` other than to assign or read an attribute; the making then calls a copy of the
+constructor whose defaults leave the attribute out. The default left out follows
 the [rules of a default the constructor replaces](#defaults-the-constructor-replaces-are-never-made): it is quiet,
 no default that stays reads it, and a singleton it uses first is still used there.
 
@@ -428,8 +431,8 @@ making that leaves out nothing more than its constructor already does, and a bui
 `--repl`), where the making's code would rest on what its constructor's body reads; what each constructor leaves out
 still goes there ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out)).
 
-**What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults,
-shared by every making that leaves out the same attributes.
+**What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults (of the
+constructor, when it has one), shared by every making that leaves out the same attributes.
 
 ## A receiver nothing reads is made without its defaults
 
@@ -2402,6 +2405,8 @@ default is not run when the object is made, and nothing releases it. A pure defa
 the default itself declares, and the constructors and functions of `List`, `Dictionary`, `String` and `Buffer`;
 a default that calls anything else (a constructor that prints, a function that counts) keeps its slot, so it
 still runs once per object.
+The class's defaults and every constructor's leading copy of them leave out the same attributes
+(`UntouchedAttributes.leave_out_what_the_class_left`).
 
 It applies to the library's classes and to attributes read only from functions the program never reaches: the
 program's own attributes must be read somewhere, or the compiler refuses them as never read.
@@ -3140,7 +3145,7 @@ carries the place of the list function it stands for), and not at all when it ta
 maker, so the frames a call inside it reports stay those of the call it was written for. Its parameters become the caller's argument registers when the body never writes
 them, and a copy otherwise; its answers are copied into the call's answer registers; its blocks are added at the
 end of the caller and the call becomes a jump into them. A call to a function whose whole body is a bare `return`
-(an empty `_attribute_defaults`, a constructor's `$defaults` with nothing to set) is removed.
+(an empty `_attribute_defaults`, a making's `$defaults` with nothing to set) is removed.
 
 It applies when the callee makes no foreign call, starts no thread and calls no library but the system (a lock's
 wait, its atomic exchange and the thread's number are copied), takes and answers no decimal in a register (only a
@@ -3980,8 +3985,14 @@ it moves the address (`Buffer._move_the_start`, which the lowering writes), note
 `Buffer._skipped_bytes` and counts one item less in the list and in its room. A list with no room left asks
 `List._has_room_again` before it grows: it puts the address back at the start, moves the items there and goes on
 without growing when they and the new one fill at most half of the room, so a queue moves each item at most once for
-every item it took. Freeing the room gives back the address it started at. The builder writes both questions
-(`high_intermediary_representation/building/front_forms.spite`), each only where the class is built anyway, so no
+every item it took. Freeing the room gives back the address it started at.
+
+`remove_at` asks in the library's own text: `if not _takes_off_the_front(index)` stands before the move. A build
+whose lists keep no front, a release build, answers that call `false` while it builds it, as it answers a build
+setting (`FrontForms.answered_by_the_plan`, asking the plan, not a flag), and so builds only the move: no proof sees
+the call, and the code is the same as without the question. A class of the program with a function of that name is
+not answered. The builder writes the second question, before the room grows
+(`high_intermediary_representation/building/front_forms.spite`), only where the class is built anyway, so no
 walk over the program is added and a reload asks for nothing new.
 
 Moving the address is a write of that one `Buffer`, so a pass that fills a list only it holds still runs in a band
@@ -8164,11 +8175,17 @@ func advance_ticks() {
 }
 ```
 
-A `while` whose body is only a call that [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
+A `while` whose body is only a walk that [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
 and the step of its counter (a local `Integer` counted by one up to a literal) starts the bands once: each band runs all
 ten passes of its own elements, one element after another, and the counter ends at the bound, as the loop would
 leave it. It is built as an `if tick < 10` that runs the passes `10 - tick` times and then sets `tick = 10`
 (`high_optimization_passes/banded_loops/pass.spite`, which passes `10 - tick` as the rounds of `_each_range_advance$bands`).
+The walk may be written in any of the ways a walk [runs in bands](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands):
+`orbits.each(advance)`, a list function of the program, or a `while` over the positions with its `var index = 0`
+before it (mortaro/spite#1143). `CountedRounds` (`counted_rounds.spite`) reads the outer loop, and the bands are made as for
+the walk alone, with `10 - tick` rounds. A written-out body can see more than a member call can, so its count goes into the
+bands only when the body doesn't name the counter, writes no attribute of the object it stands in, appends to no list from outside, and
+changes neither how long the walked list is nor which list is walked. Otherwise each round starts the bands on its own.
 Each pass writes only its own element and reads nothing another pass writes, so an element's ten passes in a row
 leave every element as ten rounds over the list would. Below the count at which bands pay, or when an element is
 held elsewhere too, the rounds run over the whole list one after another, as written.
@@ -8938,12 +8955,12 @@ slot, a name declared or assigned from it, the answer of the function, a paramet
 that place and is not let go when its block ends. Above, `owner` is handed to `Item` and `item` to `append`, so the
 loop counts neither: each object is made with its one count, the one its holder keeps.
 
-An attribute that a constructor assigns first, and whose default the constructor's copy of the defaults leaves out
+An attribute that a constructor assigns first, and whose default the constructor's own defaults leave out
 (see [defaults the constructor replaces are never made](#defaults-the-constructor-replaces-are-never-made)), holds
 nothing yet: it is stored without reading what it held and letting that go. So does the slot past a `List`'s end
 that `append` writes: a list lets go of every slot it shrinks past and grows with empty bytes, so that slot is empty,
-and the write is a store, with no load of what it held, no comparison and no release. The copy of the defaults made for such a
-constructor now makes the objects it holds with their own constructors' copies too, so a default replaced inside a
+and the write is a store, with no load of what it held, no comparison and no release. The defaults such a
+constructor starts with make the objects they hold through those objects' own constructors, so a default replaced inside a
 default (the texts of each `DynamicLibrary` a `File` holds) is never made either.
 
 **When it applies:** to an object of a class that frees quietly, held by a local of its block (or a parameter, read

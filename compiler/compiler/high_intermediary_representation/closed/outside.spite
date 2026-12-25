@@ -10,6 +10,7 @@ var preloaded_files = PreloadedFiles(high.preloads)
 
 var _bytes_behind = Dictionary<String, Long>()
 var _defaults = Dictionary<String, Compiler.Value>()
+var _defaults_here = List<String>()
 var _written_after_the_default = Dictionary<String, Boolean>()
 var _written_after_making = Dictionary<String, Boolean>()
 var _members_written_through_shapes = Dictionary<String, Boolean>()
@@ -76,6 +77,7 @@ func look_at_every_write() {
 func look_at_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     _owner = function.function.owner
     _makes = function.function.is_a_constructor
+    _defaults_here = List<String>()
     if function.defaults {
         _makes = true
         function.defaults.statements.each(look_at_a_default)
@@ -95,7 +97,8 @@ func is_a_default(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback writes_its_own(statement) and statement.value
     var key = "{_owner}.{statement.attribute.name}"
-    fallback not _defaults.contains(key)
+    fallback not _defaults_here.contains(key)
+    _defaults_here.append(key)
     _defaults[key] = statement.value
     return true
 }

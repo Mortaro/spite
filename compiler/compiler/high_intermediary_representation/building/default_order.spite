@@ -12,6 +12,10 @@ var holders = List<String>()
 var held_functions = List<Model.FunctionModel>()
 var placed = List<String>()
 var placing = List<String>()
+var orders = Dictionary<String, List<Integer>>()
+var leading_owners = List<String>()
+var leading_groups = List<List<HighIntermediaryRepresentation.Statements.Block>>()
+var leading_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
 
 # ../../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need
 func note(
@@ -24,8 +28,45 @@ func note(
     waiting_bodies.append(body)
 }
 
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func note_the_leading(
+    owner: String,
+    built_groups: List<HighIntermediaryRepresentation.Statements.Block>,
+    leading: HighIntermediaryRepresentation.Statements.Block,
+) {
+    leading_owners.append(owner)
+    leading_groups.append(built_groups)
+    leading_blocks.append(leading)
+}
+
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func place_the_leading() {
+    var index = 0
+    while index < leading_owners.count {
+        var owner = leading_owners[index]
+        var order = orders[owner]
+        var groups = leading_groups[index]
+        var leading = leading_blocks[index]
+        crash groups.class == List<Compiler.HighIntermediaryRepresentation.Statements.Block> and leading
+        if order.class == List<Integer> {
+            leading.statements = groups_in_order(order, groups)
+        }
+        index = index + 1
+    }
+    leading_owners = List<String>()
+    leading_groups = List<List<HighIntermediaryRepresentation.Statements.Block>>()
+    leading_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
+}
+
 # ../../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need
 func judge(program: HighIntermediaryRepresentation.HighProgram) {
+    orders = program.default_orders
+    judge_the_waiting(program)
+    place_the_leading()
+}
+
+# ../../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need
+func judge_the_waiting(program: HighIntermediaryRepresentation.HighProgram) {
     fallback not waiting_owners.is_empty
     built = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
     program.built_functions.each(note_a_built_function)
@@ -92,8 +133,17 @@ func judge_a_class(
         rule_answer.tell()
         checked = checked + 1
     }
+    orders.remove_at(owner_key)
     fallback not is_refused and reads_ahead(names, reads)
     var order = order_of_the_defaults(names, reads)
+    orders[owner_key] = order
+    body.statements = groups_in_order(order, groups)
+}
+
+func groups_in_order(
+    order: List<Integer>,
+    groups: List<HighIntermediaryRepresentation.Statements.Block>,
+): List<Compiler.Statement> {
     var statements = List<Compiler.Statement>()
     var placed_index = 0
     while placed_index < order.count {
@@ -103,7 +153,7 @@ func judge_a_class(
         group.statements.each(statements.append)
         placed_index = placed_index + 1
     }
-    body.statements = statements
+    return statements
 }
 
 # ../../../../documentation/classes_and_files.md#defaults-are-given-in-the-order-their-reads-need

@@ -14,6 +14,7 @@ var threads_like_the_running = false
 var counts_in_states_like_the_running = false
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var fresh_by_constructor = Dictionary<String, List<String>>()
+var entry_defaults = ""
 var calls_of = Dictionary<String, Integer>()
 var additions: LowIntermediaryRepresentation.LoweringAdditions = LowIntermediaryRepresentation.NoAdditions()
 var primitives = LowIntermediaryRepresentation.SystemPrimitives()
@@ -76,6 +77,7 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     crash waits
     crash assignments
     answer_whether_threads_enter(waits)
+    split_the_entrys_defaults()
     trimmed_keys = high.trimmed_keys
     taken = high.taken_parameters
     fresh_by_constructor = high.fresh_by_constructor
@@ -908,7 +910,7 @@ func lower_the_start() {
         check_the_settings(lowering, high.settings_check)
     }
     var entry_key = high.model.entry
-    var object = lowering_values.make_object(entry_key)
+    var object = made_entry(lowering_values, entry_key)
     additions.start_the_reload_point(this, lowering, object)
     var code = lowering.constant(0)
     if high.entry {
@@ -1441,6 +1443,54 @@ func check_the_settings(lowering: FunctionLowering, check: Model.FunctionModel) 
     var check_key = check.key
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, check_key, arguments, -1, false)
     lowering.emit(called)
+}
+
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func made_entry(lowering_values: Values, entry_key: String): Integer {
+    if not high.entry {
+        return lowering_values.make_object(entry_key)
+    }
+    var object = lowering_values.make_object_with(entry_key, "")
+    if not entry_defaults.is_empty {
+        var lowering = FunctionLowering(lowering_values.state)
+        var arguments = List<Integer>()
+        arguments.append(object)
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, entry_defaults, arguments, -1, false)
+        lowering.emit(defaults)
+    }
+    return object
+}
+
+# ../../../documentation/proofs.md#a-singleton-made-at-the-start-is-never-tested-again
+func split_the_entrys_defaults() {
+    crash high.context
+    fallback high.entry and not high.context.plan.holds
+    var entry = high.entry
+    var constructor = built_named(entry.key)
+    fallback constructor and constructor.defaults and not constructor.runs_only_its_defaults
+    var class_defaults = built_named("{entry.owner}._attribute_defaults")
+    fallback class_defaults
+    var leading = constructor.defaults
+    var rest = constructor.rest_after_the_defaults()
+    constructor.defaults = null
+    constructor.take_a_new_body(rest)
+    var split = HighIntermediaryRepresentation.HighFunction(class_defaults.function, leading)
+    split.defaults = leading
+    high.trimmed_defaults.append(split)
+    high.trimmed_keys.append(entry.key)
+    entry_defaults = "{entry.key}$defaults"
+}
+
+func built_named(key: String): HighIntermediaryRepresentation.HighFunction? {
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        if built.function.key == key {
+            return built
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func call_the_entry(lowering: FunctionLowering, object: Integer, entry: Model.FunctionModel): Integer {

@@ -26,6 +26,8 @@ is changed there too.
 - **The defaults are known by their mark.** A stage that treats a class's defaults apart asks the function's
   `defaults` block (`runs_only_its_defaults`, `is_its_defaults`, `rest_after_the_defaults`), never the name
   `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
+  Every constructor starts with its own block, so a making through a constructor runs no other defaults; what it
+  replaces is taken out of that block (`defaults_left_out`).
 - **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
   list in `build_plan/`, or hand the stage a setting or an implementation
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test

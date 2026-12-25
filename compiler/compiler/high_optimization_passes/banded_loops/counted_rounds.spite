@@ -1,0 +1,79 @@
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+
+var are_counted = false
+var counter = ""
+var bound: Long = 0
+var walk: Compiler.Statement? = null
+var before = List<Compiler.Statement>()
+var loop: HighIntermediaryRepresentation.Statements.While
+var integer: Model.Type
+
+func CountedRounds(starting_loop: HighIntermediaryRepresentation.Statements.While, starting_integer: Model.Type) {
+    loop = starting_loop
+    integer = starting_integer
+    are_counted = counts_to_a_number(loop.condition) and holds_one_walk(loop.body)
+}
+
+func counts_to_a_number(condition: Compiler.Value?): Boolean {
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var counted = condition.left
+    var right = condition.right
+    fallback condition.operator == 'less' and counted.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    counter = counted.name
+    bound = right.number
+    return counted.value_type.is_the_same_as(integer)
+}
+
+func holds_one_walk(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var statements = body.statements.copy()
+    var last = statements.remove_last()
+    fallback last and steps_the_counter(last)
+    walk = statements.remove_last()
+    before = statements
+    if walk.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        return before.is_empty and not walk.waited
+    }
+    fallback walk.class == HighIntermediaryRepresentation.Statements.While
+    return before.count == 1 and before.all(starts_at_a_number)
+}
+
+func steps_the_counter(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    var next = statement.value
+    fallback statement.name == counter and next.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var stepped = next.left
+    var right = next.right
+    fallback next.operator == 'add' and stepped.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback stepped.name == counter and right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return right.number == 1
+}
+
+func starts_at_a_number(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var start = statement.value
+    return start.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func are_seen_by(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var reads = ReadNames()
+    reads.read_block(body)
+    var names = DeclaredNames()
+    names.read_block(body)
+    return reads.names.contains(counter) or names.names.contains(counter) or names.assigned_times(counter) > 0
+}
+
+func left(): Compiler.Value {
+    var last = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound, false)
+    var counted = HighIntermediaryRepresentation.Values.LocalRead(integer, counter)
+    var written = HighIntermediaryRepresentation.Values.WrittenOperation("{bound} - {counter}", "{bound}", counter, "")
+    return HighIntermediaryRepresentation.Values.MachineOperation(integer, 'subtract', last, counted, written)
+}
+
+func run_by(running: HighIntermediaryRepresentation.Statements.Block): Compiler.Statement {
+    crash loop.condition
+    var finished = HighIntermediaryRepresentation.Values.WholeNumber(integer, bound, false)
+    var finishing = HighIntermediaryRepresentation.Statements.Assign(counter, finished, loop.line)
+    running.statements.append(finishing)
+    return HighIntermediaryRepresentation.Statements.If(loop.condition, running, null, loop.line, "")
+}

@@ -34,6 +34,7 @@ var most_in_order = 0
 var listed_weight = 0
 var noted_path = ""
 var is_in_rounds = false
+var counted_rounds: CountedRounds? = null
 var rounds_name = "band$rounds"
 var walk_shown = ""
 var program_mentions = Dictionary<String, Owned.Mentions>()
@@ -119,7 +120,10 @@ func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.While {
+        var repeated = banded_rounds(statement)
+        if repeated {
+            block.statements[index] = repeated
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             band_a_loop(block, index, statement)
         } else {
             band_inside(statement)
@@ -128,6 +132,83 @@ func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+func banded_rounds(statement: Compiler.Statement): Compiler.Statement? {
+    fallback not is_collecting and statement.class == HighIntermediaryRepresentation.Statements.While
+    var counted = CountedRounds(statement, integer)
+    fallback counted.are_counted and counted.walk
+    counted_rounds = counted
+    is_in_rounds = true
+    var banded = banded_walk(counted.walk)
+    is_in_rounds = false
+    counted_rounds = null
+    fallback banded
+    var running = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    var times = counted.left()
+    declare(running, rounds_name, times)
+    if passed_walks.answers_made {
+        running.statements.append(passed_walks.answers_made)
+    }
+    passed_walks.before.each(running.statements.append)
+    counted.before.each(running.statements.append)
+    running.statements.append(banded)
+    return counted.run_by(running)
+}
+
+func banded_walk(walk: Compiler.Statement): HighIntermediaryRepresentation.Statements.Block? {
+    var loop = passed_walks.written_walk(walk)
+    if loop {
+        return banded_as_passed(loop)
+    }
+    if walk.class == HighIntermediaryRepresentation.Statements.While {
+        return banded_loop(walk)
+    }
+    return null
+}
+
+func banded_as_passed(
+    loop: HighIntermediaryRepresentation.Statements.While,
+): HighIntermediaryRepresentation.Statements.Block? {
+    walk_shown = passed_walks.shown
+    answer_slot = passed_walks.answer_slot
+    var banded = banded_loop(loop)
+    walk_shown = ""
+    answer_slot = null
+    if banded {
+        passed_walks.keep_the_needed()
+    }
+    return banded
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
+func may_run_in_rounds(
+    proof: Owned.Writes,
+    parted: PartedLists,
+    body: HighIntermediaryRepresentation.Statements.Block,
+): Boolean {
+    if not counted_rounds {
+        return true
+    }
+    fallback not counted_rounds.are_seen_by(body) and not asks_the_count
+    fallback parted.names.is_empty and proof.own_written.is_empty
+    fallback not places.is_reached_through(walked_place, proof.written_places)
+    var index = 0
+    while index < passed_walks.before.count {
+        var statement = passed_walks.before[index]
+        fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+        fallback stands_through_the_rounds(statement.value, proof.written_places)
+        index = index + 1
+    }
+    return true
+}
+
+func stands_through_the_rounds(start: Compiler.Value?, written_places: List<String>): Boolean {
+    if start.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return true
+    }
+    return places.is_stable(start) and not places.is_reached_through(start, written_places)
 }
 
 func band_a_loop(
@@ -157,17 +238,12 @@ func band_a_walk(
     }
     var loop = passed_walks.written_walk(walked)
     fallback loop
-    walk_shown = passed_walks.shown
-    answer_slot = passed_walks.answer_slot
     if merged {
         least_weight = maps.weight_of_a_kept_item(merged)
     }
-    var banded = banded_loop(loop)
-    walk_shown = ""
-    answer_slot = null
+    var banded = banded_as_passed(loop)
     least_weight = 0
     fallback banded
-    passed_walks.keep_the_needed()
     var walk = HighIntermediaryRepresentation.Statements.Block(banded.line)
     walk.statements = passed_walks.before.copy()
     walk.statements.append(banded)
@@ -372,6 +448,7 @@ func banded_loop(
         proof.add_the_reached(reached_in_bands)
         return null
     }
+    fallback may_run_in_rounds(proof, parted, body)
     proof.keep_the_deferred()
     measures_an_item = is_a_guess and weight >= weights.lightest_banded and parted.names.is_empty
     var least = weights.least_count_of(counted_weight, weights.work_per_band_start)
@@ -587,7 +664,7 @@ func list_in_order(
     list_class: Model.ClassModel,
     reason: String,
 ) {
-    fallback not is_collecting
+    fallback not is_collecting and not counted_rounds
     var path = owner.file.path
     if not noted_path.is_empty {
         path = noted_path

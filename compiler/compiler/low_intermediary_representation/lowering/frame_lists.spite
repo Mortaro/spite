@@ -410,21 +410,16 @@ func fill_the_slot(slot: Integer, made: HighIntermediaryRepresentation.Values.Ma
     var count = lowering.constant(state.layout.immortal_count)
     var stored_count = LowIntermediaryRepresentation.Instructions.Store(slot, 8, count, 'bits_64', "", false)
     lowering.emit(stored_count)
-    var defaults_key = "{class_key}._attribute_defaults"
-    if not made.trimmed_defaults_key.is_empty {
-        defaults_key = "{made.trimmed_defaults_key}$defaults"
-    } else if made.constructor {
-        var constructor_key = made.constructor.key
-        if state.trimmed_keys.contains(constructor_key) {
-            defaults_key = "{constructor_key}$defaults"
-        } else {
-            values.expect_slots_with_defaults(constructor_key)
+    if not made.constructor {
+        var defaults_key = "{class_key}._attribute_defaults"
+        if not made.trimmed_defaults_key.is_empty {
+            defaults_key = "{made.trimmed_defaults_key}$defaults"
         }
+        var arguments = List<Integer>()
+        arguments.append(slot)
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
+        lowering.emit(defaults)
     }
-    var arguments = List<Integer>()
-    arguments.append(slot)
-    var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
-    lowering.emit(defaults)
     values.call_the_constructor(slot, made)
 }
 
