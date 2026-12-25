@@ -172,7 +172,7 @@ func note_a_look(call: HighIntermediaryRepresentation.Values.Call, handed: Compi
     follow(call.receiver)
     call.arguments.each(follow_an_argument)
     fallback stays_simple
-    var look = Look(function_key, call, place, key, run)
+    var look = Look(looks.count, function_key, call, place, key, run)
     looks.append(look)
 }
 
@@ -298,27 +298,37 @@ func reaches_a_maker(key: String, attribute_key: String): Boolean {
 # ../../../documentation/proofs.md#a-function-only-looks-at-an-empty-list
 func is_read_beside(look: Look): Boolean {
     reads = Dictionary<String, Integer>()
-    var walking = HighOptimizationPasses.Rewriting(this)
     var before = looks.count
+    var walking = HighOptimizationPasses.Rewriting(this)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(look.call, 0)
     walking.rewrite_statement(evaluated)
-    looks.truncate(before)
-    var found = reads[look.attribute_key]
-    crash found.class == Integer
-    return found != 1 + looks_beside(look)
-}
-
-func looks_beside(look: Look): Integer {
-    var beside = 0
-    var index = 0
+    var first = first_of_its_call(look)
+    var only_looked = 0
+    var index = before
     while index < looks.count {
-        var other = looks[index]
-        if other.call === look.call and other.place != look.place and not other.is_out and other.attribute_key == look.attribute_key {
-            beside = beside + 1
+        var known = looks[first + index - before]
+        crash known
+        if known.attribute_key == look.attribute_key and not known.is_out {
+            only_looked = only_looked + 1
         }
         index = index + 1
     }
-    return beside
+    looks.truncate(before)
+    var found = reads[look.attribute_key]
+    return found.class != Integer or found != only_looked
+}
+
+func first_of_its_call(look: Look): Integer {
+    var first = look.index
+    while first > 0 {
+        var before = looks[first - 1]
+        crash before
+        if before.call !== look.call {
+            return first
+        }
+        first = first - 1
+    }
+    return first
 }
 
 func mark(look: Look) {
