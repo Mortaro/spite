@@ -355,6 +355,9 @@ The program waits for this server with short pauses, up to ten minutes. On Linux
 point begins no reload while one waits for its answer (`_waits_for_an_answer`). A second one inside the pause would take the room the first has asked for, and the
 first would then lay its own code over it: the next call would run into empty room and end the program. A save that arrives meanwhile is noticed right after.
 
+A typed line would begin a reload of its own there, so the REPL takes none either while a reload waits: the line runs with the new code. When new code crashes while it
+waits, the program goes on with the code it ran before, and `_put_back_the_swap` ends the wait too. Otherwise no later save would ever come in.
+
 ### A program started alone runs its build
 
 An earlier run may have swapped code in and left its manifest behind. The executable on disk doesn't have that code. So a program that starts alone first puts
