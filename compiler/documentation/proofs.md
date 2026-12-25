@@ -5124,8 +5124,8 @@ everywhere, each for a reason:
 - **Lives in**: `high_intermediary_representation/waits.spite` (`note_a_wait_for`, `pauses`) with `waiting_reach.spite`,
   `lowering/working.spite` (`joined`), `lowering/function_lowering.spite` (`frame_room`),
   `generators/x64/instructions/frame_room.spite`.
-- **Checked by**: tests/a_started_call_holds_the_frame_while_its_bands_run, tests/a_started_call_keeps_a_decimal_in_a_union
-  (before, the compiler stopped at both).
+- **Checked by**: tests/a_started_call_holds_the_frame_while_its_bands_run, tests/a_started_call_keeps_a_decimal_in_a_union,
+  tests/a_crash_in_a_started_calls_band_names_its_callers (before, the compiler stopped at all three).
 
 ### Reads in a row are independent
 
