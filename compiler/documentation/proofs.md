@@ -1818,7 +1818,9 @@ program on under its own name, is never judged.
 - **Rule**: `function_writes_parameter(...)` and `.is_mutated` fold: a write is an attribute or item set, a call that
   writes, or passing it to a written parameter; storing it is not (Mortaro left it to performance, 2026-11-26: "you
   tell me whats best performance"): `_write_value` writes only `this`, what a `Buffer` does without a body writes its
-  bytes and nothing it holds, since bytes hold no object, a function keeps the slots it stores into
+  bytes and nothing it holds, since bytes hold no object (reading the bits of a dictionary's whole-number key counts
+  as such a write too, and as a read only where the [tables of constants](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)
+  ask, `Facts.knows_a_key_is_only_read`: no rule an author sees changes with it), a function keeps the slots it stores into
   `this` or a parameter (`stored`), a caller adds them to what the holding locals hold (`contents`, locals joined when
   one is named from or read out of another), and a write to something read out of a holder marks what it holds (`h:`
   slots, which count as the parameter); a value call in an observer nothing subscribes to never runs, so it writes
@@ -3595,10 +3597,12 @@ refuses nothing (D1781).
   not make and does not reach only through its own item, does not count as a use at once of the list's family when
   every banded loop whose study saw the call (`Call.searched_in_bands_of`) is handed a list of the same family from
   before the loop (a name not declared in its body, `this`, or an attribute of one of those, at a call in the body
-  itself: `Owned.Writes.handed_lists`), and the function holding that loop does not itself run at once. No band
-  writes such a list (a band that writes what it does not own is refused), and no other code run at once uses the
-  family (that use counts as before), so nothing writes the list while the bands run. A search that fails this keeps
-  counting, and the family keeps its plain search.
+  itself: `Owned.Writes.handed_lists`), and the function holding that loop does not itself run at once. The list must
+  stand before the loop, since the driver reads it there (`HandedLists.stands_before_the_loop`): it is not reached
+  through the loop's own item, and neither it nor anything on the way to it is declared as one that may be null, even
+  where the body has narrowed it. No band writes such a list (a band that writes what it does not own is refused),
+  and no other code run at once uses the family (that use counts as before), so nothing writes the list while the
+  bands run. A search that fails this keeps counting, and the family keeps its plain search.
 - **Buys**: each such search of a set is marked `Call.reads_a_shared_set`, and `indexed_lists` gives it
   `contains$set_read` (or `index_of$set_read`): the index's answer when the list has one, the plain search when it
   has none, and no write of any kind (no count of items read, no index built). Right before the bands, the driver
@@ -3609,8 +3613,11 @@ refuses nothing (D1781).
 - **Lives in**: `proofs/set_lists` (`Proof.settle_the_band_reads`), `high_intermediary_representation/band_search.spite`,
   `high_optimization_passes/indexed_lists` (`SetFunctions.read_function_of`, `readying_function_of`).
 - **Checked by**: tests/set_shared_between_bands (a set every band searches answers as in order, is read through
-  its index in the bands and made ready once in the loop's function), tests/a_set_written_beside_its_bands_keeps_its_plain_search
-  (a set a frame's work appends to while the bands search it keeps its plain search, and the report names it).
+  its index in the bands and made ready once in the loop's function),
+  tests/a_set_of_the_loops_own_item_is_searched_in_bands and
+  tests/a_set_held_by_an_object_that_may_be_null_is_searched_in_bands (neither is made ready before the bands),
+  tests/a_set_written_beside_its_bands_keeps_its_plain_search (a set a frame's work appends to while the bands search
+  it keeps its plain search, and the report names it).
 
 ### A list used only as a queue
 
