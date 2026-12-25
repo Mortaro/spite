@@ -1863,7 +1863,8 @@ func right_condition_of(
     facts.read_what_the_left_proves(binary)
     context.scope.enter()
     facts.state.condition_start = context.logged_calls.count
-    var left_runs_a_call = facts.left_side_runs_a_call(binary.left)
+    var asked_part = context.chain_answers.part_to_ask(binary.left)
+    var left_runs_a_call = context.chain_answers.is_known_to_call(binary.left) or facts.runs_a_call(asked_part)
     if left_runs_a_call {
         facts.log_a_value(left, context.line)
     }
@@ -1871,7 +1872,7 @@ func right_condition_of(
     facts.stamp_the_facts_before_a_call()
     facts.note_what_proves_the_rest(earlier_side)
     var right = side_condition_of(binary.right)
-    facts.remember_the_left_side(binary.left, left_runs_a_call)
+    context.chain_answers.remember_the_side(binary.left, left_runs_a_call)
     context.scope.leave()
     return right
 }
