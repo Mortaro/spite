@@ -458,7 +458,8 @@ Nothing stays in memory when the program ends, however it ends. The run starts t
   starts no other. A program that starts itself again hands the run's id on: the second one finds the run marked (`<program>.running_<id>`) and neither marks it nor
   waits for the lock.
 
-When the system can't start a server, for example because memory ran out for a moment, the log says so and the keeper tries again three seconds later.
+When the system can't start a server, for example because memory ran out for a moment, or when one ends with a fault, the log says so and the keeper starts
+another one.
 
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. The program looks once a second, without waiting

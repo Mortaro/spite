@@ -72,14 +72,18 @@ func run_the_start(id: String, launch: Launch) {
     var starting = Process(compiler, words)
     starting.working_directory = launch.folder()
     var started = starting.run_attached()
-    fallback started.class != Integer
-    note_that_none_could_be_started(launch)
+    note_that_another_one_starts(started, launch)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
-func note_that_none_could_be_started(launch: Launch) {
+func note_that_another_one_starts(answered: Integer?, launch: Launch) {
+    var why = "the system could not start it"
+    if answered.class == Integer {
+        fallback answered != 0
+        why = "it ended, answering {answered}"
+    }
     var log_path = command_line.beside_the_executable("compile_server.log")
-    launch.append_a_line(log_path, "the system could not start a compile server; it is tried again")
+    launch.append_a_line(log_path, "no compile server runs ({why}), so the keeper starts another one")
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -92,8 +96,7 @@ func serve_once(id: String, launch: Launch) {
     var serving = Process(compiler, words)
     serving.working_directory = launch.folder()
     var served = serving.run_attached()
-    fallback served.class != Integer
-    note_that_none_could_be_started(launch)
+    note_that_another_one_starts(served, launch)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
