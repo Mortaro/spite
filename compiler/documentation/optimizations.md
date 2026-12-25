@@ -8173,7 +8173,9 @@ literals (`-3`, `0.5`, `2 * 60`, D1406) or another field of the same type (`var 
 field's constant, D1664), in every build but a `--hot-reload`, `--repl`, `--repl-port` or
 `--development` one, where the program reads the field while it runs, so that a reload can change it. The
 standard library's own reads of a field its own `Build` declares (`build.hot_reload` in `Reload`) stay constants
-in those builds too (`tests/hot_reload_keeps_library_options`). A default
+in those builds too (`tests/hot_reload_keeps_library_options`), and so does every read of `target_operating_system` and
+`operating_system`, which no reload can change: a part for the other system is in no build
+(`tests/a_development_build_leaves_out_the_other_systems_library`). A default
 written as arithmetic is the expression itself in place of the read, which the evaluation of constants folds.
 
 **When it does not apply:** a field whose default reads anything else (a call, another field) is read from the
