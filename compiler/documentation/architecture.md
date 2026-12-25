@@ -1127,6 +1127,12 @@ what the emitter asks once the registers are placed (`home_of`, `moves_on_the_ed
 builds no lists. Each phase reads what the ones before it filled. The layout runs first because the emitter reads it for a function
 the rest skips, and liveness runs after the flow because it walks the blocks in layout order.
 
+### A file beside the executable
+
+A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on
+a system (`.exe` on Windows, nothing on Linux) is known in one place, `command_line/executable_name.spite`, which gives
+the ending a build writes and the name of a file beside an executable (#841).
+
 ### What a target's folder holds
 
 Each file a target keeps, and the system detail that keeps it there (D5058, mortaro/spite#969):

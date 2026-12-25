@@ -373,14 +373,8 @@ func digest_of_file(path: String): String {
 
 func beside_the_executable(extension: String): String {
     var executable = executable_path()
-    var stem = executable
-    if executable.ends_with(".exe") {
-        var length = executable.length
-        var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem.class == String
-        stem = sliced_stem
-    }
-    return "{stem}.{extension}"
+    var executable_name = ExecutableName()
+    return executable_name.beside(executable, extension)
 }
 
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
@@ -409,16 +403,8 @@ func executable_path(): String {
         return given
     }
     var build = build_folder()
-    var ending = executable_ending
-    return "{build}/{program_name}{ending}"
-}
-
-# ../../../documentation/compiler.md#build-options
-func get_executable_ending(): String {
-    if environment.target_operating_system == "windows" {
-        return ".exe"
-    }
-    return ""
+    var executable_name = ExecutableName()
+    return "{build}/{program_name}{executable_name.ending}"
 }
 
 func build_folder(): String {
