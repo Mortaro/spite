@@ -1927,6 +1927,19 @@ reads) answers through `EveryRule.mistake_in_the_writing`, or `fix_in_the_writin
 asks for the mark, and says nothing about marked code: nobody can change it. A rule about types, access or safety, and
 one about a line that does nothing at all, answers through `mistake` and judges marked code like any other.
 
+### A text of one value is taken out where the place wants a text
+
+`"{count}"` is the same as `count` only where a text is wanted. Before anything is built, `LoneHole.SurelyText` lets the fixer take the quotes off a value
+that is a text itself, by the way it's declared. All others wait for the builder: `Literals.known_of_a_lone_hole` notes each one with the type
+its place wants (`expected`):
+
+- `wanted`: the place takes a `String` or anything printable, so the quotes go.
+- `convertible`: the value has a text, but the place takes another class or any class, such as a `Path`, a union or a generic `$held_type`. The
+  text stays there. In a `var` without a type, or behind a known text and `+`, the quotes go, since the fix itself makes it a text.
+- `kept`: the value may be null, or no `String(from:)` answers a plain `String` for it.
+
+A function built in several copies keeps the strictest answer (mortaro/spite#1412).
+
 ## Printers
 
 `printers/<what>/printer.spite` holds a class `Printer(input)` answering `text(): String`. A printer never writes
