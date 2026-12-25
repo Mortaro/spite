@@ -1836,6 +1836,9 @@ also read files (`read_as_string`, `read_as_buffer`, `read_buffer_at`, `byte_cou
 nothing in the bands writes them, and a band waits on a read as on any other wait. A pass that writes, removes or
 moves a file, or whose remembered answer has another effect, runs in order.
 
+`length_of` may take more than its key, as in `area_of(side, side * 2)`, when every call works the others out of the key in
+the same way. Passes that do little beside asking run in order: they would only wait for each other.
+
 A loop whose passes name a singleton runs in bands only when that singleton is already made as the loop starts;
 otherwise it runs in order, so the bands never make one.
 

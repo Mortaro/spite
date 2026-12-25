@@ -87,7 +87,7 @@ func is_a_cache(attribute: Model.AttributeModel): Boolean {
 
 func proves_a_cache(attribute: Model.AttributeModel): Boolean {
     var of_type = attribute.attribute_type
-    var is_a_container = of_type.name.starts_with("Dictionary_of_")
+    var is_a_container = of_type.name.starts_with("Dictionary_of_") or of_type.name.starts_with("List_of_")
     fallback of_type.kind == 'object' and is_a_container
     var model = high.model.class_named(attribute.owner)
     fallback model
@@ -124,6 +124,22 @@ func count_the_attribute_reads(built: HighIntermediaryRepresentation.HighFunctio
         }
         index = index + 1
     }
+    var statements = walk.statements_in(built.body)
+    index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        count_a_fill(statement, built.function)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+func count_a_fill(statement: Compiler.Statement, function: Model.FunctionModel) {
+    var fills = CacheFills()
+    var filled = fills.filled_by(statement)
+    fallback filled and filled.attribute.owner == function.owner
+    count_a_read(high.keyed_attribute_reads, filled)
+    count_a_read(high.keyed_attribute_reads, filled)
 }
 
 func count_a_keyed_use(call: HighIntermediaryRepresentation.Values.Call, function: Model.FunctionModel) {

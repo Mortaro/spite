@@ -4298,21 +4298,28 @@ everywhere, each for a reason:
 
 - **Status**: built for the band proof (mortaro/spite#788).
 - **Rule**: bands ask a cache in an order that changes from run to run, so a cache is one only when no answer tells who
-  asked first. One function answers from it: it takes one parameter, which is the key of every use, and only it may
+  asked first. One function answers from it: one of its parameters is the key of every use, and only it may
   call the other functions that use the cache, handing the key on unchanged; none of them assigns the key again, is
   taken as a value or is called through a shape, and nothing makes the cache again once its class has its defaults. So
   everything that function works out follows from the key. The first thing it does with the cache is to look the key up
   and answer what it finds, storing nothing on that path. After that check, an answer given once something may have
   been stored is what the cache holds, or the local just stored in it, so the first asker hears what every later one
   does.
+  Its other parameters must follow from the key: at every call in the program each is the same arithmetic on the key
+  and written numbers (`area_of(side, side * 2 + 1)`).
+- **A list as a cache**: a `List` of values that may be missing, asked by its position, is a cache under the same rule when one
+  function uses it. That function may also make room, with `while known.count <= number` around nothing but
+  `known.append(null)`, in its own block and before it stores. Any other use of the list's `count` or `append` would tell who
+  asked first.
 - **Example that must not run in bands**: `first_of(name, number)`, which stores `number` under a new `name`: with one
   thread the first item of each name decides, in bands whichever came first. The same for `is_new(name)`, which answers
   true the first time only, and for a second function that looks into the cache without filling it.
-- **Missing**: a function of several parameters whose others follow from the key; a list used as a cache; two caches
-  one function fills.
+- **Missing**: two caches one function fills; a list filled beforehand with a number that stands for "not known yet";
+  a parameter that follows from the key through a call.
 - **Falls back**: the attribute is shared as any other, so the write into it refuses the band.
-- **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`.
-- **Checked by**: tests/band_asking_who_came_first_runs_in_order, tests/band_passes_ask_a_memo_and_read_files.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/steady_answers.spite`, `owned/cache_fills.spite`.
+- **Checked by**: tests/band_asking_who_came_first_runs_in_order, tests/band_passes_ask_a_memo_and_read_files,
+  tests/band_passes_ask_a_list_and_a_cache_of_several_parameters.
 
 ### A list the function made is appended to by chunks
 

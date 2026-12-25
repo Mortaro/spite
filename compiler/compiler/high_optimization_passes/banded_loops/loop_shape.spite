@@ -46,3 +46,22 @@ func middle_of(
     }
     return middle
 }
+
+# ../../../documentation/optimizations.md#a-pass-that-mostly-asks-a-cache-runs-in-order
+func mostly_waits_for_a_lock(
+    program: HighIntermediaryRepresentation.HighProgram,
+    passing: HighIntermediaryRepresentation.Statements.Block,
+    asked_memos: List<String>,
+): Boolean {
+    fallback not asked_memos.is_empty
+    var own_weights = Proofs.WorkWeights(program)
+    own_weights.skips_the_endings = true
+    var index = 0
+    while index < asked_memos.count {
+        var key = asked_memos[index]
+        own_weights.weights[key] = 0
+        index = index + 1
+    }
+    var own_weight = own_weights.weight_of_block(passing)
+    return not own_weights.is_rough and own_weight < own_weights.lightest_beside_a_lock
+}

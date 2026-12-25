@@ -42,6 +42,7 @@ var places_read_elsewhere = List<String>()
 var used_places = List<String>()
 var held_by_no_count = List<String>()
 var read_singletons = List<String>()
+var asked_memos = List<String>()
 var checking_deferred = List<String>()
 var confined_owner = ""
 var guards_made_singletons = false
@@ -1122,7 +1123,12 @@ func may_be_a_singleton(of_type: Model.Type?): Boolean {
         return checked(fresh, call.function.answer)
     }
     if is_a_memo_call(call, argument_origins) {
-    fallback not reads_its_own_slot(current, call)
+        if not slot_list.is_empty {
+            give_up("it writes a number of its list and asks a singleton that remembers answers")
+            return shared
+        }
+        var asked_key = call.function.key
+        add_once(asked_memos, asked_key)
         add_once(read_singletons, call.function.owner)
         return checked(shared, call.function.answer)
     }
@@ -1145,12 +1151,6 @@ func bindings_of(current: Study, function: Model.FunctionModel, arguments: List<
         bind_an_argument(current, bindings, parameter.name, argument)
         index = index + 1
     }
-        if not slot_list.is_empty {
-            give_up("it writes a number of its list and asks a singleton that remembers answers")
-            return shared
-        }
-        var asked_key = call.function.key
-        add_once(asked_memos, asked_key)
     return bindings
 }
 

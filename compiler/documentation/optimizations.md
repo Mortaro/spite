@@ -6955,6 +6955,25 @@ walk stays on its own thread.
 
 ## A pass whose weight is a guess is measured on its first item
 
+## A pass that mostly asks a cache runs in order
+
+A singleton that remembers answers is asked [under its lock](proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock),
+one pass at a time. What a pass does beside asking is all that bands can do at once, and handing the lock from one thread to the next costs more than
+asking alone. So a loop whose passes weigh less than 512 without the cache's function runs in order, and the report lists it.
+
+```spite
+func ask() {
+    answer = answer + sizes.size_of(name)
+}
+```
+
+Asking a full cache in 8 million such passes took 0.24 seconds on one thread and 0.79 on four. With 50 steps of
+arithmetic in each pass, bands take two thirds of the time running in order takes, and with 200 steps less than half.
+
+**When it does not apply:** a pass whose own weight is a guess, which is [measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
+
+**What a program can observe:** the time.
+
 The [weight of a pass](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) is a guess when a loop inside it ends at
 something only the item knows, such as the length of its own list. Such a loop counts as 8 rounds. So this loop asked
 for 106 fillers before it ran in bands, though each of them works for a tenth of a millisecond, and 64 of them ran on one
