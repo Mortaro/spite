@@ -662,9 +662,11 @@ the same report.
 
 `values[index]` where a bound proves the read (`while index < values.count`) is a call to the list's `get_at`, which
 answers a `T?`, and a test that halts when the answer is missing. For a library `List` whose items are not `T?`
-(numbers, `Boolean`, objects), the compiler writes the read in place instead: one unsigned comparison of the index
-with the list's length, which halts the same way when the index is below 0 or the list changed, one load of the
-item, and for an object the count the call's answer would have taken. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
+(numbers, `Boolean`, enums, objects, unions, types and function values), the compiler writes the read in place instead:
+one unsigned comparison of the index with the list's length, which halts the same way when the index is below 0 or the
+list changed, one load of the item (two for a union that holds numbers, whose second word names its class), and for an
+item that is counted the count the call's answer would have taken. In a loop whose own test proves the index, the
+comparison goes too, and nothing is tested. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
 
 ```
 func rises(values: List<Integer>, threshold: Integer): Integer {
@@ -682,8 +684,16 @@ func rises(values: List<Integer>, threshold: Integer): Integer {
 
 The loop calls nothing: `values.count` is a load, and each read is a comparison and a load.
 
-When it does not apply: a list of `T?` items, of unions or of function values still calls `get_at`; a `List` whose `get_at` or `count` a program replaces by reopening the class calls the
-replacement. What a user can observe: nothing but the time; the message of a read outside its list is the same.
+When it does not apply: a list of `T?` items still calls `get_at`, whose answer may be missing though the index is
+inside. Its bound test is left out where the loop's test already proved it, so what stays is the test the program wrote
+for a missing item. A `List` whose `get_at` or `count` a program replaces by reopening the class calls the replacement.
+A union, a type or a function value read this way is counted while it is used, as `get_at` counted it, and is never
+borrowed as an object is: the collector [counts those moments](#a-cycle-is-freed-by-a-count-that-knows-it), so a cycle
+through a function value would be let go later.
+Checked by: tests/items_of_every_kind_are_read_behind_one_test,
+tests/an_item_of_every_kind_is_held_while_its_list_is_emptied,
+tests/a_function_value_leads_only_to_what_flows_into_it.
+What a user can observe: nothing but the time; the message of a read outside its list is the same.
 
 ## Text joined in one piece
 
@@ -3422,6 +3432,59 @@ does not fit (mortaro/spite#1324), and copies its bytes once more, not at every 
 its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
 own in the heap. Checked by: tests/a_buffer_grows_past_one_gibibyte, tests/a_buffer_past_one_gibibyte_has_room_for_more.
 
+## A loop that fills sets its room aside once
+
+A loop that counts up says before it starts how often it runs, so a `Buffer` or a `List` it adds to on every pass gets
+its room once, before the loop, instead of growing by doubling on the way (D5427, mortaro/spite#85).
+
+```spite
+func filled(size: Integer): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < size {
+        bytes.append(7)
+        index = index + 1
+    }
+    return bytes
+}
+```
+
+For a `size` of 100,000 the buffer ends with 100,000 bytes of room, where it ended with 131,072, and its bytes were never
+copied. `high_optimization_passes/filled_rooms` runs last among the high passes and writes two statements before the loop:
+the count wanted in all, `filled_bytes + amount * (size - index)` worked out as a `Long`, and, when that many items fit
+the 2147483647 bytes an `Integer` can count, a call of [`_reserve`](#a-buffer-grows-where-its-count-does), which does
+nothing when there is room already. A count of zero or below, and one that does not fit, are therefore as before.
+`_reserve` still at least doubles, so a function that adds three items and is called a thousand times copies each item a
+constant number of times.
+
+**What an append is.** No name is asked for: a call adds `n` items when the function it calls first reserves the room for
+`count + n` of its own object (`rooms_asked.spite`), which is what the compiler writes into every function that raises a
+count by a number: `append`, `append_integer_little_endian` and the rest. Several in one pass add up.
+
+**When it applies:** in a build that sees the whole program, to a `while` with `index < bound`, whose last statement is
+`index = index + 1` and the only one to assign `index`, when
+
+- the append is a statement of the loop's own body, on a local, on `this`, or on an attribute read from one of them that
+  nothing in the loop assigns;
+- nothing in the body returns;
+- the bound is a number written in the program, a local the loop does not assign, or an attribute or the count of a list,
+  a `Buffer` or a text that nothing in the loop assigns or shrinks;
+- and, unless the bound is a written number or such a count, the body surely runs to its end every time: it has no
+  `crash`, no loop, no arithmetic that may not fit, and calls nothing that may halt. A size read from a file or the
+  network can so never claim memory the loop doesn't fill. A count needs no such care: that many items are already in
+  memory.
+
+A call of a function that does nothing but such a walk over its own list, handing each item to a function (`each`), is
+the same loop: `items.each(made.append)` sets aside `items.count`. `map` and the other functions of the library that
+fill a list in a `while` of their own are read like any other.
+
+**When it does not apply,** the room grows as before, and the optimisation report says why under "Loops whose room grows
+as they fill". A text that grows by pieces (`text = "{text}a"`) is not read yet, and neither is a run of bytes
+(`append_buffer`). Each append still compares the count with the room.
+
+**What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
+Checked by: tests/a_loop_that_fills_sets_its_room_aside_once, tests/a_loop_that_may_end_early_sets_no_room_aside.
+
 ## A buffer carries room inside only when it is made for a few bytes
 
 A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more
@@ -5533,6 +5596,37 @@ so the second read is the register the subtraction made.
 
 **What a program can observe:** only the time. Every store is still made.
 
+## The bytes of a buffer are no attribute's memory
+
+A byte or a number written into a `Buffer` or read from it carries a region of its own, `Buffer.[]`: those bytes lie in
+the buffer's storage, never in an object's slots. So writing them cannot change `filled_bytes`, `reserved_bytes` or where
+the storage is, and a loop that writes a buffer reads these three once, before it starts
+([an attribute a loop only reads](#an-attribute-a-loop-only-reads-is-read-before-it)). The test each write makes
+(`index <= filled_bytes - 1`) is then proven by the loop's own condition, as it is for a loop that reads
+([an index below a count](proofs.md#an-index-below-a-count-is-at-most-one-less)).
+
+```spite
+func fill(bytes: Buffer) {
+    var size = bytes.filled_bytes
+    var index = 0
+    while index < size {
+        bytes[index] = 7
+        index = index + 1
+    }
+}
+```
+
+Each pass is one store and the step of the counter.
+
+**When it does not apply:** the bytes may share memory with the items of a list (`List_of_Float.[]`), since a list keeps
+its items in a `Buffer` too: a write to one forgets what was read from the other, and neither is held in a register while
+a loop touches both. A loop that changes how long the buffer is (`truncate`, `clear`), or calls something that may, keeps
+the test. A width above one byte (`write_integer_little_endian_at`) keeps it too, unless the loop's condition names it.
+Which regions may share memory is asked in one place, `low_intermediary_representation/regions.spite`.
+
+**What a program can observe:** only the time (mortaro/spite#1358,
+tests/a_buffer_written_in_a_counted_loop_tests_nothing, tests/a_buffer_shrunk_while_it_is_written_is_tested).
+
 ## An attribute a loop updates lives in a register until the loop ends
 
 Every load and store of an attribute through an object whose class is known exactly where it is read (not a union,
@@ -7067,7 +7161,37 @@ four workers adds `settings.step_size()` into `counter.record()` a million times
 compare-exchange on every call, four threads fighting over one cache line (144 ms); now each worker takes its lock
 once and adds with plain loads and stores (8.4 ms).
 
-**Not built:** a loop that is not counted testing the task count once before it starts.
+A loop that is not counted [asks once whether a task runs](#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs).
+
+## Any other loop of calls to one singleton asks once whether a task runs
+
+A `while` that calls one locked singleton as [a counted loop does](#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once),
+but counts to nothing the compiler can read, may never end, and holding the lock through it could keep another thread
+waiting forever: `while not mailbox.has_mail() { }` waits for exactly that thread. So the loop is written twice, and the
+[number of tasks in flight](#while-no-task-runs-a-singletons-lock-is-claimed-with-a-plain-store) is asked once before it
+(mortaro/spite#128):
+
+- none runs: the lock is taken once, and the calls go to the bodies compiled without it. No other thread runs program
+  code, and nothing in the loop can start one, so nobody can wait for the lock.
+- one runs: the loop as it is written, each call taking the lock for itself.
+
+```spite
+func add_many(count: Integer): Integer {
+    var index = 0
+    while index < count {
+        index = tally.add(index)
+    }
+    return index
+}
+```
+
+**When it does not apply:** to what rules out the counted loop, asked of the condition too: a second singleton, a call
+that may wait or start work, another loop inside, an attribute written. To a singleton a `ForeignCallback` can reach,
+whose callers are not counted. To a build that is reloaded or paused while it runs.
+
+**What a program can observe:** only the time. Lives in `coarse_loops.spite` (`singleton_held_while_alone`) and
+`lowering/statements.spite` (`lower_a_while_held_alone`).
+Checked by: tests/a_loop_with_no_count_takes_its_singletons_lock_once.
 
 ## A counted loop of reads shares its singleton's lock
 

@@ -54,7 +54,7 @@ func note_a_window(sum: Compiler.Expression?, counted: Compiler.Expression?) {
 func note_an_area(product: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, counted: Compiler.Expression?) {
     fallback product.operator == 'star'
     var rows = name_of(product.left)
-    var stride = name_of(product.right)
+    var stride = stride_of(product.right)
     fallback not rows.is_empty and not stride.is_empty
     var callee = Written.Reads().read_named(counted, "count")
     fallback callee
@@ -94,6 +94,66 @@ func name_of(written: Compiler.Expression?): String {
         return written.name
     }
     return ""
+}
+
+# ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
+func stride_of(written: Compiler.Expression?): String {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'integer_literal' {
+        return written.text
+    }
+    return name_of(written)
+}
+
+func area_holding(listed: Compiler.Expression?, position: Compiler.Expression?, width: Integer): Integer {
+    if not listed or position.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return -1
+    }
+    var product = position
+    var offset: Integer? = 0
+    if position.operator == 'plus' and position.left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        product = position.left
+        offset = null
+        if position.right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and position.right.kind == 'integer_literal' {
+            offset = position.right.text
+        }
+    }
+    if product.operator != 'star' or offset.class != Integer {
+        return -1
+    }
+    var row = name_of(product.left)
+    var stride = stride_of(product.right)
+    var room: Integer? = stride
+    if room.class != Integer or offset > room - width {
+        return -1
+    }
+    var printer = Printers.Spite.ExpressionPrinter(listed)
+    var list_text = printer.text()
+    var index = 0
+    while index < context.area_rows.count {
+        if context.area_strides[index] == stride and context.area_counters[index] == row {
+            var mark = area_mark(index, row)
+            if is_the_area_of(index, list_text) and context.scope.narrowed_type_of(mark) {
+                return index
+            }
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func is_the_area_of(index: Integer, list_text: String): Boolean {
+    var listed = context.area_lists[index]
+    crash listed
+    var printer = Printers.Spite.ExpressionPrinter(listed)
+    return printer.text() == list_text
+}
+
+func item_of_an_area(read: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.Type? {
+    var held_in = area_holding(read.target, read.index, 1)
+    fallback held_in >= 0
+    var listed = context.area_lists[held_in]
+    crash listed
+    return proven_element_of(listed)
 }
 
 func read_a_counter(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {

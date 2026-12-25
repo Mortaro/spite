@@ -1345,20 +1345,33 @@ long chain still reads each left side once, as below. The building itself reads 
 
 ### An index built from loop counters is proven by one guard
 
-- **Status**: partly built (D1449): not the reads of a width.
+- **Status**: built (D1449, mortaro/spite#161).
 - **Rule**: the guard `rows * stride <= list.count` (a `fallback`, a `crash`, or the `if rows * stride >
-  list.count` that leaves), with `while row < rows` and inside it `while column < stride`, proves
-  `list[row * stride + column]` in the inner loop: `row * stride + column` is below `rows * stride`. The four are
-  names. Assigning `rows` or `stride`, or a call that shrinks the list, forgets the guard; assigning `row` or
-  `column` forgets the read ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
-- **Buys**: the cells of an area are read with one guard, each a `T`.
-- **Missing**: the reads of a width (`read_<number>_at`) at a cell.
+  list.count` that leaves) proves two shapes of reads:
+  - with `while row < rows` and inside it `while column < stride`, `list[row * stride + column]` in the inner loop:
+    `row * stride + column` is below `rows * stride`. The four are names.
+  - with a `stride` written as a number and `while row < rows` alone, `list[row * 16 + 4]`, and
+    `buffer.read_<number>_at(row * 16 + 4)` when the number read ends inside the 16. The offset is a written number, or
+    left out.
+
+  Assigning `rows` or `stride`, or a call that shrinks the list, forgets the guard; assigning `row` or `column` forgets
+  the read ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
+- **Buys**: the cells of an area and the records of a buffer are read with one guard, each a `T`, and the loop tests
+  nothing: neither that the product fits, nor that the sum does, nor that the read is inside.
 - **Falls back**: the read is a `T?` and is narrowed, or refused where a `T` is needed. The guard proves only the top:
-  a negative counter halts at the read, as every proven read does ("... is outside its list ...").
+  a negative counter halts at the read, as every proven read does ("... is outside its list ..."). A stride that is an
+  attribute's name (`row * _record_bytes + 4`) is not read: the read is a `T?`.
 - **Lives in**: `high_intermediary_representation/building/windows.spite` (`note_an_area`, `read_the_areas`,
-  `read_an_area_cell`), beside the window it extends: the outer loop's condition marks its counter in the scope of
-  its body, and the inner loop's condition proves the cell where that mark still holds.
-- **Checked by**: tests/area_guard_proven, tests/area_guard_cells.
+  `read_an_area_cell`, `area_holding`), beside the window it extends: the outer loop's condition marks its counter in the
+  scope of its body, and the inner loop's condition proves the cell where that mark still holds. The tests go in
+  `proofs/register_ranges/areas.spite`, after the ranges are known: a compare or a sum is settled where the guard's way in
+  dominates it, the row was tested below the rows since its last write and is never negative, and the offset or the
+  column ends inside the stride. It reads registers and not names, so a program that narrows the read itself gains the
+  same. `low_optimization_passes/checked_ranges` then takes the tests out.
+- **Checked by**: tests/area_guard_proven, tests/area_guard_cells, tests/a_read_at_a_record_is_proven_by_one_guard,
+  tests/a_read_a_guard_does_not_cover_is_still_missing;
+  conformance/area_record_too_wide, conformance/area_record_of_another_step,
+  conformance/area_record_undone_by_its_counter.
 
 ### An index offset by a base is proven by one guard
 
@@ -1405,14 +1418,16 @@ long chain still reads each left side once, as below. The building itself reads 
   wrapping. Only a signed test proves it, since a count below zero would be above every index of an unsigned one. The
   subtraction then fits by itself (its count is at least 1), so it goes with its overflow check.
 - **Buys**: `while index < buffer.filled_bytes { total = total + buffer[index] ... }` costs a load per byte.
-- **Missing**: a width of more than one byte (`index <= count - 4`); in a loop that writes the buffer the test stays,
-  since the write could change the count; and where the subtraction is made in another block than the test, its
+- **Missing**: a width of more than one byte (`index <= count - 4`); and where the subtraction is made in another block than the test, its
   overflow check stays, once a round.
 - **Falls back**: the read keeps its test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests` (`decide_the_lowered_bound`), beside [a counted
   loop's](#a-counted-loop-reads-its-items-unchecked). The loop's count and the read's count become one register only
   after the last copies are merged, so the bounds are settled once more there (`LowPassList.register_the_settled_bounds`).
-- **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing.
+  A loop that writes the buffer is proven the same way, since [a byte written is no attribute's
+  memory](optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory).
+- **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing,
+  tests/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A test a dominating test already made is answered
 
@@ -1658,7 +1673,8 @@ long chain still reads each left side once, as below. The building itself reads 
   `bits_and`, `bits_or` or `bits_xor` of bounded operands the bounds of the result, when it fits its width; a
   remainder at most the divisor's size less one, with the dividend's sign; and a checked operation at most its
   width's range, since it halts otherwise. A register written from itself (a loop's counter, a running total)
-  gets none. At the start of a block, a register written once (or a parameter never written) is bounded too by
+  gets none, only a floor of 0 when every write keeps it from being negative; the floor alone still bounds from below
+  what is tested above it, so inside `while index < size` the size is at least 1 and `size - 1` needs no check. At the start of a block, a register written once (or a parameter never written) is bounded too by
   every test on the one way into it: the branches of the blocks before it, as long as each has one predecessor
   (stopping at a block it passed, [below](#every-loop-in-a-proof-settles-with-no-round-limit)), each test of the
   register against another register's bounds (signed: `<`, `<=`, `>`, `>=`,
@@ -1674,7 +1690,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
   right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
   are merged, since a function with facts left on it is never folded.
-- **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers.
+- **Checked by**: tests/proven_ranges, tests/half_precision, tests/divisions, tests/divisions_by_powers,
+  tests/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A round looks only where something was learned
 
