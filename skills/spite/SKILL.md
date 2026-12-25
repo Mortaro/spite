@@ -260,7 +260,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added
   (refused when `../spite/` already holds that name, or when the program's folder is its repository's top: then move
   the source down, `repo/game/game/` beside `repo/game/spite/`); a file in `spite/` that names no library class is refused, and
-  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable`, `Prompt`, `PromptPath` and `Settings`
+  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable` and `Settings`
   are never named or reopened. Every loaded folder is a root class
   named after it (`weather/forecast.spite` is `Weather.Forecast`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
@@ -285,7 +285,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `enum Component` beside `framework/component.spite` is an error.
 - Full words only: `message`, never `msg`; `Integer`, never `Int`. `snake_case` values and functions, `PascalCase`
   types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
-  class of yours may be called `Items`, `Lock` or `Color`.
+  class of yours may be called `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
   `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. Presence

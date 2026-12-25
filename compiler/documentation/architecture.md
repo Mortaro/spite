@@ -1428,7 +1428,9 @@ tests/lists_let_go_give_their_memory_back_on_linux.
 
 ## What the compiler writes itself
 
-`Concurrent`, `Parallel` and their scheduler are not Spite classes: the lowering writes them as low functions
+A program never writes that a call runs beside another: the compiler starts such work itself. **Pool work** runs on a thread
+of the pool, and **frame work** takes turns with a frame loop on the program's own thread. In the source their handles have
+the kinds `Parallel` and `Concurrent`. Neither they nor their scheduler are Spite classes: the lowering writes them as low functions
 (`low_intermediary_representation/lowering/machine_writing.spite` is the kit). `scheduling.spite` writes the
 scheduler (`_scheduler_*`: the frames each thread steps, joins, sleeps, the poll limit and the circle of joins),
 `work_writing.spite` the functions of each handle and the table of calls in a row, and `cycle_guard_writing.spite`
@@ -2043,7 +2045,7 @@ answer walk followed one template, never a second.
     a borrowed one and releases what it held before;
   - an owned value nobody keeps (an argument, a receiver, a tested or discarded value) is released after its use;
   - a caller holds what it passes for the whole call, so a function counts only the parameters it assigns again
-    (and every parameter of a step of a `Concurrent` work); the caller counts an argument or a receiver read from
+    (and every parameter of a step of frame work); the caller counts an argument or a receiver read from
     a place the call may assign, and lets it go after the call (`high_intermediary_representation/assignments.spite`,
     recorded by the high pass `call_assignments`, answers what a call may assign, following every call to the end);
   - every block releases its locals when it ends or returns; a local declared from an attribute or a list slot

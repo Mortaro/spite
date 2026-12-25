@@ -132,7 +132,7 @@ that nobody reads. A loop that writes tags stays.
 
 ## Where to look
 
-| To change | Look in `compiler/compiler/` at |
+| What | In `compiler/compiler/` |
 |---|---|
 | who writes the files and starts the compile again | `fixes/fixes.spite` |
 | a word or mark from another language | `fixes/tokens/` |

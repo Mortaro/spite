@@ -457,8 +457,8 @@ An error is printed as soon as the compiler is sure of it, and none is left out,
 A mistake is told in full once. The next places with the same mistake only get their line:
 
 ```
-combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in Combat.Attack.strike)
-combat/arrow.spite:8: error: unknown type 'Node' (as above)
+combat/attack.spite:12: error: unknown type 'Dictionry' (in Arena.Combat.Attack.strike)
+combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 ```
 
 ### A check ends with the count of errors left
