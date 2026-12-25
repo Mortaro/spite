@@ -1774,8 +1774,8 @@ The bands of `reshape` read and write every `Shape` and the `List<Shape>` that h
 addition and `even` is let go with a plain subtraction.
 
 **Why the output cannot change.** [A function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly)
-walks everything the compiler starts on the pool and everything it reaches, the same walk that keeps code run at
-once from building a list's index. A function the walk does not reach runs only on the thread that started the
+walks everything the compiler starts on the pool and everything it reaches, the same walk that keeps a list's
+index away from code run at once. A function the walk does not reach runs only on the thread that started the
 program while no other runs, so no two threads ever update one count at once in it. The lowering then follows
 every call it wrote from every other function and counts atomically again any plain function one reaches. A
 program that hands a function to C (`ForeignCallback`), keeps work running past the block that started it, or is
@@ -3710,8 +3710,7 @@ an item first sits.
 
 **When it applies:** to every list the proof [a list used only as a set](proofs.md#a-list-used-only-as-a-set) finds.
 Lists that can meet (through names, parameters, answers, attributes, and the items of other lists and dictionaries)
-are one family, and a family is indexed when code that no other code runs beside searches it (`contains`,
-`index_of`, or the loop below) and:
+are one family, and a family is indexed when it is searched (`contains`, `index_of`, or the loop below) and:
 
 - nothing writes its lists but `append` and `truncate`: no `list[index] = `, `insert`, `prepend`, `remove_at`,
   `remove_last`, `remove_first`, `clear`, `reverse`, `swap`, template or function the proof does not know (comparing
@@ -3722,22 +3721,18 @@ are one family, and a family is indexed when code that no other code runs beside
   function of its own is followed into each of them, like a plain call);
 - its items are `String`s or whole numbers (a decimal's `NaN` is not equal to itself, so a list of decimals is never
   hashed);
+- no code that may run at once with other code searches it or appends to it: a band of a banded loop, a call of
+  overlapped work, a frame loop's started call, what their starter does until the join, and everything those
+  reach. An indexed search writes the list (its count of items read, and the index it builds), so bands searching
+  one shared list would build it at the same time; such a family keeps its `contains` as written, a read. A search
+  or an `append` in a band of a loop over a list's positions, on a list the band's pass made itself or on the list
+  such a loop gathers into, does not count: no other thread reaches that list, so its index is the band's own. A function called through a parameter is reached from such code only when a call run at once hands it, so
+  `list.each(f)` in a band does not bring in every function handed to `each` elsewhere;
 - the build is not inspectable.
 
 Reading in order does not stop it, since the items stay where they were, and an `append` with no `contains` before it
 does not either: the index keeps the first place of an item appended twice. A copy, a filtered list or a deep copy is
 a new list outside the family.
-
-**A search that may run at once with other code only asks:** in a band of a banded loop, a call of overlapped work, a
-frame loop's started call, what their starter does until the join, and everything those reach, a search is
-`contains$asked` or `index_of$asked`. It asks the index when the list has one and reads the items as written when it
-has none, and it writes nothing: neither the count of items read nor an index, so any number of threads search one
-shared list at the same time. An `append` or a `truncate` keeps the index there too, since it writes the list
-anyway: whatever keeps other threads off the list keeps them off its index. A search in a band of a loop over a
-list's positions, on a list the band's pass made itself or on the list such a loop gathers into, still counts and
-builds: no other thread reaches that list. A function called through a parameter is reached from such code only when
-a call run at once hands it, so `list.each(f)` in a band does not bring in every function handed to `each`
-elsewhere. A list only such code searches never has an index, so it stays as written, without the two slots.
 
 **What runs instead:** the list holds two more slots: its index, empty at first, and how many items its searches have
 read. Without an index, `append` appends and `contains` reads every item, as written, adding the list's count to
@@ -3783,8 +3778,8 @@ decimals. So does a list whose `append` or `count`, or whose `Dictionary<Item, I
 functions could write it after the proof.
 
 It is proven by `proofs/set_lists` and made by the high pass `high_optimization_passes/indexed_lists`, which writes
-`contains$set`, `index_of$set`, `contains$asked`, `index_of$asked`, `append$set`, `_index_paid_for$set` and
-`_index_built$set` for each indexed list class; they are in the function map. `tests/small_set_searched_in_a_loop` searches a 22-item set made from a literal
+`contains$set`, `index_of$set`, `append$set`, `_index_paid_for$set` and `_index_built$set` for each indexed list
+class; they are in the function map. `tests/small_set_searched_in_a_loop` searches a 22-item set made from a literal
 three million times and checks it takes no longer than the same search of a list that is not a set.
 
 ### A search loop over such a list is one lookup

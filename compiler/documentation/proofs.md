@@ -3654,8 +3654,8 @@ refuses nothing (D1781).
 - **Rule**: every list value has a place: a name or a parameter of a function, a function's answer, an attribute of a
   class, or the items of the lists and dictionaries of a place. Assigning, passing, answering, putting a list into
   another list or a dictionary and reading it back join two places into one family, and the items of joined lists
-  are joined too. A family is used only as a set when code that no other code runs beside searches it (`contains`,
-  `index_of`, or a [search loop](optimizations.md#a-search-loop-over-such-a-list-is-one-lookup)), when no call writes it but `append`
+  are joined too. A family is used only as a set when it is searched (`contains`, `index_of`, or a
+  [search loop](optimizations.md#a-search-loop-over-such-a-list-is-one-lookup)), when no call writes it but `append`
   and `truncate` (any other function of `List` that writes, and any the proof does not name, marks the family written; `==`, the
   `equals` a list or a dictionary is given, only reads both), when none
   of its lists reaches code the proof does not follow (a foreign call, a function value, a call through a `type` that
@@ -3668,12 +3668,9 @@ refuses nothing (D1781).
   `Outputs.Generator`, filled by both generators, hands the reload its declared keys this way). The functions of `List` and `Dictionary` themselves are not walked: a call of one is judged by its
   name. Where a list was made does not matter: a list made elsewhere holds no index yet and is searched item by item
   until its searches index it.
-  A search that may run at once with other code only asks (`Call.only_asks_the_index`, `While.only_asks_the_index`):
-  `contains$set` writes the list's count of items read and builds and stores its index, which two threads searching
-  one list would do at the same time, while `contains$asked` reads the index the list has, or its items. Code that
-  runs beside nothing builds the index, so no thread reads one while it is built, and an `append` or a `truncate`
-  writes the index with the list: what lets it write the list at once (a list of its own, a lock, a wait) covers
-  both. Code that may run at once is every function the compiler starts on the pool (a band of a banded
+  A family is never a set when code that may run at once with other code searches it, appends to it or walks it
+  in a search loop, since `contains$set` writes the list's count of items read and builds and stores its index:
+  code that may run at once is every function the compiler starts on the pool (a band of a banded
   loop, a call of overlapped work) and the frame work of a frame loop, what its starter does from the start to
   the join that answers it in the same block (the whole starter when that join is anywhere else), and everything
   that code reaches: every function it calls, every filler's member of a shape it calls through, every
@@ -3685,7 +3682,7 @@ refuses nothing (D1781).
   it, which they reach themselves, so `list.each(f)` run at once reaches `f` and not every function the program
   hands to `each` elsewhere (D2290). The passes that start work run before this proof and leave each start in the
   IR (`Conversion` of kind `into_handle`), so the proof reads them there; nothing else records them.
-  A search or an `append` in a band of a loop over a list's positions counts and builds like code that runs alone when the band's own proof
+  A search or an `append` in a band of a loop over a list's positions does not count when the band's own proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw its list, in
   every study of it, only as a list the pass made (made in the pass, or read from an attribute of something the pass
   made into which the pass stored only lists it made), and the function holding it runs at once only in such bands,
@@ -3694,14 +3691,16 @@ refuses nothing (D1781).
   [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
   appends to a list its band made, handing that list to the chunks' table only keeps it until the join, asking before
   the loop whether two lists are the same object only reads their addresses, and the appends after the join stand in
-  the function around the loop, which counts them when it runs at once itself. A family a loop gathers into
-  in bands is never a [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another
-  order. Everything else that runs at once only asks: overlapped
+  the function around the loop, which counts them when it runs at once itself. So a loop that gathers in bands takes
+  the index from no list of its family (such a family is never a
+  [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another order). Everything
+  else that runs at once still counts: overlapped
   work, a frame loop, a band of `list.each_f()`, a starter until its join, a `drop`, a function value, and what a
   band reaches only through a block that ends the program, which its proof does not study.
 - **Buys**: [a list used as a set keeps a hash index](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index): it
   marks each `contains`, `index_of`, `append` and `truncate` of the family (`Call.is_on_a_set`) and each search loop
-  over it (`While.searches_a_set`). A `truncate` drops the index (D4271).
+  over it (`While.searches_a_set`). A `truncate` writes the index like a search does, so code run at once that
+  truncates the family keeps it plain too (D4271).
 - **Falls back**: the list as written, searched item by item; nothing is refused.
 - **Lives in**: the proof `proofs/set_lists`, registered among the high passes through `HighOptimizationPasses.Proving`
   right before `indexed_lists`, which acts on its marks; a search loop's shape is
@@ -3716,13 +3715,11 @@ refuses nothing (D1781).
   and a list that stops being a set keeps its answers), tests/a_list_handed_through_a_type_keeps_its_index (a list handed
   through a `type` two classes fill is searched as fast as one handed straight to a class),
   tests/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
-  the same after the truncate), tests/set_searched_in_bands (a set only bands search
-  keeps its plain `contains` and answers the same every run), tests/set_indexed_alone_is_asked_in_bands (a set
-  searched alone and by every band, with an index and with none yet, answers the same, and the bands' search builds
-  nothing), tests/set_filtered_in_bands_keeps_its_index (a set
+  the same after the truncate), tests/set_searched_in_bands (a set every band searches
+  keeps its plain `contains` and answers the same every run), tests/set_filtered_in_bands_keeps_its_index (a set
   another function filters in bands keeps its index), tests/set_private_to_a_band (a set each pass of a
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
-  before the loop and searched by every band is only asked there).
+  before the loop and searched by every band keeps its plain `contains`).
 
 ### A list used only as a queue
 

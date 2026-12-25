@@ -29,7 +29,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.Call and value.is_on_a_set and indexing.can_index(value.function) {
-        var hashed = indexing.hashed_function_of(value.function, value.only_asks_the_index)
+        var hashed = indexing.hashed_function_of(value.function)
         value.function = hashed
     }
     return value
@@ -45,8 +45,7 @@ func search_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
             crash start
             var search = HighIntermediaryRepresentation.SearchLoop(start, statement)
             crash search.matches()
-            crash statement.class == HighIntermediaryRepresentation.Statements.While
-            block.statements[index] = searched(search, statement)
+            block.statements[index] = searched(search, statement.line)
         } else {
             search_inside(statement)
         }
@@ -145,13 +144,12 @@ func search_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 # ../../../documentation/optimizations.md#a-search-loop-over-such-a-list-is-one-lookup
 func searched(
     search: HighIntermediaryRepresentation.SearchLoop,
-    loop: HighIntermediaryRepresentation.Statements.While,
+    line: Integer,
 ): HighIntermediaryRepresentation.Statements.Block {
     crash search.list
     crash search.sought
     var searching = list_function(search.list, "index_of")
-    var line = loop.line
-    var hashed = indexing.hashed_function_of(searching, loop.only_asks_the_index)
+    var hashed = indexing.hashed_function_of(searching)
     var counting = list_function(search.list, "get_count")
     found_count = found_count + 1
     var found_name = "{search.counter}$found{found_count}"

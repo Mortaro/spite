@@ -192,15 +192,13 @@ func note_a_search_loop(start: Compiler.Statement, loop: Compiler.Statement) {
     crash search.list
     var place = place_of(search.list)
     if not marking {
-        if not at_once {
-            places.note_a_search(place)
-        }
+        places.note_a_search(place)
+        note_a_use_at_once(place)
         return
     }
     fallback loop.class == HighIntermediaryRepresentation.Statements.While
     fallback places.is_a_set(place) and holds_keys(search.list.value_type)
     loop.searches_a_set = true
-    loop.only_asks_the_index = at_once
 }
 
 func holds_keys(list_type: Model.Type): Boolean {
@@ -674,8 +672,8 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
     mark_a_queue_call(call, list)
     note_a_smallest_use(call, list)
     mark_a_smallest_call(call, list)
-    var may_build_the_index = not at_once or is_made_by_its_band(call)
-    if name == library_members.list_append and not is_made_by_its_band(call) {
+    var writes_the_index = set_names.contains(name) or name == shortening_name
+    if writes_the_index and not is_made_by_its_band(call) {
         note_a_use_at_once(list)
     }
     if name == shortening_name {
@@ -683,8 +681,7 @@ func place_of_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list
         return ""
     }
     if kept_names.contains(name) {
-        var is_a_search = name == language_names.contains_name or name == library_members.list_index_of
-        if is_a_search and may_build_the_index {
+        if name == language_names.contains_name or name == library_members.list_index_of {
             note_a_search(list)
         }
         return ""
@@ -749,9 +746,6 @@ func mark_a_set_call(call: HighIntermediaryRepresentation.Values.Call, list: Str
     fallback set_names.contains(call.function.name)
     fallback places.is_a_set(list) and takes_a_key(call.function)
     call.is_on_a_set = true
-    if call.function.name != library_members.list_append {
-        call.only_asks_the_index = at_once and not is_made_by_its_band(call)
-    }
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-set
