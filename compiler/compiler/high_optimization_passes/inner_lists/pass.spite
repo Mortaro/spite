@@ -11,7 +11,7 @@ var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
 var candidates = Dictionary<String, String>()
 var counts = Dictionary<String, Integer>()
 var fillings = List<Filling>()
-var refused = Dictionary<String, Boolean>()
+var left_out = Dictionary<String, Boolean>()
 var known_uses = Dictionary<String, Integer>()
 var constructors = Dictionary<String, Boolean>()
 
@@ -40,13 +40,13 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func lay_what_is_proven_inside() {
     var keys = counts.keys()
-    fallback not keys.all(refused.contains)
+    fallback not keys.all(left_out.contains)
     var reading = HighOptimizationPasses.UntouchedAttributes.ConstantLists(high)
     reading.study()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if not refused.contains(key) and reading.uses_left_over(key) == known_uses[key] {
+        if not left_out.contains(key) and reading.uses_left_over(key) == known_uses[key] {
             lay_inside(key)
         }
         index = index + 1
@@ -108,7 +108,7 @@ func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
             var filling = Filling(function, key)
             if in_the_defaults {
                 var keeps_both = filling.keeps_this_and_the_list_to_itself()
-                refuse_unless(key, keeps_both)
+                leave_out_unless(key, keeps_both)
             } else {
                 note_a_constructor(filling, key)
             }
@@ -126,7 +126,7 @@ func is_of(key: String, holder_key: String): Boolean {
 func note_a_constructor(filling: Filling, key: String) {
     var given = filling.items_given()
     var known = counts[key]
-    refuse_unless(key, given > 0 and (known.class != Integer or known == given))
+    leave_out_unless(key, given > 0 and (known.class != Integer or known == given))
     counts[key] = given
     fillings.append(filling)
     count_uses(key, filling.appended)
@@ -141,9 +141,9 @@ func count_uses(key: String, more: Integer) {
     known_uses[key] = more
 }
 
-func refuse_unless(key: String, holds: Boolean) {
+func leave_out_unless(key: String, holds: Boolean) {
     if not holds {
-        refused[key] = true
+        left_out[key] = true
     }
 }
 
@@ -184,7 +184,7 @@ func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Att
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var in_the_defaults = function_key == "{written.attribute.owner}._attribute_defaults"
     var starts_empty = is_an_empty_list(written.value)
-    refuse_unless(key, on_this and in_the_defaults and starts_empty)
+    leave_out_unless(key, on_this and in_the_defaults and starts_empty)
 }
 
 func is_an_empty_list(value: Compiler.Value?): Boolean {
@@ -199,7 +199,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
     } else if value.class == HighIntermediaryRepresentation.Values.Call {
         study_a_call(value)
     } else if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'into_handle' {
-        refuse_what_is_started(value.converted)
+        leave_out_what_is_started(value.converted)
     }
     return value
 }
@@ -208,34 +208,34 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     var is_filled = made.constructor and constructors.contains(made.constructor.key)
     if not is_filled or made.skips_the_defaults {
-        refuse_the_lists_of(made.value_type.name)
+        leave_out_the_lists_of(made.value_type.name)
     }
 }
 
-func refuse_the_lists_of(owner_key: String) {
+func leave_out_the_lists_of(owner_key: String) {
     var start = "{owner_key}."
     var keys = counts.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
         if key.starts_with(start) {
-            refused[key] = true
+            left_out[key] = true
         }
         index = index + 1
     }
 }
 
-func refuse_what_is_started(value: Compiler.Value?) {
+func leave_out_what_is_started(value: Compiler.Value?) {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    refuse_a_list(value.receiver)
-    value.arguments.each(refuse_a_list)
+    leave_out_a_list(value.receiver)
+    value.arguments.each(leave_out_a_list)
 }
 
-func refuse_a_list(value: Compiler.Value?) {
+func leave_out_a_list(value: Compiler.Value?) {
     var read = list_read_of(value)
     fallback read
     var key = key_of(read.attribute)
-    refused[key] = true
+    left_out[key] = true
 }
 
 func list_read_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
@@ -249,7 +249,7 @@ func list_read_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values
 
 func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     if call.function.is_a_constructor {
-        refuse_the_lists_of(call.function.owner)
+        leave_out_the_lists_of(call.function.owner)
     }
     var read = list_read_of(call.receiver)
     if read {
@@ -263,7 +263,7 @@ func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
             var key = key_of(handed.attribute)
             var is_held = is_held_here(handed.object)
             var ends_first = ends_before_it_answers(call)
-            refuse_unless(key, is_held and ends_first)
+            leave_out_unless(key, is_held and ends_first)
         }
         index = index + 1
     }
@@ -279,7 +279,7 @@ func study_a_receiver(
     }
     var is_held = is_held_here(read.object)
     var stays_held = call.arguments.all(lets_nothing_go)
-    refuse_unless(key, is_held or stays_held)
+    leave_out_unless(key, is_held or stays_held)
 }
 
 func ends_before_it_answers(call: HighIntermediaryRepresentation.Values.Call): Boolean {
