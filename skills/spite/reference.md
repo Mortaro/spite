@@ -939,7 +939,7 @@ its read is the error everywhere.
   `return` of which cannot be null. Read it with nothing written; a `fallback`, `crash` or `if` on it is `is already
   narrowed by the proof that every value it can hold is present`. A `T?` parameter and what the library answers are
   narrowed as usual.
-- Proving what is already proven is a mistake too: `fallback` on a value that cannot be null here (`so 'fallback' on it
+- Proving what is already proven is a mistake too, also as one side of an `and`, which the compiler takes out: `fallback` on a value that cannot be null here (`so 'fallback' on it
   proved nothing; removed the check`, any local that cannot be null, a copy included), and `crash list[index]` inside `while index < list.count` (`'list[index]'
   was already proven by the loop condition 'index < list.count', so this 'crash' proved nothing; removed it`), and `crash found.class == String` after
   `if found.class != String { return }`. The compiler deletes such a `crash` or `fallback` line, or
@@ -1912,7 +1912,7 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | `toString()`, `__str__`, `Display` | (nothing calls it) | `func String(from: Game.Monster): String` in the program's `spite/string.spite`, which `console.print`, text holes and `String` places apply |
 | `console.log(object)`, `dbg!`, `__repr__`, `{:?}` | | `console.debug(value)`: library code over reflection; a class's text is its `String(from:)` |
 | `"hello " + name` | `text written down is not joined with '+'` | `"hello {name}"`; two values still join with `+` |
-| `label.text = "{clicks}"`, to turn a value into text | fixed for you (`fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value directly, 'label.text = clicks'`); a call in the hole that would become an argument stays the error, saying to compute it first into a named `var` | `label.text = clicks`: a value casts to text where text is wanted; `var clicks_text: String = clicks` elsewhere |
+| `label.text = "{clicks}"`, to turn a value into text | fixed for you where the place wants a text, and kept where it takes a `Path`, a union or a generic value (`fixed: '"{clicks}"' was a text of one value and nothing else; assigned the value directly, 'label.text = clicks'`); a call in the hole that would become an argument stays the error, saying to compute it first into a named `var` | `label.text = clicks`: a value casts to text where text is wanted; `var clicks_text: String = clicks` elsewhere |
 | `"hello ${name}"` | *silent*: prints `hello $` and the name | `"hello {name}"` |
 | `'hello'` for text | `'hello' in single quotes is an enum value literal, and text is wanted here: text is always written in double quotes` | `"hello"`: single quotes are enum values only |
 | `flags.bits_and(mask)` with a wider `mask` | `'flags.bits_and(mask)' works in a Byte, since a bitwise function takes its receiver's type` | widen the receiver first: `var wide: Long = flags` |

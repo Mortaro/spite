@@ -270,7 +270,7 @@ A field may have every type a setting of `Environment` may have, and a text beco
 | any number | `var workers = 1` | `--workers=4` |
 | `String` | `var name = "client"` | `--name=server` |
 | an enum | `var mood: Mood = 'calm'` | `--mood=angry` |
-| a class [a text converts to](classes_and_files.md#constructors-conversions-and-presets) | `var paint: Color = "#ffffff"` | `--paint=#ff0000` |
+| a class [a text converts to](classes_and_files.md#a-cast-constructor) | `var paint: Color = "#ffffff"` | `--paint=#ff0000` |
 
 ```gdscript title=spite/build.spite
 enum Mood {

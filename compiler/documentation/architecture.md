@@ -1979,6 +1979,28 @@ reads) answers through `EveryRule.mistake_in_the_writing`, or `fix_in_the_writin
 asks for the mark, and says nothing about marked code: nobody can change it. A rule about types, access or safety, and
 one about a line that does nothing at all, answers through `mistake` and judges marked code like any other.
 
+### A text of one value is taken out where the place wants a text
+
+`"{count}"` is the same as `count` only where a text is wanted. Before anything is built, `LoneHole.SurelyText` lets the fixer take the quotes off a value
+that is a text itself, by the way it's declared. All others wait for the builder: `Literals.known_of_a_lone_hole` notes each one with the type
+its place wants (`expected`):
+
+- `wanted`: the place takes a `String` or anything printable, so the quotes go.
+- `convertible`: the value has a text, but the place takes another class or any class, such as a `Path`, a union or a generic `$held_type`. The
+  text stays there. In a `var` without a type, or behind a known text and `+`, the quotes go, since the fix itself makes it a text.
+- `kept`: the value may be null, or no `String(from:)` answers a plain `String` for it.
+
+A function built in several copies keeps the strictest answer (mortaro/spite#1412).
+
+### A piece reads nothing before its tag stands
+
+The setter of an attribute that a tag reads writes the value and then calls the pieces that show it (`_live_1()`). A piece
+starts by asking whether its tag stands, or whether its block ever ran, and returns if not. So a write that the constructor
+does before its tag runs no piece, and the tag itself is a read that `ConstructorPaths` sees in the constructor, in order.
+`ConstructorPaths` therefore passes over the functions a tag made while it follows a setter, and follows everything the
+author wrote. An attribute without a default can be given by the constructor and shown by a tag further down
+(mortaro/spite#1387).
+
 ## Printers
 
 `printers/<what>/printer.spite` holds a class `Printer(input)` answering `text(): String`. A printer never writes

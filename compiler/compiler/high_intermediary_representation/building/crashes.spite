@@ -29,6 +29,7 @@ func build_each_part(
     var statements = Statements(state)
     var build_reads_before = state.context.folded_build_reads
     var every_part_holds = true
+    var ran_something = false
     var index = 0
     while index < parts.count and not state.rest_is_folded_away {
         var part = parts[index]
@@ -38,13 +39,16 @@ func build_each_part(
         if part.line == statement.line {
             guard.column = part.column
         }
+        statements.note_a_proven_condition(part)
         var holds = statements.build_a_guard(guard, false)
         every_part_holds = every_part_holds and holds
+        ran_something = ran_something or state.last_guard_ran_something
         index = index + 1
     }
     fallback every_part_holds and not state.rest_is_folded_away
     var boolean = state.context.boolean()
     var held = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
+    state.last_guard_ran_something = ran_something
     statements.note_a_check_that_always_holds(held, "fallback", statement.condition)
     var decided_conditions = DecidedConditions(state)
     decided_conditions.note_a_decided_condition(held, "fallback", statement.condition, build_reads_before)

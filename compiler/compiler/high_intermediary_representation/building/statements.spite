@@ -366,6 +366,7 @@ func start_a_statement(statement: Compiler.WrittenStatement) {
     state.context.rechecked_path = ""
     state.context.rechecked_paths = List<String>()
     state.context.line = statement.line
+    state.last_guard_ran_something = false
 }
 
 func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
@@ -632,6 +633,7 @@ func folded_unheld_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashSt
     var operators = Operators(state.values.context, state.values)
     var pending_before = state.context.pending.count
     var unheld = operators.condition_of(statement.condition)
+    state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     while state.context.pending.count > pending_before {
         crash state.context.pending.remove_last()
     }
@@ -764,6 +766,9 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     var site = CheckSite("proven check", state.context)
     site.written = written
     site.check = check
+    site.test = tested
+    site.holds = true
+    site.reads_quietly = true
     state.context.note_a_check_site(site)
     state.context.rechecked_site = site
 }
@@ -865,6 +870,7 @@ func note_a_check_that_always_holds(condition: Compiler.Value, keyword: String, 
     var site = CheckSite("always holds", state.context)
     site.written = written_text
     site.keyword = keyword
+    site.runs_something = state.runs_something
     state.context.note_a_check_site(site)
 }
 
@@ -1482,6 +1488,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var build_reads_before = state.context.folded_build_reads
     var notes_the_orders = crashes.started_noting_the_orders(written_condition, is_whole)
     var condition = operators.condition_of(statement.condition)
+    state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     if notes_the_orders {
         crash written_condition
         var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(written_condition)
