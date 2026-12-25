@@ -4,6 +4,7 @@ var low = LowIntermediaryRepresentation.LoweredProgram()
 var target: Target = No.Target()
 var function_map = ""
 var marks_its_code = false
+var allows_only_small_executables = false
 var code_marks: CodeMarks? = null
 var code = Buffer()
 var reload_host = Model.ReloadHost()
@@ -14,6 +15,8 @@ var call_shape: CallShape = Direct()
 var value_allocation: ValueAllocation = Allocation.Registers()
 var block_keeping: BlockKeeping = PlainBlocks()
 var crash_rescuing: CrashRescuing = StoppedCrashes()
+
+var _bytes_of_a_small_executable: Long = 100000
 
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func Generator(
@@ -69,6 +72,9 @@ func emitter_with_no_system(): Emitter {
     var table = target.convention_table()
     var emitter = Emitter(low, call_shape, value_allocation, block_keeping, table)
     emitter.state.crash_rescuing = crash_rescuing
+    if allows_only_small_executables {
+        emitter.size_rule.most_bytes = _bytes_of_a_small_executable
+    }
     if marks_its_code {
         emitter.state.code_marks = CodeMarks()
     }

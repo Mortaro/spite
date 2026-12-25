@@ -137,10 +137,11 @@ reaches it. `build_plan/asked_checks.spite` holds the words there are:
 | `drop_a_read` | with `body_reads`: the first body built again that reads its retyped parameters gets none while its record says what it read the first time, so the check must name it |
 | `reflection_fills` | [makes every reflection fill anew and compares it](architecture.md#checking-the-fills) |
 | `first_fills` | with `reflection_fills`: compares the first fill of each class, so the check must name those made again |
+| `small_executables` | [an executable holds 100,000 bytes](architecture.md#an-executable-that-grows-too-large) instead of 2,000,000,000, so a test meets the error with a small program |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
-only what the check compares. A word that isn't a check is an error that names the checks there are, so a typing
-mistake never looks like a clean check. Only a plan that a compile goes by asks for the variable
+only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
+the checks there are, so a typing mistake never looks like a clean check. Only a plan that a compile goes by asks for the variable
 (`BuildPlan.ask_for_the_checks`): many objects hold a plan by default that their constructor replaces, and such a default is
 [left out](optimizations.md#defaults-the-constructor-replaces-are-never-made) only while making it asks the system nothing.
 A compile server ignores the variable, and a compile that asks for a check
