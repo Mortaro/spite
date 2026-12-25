@@ -8,16 +8,18 @@ var outside: String
 var shop: String
 var built: String
 
+var _most_tries = 300
+var _tenth_of_a_second = 100
+
 # ../../../compiler/documentation/hot_reload.md#the-kept-build-is-sealed
 func APlantedBuildNeverStarts() {
     outside = "{build.program}/.spite/planted_build"
     shop = "{outside}/shop"
     built = "{shop}/.spite/build"
-    var here = program.working_directory()
     var named = program.environment("SPITE_COMPILER")
-    crash here.class == String and named.class == String
+    crash named.class == String
     compiler = named
-    library = "{here}/../standard_library"
+    library = "{build.program}/../../../standard_library"
     write_the_programs()
     build_only(shop)
     build_only("{outside}/planted")
@@ -31,7 +33,7 @@ func APlantedBuildNeverStarts() {
     var marker = file_of("{shop}/marker")
     var it_ran = marker.exists()
     console.print("the planted executable ran:", it_ran)
-    stop_the_compile_server()
+    wait_until_nothing_holds_the_folder()
 }
 
 func write_the_programs() {
@@ -103,21 +105,17 @@ func without_the_wait(told: String): String {
     return told
 }
 
-func stop_the_compile_server() {
-    var port_file = file_of("{built}/shop.compile_server")
-    fallback port_file.exists()
-    var told = port_file.read_as_string()
-    fallback told.class == String
-    var parts = told.trimmed.split(" ")
-    fallback parts.count == 2
-    var id = parts[1]
-    write_text("{built}/shop.compile_server_stop_{id}", id)
-    var port_text = parts[0]
-    var port: Integer? = port_text
-    fallback port.class == Integer
-    var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func wait_until_nothing_holds_the_folder() {
+    var shop_path = path_of(shop)
+    var folder = Directory(shop_path)
+    var free_path = path_of("{outside}/let_go")
+    var tries = 0
+    while not folder.move_to(free_path) {
+        crash tries < _most_tries
+        tries = tries + 1
+        var pause = Duration(_tenth_of_a_second, 'milliseconds')
+        program.sleep(pause)
     }
 }
 

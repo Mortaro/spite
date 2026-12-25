@@ -2823,7 +2823,8 @@ every build.
   and an object the program still held was freed.
 - **Lives in**: `high_intermediary_representation/builder.spite`, `building/late_copy.spite`, `building/copying.spite`,
   `model/program_model.spite` (`renew_the_study`).
-- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early.
+- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early, and for a class a save adds
+  tests/hot_reload_a_class_a_save_adds_keeps_its_parent.
 
 ### A link is known by its class and its attribute
 
