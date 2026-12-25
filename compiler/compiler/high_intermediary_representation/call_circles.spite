@@ -1,0 +1,185 @@
+# ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
+
+var circle_of = List<Integer>()
+var circles = List<List<Integer>>()
+var targets: List<List<Integer>>
+
+var _not_yet = -1
+var _met_as = List<Integer>()
+var _lowest = List<Integer>()
+var _met_count = 0
+var _open = List<Integer>()
+var _path = List<Integer>()
+var _next_targets = List<Integer>()
+
+func CallCircles(starting_targets: List<List<Integer>>) {
+    targets = starting_targets
+    var index = 0
+    while index < targets.count {
+        circle_of.append(_not_yet)
+        _met_as.append(_not_yet)
+        _lowest.append(_not_yet)
+        index = index + 1
+    }
+    index = 0
+    while index < targets.count {
+        follow_from(index)
+        index = index + 1
+    }
+}
+
+func what_each_reaches(): List<ReachedFunctions> {
+    var reaches = List<ReachedFunctions>()
+    var circle = 0
+    while circle < circles.count {
+        var reached = ReachedFunctions(circle_of)
+        reached.circles.add(circle)
+        var called = circles_called_from(circle)
+        var index = 0
+        while index < called.count {
+            var called_circle = called[index]
+            var further = reaches[called_circle]
+            crash further
+            if not reached.circles.holds(called_circle) {
+                reached.circles.add_all(further.circles)
+            }
+            index = index + 1
+        }
+        reaches.append(reached)
+        circle = circle + 1
+    }
+    return reaches
+}
+
+func gathered(of_each: List<NumberSet>): List<NumberSet> {
+    var all = List<NumberSet>()
+    var circle = 0
+    while circle < circles.count {
+        var here = NumberSet()
+        var members = circles[circle]
+        var index = 0
+        while index < members.count {
+            var member = members[index]
+            var own = of_each[member]
+            crash own
+            here.add_all(own)
+            index = index + 1
+        }
+        var called = circles_called_from(circle)
+        index = 0
+        while index < called.count {
+            var called_circle = called[index]
+            var further = all[called_circle]
+            crash further
+            here.add_all(further)
+            index = index + 1
+        }
+        all.append(here)
+        circle = circle + 1
+    }
+    return all
+}
+
+func circles_called_from(circle: Integer): List<Integer> {
+    var found = List<Integer>()
+    var seen = Dictionary<Integer, Boolean>()
+    seen[circle] = true
+    var members = circles[circle]
+    crash members.class == List<Integer>
+    var index = 0
+    while index < members.count {
+        add_the_circles_called_by(members[index], seen, found)
+        index = index + 1
+    }
+    return found
+}
+
+func add_the_circles_called_by(node: Integer, seen: Dictionary<Integer, Boolean>, found: List<Integer>) {
+    var called = targets[node]
+    crash called.class == List<Integer>
+    var index = 0
+    while index < called.count {
+        var called_node = called[index]
+        var circle = circle_of[called_node]
+        crash circle.class == Integer
+        if not seen.contains(circle) {
+            seen[circle] = true
+            found.append(circle)
+        }
+        index = index + 1
+    }
+}
+
+func follow_from(start: Integer) {
+    fallback _met_as[start] == _not_yet
+    meet(start)
+    while not _path.is_empty {
+        var last = _path.count - 1
+        var node = _path[last]
+        var place = _next_targets[last]
+        crash node.class == Integer
+        crash place.class == Integer
+        var called = targets[node]
+        crash called.class == List<Integer>
+        if place < called.count {
+            _next_targets[last] = place + 1
+            follow(node, called[place])
+        } else {
+            leave(node)
+        }
+    }
+}
+
+func meet(node: Integer) {
+    _met_as[node] = _met_count
+    _lowest[node] = _met_count
+    _met_count = _met_count + 1
+    _open.append(node)
+    _path.append(node)
+    _next_targets.append(0)
+}
+
+func follow(node: Integer, target: Integer) {
+    var met_as = _met_as[target]
+    crash met_as.class == Integer
+    if met_as == _not_yet {
+        meet(target)
+    } else if circle_of[target] == _not_yet {
+        lower(node, met_as)
+    }
+}
+
+func lower(node: Integer, met_as: Integer) {
+    var lowest = _lowest[node]
+    crash lowest.class == Integer
+    if met_as < lowest {
+        _lowest[node] = met_as
+    }
+}
+
+func leave(node: Integer) {
+    crash _path.remove_last().class == Integer
+    crash _next_targets.remove_last().class == Integer
+    var lowest = _lowest[node]
+    crash lowest.class == Integer
+    if _path.last.class == Integer {
+        lower(_path.last, lowest)
+    }
+    if lowest == _met_as[node] {
+        close_the_circle_of(node)
+    }
+}
+
+func close_the_circle_of(first: Integer) {
+    var circle = circles.count
+    var members = List<Integer>()
+    var is_open = true
+    while is_open {
+        var node = _open.remove_last()
+        crash node.class == Integer
+        circle_of[node] = circle
+        members.append(node)
+        is_open = node != first
+    }
+    circles.append(members)
+}

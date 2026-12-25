@@ -1,0 +1,80 @@
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+
+var indices: Dictionary<String, Integer>
+var drops: List<String>
+var calls: CallCircles
+
+var _run_from = List<NumberSet>()
+var _numbered = Dictionary<String, Integer>()
+var _known = Dictionary<String, List<String>>()
+
+func DropCircles(
+    starting_indices: Dictionary<String, Integer>,
+    starting_drops: List<String>,
+    starting_calls: CallCircles,
+) {
+    indices = starting_indices
+    drops = starting_drops
+    calls = starting_calls
+}
+
+func drops_reached(run: List<List<String>>): List<List<String>> {
+    var number = 0
+    while number < drops.count {
+        var drop_key = drops[number]
+        _numbered[drop_key] = number
+        number = number + 1
+    }
+    var let_go_by_each = run.map(numbers_of)
+    _run_from = calls.gathered(let_go_by_each)
+    return _run_from.map(drops_in_the_end)
+}
+
+func numbers_of(let_go: List<String>): NumberSet {
+    var numbers = NumberSet()
+    var index = 0
+    while index < let_go.count {
+        var drop_key = let_go[index]
+        var number = _numbered[drop_key]
+        crash number.class == Integer
+        numbers.add(number)
+        index = index + 1
+    }
+    return numbers
+}
+
+func drops_in_the_end(from_here: NumberSet): List<String> {
+    var shown = from_here.shown
+    var known = _known[shown]
+    if known.class == List<String> {
+        return known
+    }
+    var found = List<String>()
+    add_the_new_drops(from_here, found)
+    var index = 0
+    while index < found.count {
+        var drop_key = found[index]
+        var node = indices[drop_key]
+        if node.class == Integer {
+            var circle = calls.circle_of[node]
+            crash circle.class == Integer
+            var further = _run_from[circle]
+            crash further
+            add_the_new_drops(further, found)
+        }
+        index = index + 1
+    }
+    _known[shown] = found
+    return found
+}
+
+func add_the_new_drops(from: NumberSet, found: List<String>) {
+    var index = 0
+    while index < drops.count {
+        var drop_key = drops[index]
+        if from.holds(index) and not found.contains(drop_key) {
+            found.append(drop_key)
+        }
+        index = index + 1
+    }
+}

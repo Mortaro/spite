@@ -1,0 +1,56 @@
+# ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
+
+var _bits_in_a_word = 64
+var _words = List<Long>()
+
+func add(number: Integer) {
+    var place = number / _bits_in_a_word
+    while _words.count <= place {
+        _words.append(0)
+    }
+    var word = _words[place]
+    var bit = _bit_of(number)
+    _words[place] = word.bits_or(bit)
+}
+
+func add_all(other: NumberSet) {
+    while _words.count < other._words.count {
+        _words.append(0)
+    }
+    var place = 0
+    while place < other._words.count {
+        var mine = _words[place]
+        crash mine.class == Long
+        _words[place] = mine.bits_or(other._words[place])
+        place = place + 1
+    }
+}
+
+func holds(number: Integer): Boolean {
+    var word = _words[number / _bits_in_a_word]
+    fallback word.class == Long
+    var bit = _bit_of(number)
+    return word.bits_and(bit) != 0
+}
+
+func meets(other: NumberSet): Boolean {
+    var place = 0
+    while place < _words.count {
+        var mine = _words[place]
+        var its = other._words[place]
+        if mine.class == Long and its.class == Long and mine.bits_and(its) != 0 {
+            return true
+        }
+        place = place + 1
+    }
+    return false
+}
+
+func get_shown(): String {
+    return _words.join(" ")
+}
+
+func _bit_of(number: Integer): Long {
+    var first: Long = 1
+    return first.shifted_left(number % _bits_in_a_word)
+}

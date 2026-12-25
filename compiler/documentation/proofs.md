@@ -340,12 +340,26 @@ long chain still reads each left side once, as below. The building itself reads 
 ### Functions that reach each other share one reach
 
 - **Status**: built.
-- **Rule**: what a call may write is read from every function it reaches. When the walk from one function meets another
-  whose reach is known, that reach is added as it stands. If it holds the function the walk started at, both reach
-  each other and therefore the same functions, so the known list is the answer for both (`Assignments.reach_from`).
-- **Buys**: most of the compiler's own functions reach each other. One walk and one list serve them all, instead of a
-  walk and a list as long as the program for each function asked about.
-- **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
+- **Rule**: what a call may write is read from every function it reaches. Functions that reach each other reach the same
+  ones, so they form one circle, and a circle reaches its own members and what the circles it calls reach
+  (`CallCircles`, which numbers a circle after every circle it calls). A reach is a bit for each circle (`NumberSet`), so
+  joining two is an `or` of their words, and a circle already in the reach is not joined again.
+- **Buys**: most of the compiler's own functions reach each other and are one bit. Every reach is worked out once, in one
+  walk over the calls, before anybody asks.
+- **Falls back**: a drop kept local that turns out to run elsewhere changes the calls, so the walk is made again.
+
+### A question writes nothing into the study it asks
+
+- **Status**: built (mortaro/spite#411).
+- **Rule**: `Assignments` answers what a call, or a run of statements, may write and which `drop()`s it may run. Once the
+  program is read, all it answers from is settled: what each circle reaches, which classes hold an object with a `drop()`,
+  which `drop()`s each function lets go of, and which run in the end from each circle (`HeldDrops.settle`, `DropCircles`).
+  What a question notes on its way, the calls and writes met so far, is in an object made for that question
+  (`CallsAndWrites`, `WhatIsHeld`, `AssignedNames`).
+- **Buys**: lowering asks these questions for every function it lowers. As nothing is written, the loop over the functions
+  meets no state that another pass writes, and [each lowering writes only its own unit](low_representation.md#a-functions-lowering-writes-only-its-own-unit).
+- **Falls back**: the proofs that walk one logged value at a time (`value_may_assign`, `value_may_shrink`) ask again about
+  what the last question met, to say it in an error. They keep one such object and run in order.
 
 ### A call keeps a proof it cannot change
 

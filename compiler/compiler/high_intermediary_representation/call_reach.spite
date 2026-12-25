@@ -79,8 +79,8 @@ func hand_both(first: Compiler.Value?, second: Compiler.Value?, pending: List<Co
 # ../../documentation/proofs.md#a-call-changes-only-what-it-can-reach
 func reaches_a_holding_singleton(assignments: Assignments, holders: List<String>): Boolean {
     var index = 0
-    while index < assignments.current_calls.count {
-        var key = assignments.current_calls[index]
+    while index < assignments.reading.calls.count {
+        var key = assignments.reading.calls[index]
         if not assignments.indices.contains(key) {
             return true
         }
@@ -93,11 +93,11 @@ func reaches_a_holding_singleton(assignments: Assignments, holders: List<String>
     return false
 }
 
-func reaches_a_holder(assignments: Assignments, reached: List<Boolean>, holders: List<String>): Boolean {
+func reaches_a_holder(assignments: Assignments, reached: ReachedFunctions, holders: List<String>): Boolean {
     var writing_anything = assignments.writers[assignments.anything]
     var index = 0
-    while index < reached.count {
-        var is_reached = reached[index] == true
+    while index < assignments.keys.count {
+        var is_reached = reached.holds(index)
         if is_reached and holds_there(assignments, index, holders) {
             return true
         }
