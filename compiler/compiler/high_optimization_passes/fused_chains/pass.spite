@@ -17,6 +17,7 @@ var is_waiting = false
 var kept_chains = List<String>()
 var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
+var maps_apart = MapsApart(no_high, chain, proving)
 var changing_member = ""
 var kept_because = ""
 var keeps_to_its_first_items: Boolean
@@ -86,6 +87,7 @@ func start_on(high: HighIntermediaryRepresentation.HighProgram) {
     chained_program = high
     chain = Chain(context.program, building)
     proving = Proofs.ChainsLeaveTheirList.Proof(high)
+    maps_apart = MapsApart(high, chain, proving)
     built = List<HighIntermediaryRepresentation.HighFunction>()
 }
 
@@ -132,7 +134,8 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
         note_a_chain_kept(first_class)
         return
     }
-    var fused = fused_function(first_class)
+    var fused = fused_function(chain.steps, first_class)
+    note_a_map_apart(call, first_class)
     var arguments = List<Compiler.Value>()
     var index = 0
     while index < chain.calls.count {
@@ -202,8 +205,22 @@ func leaves_what_is_given_after(index: Integer, asked: List<Compiler.Statement>)
     return true
 }
 
-func fused_function(first_class: Model.ClassModel): Model.FunctionModel {
-    var merged = MergedLoop(chain.steps, first_class, keeps_to_its_first_items)
+# ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+func note_a_map_apart(call: HighIntermediaryRepresentation.Values.Call, first_class: Model.ClassModel) {
+    fallback not keeps_to_its_first_items and maps_apart.may_run_apart()
+    var merged_before: Model.FunctionModel? = null
+    if chain.steps.count > 2 {
+        var steps_before = chain.steps.copy()
+        crash steps_before.remove_last()
+        merged_before = fused_function(steps_before, first_class)
+        building.replaced(merged_before)
+    }
+    var apart = maps_apart.apart(call, merged_before)
+    chained_program.merged_maps.append(apart)
+}
+
+func fused_function(steps: List<Step>, first_class: Model.ClassModel): Model.FunctionModel {
+    var merged = MergedLoop(steps, first_class, keeps_to_its_first_items)
     var known = first_class.function_named(merged.function.name)
     if known {
         return known

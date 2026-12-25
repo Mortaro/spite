@@ -8611,6 +8611,64 @@ loop never goes past the count the list had when it started
 **Not built:** a loop a program writes in a class of its own that fills a list and answers it. Its order is what the program
 wrote, so it may join only when a changed order cannot be noticed, and there is no proof for that yet.
 
+### A map that ends a chain runs in bands over a long list
+
+`numbers.filter(is_prime).map(mixed)` is one loop, and one loop runs on one thread. Alone, `kept.map(mixed)`
+[runs in bands](#a-walk-given-a-named-function-runs-in-bands) when `kept` is long and `mixed` is heavy enough. So where the
+map would run in bands, the program holds both and asks the length of the first list each time:
+
+```spite
+var answers = numbers.filter(is_prime).map(mixed)
+```
+
+is built as if this were written, with 134 worked out by the compiler:
+
+```spite
+if numbers.count > 134 {
+    var kept = numbers.filter(is_prime)
+    var answers = kept.map(mixed)
+} else {
+    var answers = numbers._fused_filter__then___map_to_Integer(is_prime, mixed)
+}
+```
+
+**The rule is the bands' own.** Nothing is weighed or measured in a new way:
+
+- `banded_loop` judges the map as it judges any, with the same proof and the same [weights](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands).
+  Where it refuses, the chain stays one loop.
+- The length is the count from which that map may start bands: the count they pay from, or 2 where
+  [the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item). No more items than the first list
+  has can reach the map, so a shorter list never gains from a list in between.
+- Over a longer list the steps before may keep only a few items. Then the map runs in order, and the list in between holds no
+  more than those few.
+- The list in between has a price, one `append` for each item kept. A map that weighs less than `append` does keeps the one
+  loop at every length (`weight_of_a_kept_item` in `banded_loops/maps_by_length.spite`).
+
+**Which maps.** The last step is a map by its loop, given a function named where the chain is written, and the chain is the
+value of a `var`, as for any walk in bands. The steps before it have to be such that
+[no program can see them run first](proofs.md#a-map-may-wait-for-the-steps-before-it). `fused_chains/maps_apart.spite` asks that
+and keeps both forms in `HighProgram.merged_maps`, which `banded_loops` reads.
+
+**Measured** on 4 processors, one chain in microseconds, `mixed` with 500 rounds, `mixed_a_little` with 20, `tripled` with
+none:
+
+| Chain | Items | One loop | Filter, then the map in bands |
+| --- | --- | --- | --- |
+| 98% kept, `tripled` | 1,000,000 | 7,400 | 11,400 |
+| 98% kept, `mixed_a_little` | 1,000 | 80 | 80 |
+| 98% kept, `mixed_a_little` | 1,000,000 | 82,000 | 37,000 |
+| 98% kept, `mixed` | 1,000 | 2,570 | 940 |
+| 2% kept, `mixed` | 1,000 | 55 | 55 |
+| 2% kept, `mixed` | 1,000,000 | 55,900 | 21,800 |
+
+**What it costs:** the code of both forms, and a comparison for each chain. A map whose weight is a guess makes the list in
+between from three items on, also when its first item then turns out to be light.
+
+**When it does not apply:** a step before the map that may be seen or may stop the program, such as a `filter` that prints or
+adds numbers no proof bounds; there the chain is one loop. So is a chain that isn't the value of a `var`, and every chain of a
+build that swaps code. **What a program can observe:** the time. Checked by
+`tests/a_map_that_ends_a_chain_runs_in_bands_over_a_long_list` and `tests/a_map_waits_only_for_steps_nobody_sees`.
+
 ## A parameter every call passes the same constant is that constant
 
 A function every call of which hands a parameter the same constant runs as if the constant were written there,
