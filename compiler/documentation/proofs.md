@@ -3945,8 +3945,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   studied as a call to each function the pass left, on the copy that left it.
 - **Nothing depends on an address**: the table is asked for one key at a time and never walked, so where objects lie
   changes neither the copy nor the order of anything.
-- **Falls back**: a table the pass did not make, a program that replaces a library class, and a pass that puts the object
-  it writes itself into a table: the loop in order.
+- **Falls back**: a table the pass did not make, a program that replaces a function of the copy table, a list, a dictionary,
+  an observer or a buffer, and a pass that puts the object it writes itself into a table: the loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_table_call`,
   `is_a_found_copy`, `origin_of_the_settling`).
 - **Checked by**: tests/a_deep_copy_in_a_pass_runs_in_bands, tests/a_pass_that_copies_what_another_writes_runs_in_order,
