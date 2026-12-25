@@ -4296,6 +4296,19 @@ gets the maths library of the machine that compiles it, which is the one it runs
 Windows; `sqrt`, `floor`, `ceil`, `trunc`, `round` are exact everywhere, so only the transcendental functions can
 differ, by their last bit, between two versions of the C library.
 
+### A call reads a constant table while compiling
+
+[A list or dictionary of constants nothing changes](#a-list-of-constants-nothing-changes-is-made-once) stands once in
+the program's data, with its index finished. A call that reads one is still run while compiling: inside the call the
+model holds the table as one known object, with its texts, made the first time the call comes by it. `"cactus".plural`
+looks up its irregular words this way, and neither the inflection nor its tables stay in a program that asks for nothing
+else.
+
+Retaining and releasing change only the counts in the table (`table_counts` says where they stand), so an answer that
+holds the table points at the one in the data. A table met outside a call is its address and nothing more, and the
+[walk through a function's paths](#what-the-evaluation-while-compiling-stops-at) doesn't read tables: each block would
+carry their words along.
+
 ## What a function knows is followed through all its paths
 
 After inlining, every function is evaluated once more, over all its paths at once: the compiler walks its blocks

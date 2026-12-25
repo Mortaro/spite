@@ -103,6 +103,11 @@ func note_a_callee(key: String, called: List<String>) {
     }
 }
 
+func is_a_changing_place(label: Integer): Boolean {
+    fallback not known_program.is_constant(label) and not known_program.is_a_constant_table(label)
+    return not machine.is_the_shared_room(label)
+}
+
 func is_impure(instruction: Compiler.Instruction): Boolean {
     switch instruction {
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return true
@@ -115,7 +120,7 @@ func is_impure(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Exit: return true
         LowIntermediaryRepresentation.Instructions.ImportCall: return true
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: return true
-        LowIntermediaryRepresentation.Instructions.DataAddress: return not known_program.is_constant(instruction.label) and not machine.is_the_shared_room(instruction.label)
+        LowIntermediaryRepresentation.Instructions.DataAddress: return is_a_changing_place(instruction.label)
         LowIntermediaryRepresentation.Instructions.Return: return instruction.is_a_suspension
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
