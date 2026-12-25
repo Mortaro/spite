@@ -8034,12 +8034,17 @@ The decision is made for the whole program while compiling (the high pass
 from the functions the program can reach (a function made from a template only when something calls it):
 
 - the held class is the program's own, holds only plain numbers (no object, text, nullable value or type argument),
-  has no `drop()` and fills no shape; the holder is the program's own, not a singleton, the entry class or generic,
-  and fills no shape;
-- the attribute is written only by the holder's defaults with a new object of the class, or by a constructor,
-  outside any `if` or loop, from a parameter it takes (see [an object handed to the place that keeps it is not
-  counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere else, when every call of
-  that constructor hands it a new object: made in the call, or a local made in the same block and read only there;
+  has no `drop()`, fills no shape and is held by no link that keeps no count (a [link to a
+  parent](proofs.md#a-held-child-keeps-its-parent) reads `null` once its object is gone, and a room is never let go on its
+  own); the holder is the program's own, not a singleton, the entry class or generic, and fills no shape;
+- the attribute is written with a new object of the class made in the write itself (`style.margin = Length(3)`), anywhere
+  when no [other thread counts the holder](proofs.md#no-other-thread-counts-a-class) and in the holder's defaults and
+  constructor always; or by a constructor, outside any `if` or loop, from a parameter it takes (see [an object handed to
+  the place that keeps it is not counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere
+  else, when every call of that constructor hands it a new object: made in the call, or a local made in the same block and
+  read only there;
+- the held class's constructor uses `this` only for its own attributes, so the new object is known nowhere else;
+- no call made on the attribute, and no value written into a part of it, can write the attribute meanwhile;
 - every read of the attribute is a part of it (`item.owner.age`, `item.owner.age = 3`, or a call of a function of
   the class that uses `this` only for its own attributes), or a name declared from it in a block that uses the name
   only that way and in which nothing can write the attribute, the list slot or any attribute on the path it was
@@ -8080,6 +8085,9 @@ and written with one instruction each:
 
 ```spite
 func move(speed: Spot, time: Float) {
+A `Style` whose thirty attributes are `Length`s is one allocation, where it was 31
+(`tests/an_object_only_its_holder_holds_lives_inside_it`).
+
     across = across + speed.across * time
     along = along + speed.along * time
 }

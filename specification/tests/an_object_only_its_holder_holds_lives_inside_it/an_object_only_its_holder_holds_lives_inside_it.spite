@@ -1,0 +1,65 @@
+# ../../../compiler/documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
+
+var console = Console()
+var program = Program()
+
+func AnObjectOnlyItsHolderHoldsLivesInsideIt() {
+    a_style_is_one_allocation()
+    a_part_given_later()
+    a_shared_length_stays_shared()
+    a_part_its_maker_keeps_stays_apart()
+    a_part_replaced_while_it_works_stays_apart()
+    a_local_given_another_object_stays_apart()
+}
+
+func a_style_is_one_allocation() {
+    var before = program.live_allocations()
+    var style = Style(2.5)
+    var after = program.live_allocations()
+    console.print("a style of thirty lengths:", after - before, "allocation, its span is", style.span)
+}
+
+func a_part_given_later() {
+    var style = Style(1.0)
+    var index = 0
+    while index < 5 {
+        style.red_dog = Length(style.red_dog.amount * index)
+        style.red_dog.amount = style.red_dog.amount + 1.0
+        index = index + 1
+    }
+    console.print("a length given later:", style.red_dog.amount, "and the span:", style.span)
+}
+
+func a_shared_length_stays_shared() {
+    var shared = Size(3)
+    var first = Shared(shared)
+    var second = Shared(shared)
+    first.size.amount = 9
+    console.print("a shared size:", second.size.amount, shared.amount)
+}
+
+func a_part_its_maker_keeps_stays_apart() {
+    var every = List<Told>()
+    var holder = Telling(every)
+    var told = every[0]
+    crash told
+    told.count = 7
+    console.print("a part its maker keeps:", holder.told.count)
+}
+
+func a_part_replaced_while_it_works_stays_apart() {
+    var worker = Worker()
+    var answered = worker.step.replaced_in(worker, 3)
+    console.print("a part replaced while it works:", answered, "and then", worker.step.count)
+}
+
+func a_local_given_another_object_stays_apart() {
+    var kept = Mark(5)
+    var given = Mark(1)
+    if kept.count > 2 {
+        given = kept
+    }
+    var holder = Marked(given)
+    kept.count = 8
+    console.print("a local given another object:", holder.mark.count)
+}
