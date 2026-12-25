@@ -6,12 +6,14 @@ var reader = Reader()
 
 var _most_rounds = 1200
 var _pause = 50
+var _rounds_to_tell = 40
 
 func Changing() {
     write("words", "a few words")
     var pause = Duration(_pause, 'milliseconds')
     var rounds = 0
     var saves = 0
+    var since_the_refusal = 0
     while rounds < _most_rounds and not reader.told.starts_with("new") {
         reader.apple.weight = 150
         if not reader.busy {
@@ -25,6 +27,9 @@ func Changing() {
             saves = 1
         }
         if saves == 1 and was_refused() {
+            since_the_refusal = since_the_refusal + 1
+        }
+        if saves == 1 and since_the_refusal == _rounds_to_tell {
             console.print("after the refusal:", reader.told)
             save("apple", "apple")
             saves = 2
