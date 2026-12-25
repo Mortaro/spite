@@ -4041,10 +4041,13 @@ made too, since the cycle collector could remember its address, and so is one se
 index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list. A development build and one that swaps code place
 only lists of numbers that are counted and read by index.
 
-**While compiling,** the list is as well known as one that is made: the evaluation (`Machine`, `Flow`) takes the room
-(`FrameRoom.holds_a_list`) for a new object that holds zeros, which is what the room is when the function reaches it, and lets
-go of it where the function that has it in its frame ends. So a call that is given a constant list is still worked out
-(`tests/a_condition_of_two_parts_tests_each_once`). The other rooms a function takes are unknown to it.
+**For the passes after lowering** the list is still one the function made (`FrameRoom.holds_a_list`), so nothing they did for
+a list on the heap is lost. A small function that is copied only where it is given an object made there is copied for it too.
+The evaluation while compiling (`Machine`, `Flow`) takes the room for a new object that holds zeros, which is what the room is
+when the function reaches it, and lets go of it where the function that has it in its frame ends: a call given a constant
+list is still worked out, and a loop over one still unrolled (`tests/a_condition_of_two_parts_tests_each_once`), and writing the
+list makes nothing else unknown, such as a function value handed on after it (`tests/walked_lists`). The other rooms a
+function takes stay unknown to it.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
 the program with the same report.
