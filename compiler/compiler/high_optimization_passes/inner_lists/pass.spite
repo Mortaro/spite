@@ -72,7 +72,8 @@ func note_the_lists_of(holder: Model.ClassModel) {
 func may_lie_inside(attribute: Model.AttributeModel): Boolean {
     var held = attribute.attribute_type
     fallback held.kind == 'object' and not held.is_nullable and not layout.is_back(attribute)
-    fallback not high.attributes_through_shapes.contains(key_of(attribute))
+    var key = key_of(attribute)
+    fallback not high.attributes_through_shapes.contains(key)
     var list_model = high.model.class_named(held.name)
     fallback list_model
     var written = list_model.file.path.replace("\\", "/")
@@ -106,7 +107,8 @@ func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
         if key.starts_with(start) and is_of(key, made.owner) {
             var filling = Filling(function, key)
             if in_the_defaults {
-                refuse_unless(key, filling.keeps_this_and_the_list_to_itself)
+                var keeps_both = filling.keeps_this_and_the_list_to_itself()
+                refuse_unless(key, keeps_both)
             } else {
                 note_a_constructor(filling, key)
             }
@@ -116,7 +118,9 @@ func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func is_of(key: String, holder_key: String): Boolean {
-    return not key.slice(holder_key.length + 1, key.length).contains(".")
+    var name = key.slice(holder_key.length + 1, key.length)
+    crash name.class == String
+    return not name.contains(".")
 }
 
 func note_a_constructor(filling: Filling, key: String) {
@@ -179,7 +183,8 @@ func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Att
     fallback counts.contains(key)
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     var in_the_defaults = function_key == "{written.attribute.owner}._attribute_defaults"
-    refuse_unless(key, on_this and in_the_defaults and is_an_empty_list(written.value))
+    var starts_empty = is_an_empty_list(written.value)
+    refuse_unless(key, on_this and in_the_defaults and starts_empty)
 }
 
 func is_an_empty_list(value: Compiler.Value?): Boolean {
@@ -201,8 +206,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 # ../../../documentation/proofs.md#a-constructor-fills-a-list-with-a-fixed-number-of-items
 func study_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
-    var constructor = made.constructor
-    var is_filled = constructor and constructors.contains(constructor.key)
+    var is_filled = made.constructor and constructors.contains(made.constructor.key)
     if not is_filled or made.skips_the_defaults {
         refuse_the_lists_of(made.value_type.name)
     }
@@ -222,21 +226,22 @@ func refuse_the_lists_of(owner_key: String) {
 }
 
 func refuse_what_is_started(value: Compiler.Value?) {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        refuse_a_list(value.receiver)
-        value.arguments.each(refuse_a_list)
-    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    refuse_a_list(value.receiver)
+    value.arguments.each(refuse_a_list)
 }
 
 func refuse_a_list(value: Compiler.Value?) {
     var read = list_read_of(value)
     fallback read
-    refused[key_of(read.attribute)] = true
+    var key = key_of(read.attribute)
+    refused[key] = true
 }
 
 func list_read_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        fallback counts.contains(key_of(value.attribute))
+        var key = key_of(value.attribute)
+        fallback counts.contains(key)
         return value
     }
     return null
@@ -255,7 +260,10 @@ func study_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         var argument = call.arguments[index]
         var handed = list_read_of(argument)
         if handed {
-            refuse_unless(key_of(handed.attribute), is_held_here(handed.object) and ends_before_it_answers(call))
+            var key = key_of(handed.attribute)
+            var is_held = is_held_here(handed.object)
+            var ends_first = ends_before_it_answers(call)
+            refuse_unless(key, is_held and ends_first)
         }
         index = index + 1
     }
@@ -269,7 +277,9 @@ func study_a_receiver(
     if call.function.name == language_names.set_at_name {
         count_uses(key, 1)
     }
-    refuse_unless(key, is_held_here(read.object) or call.arguments.all(lets_nothing_go))
+    var is_held = is_held_here(read.object)
+    var stays_held = call.arguments.all(lets_nothing_go)
+    refuse_unless(key, is_held or stays_held)
 }
 
 func ends_before_it_answers(call: HighIntermediaryRepresentation.Values.Call): Boolean {
