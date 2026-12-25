@@ -14,6 +14,8 @@ var stops_at_a_frame_loop = false
 var has_met_a_loop = false
 var named_in = Dictionary<String, Dictionary<String, String>>()
 var waiting_loops = Dictionary<String, Boolean>()
+var endless_marks = Dictionary<String, Boolean>()
+var endless_loops: EndlessLoops
 var program: Model.ProgramModel
 var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 var reach: Reach
@@ -41,6 +43,7 @@ func Touches(
     reach = starting_reach
     handings = starting_handings
     drops = Drops(starting_program, starting_bodies)
+    endless_loops = EndlessLoops(starting_program, starting_handings)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
@@ -61,6 +64,7 @@ func of_a_value(value: Compiler.Value?, holder: String): Touched {
 func begin_in(holder: String) {
     touched = Touched()
     visited = Dictionary<String, Boolean>()
+    endless_marks = Dictionary<String, Boolean>()
     is_told_apart = false
     has_met_a_loop = false
     at = Standing(holder, _own)
@@ -300,6 +304,16 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
         walk(evaluated.value)
         return
     }
+    var was_endless = touched.never_ends
+    touched.never_ends = false
+    walk_a_started_call(evaluated, number)
+    if touched.never_ends {
+        note_a_site(touched.endless_sites, number)
+    }
+    touched.never_ends = was_endless
+}
+
+func walk_a_started_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, number: Integer) {
     if at.stage == 'after_its_wait' {
         note_a_site(touched.late_sites, number)
         walk(evaluated.value)
@@ -443,6 +457,9 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     var before = at.stage
     if before != 'not_started' and waits_in(loop) {
         at.in_a_waiting_loop = true
+        if endless_loops.is_endless(loop, at.key) {
+            touched.never_ends = true
+        }
     }
     walk_a_condition(loop.condition)
     walk_a_block(loop.body)
@@ -699,12 +716,22 @@ func enter(key: String, place: String, places: List<String>) {
     var mark = "{key}|{inside.this_place}|{shown_places}|{at.stage}|{at.in_a_waiting_loop}|{at.in_a_condition}"
     if visited.count >= _most_visits {
         touched.is_too_large = true
-    } else if not visited.contains(mark) {
+    } else if visited.contains(mark) {
+        if endless_marks.contains(mark) {
+            touched.never_ends = true
+        }
+    } else {
         visited[mark] = true
+        var was_endless = touched.never_ends
+        touched.never_ends = false
         var outer = at
         at = inside
         walk_a_block(high.body)
         at = outer
+        if touched.never_ends {
+            endless_marks[mark] = true
+        }
+        touched.never_ends = touched.never_ends or was_endless
     }
     if reach.waiting.contains(key) {
         note_a_wait()

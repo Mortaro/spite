@@ -4834,12 +4834,25 @@ the one with the loop. Before the first one that reads or writes what a started 
 as above, for calls of every frame. It waits in place, since no frame is running any more.
 
 - A statement that shares nothing with those calls doesn't wait.
-- A call that never ends holds nothing, unless a later line needs what it writes. Then that line waits for it.
+- A call that can't end holds nothing, [as below](#a-call-that-cant-end-is-never-waited-for).
 - A line that tells such a call to stop runs at once, as above.
 - Nor does a line before that one wait for the call: it can't end until the later line runs (`AfterLoops.note_what_ends_later`).
 - A second frame loop doesn't wait: its body looks again each frame.
 
 In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.
+
+## A call that can't end is never waited for
+
+A game starts `server.serve()`, whose loop asks a flag that nothing sets, in its frame loop and prints `server.visitors` when the player quits. If that line waited for the
+call, the program would stand still without a word. So neither a line after the loop nor a call beside it waits for such a call: each reads what
+is there now.
+
+`EndlessLoops` says which loop has no end: one with a wait inside, no `return`, and a condition that nothing changes. That is a local
+the loop doesn't assign, an attribute that is written only while its object is made, or a count that only grows and is asked to be large enough (`while visitors >= 0`). `Touches` follows the started call into the functions it calls and
+notes it when it meets such a loop on any way (`Touched.endless_sites`). A call with a `return` before the loop counts too: standing still is worse than an old value.
+
+A loop that something can end is still waited for. When a line after the frame loop waits for a call that goes on until a flag changes, or for one
+that waits for a client, and no line before it ends that call, "Waits that hold the frame" in the optimisation report names both.
 
 ## A moved line never decides whether its call runs again
 

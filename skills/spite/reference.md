@@ -1691,7 +1691,7 @@ only read the same things; when the second reads or writes what the first change
 `reader.read(letter)`), it starts after the first is done while the frames go on. A line after the frame loop, in its
 function or in a caller, that needs what a started call changes waits for it; one that doesn't runs at once, and a line that
 writes the flag a call's waiting loop asks (`server.close()`) never waits. No started call
-waits for one that runs until such a flag changes, nor a server for a client of the same frame or the other way round. Only the body of the frame loop itself
+waits for one that runs until such a flag changes, nor a server for a client of the same frame or the other way round. Nothing waits for a call that can't end (its loop asks a flag nothing sets, or `while visitors >= 0`): the line reads what is there now. Only the body of the frame loop itself
 polls (`while report.text.is_empty { … }`, or a flag set for the call on the next line): there only a line that mentions an
 object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
 the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition counts only when a line of the loop's own body changes it (`while rounds < 3` with `rounds = rounds + 1` after the wait is three passes and three calls). A piece waits in place, and the frame with it, when

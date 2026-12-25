@@ -59,6 +59,14 @@ func note_what_ends_later() {
         turns.reach.append_the_numbers(later.ended, ended)
         index = index - 1
     }
+    ended = List<Integer>()
+    index = 0
+    while index < lines.count {
+        var line = lines[index]
+        line.ends_before = ended.copy()
+        turns.reach.append_the_numbers(line.ended, ended)
+        index = index + 1
+    }
 }
 
 func choose_the_waits() {
@@ -99,6 +107,7 @@ func add_a_wait(later: LaterLine, numbers: List<Integer>) {
         var known = placed[index]
         if known.block === later.block and known.statement === later.statement {
             turns.reach.append_the_numbers(numbers, known.numbers)
+            turns.reach.append_the_numbers(later.ends_before, known.ends_before)
             return
         }
         index = index + 1
@@ -121,6 +130,23 @@ func place(later: LaterLine) {
         index = index + 1
     }
     later.block.statements.append(waiting)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func calls_without_a_sure_end(later: LaterLine): List<Site> {
+    var found = List<Site>()
+    var open_numbers = turns.numbers_without_a_sure_end()
+    var index = 0
+    while index < later.numbers.count {
+        var number = later.numbers[index]
+        if open_numbers.contains(number) and not later.ends_before.contains(number) {
+            var site = turns.reach.sites[number]
+            crash site
+            found.append(site)
+        }
+        index = index + 1
+    }
+    return found
 }
 
 func follow_the_callers(holder: String) {

@@ -325,6 +325,7 @@ func add_what_to_wait_for(
     if not is_told_apart {
         add_the_numbers(before.touched.early_sites, always)
         add_the_numbers(before.touched.late_sites, always)
+        leave_out_the_endless(before.touched, always)
         return
     }
     var others = before.touched.early_sites.copy()
@@ -332,6 +333,13 @@ func add_what_to_wait_for(
     add_the_numbers(others, always)
     on_the_same.append(number)
     add_the_numbers(before.touched.late_sites, on_the_same)
+    leave_out_the_endless(before.touched, always)
+    leave_out_the_endless(before.touched, on_the_same)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func leave_out_the_endless(before: Touched, numbers: List<Integer>) {
+    before.endless_sites.each(numbers.remove)
 }
 
 func add_the_numbers(added: List<Integer>, into: List<Integer>) {
@@ -477,6 +485,22 @@ func numbers_shared_with(later: Touched, holder: String): List<Integer> {
         if touches.shared_between(turn.touched, later, from_elsewhere) > 0 {
             add_the_numbers(turn.touched.early_sites, numbers)
             add_the_numbers(turn.touched.late_sites, numbers)
+            leave_out_the_endless(turn.touched, numbers)
+        }
+        index = index + 1
+    }
+    return numbers
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func numbers_without_a_sure_end(): List<Integer> {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < turns.count {
+        var turn = turns[index]
+        var is_open = turn.touched.waits_for_a_client or touches.runs_until_it_is_told(turn.touched)
+        if is_open and turn.statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+            numbers.append(reach.site_number_of(turn.statement))
         }
         index = index + 1
     }
