@@ -218,7 +218,16 @@ func counts_plainly(of_type: Model.Type): Boolean {
     var counted = of_type.kind == 'object' and not of_type.is_a_walked_name
     counted = counted and not state.program.counts_every_class_atomically
     counted = counted and state.layout.class_ids.contains(of_type.name)
+    if counted and state.counts_alone_beside_callbacks and is_unknown_to_callbacks(of_type.name) {
+        return true
+    }
     return counted and not state.program.thread_counted_classes.contains(of_type.name)
+}
+
+# ../../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
+func is_unknown_to_callbacks(class_key: String): Boolean {
+    fallback state.waits and state.waits.callbacks_are_followed
+    return not state.waits.classes_callbacks_count.contains(class_key)
 }
 
 func release_held(register: Integer) {

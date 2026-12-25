@@ -3947,14 +3947,15 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: every class counts atomically and every free lock is claimed with a compare-exchange when the
   callback's function is not a plain function value, when its code meets a union or a shape whose members are not known,
   and in a build that runs no proofs.
-- **Missing**: [a function only one thread runs](#a-function-only-one-thread-runs-counts-plainly) still asks for a
-  program with no callback. That mark says every count in the function is plain, of any class, and its copies and the
-  functions it frees through count plainly with it. With a callback it would need the mark to say which classes: a
-  count is plain when no band runs beside the function and the callback doesn't count the class, decided at each count
-  and each release instead of once for the function.
+- **Beside a function only one thread runs**: with a callback, a function that no band, no started call and no callback
+  reaches is marked `runs_alone_beside_callbacks`. In it a count of an object of a known class is plain when the callback doesn't
+  count that class, decided at each count and each release, also for a class the bands count with a lock. A union, a
+  shape and a class the callback counts keep their lock there.
+- **Missing**: the `<key>$alone` copies of [a function only one thread runs](#a-function-only-one-thread-runs-counts-plainly),
+  which count every class plainly, are made only in a program with no callback.
 - **Lives in**: `proofs/no_thread_counts` (`beside_the_program`, `ThreadReach.runs_beside_the_program`), which records
   `Waits.classes_callbacks_count`; `Waits.skips_the_lock_while_idle`.
-- **Checked by**: tests/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
+- **Checked by**: tests/a_window_leaves_the_counts_its_callback_never_makes_plain, tests/a_callback_locks_only_the_counts_it_reaches (one object counted by both threads through a
   list, a singleton, a stored function value, a band the callback starts, a `drop()`, a singleton's constructor, a
   dictionary, a union and a function value an object holds, each still locked, beside one class only the program's
   thread counts; read from the low representation), tests/foreign_callbacks_count_references_atomically.
@@ -3971,7 +3972,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   block that made it, and the join waits for the work and everything it let go, so what the bands counted is
   settled before the function goes on. So every count it takes or lets go, of any class, a union, a shape or a
   value whose class is not known, is plain. It holds for the whole program only when nothing else can run beside
-  it: no `ForeignCallback` (C may call it on a thread of its own), no start whose join is not in its own block (the
+  it: no `ForeignCallback` (C may call it on a thread of its own; then only
+  [the classes it doesn't count](#a-callback-counts-only-the-classes-it-reaches) are plain), no start whose join is not in its own block (the
   work may outlive the function that started it), and no interactive build (the prompt and the reloader start
   threads of their own).
   The lowering then checks the rule against what it wrote: from every function that does not run alone (the
@@ -4060,9 +4062,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 One thing somewhere in a program should cost only what it can reach (mortaro/spite#1144). These still give up
 everywhere, each for a reason:
 
-- [A function only one thread runs](#a-function-only-one-thread-runs-counts-plainly): a `ForeignCallback`, or started
-  work nothing joins. C's thread runs beside the program's thread at any moment, so no function is known to run
-  alone; the counts of the classes the callback never reaches are plain all the same.
+- [A function only one thread runs](#a-function-only-one-thread-runs-counts-plainly): started work nothing joins, and a
+  `ForeignCallback` whose function can't be followed. Beside a callback that can be, such a function keeps the lock only
+  on counts of [the classes the callback counts](#a-callback-counts-only-the-classes-it-reaches), of unions and of shapes.
 - [A copy nothing changes](#a-copy-nothing-changes-is-the-original): a call that waits and is started, since a join
   anywhere may let it run on; and a `===` on a union or a shape, or a `Dictionary` keyed by one, since it may ask
   which object any member is.
