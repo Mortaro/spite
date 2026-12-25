@@ -74,7 +74,8 @@ and a typed line took 118 ms instead of 72.
 the same code has the same digest wherever it lies. The number of a foreign call, which a fault report turns into a name and a line, is worked out from its text for the
 same reason. Each library brings the table of all of them, the program's and its own.
 
-**State is found by name.** Every piece of data that lowering makes for state gets a name there. If changed code reaches data that has neither a name nor a constant
+**State is found by name.** Every piece of data that lowering makes for state gets a name there. State that the generators' routines and a development build add gets
+its name on the line after it is made, and `tests/compiler_names_every_state_it_writes` reads the source for one that doesn't. If changed code reaches data that has neither a name nor a constant
 value, the reload is refused.
 
 **Classes keep their ids**, since every object carries one. A new class gets the next free id. A literal object, which has no name, is known by the function that
