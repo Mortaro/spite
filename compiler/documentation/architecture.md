@@ -328,7 +328,7 @@ classes of `high_intermediary_representation/`, beside the representation they d
 ### A high pass that rewrites and builds functions
 
 The builder builds what the program says, plain: a chain of templates builds each template, a dictionary literal
-makes its dictionary. A high pass that replaces such a call with a cheaper one uses two kits at the top of
+makes its dictionary. A high pass that replaces such a call with a cheaper one uses three kits at the top of
 `high_optimization_passes/`:
 
 - `Rewriting(rule)` walks every statement and value of a body and hands each value to the rule's
@@ -350,6 +350,10 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   In a build that holds the program for a reload, it leaves no observer out of what it builds: the whole-program
   pass that leaves out the observers nothing subscribes to does not run there either, so the attributes of a class
   stay the same in the running program and in every line or reload built for it, whatever the pass happened to build.
+  `need_a_plain_body` builds a function the program has a second time, as no pass has changed it, and keeps that body in
+  `plain_bodies` for the pass alone: it is never one of the program's functions.
+- `BodyCopy(rule)` copies statements and every value in them, and asks the rule what each value, local name, line and
+  statement becomes in the copy.
 
 A pass that builds functions runs after the proofs that decide what a program may say, so what a program may say
 never depends on these passes: the sites and narrowed reads the building records for the new functions are dropped,

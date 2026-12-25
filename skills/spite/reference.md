@@ -553,8 +553,9 @@ its read is the error everywhere.
   holds) is freed while the program only calls, narrows, stores, clears or subscribes that attribute (for the list:
   `append`/`insert`/`count`/`is_empty`/`clear`, items called directly or kept in a local only narrowed and
   subscribed) and never copies the class; any other use keeps the count, and the count that knows the cycle frees it.
-- A chain of templates, `teams.filter_active().map_leads().sum_age()`, runs as one loop with no list in between,
-  element by element: each element's members run before the next element's, even ones that print, and that order is the rule.
+- A chain, `teams.filter_active().map_leads().sum_age()` or `book.values().filter(is_open).count`, runs as one loop with no list in between,
+  element by element: each element's members and passed functions run before the next element's, even ones that print, and that order is the rule.
+  An argument that is worked out (`.find_by_size(limit + 1)`) ends the chain there: keep it in a `var` first.
   Your own template on `List` joins when it answers something and is one loop over every item that asks nothing else of
   the list. `each_` answers nothing: `teams.filter_active().each_grow()` asks every team first, then grows them.
 - To remove many elements, never call `remove_at` or `remove_swapping` in a loop: `creatures.remove_where_dead()`
