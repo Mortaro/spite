@@ -234,7 +234,8 @@ func judge_a_conversion_by_name(
     fallback call.arguments.count == 1 and may_be_converted(made_type)
     var argument = call.arguments[0]
     var given = values.value_of(argument, null)
-    var shown = conversion_answer_shown(made_type, given.value_type)
+    var is_a_literal = given.class == HighIntermediaryRepresentation.Values.TextConstant
+    var shown = conversion_answer_shown(made_type, given.value_type, is_a_literal)
     var conversion_by_name = Validators.HighIntermediaryRepresentation.ConversionByName.Validator()
     var conversion_by_name_answer = conversion_by_name.check(context, call, made_type, expected, shown)
     var rewriting = Rewriting(context)
@@ -244,7 +245,7 @@ func judge_a_conversion_by_name(
     return conversion_by_name.is_the_same_type(context, wanted, made_type)
 }
 
-func conversion_answer_shown(made_type: Model.Type, given_type: Model.Type): String {
+func conversion_answer_shown(made_type: Model.Type, given_type: Model.Type, is_a_literal: Boolean): String {
     var shown = context.shown(made_type)
     var from_text = given_type.kind == 'object' and given_type.name == "String"
     if made_type.kind == 'enumeration' {
@@ -260,6 +261,10 @@ func conversion_answer_shown(made_type: Model.Type, given_type: Model.Type): Str
     var conversions = DefaultConversions(context, values)
     var conversion = conversions.declared_conversion_of(made, given_type)
     fallback conversion
+    var pseudo_literals = Model.PseudoLiterals()
+    if is_a_literal and pseudo_literals.holds(made_type) {
+        return shown
+    }
     if conversion.answer and conversion.answer.is_nullable {
         return "{shown}?"
     }
@@ -394,6 +399,11 @@ func constructed_as(
     var no_object_made = Validators.HighIntermediaryRepresentation.NoObjectMade.Validator()
     var no_object_made_answer = no_object_made.check(context, made_type)
     context.tell(no_object_made_answer)
+    var literal = pseudo_literal_of(call, made_type, expected)
+    if literal and expected {
+        var placing = Fitting(context, values)
+        return placing.fitted_value_of(literal, expected)
+    }
     var is_a_cast = judge_a_conversion_by_name(call, made_type, expected)
     if is_a_cast and expected {
         var fitting = Fitting(context, values)
@@ -440,6 +450,25 @@ func constructed_as(
         context.tell(volumes_answer)
     }
     return making
+}
+
+# ../../../../documentation/values_and_types.md
+func pseudo_literal_of(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    made_type: Model.Type,
+    expected: Model.Type?,
+): AbstractSyntaxTree.Shapes.Expressions.TextLiteral? {
+    fallback expected and call.arguments.count > 1
+    var wanted = expected.present()
+    fallback wanted.is_the_same_as(made_type)
+    var rule = Validators.NameResolution.PseudoLiteral.Validator()
+    var literal = rule.literal_of(call, made_type, context.program)
+    fallback literal
+    var sites = FixableSite()
+    fallback sites.tree_of_a_value(context, call)
+    var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
+    fixing.fixed_a_value(context, call, literal)
+    return literal
 }
 
 # ../../../../documentation/functions_and_operators.md#the-same-instance
