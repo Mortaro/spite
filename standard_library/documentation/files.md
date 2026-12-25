@@ -85,7 +85,7 @@ var console = Console()
 
 func PathParts() {
     var level: Path = "levels/forest/first.txt"
-    console.print(level.name, level.extension, level.parent)
+    console.print(level.name, level.extension, level.parent())
     var folder: Path = "levels/./desert/"
     var other: Path = "../sea/map.txt"
     var joined = folder.joined(other)
@@ -102,7 +102,7 @@ levels/desert levels/sea/map.txt
 | `var level: Path? = text` | the path in a text you got while running. `null` if it is empty or has a zero byte in it |
 | `level.name` | the last part |
 | `level.extension` | what comes after the last dot of the name. Empty if there is none, and for names such as `.gitignore` |
-| `level.parent` | the folder it is in. `.` if the path has only one part |
+| `level.parent()` | the folder it is in. `.` if the path has only one part |
 | `level.joined(other)` | `other` seen from this folder. If `other` starts at the root or a drive, it is `other` alone |
 | `level.is_rooted` | whether it starts at the root (`/`) or a drive (`C:`) |
 | `level.is_on_a_volume` | whether it is in a [`Volume`](#volume), and not on the disk |

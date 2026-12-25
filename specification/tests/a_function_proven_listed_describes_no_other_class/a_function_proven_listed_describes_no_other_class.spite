@@ -1,0 +1,64 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/proves_a_function"
+
+var _most_described = 10
+
+# ../../../documentation/reflection.md#a-member-named-while-compiling-is-known
+func AFunctionProvenListedDescribesNoOtherClass() {
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    var lines = [
+        "var console = Console()"
+        ""
+        "func ProvesAFunction() \{"
+        "    crash String.functions[\"sum\"]"
+        "    console.print(String.functions[\"sum\"].name)"
+        "}"
+        ""
+    ]
+    var joined = lines.join("\n")
+    write_a_file("{folder}/proves_a_function.spite", joined)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var building = Process(compiler, ["--build"])
+    building.working_directory = folder
+    building.keeps_errors_apart = true
+    var code = building.run()
+    crash code.class == Integer
+    console.print("builds:", code == 0)
+    var functions_path: Path? = "{folder}/.spite/build/proves_a_function.functions"
+    crash functions_path
+    var functions = File(functions_path)
+    var text = functions.read_as_string()
+    crash text.class == String
+    var describing = text.split("_fill_").count - 1
+    console.print("few classes are described:", describing < _most_described)
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

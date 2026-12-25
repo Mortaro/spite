@@ -1,0 +1,36 @@
+# ../../../documentation/proofs.md#whether-a-function-waits
+
+var found = Dictionary<String, Boolean>()
+
+var _callers = Dictionary<String, List<String>>()
+
+func note_a_call(caller: String, callee: String) {
+    var known = _callers[callee]
+    if known.class == List<String> {
+        known.append(caller)
+    } else {
+        _callers[callee] = [caller]
+    }
+    fallback found.contains(callee)
+    start_from(caller)
+}
+
+# ../../../documentation/proofs.md#whether-a-function-waits
+func start_from(start: String) {
+    fallback not found.contains(start)
+    var waiting = [start]
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        if not found.contains(key) {
+            found[key] = true
+            add_the_callers(key, waiting)
+        }
+    }
+}
+
+func add_the_callers(key: String, waiting: List<String>) {
+    var callers = _callers[key]
+    fallback callers.class == List<String>
+    callers.each(waiting.append)
+}

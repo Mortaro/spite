@@ -47,7 +47,7 @@ func check_the_called(
     context: HighIntermediaryRepresentation.Building.Context,
     facts: HighIntermediaryRepresentation.Building.Facts,
 ) {
-    var key = function.key()
+    var key = function.key
     var callees = facts.written_callees(key)
     var callers = facts.written_callers(key)
     var callee_candidates = context.calls_candidates["c|{key}"]
@@ -66,7 +66,7 @@ func check_the_candidates(
     context: HighIntermediaryRepresentation.Building.Context,
     facts: HighIntermediaryRepresentation.Building.Facts,
 ) {
-    var key = function.key()
+    var key = function.key
     var reads = facts.program_attribute_reach(key, false)
     var writes = facts.program_attribute_reach(key, true)
     var read_candidates = context.reach_candidates["r|{key}"]
@@ -112,12 +112,13 @@ func answer_of(
     function: Model.FunctionModel,
     facts: HighIntermediaryRepresentation.Building.Facts,
 ): Boolean {
-    var key = function.key()
+    var key = function.key
     if fact.question == "waits" {
         return facts.waits(key)
     }
     if fact.question == "keeps_state" {
-        return facts.writes(function, "this") or facts.writes_a_singleton(function)
+        var changes_a_singleton = facts.writes_a_singleton(function) or facts.notes_a_fallback(function)
+        return changes_a_singleton or facts.writes(function, "this")
     }
     if fact.question == "calls" {
         return facts.calls_written(key, fact.slot)

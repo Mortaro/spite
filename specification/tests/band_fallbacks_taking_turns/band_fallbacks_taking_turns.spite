@@ -1,0 +1,60 @@
+var console = Console()
+
+var _kernel = DynamicLibrary()
+var _counters_size = 72
+var _peak_place = 8
+var _element_count = 1000
+var _allowed = 32000000
+
+func BandFallbacksTakingTurns() {
+    var opened = _kernel.load_file("kernel32.dll")
+    crash opened
+    _kernel.declarations["this_process"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcess", [], Long)
+    _kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(
+        "K32GetProcessMemoryInfo",
+        [
+            DynamicLibrary.Argument("process", Long)
+            DynamicLibrary.Argument("counters", List<Long>)
+            DynamicLibrary.Argument("size", Integer)
+        ],
+        Integer,
+    )
+    var shapes = List<Shape>()
+    var index = 0
+    while index < _element_count {
+        var shape = Shape(index)
+        shapes.append(shape)
+        index = index + 1
+    }
+    var keeps_few = settles_within_the_allowed(shapes)
+    var settled = shapes.sum_total()
+    console.print("settled:", settled)
+    console.print("the unmet fallbacks were not all kept:", keeps_few)
+    crash settled == 0
+}
+
+func settles_within_the_allowed(shapes: List<Shape>): Boolean {
+    var before = greatest_memory()
+    shapes.each_settle()
+    var after = greatest_memory()
+    return after - before < _allowed
+}
+
+func greatest_memory(): Long {
+    var asking = DynamicLibrary.Call(_kernel.declarations["this_process"])
+    var process: Long = asking.call()
+    var counters = List<Long>()
+    counters.append(_counters_size)
+    while counters.count <= _peak_place {
+        counters.append(0)
+    }
+    var measuring = DynamicLibrary.Call(_kernel.declarations["memory"])
+    measuring.arguments["process"] = process
+    measuring.arguments["counters"] = counters
+    measuring.arguments["size"] = _counters_size
+    var answered: Integer = measuring.call()
+    crash answered != 0
+    var peak = counters[_peak_place]
+    crash peak.class == Long
+    return peak
+}

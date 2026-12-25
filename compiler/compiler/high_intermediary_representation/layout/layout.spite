@@ -33,7 +33,7 @@ var inline_strides = Dictionary<String, Integer>()
 var columnar = List<String>()
 var immortal_count: Long = 1152921504606846976
 var packs = false
-var absent = List<String>()
+var absent = Dictionary<String, Boolean>()
 var used_bytes = Dictionary<String, List<Boolean>>()
 var shared_offsets = Dictionary<String, Integer>()
 var rebuilt = Dictionary<String, Model.FunctionModel>()
@@ -375,7 +375,7 @@ func keep_a_place(
 
 func holes_of(running: Dictionary<String, String>, taken: Dictionary<Integer, Boolean>): List<Integer> {
     var holes = List<Integer>()
-    var names = running.keys
+    var names = running.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -409,7 +409,7 @@ func add_the_holes(was: String, taken: Dictionary<Integer, Boolean>, holes: List
 
 func end_of(running: Dictionary<String, String>): Integer {
     var end = header_size
-    var names = running.keys
+    var names = running.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -539,7 +539,7 @@ func bytes_of(class_key: String): List<Boolean> {
     var made = List<Boolean>()
     var holds_its_word = has_a_class_word(class_key)
     while made.count < header_size {
-        var is_the_class_word = made.count < class_word_size()
+        var is_the_class_word = made.count < class_word_size
         var is_the_count = made.count >= slot_size
         made.append(is_the_count or is_the_class_word and holds_its_word)
     }
@@ -553,7 +553,7 @@ func has_a_class_word(class_key: String): Boolean {
 }
 
 # ../../../documentation/optimizations.md#a-class-word-takes-two-bytes
-func class_word_size(): Integer {
+func get_class_word_size(): Integer {
     if tags_classes {
         return _narrow_class_word
     }
@@ -786,7 +786,7 @@ func holds_one_of_several(attribute: Model.AttributeModel): Boolean {
 # ../../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func place_the_shared_back_words() {
     fallback not shared_back_held.is_empty
-    var offset = running_shared_back_offset()
+    var offset = running_shared_back_offset
     if offset < 0 {
         offset = header_size
         while not is_free_in_every_shared(offset) {
@@ -798,7 +798,7 @@ func place_the_shared_back_words() {
 }
 
 # ../../../documentation/hot_reload.md#a-reload-moves-objects-to-new-attributes
-func running_shared_back_offset(): Integer {
+func get_running_shared_back_offset(): Integer {
     var found = -1
     var index = 0
     while index < shared_back_held.count {
@@ -943,7 +943,7 @@ func rebuilder_of(attribute: Model.AttributeModel): Model.FunctionModel? {
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func embed(found: Dictionary<String, String>) {
-    var keys = found.keys
+    var keys = found.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -997,7 +997,7 @@ func carries_its_class(of_type: Model.Type): Boolean {
     fallback of_type.kind == 'union'
     var united = program.union_keyed(of_type.name)
     fallback united
-    return united.carries_its_class()
+    return united.carries_its_class
 }
 
 # ../../../documentation/low_representation.md#an-attribute-of-two-words
@@ -1046,11 +1046,11 @@ func made_size_of(class_key: String): Integer {
     return size
 }
 
-func inline_offset(): Integer {
+func get_inline_offset(): Integer {
     return size_of("Buffer")
 }
 
-func holds_texts_whole(): Boolean {
+func get_holds_texts_whole(): Boolean {
     var language_names = Model.LanguageNames()
     fallback not is_back_held("String") and not is_back_held("Buffer")
     var owner = program.class_named("String")
@@ -1066,14 +1066,14 @@ func holds_texts_whole(): Boolean {
     }
     var has_both = offsets.contains("String.{library_members.buffer}") and offsets.contains("String.{library_members.length}")
     fallback has_both and offsets.contains("Buffer.{library_members.buffer_filled_bytes}")
-    var flag = text_flag_offset()
+    var flag = text_flag_offset
     var buffer_at = offsets["String.{library_members.buffer}"]
     crash buffer_at.class == Integer
     var apart = flag + 1 <= buffer_at or flag >= buffer_at + 8
     return apart and flag + 1 <= size_of("String")
 }
 
-func text_flag_offset(): Integer {
+func get_text_flag_offset(): Integer {
     if tags_classes {
         return _marks_offset
     }
@@ -1082,7 +1082,7 @@ func text_flag_offset(): Integer {
     return length_at + 4
 }
 
-func embedded_flag_offset(): Integer {
+func get_embedded_flag_offset(): Integer {
     if tags_classes {
         return _marks_offset
     }
@@ -1091,16 +1091,16 @@ func embedded_flag_offset(): Integer {
     return count_at + 4
 }
 
-func orphan_flag_offset(): Integer {
-    return embedded_flag_offset() + 1
+func get_orphan_flag_offset(): Integer {
+    return embedded_flag_offset + 1
 }
 
 # ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
-func roomless_flag_offset(): Integer {
+func get_roomless_flag_offset(): Integer {
     if packed_roomless_flag >= 0 {
         return packed_roomless_flag
     }
-    return embedded_flag_offset() + 2
+    return embedded_flag_offset + 2
 }
 
 func box_key_of(filler: Model.Type): String {

@@ -37,7 +37,7 @@ nothing behind
 | `ray.hit_box(box)`, `ray.hit_sphere(center, radius)` | a `RayHit`, or `null` if it misses |
 | `ray.hit_plane(plane)`, `ray.hit_triangle(first, second, third)` | how far away the hit is, or `null` if it misses |
 | `ray.point_at(4.0)` | the point that far along |
-| `ray.origin`, `ray.direction` | what it was made with |
+| `ray.origin()`, `ray.direction()` | what it was made with |
 
 | Write | You get |
 |---|---|
@@ -65,7 +65,7 @@ func CrateBox() {
     var near_crate = crate.expanded(1.0)
     console.print("{crate.contains(player)} {near_crate.contains(player)}")
     var touched = crate.closest_point(player)
-    console.print(touched, crate.center, crate.size)
+    console.print(touched, crate.center(), crate.size())
 }
 ```
 ```output
@@ -81,8 +81,8 @@ false true
 | `box.contains(point)` | whether the point is in it or on its side |
 | `box.intersects(other)` | whether the two share a point |
 | `box.closest_point(point)` | the point of the box that is nearest |
-| `box.center`, `box.size` | its middle and how long its sides are |
-| `box.lowest`, `box.highest` | its two corners |
+| `box.center()`, `box.size()` | its middle and how long its sides are |
+| `box.lowest()`, `box.highest()` | its two corners |
 | `box.including(point)` | a box large enough for the point too |
 | `box.united(other)` | a box around both |
 | `box.expanded(1.0)` | a box with that much more on every side |
@@ -104,7 +104,7 @@ A flat surface without an end. A new one, `Plane()`, is the floor, facing up.
 | Write | You get |
 |---|---|
 | `plane.signed_distance_to(point)` | how far the point is in front of it. Below 0, it is behind it |
-| `plane.normal` | the direction in which it faces |
+| `plane.normal()` | the direction in which it faces |
 
 The four numbers are `plane.normal_x`, `plane.normal_y`, `plane.normal_z` and `plane.distance`, which is the distance from the plane to (0, 0, 0),
 below 0 when that point is behind it.

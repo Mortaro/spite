@@ -61,12 +61,12 @@ func writes_in(function: HighIntermediaryRepresentation.HighFunction, name: Stri
 }
 
 func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     bodies[key] = function
 }
 
 func wait_for(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     fallback is_waiting[key] != true
     is_waiting[key] = true
     waiting.append(key)
@@ -102,13 +102,13 @@ func fail(why: String) {
 }
 
 func fail_at(function: HighIntermediaryRepresentation.HighFunction, why: String) {
-    walked_key = function.function.key()
+    walked_key = function.function.key
     walked_line = 0
     fail(why)
 }
 
 func start_walking(function: HighIntermediaryRepresentation.HighFunction) {
-    walked_key = function.function.key()
+    walked_key = function.function.key
     walked_parameters = List<String>()
     function.function.parameters.each(note_a_parameter)
     aliases = Dictionary<String, Compiler.Value>()
@@ -265,7 +265,7 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         read(current.condition)
         read(current.decided_condition)
         walk_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link {
             walked_line = link.line
         } else {
@@ -407,7 +407,7 @@ func handed(value: Compiler.Value, function: Model.FunctionModel, slot: String) 
 }
 
 func listen_to(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     var known = slots_of(callers, key)
     if not known.contains(walked_key) {
         known.append(walked_key)
@@ -417,7 +417,7 @@ func listen_to(function: Model.FunctionModel) {
 func slot_mutates(function: Model.FunctionModel, slot: String): Boolean {
     var library_members = Symbols.LibraryMembers()
     fallback not slot.is_empty
-    var key = function.key()
+    var key = function.key
     if bodies[key] {
         listen_to(function)
         var slots = slots_of(mutated, key)
@@ -432,7 +432,7 @@ func slot_escapes(function: Model.FunctionModel, slot: String): Boolean {
     if slot.is_empty {
         return true
     }
-    var key = function.key()
+    var key = function.key
     if bodies[key] {
         listen_to(function)
         var slots = slots_of(escaping, key)
@@ -500,7 +500,7 @@ func walk_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
 
 func check_a_value_function(function: Model.FunctionModel) {
     fallback writes_a_text(function)
-    var key = function.key()
+    var key = function.key
     var body = bodies[key]
     fallback body
     fail_at(
@@ -511,7 +511,7 @@ func check_a_value_function(function: Model.FunctionModel) {
 
 # ../../../documentation/proofs.md#a-text-is-written-only-while-nothing-else-holds-it
 func writes_a_text(function: Model.FunctionModel): Boolean {
-    var key = function.key()
+    var key = function.key
     var slots = slots_of(mutated, key)
     if slots.contains("this") and function.owner == "String" {
         return true
@@ -528,7 +528,7 @@ func writes_a_text(function: Model.FunctionModel): Boolean {
 }
 
 func check_the_shape_members() {
-    var keys = mutated.keys
+    var keys = mutated.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -620,7 +620,7 @@ func gather_the_starts_in_an_if(
     while link {
         var current = link
         gather_the_starts(current.then_branch, name, starts)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             gather_the_starts(current.else_branch, name, starts)
         }
@@ -634,7 +634,7 @@ func is_fresh(value: Compiler.Value): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
         value.stays_fresh = true
         if value.fresh_reason.is_empty {
-            value.fresh_reason = why_it_stays_fresh()
+            value.fresh_reason = why_it_stays_fresh
         }
         return true
     }
@@ -648,7 +648,7 @@ func is_fresh(value: Compiler.Value): Boolean {
 }
 
 func answers_fresh(function: Model.FunctionModel): Boolean {
-    var key = function.key()
+    var key = function.key
     var known = answers[key]
     if known.class == Integer {
         return known == answers_fresh_text
@@ -706,7 +706,7 @@ func gather_the_answers_in_an_if(branch: HighIntermediaryRepresentation.Statemen
     while link {
         var current = link
         gather_the_answers(current.then_branch, returned)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             gather_the_answers(current.else_branch, returned)
         }
@@ -761,7 +761,7 @@ func is_a_fresh_local(function: HighIntermediaryRepresentation.HighFunction, nam
     return escapes == answered
 }
 
-func why_it_stays_fresh(): String {
+func get_why_it_stays_fresh(): String {
     if answering_function.is_empty {
         return "it starts `{written_local}`, which is written in place, so each evaluation makes a text of its own"
     }
@@ -812,7 +812,7 @@ func check_the_holding_in_an_if(branch: HighIntermediaryRepresentation.Statement
     while link {
         var current = link
         check_the_holding(current.then_branch, name)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             check_the_holding(current.else_branch, name)
         }
@@ -875,14 +875,13 @@ func held_after_an_if(branch: HighIntermediaryRepresentation.Statements.If, stat
         var tested = held_after_a_value(current.condition, held)
         var then_state = held_in_a_block(current.then_branch, tested)
         then_states.append(then_state)
-        var next = current.else_if()
-        if next {
+        if current.else_if {
             held = tested
         } else {
             held = held_in_a_block(current.else_branch, tested)
         }
-        if next and tested != held_by_nothing {
-            link = next
+        if current.else_if and tested != held_by_nothing {
+            link = current.else_if
         }
     }
     var index = then_states.count - 1

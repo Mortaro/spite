@@ -1,0 +1,86 @@
+# ../../../documentation/optimizations.md#a-value-spilled-outside-a-loop-lives-in-a-register-inside-it
+
+var no_allocation = No.Allocation()
+
+var state: AllocationState = no_allocation.state
+var lives = Lives(state)
+var by_depth = List<Long>()
+
+func DepthGains(starting_state: AllocationState) {
+    state = starting_state
+    lives = Lives(starting_state)
+}
+
+func learn(register: Integer) {
+    by_depth = List<Long>()
+    by_depth.append(0)
+    var blocks = state.value_blocks[register]
+    crash blocks.class == List<Integer>
+    var index = 0
+    while index < blocks.count {
+        var block_index = blocks[index]
+        if index == 0 or block_index != blocks[0] {
+            add_the_uses(register, block_index)
+        }
+        index = index + 1
+    }
+    fallback by_depth.count > 1
+    index = 0
+    while index < blocks.count {
+        var block_index = blocks[index]
+        if index == 0 or block_index != blocks[0] {
+            take_off_the_moves(register, block_index)
+        }
+        index = index + 1
+    }
+}
+
+func add_the_uses(register: Integer, block_index: Integer) {
+    var saved: Long = lives.weight_in(register, block_index)
+    fallback saved > 0
+    var depth = state.depths[block_index]
+    crash depth.class == Integer
+    while by_depth.count <= depth {
+        by_depth.append(0)
+    }
+    add_between(1, depth, saved)
+}
+
+func take_off_the_moves(register: Integer, block_index: Integer) {
+    var depth = state.depths[block_index]
+    var coming = state.predecessors[block_index]
+    var leaving = state.successors[block_index]
+    crash depth.class == Integer
+    crash coming.class == List<Integer>
+    crash leaving.class == List<Integer>
+    fallback depth + 1 < by_depth.count
+    var cost: Long = 0 - lives.weight_at_depth(depth)
+    var is_live = lives.is_live_into(register, block_index)
+    var index = 0
+    while is_live and index < coming.count {
+        var predecessor = coming[index]
+        var depth_before = state.depths[predecessor]
+        crash depth_before.class == Integer
+        add_between(depth + 1, depth_before, cost)
+        index = index + 1
+    }
+    index = 0
+    while index < leaving.count {
+        var successor = leaving[index]
+        var depth_after = state.depths[successor]
+        crash depth_after.class == Integer
+        if depth_after > depth and lives.is_live_into(register, successor) {
+            add_between(depth + 1, depth_after, cost)
+        }
+        index = index + 1
+    }
+}
+
+func add_between(first: Integer, last: Integer, adding: Long) {
+    var depth = first
+    while depth <= last and depth < by_depth.count {
+        var gain = by_depth[depth]
+        by_depth[depth] = gain + adding
+        depth = depth + 1
+    }
+}

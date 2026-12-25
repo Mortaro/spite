@@ -57,29 +57,29 @@ func FunctionModel(
 }
 
 # ../../documentation/architecture.md#a-read-through-a-union-or-a-type-asks-each-class
-func name_as_asked(): String {
+func get_name_as_asked(): String {
     if answers_for.is_empty {
         return name
     }
     return answers_for
 }
 
-func is_a_constructor(): Boolean {
+func get_is_a_constructor(): Boolean {
     fallback declared
     return declared.is_constructor
 }
 
-func reflects_its_answer(): Boolean {
+func get_reflects_its_answer(): Boolean {
     fallback declared
     return declared.reflected_answer_index >= 0
 }
 
-func is_a_member_template(): Boolean {
+func get_is_a_member_template(): Boolean {
     fallback declared
     return declared.template_index >= 0
 }
 
-func template_index(): Integer {
+func get_template_index(): Integer {
     if binding {
         return binding.template_index
     }
@@ -89,14 +89,14 @@ func template_index(): Integer {
     return -1
 }
 
-func get_binding_or_empty(): TemplateBinding {
+func binding_or_empty(): TemplateBinding {
     if binding {
         return binding
     }
     return TemplateBinding(-1, "", null, false, 0, "", "", null, null)
 }
 
-func bound_parameter(): String {
+func get_bound_parameter(): String {
     fallback binding and declaration
     var bound = declaration.parameters[binding.template_index]
     fallback bound
@@ -118,13 +118,13 @@ func walk_copy_or_empty(): WalkCopy {
 }
 
 # ../../documentation/optimizations.md#a-number-joined-into-text-is-written-in-place
-func is_a_text_from_a_value(): Boolean {
+func get_is_a_text_from_a_value(): Boolean {
     fallback owner == "String" and declaration
-    return declaration.name == "String" and declaration.is_a_conversion()
+    return declaration.name == "String" and declaration.is_a_conversion
 }
 
 # ../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
-func written_name(): String {
+func get_written_name(): String {
     if typed_copy {
         return typed_copy.written_name
     }
@@ -132,7 +132,7 @@ func written_name(): String {
 }
 
 # ../../../documentation/reflection.md#a-class-and-an-instance-of-it
-func walked_class(): String {
+func get_walked_class(): String {
     var walked_copy = walk_copy_or_empty()
     if walked_copy.walked_object {
         return walked_copy.walked_object.name
@@ -140,29 +140,29 @@ func walked_class(): String {
     if not walked_copy.walked_declarations_of.is_empty {
         return walked_copy.walked_declarations_of
     }
-    var bound = binding_or_empty
+    var bound = binding_or_empty()
     return bound.member_owner
 }
 
 # ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
 func get_walked_shape(): String {
-    var bound = binding_or_empty
+    var bound = binding_or_empty()
     if not bound.shape.is_empty {
         return bound.shape
     }
     return bound.member_shape
 }
 
-func key(): String {
+func get_key(): String {
     return "{owner}.{name}"
 }
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
-func written_place(): String {
+func get_written_place(): String {
     if declaration and not declaration.path.is_empty {
         return "{declaration.path}:{declaration.line}"
     }
-    return key()
+    return key
 }
 
 # ../../documentation/architecture.md#a-root-named-like-a-class-of-the-library-has-its-own-key
@@ -171,12 +171,12 @@ func get_shown_owner(): String {
 }
 
 # ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
-func copy_origin(): String {
-    var bound = binding_or_empty
+func get_copy_origin(): String {
+    var bound = binding_or_empty()
     if not bound.copied_from.is_empty {
         return bound.copied_from
     }
-    return key()
+    return key
 }
 
 # ../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
@@ -205,8 +205,23 @@ func get_is_made_for_what_it_is_handed(): Boolean {
     return not bound_type_name.is_empty or not known_parameter_functions.is_empty
 }
 
-func has_a_body(): Boolean {
-    if is_synthetic {
+# ../../../documentation/json.md#a-class-that-writes-its-own
+func get_is_the_authors_own(): Boolean {
+    fallback not is_synthetic and not is_written_by_the_compiler
+    fallback declaration
+    var written = Symbols.Written.Members()
+    return not written.is_a_written_member(declaration)
+}
+
+# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
+func get_is_made_when_needed(): Boolean {
+    fallback declaration
+    var written = Symbols.Written.Members()
+    return declaration.source == written.made_source
+}
+
+func get_has_a_body(): Boolean {
+    if is_synthetic or name == "_attribute_defaults" {
         return true
     }
     fallback not is_written_by_the_compiler and declaration

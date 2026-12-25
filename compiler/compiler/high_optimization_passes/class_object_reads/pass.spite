@@ -13,7 +13,7 @@ var seen_at_exit = Dictionary<String, Boolean>()
 var steady_attributes = SteadyAttributes()
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized()
+    fallback high.is_optimized
     steady = high.steady_class_object_values
     fallback not steady.is_empty
     high.built_functions.each(note_a_getter)
@@ -27,7 +27,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        var key = built.function.key()
+        var key = built.function.key
         if not at_exit.contains(key) {
             note_the_steady_locals(built.body)
             rewriting.rewrite_block(built.body)
@@ -46,14 +46,14 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 # ../../../documentation/optimizations.md#a-read-of-what-a-class-object-holds-is-its-answer
 func note_a_getter(built: HighIntermediaryRepresentation.HighFunction) {
     var function = built.function
-    fallback function.parameters.is_empty and not function.is_a_constructor()
+    fallback function.parameters.is_empty and not function.is_a_constructor
     fallback built.body.statements.count == 1
     var statement = built.body.statements[0]
     fallback statement.class == HighIntermediaryRepresentation.Statements.Return
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback statement.value.object and statement.value.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback statement.value.attribute.owner == function.owner
-    var key = function.key()
+    var key = function.key
     getters[key] = statement.value.attribute.name
 }
 
@@ -90,7 +90,7 @@ func count_the_names_in_an_if(branch: HighIntermediaryRepresentation.Statements.
     while link {
         var current = link
         count_the_names(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             count_the_names(current.else_branch)
         }
@@ -135,7 +135,7 @@ func keep_the_steady_in_an_if(branch: HighIntermediaryRepresentation.Statements.
     while link {
         var current = link
         keep_the_steady(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             keep_the_steady(current.else_branch)
         }
@@ -212,7 +212,7 @@ func leave_out_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         leave_out_of_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link {
             crash current.else_branch
             current.else_branch.statements = [link]
@@ -231,7 +231,7 @@ func is_an_unread_steady_local(statement: Compiler.Statement): Boolean {
 func steady_answer_of(value: Compiler.Value): Compiler.Value? {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
     fallback value.arguments.is_empty
-    var key = value.function.key()
+    var key = value.function.key
     var attribute_name = getters[key]
     fallback attribute_name.class == String
     var object = known_object_of(value.receiver)

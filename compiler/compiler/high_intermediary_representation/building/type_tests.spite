@@ -12,6 +12,11 @@ func TypeTests(starting_context: Context, starting_values: Values) {
 
 # ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
 func class_test(tested: Compiler.Value, wanted: Model.Type): Compiler.Value {
+    if not context.current_function.typed_copy {
+        var uncalled = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
+        var uncalled_answer = uncalled.check(context, tested, wanted)
+        context.tell(uncalled_answer)
+    }
     fill_with_what_fits(tested.value_type, wanted)
     if values.is_held_in_a_box(tested.value_type) {
         return class_test_in_place(tested, wanted)
@@ -86,6 +91,9 @@ func note_a_satisfied_type(
 func own_type_kept(tested_written: Compiler.Expression, wanted: Model.Type): Model.Type? {
     var tested = values.value_of(tested_written, null)
     var present = tested.value_type.present()
+    if wanted.kind == 'union' and present.kind == 'shape' {
+        return wanted
+    }
     if wanted.kind == 'union' {
         fallback tested.value_type.is_nullable and present.is_the_same_as(wanted)
         return present

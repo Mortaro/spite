@@ -6,6 +6,27 @@ func WaitedValues(starting_facts: Facts) {
     facts = starting_facts
 }
 
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func note_a_value_call(called: Compiler.Value?, argument_count: Integer) {
+    var parameter = facts.parameter_called(called)
+    fallback parameter.is_empty or not facts.asks_what_a_caller_sees
+    note_a_value_of_its_size(argument_count)
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func note_what_is_handed_on(value: Compiler.Value) {
+    fallback facts.asks_what_a_caller_sees and not facts.starting
+    fallback not facts.untold_observers.contains(facts.current_owner)
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var handed = value.function.key
+        note_a_waited_target(handed)
+        return
+    }
+    var parameter = facts.parameter_called(value)
+    fallback parameter.is_empty and value.value_type.signature
+    note_a_value_of_its_size(value.value_type.signature.parameters.count)
+}
+
 func note_a_value_of_its_size(argument_count: Integer) {
     fallback not facts.follows_values and not facts.starting
     note_a_waited_key("$value:{argument_count}")
@@ -35,7 +56,7 @@ func note_a_waited_key(key: String) {
     crash waited.class == List<String>
     if not waited.contains(key) {
         waited.append(key)
-        facts.waits_learned = facts.waits_learned + 1
+        facts.note_a_waited_call(facts.current_key, key)
     }
 }
 

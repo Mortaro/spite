@@ -6,24 +6,24 @@ func AMoveTellsThePlaceUpwardAndThenTheBranch() {
     var board = Board()
     var stage = board.stage
     console.print("the branch grows")
-    stage.branch.node.append_child(stage.first)
-    stage.branch.node.append_child(stage.second)
-    stage.second.node.append_child(stage.plain)
-    stage.plain.node.append_child(stage.inner)
-    stage.branch.node.append_child(stage.third)
-    stage.top.node.append_child(stage.place)
+    stage.branch.tree_node.append_child(stage.first)
+    stage.branch.tree_node.append_child(stage.second)
+    stage.second.tree_node.append_child(stage.plain)
+    stage.plain.tree_node.append_child(stage.inner)
+    stage.branch.tree_node.append_child(stage.third)
+    stage.top.tree_node.append_child(stage.place)
     console.print("the branch is placed")
-    stage.place.node.append_child(stage.branch)
+    stage.place.tree_node.append_child(stage.branch)
     console.print("the branch is placed again")
-    stage.top.node.append_child(stage.branch)
+    stage.top.tree_node.append_child(stage.branch)
     console.print("the branch is taken out")
-    stage.branch.node.remove_from_parent()
+    stage.branch.tree_node.remove_from_parent()
     _listen_for_a_while(stage)
     console.print("a listener that ended hears nothing")
-    stage.place.node.append_child(stage.branch)
-    stage.branch.node.remove_from_parent()
+    stage.place.tree_node.append_child(stage.branch)
+    stage.branch.tree_node.remove_from_parent()
     _move_inside_a_listener(stage)
-    var labels = board.node.children
+    var labels = board.tree_node.children()
     console.print("labels", labels.count)
 }
 
@@ -31,9 +31,9 @@ func _listen_for_a_while(stage: Stage) {
     console.print("one more listens inside the branch")
     var late = Late()
     late.stage = stage
-    stage.place.node.append_child(stage.branch)
-    stage.branch.node.remove_from_parent()
-    var labels = late.node.children
+    stage.place.tree_node.append_child(stage.branch)
+    stage.branch.tree_node.remove_from_parent()
+    var labels = late.tree_node.children()
     console.print("late labels", labels.count)
 }
 
@@ -41,11 +41,11 @@ func _move_inside_a_listener(stage: Stage) {
     console.print("a listener moves a part of the branch while it is told")
     var mover = Mover()
     mover.stage = stage
-    var carrier = mover.node.find_first_child(Carrier)
+    var carrier = mover.tree_node.find_first_child(Carrier)
     crash carrier
     carrier.is_armed = true
-    stage.place.node.append_child(stage.branch)
+    stage.place.tree_node.append_child(stage.branch)
     console.print("moved after that")
-    stage.branch.node.remove_from_parent()
-    stage.place.node.append_child(stage.third)
+    stage.branch.tree_node.remove_from_parent()
+    stage.place.tree_node.append_child(stage.third)
 }

@@ -11,6 +11,7 @@ var statements_state = Building.StatementsState()
 var statements = Building.Statements(statements_state)
 var program = HighProgram(no_program)
 var defaults_built = 0
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var late_questions_found = false
 var frames_started = false
 var reloader_added = false
@@ -140,7 +141,7 @@ func built_once(): HighProgram {
         var has_more = not context.waiting.is_empty or is_unfilled or not context.late_askers.is_empty
         keeps_going = has_more or defaults_built < context.made_classes.count
         if not keeps_going and not found_something {
-            keeps_going = copies_are_behind() or comparisons_flowed_further()
+            keeps_going = copies_are_behind or comparisons_flowed_further()
         }
     }
     context.follows_the_comparisons = false
@@ -153,6 +154,7 @@ func built_once(): HighProgram {
     var placeholders = Building.PlaceholderDefaults(context)
     placeholders.confirm()
     unreached_checking.check_the_unreached(this)
+    judge_the_tree_reads()
     var unbuilt = Building.UnbuiltClassTests(context)
     unbuilt.check()
     if gathering.has_found_something {
@@ -172,15 +174,38 @@ func built_once(): HighProgram {
     return program
 }
 
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func judge_the_tree_reads() {
+    var index = 0
+    while index < context.tree_reads.count {
+        var class_key = context.tree_reads[index]
+        var line = context.tree_read_lines[index]
+        var reading_class = context.tree_read_classes[index]
+        var reading_function = context.tree_read_functions[index]
+        crash line.class == Integer and reading_class and reading_function
+        var owner = context.program.class_named(class_key)
+        if owner and not context.placed_by_a_fit.contains(class_key) {
+            context.current_class = reading_class
+            context.current_function = reading_function
+            context.line = line
+            var own_type = owner.type_of_an_instance()
+            var unknown_member = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
+            var answer = unknown_member.check_an_attribute(context, null, own_type, tree_names.variable, null)
+            context.tell(answer)
+        }
+        index = index + 1
+    }
+}
+
 # ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
-func copies_are_behind(): Boolean {
+func get_copies_are_behind(): Boolean {
     fallback not context.late_copies.is_empty
-    return context.late_copies_written < context.late_copies.count or context.program.study_is_behind()
+    return context.late_copies_written < context.late_copies.count or context.program.study_is_behind
 }
 
 # ../../documentation/proofs.md#a-deep-copy-is-written-when-every-class-is-known
 func write_the_copies() {
-    fallback copies_are_behind()
+    fallback copies_are_behind
     context.program.renew_the_study()
     context.late_copies_written = 0
     write_the_new_copies()
@@ -211,7 +236,7 @@ func check_the_fingerprints() {
 
 # ../../documentation/proofs.md#a-function-value-is-compared-only-with-the-functions-that-flow-to-the-comparison
 func comparisons_flowed_further(): Boolean {
-    var flows = Building.ComparedFlows(context)
+    var flows = Building.Compared.Flows(context)
     var followed_before = context.compared_flows_shown
     flows.follow()
     fallback context.compared_flows_shown != followed_before
@@ -251,7 +276,7 @@ func find_the_wrapped_functions() {
         build_the_waiting_defaults()
         keeps_going = not context.waiting.is_empty or defaults_built < context.made_classes.count
     }
-    var wrapped = context.wrappers_of.keys
+    var wrapped = context.wrappers_of.keys()
     context.wrappers_of = Dictionary<String, List<String>>()
     context.unwrapped_bodies = Dictionary<String, Model.FunctionModel>()
     context.wrapping_count = 0
@@ -343,13 +368,13 @@ func keep_the_functions_of(key: String) {
 
 func keep_a_function(function: Model.FunctionModel) {
     var is_declared = not function.is_synthetic and not function.is_written_by_the_compiler
-    var binding = function.binding_or_empty
-    var bound_pattern = binding.pattern_or_empty
-    var is_a_copy_only = function.is_a_member_template() or function.reflects_its_answer()
-    var is_plain = not function.is_a_constructor() and not function.is_an_attribute and not is_a_copy_only
+    var binding = function.binding_or_empty()
+    var bound_pattern = binding.pattern_or_empty()
+    var is_a_copy_only = function.is_a_member_template or function.reflects_its_answer
+    var is_plain = not function.is_a_constructor and not function.is_an_attribute and not is_a_copy_only
     var is_its_own = binding.member.is_empty and not function.is_a_walk_copy
     var is_kept = is_declared and is_plain and is_its_own and bound_pattern.function.is_empty
-    fallback is_kept and function.has_a_body() and takes_only_values(function)
+    fallback is_kept and function.has_a_body and takes_only_values(function)
     fallback not is_written_for_the_class(function)
     context.need(function)
 }
@@ -383,7 +408,7 @@ func is_a_walked_member(described: Model.Type): Boolean {
         "Spite.Argument"
         "Spite.Class"
     ]
-    return ranges.contains(described.name) or described.is_a_bound_attribute()
+    return ranges.contains(described.name) or described.is_a_bound_attribute
 }
 
 func is_a_value(described: Model.Type): Boolean {
@@ -442,7 +467,7 @@ func build_the_needed(): List<HighFunction> {
     }
     var placeholders = Building.PlaceholderDefaults(context)
     placeholders.check_the_late_makings(built)
-    var flows = Building.ComparedFlows(context)
+    var flows = Building.Compared.Flows(context)
     flows.check_the_late_flows(program.built_functions)
     return built
 }
@@ -451,7 +476,7 @@ func build_the_needed(): List<HighFunction> {
 func add_the_reloader() {
     fallback not reloader_added
     reloader_added = true
-    var reloading = context.plan.reloading
+    var reloading = context.plan.reloading()
     reloading.add_the_reloader(this)
 }
 
@@ -496,7 +521,7 @@ func fill_the_reflection() {
         reflection.making.remake_the_making()
     }
     var repeated = Building.RepeatedFills(context)
-    var features = reflection.feature_flags.features()
+    var features = reflection.feature_flags.features
     var reaches_changed = reflection.wrappers.settle_the_reaches(program.built_functions)
     var calls_changed = reflection.wrappers.settle_the_calls(program.built_functions)
     var written_calls_changed = written_calls_grew(features)
@@ -602,7 +627,7 @@ func fill_one(known: String) {
 }
 
 # ../../documentation/hot_reload.md#a-line-may-describe-a-class-for-the-first-time
-func has_more_to_build(): Boolean {
+func get_has_more_to_build(): Boolean {
     var is_unfilled = not context.unfilled.is_empty or not context.waiting.is_empty or not context.late_askers.is_empty
     return is_unfilled or context.synthetics_in_the_program < context.synthetic_functions.count
 }
@@ -719,14 +744,14 @@ func build_the_waiting_functions() {
         build_a_waiting_function(function)
         var built = program.built_functions.count
         var left = context.waiting.count
-        var last = function.key()
+        var last = function.key
         progress.showing.counted("building", built, left, last)
     }
 }
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func build_a_waiting_function(function: Model.FunctionModel) {
-    var check = function.written_place()
+    var check = function.written_place
     fallback not gathering.has_failed(check)
     gathering.start_a_building_check(check)
     var queued_before = context.queued.count
@@ -735,7 +760,7 @@ func build_a_waiting_function(function: Model.FunctionModel) {
     var late = Building.LateAnswers(context, values)
     if late.waits_for_the_late_answers(function) {
         context.late_askers.append(function)
-    } else if not function.is_synthetic and function.has_a_body() {
+    } else if not function.is_synthetic and function.has_a_body {
         build_unless_filtered_out(function)
     } else if function.is_synthetic {
         build_a_listed_body(function)
@@ -753,7 +778,7 @@ func leave_what_a_failed_check_asked_for(check: String, queued_before: Integer, 
 
 # ../../documentation/optimizations.md#a-listed-equals-is-built-when-something-calls-it
 func build_a_listed_body(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     if context.unbuilt_texts[key] {
         var bridges = Building.TextBridges(context)
         bridges.build_a_listed_body(function)
@@ -780,12 +805,12 @@ func build_unless_filtered_out(function: Model.FunctionModel) {
 }
 
 func answers_false(filter: Model.FunctionModel): Boolean {
-    var filter_key = filter.key()
+    var filter_key = filter.key
     var index = program.built_functions.count - 1
     while index >= 0 {
         var built = program.built_functions[index]
         crash built
-        if built.function.key() == filter_key {
+        if built.function.key == filter_key {
             return returns_false(built.body)
         }
         index = index - 1
@@ -858,7 +883,7 @@ func decide_the_late_answers() {
     var index = 0
     while index < ready.count {
         var asker = ready[index]
-        var key = asker.key()
+        var key = asker.key
         context.settled_late_askers.append(key)
         context.waiting.append(asker)
         index = index + 1
@@ -867,7 +892,7 @@ func decide_the_late_answers() {
     var asker_index = 0
     while asker_index < context.late_askers.count {
         var asker = context.late_askers[asker_index]
-        var asker_key = asker.key()
+        var asker_key = asker.key
         if not context.settled_late_askers.contains(asker_key) {
             left.append(asker)
         }
@@ -907,7 +932,7 @@ func build_function(function: Model.FunctionModel) {
         return
     }
     function.parameters.each(declare_parameter)
-    var known_names = function.known_parameter_functions.keys
+    var known_names = function.known_parameter_functions.keys()
     var known_index = 0
     while known_index < known_names.count {
         var known_name = known_names[known_index]
@@ -928,7 +953,7 @@ func build_function(function: Model.FunctionModel) {
     }
     crash function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
-    var binding = function.binding_or_empty
+    var binding = function.binding_or_empty()
     if binding.member_type {
         context.resolver.reading.bind_member(declaration, binding.template_index, binding.member_type, owner)
     }
@@ -1045,8 +1070,8 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
 # ../../documentation/high_representation.md#a-body-records-what-it-read
 func keep_the_reads(function: Model.FunctionModel) {
     fallback context.body_reads.is_on
-    var key = function.key()
-    context.kept_reads[key] = context.body_reads.text()
+    var key = function.key
+    context.kept_reads[key] = context.body_reads.text
 }
 
 # ../../documentation/high_representation.md#checking-the-records
@@ -1072,7 +1097,7 @@ func check_the_body_reads() {
         }
         if answer == "missed" {
             var shown = first.function.shown_owner
-            var name = first.function.written_name()
+            var name = first.function.written_name
             missed.append("{shown}.{name}")
         }
         index = index + 1
@@ -1094,7 +1119,7 @@ func check_the_body_reads() {
 func read_again(first: HighFunction): String {
     var function = first.function
     fallback first.is_from_the_source and function.declaration and not function.is_synthetic
-    var key = function.key()
+    var key = function.key
     var first_reads = ""
     var kept = context.kept_reads[key]
     if kept {
@@ -1111,7 +1136,7 @@ func read_again(first: HighFunction): String {
     var again = program.built_functions[count_before]
     var again_printer = Printers.HighIntermediaryRepresentation.Printer(again)
     var again_text = again_printer.text()
-    var again_reads = context.body_reads.text()
+    var again_reads = context.body_reads.text
     program.built_functions.truncate(count_before)
     if again_text == first_text {
         return "same"
@@ -1127,23 +1152,25 @@ func declare_parameter(parameter: Model.ParameterModel) {
     context.note_a_shared_list(internal_name, parameter.parameter_type)
 }
 
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func leave_out_an_earlier(function: Model.FunctionModel) {
+    var place = context.made_classes.index_of(function.owner)
+    fallback place != defaults_built
+    var index = 0
+    while index < program.built_functions.count {
+        var built = program.built_functions[index]
+        if built.function === function {
+            program.built_functions.remove_at(index)
+            return
+        }
+        index = index + 1
+    }
+}
+
 func build_defaults(class_key: String) {
     var owner = context.program.class_named(class_key)
     crash owner
-    var function = Model.FunctionModel(
-        "_attribute_defaults",
-        class_key,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        false,
-        false,
-        false,
-        false,
-    )
+    var function = context.defaults_model_of(class_key)
     if owner.bound_types.count > 0 {
         var walk = AbstractSyntaxTree.Walk(owner.file)
         var null_defaults = Validators.AbstractSyntaxTree.NullDefault.Validator()
@@ -1175,11 +1202,12 @@ func build_defaults(class_key: String) {
         groups.append(group)
         index = index + 1
     }
+    leave_out_an_earlier(function)
     finish(function, body)
     default_order.note(owner, groups, body)
 }
 
-# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-calls-the-library
+# ../../documentation/high_representation.md#a-conversion-to-json-or-bytes-is-an-ordinary-function
 func nothing_yet(attribute: Model.AttributeModel): Compiler.Statement {
     var values = Building.Values(context)
     var literals = Building.Literals(values.context, values)
@@ -1239,6 +1267,10 @@ func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
     }
     context.line = line
     var values = Building.Values(context)
+    if attribute.name == tree_names.place {
+        var tree_places = Building.TreePlaces(context, values)
+        return tree_places.default_of_the_place(context.current_class, line)
+    }
     var fitting = Building.Fitting(values.context, values)
     var literals = Building.Literals(values.context, values)
     var value = fitting.fitted_value_of(attribute.declaration.value, attribute.attribute_type)

@@ -263,7 +263,7 @@ func key(): String {
 'key' is a function of Item: write 'key()'
 ```
 
-If the function takes arguments, the error lists them.
+If the function takes arguments, the error lists them. A function of the standard library that takes none is told the same way when it's printed: `console.print(weights.sum)` would show the word `sum`.
 
 ### Comparing function values
 
@@ -914,8 +914,15 @@ func ReadOnlyError() {
 
 ### A value worked out from the object is a getter
 
-What you would read like an attribute, you write as a getter. Name it for what it is and not for what it does: `get_full_name`, `get_trimmed`,
-`get_largest`:
+A getter gives a plain value or an object that is already there. Anything that makes a new object or does something is a function. So `hero.weapon.damage = 5`
+always changes the hero's weapon, and the `()` in `body.normalized().x = 5` shows that the vector it changes is a new one.
+
+- **A plain value** is a number, a text, a `Boolean`, a `Rune`, an enum, a function, a class or `null`.
+- **An object is already there** when it comes out of an attribute, a list or a dictionary of the object, a singleton, or another getter. If it is new on
+  one way through the code, it is new.
+- **Doing something** is writing an attribute, changing what the object holds, calling the system or waiting. A `fallback` is none of it.
+
+Name a getter for what it is and not for what it does: `get_full_name`, `get_trimmed`, `get_largest`:
 
 ```gdscript title=computed_attribute_doc/hero.spite
 var first_name = "Ada"
@@ -942,7 +949,45 @@ fixed: 'hero.full_name()' calls what ComputedAttributeDoc.Hero answers as an att
 ```
 
 It is read without parentheses, in the standard library too: `names.count`, `text.length`, `text.trimmed`. If you write parentheses, the compiler takes
-them away. A name that holds a function or a class keeps them, since there they are the call: with `var kind: Class = Rock`, `shelf.kind()` makes a
+them away. The compiler also renames what breaks the rule, both ways, with all its reads and calls:
+
+```gdscript title=getter_rule/body.spite
+var x = 3.0
+var y = 4.0
+
+func length(): Decimal {
+    return (x * x + y * y).square_root
+}
+
+func get_mirrored(): Body {
+    var made = Body()
+    made.x = -x
+    return made
+}
+```
+```gdscript title=getter_rule/getter_rule.spite entry
+var console = Console()
+
+func GetterRule() {
+    var body = Body()
+    var length = body.length()
+    var mirrored = body.mirrored
+    console.print(length, mirrored.x)
+}
+```
+```output
+5 -3
+```
+```diagnostic
+fixed: 'length()' gives a value that is already there, so it is the getter 'get_length': renamed it
+fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': renamed it and wrote 1 of its reads as calls
+fixed: 'body.length()' calls what GetterRule.Body answers as an attribute; wrote 'body.length'
+```
+
+A function keeps its name if it is passed as a value, wrapped, called by a tag, or asked for by a `type`. Where the new name is taken, a `type`
+reads the getter as an attribute, or the read stands inside an argument, you get an error that names both places instead.
+
+A name that holds a function or a class keeps its parentheses, since there they are the call: with `var kind: Class = Rock`, `shelf.kind()` makes a
 `Rock`.
 
 ## Use the operator, not its function

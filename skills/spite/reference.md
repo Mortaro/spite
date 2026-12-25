@@ -476,7 +476,7 @@ its read is the error everywhere.
   last bits of a decimal result are never a promise: loops may fuse multiply-adds and reorder sums, except a loop
   that compares decimals with `==` or `!=`.
 - Maths is functions on the numbers too, every name in full, never a `Math` class: on a `Float` or `Double`
-  `square_root`, `arc_sine`, `arc_cosine`, `arc_tangent` (on a `Float` the arcs answer a `Radians`),
+  `square_root`, `arc_sine`, `arc_cosine`, `arc_tangent` (on a `Float` the arcs are functions that make a `Radians`, `ratio.arc_sine()`),
   `rise.arc_tangent_over(run)` (C's `atan2(rise, run)`), `power(exponent)`, `exponential`, `logarithm`
   (natural), `logarithm_base_2`, `logarithm_base_10`, `floor`, `ceiling`, `rounded`, `truncated`,
   `absolute`, `minimum(other)`, `maximum(other)`, `clamp(low, high)`, `is_finite`, `is_infinite`,
@@ -494,7 +494,7 @@ its read is the error everywhere.
 - Everything that is not a number, a `Boolean` or an enum value is a reference: passing, assigning and storing share
   the same object. `copy()` copies one level, `deep_copy()` all the way down (through unions and `type` shapes by
   the class each value holds; a union value has `deep_copy()` too; all new objects in the original's shape (texts, enum values, singletons and classes held as a `Class` are shared): an object reached twice (two attributes, a list and an attribute, a union, a cycle) is one new object in the copy, back references included, and so is a list or dictionary two objects share; on a `String` both answer a new text; a class that declares its own `deep_copy()` is copied through it wherever a
-  deep copy reaches it); inside a class, a bare `copy()` or `deep_copy()` copies the object itself; the place a `var node = TreeNode(this)` gives an object is never copied: a branch's `deep_copy()` has everything below it, no `parent` and is its own `root`, a `copy()` has no parent and no children, and nobody listening to the original hears either; a declared `Observer` attribute is shared by `copy()` like any object it holds, so its subscribers hear both, and starts with nobody in a `deep_copy()` or its own `copy()`. `drop()` runs when the last reference goes (a singleton's at the end of the program: the program's own newest first, each before the singletons it uses), and can't keep `this` (a store of it, of a function bound to it or of a list holding it, or a call that keeps it, is an error naming `copy()`: `var kept = copy()` then keep `kept`; reading it or passing it to a call that only reads it is fine): the object's own first, then what it holds (list items in order, then attributes in declared order), each with all it alone holds; freeing takes no stack per level however deep a structure is and wherever its depth is (first child, `left`, last link), so depth never decides how to build one (only a structure deep through function values still takes stack per level). Two objects that refer to each other (`parent.adopt(child)` where `Child(name, this)` stores the parent, and the parent keeps the child) are plain references: the compiler picks the back reference from how the program links them (an object a function makes, like `leaf = Leaf(this)` in a constructor, is the one pointing back, so `leaf` keeps its count), reads it as `null` once its object is freed, and frees the cycle (the owner's list may hold a union or `type` the child is in; a function two classes name is followed when the receiver's class is known); two objects made side by side and linked directly to each other are freed when neither leaves the function that made them (the later one points back; linked both ways through one attribute, `first.partner = second` beside `second.partner = first`, the compiler clears the slot that closed the cycle right before the names go, so that object's `drop()` reads `null`; a pair where one is reached through an attribute of an object the function made, `last.first`, and the other is held by an outer-block `var` is freed the same way, even when another function links them, while nothing the function made leaves it and that function is called nowhere else: the one reached through the attribute points back); an attribute whose default names its own class's function (`var act: Function<Nothing> = rest`) holds its object without a count when the program only calls it, narrows it, sets it to `null` or hands it to `subscribe`/`unsubscribe` of a `List`, `Dictionary` or `Observer` the class holds (a call through it holds the object for the call, and `copy()`/`deep_copy()` bind the copy's value to the copy); a cycle it cannot read this way is freed by a count that knows it (a store into an object nothing else holds yet, like a node a function fills before handing it on, never counts as closing one), at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold; every `drop()` of the cycle before any of its memory; in a program running work on threads too, at a drop point where no other thread runs the program's code), for example: such a pair where one of them leaves its function or that another function links (`first.join(second)`) other than as above, a pair a function that calls itself links the other way one attribute deeper (a function calling itself one attribute deeper each call, `pair_down(link.next, second)`, otherwise links a pair like any other), a back attribute that is not `T?` unless no child outlives its parent (each child made by its parent with `Child(name, this)` and kept only in its list, used only while that parent is held by `this`, a parameter or an outer-block local never assigned again, never returned, stored elsewhere, copied or handed to a function value, and no `drop()` of either class reading the list or the back attribute; then the parent's `drop()` runs and then its children's in list order), or a union or `type` one with a class that does not keep the child (a back attribute holding a union or a `type` is freed the same way when every class it may hold keeps the child; for a `type` that is every class declaring all its members). A back reference holds no count, so after a call that may free its object (`child.parent.leave()`), prove it again (`crash child.parent`) before reading it; an old proof halts at run time naming the attribute.
+  deep copy reaches it); inside a class, a bare `copy()` or `deep_copy()` copies the object itself; the place an object has in a tree is never copied: a branch's `deep_copy()` has everything below it, no `parent` and is its own `root`, a `copy()` has no parent and no children, and nobody listening to the original hears either; a declared `Observer` attribute is shared by `copy()` like any object it holds, so its subscribers hear both, and starts with nobody in a `deep_copy()` or its own `copy()`. `drop()` runs when the last reference goes (a singleton's at the end of the program: the program's own newest first, each before the singletons it uses), and can't keep `this` (a store of it, of a function bound to it or of a list holding it, or a call that keeps it, is an error naming `copy()`: `var kept = copy()` then keep `kept`; reading it or passing it to a call that only reads it is fine): the object's own first, then what it holds (list items in order, then attributes in declared order), each with all it alone holds; freeing takes no stack per level however deep a structure is and wherever its depth is (first child, `left`, last link), so depth never decides how to build one (only a structure deep through function values still takes stack per level). Two objects that refer to each other (`parent.adopt(child)` where `Child(name, this)` stores the parent, and the parent keeps the child) are plain references: the compiler picks the back reference from how the program links them (an object a function makes, like `leaf = Leaf(this)` in a constructor, is the one pointing back, so `leaf` keeps its count), reads it as `null` once its object is freed, and frees the cycle (the owner's list may hold a union or `type` the child is in; a function two classes name is followed when the receiver's class is known); two objects made side by side and linked directly to each other are freed when neither leaves the function that made them (the later one points back; linked both ways through one attribute, `first.partner = second` beside `second.partner = first`, the compiler clears the slot that closed the cycle right before the names go, so that object's `drop()` reads `null`; a pair where one is reached through an attribute of an object the function made, `last.first`, and the other is held by an outer-block `var` is freed the same way, even when another function links them, while nothing the function made leaves it and that function is called nowhere else: the one reached through the attribute points back); an attribute whose default names its own class's function (`var act: Function<Nothing> = rest`) holds its object without a count when the program only calls it, narrows it, sets it to `null` or hands it to `subscribe`/`unsubscribe` of a `List`, `Dictionary` or `Observer` the class holds (a call through it holds the object for the call, and `copy()`/`deep_copy()` bind the copy's value to the copy); a cycle it cannot read this way is freed by a count that knows it (a store into an object nothing else holds yet, like a node a function fills before handing it on, never counts as closing one), at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold; every `drop()` of the cycle before any of its memory; in a program running work on threads too, at a drop point where no other thread runs the program's code), for example: such a pair where one of them leaves its function or that another function links (`first.join(second)`) other than as above, a pair a function that calls itself links the other way one attribute deeper (a function calling itself one attribute deeper each call, `pair_down(link.next, second)`, otherwise links a pair like any other), a back attribute that is not `T?` unless no child outlives its parent (each child made by its parent with `Child(name, this)` and kept only in its list, used only while that parent is held by `this`, a parameter or an outer-block local never assigned again, never returned, stored elsewhere, copied or handed to a function value, and no `drop()` of either class reading the list or the back attribute; then the parent's `drop()` runs and then its children's in list order), or a union or `type` one with a class that does not keep the child (a back attribute holding a union or a `type` is freed the same way when every class it may hold keeps the child; for a `type` that is every class declaring all its members). A back reference holds no count, so after a call that may free its object (`child.parent.leave()`), prove it again (`crash child.parent`) before reading it; an old proof halts at run time naming the attribute.
 - `var item = list[index]` names the stored item: `item.x = 1` writes it, but `item = made` only renames the local,
   and an assignment nothing reads after is an error, also for a local a function answered with the item through any
   number of calls (`var found = top.of_level_5(0)`); replace an item with `list[index] = made`. Writing back
@@ -520,8 +520,8 @@ its read is the error everywhere.
   list also has `remove_swapping(index)`; how much room it keeps is the compiler's.
   `Dictionary<Key, Value>` (insertion order) names its key type, then its value type:
   `Dictionary<String, Integer>()`, `Dictionary<Integer, Monster>()`, `Dictionary<Player, Party>()`; one type
-  argument is an error. `dictionary["key"] = value`, `contains(key)`, `remove_at(key)` (nothing happens when the key is absent), `count`, `is_empty`, `clear`, `keys` (a `List<Key>`),
-  `values`, `dictionary["key"]` (a `Value?`, through `get_at` like every `[]`, like `list[index]`: `inventory["shield"] == 0` is false for an absent
+  argument is an error. `dictionary["key"] = value`, `contains(key)`, `remove_at(key)` (nothing happens when the key is absent), `count`, `is_empty`, `clear`, `keys()` (a `List<Key>`),
+  `values()`, `dictionary["key"]` (a `Value?`, through `get_at` like every `[]`, like `list[index]`: `inventory["shield"] == 0` is false for an absent
   key). Any number, `Boolean`, `String`, enum or object can be a key: numbers by value (key by the number
   itself, `created_layouts[entity]` in a `Dictionary<Integer, Layout>`, never by text made from it), an object
   by identity (one object, one key; the dictionary holds it), even though `==` compares attributes. A class that declares `equals` cannot be a key
@@ -667,7 +667,7 @@ its read is the error everywhere.
   for, a `T?`), `sort_by` and `sum_by` the same way (`sum_by` totals in the number class its function answers,
   `Float`, `Long` or `Integer`, and a function answering anything else, a `T?` included, is refused; `sort_by`
   takes a function answering any number and sorts by that class's own keys), on a list of anything (a `Dictionary` takes only `each`, `filter` and `sum_by`,
-  through its values; ask `dictionary.values.any(f)` for the others), chained with the member
+  through its values; ask `dictionary.values().any(f)` for the others), chained with the member
   templates or not (`people.filter_active().each(greeter.greet)`). The function takes the element as its only
   argument and is bound to its instance: `greeter.greet` is `greeter`'s, and a library value's works the same:
   `keys.filter(counts.contains)`, `words.filter(greeting.contains)`, and each may be held too (`var check =
@@ -685,8 +685,8 @@ its read is the error everywhere.
   cannot reach `to` is empty (`Range(0, -1, 1)`); a step of 0 written out is an error, computed it halts. `from..to`
   is `Range(from, to, 1)`, both ends included (`1..3` is 1, 2, 3; `0..count - 1` the indices of `count` elements,
   `..` looser than arithmetic, tighter than comparisons); a written `Range(a, b, 1)` is rewritten to `a..b`
-  (`fixed:`). A range has `each`, `map`, `filter`, `count`, `sum`, `any`, `all`, `find`, `contains`, `first`,
-  `last`, `is_empty`, `reversed`, `to_list()`, `each_with_index`, `map_with_index`; write `(1..count).each(show)` (a `(` calls only on the line of what it follows, so a line starting with `(` is a statement of its own, as one starting with `[` is).
+  (`fixed:`). A range has `each`, `map`, `filter`, `count`, `sum()`, `any`, `all`, `find`, `contains`, `first`,
+  `last`, `is_empty`, `reversed()`, `to_list()`, `each_with_index`, `map_with_index`; write `(1..count).each(show)` (a `(` calls only on the line of what it follows, so a line starting with `(` is a statement of its own, as one starting with `[` is).
   The fixer rewrites a counter `while` whose body is one call of your function with the element (`each`), with the
   element and the counter (`each_with_index`), or `var x = f(element)` then `made.append(x)` into a list made empty
   just before (`var made = list.map(f)`, `map_with_index`), and a counter over numbers the same way into
@@ -765,7 +765,7 @@ its read is the error everywhere.
   shows its class's text in a hole, `console.print` or a `String` place (a class without one is refused there), and
   a `type` or constraint that wants "has a text" is `Console.Printable`.
   `console.debug(driver)` is library code over reflection, compiled per class it is given,
-  showing a text quoted, a list item by item and a dictionary (any value with `keys` and `values`, `Console.Description.Keyed`)
+  showing a text quoted, a list item by item and a dictionary (any value with `keys()` and `values()`, `Console.Description.Keyed`)
   entry by entry with text quoted inside (`["Bo"]`, `{"gold": 2}`), another value with a `String(from:)` as its text, and any
   other object as `Holder { mounted: 0 }`.
 - Every place names what it holds: an attribute, parameter, answer, local, type member and generic argument
@@ -1124,7 +1124,7 @@ its read is the error everywhere.
 - `Whisper.attributes["to"]` names an attribute as a value: a class's `.attributes` is a `Dictionary<String,
   AttributeDeclaration>`, an object's answer `Attribute<Value>` (`.value`, `.declaration`) by a name written in the code, a declaration
   or a walk, and a literal key naming no such attribute is a compile error, on a class and an instance alike; an
-  object's attributes listed as a value (`var attributes = held.attributes`, `.keys`, a run-time name) are refused.
+  object's attributes listed as a value (`var attributes = held.attributes`, `.keys()`, a run-time name) are refused.
   `troll.attributes[health]` with a declaration (`var health = Monster.attributes["health"]`, never reassigned) always answers troll's `Attribute<Integer>`: read `.value` for the field, which has the field's own type (`troll.attributes[health].value` is an `Integer`, a plain read of `troll.health`), as does `.value` off a literal name the class declares and off a `Attribute` kept in a `var` given once from either (`var bound = troll.attributes[health]`, the field as it was when kept). Another class's
   declaration is a compile error naming both classes, and one the compiler cannot tie to a class is refused, as is a
   run-time name: walk the attributes instead. Inside its own class an instance is indexed bare,
@@ -1144,8 +1144,8 @@ its read is the error everywhere.
   `Spite.Attribute<...>` or `AttributeDeclaration`, or one that may be `null`.
 - Questions are get-only attributes, folded on a constant: `Loader.functions["load_each"]` (narrow it), then
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given, through a function value like `into.append` too),
-  `.arguments.count`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; calling a function value kept in an attribute, a list or a variable counts every function that can be in it, and isn't a write of what holds it; a function that calls its own parameter leaves that to whoever hands it over; no standard library attributes), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called, and so does every function a called function value can hold; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.wrappers` (the wrappers a package added while compiling, the first to run first; [Function wrappers](#function-wrappers)), `.source_file`
-  (the `File` a function or an attribute is written in: a program file by its whole path with `/` and no `.` or `..`, a library file as `spite_standard_library://common/spite/double.spite` however the library was given) and `.source_line` (a function's, the line of its `func`; for a reopened function the reopening's file and line, the version the program runs); a class's `.call_declarations` (a `List<Spite.CallDeclaration>`, every construction of it the program's own source writes in a function it builds, one per place, ordered by file path then line, never the standard library's: `.name` (the constructor's, or the class's simple name `Box` when it writes none), `.source_file`, `.source_line`, `.function_declaration` (the `FunctionDeclaration` it calls, for a construction the constructor the program runs, a reopening's included) and `.arguments`, each a `Spite.CallDeclaration.Argument` with `.name`, `.index`, `.class`, `.is_computed` and `.value`, the literal as text, which halts when computed; `Framework.Psd.call_declarations.each(cook)` lists every PSD path a program names; a `CallDeclaration` is a call as written, never run, apart from `Spite.Call`; carried only when read); `.fingerprint` on a class and on a function declaration (a `Long` that names it for good, kept between builds and between programs that load one folder: the 64-bit FNV-1a hash of the UTF-8 bytes of `.name_with_outer_classes`, and for a function that, a `.` and its `.name`, offset basis `0xcbf29ce484222325`, prime `0x100000001b3`, the 64 bits read as a `Long`; `String.fingerprint` is 3707695340013835517; a number in the code on a class or walked declaration known while compiling, a field only when read while running; two names of one program with one fingerprint are a compile error naming both; a rename or a move gives a new one, so saved fingerprints migrate like any rename); `Loader.is_stateful`,
+  `.arguments.count`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; calling a function value kept in an attribute, a list or a variable counts every function that can be in it, and isn't a write of what holds it; a function that calls its own parameter leaves that to whoever hands it over; no standard library attributes), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called, and so does every function a called function value can hold; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.wrappers` (the wrappers a package added while compiling, the first to run first; [Function wrappers](#function-wrappers)), `.source_file()`
+  (the `File` a function or an attribute is written in: a program file by its whole path with `/` and no `.` or `..`, a library file as `spite_standard_library://common/spite/double.spite` however the library was given) and `.source_line` (a function's, the line of its `func`; for a reopened function the reopening's file and line, the version the program runs); a class's `.call_declarations` (a `List<Spite.CallDeclaration>`, every construction of it the program's own source writes in a function it builds, one per place, ordered by file path then line, never the standard library's: `.name` (the constructor's, or the class's simple name `Box` when it writes none), `.source_file()`, `.source_line`, `.function_declaration` (the `FunctionDeclaration` it calls, for a construction the constructor the program runs, a reopening's included) and `.arguments`, each a `Spite.CallDeclaration.Argument` with `.name`, `.index`, `.class`, `.is_computed` and `.value`, the literal as text, which halts when computed; `Framework.Psd.call_declarations.each(cook)` lists every PSD path a program names; a `CallDeclaration` is a call as written, never run, apart from `Spite.Call`; carried only when read); `.fingerprint` on a class and on a function declaration (a `Long` that names it for good, kept between builds and between programs that load one folder: the 64-bit FNV-1a hash of the UTF-8 bytes of `.name_with_outer_classes`, and for a function that, a `.` and its `.name`, offset basis `0xcbf29ce484222325`, prime `0x100000001b3`, the 64 bits read as a `Long`; `String.fingerprint` is 3707695340013835517; a number in the code on a class or walked declaration known while compiling, a field only when read while running; two names of one program with one fingerprint are a compile error naming both; a rename or a move gives a new one, so saved fingerprints migrate like any rename); `Loader.is_stateful`,
   `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Class>` of its `generic` lines by name without the `$`
@@ -1211,7 +1211,7 @@ its read is the error everywhere.
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
-  beside a class without its members (`lamp.node.parent === holder.node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
+  beside a class without its members (`lamp.tree_node.parent === holder.tree_node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1367,16 +1367,13 @@ its read is the error everywhere.
   is `var view_1 = View()`, `view_1.padding = 24` (through `set_padding` when there is one), `view_1.wrap = true`,
   `var text_1 = Text()`, `text_1.content = "Face"`, `view_1.children = [text_1]`, `return view_1`: the tag first,
   attributes in the order written, then each child built the same way in order, then the children set at once as one list, always a list, even for one child. A tag never takes constructor arguments, and is never an argument.
-- In a constructor that takes no arguments a tag may also stand on its own line. At the top level
-  it is the component's own tree: built as above, then `child.parent = this` and `this.children.append(child)`, each
-  child once it is whole, in the order written, so a component holds several top-level children with no fragment. The
-  tags written inside a tag are the children passed to it, handed as one more attribute: each `child.parent = tag`,
-  then `tag.children = [...]` once, through `set_children` when declared (gathered in a local
-  `tag_passed` list, typed by `tag.children`, when a child is a statement or a brace), so a wrapper places what it is
-  passed in its own tree from its setter. A tag in an `if`, `while` or `switch` attaches to the tag around the block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
+- In a constructor that takes no arguments a tag may also stand on its own line. At the top level it stands under the
+  component, in the order written, so a component holds several top-level tags with no fragment. The tags written inside a
+  tag are the children passed to it, handed over once as one more attribute, `tag.children = tag_children`, through
+  `set_children` when declared (see the children below). A tag in an `if`, `while` or `switch` belongs to the tag around the
+  block. Inside such a tag, a line among the children starting with `if `, `while `, `switch ` or
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
-  an attribute), and a `{list}` child the file shows is a `List` is handed entry by entry. `parent` and `children`
-  are the classes' own attributes, the ordinary error when missing. A live piece only reads: a brace or block that
+  an attribute). A live piece only reads: a brace or block that
   assigns an attribute, writes through one or changes a list it holds (in its lines or a function it calls) is
   refused (`... a live piece only reads: it writes in 'count = count + 1'`). A tag on its own line elsewhere, and a statement
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
@@ -1396,15 +1393,15 @@ its read is the error everywhere.
   order = ["red"]` is a `List<String>`, `var full = Thing.Full()` what `Full` answers), and a write runs the pieces. An `if`,
   `while` or `switch` that writes tags (top level, or among a top-level tag's children) is a live block: it runs again
   as a whole and its tags take their place among the parent's children again (among a tag's children, the whole
-  passed list is handed to it again through its `children` setter, from the list the component keeps),
-  each matched to the last run's objects
+  list is handed to it again through its `children`), each matched to the last run's objects
   by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value; of two equal keys the one
   made first is taken first) or else by position; a matched object keeps its state, new ones are made, missing ones
-  dropped with `parent = null`. A write runs the pieces it reaches inside the write, before the next line, in every
+  taken out of the tree; what stays in its place is not touched, so one more row costs one placing. A write runs the pieces it reaches inside the write, before the next line, in every
   program (no frame, no flush): a read right after it sees the new value, and ten writes in a row run the pieces ten
   times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
-  and the loop reads none of them), which runs them once after the loop. Two live blocks of one component never run
-  inside each other: if one places tags that the other reads, the other runs right after it. A brace among the
+  and the loop reads none of them), which runs them once after the loop. A live block of a component finishes before
+  it or another block of the component runs again: if placing its tags changes what one reads (also when a child
+  calls a function that writes an attribute), that one runs right after it, once per change. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. While a brace or live block runs, every tag it makes, in the block or in
   a function it calls at any depth (`names.map(row_of)` with `return <Row key={name} />`), takes back the object the
@@ -1416,9 +1413,9 @@ its read is the error everywhere.
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
   so writing that object's attributes runs the piece, and nothing else does. A list held by a local, a parameter or
   an answer is heard itself (`var pods = hero.pods`, then `pods.count`), and an item read from a list is a read of that item
-  however it is written (`pods[index].size`, `pods.sum_size()`, `pods.filter(is_big)`). So are a tree node reached that way (`hero.node.find_all_children(Pod)`, through a `type` too: a child
-  placed, taken out or moved runs the piece once, and only a move that can change what it reads: `node.parent` and the other
-  lookups upward hear no move below the node, `node.children` only its own children, `node.index` and `siblings` what is placed beside it), the objects a lookup found (`pod.size`), and what a function or
+  however it is written (`pods[index].size`, `pods.sum_size()`, `pods.filter(is_big)`). So are a tree node reached that way (`hero.tree_node.find_all_children(Pod)`, through a `type` too: a child
+  placed, taken out or moved runs the piece once, and only a move that can change what it reads: `tree_node.parent` and the other
+  lookups upward hear no move below it, `tree_node.children()` only its own children, `tree_node.index` and `siblings()` what is placed beside it), the objects a lookup found (`pod.size`), and what a function or
   getter of another object reads (`hero.total`), as long as it only reads: one that writes, asks a singleton or calls something
   the compiler cannot follow keeps a note saying what may be missed. An object shown as text (`"{pod}"`, `"{pods}"`,
   `text={pod}`) hears what its `String(from:)` reads. A member of a
@@ -1432,17 +1429,13 @@ its read is the error everywhere.
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-local-is-followed-by-what-it-holds)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-live-block-among-the-children)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-constructor-assembles-its-tags)
-- A class joins a tree the language keeps by declaring `var node = TreeNode(this)` (a generic library class in
-  plain Spite, handed its object; a program writes no tree type: every `TreeNode(this)` written without one is a
-  `TreeNode<Spite.Tree.Placed>`, a type the compiler writes, so any such class goes under any other; a library names
-  its own, `TreeNode<Ui.Component>(this)`; nothing gets `node` without
-  declaring it, and a program's own `TreeNode` is not it). In a class that declares it every tag is placed through `node`, and the
-  tag classes declare `node` too: a top-level tag is `node.append_child(child)`, a nested one `holder.node.append_child(child)`
-  (nothing passed through `children`, no `parent`), a live block's tags `holder.node.insert_child(child, at)` and each run
-  takes the last run's out with `holder.node.remove_children(at, count)`; when it starts, every object the last run made loses the children
-  that run placed under it (not those its constructor placed), before the block's own code, so a tag inside an `if`
-  keeps the `if`'s narrowing (`if icon { <Box><Image texture={icon} /></Box> }`). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children`,
-  `root`, `index` (`Integer?`), `siblings`, `next`, `previous`, `inside_tree`, `has_child(other)` (anywhere below), `find_child_by_key(text)`
+- Everything a tag places stands in a tree, and `child.tree_node` is its place there, readable from outside for any class. A class
+  that looks around itself declares `var tree_node: TreeNode<Stage.Piece>`, with no value: the compiler gives it before the
+  constructor, and `tree_node.parent` is already known there for an object a tag makes. The type is what the tree holds (a
+  `type`, a union or a class, by its full name); a tag whose class does not fit it is an error, and so is a class of one tree
+  inside another. A class that never looks around declares nothing and can stand in any tree it fits. Never assign
+  `tree_node`. A `type` may list `tree_node: TreeNode<Stage.Piece>`, and every class with its other members has it. An object holds what stands below it, not what is above: once nobody holds the top of a tree, a part still held is the top of its own (`parent` null). Lookups answer the objects themselves (`===` keeps one identity): `parent`, `children()`,
+  `root`, `index` (`Integer?`), `siblings()`, `next`, `previous`, `inside_tree`, `has_child(other)` (anywhere below), `find_child_by_key(text)`
   answer the tree's type; `find_first_parent(Kind)` (from the parent up), `find_first_child(Kind)` answer `Kind?`, and
   `find_all_parents(Kind)`, `find_direct_children(Kind)`, `find_all_children(Kind)` (anywhere below) a `List<Kind>` in tree order, for a class or a `type` written at
   the call (they take `TreeNode.Wanted`, the union of `Class` and `Type`, and each call is compiled for its kind with the
@@ -1450,56 +1443,45 @@ its read is the error everywhere.
   tree by hand with `append_child(child)`, `insert_child(child, index)`, `remove_from_parent()`, `remove_children(start, count)` (up to `count`
   children from `start` on); a placed child is moved; placing an object
   under itself halts. Placement is proven while compiling: where every tag placing a class has `Kind` above it up to
-  the top, `node.find_first_parent(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
+  the top, `tree_node.find_first_parent(Kind)` read by that class is proven present (no check; a `crash` on it is "already proven");
   the steps follow the tags as written (a `<Body />` inside `Arena`'s `<Transform>` goes up through the tags placing
   `Arena`, whatever other `Transform`s are placed elsewhere),
   and a tag whose holder is a root (placed by no tag, or made by code) is `'Gun' is placed here with no Camera above
-  it, and Gun.aim reads node.find_first_parent(Camera)`; it stays `Kind?` when the class or one above it is made by code,
+  it, and Gun.aim reads tree_node.find_first_parent(Camera)`; it stays `Kind?` when the class or one above it is made by code,
   placed or removed by hand, placed by a live block, or the lookup is read while the object (or one it is placed under)
   is made, through any function its making reaches (another object's, a function value); a proof that turned out
-  wrong halts at the read, `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it
+  wrong halts at the read, `spite: 'tree_node.find_first_parent(Camera)' was proven present by where its class is placed, but it
   found nothing there: ...`, never a read through `null`. A proven
   `find_first_parent(Kind)` whose `Kind` is the same number of parents up from every placement is read as that many parents (no
   walk); write the lookup plainly, and `--optimization-report` lists under "Lookups that walk their parents" each one
   that still walks and why.
-- In such a tree a wrapper writes `{children}` where the children written inside its tag go; `children` is declared
-  nowhere and no `set_children` is written. The compiler adds `_children_passed` (a `Function<Wrapper, Spite.Tree.Placed, Spite.Tree.Placed?, List<Spite.Tree.Placed>>?`)
-  and its setter, and the tag does not make its children: it hands a function of the writing component that makes
-  them, and the brace calls it with its own object and places each object
-  it answers there, so the children are made at the brace and their `parent` is the brace's tag. Props keep the
-  writer's scope and re-run on every object made from the tag, by every brace (until its brace drops it); a
-  constructor local they read is given again in the function, and a local given inside a block (a loop's counter) is
-  kept per tag in lists of the writer (`_given_orbit_11_index`), its type read from its declaration (write it when the
-  value does not say it, or the tag is refused). A brace never reached makes nothing, one in a live `if`/`while` makes
-  and drops them with it, two braces make two sets; a live `if`/`while`/`switch` at the top of the passed children
-  runs again in its place in every set (the rest of each set keeps its objects), its tags matched by `key` or
-  position to that set's last objects as in a live block, and a `var` written among the passed children before it
-  is a local it reads, given again on each run; so does a live brace there
-  (`{rows()}`), and a live block inside a passed tag runs for every object made from that tag. A set in which such a
-  block made nothing is lost when the object before its brace leaves the tree. A class that writes no `{children}` holds its children itself.
+- What a class takes inside its tag it declares, `var children = List<Stage.Piece>()` (any element type: `List<Row>()`,
+  `List<String>()`), and `{children}` in its constructor is where they stand:
+  `func Orbit() { <Camera>{children}</Camera> }`. `children` is what it was given; `tree_node.children()` is what stands
+  directly under it (the camera). Children in a tag whose class declares none, or never uses them, are an error, and so
+  is `{children}` with nothing declared. The passed objects are made once, where they are written (props and locals of the writer),
+  and held by the list: a brace in an `if` that goes and comes back places the same objects with their state. Held but not
+  placed, one has `tree_node.parent == null`. Two `{children}` only where one stands at a time (`if`/`else`, `switch` cases).
   `{children}` inside `<Camera>` proves `find_first_parent(Camera)` for every child passed there (not from a brace in a live
-  block, nor when the tag hands them again).
-  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#children-made-where-the-brace-is)
+  block, nor when the class writes its own `children`).
+- A list in a brace is placed and followed: `{items}`, `{store.items}`, `{visible_items()}`. `append`, `insert`, `remove_at`,
+  `clear`, a sort or a new list in the attribute changes the tree at once, and entries that stay are not touched. Build no
+  `while` that only writes `{item}`. `null` places nothing.
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed)
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps)
 - `name="text"` (a text literal, with its conversions), `name='value'` (an enum value), `name={expression}`, and a bare
   `name` for `true`. An unknown attribute, or a class whose constructor takes parameters, is the ordinary error. An
   error about one attribute (through a setter or a lowercase tag's parameter) names the attribute's line, as an error about
   one argument of a call written over several lines names that argument's line; one about the whole tag names the
   tag's line.
-- Children are set, not appended: `parent.children = [...]` is an ordinary assignment, through
-  `set_children` when the class declares one, and the list literal takes its element type from the attribute
-  (`var children = List<Component>()`, `Component` a `type`), so every child is type-checked when the program is
-  built. A class that takes no children declares no `children`, and a tag of it holding children is the ordinary
-  "has no attribute or function 'children'" error at the tag's line. Spite declares `children` on no class.
+- Every child is checked when the program is built, against the element type of `children` and against the tree it stands in.
 - A default a tag assigns at once is never made: `var children = List<Component>()` costs nothing on a tag that sets
   its children, unless the class sets them through `set_children`, a call that may read the default.
   [optimizations.md](https://github.com/mortaro/spite/blob/master/documentation/optimizations.md#a-default-replaced-right-after-its-making-is-never-made)
-- `{expression}` as a child is one entry of that list, in its place among the nested tags; a call is held
-  in a local first (`badge_6` for `badge()`). A whole list is the attribute instead:
-  `<View children={buttons} />`, which is also how a child shown only sometimes is written (build the list with an
-  `if`). A child the file shows is a `List` or a `Boolean` is an error, and so is a tag
-  setting `children=` and holding children; a list it cannot see does not fit a class or `type` element, the
-  ordinary type error.
+- `{expression}` as a child stands in its place among the nested tags; a call is held in a local first (`badge_6` for
+  `badge()`), and a list puts in each entry. `<View children={buttons} />` is the same as a tag holding only `{buttons}`. A
+  child the file shows is a `Boolean` is an error (write an `if`), and so is a tag setting `children=` and holding children.
 - A tag whose body is text and no tag gets one `String` child, spaces collapsed and trimmed: `<Label>{count} items</Label>`
   is `label.children = ["{count} items"]`, so its `children` must take a `String` (`List<String>`), else an error naming
   the tag. A body of holes alone whose values are text, numbers or `Boolean`s (`<Ui.Text>{name}</Ui.Text>`,
@@ -1514,8 +1496,7 @@ its read is the error everywhere.
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
   The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, inside a function that holds tags as well when its statement holds no tag (a statement holding a tag, and a guarding `if` that would move tags, keep the error); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
-- `children` (and any `set_children`) comes from the library a tag's class belongs to (the render library), never
-  from Spite. Markup by ordinary calls still works.
+- Markup by ordinary calls still works.
 - A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
   function named `render` is an ordinary one, a tag it returns an ordinary value. Children repeat with a plain
   `while` among the children, a live block matched by `key` or position. In a
@@ -1523,7 +1504,7 @@ its read is the error everywhere.
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
   removed or wrapped assembles the running components again, each tag taking back the object it made, and a reload
   that runs a wrapper's brace again (the writer's save, the wrapper's save or its assembly) has each passed tag take
-  back the object it made in that set, so passed children keep their state too; every followed public attribute has
+  back the object it made, so passed children keep their state too; every followed public attribute has
   its setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or
   `_passed_` name.
 
@@ -1564,7 +1545,7 @@ Each class has a page with every function of it. What follows the table is only 
 
 `Console()` (`print`, `error`, `debug`, `read_line(): String?`, and `write(stream, end, ...values)` under `print` and `error`: `console.write('output', "", "name? ")` is a prompt with no line break, a `Console.Stream` being `'output'` or `'error'`; `is_a_terminal(stream)`; a value with a look is `Console.Styled(value, look)`, a `Console.Look` with `color`/`background` (`Color?`), `bold` and `underline`, shown in color only on a terminal and plain in its text, in files and in pipes, an inner `Styled` changing only what it sets; each value printed is its text, `String(from: X)`, so
 a class prints once the program's `spite/string.spite` declares `func String(from: Game.Monster): String`, and `debug` shows any value's state, a class as
-`Name { attribute: value }`, through reflection), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so `Directory(path.parent)` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
+`Name { attribute: value }`, through reflection), `File(path)` (a path is a `Path`, and text casts into it wherever one is wanted: a literal needs nothing, `File("data.txt")`, and `File("")` is a compile error; computed text is a `Path?` narrowed first, `var level: Path? = "{folder}/forest.txt"`, `crash level`, `File(level)`, since empty text and text holding a zero byte are not paths; `Directory`, `File` and `Process.working_directory` take one, and `path.name`, `extension`, `parent`, `is_rooted` and `joined(other)` ask it (a `parent` or `joined` path is handed to the system as its tidied text, so a `Directory` made from `path.parent()` opens the parent; the parent of a path ending in `..` climbs once more: `..` gives `../..`; a path of any length works, past Windows' 260 characters too, handed over there in the long `\\?\` form, except as a process's working directory); `GitPath` is a pinned place in a repository, kept apart so it cannot reach `File`: `var engine: GitPath = "github.com/example/engine@a3f2c91/core"`, with `repository`, `commit`, `folder` (empty for none), `is_local`, `is_remote`, `is_a_url`, and `null` for a commit that is not 7 to 40 lowercase hexadecimal digits, no repository, or a folder outside it; `file_name`, `read_as_string(): String?`, `write_string(text)`,
 `append_string(text)`, `byte_count()`, `last_written()`, `exists`, `remove`, `move_to(path)`: renames or moves, `false` when something is already there; bytes are a `Buffer`: `read_as_buffer(): Buffer?` (the whole file; read or mapped is the compiler's choice), `read_buffer_at(position, count): Buffer?` for a file too big for one buffer, `write_buffer(buffer)`, `append_buffer(buffer): Long?` where they start), a write the system refuses (a lock, a full disk) answers `false` and the old content stays, `lock(): LockedFile?` waits its turn until `unlock()` (lock a file beside the shared one, `scores.lock` for `scores.txt`: Windows refuses every read and write of the locked file itself, its holder's too, Linux doesn't), `is_executable` (read and set: on Linux `true` adds execute where read is allowed, like `chmod +x`, `false` removes it; on Windows always `false`), `Directory(path)` (`path`, `folder_name`, `entries(): List<Directory.Entry>?` (`null` when the folder cannot be opened; each entry a `Directory` or a `File`, switched on;
 one kind is `entries.filter_files()` or `filter_directories()`, never a helper of its own), `exists`, `create`, `remove()` (an empty folder, or a link to one as a link), `remove_all()` (everything inside, then the folder; a link inside is
 removed, never followed; both `false` when something stays), `move_to(path)`),
@@ -1610,7 +1591,7 @@ user's own store, or with nobody signed in (ssh, a service) in the machine's sto
 administrators; a key a killed program left goes at the next certificate. A handshake needs both ends at once, so one
 program serving itself starts both from a frame loop.
 **Bytes are a `Buffer`**, never a `List<Byte>`: the type is a compile error written or made (a literal of `Byte`
-items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys` of a `Dictionary<Byte, ...>`,
+items, except `var bytes = [a, b]`, which is rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute or `keys()` of a `Dictionary<Byte, ...>`,
 a generic class of yours bound to `Byte` that keeps a list of it), and a list has no byte functions (calling one is a compile
 error naming `Buffer`). A `Buffer` is still a run of bytes (`filled_bytes` for its size and `reserved_bytes` for its room; `is_empty`, `buffer[index]`, `append(byte)`, `truncate(count)`,
 `clear()`, `copy()`; it has no `each` or other list templates, so walk it with a `while` and an index) and adds:
@@ -1778,7 +1759,7 @@ IANA identifier. Text reads ISO 8601 through each type's conversion (`var read: 
 `Date?`, `Duration?`, ...) and its text, `String(from:)`, writes it. `Date(2023, 2, 29)` halts, so read outside text
 with `var read: Date? = text`, which answers `null`, as a leap second and a bracketed zone that disagrees with the offset
 do ([time.md](https://github.com/mortaro/spite/blob/master/standard_library/documentation/time.md)).
-`DynamicLibrary()` is a plain class: `load_file(path)` opens a native library and answers whether it opened (`LoadLibrary`/`dlopen`), `file_name` and `handle` say what is open, `drop()` closes it, and `exports` is a `List<DynamicLibrary.Export>` (`name`, `address`) read from the file's export table on first read (on Linux the shared object's defined symbols, empty for the system calls `Linux.Kernel` holds; one that needs `libc.so.6` is opened through the system's own dynamic linker, its calls running at once on every thread and free to call back into Spite), searched with `exports.find_by_name(...)`. A wrapper's constructor loads the file and writes each function it calls into `declarations`, a `Dictionary<String, DynamicLibrary.FunctionDeclaration>`: `c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", DynamicLibrary.CString)], DynamicLibrary.CSize)`, the key the Spite name, then the C name or an `Export`, C's arguments in order (`DynamicLibrary.Argument(name, class)`) and its answer. An entry is a description, never callable: `var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])`, `call.arguments["text"] = text` (cast to the declared class when filled, taken as for a `Call`), `return call.call()`. The compiler follows the declarations written into `declarations` while compiling, types `call.arguments` by them and makes each call one direct call through the address looked up at that call's first run (a missing function halts there, naming it and the file); one name written with two declarations is a compile error, and an entry written only on some paths (in an `if`, a loop, or outside the constructor) is read into a variable and guarded before `DynamicLibrary.Call` takes it. A declaration naming an `Export` (from `exports`, or `DynamicLibrary.Export(name, address)` for an address C hands out) calls through that address. C's types are the C classes, each made by a cast with no `null` path and cast back: `CString`, `CWideString` (Windows), `CBool` (4 bytes), `CInt`, `CLong` (32 bits on Windows, 64 on Linux), `CSize`, `CPointer`, back into `String`, `Boolean`, `Integer`, `Long`; a plain number, `String`, `Buffer`, a list of numbers or a number-only `type` (by address, `null` as `NULL`; by value as `DynamicLibrary.CValue<T>`, in a register when 1, 2, 4 or 8 bytes, else through a copy's address, and an answer declared `CValue<T>` is a new `T`) still crosses as before; a `type` passed by address may also hold another `type` inline, a `T?` as a pointer to it, `String` (`char*`), `CWideString` (`wchar_t*`), `Buffer`, a list of numbers or a number C class, laid out by C's alignment, with C's writes coming back into its numbers and the structs it reaches (`Buffer(from: wide)` gives a `CWideString`'s UTF-16 bytes); a C enum is a Spite enum with every value numbered, an unlisted answer halting at the call. Memory C writes into is a room, `DynamicLibrary.CBuffer(size)` (set `count` to what C wrote, then cast into `Buffer` or `String`) or `DynamicLibrary.CWideBuffer(size)` (Windows), with the retry for a short room written in Spite. `c_runtime.strlen(...)` by its C name is a compile error whose words write the declaration. The standard library declares its system calls in public singletons, one per library, in each system's folder: `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Windows.Secur32`, `Windows.Crypt32`, `Windows.Ncrypt`, `Linux.Kernel`, `Linux.Ssl` and `Linux.Crypto`, each with Spite-named functions (`Windows.Kernel32().move_file(from, to, 0)`); every library class reaches the system through them, and a program naming `Windows.` builds only for Windows. In an optimised build a call whose file every Windows has (`kernel32.dll`, `user32.dll`, `bcrypt.dll`, `ws2_32.dll`, `ucrtbase.dll`, ...) is bound in the import table, with no lookup at run time; `icu.dll` and your own libraries stay lazy. The standard library's
+`DynamicLibrary()` is a plain class: `load_file(path)` opens a native library and answers whether it opened (`LoadLibrary`/`dlopen`), `file_name` and `handle` say what is open, `drop()` closes it, and `exports()` is a `List<DynamicLibrary.Export>` (`name`, `address`) read from the file's export table on first read (on Linux the shared object's defined symbols, empty for the system calls `Linux.Kernel` holds; one that needs `libc.so.6` is opened through the system's own dynamic linker, its calls running at once on every thread and free to call back into Spite), searched with `exports.find_by_name(...)`. A wrapper's constructor loads the file and writes each function it calls into `declarations`, a `Dictionary<String, DynamicLibrary.FunctionDeclaration>`: `c_runtime.declarations["length_of"] = DynamicLibrary.FunctionDeclaration("strlen", [DynamicLibrary.Argument("text", DynamicLibrary.CString)], DynamicLibrary.CSize)`, the key the Spite name, then the C name or an `Export`, C's arguments in order (`DynamicLibrary.Argument(name, class)`) and its answer. An entry is a description, never callable: `var call = DynamicLibrary.Call(c_runtime.declarations["length_of"])`, `call.arguments["text"] = text` (cast to the declared class when filled, taken as for a `Call`), `return call.call()`. The compiler follows the declarations written into `declarations` while compiling, types `call.arguments` by them and makes each call one direct call through the address looked up at that call's first run (a missing function halts there, naming it and the file); one name written with two declarations is a compile error, and an entry written only on some paths (in an `if`, a loop, or outside the constructor) is read into a variable and guarded before `DynamicLibrary.Call` takes it. A declaration naming an `Export` (from `exports`, or `DynamicLibrary.Export(name, address)` for an address C hands out) calls through that address. C's types are the C classes, each made by a cast with no `null` path and cast back: `CString`, `CWideString` (Windows), `CBool` (4 bytes), `CInt`, `CLong` (32 bits on Windows, 64 on Linux), `CSize`, `CPointer`, back into `String`, `Boolean`, `Integer`, `Long`; a plain number, `String`, `Buffer`, a list of numbers or a number-only `type` (by address, `null` as `NULL`; by value as `DynamicLibrary.CValue<T>`, in a register when 1, 2, 4 or 8 bytes, else through a copy's address, and an answer declared `CValue<T>` is a new `T`) still crosses as before; a `type` passed by address may also hold another `type` inline, a `T?` as a pointer to it, `String` (`char*`), `CWideString` (`wchar_t*`), `Buffer`, a list of numbers or a number C class, laid out by C's alignment, with C's writes coming back into its numbers and the structs it reaches (`Buffer(from: wide)` gives a `CWideString`'s UTF-16 bytes); a C enum is a Spite enum with every value numbered, an unlisted answer halting at the call. Memory C writes into is a room, `DynamicLibrary.CBuffer(size)` (set `count` to what C wrote, then cast into `Buffer` or `String`) or `DynamicLibrary.CWideBuffer(size)` (Windows), with the retry for a short room written in Spite. `c_runtime.strlen(...)` by its C name is a compile error whose words write the declaration. The standard library declares its system calls in public singletons, one per library, in each system's folder: `Windows.Kernel32`, `Windows.Ucrt`, `Windows.Ws2`, `Windows.Bcrypt`, `Windows.Icu`, `Windows.Secur32`, `Windows.Crypt32`, `Windows.Ncrypt`, `Linux.Kernel`, `Linux.Ssl` and `Linux.Crypto`, each with Spite-named functions (`Windows.Kernel32().move_file(from, to, 0)`); every library class reaches the system through them, and a program naming `Windows.` builds only for Windows. In an optimised build a call whose file every Windows has (`kernel32.dll`, `user32.dll`, `bcrypt.dll`, `ws2_32.dll`, `ucrtbase.dll`, ...) is bound in the import table, with no lookup at run time; `icu.dll` and your own libraries stay lazy. The standard library's
 `windows/`, `linux/` and `mac/` folders reopen the classes each system changes ([foreign_libraries.md](https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#each-operating-system-reopens-what-it-changes)).
 C calls back into Spite without any C written: a function value given as a foreign call's argument is a C function
 pointer for that call only (`call.arguments["compare"] = ascending` for a `qsort` declared with a `Function<Long, Long, Integer>` argument); a function C keeps or calls from its
@@ -1797,15 +1778,15 @@ Game maths ([its pages](https://github.com/mortaro/spite/blob/master/standard_li
 parts, `Vector3(1.0, 2.0, 3.0)` a `Vector3<Float>` and `Vector2(5, 1)` a `Vector2<Integer>` (never `Vector3i`), written
 `Vector3<Float>` where a type is named; every member answers the vector's own class (whole numbers truncate).
 Read as `x`, `y`, `z`, `w`, with `+ - * /` part by part, `scaled(factor)`,
-`dot`, `cross`, `length`, `length_squared`, `normalized`, `distance_to`, `distance_squared_to`, `linear_interpolate(target, amount)`. `Matrix4<Float>()` and
+`dot`, `cross`, `length`, `length_squared`, `normalized()`, `distance_to`, `distance_squared_to`, `linear_interpolate(target, amount)`. `Matrix4<Float>()` and
 `Quaternion<Float>()` (or `<Double>`, never a whole-number class; always written, nothing infers it) are the identity and are set in place: `matrix.set_transform(translation, rotation, scale)` (the one-value setters are assignments: `matrix.translation =
 offset`, `matrix.scale = factor`, `matrix.rotation = rotation`),
 `set_perspective(field_of_view, aspect, near, far)` (Vulkan: y down, depth 0 to 1), `set_look_at`,
 `rotation.set_axis_angle(axis, angle)`, `set_euler(angles, 'xyz')`; `a * b` applies `b` first;
 `reset_to_identity()`, `set_orthographic(...)`, `matrix.transform_point(point)`, `transform_direction(direction)`,
-`project_point(point)`, `translation_part`, `scale_part`, `rotation_part`, `normal_matrix` (a `Matrix3`),
-`rotation.rotate(vector)`, `inverse` a `Matrix4?`. `Matrix3<Float>()` has `reset_to_identity()`,
-`set_rotation(quaternion)`, `a * b`, `transform(vector)`, `transposed`, `determinant` and `inverse` (a `Matrix3?`). Matrices are column-major,
+`project_point(point)`, `translation_part()`, `scale_part()`, `rotation_part()`, `normal_matrix()` (a `Matrix3`),
+`rotation.rotate(vector)`, `inverse()` a `Matrix4?`. `Matrix3<Float>()` has `reset_to_identity()`,
+`set_rotation(quaternion)`, `a * b`, `transform(vector)`, `transposed()`, `determinant` and `inverse()` (a `Matrix3?`). Matrices are column-major,
 parts `column_0_row_0` to `column_3_row_3`, and `matrix.set_at(column, row, value)` sets one (outside 0 to 3 halts). Each answer is a new object, so one step per line:
 `var moved = velocity.scaled(delta)` then `position = position + moved`. Culling and picking: `AxisAlignedBox(lowest,
 highest)` (also `AxisAlignedBox.Empty()` to grow with `including`, `var around: AxisAlignedBox? = points` from a
@@ -1813,7 +1794,7 @@ list, `expanded(margin)`, `closest_point(point)`), `Plane()` with `set_point_nor
 `frustum.from_view_projection = matrix` then `intersects_box`/`intersects_sphere`, and `Ray(origin, direction)` whose
 `hit_plane` and `hit_triangle` answer a `Float?` distance, `null` for a miss, and `hit_box(box)` and
 `hit_sphere(center, radius)` a `RayHit?` with `along` and the outward `normal` (`hit_box` hits along a face a ray
-runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `perpendicular`, `rotated(angle)`
+runs on, a floor it starts on included). Vectors: `Vector2.cross` (a number), `perpendicular()`, `rotated(angle)`
 (radians, a number), `Vector3.largest_component`, `smallest_component`, `vector[index]`, and
 `point.closest_point_on_segment(start, end)` on both; planes, boxes, rays and frustums take `Float` only (a `Vector3<Double>`
 is refused). Colours: `Color(0.2, 0.5, 0.9, 1.0)` holds `red`, `green`, `blue`, `alpha` from 0 to 1, its one
@@ -1824,7 +1805,7 @@ constructor (all four always: `Color(r, g, b)` is an error); text becomes one on
 with `y_at_x(x)`, `var easing = Easing()` then `easing.in_out_cubic(amount)` and the rest, `Noise(seed)` (an `UnsignedInteger` seed) with
 `gradient_2d(x, y)` and `interleaved_gradient`, `Random(seed)` for dice (xoshiro256\*\* seeded through SplitMix64,
 the same sequence for a `Long` seed on every machine and library version; `Random(null)` or `Random.Unpredictable()`
-seeds from `Cryptography.SecureRandom`; not for secrets, which come from `Cryptography.SecureRandom`) with `seed` (writing it restarts), `state`
+seeds from `Cryptography.SecureRandom`; not for secrets, which come from `Cryptography.SecureRandom`) with `seed` (writing it restarts), `state()`
 (a 32-byte `Buffer` to save and restore), `float()`, `float_between(low, high)` (`[low, high)`),
 `integer_between(low, high)` (both ends, crashes when `low > high`), `chance(probability)`, `normal(mean,
 deviation)`, `weighted_index(weights)`, `distinct_indices(count, total)`, `order(count)`, `child()`, `direction_2d()`,

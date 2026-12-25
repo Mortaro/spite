@@ -6,7 +6,7 @@ var waiting = List<String>()
 var reach_filler_keys = List<String>()
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized()
+    fallback high.is_optimized
     crash high.context
     fills = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
     reached = Dictionary<String, Boolean>()
@@ -15,15 +15,15 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     high.context.fills.each(note_a_fill)
     fallback not fills.is_empty
     var parts = UnreadParts()
-    var filled = fills.values
+    var filled = fills.values()
     filled.each(parts.leave_out_of)
-    var fillers = high.context.reach_fillers.values
+    var fillers = high.context.reach_fillers.values()
     fillers.each(note_a_reach_filler)
     var rewriting = HighOptimizationPasses.Rewriting(this)
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        var key = built.function.key()
+        var key = built.function.key
         if not fills.contains(key) {
             rewriting.rewrite_block(built.body)
         }
@@ -36,11 +36,11 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         crash fill
         rewriting.rewrite_block(fill.body)
     }
-    var unread = fills.values
+    var unread = fills.values()
     var unread_index = 0
     while unread_index < unread.count {
         var fill = unread[unread_index]
-        var fill_key = fill.function.key()
+        var fill_key = fill.function.key
         if not reached.contains(fill_key) {
             high.replaced_functions.append(fill.function)
         }
@@ -50,13 +50,13 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 
 func note_a_fill(fill: HighIntermediaryRepresentation.HighFunction) {
     fallback fill.function.name.starts_with("_fill_")
-    var key = fill.function.key()
+    var key = fill.function.key
     fills[key] = fill
 }
 
 # ../../../documentation/optimizations.md#a-class-object-nothing-reads-is-never-filled
 func note_a_reach_filler(filler: HighIntermediaryRepresentation.HighFunction) {
-    var key = filler.function.key()
+    var key = filler.function.key
     fills[key] = filler
     reach_filler_keys.append(key)
 }
@@ -73,7 +73,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
             index = index + 1
         }
     } else if value.class == HighIntermediaryRepresentation.Values.Call {
-        var called_key = value.function.key()
+        var called_key = value.function.key
         if reach_filler_keys.contains(called_key) {
             reach_a_fill(called_key)
         }

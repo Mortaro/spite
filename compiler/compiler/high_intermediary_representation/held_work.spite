@@ -2,6 +2,8 @@
 
 var program = Model.ProgramModel()
 var counts_only_a_concurrent = false
+var known = Dictionary<String, Boolean>()
+var classes_then = 0
 
 func HeldWork(starting_program: Model.ProgramModel) {
     program = starting_program
@@ -9,7 +11,20 @@ func HeldWork(starting_program: Model.ProgramModel) {
 
 func holds(of_type: Model.Type): Boolean {
     var visited = List<String>()
-    return holds_through(of_type, visited)
+    if of_type.kind != 'object' {
+        return holds_through(of_type, visited)
+    }
+    if classes_then != program.order.count {
+        known = Dictionary<String, Boolean>()
+        classes_then = program.order.count
+    }
+    var answered = known[of_type.name]
+    if answered.class == Boolean {
+        return answered
+    }
+    var found = holds_through(of_type, visited)
+    known[of_type.name] = found
+    return found
 }
 
 func holds_through(of_type: Model.Type, visited: List<String>): Boolean {

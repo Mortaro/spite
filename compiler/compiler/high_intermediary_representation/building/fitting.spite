@@ -6,6 +6,7 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var is_on_its_own_line = false
 var language_names = Model.LanguageNames()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 
 func Fitting(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -109,6 +110,9 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
         return HighIntermediaryRepresentation.Values.Conversion(wanted, 'into_shape', value, "")
     }
     if wanted.kind == 'shape' and given.kind == 'function' {
+        var printed = Validators.HighIntermediaryRepresentation.UncalledFunction.Validator()
+        var printed_answer = printed.check_a_printed_value(context, value, wanted)
+        context.tell(printed_answer)
         var function_object = function_object_of(value)
         return fitted(function_object, wanted)
     }
@@ -509,9 +513,9 @@ func reflected_function(described: Model.FunctionModel): Compiler.Value {
     var local = HighIntermediaryRepresentation.Values.LocalRead(found.value_type, name)
     var there = HighIntermediaryRepresentation.Values.PresenceTest(local)
     var missing = HighIntermediaryRepresentation.Values.Negation(there)
-    var file_path = context.path()
+    var file_path = context.path
     var function = context.current_function
-    var function_name = context.shown_function_name()
+    var function_name = context.shown_function_name
     var message = "spite: '{described.owner}.{described.name}' has no Spite.FunctionDeclaration to describe it, at {file_path}:{context.line} in {function.shown_owner}.{function_name}"
     var stopped = HighIntermediaryRepresentation.Statements.Stop(message, context.line)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
@@ -554,7 +558,7 @@ func is_answered_by_null(wanted: Model.Type): Boolean {
     fallback wanted.kind == 'shape'
     var shape = context.program.shape_keyed(wanted.name)
     fallback shape
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     return shape.is_answered_by_null(null_class)
 }
 
@@ -703,6 +707,10 @@ func fits_as_an_enum(shape: Model.ShapeModel, shown: String) {
 
 func fits_as_a_class(shape: Model.ShapeModel, given: Model.Type, shown: String) {
     var filler = context.class_of(given)
+    if shape.member_named(tree_names.place) and given.kind == 'object' {
+        context.placed_by_a_fit.append(filler.key)
+        TreePlaces(context, values).grow(filler)
+    }
     var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
     var rule_answer = rule.check_a_class(context, given, shown, shape)
     context.tell(rule_answer)
@@ -1294,7 +1302,7 @@ func has_the_shape_members(found: Model.Type, needed: Model.Type): Boolean {
     if not shape {
         return true
     }
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     fallback not found.is_nullable or needed.is_nullable or shape.is_answered_by_null(null_class)
     if found.kind == 'union' {
         var united = union_model_of(found)
@@ -1325,17 +1333,21 @@ func has_the_members(found: Model.Type, shape: Model.ShapeModel): Boolean {
         return true
     }
     values.pairs_asked.begin(pair)
-    var answer = has_each_member(found, model, shape)
+    var tree_places = TreePlaces(context, values)
+    var answer = tree_places.fits_the_tree(model, shape) and has_each_member(found, model, shape)
     values.pairs_asked.end()
     return answer
 }
 
 # ../../../documentation/proofs.md#a-value-fits-a-type
 func has_each_member(found: Model.Type, model: Model.ClassModel, shape: Model.ShapeModel): Boolean {
+    var tree_places = TreePlaces(context, values)
     var index = 0
     while index < shape.members.count {
         var member = shape.members[index]
-        fallback not is_a_written_member(member) or has_the_member(found, model, member, shape)
+        var is_the_place = found.kind == 'object' and tree_places.is_met_by_growing(model, member)
+        fallback is_the_place or member.name != tree_names.place
+        fallback is_the_place or not is_a_written_member(member) or has_the_member(found, model, member, shape)
         index = index + 1
     }
     return true
@@ -1495,7 +1507,7 @@ func judge_the_unions_inside(given: Model.Type, wanted: Model.Type) {
     fallback given_model and wanted_model
     fallback given_model.file.path == wanted_model.file.path
     var rule = Validators.HighIntermediaryRepresentation.UnionFit.Validator()
-    var names = given_model.bound_types.keys
+    var names = given_model.bound_types.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -1612,7 +1624,7 @@ func fill_with_null(wanted: Model.Type) {
     var absent_type = absent_stand_in()
     var shape = context.program.shape_keyed(wanted.name)
     crash shape
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     if shape.is_answered_by_null(null_class) {
         absent_answers(shape)
         filled_shape(absent_type, wanted)
@@ -1677,7 +1689,7 @@ func answer_null(absent: Model.ClassModel, name: String) {
 # ../../../../documentation/values_and_types.md#null-is-the-one-null
 func null_answer(name: String): Compiler.Value {
     var names = Model.LanguageNames()
-    var null_class = context.program.null_class()
+    var null_class = context.program.null_class
     if not null_class {
         null_class = context.resolver.monomorphiser.class_model_named(names.null_class)
     }

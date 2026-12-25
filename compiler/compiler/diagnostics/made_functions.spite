@@ -6,6 +6,7 @@ var generated_lines = GeneratedLines()
 
 var accessors = Model.AccessorNames()
 var language_names = Model.LanguageNames()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var numbered_piece = "_live_"
 var assembling = "_live_assemble"
 var pieces = [
@@ -36,7 +37,9 @@ var left_out = [
     "_live_start_"
     "_live_stop_"
     "_live_settle_"
+    "_live_told_"
     "_live_wake"
+    "_live_starts_over"
     "_live_waiting"
     "_live_watching_"
     "_live_heard_"
@@ -50,6 +53,7 @@ var left_out = [
     "_again_forget_"
     "_set_again_"
     "_passed_again_"
+    "_running_program"
 ]
 
 # ../../../documentation/failure.md#a-report-names-what-is-written
@@ -61,7 +65,7 @@ func hold(file: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
         return
     }
     if is_listed(name, pieces) or is_listed(name, left_out) {
-        var constructor_name = file.class_name()
+        var constructor_name = file.class_name
         generated_lines.hold_a_name(file.path, name, constructor_name)
         return
     }
@@ -107,6 +111,7 @@ func reported(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.Sou
         fallback not is_listed(name, left_out)
         return stands_for
     }
+    fallback name != tree_names.making_under and name != tree_names.placing_under and name != tree_names.placing_alone
     if not name.starts_with("_") {
         return name
     }
@@ -124,7 +129,7 @@ func reported(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.Sou
 
 # ../../../documentation/failure.md#a-report-names-what-is-written
 func stands_beside_what_is_written(function: Model.FunctionModel, reported_name: String): Boolean {
-    var written = function.written_name()
+    var written = function.written_name
     fallback reported_name != written and not written.contains(band_mark)
     if not function.declaration {
         return true
@@ -138,7 +143,7 @@ func may_be_made(name: String): Boolean {
 
 func stands_for_a_call(name: String, file: AbstractSyntaxTree.Shapes.SourceFile): String {
     if is_listed(name, making_an_object) {
-        return file.class_name()
+        return file.class_name
     }
     if name == "_copy_of_this" {
         return language_names.copy_name
@@ -154,7 +159,7 @@ func stands_for_a_call(name: String, file: AbstractSyntaxTree.Shapes.SourceFile)
 
 # ../../../documentation/failure.md#a-report-names-what-is-written
 func before_its_mark(function: Model.FunctionModel): String {
-    var name = function.written_name()
+    var name = function.written_name
     var mark = name.index_of("$")
     if mark.class != Integer or mark == 0 {
         return name
@@ -172,7 +177,7 @@ func is_an_accessor(name: String): Boolean {
 
 # ../../../documentation/failure.md#a-report-leaves-out-what-only-a-development-build-calls
 func goes_on_in(function: Model.FunctionModel): Boolean {
-    var name = function.written_name()
+    var name = function.written_name
     if is_cut_from_a_loop(name) {
         return true
     }
@@ -204,7 +209,7 @@ func begins_with_a_digit(part: String): Boolean {
 
 # ../../../compiler/documentation/optimizations.md#a-stop-in-a-band-reads-as-in-order
 func splits_a_loop(function: Model.FunctionModel): Boolean {
-    return function.written_name().ends_with(split_ending)
+    return function.written_name.ends_with(split_ending)
 }
 
 # ../../../documentation/markup.md#an-error-in-a-live-piece-names-its-line
@@ -213,7 +218,7 @@ func markup_of(function: Model.FunctionModel, file: AbstractSyntaxTree.Shapes.So
     var name = before_its_mark(function)
     fallback may_be_made(name)
     var stands_for = generated_lines.named_at(file.path, name)
-    var constructor_name = file.class_name()
+    var constructor_name = file.class_name
     fallback stands_for != name and stands_for == constructor_name
     var line = function.declaration.line
     if generated_lines.is_written_after_the_file(function.declaration) {

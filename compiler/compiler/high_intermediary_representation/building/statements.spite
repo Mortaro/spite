@@ -61,9 +61,9 @@ func function_body_of(
 
 func build_all(written: List<Compiler.WrittenStatement>) {
     var opened = open_the_statements(written)
-    var is_the_program = is_the_programs_code()
+    var is_the_program = is_the_programs_code
     var index = 0
-    while index < written.count and not state.rest_is_folded_away and not gathering.stops_the_running_check() {
+    while index < written.count and not state.rest_is_folded_away and not gathering.stops_the_running_check {
         var statement = written[index]
         state.context.block_index = index
         if is_the_program {
@@ -88,18 +88,16 @@ func open_the_statements(written: List<Compiler.WrittenStatement>): OpenedStatem
         state.enclosing_blocks.append(enclosing)
     }
     state.context.block_statements = written
-    note_a_block("enter", written)
     return opened
 }
 
-func is_the_programs_code(): Boolean {
+func get_is_the_programs_code(): Boolean {
     var library = Mapping.LibraryFile()
-    var path = state.context.path()
+    var path = state.context.path
     return not library.holds(path)
 }
 
 func close_the_statements(opened: OpenedStatements) {
-    note_a_block("leave", opened.written)
     if opened.pushed {
         crash state.enclosing_blocks.remove_last()
     }
@@ -109,18 +107,11 @@ func close_the_statements(opened: OpenedStatements) {
 }
 
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
-func note_a_block(kind: String, written: List<Compiler.WrittenStatement>) {
-    var site = StatementSite(kind, written, 0)
-    state.context.note_a_statement_site(site)
-}
-
 func note_a_statement(written: List<Compiler.WrittenStatement>, index: Integer) {
-    var site = StatementSite("statement", written, index)
-    site.owner = state.context.current_class
-    site.function = state.context.current_function
-    site.line = state.context.line
-    site.enclosing = state.enclosing_blocks.copy()
-    site.view = state.context.scope.view()
+    var statement = written[index]
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var enclosing = state.enclosing_blocks.copy()
+    var site = StatementSite(state.context, written, index, enclosing)
     state.context.note_a_statement_site(site)
 }
 
@@ -477,7 +468,7 @@ func note_a_lone_hole(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
     fallback written.pieces.count == 1
     var only = written.pieces[0]
     fallback only.text.is_empty and only.hole
-    var path = state.context.path()
+    var path = state.context.path
     var key = "{path}:{statement.line}:{statement.name}"
     if state.context.hole_is_text {
         state.context.text_holes.append(key)
@@ -583,7 +574,7 @@ func note_a_copy(
 # ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
 func getter_on_the_way(value: Compiler.Value?): String {
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        return value.function.key()
+        return value.function.key
     }
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         return getter_on_the_way(value.object)
@@ -864,7 +855,7 @@ func note_a_check_that_always_holds(condition: Compiler.Value, keyword: String, 
     }
     var is_a_copy = state.context.builds_one_of_many_copies
     fallback holds and not is_a_copy
-    var path = state.context.path()
+    var path = state.context.path
     var library = Mapping.LibraryFile()
     fallback not library.is_written_by_the_compiler(path) and not library.holds(path)
     crash written
@@ -1041,7 +1032,7 @@ func forget_after_a_shrinking_call(callee: AbstractSyntaxTree.Shapes.Expressions
     var windows = Windows(state.context, state.values)
     windows.forget_a_list(listed)
     windows.forget_an_area_list(listed)
-    var counts = state.context.counted_lists.keys
+    var counts = state.context.counted_lists.keys()
     var index = 0
     while index < counts.count {
         var count_name = counts[index]
@@ -1268,7 +1259,7 @@ func note_a_check_of_a_plain_name(
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func note_a_removed_plain_check(site: CheckSite) {
     var library = Mapping.LibraryFile()
-    var path = state.context.path()
+    var path = state.context.path
     fallback not site.is_converted and not library.is_written_by_the_compiler(path)
     var checked_type = site.checked_type
     var is_plain = checked_type.kind == 'object' or checked_type.kind == 'union' or checked_type.kind == 'shape'
@@ -1460,6 +1451,7 @@ func build_inner_block(statement: AbstractSyntaxTree.Shapes.Statements.Block) {
 func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement) {
     var crashes = Crashes(state)
     note_a_proven_check(statement.condition)
+    crashes.note_a_question_for_absence(statement.condition)
     note_a_proven_read_check(statement.condition, "fallback")
     note_a_check_of_a_plain_value(statement.condition, "fallback")
     note_a_repeated_check(statement.condition, statement.line)
@@ -1467,7 +1459,7 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
     var parts = List<Compiler.Expression>()
     crashes.gather_the_parts(statement.condition, parts)
     var symbols = state.context.resolver.state.symbols
-    var path = state.context.path()
+    var path = state.context.path
     if parts.count < 2 or symbols.is_library_path(path) {
         var whole_holds = build_a_guard(statement, true)
         state.context.removes_a_plain_check = false

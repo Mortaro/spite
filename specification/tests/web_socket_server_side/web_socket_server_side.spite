@@ -73,7 +73,7 @@ func keep_client(client: Tcp.Client) {
     clients.append(client)
 }
 
-func last_client(): Tcp.Client {
+func get_last_client(): Tcp.Client {
     var client = clients.last
     crash client
     return client
@@ -225,7 +225,7 @@ func refusals() {
 
 func messages() {
     var connection = open()
-    var client = last_client()
+    var client = last_client
     var made_106 = frame(_final_text, "hello")
     send(client, made_106)
     var hello = connection.receive()
@@ -285,7 +285,7 @@ func filled(size: Integer): Buffer {
 
 func pings_and_pongs() {
     var connection = open()
-    var client = last_client()
+    var client = last_client
     var made_110 = frame(_final_ping, "are you there")
     send(client, made_110)
     var made_111 = frame(_final_text, "after the ping")
@@ -323,7 +323,7 @@ func pings_and_pongs() {
 
 func violate(label: String, bytes: Buffer) {
     var connection = open()
-    var client = last_client()
+    var client = last_client
     send(client, bytes)
     var message = connection.receive()
     var closer = read_bytes(client, 4)
@@ -382,7 +382,7 @@ func protocol_errors() {
 
 func limits() {
     var connection = open()
-    var client = last_client()
+    var client = last_client
     connection.largest_message = 10
     var sizes = bytes_of(_sizes_bytes)
     send(client, sizes)
@@ -392,7 +392,7 @@ func limits() {
     var missing = not message
     console.print("a message past largest_message:", missing, "code", connection.close_code, "told", closing_text)
     var utf = open()
-    var utf_client = last_client()
+    var utf_client = last_client
     var invalid = bytes_of(_invalid_bytes)
     send(utf_client, invalid)
     var utf_message = utf.receive()
@@ -404,7 +404,7 @@ func limits() {
 
 func closing() {
     var connection = open()
-    var client = last_client()
+    var client = last_client
     var good = bytes_of(_good_bytes)
     send(client, good)
     var message = connection.receive()
@@ -422,7 +422,7 @@ func closing() {
         reply_text,
     )
     var empty = open()
-    var empty_client = last_client()
+    var empty_client = last_client
     var bare = bytes_of(_bare_bytes)
     send(empty_client, bare)
     var empty_message = empty.receive()
@@ -431,7 +431,7 @@ func closing() {
     var empty_none = not empty_message
     console.print("a close with no code:", empty_none, "code", empty.close_code, "answered", empty_text)
     var one = open()
-    var one_client = last_client()
+    var one_client = last_client
     var half = bytes_of(_half_bytes)
     send(one_client, half)
     var one_message = one.receive()
@@ -440,7 +440,7 @@ func closing() {
     var one_none = not one_message
     console.print("a close of one byte:", one_none, "code", one.close_code, "answered", one_text)
     var bad = open()
-    var bad_client = last_client()
+    var bad_client = last_client
     var reserved = bytes_of(_reserved_bytes)
     send(bad_client, reserved)
     var bad_message = bad.receive()
@@ -449,7 +449,7 @@ func closing() {
     var bad_none = not bad_message
     console.print("a close code that may not be sent (1005):", bad_none, "code", bad.close_code, "answered", bad_text)
     var ours = open()
-    var our_client = last_client()
+    var our_client = last_client
     ours.close()
     var our_close = read_bytes(our_client, 4)
     var our_text = listing(our_close)
@@ -464,5 +464,5 @@ func leave_open(): Tcp.Client {
     var connection = open()
     var is_open = not connection.closed
     crash is_open
-    return last_client()
+    return last_client
 }

@@ -159,11 +159,11 @@ around, from a number to an angle:
 
 | Write | You get |
 |---|---|
-| `a.arc_sine`, `a.arc_cosine` | the angle with this sine or cosine. Not a number if `a` is below -1 or above 1 |
-| `a.arc_tangent` | the angle with this tangent |
+| `a.arc_sine()`, `a.arc_cosine()` | the angle with this sine or cosine. Not a number if `a` is below -1 or above 1 |
+| `a.arc_tangent()` | the angle with this tangent |
 | `rise.arc_tangent_over(run)` | the direction from (0, 0) to a point that is `run` to the right and `rise` up, all the way around. 0 for (0, 0) |
 
-On a `Float` they answer `Radians`, on a `Double` a plain `Double` in radians. A `Double` also has `a.sine`, `a.cosine` and `a.tangent`,
+On a `Float` they answer `Radians`. A `Double` gives a plain `Double` in radians, and is read without the brackets: `a.arc_sine`. A `Double` also has `a.sine`, `a.cosine` and `a.tangent`,
 which take it as radians.
 
 ## Only on a `Float`

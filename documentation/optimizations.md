@@ -94,7 +94,7 @@ subscribes to is a plain list: the same code, the same layout and the same
 
 ### A move in a tree nobody hears walks nothing
 
-A piece of markup that reads a lookup, `node.find_all_children(Lamp)`, runs again when the tree changes, so placing an object,
+A piece of markup that reads a lookup, `tree_node.find_all_children(Lamp)`, runs again when the tree changes, so placing an object,
 moving it or taking it out tells the pieces listening above the place and inside the moved branch. Each node knows how many
 nodes of its branch are listened to, so a branch of 20,000 objects nobody listens to is never searched: the move
 looks only at the nodes above the two places. When no reached code listens to a tree of that type, the telling and the counts
@@ -749,7 +749,7 @@ compiles none of them, and their comparisons do not count as reads of the reflec
 
 ### A lookup at one distance reads its parents
 
-`node.find_first_parent(Camera)` walks up the tree comparing classes. Where the compiler has proven the answer is there
+`tree_node.find_first_parent(Camera)` walks up the tree comparing classes. Where the compiler has proven the answer is there
 ([markup.md](markup.md#placement-is-proven-while-compiling)) and every tag placing the class puts the nearest
 `Camera` the same number of parents up, through a wrapper's `{children}` brace too, the lookup is that many parent
 reads: a `Gun` written only in `<Stand>` inside `<Camera>` reads its parent's parent, with no loop and no class test.
@@ -958,7 +958,7 @@ and per write:
 
 ```gdscript
 func cheapest(): Integer {
-    var nodes = open.keys
+    var nodes = open.keys()
     var best = nodes[0]
     crash best
     var best_cost = open[best]
@@ -981,8 +981,8 @@ func cheapest(): Integer {
 
 Each take answers the key the scan answers: the entry written first of equal values (the last, for `<=`), or the
 smaller key when the comparison says so (`cost < best_cost or cost == best_cost and node < best`), and `nan` as for
-a list. Writing a node again keeps its place in `keys`, as a plain dictionary does. Reading, writing, `contains`,
-`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys` outside the take, `values`, `each` and a copy
+a list. Writing a node again keeps its place in `keys()`, as a plain dictionary does. Reading, writing, `contains`,
+`count`, `is_empty`, `remove_at` and `clear` keep the heap; `keys()` outside the take, `values()`, `each` and a copy
 keep it a plain dictionary. What you can notice is time and memory: beside its entries the dictionary keeps each entry's order and
 slot; the same 400 by 400 navigation search takes 13 ms with such a dictionary, where the plain scan took about
 210 ms and a heap written by hand 11 ms.
@@ -1116,7 +1116,7 @@ table moves each slot by the bits it keeps, so no key is hashed again, and an em
 A `String` key is hashed by its bytes eight at a time. A key that is not text (a whole number, a `Boolean`, an
 enum, an object) is hashed from its bits by one multiply, with no text made for it; an object is hashed by its
 identity, and a `Float` or `Double` is hashed after `0.0` and `-0.0` become one key and every not-a-number becomes
-one key. What you can observe: the time, one allocation for the table once it holds a key, and `keys`, `values`
+one key. What you can observe: the time, one allocation for the table once it holds a key, and `keys()`, `values()`
 and `console.debug` answering in insertion order as always. A read written twice (`if counts[word] { total = total +
 counts[word] }`) still looks the key up twice.
 
@@ -1126,7 +1126,7 @@ When every key any dictionary of one `Dictionary<String, V>` of the program is e
 (through names, parameters, attributes, list items and dictionary values, as for the comparison above), that
 dictionary type hashes a key by its address with one multiply and compares two keys by their addresses, instead
 of walking their bytes. One key from anywhere else (a join, a text read from a file) keeps the whole type hashing
-bytes. The order is the order the keys were first set, as always, so `keys`, `values`, `each` and `console.debug`
+bytes. The order is the order the keys were first set, as always, so `keys()`, `values()`, `each` and `console.debug`
 answer the same. What you can observe: the time.
 
 ## Arithmetic and checks

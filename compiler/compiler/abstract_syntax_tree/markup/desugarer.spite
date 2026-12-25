@@ -8,23 +8,20 @@ var live_settings = LiveSettings()
 var tags_named = Dictionary<String, Integer>()
 var live_region = -1
 var live_owner = ""
-var passed_in_a_list = List<String>()
-var passed_as_a_literal = List<String>()
-var keeps_a_node = false
-var tree_type = ""
-var given_members = List<String>()
-var passed_blocks = PassedBlocks("")
-var takes_children = List<String>()
-var passing_lists = List<String>()
-var makers = List<Compiler.Declaration>()
-var placing_passed = false
-var brace_region = -1
 var reassembling = false
-var taking_for_a_set = false
-var maker_tag_depths = List<Integer>()
 var tag_paths = List<String>()
 var in_a_constructor = false
+var children_types = Dictionary<String, String>()
+var brace_types = Dictionary<String, String>()
+var standing = 0
+var placing_children = false
+var placing_in_place = false
+var region_spot = 0
+var list_holders = List<String>()
+var held_items = Dictionary<String, String>()
+var held_children = Validators.AbstractSyntaxTree.HeldChildren.Validator()
 var function_name = ""
+var tree_names = TreeNames()
 var file: AbstractSyntaxTree.Shapes.SourceFile
 var library: AbstractSyntaxTree.LibraryTypes
 var live: LivePieces
@@ -37,7 +34,6 @@ func Desugarer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
     file = starting_file
     var generated = GeneratedMembers(starting_file)
     library = generated.library
-    passed_blocks.library = library
     live = LivePieces(starting_file, generated, types)
     taken_sites = TakenSites(starting_file)
     types.learn_the_file(file)
@@ -46,57 +42,25 @@ func Desugarer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func run() {
     live.settings = live_settings
-    live.keeps_a_node = keeps_a_node
-    taken_sites.keeps_a_node = keeps_a_node
-    if keeps_a_node {
-        var placing = TreePlacing(file)
-        tree_type = placing.tree_type()
-        passed_blocks.tree_type = tree_type
-        live.tree_type = tree_type
-        receive_the_children(placing)
-    }
+    live.brace_types = brace_types
+    receive_the_children()
     file.declarations.each(lower_a_declaration)
-    var generated = live.generated
-    makers.each(generated.add_a_declaration)
-    add_the_given_members()
     live.add_the_members()
-    taken_sites.takes_back = taken_sites.takes_back or live.takes_back or passed_blocks.takes_back
+    taken_sites.takes_back = taken_sites.takes_back or live.takes_back
     taken_sites.add_the_members()
     live.drop_the_moved_definers()
     move_the_assembly()
-    var rule = Validators.AbstractSyntaxTree.LiveRead.Validator()
-    var answer = rule.check_the_passed(file)
-    answer.tell()
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func receive_the_children(placing: TreePlacing) {
-    var braces = placing.children_braces()
-    fallback not braces.is_empty
-    braces.each(read_the_passed)
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func receive_the_children() {
+    var placing = TreePlacing(file)
+    var attribute = placing.children_attribute
+    fallback attribute and not placing.children_braces().is_empty
     var generated = GeneratedMembers(file)
-    generated.source = "compiler passed"
-    var first = braces[0]
-    var lines = List<String>()
-    var own = file.class_name()
-    lines.append(
-        "var _children_passed: {library.function}<{own}, {tree_type}, {tree_type}?, {library.list}<{tree_type}>>? = null",
-    )
-    lines.append("")
-    lines.append(
-        "func set_children(passed: {library.function}<{own}, {tree_type}, {tree_type}?, {library.list}<{tree_type}>>) \{",
-    )
-    lines.append("    _children_passed = passed")
-    lines.append("}")
-    var text = lines.join("\n")
-    var made = generated.parsed_declarations(text, first.line)
+    var text = "var {tree_names.children_place}: {tree_names.place_class}? = null"
+    var made = generated.parsed_declarations(text, attribute.line)
     made.each(generated.add_a_declaration)
-    made.each(types.learn_a_declaration)
-    made.each(live.learn_a_declaration)
-}
-
-func read_the_passed(brace: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
-    brace.name = "_children_passed"
 }
 
 func lower_a_declaration(declaration: Compiler.Declaration) {
@@ -110,7 +74,7 @@ func lower_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
     holes.mark_the_block(function.body)
     tags_named = Dictionary<String, Integer>()
     function_name = function.name.lower_case
-    var class_name = file.class_name()
+    var class_name = file.class_name
     in_a_constructor = function.is_a_constructor_of(class_name)
     in_an_assembly = in_a_constructor and function.parameters.is_empty
     reassembling = in_an_assembly and live_settings.assembles_again and only_assembles(function.body)
@@ -222,7 +186,7 @@ func shape_of(body: AbstractSyntaxTree.Shapes.Statements.Block?): Integer {
 # ../../../../documentation/markup.md#a-reload-that-changes-the-tags
 func move_the_assembly() {
     fallback live.reassembles
-    var class_name = file.class_name()
+    var class_name = file.class_name
     var index = 0
     while index < file.declarations.count {
         var declaration = file.declarations[index]
@@ -307,7 +271,7 @@ func lower_a_standing_brace(statement: AbstractSyntaxTree.Shapes.Statements.Bloc
     var outer = assembling
     assembling = true
     if not lowers_a_live_child(owner_name, child) {
-        var entry = entry_of(child)
+        var entry = entry_of(child, owner_name)
         attach_a_child(owner_name, child, entry)
     }
     assembling = outer
@@ -346,7 +310,7 @@ func lower_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
         var current = link
         last = current
         lower_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link {
             opened.append(current)
             outers.append(held)
@@ -392,30 +356,25 @@ func lowers_a_live_block(statement: Compiler.WrittenStatement): Boolean {
     fallback live.holds_tags(statement)
     fallback live.starts_a_block(statement)
     var index = live.current_region
-    var outer = start_a_region(index, statement.line)
+    var outer = start_a_region(index)
     lower_a_statement(statement)
     finish_a_region(index, outer, statement.line)
     return true
 }
 
 func get_assembling_live(): Boolean {
-    return in_an_assembly and live_region < 0 and not passing_lists.contains(owner_name)
+    return in_an_assembly and live_region < 0
 }
 
 # ../../../../documentation/markup.md#a-live-block-among-the-children
-func start_a_region(index: Integer, line: Integer): List<Compiler.WrittenStatement> {
-    if owner_name != "this" and not keeps_a_node and live.keep_the_passed(owner_name) {
-        var kept_list = parsed_value("{owner_name}_passed", line)
-        var keeper = named("_live_passed_{owner_name}", line)
-        var keeps_the_list = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(keeper, kept_list)
-        keeps_the_list.line = line
-        place(keeps_the_list)
-    }
+func start_a_region(index: Integer): List<Compiler.WrittenStatement> {
     var outer = held
     held = List<Compiler.WrittenStatement>()
     live_region = index
     live_owner = owner_name
     owner_name = "live_owner_{index}"
+    standing = standing + 1
+    region_spot = standing
     return outer
 }
 
@@ -425,57 +384,51 @@ func finish_a_region(index: Integer, outer: List<Compiler.WrittenStatement>, lin
     held = outer
     owner_name = live_owner
     live_region = -1
-    live.add_a_region(index, live_owner, lowered)
-    if live_owner != "this" and live.needs_a_handle(live_owner) {
-        keep_a_handle(live_owner, line)
+    if not list_holders.contains(live_owner) {
+        file.stands_in_a_tree = true
+        live.add_a_region(index, region_spot, lowered)
+        var call = parsed_value("_live_in_{index}(this)", line)
+        var calling = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(call)
+        calling.line = line
+        place(calling)
+        return
     }
+    keep_the_handle(live_owner, line)
+    var item = item_held_by(live_owner)
+    var list_name = "{live_owner}_children"
     var earlier = live.earlier_counts(index, live_owner)
-    var fixed = named("_live_fixed_{index}", line)
-    var listed = "{live_owner}.children"
-    var started = "_live_{index}()"
-    if live_owner != "this" {
-        listed = "_live_passed_{live_owner}"
-        started = "_live_in_{index}({live_owner})"
-    }
-    if keeps_a_node {
-        listed = "{live_owner}.node.children"
-    }
-    if keeps_a_node and live_owner == "this" {
-        listed = "node.children"
-    }
-    var counted = parsed_value("{listed}.count{earlier}", line)
-    var fixing = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(fixed, counted)
-    fixing.line = line
-    place(fixing)
-    var before = live.site_regions.construction_before(index, tree_type)
-    if not before.is_empty {
-        var resetting = parsed_statements(before, line)
-        resetting.each(place)
-    }
-    var call = parsed_value(started, line)
-    var calling = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(call)
-    calling.line = line
-    place(calling)
-    var after = live.site_regions.construction_after(index)
-    fallback not after.is_empty
-    var keeping = parsed_statements(after, line)
-    keeping.each(place)
+    live.add_a_list_region(index, live_owner, item, lowered)
+    give("_live_fixed_{index}", "{list_name}.count{earlier}", line)
+    give(list_name, "_live_in_{index}({live_owner}, {list_name})", line)
+}
+
+func give(name: String, written: String, line: Integer) {
+    var target = named(name, line)
+    var value = parsed_value(written, line)
+    var giving = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, value)
+    giving.line = line
+    place(giving)
+}
+
+func item_held_by(holder: String): String {
+    var held_item = held_items[holder]
+    fallback held_item.class == String
+    return held_item
 }
 
 # ../../../../documentation/markup.md#a-brace-among-the-children
 func lowers_a_live_child(name: String, child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
     fallback assembling_live and live.depth == 0
-    fallback child.expression and not passing_lists.contains(name)
+    fallback child.expression
     fallback live.starts_a_child(child.expression)
     var index = live.current_region
     var outer_owner = owner_name
     owner_name = name
-    var outer = start_a_region(index, child.line)
-    var entry = entry_of(child)
-    var outer_brace = brace_region
-    brace_region = index
+    var outer = start_a_region(index)
+    var entry = entry_of(child, owner_name)
+    placing_in_place = true
     attach_a_child(owner_name, child, entry)
-    brace_region = outer_brace
+    placing_in_place = false
     finish_a_region(index, outer, child.line)
     owner_name = outer_owner
     return true
@@ -493,7 +446,7 @@ func lower_a_standing_tag(statement: AbstractSyntaxTree.Shapes.Statements.Expres
     var outer = assembling
     assembling = true
     var owner = owner_name
-    var name = built(element)
+    var name = built(element, owner)
     attach(name, owner, element.line)
     assembling = outer
 }
@@ -510,156 +463,50 @@ func lower_a_child_statement(name: String, child: AbstractSyntaxTree.Shapes.Mark
 
 # ../../../../documentation/markup.md#a-constructor-assembles-its-tags
 func attach(name: String, owner_name: String, line: Integer) {
-    if passing_lists.contains(owner_name) {
-        gather(name, owner_name, line)
-        return
-    }
     if live_region >= 0 and owner_name == "live_owner_{live_region}" {
-        insert(name, owner_name, line)
+        gather(name, line)
         return
     }
-    if keeps_a_node {
-        place_under(name, owner_name, line)
+    if list_holders.contains(owner_name) {
+        hand_over(name, "{owner_name}_children.append", owner_name, line)
         return
     }
-    var linked = parsed_value(owner_name, line)
-    assign(name, "parent", linked, line)
-    if owner_name != "this" {
-        pass_a_child(name, owner_name, line)
+    place_under(name, owner_name, line)
+}
+
+# ../../../../documentation/markup.md#a-live-block-among-the-children
+func gather(name: String, line: Integer) {
+    if list_holders.contains(live_owner) {
+        hand_over(name, "live_put_{live_region}.add_child", "live_owner_{live_region}", line)
         return
     }
-    var owner = parsed_value(owner_name, line)
-    var children = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(owner, "children")
-    children.line = line
-    var append = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(children, "append")
-    append.line = line
-    var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var arguments = List<Compiler.Expression>()
-    var child = named(name, line)
-    arguments.append(child)
-    var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(append, no_generics, arguments)
-    call.line = line
-    var appended = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(call)
-    appended.line = line
-    place(appended)
+    var child_place = tree_names.place_of(name)
+    var gathered = written_by_the_compiler("live_put_{live_region}.add_child({child_place})", line)
+    evaluate(gathered, line)
+}
+
+func evaluate(call: Compiler.Expression, line: Integer) {
+    var calling = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(call)
+    calling.line = line
+    place(calling)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func hand_over(name: String, function: String, holder: String, line: Integer) {
+    var handed = written_by_the_compiler("{function}({name})", line)
+    if handed.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        handed.passes_to = holder
+    }
+    evaluate(handed, line)
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func place_under(name: String, owner_name: String, line: Integer) {
-    var node = "{owner_name}.node"
-    if owner_name == "this" {
-        node = "node"
-    }
-    var appended = written_by_the_compiler("{node}.append_child({name})", line)
-    var appending = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(appended)
-    appending.line = line
-    place(appending)
-    fallback live_region >= 0 and live.hands_through_the_node(owner_name)
-    var handed = parsed_value("_live_handing_{owner_name}.append({name})", line)
-    var handing = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(handed)
-    handing.line = line
-    place(handing)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func gather(name: String, list_name: String, line: Integer) {
-    var appended = written_by_the_compiler("{list_name}.append({name})", line)
-    var appending = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(appended)
-    appending.line = line
-    place(appending)
-}
-
-# ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func pass_a_child(name: String, owner_name: String, line: Integer) {
-    crash passed_in_a_list.contains(owner_name) or passed_as_a_literal.contains(owner_name)
-    fallback passed_in_a_list.contains(owner_name)
-    var appended = parsed_value("{owner_name}_passed.append({name})", line)
-    var appending = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(appended)
-    appending.line = line
-    place(appending)
-}
-
-# ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func passes_children(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
-    return element.children.any(is_passed)
-}
-
-func is_passed(child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
-    return child.kind != 'text'
-}
-
-func needs_a_list(child: AbstractSyntaxTree.Shapes.Markup.Child): Boolean {
-    return child.kind == 'statement' or child.kind == 'expression'
-}
-
-# ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func start_passing(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
-    fallback passes_children(element)
-    if not element.children.any(needs_a_list) {
-        passed_as_a_literal.append(name)
-        return
-    }
-    passed_in_a_list.append(name)
-    var list_name = "{name}_passed"
-    types.taken.append(list_name)
-    var lines = List<String>()
-    lines.append("var {list_name} = {name}.children.copy()")
-    lines.append("{list_name}.clear()")
-    var statements = parsed_statements(lines, element.line)
-    statements.each(place)
-}
-
-# ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func finish_passing(
-    element: AbstractSyntaxTree.Shapes.Markup.Element,
-    name: String,
-    entries: List<Compiler.Expression>,
-) {
-    fallback passed_in_a_list.contains(name) or passed_as_a_literal.contains(name)
-    if passed_as_a_literal.contains(name) {
-        var literal = AbstractSyntaxTree.Shapes.Expressions.ListLiteral(entries)
-        literal.line = element.line
-        hand_the_children(name, literal, element.line)
-        return
-    }
-    var handed = "{name}_passed"
-    if live.kept_passed.contains(name) {
-        handed = "{name}_passed.copy()"
-    }
-    var value = parsed_value(handed, element.line)
-    hand_the_children(name, value, element.line)
-}
-
-# ../../../../documentation/markup.md#the-children-a-tag-is-passed
-func hand_the_children(name: String, value: Compiler.Expression, line: Integer) {
-    var owner = named(name, line)
-    var target = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(owner, "children")
-    target.line = line
-    var written = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, value)
-    written.line = line
-    place(written)
-}
-
-# ../../../../documentation/markup.md#a-live-block-among-the-children
-func insert(name: String, owner_name: String, line: Integer) {
-    var at = "live_at_{live_region}"
-    var lines = List<String>()
-    var listed = "{owner_name}.children"
-    if live_owner != "this" {
-        listed = "_live_passed_{live_owner}"
-    }
-    if keeps_a_node {
-        var inserted = written_by_the_compiler("{owner_name}.node.insert_child({name}, {at})", line)
-        var inserting = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(inserted)
-        inserting.line = line
-        place(inserting)
-    } else {
-        lines.append("{name}.parent = {owner_name}")
-        lines.append("{listed}.insert({at}, {name})")
-    }
-    lines.append("{at} = {at} + 1")
-    var statements = parsed_statements(lines, line)
-    statements.each(place)
+    var owner_place = place_of(owner_name)
+    var child_place = tree_names.place_of(name)
+    standing = standing + 1
+    var placed = written_by_the_compiler("{owner_place}.place_child({child_place}, {standing})", line)
+    evaluate(placed, line)
 }
 
 # ../../../../documentation/markup.md#a-live-block-among-the-children
@@ -677,7 +524,7 @@ func parsed_statements(lines: List<String>, line: Integer): List<Compiler.Writte
 }
 
 # ../../../../documentation/markup.md#a-constructor-assembles-its-tags
-func attach_each(list_name: String, owner_name: String, line: Integer) {
+func attach_each(list_name: String, owner_name: String, is_shown: Boolean, line: Integer) {
     var index_name = fresh_name("index", line)
     var entry_name = fresh_name("entry", line)
     var start = parsed_value("0", line)
@@ -691,6 +538,9 @@ func attach_each(list_name: String, owner_name: String, line: Integer) {
     var taken = AbstractSyntaxTree.Shapes.Statements.VariableStatement(entry_name, no_type, entry)
     taken.line = line
     place(taken)
+    if is_shown {
+        entry_name = shown_entry(entry_name, line)
+    }
     attach(entry_name, owner_name, line)
     var next = parsed_value("{index_name} + 1", line)
     var counter = named(index_name, line)
@@ -704,6 +554,14 @@ func attach_each(list_name: String, owner_name: String, line: Integer) {
     var loop = AbstractSyntaxTree.Shapes.Statements.WhileStatement(condition, body)
     loop.line = line
     place(loop)
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func shown_entry(entry_name: String, line: Integer): String {
+    var shown_name = fresh_name("shown", line)
+    var statements = parsed_statements(["var {shown_name}: {library.string} = {entry_name}"], line)
+    statements.each(place)
+    return shown_name
 }
 
 # ../../../../documentation/markup.md#where-a-tag-stands
@@ -723,14 +581,14 @@ func lower_a_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableSt
         var taken_value = named("{site}_made", element.line)
         statement.value = taken_value
         held.append(statement)
-        var before = taken_sites.before_the_fill(element, site, statement.name)
+        var before = taken_sites.before_the_fill(element, site)
         before.each(place)
         fill(element, statement.name)
-        var after = taken_sites.after_the_fill(element, site, statement.name)
+        var after = taken_sites.after_the_fill(element)
         after.each(place)
         return
     }
-    var made = made_value(element)
+    var made = made_value(element, "")
     statement.value = made
     held.append(statement)
     fill(element, statement.name)
@@ -744,6 +602,9 @@ func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatem
     }
     statement.markup = null
     file.held_markup = true
+    if stands_alone(element) and not element.calls_a_function {
+        file.note_a_tree_tag(element.tag, element.line)
+    }
     if stands_alone(element) and takes_back(element) {
         var site = take_back(element)
         var taken_value = named("{site}_made", element.line)
@@ -752,12 +613,12 @@ func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatem
         return
     }
     if stands_alone(element) {
-        var alone = made_value(element)
+        var alone = made_value(element, "")
         statement.value = alone
         held.append(statement)
         return
     }
-    var name = built(element)
+    var name = built(element, "")
     var answered = named(name, element.line)
     statement.value = answered
     held.append(statement)
@@ -766,7 +627,7 @@ func lower_a_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatem
 # ../../../../documentation/markup.md#where-a-tag-stands
 func stands_alone(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
     fallback element.children.is_empty
-    return element.calls_a_function() or element.written_attributes.is_empty
+    return element.calls_a_function or element.written_attributes.is_empty
 }
 
 # ../../../../documentation/markup.md#generated-names
@@ -815,61 +676,46 @@ func path_name(parent: String, base: String, count: Integer): String {
     return "{parent}{base}_{count}"
 }
 
-func built(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
+func built(element: AbstractSyntaxTree.Shapes.Markup.Element, owner: String): String {
+    var above = place_above(owner)
     var base = element.tag
-    if not element.calls_a_function() {
-        var last = element.last_segment()
+    if not element.calls_a_function {
+        var last = element.last_segment
         base = last.snake_case
     }
     var name = tag_name(base, element.line)
-    if live_region >= 0 and not element.calls_a_function() {
-        take(element, name)
-        fill_on_its_path(element, name)
-        return name
-    }
-    if taking_for_a_set and not element.calls_a_function() {
-        take_for_a_set(element, name)
+    if live_region >= 0 and not element.calls_a_function {
+        take(element, name, above)
         fill_on_its_path(element, name)
         return name
     }
     if not assembling and takes_back(element) {
         var site = taking_site(name)
-        take_back_as(element, site)
+        take_back_as(element, site, above)
         var taken_value = named("{site}_made", element.line)
         var no_declared_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
         var taken = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, no_declared_type, taken_value)
         taken.line = element.line
         place(taken)
-        var before = taken_sites.before_the_fill(element, site, name)
+        var before = taken_sites.before_the_fill(element, site)
         before.each(place)
         fill_on_its_path(element, name)
-        var after = taken_sites.after_the_fill(element, site, name)
+        var after = taken_sites.after_the_fill(element)
         after.each(place)
         return name
     }
-    var made = made_value(element)
-    var is_made_by_a_maker = not passing_lists.is_empty
-    var is_assembled = assembling and live.depth == 0 and not is_made_by_a_maker
-    var is_taken_again = reassembling and is_assembled and not element.calls_a_function()
+    var made = made_value(element, above)
+    var is_assembled = assembling and live.depth == 0
+    var is_taken_again = reassembling and is_assembled and not element.calls_a_function
     if is_taken_again {
-        made = parsed_value("_live_again_{name}()", element.line)
-    }
-    var is_passed_again = live_settings.passes_tags_again and is_made_by_a_maker and not element.calls_a_function()
-    var passed_holder = ""
-    if is_passed_again {
-        passed_holder = holder_of_a_passed_tag()
-        made = passed_again_value(element, name, passed_holder)
+        made = parsed_value("_live_again_{name}({above})", element.line)
     }
     var no_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     var declared = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, no_type, made)
     declared.line = element.line
     place(declared)
-    if is_passed_again {
-        keep_the_passed(name, passed_holder, element.line)
-    }
-    if assembling and not element.calls_a_function() {
+    if assembling and not element.calls_a_function {
         live.learn_a_site(name, element.tag, element.line)
-        learn_a_passed_site(name)
     }
     if is_taken_again {
         live.learn_an_again(name, element.tag)
@@ -877,39 +723,6 @@ func built(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
     }
     fill_on_its_path(element, name)
     return name
-}
-
-# ../../../../documentation/markup.md#a-reload-keeps-the-passed-children
-func holder_of_a_passed_tag(): String {
-    crash maker_tag_depths.last.class == Integer
-    fallback tag_paths.count != maker_tag_depths.last
-    crash tag_paths.last.class == String
-    return tag_paths.last
-}
-
-# ../../../../documentation/markup.md#a-reload-keeps-the-passed-children
-func passed_again_value(
-    element: AbstractSyntaxTree.Shapes.Markup.Element,
-    name: String,
-    holder: String,
-): Compiler.Expression {
-    var is_on_top = holder.is_empty
-    passed_blocks.learn_a_passed_again(name, element.tag, is_on_top)
-    if holder.is_empty {
-        return parsed_value("_passed_again_{name}(placed_under)", element.line)
-    }
-    return parsed_value("_passed_again_{name}({holder})", element.line)
-}
-
-# ../../../../documentation/markup.md#a-reload-keeps-the-passed-children
-func keep_the_passed(name: String, holder: String, line: Integer) {
-    var lines = List<String>()
-    lines.append("_passed_kept_{name}.append({name})")
-    if holder.is_empty {
-        lines.append("_passed_unders_{name}.append(placed_under)")
-    }
-    var statements = parsed_statements(lines, line)
-    statements.each(place)
 }
 
 # ../../../../documentation/markup.md#a-reload-that-changes-the-tags
@@ -931,19 +744,13 @@ func fill_on_its_path(element: AbstractSyntaxTree.Shapes.Markup.Element, name: S
 }
 
 # ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
-func take(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
+func take(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, above: String) {
     live.learn_a_region_site(name, element.tag)
-    take_from(element, name, "_live_last_{name}", "_live_take_{name}")
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func take_for_a_set(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
-    passed_blocks.learn_a_set_site(name, element.tag)
-    take_from(element, name, "_set_last_{name}", "_again_take_{name}")
+    take_from(element, name, above)
 }
 
 # ../../../../documentation/markup.md#a-tag-in-a-live-block-is-matched
-func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, last: String, taker: String) {
+func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, above: String) {
     var lines = List<String>()
     var key = element.written_attributes.find_by_name("key")
     if key {
@@ -952,9 +759,9 @@ func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, 
         var printed = printer.text()
         lines.append("var {name}_key = {printed}")
         lines.append("var {name}_place = -1")
-        lines.append("var {name}_look = {last}.count - 1")
+        lines.append("var {name}_look = _live_last_{name}.count - 1")
         lines.append("while {name}_place < 0 and {name}_look >= 0 \{")
-        lines.append("    var {name}_held = {last}[{name}_look]")
+        lines.append("    var {name}_held = _live_last_{name}[{name}_look]")
         lines.append("    if {name}_held \{")
         lines.append("        var {name}_same = {name}_held.key == {name}_key")
         lines.append("        if {name}_same \{")
@@ -964,9 +771,9 @@ func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, 
         lines.append("    {name}_look = {name}_look - 1")
         lines.append("}")
     } else {
-        lines.append("var {name}_place = {last}.count - 1")
+        lines.append("var {name}_place = _live_last_{name}.count - 1")
     }
-    lines.append("var {name} = {taker}({name}_place)")
+    lines.append("var {name} = _live_take_{name}({name}_place, {above})")
     var statements = parsed_statements(lines, element.line)
     statements.each(place)
     fallback key
@@ -980,17 +787,17 @@ func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, 
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func takes_back(element: AbstractSyntaxTree.Shapes.Markup.Element): Boolean {
-    fallback not element.calls_a_function()
+    fallback not element.calls_a_function
     return not in_a_constructor or live_region >= 0
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func take_back(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
-    var last = element.last_segment()
+    var last = element.last_segment
     var base = last.snake_case
     var named_site = tag_name(base, element.line)
     var site = taking_site(named_site)
-    take_back_as(element, site)
+    take_back_as(element, site, "")
     return site
 }
 
@@ -1003,8 +810,8 @@ func taking_site(name: String): String {
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
-func take_back_as(element: AbstractSyntaxTree.Shapes.Markup.Element, site: String) {
-    var statements = taken_sites.taking(element, site)
+func take_back_as(element: AbstractSyntaxTree.Shapes.Markup.Element, site: String, above: String) {
+    var statements = taken_sites.taking(element, site, above)
     statements.each(place)
     fallback element.written_attributes.find_by_name("key")
     statements.each(note_the_taken_key)
@@ -1030,27 +837,46 @@ func note_a_key_comparison(statement: Compiler.WrittenStatement) {
     file.live_keys.append(compared.value)
 }
 
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func place_above(owner: String): String {
+    fallback not owner.is_empty
+    var stands_in_a_region = live_region >= 0 and owner == "live_owner_{live_region}"
+    if stands_in_a_region and list_holders.contains(live_owner) or list_holders.contains(owner) {
+        return "{owner}.{tree_names.children_place}"
+    }
+    return place_of(owner)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func place_of(owner: String): String {
+    if owner == "this" {
+        file.stands_in_a_tree = true
+    }
+    return tree_names.place_of(owner)
+}
+
 # ../../../../documentation/markup.md#what-a-tag-becomes
-func made_value(element: AbstractSyntaxTree.Shapes.Markup.Element): Compiler.Expression {
-    if element.calls_a_function() {
+func made_value(element: AbstractSyntaxTree.Shapes.Markup.Element, above: String): Compiler.Expression {
+    if element.calls_a_function {
         return called(element)
     }
-    return written_by_the_compiler("{element.tag}()", element.line)
+    return written_by_the_compiler("{element.tag}({above})", element.line)
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func written_by_the_compiler(text: String, line: Integer): Compiler.Expression {
-    var value = parsed_value(text, line)
+    var value = value_parsed(text, line, true)
     if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
         value.is_written_by_the_compiler = true
-        value.places_what_was_passed = placing_passed
-        value.may_drop_what_was_passed = placing_passed and live_region >= 0 and live_region != brace_region
+        value.places_what_was_passed = placing_children
+        value.may_drop_what_was_passed = placing_children and live_region >= 0 and not placing_in_place
     }
     return value
 }
 
 func fill(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
-    fallback not element.calls_a_function()
+    fallback not element.calls_a_function
+    file.note_a_tree_tag(element.tag, element.line)
     var index = 0
     while index < element.written_attributes.count {
         var attribute = element.written_attributes[index]
@@ -1058,525 +884,45 @@ func fill(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
         assign(name, attribute.name, value, attribute.line)
         index = index + 1
     }
+    fallback not element.children.is_empty
     var filling = Children(element.children)
-    if filling.is_only_text() {
+    if filling.is_only_text {
         hand_the_text(element, name, filling)
         return
     }
-    if assembling and keeps_a_node and passes_children(element) and takes_children.contains(element.tag) {
-        hand_to_a_maker(element, name)
-        return
-    }
-    var entries = List<Compiler.Expression>()
-    if assembling and not keeps_a_node {
-        start_passing(element, name)
-    }
-    var runs = filling.runs()
-    index = 0
-    while index < runs.count {
-        var child_run = runs[index]
-        add_a_run(name, child_run, entries)
-        index = index + 1
-    }
-    fallback not keeps_a_node
-    if assembling {
-        finish_passing(element, name, entries)
-        return
-    }
-    fallback not entries.is_empty
-    var children = AbstractSyntaxTree.Shapes.Expressions.ListLiteral(entries)
-    children.line = element.line
-    assign(name, "children", children, element.line)
+    hand_the_children(element, name, filling)
 }
 
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func hand_to_a_maker(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String) {
-    var maker = "_children_of_{name}"
-    var list_name = "children_of_{name}"
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func hand_the_children(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, filling: Children) {
+    var item = children_types[element.tag]
+    crash item.class == String
+    var answer = held_children.check(file.path, element.line, element.tag, item)
+    answer.tell()
+    fallback answer.mistakes.is_empty
+    held_items[name] = item
+    list_holders.append(name)
+    var list_name = "{name}_children"
     types.taken.append(list_name)
-    var is_handed_again = assembling and live.hands_again(name, maker, element.children, element.line)
-    var blocks = live.again_blocks.copy()
-    var drops_what_it_made = live_region >= 0 or live.hands_again_from_a_block
-    var outer = held
-    held = List<Compiler.WrittenStatement>()
-    var outer_region = live_region
-    live_region = -1
-    var outer_taking = taking_for_a_set
-    taking_for_a_set = false
-    var definitions = live.definitions_of_the_passed(element, types.given_in_blocks, types.local_types)
-    var kept = live.captured.copy()
-    var looking = given_lookup(name, kept)
-    if not looking.is_empty {
-        var finding = parsed_statements(looking, element.line)
-        finding.each(place)
-    }
-    if not definitions.is_empty {
-        var defining = parsed_statements(definitions, element.line)
-        defining.each(place)
-    }
-    var lines = List<String>()
-    lines.append("var {list_name} = {library.list}<{tree_type}>()")
-    var making = parsed_statements(lines, element.line)
-    making.each(place)
-    passing_lists.append(list_name)
-    var depth_at_the_maker = tag_paths.count
-    maker_tag_depths.append(depth_at_the_maker)
-    var texts = List<List<AbstractSyntaxTree.Shapes.Markup.Child>>()
-    var entries = List<Compiler.Expression>()
-    var filling = Children(element.children)
-    var written_runs = filling.runs()
-    var runs = runs_with_kept_braces_alone(written_runs, element.children, blocks)
+    var no_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
+    var made = parsed_value("{library.list}<{item}>()", element.line)
+    var listed = AbstractSyntaxTree.Shapes.Statements.VariableStatement(list_name, no_type, made)
+    listed.line = element.line
+    place(listed)
+    var runs = filling.runs()
     var index = 0
     while index < runs.count {
         var child_run = runs[index]
-        var run_filling = Children(child_run)
-        var first_child = child_run[0]
-        crash first_child
-        var child_place = place_of_a_child(element.children, first_child)
-        if run_filling.holds_text {
-            texts.append(child_run)
-        } else if blocks.contains(child_place) {
-            var kept_block = KeptBlock(name, element.tag, list_name, child_place)
-            var earlier_locals = locals_before(element.children, child_place)
-            var given_again = definitions.copy()
-            earlier_locals.each(given_again.append)
-            lower_a_kept_block(kept_block, child_run, blocks, looking, given_again)
-        } else {
-            add_a_run(list_name, child_run, entries)
-        }
+        add_a_run(name, child_run)
         index = index + 1
     }
-    if not blocks.is_empty {
-        var recording = passed_blocks.recorded(name, element.tag, list_name)
-        var recorded = parsed_statements(recording, element.line)
-        recorded.each(place)
-        passed_blocks.add_the_forgetting(name)
-    }
-    var last_list = passing_lists.count - 1
-    passing_lists.remove_at(last_list)
-    var last_depth = maker_tag_depths.count - 1
-    maker_tag_depths.remove_at(last_depth)
-    live_region = outer_region
-    taking_for_a_set = outer_taking
-    var answered = named(list_name, element.line)
-    var answering = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(answered)
-    answering.line = element.line
-    place(answering)
-    var body = held
-    held = outer
-    add_a_maker(maker, element.tag, body, element.line, drops_what_it_made)
-    index = 0
-    while index < texts.count {
-        var text_run = texts[index]
-        var first = text_run[0]
-        crash first
-        var text_filling = Children(text_run)
-        var text = text_filling.text()
-        assign(name, "content", text, first.line)
-        index = index + 1
-    }
-    keep_what_is_given(name, element.tag, kept, element.line)
-    var handed = named(maker, element.line)
-    assign(name, "children", handed, element.line)
-    fallback is_handed_again and live.needs_a_handle(name)
-    keep_a_handle(name, element.line)
-}
-
-# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
-func given_lookup(name: String, kept: List<String>): List<String> {
-    var lines = List<String>()
-    fallback not kept.is_empty
-    lines.append("var given_at_{name} = -1")
-    lines.append("var given_look_{name} = 0")
-    lines.append("while given_at_{name} < 0 and given_look_{name} < _given_{name}.count \{")
-    lines.append("    var given_held_{name} = _given_{name}[given_look_{name}]")
-    lines.append("    if given_held_{name} === given_to \{")
-    lines.append("        given_at_{name} = given_look_{name}")
-    lines.append("    }")
-    lines.append("    given_look_{name} = given_look_{name} + 1")
-    lines.append("}")
-    var index = 0
-    while index < kept.count {
-        var local = kept[index]
-        lines.append("var {local} = _given_{name}_{local}[given_at_{name}]")
-        types.check_a_kept_local(local, lines)
-        index = index + 1
-    }
-    return lines
-}
-
-# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
-func keep_what_is_given(name: String, tag: String, kept: List<String>, line: Integer) {
-    fallback not kept.is_empty
-    given_members.append("var _given_{name} = {library.list}<{tag}>()")
-    var lines = List<String>()
-    lines.append("var given_kept_{name} = 0")
-    lines.append("while given_kept_{name} < _given_{name}.count \{")
-    lines.append("    var given_old_{name} = _given_{name}[given_kept_{name}]")
-    lines.append("    if given_old_{name}.node.parent \{")
-    lines.append("        given_kept_{name} = given_kept_{name} + 1")
-    lines.append("    } else \{")
-    lines.append("        _given_{name}.remove_at(given_kept_{name})")
-    var index = 0
-    while index < kept.count {
-        var local = kept[index]
-        lines.append("        _given_{name}_{local}.remove_at(given_kept_{name})")
-        index = index + 1
-    }
-    lines.append("    }")
-    lines.append("}")
-    lines.append("_given_{name}.append({name})")
-    index = 0
-    while index < kept.count {
-        var local = kept[index]
-        var written = types.local_types[local]
-        crash written.class == String
-        given_members.append("var _given_{name}_{local} = {library.list}<{written}>()")
-        if types.is_typed_by_its_value(local) {
-            var value = types.local_values[local]
-            crash value.class == String
-            file.live_given.append("_given_{name}_{local}|{value}")
-        }
-        lines.append("_given_{name}_{local}.append({local})")
-        index = index + 1
-    }
-    var statements = parsed_statements(lines, line)
-    statements.each(place)
-}
-
-# ../../../../documentation/markup.md#a-local-given-inside-a-block-is-kept-for-the-children
-func add_the_given_members() {
-    passed_blocks.members.each(given_members.append)
-    fallback not given_members.is_empty
-    var generated = GeneratedMembers(file)
-    var text = given_members.join("\n")
-    var line = generated.last_line() + 1
-    var made = generated.parsed_declarations(text, line)
-    made.each(generated.add_a_declaration)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func learn_a_passed_site(name: String) {
-    fallback not passing_lists.is_empty
-    live.learn_a_passed_site(name)
-}
-
-# ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
-func keep_a_handle(name: String, line: Integer) {
-    if live.passed_sites.contains(name) {
-        var appended = parsed_value("_live_sites_{name}.append({name})", line)
-        var appending = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(appended)
-        appending.line = line
-        place(appending)
-        return
-    }
-    var handle = named("_live_site_{name}", line)
-    var kept_handle = named(name, line)
-    var keeps = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(handle, kept_handle)
-    keeps.line = line
-    place(keeps)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func add_a_maker(
-    maker: String,
-    tag: String,
-    body: List<Compiler.WrittenStatement>,
-    line: Integer,
-    drops_what_it_made: Boolean,
-) {
-    var text = "func {maker}(given_to: {tag}, placed_under: {tree_type}, placed_before: {tree_type}?): {library.list}<{tree_type}> \{\n}"
-    var lexer = AbstractSyntaxTree.Lexer(text, line - 1)
-    var made_tokens = lexer.tokens_of()
-    var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
-    var parsed = parser.parse_file()
-    crash parsed.declarations.first
-    crash parsed.declarations.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and parsed.declarations.first.body
-    parsed.declarations.first.source = "compiler children"
-    if drops_what_it_made {
-        parsed.declarations.first.source = "compiler children again"
-    }
-    parsed.declarations.first.body.statements = body
-    makers.append(parsed.declarations.first)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func attach_made(maker_name: String, owner: String, child: AbstractSyntaxTree.Shapes.Markup.Child) {
-    var line = child.line
-    var made = fresh_name("made", line)
-    var outer_placing = placing_passed
-    placing_passed = true
-    if not types.may_be_null(child.expression) {
-        var lines = made_lines(made, maker_name, owner)
-        var statements = parsed_statements(lines, line)
-        statements.each(place)
-        attach_each(made, owner, line)
-        placing_passed = outer_placing
-        return
-    }
-    var outer_lines = List<String>()
-    outer_lines.append("if {maker_name} \{")
-    outer_lines.append("}")
-    var outer_statements = parsed_statements(outer_lines, line)
-    var testing = outer_statements[0]
-    crash testing
-    crash testing.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and testing.then_branch
-    var outer = held
-    held = List<Compiler.WrittenStatement>()
-    var inner_lines = made_lines(made, maker_name, owner)
-    var inner_statements = parsed_statements(inner_lines, line)
-    inner_statements.each(place)
-    attach_each(made, owner, line)
-    testing.then_branch.statements = held
-    held = outer
-    outer_statements.each(place)
-    placing_passed = outer_placing
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func made_lines(made: String, maker_name: String, owner: String): List<String> {
-    var lines = List<String>()
-    var given = ""
-    if maker_name == "_children_passed" {
-        given = "this, {made}_under, {made}_before"
-        placing_lines(lines, made, owner)
-    }
-    lines.append("var {made} = {maker_name}({given})")
-    if live_region < 0 or live_region == brace_region {
-        return lines
-    }
-    live.learn_a_made_brace(made, live_region)
-    lines.append("{made}.each(_live_{made}.append)")
-    return lines
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func placing_lines(lines: List<String>, made: String, owner: String) {
-    if passing_lists.contains(owner) {
-        lines.append("var {made}_under = placed_under")
-        lines.append("var {made}_before = {owner}.last")
-        lines.append("if not {made}_before \{")
-        lines.append("    {made}_before = placed_before")
-        lines.append("}")
-        return
-    }
-    var under = owner
-    var node = "{owner}.node"
-    if owner == "this" {
-        node = "node"
-    }
-    lines.append("var {made}_under = {under}")
-    if live_region >= 0 and owner == "live_owner_{live_region}" {
-        lines.append("var {made}_before: {tree_type}? = null")
-        lines.append("if live_at_{live_region} > 0 \{")
-        lines.append("    {made}_before = {node}.children[live_at_{live_region} - 1]")
-        lines.append("}")
-        return
-    }
-    lines.append("var {made}_before = {node}.children.last")
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func runs_with_kept_braces_alone(
-    runs: List<List<AbstractSyntaxTree.Shapes.Markup.Child>>,
-    children: List<AbstractSyntaxTree.Shapes.Markup.Child>,
-    blocks: List<Integer>,
-): List<List<AbstractSyntaxTree.Shapes.Markup.Child>> {
-    var found = List<List<AbstractSyntaxTree.Shapes.Markup.Child>>()
-    var index = 0
-    while index < runs.count {
-        var child_run = runs[index]
-        var part = List<AbstractSyntaxTree.Shapes.Markup.Child>()
-        var at = 0
-        while at < child_run.count {
-            var child = child_run[at]
-            var child_place = place_of_a_child(children, child)
-            if child.expression and blocks.contains(child_place) {
-                if not part.is_empty {
-                    found.append(part)
-                }
-                var alone = List<AbstractSyntaxTree.Shapes.Markup.Child>()
-                alone.append(child)
-                found.append(alone)
-                part = List<AbstractSyntaxTree.Shapes.Markup.Child>()
-            } else {
-                part.append(child)
-            }
-            at = at + 1
-        }
-        if not part.is_empty {
-            found.append(part)
-        }
-        index = index + 1
-    }
-    return found
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func place_of_a_child(
-    children: List<AbstractSyntaxTree.Shapes.Markup.Child>,
-    child: AbstractSyntaxTree.Shapes.Markup.Child,
-): Integer {
-    var index = 0
-    while index < children.count {
-        var written_child = children[index]
-        if written_child === child {
-            return index
-        }
-        index = index + 1
-    }
-    return -1
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func lower_a_kept_block(
-    kept: KeptBlock,
-    child_run: List<AbstractSyntaxTree.Shapes.Markup.Child>,
-    blocks: List<Integer>,
-    looking: List<String>,
-    definitions: List<String>,
-) {
-    var child = child_run[0]
-    crash child
-    var printed = printed_child(child)
-    var block = kept.block_name()
-    var list_name = kept.list_name
-    var writer = kept.name
-    var earlier = List<String>()
-    var every = List<String>()
-    var index = 0
-    while index < blocks.count {
-        var other = blocks[index]
-        if other < kept.place {
-            earlier.append("{writer}_{other}")
-        }
-        every.append("{writer}_{other}")
-        index = index + 1
-    }
-    var is_a_brace = not child.statement
-    add_a_block_maker(kept, printed, is_a_brace, child.line, looking, definitions)
-    var starting = passed_blocks.first_run(block, list_name)
-    var started = parsed_statements(starting, child.line)
-    started.each(place)
-    var counting = passed_blocks.counted(block, list_name, earlier)
-    var counted = parsed_statements(counting, child.line)
-    counted.each(place)
-    passed_blocks.add_the_run_again(writer, block, earlier, every)
-}
-
-# ../../../../documentation/markup.md#a-local-among-the-passed-children
-func locals_before(children: List<AbstractSyntaxTree.Shapes.Markup.Child>, block_place: Integer): List<String> {
-    var lines = List<String>()
-    var declared = List<String>()
-    var index = 0
-    while index < block_place {
-        var child = children[index]
-        crash child
-        if child.statement and gives_a_local(child.statement, declared) {
-            var printer = Printers.Spite.StatementPrinter(child.statement)
-            var printed = printer.lines_at("")
-            printed.each(lines.append)
-        }
-        index = index + 1
-    }
-    return lines
-}
-
-func gives_a_local(statement: Compiler.WrittenStatement, declared: List<String>): Boolean {
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
-        fallback not statement.markup
-        declared.append(statement.name)
-        return true
-    }
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and statement.target
-    fallback statement.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    return declared.contains(statement.target.name)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func printed_child(child: AbstractSyntaxTree.Shapes.Markup.Child): List<String> {
-    if child.statement {
-        var printer = Printers.Spite.StatementPrinter(child.statement)
-        return printer.lines_at("")
-    }
-    crash child.expression
-    var expression_printer = Printers.Spite.ExpressionPrinter(child.expression)
-    var printed = List<String>()
-    var text = expression_printer.text()
-    printed.append(text)
-    return printed
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func add_a_block_maker(
-    kept: KeptBlock,
-    printed: List<String>,
-    is_a_brace: Boolean,
-    line: Integer,
-    looking: List<String>,
-    definitions: List<String>,
-) {
-    var block = kept.block_name()
-    var made_list = "again_made_{block}"
-    types.taken.append(made_list)
-    var outer = held
-    held = List<Compiler.WrittenStatement>()
-    var lines = List<String>()
-    looking.each(lines.append)
-    definitions.each(lines.append)
-    lines.append("var {made_list} = {library.list}<{tree_type}>()")
-    var starting = parsed_statements(lines, line)
-    starting.each(place)
-    passing_lists.append(made_list)
-    var outer_owner = owner_name
-    owner_name = made_list
-    var outer_taking = taking_for_a_set
-    taking_for_a_set = true
-    var outer_block = passed_blocks.current_block
-    var outer_writer = passed_blocks.current_writer
-    passed_blocks.current_block = block
-    passed_blocks.current_writer = kept.name
-    if is_a_brace {
-        lower_a_brace_again(made_list, printed, line)
-    } else {
-        var reparsed = parsed_statements(printed, line)
-        reparsed.each(lower_a_statement)
-    }
-    passed_blocks.current_block = outer_block
-    passed_blocks.current_writer = outer_writer
-    taking_for_a_set = outer_taking
-    owner_name = outer_owner
-    var last_list = passing_lists.count - 1
-    passing_lists.remove_at(last_list)
-    var answered = named(made_list, line)
-    var answering = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(answered)
-    answering.line = line
-    place(answering)
-    var body = held
-    held = outer
-    var tag = kept.tag
-    var text = "func _set_block_{block}(given_to: {tag}, placed_under: {tree_type}, placed_before: {tree_type}?): {library.list}<{tree_type}> \{\n}"
-    var lexer = AbstractSyntaxTree.Lexer(text, line - 1)
-    var made_tokens = lexer.tokens_of()
-    var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
-    var parsed = parser.parse_file()
-    crash parsed.declarations.first
-    crash parsed.declarations.first.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and parsed.declarations.first.body
-    parsed.declarations.first.source = "compiler set block"
-    parsed.declarations.first.body.statements = body
-    makers.append(parsed.declarations.first)
-}
-
-# ../../../../documentation/markup.md#children-made-where-the-brace-is
-func lower_a_brace_again(made_list: String, printed: List<String>, line: Integer) {
-    var text = printed.join("")
-    var brace = AbstractSyntaxTree.Shapes.Markup.Child('expression')
-    brace.expression = parsed_value(text, line)
-    brace.line = line
-    var braces = List<AbstractSyntaxTree.Shapes.Markup.Child>()
-    braces.append(brace)
-    var entries = List<Compiler.Expression>()
-    add_a_run(made_list, braces, entries)
+    var owner = named(name, element.line)
+    var target = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(owner, "children")
+    target.line = element.line
+    var given = named(list_name, element.line)
+    var handing = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, given)
+    handing.line = element.line
+    place(handing)
 }
 
 # ../../../../documentation/markup.md#text-between-tags
@@ -1599,16 +945,11 @@ func assign(name: String, attribute: String, value: Compiler.Expression, line: I
     place(written)
     fallback assembling
     fallback live.takes(name, attribute, value)
-    fallback live.needs_a_handle(name)
-    keep_a_handle(name, line)
+    keep_the_handle(name, line)
 }
 
-# ../../../../documentation/markup.md#children
-func add_a_run(
-    name: String,
-    child_run: List<AbstractSyntaxTree.Shapes.Markup.Child>,
-    entries: List<Compiler.Expression>,
-) {
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func add_a_run(name: String, child_run: List<AbstractSyntaxTree.Shapes.Markup.Child>) {
     var first = child_run[0]
     crash first
     if first.statement {
@@ -1625,49 +966,74 @@ func add_a_run(
     while index < child_run.count {
         var child = child_run[index]
         if not assembling or not lowers_a_live_child(name, child) {
-            var entry = entry_of(child)
-            entries.append(entry)
-            attach_when_assembling(name, child, entry)
+            var entry = entry_of(child, name)
+            attach_a_child(name, child, entry)
         }
         index = index + 1
     }
 }
 
-func attach_when_assembling(
-    name: String,
-    child: AbstractSyntaxTree.Shapes.Markup.Child,
-    entry: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
-) {
-    fallback assembling or keeps_a_node
-    attach_a_child(name, child, entry)
-}
-
-# ../../../../documentation/markup.md#a-constructor-assembles-its-tags
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
 func attach_a_child(
     name: String,
     child: AbstractSyntaxTree.Shapes.Markup.Child,
     entry: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ) {
-    if types.is_a_maker(child.expression) {
-        attach_made(entry.name, name, child)
+    var names_the_children = TreePlacing(file).names_the_children(child.expression)
+    if names_the_children {
+        note_where_the_children_stand(name, child.line)
+    }
+    placing_children = names_the_children
+    if live.is_a_list(child.expression) {
+        attach_the_list(entry.name, name, child)
+    } else {
+        attach(entry.name, name, child.line)
+    }
+    placing_children = false
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    var holder = owner_held_by(owner)
+    var item = item_held_by(holder)
+    var is_shown = library.is_named(item, "String") and live.holds_numbers(child.expression)
+    if not live.may_be_missing(child.expression) {
+        attach_each(list_name, owner, is_shown, child.line)
         return
     }
-    var is_a_list = false
-    if child.expression {
-        is_a_list = types.is_a_list(child.expression)
+    var outer = held
+    held = List<Compiler.WrittenStatement>()
+    attach_each(list_name, owner, is_shown, child.line)
+    var body = AbstractSyntaxTree.Shapes.Statements.Block(held)
+    body.line = child.line
+    held = outer
+    var condition = parsed_value("{list_name}.class != Null", child.line)
+    var given = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, body, null)
+    given.line = child.line
+    place(given)
+}
+
+func owner_held_by(owner: String): String {
+    if live_region >= 0 and owner == "live_owner_{live_region}" {
+        return live_owner
     }
-    if is_a_list {
-        attach_each(entry.name, name, child.line)
-        return
-    }
-    attach(entry.name, name, child.line)
+    return owner
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func note_where_the_children_stand(owner: String, line: Integer) {
+    var above = place_above(owner)
+    give(tree_names.children_place, above, line)
+    fallback live_region >= 0
+    live.learn_a_children_region(live_region)
 }
 
 func entry_of(
     child: AbstractSyntaxTree.Shapes.Markup.Child,
+    owner: String,
 ): AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
     if child.element {
-        var built_name = built(child.element)
+        var built_name = built(child.element, owner)
         return named(built_name, child.line)
     }
     var kept = held_child(child)
@@ -1701,7 +1067,7 @@ func called(element: AbstractSyntaxTree.Shapes.Markup.Element): Compiler.Express
         arguments.append(argument)
         index = index + 1
     }
-    var function_name = element.function_name()
+    var function_name = element.function_name
     var callee = named(function_name, element.line)
     var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
     var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, arguments)
@@ -1758,8 +1124,14 @@ func named(name: String, line: Integer): AbstractSyntaxTree.Shapes.Expressions.I
 }
 
 func parsed_value(text: String, line: Integer): Compiler.Expression {
+    return value_parsed(text, line, false)
+}
+
+# ../../../../documentation/values_and_types.md#named-numbers
+func value_parsed(text: String, line: Integer, numbers_are_the_compilers: Boolean): Compiler.Expression {
     var lexer = AbstractSyntaxTree.Lexer(text, line)
     var made_tokens = lexer.tokens_of()
     var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, made_tokens)
+    parser.numbers_are_the_compilers = numbers_are_the_compilers
     return parser.expression()
 }

@@ -1,0 +1,281 @@
+var writer = Fixes()
+var replacements = Printers.Spite.Replacements()
+
+var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var rule = Validators.HighIntermediaryRepresentation.GetterAnswer.Validator()
+var called = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
+var reading = CalledAttribute.Fix()
+var names = Model.AccessorNames()
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func fixed_into_a_function(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+) {
+    var answer = rule.check_a_getter(context, copies, origins, purity)
+    context.tell(answer)
+    fallback answer.is_fixable
+    var name = names.read_by(copies.declaration.name)
+    var count = write_the_reads_as_calls(context, copies, name)
+    rename(context, copies, name, "{answer.fix}: renamed it and wrote {count} of its reads as calls")
+}
+
+# ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func fixed_into_a_getter(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
+    purity: HighIntermediaryRepresentation.Building.Purity,
+) {
+    var answer = rule.check_a_function(context, copies, origins, purity)
+    context.tell(answer)
+    fallback answer.is_fixable
+    var read_name = called.read_name_of(copies.declaration.name)
+    var getter_name = names.getter_of(read_name)
+    write_the_copied_calls_as_reads(context, copies.place, read_name)
+    rename(context, copies, getter_name, "{answer.fix}: renamed it")
+}
+
+# ../../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
+func write_the_copied_calls_as_reads(
+    context: HighIntermediaryRepresentation.Building.Context,
+    place: String,
+    read_name: String,
+) {
+    var index = 0
+    while index < context.copied_calls.count {
+        var site = context.copied_calls[index]
+        crash site.called.declaration
+        var reached = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
+        if reached.place == place and not replacements.replacement_of(site.expression) {
+            write_a_read(context, site, read_name)
+        }
+        index = index + 1
+    }
+}
+
+func write_a_read(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    read_name: String,
+) {
+    var call = site.expression
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var receiver: Compiler.Expression? = null
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        receiver = call.callee.target
+    }
+    var read = reading.read_of(receiver, read_name, call)
+    write_instead(context, site.path, call, read)
+    var built = context.resolver.state.symbols.files[site.path]
+    crash built
+    writer.later_trees[site.path] = built
+}
+
+func rename(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+    text: String,
+) {
+    var replaced = HighIntermediaryRepresentation.Building.ReplacedDeclarations(context.resolver.state.symbols)
+    var others = replaced.others_of(copies.declaration)
+    rename_one(context, copies, name, text)
+    var index = 0
+    while index < others.count {
+        var other = HighIntermediaryRepresentation.Building.DeclaredCopies(others[index])
+        rename_one(
+            context,
+            other,
+            name,
+            "'{other.declaration.name}' stands in another file of its class too, and is renamed with that one to '{name}'",
+        )
+        index = index + 1
+    }
+}
+
+func rename_one(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+    text: String,
+) {
+    var problem = problem_of(context, copies, text)
+    problem.rewrites(copies.declaration.name, name)
+    name_it(context, copies, name)
+    var built = context.resolver.state.symbols.files[copies.declaration.path]
+    crash built
+    writer.found_later(built, problem)
+}
+
+func name_it(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+) {
+    var table = context.resolver.state.symbols
+    var path = copies.declaration.path
+    var built = table.files[path]
+    crash built
+    if table.holds_markup(path) {
+        var written = writer.tree_as_written(built)
+        crash written
+        var counterpart = writer.counterpart_in(written, copies.declaration)
+        crash counterpart.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+        counterpart.name = name
+        return
+    }
+    copies.declaration.name = name
+}
+
+func write_the_reads_as_calls(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    name: String,
+): Integer {
+    var place = copies.place
+    var compared = HighIntermediaryRepresentation.Building.Compared.Reads(context, place)
+    var count = 0
+    var index = 0
+    while index < context.getter_sites.count {
+        var site = context.getter_sites[index]
+        if rule.is_a_read_to_call(context, site, place) and not replacements.replacement_of(site.expression) {
+            var comparison = compared.comparison_through(site)
+            if comparison {
+                hold_the_answer(context, site, name, compared, comparison)
+            } else {
+                write_a_call(context, site, name)
+            }
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func write_a_call(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    name: String,
+) {
+    var call = call_of(site.expression, name)
+    write_instead(context, site.path, site.expression, call)
+    var built = context.resolver.state.symbols.files[site.path]
+    crash built
+    writer.later_trees[site.path] = built
+}
+
+func write_instead(
+    context: HighIntermediaryRepresentation.Building.Context,
+    path: String,
+    read: Compiler.Expression,
+    written: Compiler.Expression,
+) {
+    var table = context.resolver.state.symbols
+    var built = table.files[path]
+    crash built
+    if table.holds_markup(path) {
+        var twin = writer.twin_of(built, read)
+        if twin {
+            replacements.add_a_twin(read, twin)
+        }
+    }
+    replacements.add(read, written)
+}
+
+# ../../../../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through
+func hold_the_answer(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.GetterSite,
+    name: String,
+    compared: HighIntermediaryRepresentation.Building.Compared.Reads,
+    comparison: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
+    var found = compared.statement_of(site)
+    crash found
+    crash found.statement and found.holder
+    var statement: Compiler.WrittenStatement = found.statement
+    var holder = found.holder
+    var line = statement.line
+    var held_name = compared.name_for(site)
+    compared.take_the_name(site, held_name)
+    var call = call_of(site.expression, name)
+    var local = AbstractSyntaxTree.Shapes.Statements.VariableStatement(held_name, null, call)
+    local.line = line
+    var held = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(held_name)
+    held.line = site.expression.line
+    held.column = site.expression.column
+    var form = HighIntermediaryRepresentation.Building.Compared.Form(context, site, comparison, held)
+    var built = context.resolver.state.symbols.files[site.path]
+    crash built
+    var printed = statement
+    if context.resolver.state.symbols.holds_markup(site.path) {
+        var as_written = writer.written_statement_at(built, line)
+        crash as_written
+        printed = as_written
+    }
+    write_instead(context, site.path, site.expression, held)
+    var written: List<Compiler.WrittenStatement> = [local]
+    if form.stops_without_it(found) {
+        var needed = form.presence()
+        var stopped = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(needed)
+        stopped.line = line
+        written.append(stopped)
+    } else if not form.stands_as_it_is(statement) {
+        var written_out = form.written_out()
+        write_instead(context, site.path, comparison, written_out)
+    }
+    written.append(printed)
+    var nothing_moved = List<Compiler.WrittenStatement>()
+    var printer = Printers.Spite.ExpressionPrinter(call)
+    var asked = printer.text()
+    var problem = Diagnostics.Problem(
+        site.path,
+        line,
+        "'{asked}' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var {held_name} = {asked}'",
+    )
+    var owner = context.program.class_named(site.function.owner)
+    if owner {
+        problem.class_name = naming.plain_class_name(owner.shown)
+    }
+    problem.function_name = naming.shown_function_name(site.function)
+    problem.is_fix = true
+    writer.replaced_later(built, holder.statements, line, written, nothing_moved, problem)
+}
+
+func call_of(read: Compiler.Expression, name: String): Compiler.Expression {
+    var callee = callee_of(read, name)
+    var no_generics = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var no_arguments = List<Compiler.Expression>()
+    var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, no_generics, no_arguments)
+    call.line = read.line
+    call.column = read.column
+    return call
+}
+
+func callee_of(read: Compiler.Expression, name: String): Compiler.Expression {
+    if read.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and read.target {
+        var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(read.target, name)
+        member.line = read.line
+        member.column = read.column
+        return member
+    }
+    var bare = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+    bare.line = read.line
+    bare.column = read.column
+    return bare
+}
+
+func problem_of(
+    context: HighIntermediaryRepresentation.Building.Context,
+    copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
+    text: String,
+): Diagnostics.Problem {
+    var problem = Diagnostics.Problem(copies.declaration.path, copies.declaration.line, text)
+    problem.class_name = naming.plain_class_name(context.current_class.shown)
+    problem.function_name = naming.shown_function_name(context.current_function)
+    problem.is_fix = true
+    return problem
+}

@@ -52,12 +52,16 @@ var deferred_functions = List<Model.FunctionModel>()
 var confined_deferrals = List<String>()
 var deferred_reads = Dictionary<String, List<String>>()
 var unconfined_deferrals = List<String>()
-var memo_functions = List<String>()
-var unproven_memo_functions = List<String>()
+var memo_functions = Dictionary<String, Boolean>()
+var memo_caches = Dictionary<String, Boolean>()
+var private_attributes = Dictionary<String, Boolean>()
+var attribute_reads = Dictionary<String, Integer>()
+var keyed_attribute_reads = Dictionary<String, Integer>()
+var counted_attribute_reads = false
 var memo_made_singletons = Dictionary<String, List<String>>()
 var list_makings = Dictionary<String, Values.MakeObject>()
 var list_makings_found = false
-var absent_attributes = List<String>()
+var absent_attributes = Dictionary<String, Boolean>()
 var attributes_through_shapes = List<String>()
 var makes_observers_at_first_use = false
 var empty_slots = Dictionary<String, List<String>>()
@@ -111,7 +115,7 @@ func another_thread_counts(class_key: String): Boolean {
 }
 
 # ../../documentation/hot_reload.md#a-reload-keeps-what-the-class-releases
-func functions_to_lower(): List<HighFunction> {
+func get_functions_to_lower(): List<HighFunction> {
     if lowers_only_some {
         return lowered_now
     }
@@ -120,6 +124,9 @@ func functions_to_lower(): List<HighFunction> {
 
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
 func with_only_its_crash_sites(): HighProgram {
+    if context {
+        context.let_go_of_its_readers()
+    }
     var no_model = Model.ProgramModel()
     var kept = HighProgram(no_model)
     kept.crash_sites = crash_sites
@@ -127,12 +134,12 @@ func with_only_its_crash_sites(): HighProgram {
 }
 
 # ../../documentation/proofs.md#a-program-that-replaces-a-function-of-a-list-keeps-its-own
-func collections_are_the_librarys(): Boolean {
+func get_collections_are_the_librarys(): Boolean {
     return not replaced_library_classes.any(collections.contains)
 }
 
 # ../../../documentation/compiler.md#read-what-was-not-optimised
-func is_optimized(): Boolean {
+func get_is_optimized(): Boolean {
     crash context
     if not settings.validate_unreached or settings.build {
         return true
@@ -149,11 +156,11 @@ func is_an_ordinary_class(class_key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func keep_a_deferred(function: Model.FunctionModel) {
-    var key = function.key()
+    var key = function.key
     var index = 0
     while index < deferred_functions.count {
         var known = deferred_functions[index]
-        fallback known.key() != key
+        fallback known.key != key
         index = index + 1
     }
     deferred_functions.append(function)
@@ -168,7 +175,7 @@ func is_deferred(key: String): Boolean {
     var index = 0
     while index < deferred_functions.count {
         var known = deferred_functions[index]
-        if known.key() == key {
+        if known.key == key {
             return true
         }
         index = index + 1

@@ -1,21 +1,24 @@
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
 
-var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-var owner = Model.ClassModel("", "", no_file, false)
-var function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
-var line = 0
-var enclosing = List<EnclosingBlock>()
-var view = ScopeView()
-var kind: String
+var owner: Model.ClassModel
+var function: Model.FunctionModel
+var line: Integer
 var statements: List<Compiler.WrittenStatement>
 var index: Integer
+var enclosing: List<EnclosingBlock>
+var view: ScopeView
 
 func StatementSite(
-    starting_kind: String,
+    starting_context: Context,
     starting_statements: List<Compiler.WrittenStatement>,
     starting_index: Integer,
+    starting_enclosing: List<EnclosingBlock>,
 ) {
-    kind = starting_kind
+    owner = starting_context.current_class
+    function = starting_context.current_function
+    line = starting_context.line
     statements = starting_statements
     index = starting_index
+    enclosing = starting_enclosing
+    view = starting_context.scope.view()
 }

@@ -11,6 +11,7 @@ var files_asked_for_namesakes = 0
 var wrapping_classes = List<String>()
 var load_reader = Mapping.LoadReader()
 var map = Mapping.FolderMap()
+var found_files = FoundFiles(map)
 var files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var merged_files = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var merged_declarations = List<Compiler.Declaration>()
@@ -60,6 +61,7 @@ var live_followed = Dictionary<String, String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var singleton_files = SingletonFiles()
+var source_texts = SourceTexts()
 var merged_classes = MergedClasses()
 var declared_unions = Dictionary<String, String>()
 var repeated_declarations = List<Repetition>()
@@ -73,6 +75,7 @@ var conversions = WaitingConversions()
 
 func SymbolTable(starting_map: Mapping.FolderMap) {
     map = starting_map
+    found_files = FoundFiles(starting_map)
 }
 
 func entry_class(folder: String): Mapping.ClassFile {
@@ -154,6 +157,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     fallback not gathering.has_failed(reading_check)
     var tokens = parsing.tokens
     tree = file_reading.desugared(parsing, tree, this)
+    fallback not gathering.has_failed(reading_check)
     var desugared_key = file_reading.desugared_key
     if tree.held_markup {
         var forward = class_file.path.replace("\\", "/")
@@ -283,9 +287,8 @@ func text_of_the_class(path: String): String {
         return typed
     }
     fallback not map.is_implicit(path)
-    var file_path: Path? = path
-    crash file_path
-    var bytes = File(file_path).read_as_buffer()
+    var bytes = source_texts.bytes_of(path)
+    source_texts.let_go(path)
     var text: String? = null
     if bytes.class == Buffer {
         text = bytes.read_as_string()
@@ -386,7 +389,7 @@ func opens_with_singleton(class_file: Mapping.ClassFile): Boolean {
     if parsed {
         return singleton_files.opens_with_the_word(parsed)
     }
-    fallback singleton_files.writes_the_word(class_file.path)
+    fallback singleton_files.is_opened_by_the_word(class_file.path, source_texts)
     var tree = tree_to_ask_about(class_file)
     fallback tree
     return singleton_files.opens_with_the_word(tree)
@@ -407,9 +410,7 @@ func tree_to_ask_about(class_file: Mapping.ClassFile): AbstractSyntaxTree.Shapes
     }
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
-    var file_path: Path? = class_file.path
-    crash file_path
-    var text = File(file_path).read_as_string()
+    var text = source_texts.text_of(class_file.path)
     fallback text.class == String
     var parsing = AbstractSyntaxTree(class_file.path, class_file.namespace, text)
     var is_generated = generated_texts.contains(class_file.path) or class_file.is_implicit
@@ -528,9 +529,8 @@ func chosen_loads_up_to_the_next_link(
     crash branch.then_branch
     note_the_unchosen(branch.then_branch, class_file)
     fallback branch.else_branch
-    var next = branch.else_if()
-    if next {
-        return next
+    if branch.else_if {
+        return branch.else_if
     }
     read_the_loads_of(branch.else_branch, class_file)
     return null
@@ -557,7 +557,7 @@ func note_both_unchosen(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement
     while link {
         var current = link
         note_the_unchosen(current.then_branch, class_file)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             note_the_unchosen(current.else_branch, class_file)
         }
@@ -698,7 +698,7 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     crash place_path
     var as_a_folder = Directory(place_path)
     if not as_a_folder.exists() {
-        folder = normal_place.parent
+        folder = normal_place.parent()
         file_name = normal_place.name
     }
     var name = volume_name_of(written, folder)
@@ -777,7 +777,7 @@ func volume_name_of(written: String, folder: Path): String {
 
 # ../../../documentation/programs.md#the-standard-library-needs-no-load
 func read_the_standard_library() {
-    var folder = standard_library.system_folder()
+    var folder = standard_library.system_folder
     map.add_root(folder, entry_path, 0)
     follow_the_root(folder, true)
 }
@@ -927,7 +927,7 @@ func follow_the_root(folder: String, from_the_library: Boolean) {
 
 # ../../../documentation/compiler.md#every-function-is-checked
 func follow_the_files_of(root: Mapping.MappedFolder, from_the_library: Boolean) {
-    var program_reading = plan.program_reading
+    var program_reading = plan.program_reading()
     var followed = program_reading.files_to_follow(this, root, from_the_library)
     followed.each(follow_a_files_loads)
 }
@@ -944,10 +944,7 @@ func follow_a_files_loads(class_file: Mapping.ClassFile) {
 func may_load(class_file: Mapping.ClassFile): Boolean {
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
-    var file_path: Path? = class_file.path
-    crash file_path
-    var file = File(file_path)
-    var text = file.read_as_string()
+    var text = source_texts.text_of(class_file.path)
     fallback text.class == String and text.contains("load")
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
@@ -1059,7 +1056,7 @@ func folder_reached(written: String, from_namespace: String): Mapping.MappedFold
             return folder
         }
         keep_going = not searched.is_empty
-        searched = enclosing(searched)
+        searched = names.enclosing(searched)
     }
     return map.folder_reached_last(written)
 }
@@ -1388,7 +1385,7 @@ func name_of(declaration: Compiler.Declaration): String {
         AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: return declaration.name
         AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: return declaration.name
         AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: return declaration.name
-        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return declaration.declared_key()
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return declaration.declared_key
     }
 }
 
@@ -1453,7 +1450,7 @@ func entry_class_reached(written: String, from_namespace: String): Mapping.Class
         if here {
             return here
         }
-        searched = enclosing(searched)
+        searched = names.enclosing(searched)
     }
     var roots = map.root_namespaces()
     var index = 0
@@ -1482,7 +1479,7 @@ func folder_class_at(searched: String, written: String): Mapping.ClassFile? {
 
 # ../../../documentation/classes_and_files.md#a-folder-is-a-class
 func outer_class_of(key: String): String {
-    var outer = enclosing(key)
+    var outer = names.enclosing(key)
     fallback not map.root_keys.is_an_outer(outer)
     return outer
 }
@@ -1496,7 +1493,7 @@ func namespace_folder(written: String): Mapping.MappedFolder? {
 
 func namespace_folders(): List<Mapping.MappedFolder> {
     var found = List<Mapping.MappedFolder>()
-    var folders = map.folders_by_namespace.values
+    var folders = map.folders_by_namespace.values()
     var index = 0
     while index < folders.count {
         var folder = folders[index]
@@ -1513,7 +1510,7 @@ func read_the_program() {
     var every = map.every_class()
     var root = map.roots.first
     fallback root
-    var program_reading = plan.program_reading
+    var program_reading = plan.program_reading()
     program_reading.start_from(this, root)
     var index = 0
     while index < every.count {
@@ -1560,10 +1557,7 @@ func scan_for_mentions(class_file: Mapping.ClassFile) {
     fallback not files[class_file.path] and not scanned_for_mentions.contains(class_file.path)
     scanned_for_mentions.append(class_file.path)
     fallback not map.is_implicit(class_file.path)
-    var file_path: Path? = class_file.path
-    crash file_path
-    var file = File(file_path)
-    var text = file.read_as_string()
+    var text = source_texts.text_of(class_file.path)
     fallback text.class == String
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
@@ -1704,7 +1698,7 @@ func read_the_packages() {
     var every = map.every_class()
     var root = map.roots.first
     fallback root
-    var program_reading = plan.program_reading
+    var program_reading = plan.program_reading()
     var index = 0
     while index < every.count {
         var class_file = every[index]
@@ -1720,7 +1714,7 @@ func read_the_packages() {
 
 # ../../../documentation/programs.md#run-time-settings-environment
 func read_the_settings() {
-    fallback map.loads_the_library()
+    fallback map.loads_the_library
     read_every_part("Spite.Program")
     read_every_part("Spite.Environment")
 }
@@ -1745,63 +1739,9 @@ func find(written: String, from_namespace: String): Mapping.ClassFile? {
     return class_files_of(written, from_namespace).last
 }
 
-# ../../../documentation/classes_and_files.md#capitals-in-a-row-are-one-word
+# ../../documentation/architecture.md#a-name-is-looked-up-once-in-each-folder
 func class_files_of(written: String, from_namespace: String): List<Mapping.ClassFile> {
-    var found = files_named(written, from_namespace)
-    if not found.is_empty or not names.has_two_capitals_in_a_row(written) {
-        return found
-    }
-    var spelled = names.with_capitals_as_words(written)
-    return files_named(spelled, from_namespace)
-}
-
-# ../../../documentation/classes_and_files.md#capitals-in-a-row-are-one-word
-func files_named(written: String, from_namespace: String): List<Mapping.ClassFile> {
-    var searched = from_namespace
-    var keep_going = not searched.is_empty
-    while keep_going {
-        var here = find_here(searched, written)
-        if here.count > 0 {
-            return here
-        }
-        searched = enclosing(searched)
-        keep_going = not searched.is_empty
-    }
-    var from_the_library = map.reached_from_the_library(written, from_namespace)
-    if from_the_library.count > 0 {
-        return from_the_library
-    }
-    var in_spite = map.library_class_files_of(written)
-    if in_spite.count > 0 {
-        return in_spite
-    }
-    var roots = map.root_namespaces()
-    var index = 0
-    while index < roots.count {
-        var found = find_here(roots[index], written)
-        if found.count > 0 and map.may_reach_into(roots[index], from_namespace) {
-            return found
-        }
-        index = index + 1
-    }
-    return map.reached_last(written)
-}
-
-func find_here(namespace: String, written: String): List<Mapping.ClassFile> {
-    var qualified = names.joined(namespace, written)
-    return map.class_files_of(qualified)
-}
-
-func enclosing(namespace: String): String {
-    var segments = namespace.split(".")
-    fallback segments.count >= 2
-    var shorter = List<String>()
-    var index = 0
-    while index < segments.count - 1 {
-        shorter.append(segments[index])
-        index = index + 1
-    }
-    return shorter.join(".")
+    return found_files.files_of(written, from_namespace)
 }
 
 func file_count(): Integer {
@@ -1835,7 +1775,7 @@ func converts_a_value(class_file: Mapping.ClassFile): Boolean {
     var index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_conversion() {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_conversion {
             var makes_the_class = declaration.name == class_file.simple_name
             if makes_the_class {
                 return true
@@ -1855,7 +1795,7 @@ func file_for(path: String): AbstractSyntaxTree.Shapes.SourceFile? {
     }
 }
 
-func read_paths(): List<String> {
+func get_read_paths(): List<String> {
     return paths_read
 }
 

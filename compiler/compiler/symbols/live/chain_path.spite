@@ -5,6 +5,7 @@ var depth = 0
 var steps = 0
 var ends_missing = false
 var ends_through_a_type = false
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var watches: Watches
 var reader: AbstractSyntaxTree.Shapes.SourceFile
 var place: Integer
@@ -105,6 +106,41 @@ func declare(lines: List<String>, watched_type: String) {
     opening.each(lines.append)
     var indent = indent_of(depth + 1)
     lines.append("{indent}watched_{place} = {reached}")
+    close(lines)
+}
+
+# ../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
+func declare_the_place(lines: List<String>) {
+    lines.append("    var watched_{place}: {tree_names.place_class}? = null")
+    opening.each(lines.append)
+    var indent = indent_of(depth + 1)
+    if ends_missing {
+        lines.append("{indent}var node_{place} = {reached}")
+        lines.append("{indent}if node_{place} \{")
+        lines.append("{indent}    watched_{place} = node_{place}.{tree_names.viewed_place}")
+        lines.append("{indent}}")
+    } else {
+        var read = place_read_by(reached)
+        lines.append("{indent}watched_{place} = {read}")
+    }
+    close(lines)
+}
+
+func place_read_by(node: String): String {
+    if node == tree_names.variable {
+        return tree_names.place
+    }
+    var ending = ".{tree_names.variable}"
+    if not node.ends_with(ending) {
+        return "{node}.{tree_names.viewed_place}"
+    }
+    var length = node.length - ending.length
+    var owner = node.slice(0, length)
+    crash owner.class == String
+    return tree_names.place_of(owner)
+}
+
+func close(lines: List<String>) {
     var closing = depth
     while closing > 0 {
         var outer = indent_of(closing)
@@ -126,7 +162,7 @@ func get_may_be_missing(): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-copy-made-to-narrow-is-an-error
-func narrowed(): String {
+func get_narrowed(): String {
     if depth > 0 or ends_through_a_type or root.contains("[") or root.contains("(") {
         return "watched_{place}"
     }

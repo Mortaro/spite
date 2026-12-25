@@ -2,6 +2,7 @@
 
 var encoder = Encoder()
 var program = LowIntermediaryRepresentation.LoweredProgram()
+var widths = LowIntermediaryRepresentation.Numbers()
 var routine_fixups = List<Fixup>()
 var no_function = LowIntermediaryRepresentation.LowFunction("", 0)
 var no_convention = CallingConvention()
@@ -68,7 +69,7 @@ func emit_the_detection() {
     flag_label = program.data.count - 1
     program.name_state(flag_label, "vector.flag")
     encoder.align_to(16)
-    detection = encoder.position()
+    detection = encoder.position
     code("50 53 51 52 41 53")
     code("B8 01 00 00 00 0F A2 41 89 CB 41 81 E3 00 00 00 18 41 81 FB 00 00 00 18 75 1F")
     code("31 C9 0F 01 D0 83 E0 06 83 F8 06 75 12 B8 07 00 00 00 31 C9 0F A2 F6 C3 20 74 04 B0 02 EB 02")
@@ -107,7 +108,7 @@ func digit_of(character: Integer): Integer {
 }
 
 func at_the_flag() {
-    var at = encoder.position()
+    var at = encoder.position
     encoder.dword(0)
     var fixup = Fixup(at, "", flag_label)
     data_fixups.append(fixup)
@@ -467,7 +468,7 @@ func write_from(virtual: Integer, register: Integer) {
 }
 
 func land(at: Integer) {
-    var here = encoder.position()
+    var here = encoder.position
     encoder.patch_dword(at, here - (at + 4))
 }
 
@@ -534,7 +535,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         base_index = base_index + 1
     }
     encoder.align_to(16)
-    var top = encoder.position()
+    var top = encoder.position
     var step_index = 0
     while step_index < looping.body.count {
         var step = looping.body[step_index]
@@ -682,15 +683,6 @@ func memory_of(step: LowIntermediaryRepresentation.Vector.Step, size: Integer): 
     return base
 }
 
-func element_size(width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
-    switch width {
-        'bits_8': return 1
-        'bits_16': return 2
-        'bits_32': return 4
-        'bits_64': return 8
-    }
-}
-
 func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
     switch step.operation {
         'load': emit_a_load(step, copy)
@@ -710,7 +702,7 @@ func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
 }
 
 func emit_a_load(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
-    var size = element_size(step.width)
+    var size = widths.size_of_width(step.width)
     var target = physical_of(step.target, copy)
     var displacement = step.offset + copy * lanes * size
     var base = memory_of(step, size)
@@ -741,7 +733,7 @@ func extending_code(size: Integer, is_signed: Boolean): Integer {
 }
 
 func emit_a_store(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
-    var size = element_size(step.width)
+    var size = widths.size_of_width(step.width)
     var source = physical_of(step.left, copy)
     var displacement = step.offset + copy * lanes * size
     var base = memory_of(step, size)

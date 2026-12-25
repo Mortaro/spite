@@ -470,7 +470,7 @@ ADA GRACE
 ```
 
 - `say_hello` is a function of your object, `greeter.greet` one of another object. A library's work too: `words.filter(greeting.contains)`.
-- On a dictionary, `each`, `filter` and `sum_by` go through the values. For the rest, ask for `values` first.
+- On a dictionary, `each`, `filter` and `sum_by` go through the values. For the rest, ask for `values()` first.
 - A long list may be worked on by several threads ([concurrency.md](concurrency.md#each-and-map-given-a-function-run-in-bands)).
 
 ```gdscript title=passed_function_mistake/passed_function_mistake.spite entry error
@@ -536,7 +536,7 @@ func Ranges() {
     console.print(joined)
     var count = 4
     var indices = 0..count - 1
-    var total = indices.sum
+    var total = indices.sum()
     var downward = Range(10, 0, -5)
     var listed = downward.to_list()
     var joined_down = listed.join(" ")

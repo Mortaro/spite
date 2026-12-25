@@ -3,6 +3,7 @@
 
 var scalars = Model.ScalarAnswers()
 
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -12,13 +13,15 @@ var no_functions = List<HighFunction>()
 var no_exclusions = List<String>()
 var facts = Building.Facts(no_program, no_functions, no_exclusions)
 var built = List<HighFunction>()
-var written = List<String>()
-var read_keys = List<String>()
-var spoiled = List<String>()
-var looped = List<String>()
-var unplain = List<String>()
-var through_shapes = List<String>()
-var shared = List<String>()
+var written = Dictionary<String, Boolean>()
+var own_copies = List<Statements.Assign.Attribute>()
+var copied_keys = Dictionary<String, Boolean>()
+var read_keys = Dictionary<String, Boolean>()
+var spoiled = Dictionary<String, Boolean>()
+var looped = Dictionary<String, Boolean>()
+var unplain = Dictionary<String, Boolean>()
+var through_shapes = Dictionary<String, Boolean>()
+var shared = Dictionary<String, Boolean>()
 var receiving_calls = List<Values.Call>()
 var receiving_keys = List<String>()
 var held_locals = Dictionary<String, String>()
@@ -51,6 +54,12 @@ func read_the_program(high: HighProgram) {
 # ../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
 func is_never_written(attribute: Model.AttributeModel): Boolean {
     var key = key_of(attribute)
+    return is_never_given_another(attribute) and not copied_keys.contains(key)
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_never_given_another(attribute: Model.AttributeModel): Boolean {
+    var key = key_of(attribute)
     return not protected_names.contains(attribute.name) and not written.contains(key)
 }
 
@@ -61,6 +70,7 @@ func numbers_nothing_writes(): Dictionary<String, Compiler.Value> {
     uncounted_values = List<Compiler.Value>()
     context.program.order.each(note_the_numbers_of)
     count_the_uncounted()
+    own_copies.each(note_a_copy_of_a_number)
     return numbers
 }
 
@@ -86,6 +96,12 @@ func count_the_uncounted() {
             }
         }
     }
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func note_a_copy_of_a_number(copy: Statements.Assign.Attribute) {
+    var key = key_of(copy.attribute)
+    copy.gives_its_default = numbers.contains(key)
 }
 
 # ../../documentation/proofs.md#a-reload-keeps-only-what-the-running-program-proved
@@ -114,7 +130,10 @@ func was_proven_running(key: String, value: Compiler.Value): Boolean {
 func note_the_numbers_of(model: Model.ClassModel) {
     fallback not keeps_its_declared_layout(model)
     var found = defaults[model.key]
-    fallback found
+    if not found {
+        model.declared_attributes.each(note_a_declared_number)
+        return
+    }
     var spans = spans_of(model, found.body)
     fallback spans.count == model.declared_attributes.count
     var index = 0
@@ -122,7 +141,7 @@ func note_the_numbers_of(model: Model.ClassModel) {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
         crash span.class == List<Compiler.Statement>
-        if span.count == 1 and is_never_written(attribute) {
+        if span.count == 1 and is_never_given_another(attribute) {
             note_a_number(attribute, span)
         }
         index = index + 1
@@ -139,6 +158,45 @@ func note_a_number(attribute: Model.AttributeModel, span: List<Compiler.Statemen
         uncounted_attributes.append(attribute)
         uncounted_values.append(span.first.value)
     }
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func note_a_declared_number(attribute: Model.AttributeModel) {
+    fallback attribute.declaration and is_never_given_another(attribute)
+    var value = declared_number(attribute.declaration.value, attribute.attribute_type)
+    fallback value
+    keep_a_number(attribute, value)
+}
+
+func declared_number(written: Compiler.Expression?, of_type: Model.Type): Compiler.Value? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return literal_number(written, of_type)
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        fallback written.operator == 'minus'
+        var number = declared_number(written.operand, of_type)
+        if number.class == Values.WholeNumber {
+            return Values.WholeNumber(of_type, 0 - number.number, true)
+        }
+        if number.class == Values.DecimalNumber {
+            var nothing = Values.DecimalNumber(of_type, "0.0", true)
+            return Values.MachineOperation(of_type, 'subtract', nothing, number, null)
+        }
+    }
+    return null
+}
+
+func literal_number(
+    literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression,
+    of_type: Model.Type,
+): Compiler.Value? {
+    fallback of_type.kind == 'scalar' and (literal.kind == 'integer_literal' or literal.kind == 'decimal_literal')
+    if of_type.name == "Float" or of_type.name == "Double" {
+        return Values.DecimalNumber(of_type, literal.text, true)
+    }
+    var number: Long? = literal.text
+    fallback number.class == Long
+    return Values.WholeNumber(of_type, number, true)
 }
 
 func keep_a_number(attribute: Model.AttributeModel, number: Compiler.Value) {
@@ -210,7 +268,16 @@ func closed_attribute(model: Model.ClassModel, statement: Compiler.Statement): S
             return statement.attribute.name
         }
     }
+    if statement.class == Statements.Evaluate and statement.value and gives_a_place(model, statement.value) {
+        return tree_names.place
+    }
     return ""
+}
+
+# ../../../documentation/markup.md#a-tree-the-language-keeps
+func gives_a_place(model: Model.ClassModel, value: Compiler.Value): Boolean {
+    fallback value.class == Values.Call and value.receiver and value.receiver.class == Values.ThisRead
+    return value.function.owner == model.key and value.function.name == tree_names.placing_alone
 }
 
 func read_a_function(function: HighFunction) {
@@ -261,7 +328,7 @@ func read_an_if(branch: Statements.If) {
         var current = link
         look(current.condition)
         read_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_a_block(current.else_branch)
         }
@@ -307,11 +374,35 @@ func spoil_the_local(name: String) {
 func read_an_attribute_write(statement: Statements.Assign.Attribute) {
     var is_a_default = statement.gives_its_default or is_its_default(statement)
     if not is_a_default {
-        var key = key_of(statement.attribute)
-        add(written, key)
+        note_a_write(statement)
     }
     look(statement.object)
     look(statement.value)
+}
+
+func note_a_write(statement: Statements.Assign.Attribute) {
+    var key = key_of(statement.attribute)
+    if is_its_own_copy(statement) {
+        own_copies.append(statement)
+        add(copied_keys, key)
+        return
+    }
+    add(written, key)
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_its_own_copy(statement: Statements.Assign.Attribute): Boolean {
+    var value = statement.value
+    if value.class == Values.AttributeRead {
+        var key = key_of(statement.attribute)
+        var read_key = key_of(value.attribute)
+        return key == read_key and is_a_plain_object(statement.object) and is_a_plain_object(value.object)
+    }
+    return false
+}
+
+func is_a_plain_object(object: Compiler.Value?): Boolean {
+    return object.class == Values.ThisRead or object.class == Values.LocalRead
 }
 
 func is_its_default(statement: Statements.Assign.Attribute): Boolean {
@@ -553,19 +644,20 @@ func look_an_attribute(read: Values.AttributeRead) {
 
 func judge_the_receivers() {
     facts = Building.Facts(context.program, built, no_exclusions)
-    var asked = List<String>()
+    var asked = Dictionary<String, Boolean>()
     var index = 0
     while index < receiving_calls.count {
         var call = receiving_calls[index]
-        var key = call.function.key()
+        var key = call.function.key
         var is_built = facts.bodies.contains(key)
-        if is_built and not asked.contains(key) {
-            asked.append(key)
+        if is_built {
+            asked[key] = true
         }
         index = index + 1
     }
     if not asked.is_empty {
-        facts.study(asked)
+        var asked_keys = asked.keys()
+        facts.study(asked_keys)
     }
     var judged = 0
     while judged < receiving_calls.count {
@@ -581,7 +673,7 @@ func judge_the_receivers() {
 
 func leaves_its_receiver(call: Values.Call): Boolean {
     var function = call.function
-    var key = function.key()
+    var key = function.key
     fallback facts.bodies.contains(key)
     fallback not facts.writes(function, "this")
     if not function.answer {
@@ -597,8 +689,6 @@ func key_of(attribute: Model.AttributeModel): String {
     return "{attribute.owner}.{attribute.name}"
 }
 
-func add(listed: List<String>, key: String) {
-    if not listed.contains(key) {
-        listed.append(key)
-    }
+func add(noted: Dictionary<String, Boolean>, key: String) {
+    noted[key] = true
 }

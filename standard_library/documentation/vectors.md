@@ -11,10 +11,10 @@ func GameVectorsBasics() {
     var velocity = Vector3(0.5, 0.0, -1.0)
     var moved = velocity.scaled(2.0)
     var next = position + moved
-    console.print("{next} {position.length} {position.normalized}")
+    console.print("{next} {position.length} {position.normalized()}")
     var up = Vector3(0.0, 1.0, 0.0)
     console.print("{position.dot(up)} {position.cross(up)} {position.distance_to(next)}")
-    console.print("{position.linear_interpolate(next, 0.5)} {next.minimum(position)} {velocity.absolute}")
+    console.print("{position.linear_interpolate(next, 0.5)} {next.minimum(position)} {velocity.absolute()}")
 }
 ```
 ```output
@@ -35,10 +35,10 @@ Every result is a new vector. In a loop that costs nothing, as long as you don't
 | `a + b`, `a - b`, `a * b`, `a / b` | part by part: the first with the first, the second with the second |
 | `-a`, `a.negated` | the opposite direction |
 | `a.scaled(2.0)` | twice as long |
-| `a.normalized` | the same direction with length 1. A vector of zeros stays as it is |
+| `a.normalized()` | the same direction with length 1. A vector of zeros stays as it is |
 | `a.linear_interpolate(b, 0.5)` | the point halfway from `a` to `b`. 0 is `a`, 1 is `b`, and beyond that it goes on |
 | `a.minimum(b)`, `a.maximum(b)` | the smaller one of each part, the larger one of each part |
-| `a.absolute` | each part without its sign |
+| `a.absolute()` | each part without its sign |
 | `a == b` | whether all parts are the same |
 
 ## Measure
@@ -56,7 +56,7 @@ Every result is a new vector. In a loop that costs nothing, as long as you don't
 |---|---|---|
 | `a.cross(b)` | `Vector3` | a vector that stands at a right angle on both |
 | `a.cross(b)` | `Vector2` | a number: above 0 when `b` lies counterclockwise from `a`, below 0 when clockwise |
-| `a.perpendicular` | `Vector2` | the same turned a quarter counterclockwise |
+| `a.perpendicular()` | `Vector2` | the same turned a quarter counterclockwise |
 | `a.rotated(angle)` | `Vector2` | the same turned counterclockwise by that many radians |
 | `point.closest_point_on_segment(start, end)` | `Vector2`, `Vector3` | the point nearest to `point` on the line from `start` to `end` |
 | `a.largest_component`, `a.smallest_component` | `Vector3` | its largest and its smallest part |
@@ -75,13 +75,13 @@ var console = Console()
 func GameGridVectors() {
     var step = Vector2(5, 1)
     var diagonal = Vector2(1, 1)
-    var direction = step.normalized
+    var direction = step.normalized()
     var step_length = step.length
     var diagonal_length = diagonal.length
     var diagonal_squared = diagonal.length_squared
     console.print(direction, step_length, diagonal_length, diagonal_squared)
     var precise = Vector3<Double>(1.0, 2.0, 2.0)
-    var unit = precise.normalized
+    var unit = precise.normalized()
     console.print(unit)
 }
 ```
@@ -90,7 +90,7 @@ func GameGridVectors() {
 (0.3333333333333333, 0.6666666666666666, 0.6666666666666666)
 ```
 
-With whole numbers, `length`, `distance_to` and `normalized` are cut off to whole numbers too. `length_squared` is exact.
+With whole numbers, `length`, `distance_to` and `normalized()` are cut off to whole numbers too. `length_squared` is exact.
 
 # `Radians`, `Degrees`
 
@@ -108,7 +108,7 @@ func GameAngles() {
     var level = flat.cosine
     console.print("{turned} {level}")
     var ratio = 1.0
-    var arc = ratio.arc_tangent
+    var arc = ratio.arc_tangent()
     var arc_degrees: Degrees? = arc
     crash arc_degrees
     var slope_degrees = Degrees(30.0)
@@ -138,6 +138,6 @@ func height_of(angle: Radians, length: Float): Float {
 | `-angle`, `angle.negated` | the other way around |
 | `a == b`, `a < b`, `a > b` | which is wider |
 
-To get an angle from its sine or from a direction, ask the number: [`arc_sine` and the others](numbers.md#angles).
+To get an angle from its sine or from a direction, ask the number: [`arc_sine()` and the others](numbers.md#angles).
 
 Vectors, matrices and rotations take a plain number for an angle, always in radians: give them `angle.amount` of `Radians`.

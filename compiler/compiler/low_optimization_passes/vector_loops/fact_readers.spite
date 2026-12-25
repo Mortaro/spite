@@ -1,0 +1,65 @@
+# ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
+
+var _waiting = List<Boolean>()
+var _readers = Dictionary<String, List<Integer>>()
+
+func study(functions: List<LowIntermediaryRepresentation.LowFunction>, alive: List<Boolean>) {
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        var is_alive = alive[index] == true
+        _waiting.append(is_alive)
+        if is_alive {
+            note_what_is_read(function, index)
+        }
+        index = index + 1
+    }
+}
+
+func note_what_is_read(function: LowIntermediaryRepresentation.LowFunction, function_index: Integer) {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var place = 0
+        while place < block.instructions.count {
+            var instruction = block.instructions[place]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and not instruction.region.is_empty {
+                note_a_reader(instruction.region, function_index)
+            }
+            place = place + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func note_a_reader(region: String, function_index: Integer) {
+    if not _readers.contains(region) {
+        var made = List<Integer>()
+        _readers[region] = made
+    }
+    var reading = _readers[region]
+    crash reading.class == List<Integer>
+    if reading.last != function_index {
+        reading.append(function_index)
+    }
+}
+
+func waits_for_a_look(function_index: Integer): Boolean {
+    return _waiting[function_index] == true
+}
+
+func was_looked_at(function_index: Integer) {
+    _waiting[function_index] = false
+}
+
+func look_again_at(function_index: Integer) {
+    _waiting[function_index] = true
+}
+
+func look_again_at_the_readers_of(region: String) {
+    if _readers.contains(region) {
+        var reading = _readers[region]
+        crash reading.class == List<Integer>
+        reading.each(look_again_at)
+    }
+}

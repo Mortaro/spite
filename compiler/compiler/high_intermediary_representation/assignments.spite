@@ -7,7 +7,7 @@ var called = List<List<String>>()
 var resolved = List<List<Integer>>()
 var is_resolved = List<Boolean>()
 var writers = Dictionary<String, List<Integer>>()
-var reaches = Dictionary<String, List<Boolean>>()
+var reaches = Dictionary<Integer, List<Boolean>>()
 var taken_as_values = List<String>()
 var drops = List<String>()
 var callbacks = List<String>()
@@ -58,6 +58,7 @@ var held_drops = HeldDrops(no_program_model)
 var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
+var shared_reaches = SharedReaches()
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -75,7 +76,7 @@ func read_the_program(high: HighProgram) {
     resolved = List<List<Integer>>()
     is_resolved = List<Boolean>()
     writers = Dictionary<String, List<Integer>>()
-    reaches = Dictionary<String, List<Boolean>>()
+    reaches = Dictionary<Integer, List<Boolean>>()
     taken_as_values = List<String>()
     drops = List<String>()
     callbacks = List<String>()
@@ -181,7 +182,7 @@ func forget_the_reaches() {
         is_resolved[index] = false
         index = index + 1
     }
-    reaches = Dictionary<String, List<Boolean>>()
+    reaches = Dictionary<Integer, List<Boolean>>()
     held_drops.forget_what_drops_run()
 }
 
@@ -225,35 +226,31 @@ func drops_reached_by(key: String): List<String> {
         return known
     }
     var found = List<String>()
-    var looked = List<String>()
-    var waiting = [key]
+    add_the_drops_run_from(key, found)
     var index = 0
-    while index < waiting.count {
-        var next = waiting[index]
-        if indices.contains(next) and not looked.contains(next) {
-            looked.append(next)
-            add_the_drops_run_in_the_reach(next, found, waiting)
-        }
+    while index < found.count {
+        var next = found[index]
+        add_the_drops_run_from(next, found)
         index = index + 1
     }
     held_drops.drops_reached_from[key] = found
     return found
 }
 
-func add_the_drops_run_in_the_reach(key: String, found: List<String>, waiting: List<String>) {
-    var reached = reach_of(key)
-    var runners = held_drops.functions_that_run_drops(keys, drops)
-    var index = 0
-    while index < runners.count {
-        var runner = runners[index]
-        if reached[runner] == true {
-            var reached_key = keys[runner]
-            crash reached_key.class == String
-            var run = held_drops.drops_run_in(reached_key, drops)
-            held_drops.add_the_new_drops(run, found, waiting)
-        }
-        index = index + 1
+func add_the_drops_run_from(key: String, found: List<String>) {
+    fallback indices.contains(key)
+    var run = drops_run_from(key)
+    held_drops.add_the_new_drops(run, found)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func drops_run_from(key: String): List<String> {
+    var known = held_drops.drops_run_from[key]
+    if known.class == List<String> {
+        return known
     }
+    var reached = reach_of(key)
+    return held_drops.drops_run_in_the_reach(key, reached, keys, drops)
 }
 
 func add_a_node(key: String, calls: List<String>) {
@@ -289,7 +286,7 @@ func note_a_writer(attribute_key: String, index: Integer) {
 
 func read_a_function(function: HighFunction) {
     var language_names = Model.LanguageNames()
-    current_function_key = function.function.key()
+    current_function_key = function.function.key
     current_calls = List<String>()
     current_writes = List<String>()
     current_reads = List<Model.AttributeModel>()
@@ -297,7 +294,7 @@ func read_a_function(function: HighFunction) {
     answer_makings.make_nothing_yet()
     is_in_the_library = is_library_code(function.function)
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
-    var makes_its_object = function.function.is_a_constructor() or function.function.name == "_attribute_defaults"
+    var makes_its_object = function.function.is_a_constructor or function.function.name == "_attribute_defaults"
     makes_a_fresh_object = skips_fresh_objects and (makes_its_object or reads_on_what_it_made)
     fresh_locals = List<String>()
     fresh_writes = List<Statements.Assign.Attribute>()
@@ -310,11 +307,11 @@ func read_a_function(function: HighFunction) {
         parameter_calls.each(current_calls.append)
         parameter_calls.each(note_a_function_value)
     }
-    var key = function.function.key()
+    var key = function.function.key
     if reads_on_what_it_made {
         key = "{key}@made"
     }
-    var function_key = function.function.key()
+    var function_key = function.function.key
     if untold_observers.contains(function_key) {
         current_calls = List<String>()
     }
@@ -356,7 +353,7 @@ func read_again(functions: List<HighFunction>) {
 }
 
 func read_a_function_again(function: HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     var old_index = indices[key]
     read_a_function(function)
     fallback old_index.class == Integer
@@ -364,7 +361,7 @@ func read_a_function_again(function: HighFunction) {
     var calls = called[new_index]
     crash calls.class == List<String>
     called[old_index] = calls
-    var attributes = writers.keys
+    var attributes = writers.keys()
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
@@ -396,7 +393,7 @@ func written_directly_by(key: String): List<String> {
     var found = List<String>()
     var index = indices[key]
     fallback index.class == Integer
-    var attributes = writers.keys
+    var attributes = writers.keys()
     var attribute_index = 0
     while attribute_index < attributes.count {
         var attribute = attributes[attribute_index]
@@ -500,7 +497,7 @@ func may_have_an_effect(key: String): Boolean {
     if reached[foreign] == true {
         return true
     }
-    var written = writers.keys
+    var written = writers.keys()
     var index = 0
     while index < written.count {
         var attribute_key = written[index]
@@ -519,10 +516,12 @@ func attributes_read_by(key: String): List<Model.AttributeModel> {
     var reached = reach_of(key)
     var index = 0
     while index < keys.count {
-        var reached_key = keys[index]
-        var read = reads_of[reached_key]
-        if reached[index] == true and read.class == List<Compiler.Model.AttributeModel> {
-            add_the_new_attributes(read, found, found_keys)
+        if reached[index] == true {
+            var reached_key = keys[index]
+            var read = reads_of[reached_key]
+            if read.class == List<Compiler.Model.AttributeModel> {
+                add_the_new_attributes(read, found, found_keys)
+            }
         }
         index = index + 1
     }
@@ -599,8 +598,8 @@ func steps_shown_past_the_drops(steps: List<String>): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step.starts_with("$") and not step_shown.is_empty and not shown.contains(step_shown) {
-            shown.append(step_shown)
+        if not step.starts_with("$") {
+            add_a_step(shown, step_shown)
         }
         index = index + 1
     }
@@ -617,6 +616,7 @@ func let_go_may_assign(overwritten: Model.Type, attribute: Model.AttributeModel)
 # ../../documentation/proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it
 func read_out_of_any_function() {
     current_function_key = logged_function_key
+    is_in_an_untold_observer = false
     reached_through_values = Dictionary<String, Boolean>()
     current_parameters = List<String>()
 }
@@ -659,9 +659,7 @@ func chain_from(key: String, attribute_key: String, by_name: String): String {
     var index = 1
     while index < steps.count {
         var step_shown = step_shown_after(steps, index)
-        if not step_shown.is_empty and not shown.contains(step_shown) {
-            shown.append(step_shown)
-        }
+        add_a_step(shown, step_shown)
         index = index + 1
     }
     return joined_with_and(shown)
@@ -791,37 +789,39 @@ func any_written(reached: List<Boolean>, attribute_key: String): Boolean {
 }
 
 func reach_of(key: String): List<Boolean> {
-    if not reaches.contains(key) {
-        record_the_reach(key)
-    }
-    var known = reaches[key]
-    crash known.class == List<Boolean>
-    return known
-}
-
-func record_the_reach(key: String) {
-    var reached = List<Boolean>()
-    var filling = 0
-    while filling < keys.count {
-        reached.append(false)
-        filling = filling + 1
-    }
     var start = indices[key]
     crash start.class == Integer
-    var pending = List<Integer>()
-    pending.append(start)
+    var known = reaches[start]
+    if known.class == List<Boolean> {
+        return known
+    }
+    var reached = reach_from(start)
+    reaches[start] = reached
+    return reached
+}
+
+# ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
+func reach_from(start: Integer): List<Boolean> {
+    var reached = shared_reaches.nothing_reached(keys.count)
+    var pending = [start]
     while not pending.is_empty {
-        var last = pending.count - 1
-        var node = pending[last]
+        var node = pending.remove_last()
         crash node.class == Integer
-        pending.remove_at(last)
         if reached[node] != true {
-            reached[node] = true
-            var targets = targets_of(node)
-            targets.each(pending.append)
+            var known = reaches[node]
+            if known.class == List<Boolean> and known.count == keys.count {
+                if known[start] == true {
+                    return known
+                }
+                shared_reaches.add(known, reached)
+            } else {
+                reached[node] = true
+                var targets = targets_of(node)
+                targets.each(pending.append)
+            }
         }
     }
-    reaches[key] = reached
+    return reached
 }
 
 func targets_of(node: Integer): List<Integer> {
@@ -889,7 +889,7 @@ func gather_from_an_if(branch: Statements.If) {
     while link {
         var current = link
         gather_from_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             gather_from_a_block(current.else_branch)
         }
@@ -1079,7 +1079,7 @@ func read_an_if(branch: Statements.If) {
         if not current.only_reports_a_crash {
             read_a_block(current.then_branch)
         }
-        link = current.else_if()
+        link = current.else_if
         if not link {
             read_a_block(current.else_branch)
         }
@@ -1176,7 +1176,7 @@ func read_both(first: Compiler.Value?, second: Compiler.Value?) {
 
 func read_a_call(call: Values.Call) {
     var library_members = Symbols.LibraryMembers()
-    var key = call.function.key()
+    var key = call.function.key
     fallback key != "Spite.Asserts.{library_members.asserts_failed}"
     if waits_write and waiting.contains(key) {
         note_a_wait()
@@ -1248,7 +1248,7 @@ func note_a_moved_item(call: Values.Call) {
     fallback skips_fresh_objects and not is_in_the_library
     var owner = call.function.owner
     fallback shrunk_lists.holds_items(owner) and shrunk_lists.may_move_an_item(call.function.name)
-    last_move = call.function.written_name()
+    last_move = call.function.written_name
     note_a_changed_list(call, "[~]")
     fallback shrunk_lists.is_shrinking(call.function.name)
     last_shrink = last_move
@@ -1407,9 +1407,7 @@ func chain_to_a_writer(key: String, watched: String): String {
     while index < steps.count {
         var step = steps[index]
         var step_shown = step_shown_in_a_chain(step)
-        if not step_shown.is_empty and not shown.contains(step_shown) {
-            shown.append(step_shown)
-        }
+        add_a_step(shown, step_shown)
         index = index + 1
     }
     return joined_with_and(shown)
@@ -1488,6 +1486,12 @@ func queue_the_targets(node: Integer, queue: List<Integer>, parents: List<Intege
     }
 }
 
+# ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func add_a_step(shown: List<String>, step_shown: String) {
+    fallback not step_shown.is_empty and not shown.contains(step_shown)
+    shown.append(step_shown)
+}
+
 func step_shown_in_a_chain(key: String): String {
     if key == "$drop" {
         return "a 'drop()' that may run"
@@ -1509,7 +1513,7 @@ func step_shown_in_a_chain(key: String): String {
             fallback not library.holds(owner_class.file.path)
             return made_functions.shown_as_a_step(body.function, owner_class.file, owner_class.shown)
         }
-        var written = body.function.written_name()
+        var written = body.function.written_name
         return "'{body.function.owner}.{written}'"
     }
     return "'{key}'"
@@ -1548,7 +1552,7 @@ func call_shown(key: String): String {
         if owner_class {
             return made_functions.shown_as_a_call(body.function, owner_class.file)
         }
-        var written = body.function.written_name()
+        var written = body.function.written_name
         return "'{written}(...)'"
     }
     var parts = key.split(".")
@@ -1586,7 +1590,7 @@ func reaches_no_writer(key: String): Boolean {
         return true
     }
     var reached = reach_of(key)
-    var written_keys = writers.keys
+    var written_keys = writers.keys()
     var index = 0
     while index < written_keys.count {
         var written_key = written_keys[index]
@@ -1655,7 +1659,7 @@ func read_a_foreign_call(call: Values.ForeignCall) {
 }
 
 func read_a_taken_function(taken: Values.Function.Value) {
-    var key = taken.function.key()
+    var key = taken.function.key
     if not taken_as_values.contains(key) {
         taken_as_values.append(key)
     }
@@ -1761,7 +1765,7 @@ func may_be_called_where_handed(callees: List<String>, index: Integer): Boolean 
 func pass_a_value(argument: Compiler.Value) {
     hand_on(argument)
     if argument.class == Values.Function.Value {
-        var key = argument.function.key()
+        var key = argument.function.key
         current_calls.append(key)
         note_a_function_value(key)
     }
@@ -1789,13 +1793,13 @@ func read_a_making(made: Values.MakeObject) {
     current_calls.append("{class_key}._attribute_defaults")
     answer_makings.note(class_key)
     if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         current_calls.append(constructor_key)
     }
     made.arguments.each(read_a_present)
     fallback skips_fresh_objects
     if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         var callees = [constructor_key]
         pass_the_values_to(callees, made.arguments)
     } else {
@@ -1808,7 +1812,7 @@ func note_a_callback(made: Values.MakeObject) {
     var called_back = "$value"
     var handed = made.arguments[0]
     if handed and handed.class == Values.Function.Value {
-        called_back = handed.function.key()
+        called_back = handed.function.key
     }
     if not callbacks.contains(called_back) {
         callbacks.append(called_back)

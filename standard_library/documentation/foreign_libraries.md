@@ -41,7 +41,7 @@ This page lists the classes. How to declare a function, what may cross to C, how
 |---|---|
 | `library.declarations` | what you have declared, by name |
 | `library.file_name` | what you gave to `load_file` |
-| `library.exports` | the functions in the file, a list of `DynamicLibrary.Export`. Empty if no file is open |
+| `library.exports()` | the functions in the file, a list of `DynamicLibrary.Export`. Empty if no file is open |
 
 On Linux, a name without a `/` is looked for in the folder the program runs in and then where the system keeps its libraries. The library is
 closed when the last one who holds the object lets go.
@@ -74,7 +74,7 @@ An `Export` in place of the function's name calls what is at that address.
 
 # `DynamicLibrary.Export`
 
-A function that a library has. `library.exports.find_by_name("strlen")` finds one.
+A function that a library has. `library.exports().find_by_name("strlen")` finds one.
 
 | Read | It is |
 |---|---|

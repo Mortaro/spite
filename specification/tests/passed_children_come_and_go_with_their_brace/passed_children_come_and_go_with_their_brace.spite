@@ -1,0 +1,41 @@
+type Piece {
+    tree_node: TreeNode<PassedChildrenComeAndGoWithTheirBrace.Piece>
+}
+
+var console = Console()
+
+var tree_node: TreeNode<PassedChildrenComeAndGoWithTheirBrace.Piece>
+
+func PassedChildrenComeAndGoWithTheirBrace() {
+    <Toggle>
+        <Pass />
+    </Toggle>
+    var toggle = tree_node.find_first_child(Toggle)
+    crash toggle
+    var pass = toggle.children[0]
+    crash pass
+    crash pass.class == Pass
+    report("held", pass)
+    toggle.shown = true
+    report("shown", pass)
+    pass.stamps = 3
+    toggle.shown = false
+    report("gone", pass)
+    toggle.shown = true
+    report("back", pass)
+    var found = tree_node.find_first_child(Pass)
+    crash found
+    console.print("the same pass", found === pass, found.stamps)
+}
+
+func report(moment: String, pass: Pass) {
+    var passes = tree_node.find_all_children(Pass)
+    var count = passes.count
+    var above = pass.tree_node.parent
+    var stands = "in no tree"
+    if above.class == Frame {
+        stands = "in the frame"
+    }
+    var is_first = pass.tree_node.index == 0
+    console.print(moment, count, stands, is_first)
+}

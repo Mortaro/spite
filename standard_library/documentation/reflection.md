@@ -102,7 +102,7 @@ An `AttributeDeclaration` is what a class says about an attribute. An `Attribute
 | `attribute.value` | `Attribute` | the value in that object. Set it to change the object |
 | `attribute.declaration` | `Attribute` | its `AttributeDeclaration` |
 | `attribute.owner_class` | `AttributeDeclaration` | the class it is written in |
-| `attribute.source_file` | `AttributeDeclaration` | the [`File`](files.md) it is written in |
+| `attribute.source_file()` | `AttributeDeclaration` | the [`File`](files.md) it is written in |
 
 Setting `attribute.value` goes past a `set_` function that the class may have. Inside a function that goes through an object's attributes, `attribute.instance` is that object.
 
@@ -131,7 +131,7 @@ around, such as `rex.bark` without parentheses, is one as well.
 | `declared.calls`, `declared.called_by` | the functions it calls, and those that call it |
 | `declared.wrappers` | the functions [put around it](../../documentation/metaprogramming.md#function-wrappers) |
 | `declared.owner_class` | the class it is written in |
-| `declared.source_file`, `declared.source_line` | where it is written |
+| `declared.source_file()`, `declared.source_line` | where it is written |
 | `declared.source` | `written` for a function that you wrote. For one that the compiler added, a text that begins with `compiler` |
 | `declared.fingerprint` | a `Long` that stands for it, like that of a class |
 | `declared.name_fits("update_<phase>")` | whether its name has that form |
@@ -163,7 +163,7 @@ A place in your code where an object is made. A tool can find every file name th
 |---|---|
 | `call.name` | the name of the class |
 | `call.arguments` | what is given there, a list |
-| `call.source_file`, `call.source_line` | where it is written |
+| `call.source_file()`, `call.source_line` | where it is written |
 | `call.function_declaration` | the constructor it calls |
 
 | Write on one of its arguments | You get |

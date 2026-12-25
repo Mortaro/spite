@@ -137,7 +137,7 @@ func call_type_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): M
         return member_call_type_of(callee)
     }
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        return answer_in(state.context, callee.name)
+        return answer_called(state.context, callee.name)
     }
     return null
 }
@@ -173,7 +173,18 @@ func member_call_type_of(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExp
     fallback receiver
     var owner = class_answering(receiver)
     fallback owner
-    return answer_in(owner, callee.name)
+    return answer_called(owner, callee.name)
+}
+
+# ../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func answer_called(owner: Model.ClassModel, name: String): Model.Type? {
+    var answer = answer_in(owner, name)
+    if answer {
+        return answer
+    }
+    var accessors = Model.AccessorNames()
+    var getter_name = accessors.getter_of(name)
+    return answer_in(owner, getter_name)
 }
 
 # ../../../documentation/values_and_types.md#named-numbers

@@ -1,0 +1,50 @@
+# ../../../../../documentation/failure.md#a-report-names-what-is-written
+
+var generated_lines = Diagnostics.GeneratedLines()
+
+var held = Dictionary<String, Boolean>()
+var file: AbstractSyntaxTree.Shapes.SourceFile
+var live: LivePieces
+
+func Names(starting_file: AbstractSyntaxTree.Shapes.SourceFile, starting_live: LivePieces) {
+    file = starting_file
+    live = starting_live
+}
+
+# ../../../../../documentation/failure.md#a-report-names-what-is-written
+func hold() {
+    fallback file.declarations.any(holds_tags)
+    hold_a_name("this")
+    var walk = AbstractSyntaxTree.Walk(file)
+    walk.attribute_declarations.each(hold_an_attribute)
+    walk.function_declarations.each(hold_the_parameters)
+    walk.statements.each(hold_a_local)
+}
+
+func holds_tags(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.body
+    return declaration.body.statements.any(live.holds_tags)
+}
+
+func hold_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    hold_a_name(attribute.name)
+}
+
+func hold_the_parameters(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    function.parameters.each(hold_a_parameter)
+}
+
+func hold_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    hold_a_name(parameter.name)
+}
+
+func hold_a_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    fallback found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    hold_a_name(found.statement.name)
+}
+
+func hold_a_name(name: String) {
+    fallback not held.contains(name)
+    held[name] = true
+    generated_lines.hold_a_written_name(file.path, name)
+}

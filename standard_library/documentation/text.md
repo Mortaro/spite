@@ -60,12 +60,12 @@ A text becomes a number the same way, but only into a `T?`, since it may not be 
 
 | Write | You get |
 |---|---|
-| `text.lines` | a list of its lines, with the line ends of Windows and Linux gone. A line end at the very end leaves an empty last line |
+| `text.lines()` | a list of its lines, with the line ends of Windows and Linux gone. A line end at the very end leaves an empty last line |
 | `text.split(", ")` | a list of what is between the separators. `split("")` gives every character |
 | `text.slice(2, 5)` | what is from byte 2 up to byte 5, without the one at 5. `null` if the text has no such part |
 | `text.trimmed` | the text without spaces, tabs and line ends around it |
 | `text[2]` | the character that begins at byte 2, as a [`Rune`](#rune). `null` if none begins there, or if the bytes there are no character, as text from outside may hold |
-| `text.runes` | a list of all characters |
+| `text.runes()` | a list of all characters |
 | `text.byte_at(2)` | the byte at that place, from 0 to 255. **Stops the program** if there is no such place |
 
 **Places are counted in bytes.** Letters from A to Z, digits and usual signs are one byte each. `é` has two, `€` three and an emoji four.
@@ -140,7 +140,7 @@ var e_with_accent = 233
 
 func LettersOfCafe() {
     var word = "café"
-    word.runes.each(show)
+    word.runes().each(show)
     var accent = Rune(e_with_accent)
     console.print(word[3] == accent, word[0] == "c", word[4])
 }

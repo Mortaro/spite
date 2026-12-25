@@ -1,24 +1,28 @@
 # ../../../documentation/proofs.md#a-literal-that-converts-is-a-t
 
 var numbers = Numbers()
+var widths = LowIntermediaryRepresentation.Numbers()
+var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 
 var _byte_mask: Long = 255
 var _largest_position: Long = 2147483647
 
-func answer_of(function: Model.FunctionModel, receiver: Held, arguments: List<Held>): Held? {
+func answer_of(function: Model.FunctionModel, owner: Model.ClassModel?, receiver: Held, arguments: List<Held>): Held? {
     var library_members = Symbols.LibraryMembers()
     var name = function.name
-    if name.starts_with("_read_") and name.ends_with("_at") {
-        return read_at(name, receiver, arguments)
+    var loaded = meanings.load_of(function)
+    if loaded {
+        return read_at(function, loaded, receiver, arguments)
     }
-    if name.starts_with("_write_") and name.ends_with("_at") {
-        return written_at(name, receiver, arguments)
+    var stored = meanings.store_of(function)
+    if stored {
+        return written_at(function, stored, receiver, arguments)
     }
     if name == "_resize_room" {
         return resized_room(receiver, arguments)
     }
     if name == "_item_size" {
-        return numbers.whole_held(8)
+        return item_size(owner)
     }
     if name == "_resize_the_shared_room" {
         return numbers.whole_held(0)
@@ -26,7 +30,15 @@ func answer_of(function: Model.FunctionModel, receiver: Held, arguments: List<He
     if name == library_members.list_read_value or name == library_members.list_write_value or name == library_members.list_forget_value {
         return list_answer(name, receiver, arguments)
     }
-    return number_answer(name, function.owner, receiver, arguments)
+    return number_answer(function, receiver, arguments)
+}
+
+func item_size(owner: Model.ClassModel?): Held? {
+    fallback owner
+    var element = owner.bound_types["$element_type"]
+    fallback element and element.kind != 'union'
+    var size = meanings.item_size_of(element)
+    return numbers.whole_held(size)
 }
 
 func first_of(arguments: List<Held>): Held? {
@@ -46,57 +58,24 @@ func position_of(arguments: List<Held>): Integer? {
     return first.whole
 }
 
-func type_of_access(name: String, prefix_size: Integer): String {
-    var ending = name.length - 3
-    var inner = name.slice(prefix_size, ending)
-    fallback inner.class == String
-    if inner == "byte" {
-        return "Byte"
-    }
-    if inner == "tiny" {
-        return "Tiny"
-    }
-    if inner == "short" {
-        return "Short"
-    }
-    if inner == "unsigned_short" {
-        return "UnsignedShort"
-    }
-    if inner == "integer" {
-        return "Integer"
-    }
-    if inner == "unsigned_integer" {
-        return "UnsignedInteger"
-    }
-    if inner == "long" {
-        return "Long"
-    }
-    if inner == "unsigned_long" {
-        return "UnsignedLong"
-    }
-    if inner == "float" {
-        return "Float"
-    }
-    if inner == "double" {
-        return "Double"
-    }
-    return ""
-}
-
-func read_at(name: String, receiver: Held, arguments: List<Held>): Held? {
-    var type_name = type_of_access(name, 6)
-    var size = numbers.byte_count_of(type_name)
+func read_at(
+    function: Model.FunctionModel,
+    loaded: LowIntermediaryRepresentation.Instructions.Load,
+    receiver: Held,
+    arguments: List<Held>,
+): Held? {
+    var size = widths.size_of_width(loaded.width)
     var at = position_of(arguments)
     var object = numbers.object_in(receiver)
-    fallback size > 0 and at.class == Integer and object
+    fallback at.class == Integer and object and function.answer
     fallback at + size <= object.bytes.count
-    var bits = bits_read(object, at, size)
-    if numbers.is_decimal_type(type_name) {
-        var read_decimal = numbers.decimal_of_bits(bits, type_name)
+    var little = bits_read(object, at, size)
+    var bits = widths.loaded(loaded.width, loaded.is_signed, loaded.is_swapped, little)
+    if meanings.is_a_decimal(function.answer) {
+        var read_decimal = numbers.decimal_of_bits(bits, function.answer.name)
         return numbers.decimal_held(read_decimal)
     }
-    var kept = bits_kept(bits, size, type_name)
-    return numbers.whole_held(kept)
+    return numbers.whole_held(bits)
 }
 
 func bits_read(object: HeldObject, at: Integer, size: Integer): Long {
@@ -113,34 +92,26 @@ func bits_read(object: HeldObject, at: Integer, size: Integer): Long {
     return bits
 }
 
-func bits_kept(bits: Long, size: Integer, type_name: String): Long {
-    if size == 0 or size >= 8 {
-        return bits
-    }
-    var shift = (8 - size) * 8
-    var raised = bits.shifted_left(shift)
-    if numbers.is_signed(type_name) {
-        return raised.shifted_right(shift)
-    }
-    var unsigned = raised.bits_as_unsigned
-    var lowered = unsigned.shifted_right(shift)
-    return lowered.bits_as_signed
-}
-
-func written_at(name: String, receiver: Held, arguments: List<Held>): Held? {
-    var type_name = type_of_access(name, 7)
-    var size = numbers.byte_count_of(type_name)
+func written_at(
+    function: Model.FunctionModel,
+    stored: LowIntermediaryRepresentation.Instructions.Store,
+    receiver: Held,
+    arguments: List<Held>,
+): Held? {
+    var size = widths.size_of_width(stored.width)
     var at = position_of(arguments)
     var object = numbers.object_in(receiver)
     var value = second_of(arguments)
-    fallback size > 0 and at.class == Integer and object and value
+    var written = function.parameters[1]
+    fallback at.class == Integer and object and value and written
     fallback at + size <= object.bytes.count
     fallback value.kind == 'whole' or value.kind == 'decimal'
     var bits = value.whole
     if value.kind == 'decimal' {
-        bits = numbers.bits_of_a_decimal(value.decimal, type_name)
+        bits = numbers.bits_of_a_decimal(value.decimal, written.parameter_type.name)
     }
-    put_bits(object, at, size, bits)
+    var little = widths.stored(stored.width, stored.is_swapped, bits)
+    put_bits(object, at, size, little)
     return Held('nothing')
 }
 
@@ -209,10 +180,11 @@ func text_of(object: HeldObject): String {
     return made
 }
 
-func number_answer(name: String, owner: String, receiver: Held, arguments: List<Held>): Held? {
+func number_answer(function: Model.FunctionModel, receiver: Held, arguments: List<Held>): Held? {
     var library_members = Symbols.LibraryMembers()
+    var name = function.name
     if receiver.kind == 'decimal' {
-        return decimal_answer(name, owner, receiver.decimal)
+        return decimal_answer(name, function.owner, receiver.decimal)
     }
     fallback receiver.kind == 'whole'
     if name == library_members.number_intrinsic_bits_as_double {
@@ -223,60 +195,21 @@ func number_answer(name: String, owner: String, receiver: Held, arguments: List<
         var as_float = numbers.decimal_of_bits(receiver.whole, "Float")
         return numbers.decimal_held(as_float)
     }
-    if name == library_members.number_intrinsic_bits_as_unsigned or name == library_members.number_intrinsic_bits_as_signed {
-        return bits_read_as_the_other_sign(name, owner, receiver.whole)
-    }
+    var owner_size = numbers.byte_count_of(function.owner)
+    fallback owner_size > 0
+    var number_type = Model.Type('scalar', function.owner)
+    var operation = meanings.number_operation(function, number_type)
+    fallback operation
+    var given: Long? = null
     var other = first_of(arguments)
-    fallback other and other.kind == 'whole'
-    if name == library_members.number_intrinsic_bits_and {
-        var both = receiver.whole.bits_and(other.whole)
-        return numbers.whole_held(both)
+    if other and other.kind == 'whole' {
+        given = other.whole
     }
-    if name == library_members.number_intrinsic_bits_or {
-        var either = receiver.whole.bits_or(other.whole)
-        var kept_either = whole_kept_in(either, owner)
-        return numbers.whole_held(kept_either)
-    }
-    return shifted_answer(name, owner, receiver.whole, other.whole)
-}
-
-func bits_read_as_the_other_sign(name: String, owner: String, whole: Long): Held? {
-    var library_members = Symbols.LibraryMembers()
-    var size = numbers.byte_count_of(owner)
-    fallback size > 0
-    var read_as = "Long"
-    if name == library_members.number_intrinsic_bits_as_unsigned {
-        read_as = "UnsignedLong"
-    }
-    var kept = bits_kept(whole, size, read_as)
-    return numbers.whole_held(kept)
-}
-
-func whole_kept_in(bits: Long, owner: String): Long {
-    var size = numbers.byte_count_of(owner)
-    return bits_kept(bits, size, owner)
-}
-
-func shifted_answer(name: String, owner: String, whole: Long, count: Long): Held? {
-    var library_members = Symbols.LibraryMembers()
-    var size = numbers.byte_count_of(owner)
-    fallback size > 0 and count >= 0 and count < size * 8
-    var places: Integer? = count
-    crash places.class == Integer
-    if name == library_members.number_intrinsic_shifted_left {
-        var raised = whole.shifted_left(places)
-        var kept = bits_kept(raised, size, owner)
-        return numbers.whole_held(kept)
-    }
-    fallback name == library_members.number_shifted_right_unchecked
-    if numbers.is_signed(owner) or size < 8 {
-        var lowered = whole.shifted_right(places)
-        return numbers.whole_held(lowered)
-    }
-    var unsigned = whole.bits_as_unsigned
-    var unsigned_lowered = unsigned.shifted_right(places)
-    var lowered_bits = unsigned_lowered.bits_as_signed
-    return numbers.whole_held(lowered_bits)
+    var right = meanings.right_number(name, given)
+    fallback right.class == Long
+    var result = widths.unchecked(operation, receiver.whole, right)
+    fallback result.class == Long
+    return numbers.whole_held(result)
 }
 
 func decimal_answer(name: String, owner: String, number: Double): Held? {

@@ -1,0 +1,44 @@
+singleton
+
+var console = Console()
+
+var rules = Rules()
+var crossings = 0
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+    part.functions.each(count)
+}
+
+# ../../../documentation/metaprogramming.md#walking-a-programs-structure
+func wrap(function: FunctionDeclaration) {
+    fallback rules.crosses(function)
+    function.wrappers.append(cross)
+}
+
+func count(function: FunctionDeclaration) {
+    fallback is_authorized(function)
+    function.wrappers.append(count_a_crossing)
+}
+
+func is_authorized(function: FunctionDeclaration): Boolean {
+    var owner = function.owner_class
+    if owner.functions["authorize_{function.name}"] {
+        return true
+    }
+    return false
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    console.print("crossing", wrapped.name)
+    call.call()
+}
+
+func count_a_crossing(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
+    call.call()
+}

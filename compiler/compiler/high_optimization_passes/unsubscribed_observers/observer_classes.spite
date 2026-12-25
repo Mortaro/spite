@@ -2,10 +2,11 @@
 
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
-var touched_attributes = List<String>()
-var mentioned = List<String>()
+var touched_attributes = Dictionary<String, Boolean>()
+var mentioned = Dictionary<String, Boolean>()
 var candidates = List<String>()
-var kept_candidates = List<String>()
+var is_a_candidate = Dictionary<String, Boolean>()
+var kept_candidates = Dictionary<String, Boolean>()
 var library = Mapping.LibraryFile()
 var defaults_by_class = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 
@@ -61,7 +62,7 @@ func note_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.
     while link {
         var current = link
         note_the_writes(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             note_the_writes(current.else_branch)
         }
@@ -70,8 +71,7 @@ func note_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.
 
 func note_an_attribute(attribute: Model.AttributeModel) {
     var key = "{attribute.owner}.{attribute.name}"
-    fallback not touched_attributes.contains(key)
-    touched_attributes.append(key)
+    touched_attributes[key] = true
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
@@ -126,7 +126,7 @@ func holds_an_untouched_observer(attribute: Model.AttributeModel): Boolean {
 
 # ../../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
 func is_never_told(attribute: Model.AttributeModel): Boolean {
-    if attribute.holds_its_watchers() {
+    if attribute.holds_its_watchers {
         var watch_names = Model.WatchNames()
         var telling_key = watch_names.telling_key(attribute.owner)
         if program.unsubscribed_observers.contains(telling_key) {
@@ -138,29 +138,34 @@ func is_never_told(attribute: Model.AttributeModel): Boolean {
 }
 
 func note_a_candidate(observer_key: String) {
-    candidates.append(observer_key)
+    add_a_candidate(observer_key)
     var observer = program.model.class_named(observer_key)
     fallback observer
     var told = observer.bound_types["$value"]
     fallback told and told.kind == 'object'
-    fallback not candidates.contains(told.name)
+    fallback not is_a_candidate.contains(told.name)
     var told_class = program.model.class_named(told.name)
     fallback told_class and library.holds(told_class.file.path)
-    candidates.append(told.name)
+    add_a_candidate(told.name)
+}
+
+func add_a_candidate(class_key: String) {
+    candidates.append(class_key)
+    is_a_candidate[class_key] = true
 }
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func keep_the_mentioned_candidates() {
     var changed = true
     while changed {
-        mentioned = List<String>()
+        mentioned = Dictionary<String, Boolean>()
         note_the_mentions()
         changed = false
         var index = 0
         while index < candidates.count {
             var candidate = candidates[index]
             if mentioned.contains(candidate) and not kept_candidates.contains(candidate) {
-                kept_candidates.append(candidate)
+                kept_candidates[candidate] = true
                 changed = true
             }
             index = index + 1
@@ -169,7 +174,7 @@ func keep_the_mentioned_candidates() {
 }
 
 func is_left_out(class_key: String): Boolean {
-    return candidates.contains(class_key) and not kept_candidates.contains(class_key)
+    return is_a_candidate.contains(class_key) and not kept_candidates.contains(class_key)
 }
 
 func note_the_mentions() {
@@ -234,8 +239,8 @@ func note_the_attribute_types(model: Model.ClassModel) {
 }
 
 func note_a_type(noted: Model.Type) {
-    if candidates.contains(noted.name) and not mentioned.contains(noted.name) {
-        mentioned.append(noted.name)
+    if is_a_candidate.contains(noted.name) {
+        mentioned[noted.name] = true
     }
     noted.members.each(note_a_type)
     fallback noted.signature

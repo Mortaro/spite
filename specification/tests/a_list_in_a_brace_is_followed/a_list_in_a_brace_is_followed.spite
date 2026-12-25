@@ -1,0 +1,63 @@
+var console = Console()
+var shelf = Shelf()
+
+func AListInABraceIsFollowed() {
+    show("start")
+    var first_lamp = lamp("a")
+    shelf.items.append(first_lamp)
+    show("append")
+    first_lamp.clicks = 2
+    var front_lamp = lamp("z")
+    shelf.items.insert(0, front_lamp)
+    show("insert")
+    var second_lamp = lamp("b")
+    shelf.items.append(second_lamp)
+    show("another")
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    var third = placed[2]
+    crash third
+    console.print("the same a {third === first_lamp}, clicks {third.clicks}")
+    var by_name = shelf.items.sort_by_name()
+    shelf.items = by_name
+    show("sorted")
+    shelf.items.remove_at(0)
+    show("remove_at")
+    var stands = false
+    if first_lamp.tree_node.parent {
+        stands = true
+    }
+    console.print("a in the tree", stands)
+    var middle_lamp = lamp("y")
+    shelf.items[1] = middle_lamp
+    show("set")
+    shelf.items.append(second_lamp)
+    show("twice")
+    change_the_list()
+}
+
+func change_the_list() {
+    var before = shelf.items
+    before.clear()
+    show("cleared")
+    var others = List<Lamp>()
+    var other_lamp = lamp("c")
+    others.append(other_lamp)
+    shelf.items = others
+    show("another list")
+    var late_lamp = lamp("d")
+    before.append(late_lamp)
+    show("the old list")
+}
+
+func lamp(name: String): Lamp {
+    var made = Lamp()
+    made.name = name
+    return made
+}
+
+func show(moment: String) {
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    var names = placed.map_names()
+    var shown = names.join(", ")
+    console.print("{moment} [{shown}]")
+}

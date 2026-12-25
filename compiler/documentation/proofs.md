@@ -55,7 +55,7 @@ used.
 
 | Site | Recorded by | What it holds | Judged by |
 |---|---|---|---|
-| `StatementSite` | `statements.spite` (`note_a_block`, `note_a_statement`), every block entered and left and every statement of the program's own code, before it is built | the statement list and index, the blocks around it, the line, and a `ScopeView`: every name in scope with its internal name, its narrowed type and its declared type | `proofs/lost_writes` |
+| `StatementSite` | `statements.spite` (`note_a_statement`), every assignment in the program's own code, before it is built, since no proof asks about any other statement (a site is kept until the end, and its view holds every name in scope) | the statement list and index, the blocks around it, the line, and a `ScopeView`: every name in scope with its internal name, its narrowed type and its declared type | `proofs/lost_writes` |
 | `PresenceSite` | `values.spite` (`note_a_maybe_null`, `note_a_maybe_null_type`), `statements.spite` (`note_a_maybe_boolean`) | a value that may be null where a value is needed: its type, the value (for the list read it came from), what was wanted, the member or operator | `proofs/present_values` |
 | `CheckSite` | `statements.spite` (`note_a_proven_check`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`, `note_a_narrowed_copy`) | the check written and what the scope says already proved it, the checked type, the copy and its source | `proofs/proven_checks` |
 | `CheckSite` | `assignments.spite` (`note_an_undone_loop_check`, `note_an_undone_path`) | a path assigned a value that may be null inside a loop: whether it was narrowed before the loop and read in it, or whether the end of the body left it narrowed | `proofs/loop_narrowings` |
@@ -302,6 +302,16 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `proofs/proven_checks/kept_copies.spite`, shared by the copy fixer (`keeps_a_value`) and the repeated-check refusal (`is_a_new_proof`).
 - **Checked by**: tests/copy_kept_across_a_call_handed_its_holder, conformance/copy_to_narrow_across_a_call_handed_only_the_copy, conformance/copy_to_narrow_across_an_own_call, tests/copy_kept_across_a_call_that_may_assign_it.
 
+### Functions that reach each other share one reach
+
+- **Status**: built.
+- **Rule**: what a call may write is read from every function it reaches. When the walk from one function meets another
+  whose reach is known, that reach is added as it stands. If it holds the function the walk started at, both reach
+  each other and therefore the same functions, so the known list is the answer for both (`Assignments.reach_from`).
+- **Buys**: most of the compiler's own functions reach each other. One walk and one list serve them all, instead of a
+  walk and a list as long as the program for each function asked about.
+- **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
+
 ### A call keeps a proof it cannot change
 
 - **Status**: built, for every narrowing a read relies on without a test and for the `[]` and count proofs, which keep a test.
@@ -310,6 +320,7 @@ long chain still reads each left side once, as below. The building itself reads 
   or one of another class than the narrowed one (not one to the same path, which the builder already follows, nor one to an object made in the same function and not handed on yet).
   A call or a write that may assign an earlier attribute of the path counts whatever it writes, since it changes which object is read.
   One in a block that always leaves does not reach a read after that block, nor a read before it in that block when the block sits inside the read's own loop (`NarrowedRead.is_left_behind`); a block that falls through, and a loop that goes around after it, still count.
+  A read that asks whether the value is gone relies on no proof, so `crash not grass.placements` and `fallback not grass.placements` are allowed after such a call (`Crashes.note_a_question_for_absence`).
   A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
@@ -493,6 +504,10 @@ long chain still reads each left side once, as below. The building itself reads 
   itself (`hero.best` answering a `T?`) is judged at its own read. A copy of such a path asks the same getters, so the
   fixer leaves it alone where the build would refuse the path read twice (mortaro/spite#1202, D5360). A name a getter
   template answers counts as a call wherever its copy is not made yet, since the template's body may write.
+  A getter with an effect that the program writes is a function before this is asked (mortaro/spite#944): its reads
+  become calls, and a call's answer is never narrowed. What is left for this rule is a getter written for a name taken
+  from its class (`get_<name>`). A getter whose call with `()` was written as a read in the same build is judged by
+  the next one, which knows that read (`Context.note_a_rewritten_call`).
 - **Buys**: a getter that only reads needs no copy to be read twice; one with an effect is never trusted on its
   second answer.
 - **Falls back**: refused, "'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it
@@ -760,8 +775,8 @@ long chain still reads each left side once, as below. The building itself reads 
   only compares, hashes, stores or answers what it is handed calls nothing there: what it stores or answers is
   followed by the flow above, so whoever calls it later reaches it. Before, every function value handed to any call
   counted as called, so the `==` of two function values (an observer's `unsubscribe` looking for its subscriber,
-  then the owners' `equals`, then a class's `equals` comparing its `_children_passed`) reached every tag's children
-  function, and a call that tells a node's watchers (a tag's `append`, whose watcher unsubscribes one function to
+  then the owners' `equals`, then a class's `equals` comparing a function value it holds) reached every function
+  it could hold, and a call that tells a node's watchers (a tag's `append`, whose watcher unsubscribes one function to
   subscribe another) was taken to write any attribute a tag sets, so a second tag inside `if label` was refused past
   the first one's `append`.
 - **Falls back**: a call with no built body, an argument past the parameters, a construction
@@ -945,7 +960,7 @@ long chain still reads each left side once, as below. The building itself reads 
   A local holding a function that a getter answered (`acts.first`, `bell.chosen`) keeps a value when the function calls it, by its own name or through
   a copy of it: `acts.first()` would call a function named `first` (`building/called_copy.spite`). One read from an attribute is a copy like any
   other, since `bell.on_ring()` calls what the attribute holds.
-  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`Path.Changes.changed_getter`), and one through a getter that only reads is a copy like any other. A getter that may make an object of the class it answers (`matrix.inverse`) answers a new one each time it is asked, so its copy keeps the one it was given (`assignments.spite`: `makes_its_answer`). The same holds for a getter further up the path that makes its answer or assigns what the path reads (`content.lines.last`: `content.lines` makes a list at every read): reading the path itself would run it again between the check and the read, which the proof refuses, so the copy stays (`kept_copies.spite`: `is_read_through_a_made_answer`).
+  A path holding a written call is never a copy's source, since writing it again calls again; a copy through a getter keeps a value when the getter may have an effect, or when a call or a write before the read may assign what it reads (`Path.Changes.changed_getter`), and one through a getter that only reads is a copy like any other. A getter that may make an object of the class it answers answers a new one each time it is asked, so its copy keeps the one it was given (`assignments.spite`: `makes_its_answer`). The same holds for a getter further up the path that makes its answer or assigns what the path reads (`shelf.boxes.last`, where `shelf.boxes` makes a list at every read): reading the path itself would run it again between the check and the read, which the proof refuses, so the copy stays (`kept_copies.spite`: `is_read_through_a_made_answer`).
   A local whose source (an attribute, or one along its path) a call or a write through any object may change between the copy and a read of the local keeps a value, so it is not a copy: the builder records those reads as `NarrowedRead`s with their `copy_line`, and `proven_checks` asks the question `narrowings_kept_across_calls` asks, plus one of its own: a call handed an object on the path keeps the copy in every program ([A call handed what holds a path may change it](#a-call-handed-what-holds-a-path-may-change-it)). In a file other programs load too (a package's, a loaded folder's, the library's), any call between the copy and a read (a getter read there included) keeps it, while a copy with no call before its read, through a getter or not, stays the error (`conformance/library_copy_to_narrow`), since what a call reaches and assigns depends on the program loading the file (#711, #809). The record a `fallback` leaves in `Spite.Asserts`, and the making of that object, are no such call (mortaro/spite#996). A read counts for a copy of its own file only.
   The fix renames every use of the copy, and a copy of a copy names the first source: each `Fixes.Renaming` also renames a path an earlier one wrote that starts at its name, and rewrites the source of a later one in the same function that does (`fixes.spite`: `rename_every_use`). A later local of the same name in the same block is another value: only the reads from the copy up to it are renamed (`Fixes.Renaming.reaches_only`), and two locals of one name in different blocks are each judged on their own (`proven_check`: `every_other_one_is_beside_it`).
   A generic class is built once for each type it is given, and the fix changes the one text they all share, so it is made there only when every built copy of the function noted the same copy (`kept_copies.spite`: `is_noted_in_every_copy`; `FixableSite.tree_of_a_copy`): in a copy where the local cannot be `null` nothing was asked about what may change between.
@@ -986,7 +1001,9 @@ long chain still reads each left side once, as below. The building itself reads 
   program's budget never leaves the compiler's path with the same text unproven. A local holding a literal is not
   a literal, an interpolated text is not one, and neither is text joined with `+`. A check of one such value is the
   "already narrowed" error of the next section.
-- **Lives in**: `proofs/literal_conversions` (run first of all by `proven_present`, so its facts feed the rest;
+- **Lives in**: `proofs/literal_conversions` (what an intrinsic means is read from
+  `low_intermediary_representation/lowering/meanings.spite` and `low_intermediary_representation/numbers.spite`, as everywhere;
+  run first of all by `proven_present`, so its facts feed the rest;
   its refusals are judged in `recorded_sites` in the order built, in `validators/high_intermediary_representation/literal_conversion`),
   and the builder's `note_a_literal_conversion`, `text_literal_read_into_an_enum` and `number_literal_read_into_an_enum`.
   It runs in every build, `--validate-unreached`, `--development`, `--hot-reload` and `--repl` too.
@@ -1029,23 +1046,25 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A lookup every placement proves is present
 
 - **Status**: built (#707 part 4, D3466; through a wrapper's brace, part 7, D3516).
-- **Rule**: `node.find_first_parent(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
-  it, step by step up to the top: each holder is a `Kind`, or is itself placed only by tags that prove it. A class a
-  writer's `_children_of_<tag>` function makes is placed under the tag holding each brace of the class that function
-  is handed to (and on through a brace inside another wrapper's function). A tag
+- **Rule**: `tree_node.find_first_parent(Kind)`, on a node of class `C`, is present when every tag that places `C` has `Kind` above
+  it, step by step up to the top: each holder is a `Kind`, or is itself placed only by tags that prove it. What a tag passes
+  (`Call.passes_to`: a list the writer hands to the `children` of one class) is placed under the tag holding each brace of
+  that class's `{children}` (and on through a brace inside another wrapper's tag). A list of children the
+  program reads by itself proves nothing; one the compiler hands back to a brace that runs again (`_live_in_`) doesn't count
+  as read. A tag
   whose holder is a root (placed by no tag, or made by code) can never have `Kind` above, and is the compile error
-  `'C' is placed here with no Kind above it, and C.f reads node.find_first_parent(Kind)`.
-- **Buys**: `var camera = node.find_first_parent(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
+  `'C' is placed here with no Kind above it, and C.f reads tree_node.find_first_parent(Kind)`.
+- **Buys**: `var camera = tree_node.find_first_parent(Camera)` then `camera.zoom` with no check, and a `crash camera` refused as
   already proven; a placement that cannot work is found while compiling.
 - **Falls back**: the `Kind?` it is declared, when `C` or a class above it is made by code, placed by hand (an
-  `append` or `insert` the program writes, one handed a value typed by a `type` or a union, or one on the `node` of
+  `append_child` or `insert_child` the program writes, one handed a value typed by a `type` or a union, or one on the `tree_node` of
   such a value, D3541), taken out by hand
-  (`remove()`), or placed by a live block; when the lookup is read in a function the object's constructor or defaults
+  (`remove_from_parent()`), a class that writes its own `children`, or placed by a live block; when the lookup is read in a function the object's constructor or defaults
   reach (before its tag places it), or that the making of a class it is placed under, below `Kind`, reaches: through
   any call, another object's function, a function value of that many parameters, a member of a `type` by its name
   or a constructor (D3544, mortaro/spite#715); and when the class is placed by no tag. Where a proven lookup is not
   folded, its answer is still tested where it is read, so a proof that is wrong halts with
-  `spite: 'node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
+  `spite: 'tree_node.find_first_parent(Camera)' was proven present by where its class is placed, but it found nothing there: the
   object was read before its tag placed it, at ...` (D3545).
 - **Lives in**: `proofs/placed_lookups`, run by `proven_present` right after the literal conversions; it marks the
   call (`Values.Call.is_proven_placed`, read by `PresenceFacts.is_present`) and hands each root placement to
@@ -1476,6 +1495,9 @@ long chain still reads each left side once, as below. The building itself reads 
   that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
   declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
   classes come. The arithmetic is that of `proofs/literal_conversions/numbers.spite`, in the numbers' own types.
+  A class the program never makes has no built defaults, so its numbers are read from what it declares: its functions
+  are proven all the same (mortaro/spite#1369). Taking the same attribute from another object of the class, as every
+  copy of an object does, gives it no other number, so it isn't a write of one (mortaro/spite#1373).
 - **Buys**: a named bound proves arithmetic as its literal does, so the overflow check goes, and an optimized build
   reads the number itself.
 - **Missing**: a default that calls a function, makes the object it reads from (`Limits().most * 4`) or comes to a
@@ -1488,7 +1510,8 @@ long chain still reads each left side once, as below. The building itself reads 
   runs the walk before it proves and records the numbers (`HighProgram.numbers_nothing_writes`); the pass `untouched_attributes` runs it again over what the high passes
   built since, and crashes if any of those attributes is written there.
 - **Checked by**: tests/named_bounds_prove_ranges, tests/a_default_counts_as_the_number_it_comes_to,
-  tests/a_default_that_does_not_fit_stops_where_it_is_made.
+  tests/a_default_that_does_not_fit_stops_where_it_is_made, tests/a_class_never_made_keeps_its_named_numbers,
+  tests/a_copied_class_keeps_its_named_numbers.
 
 ### The range of a register
 
@@ -1676,24 +1699,25 @@ long chain still reads each left side once, as below. The building itself reads 
   hands it on: passes it as an argument, stores it in an attribute, names it again or returns it (D1253).
   The fixed point is reached from what changed (mortaro/spite#737): a question about functions with no body to read
   (or left out) adds no fact and runs no pass; after the newly asked bodies are read, a body
-  is read again only when the facts of a function it calls grew, and one last pass over every studied body confirms
-  nothing grows (the old pass-until-nothing-changes loop stays as that check). Frame starts gather each body's writes
+  is read again only when the facts of a function it calls grew, and one last pass over the newly asked bodies confirms
+  nothing grows (the old pass-until-nothing-changes loop stays as that check). A body studied for an earlier question
+  is not read again: every function it calls was studied with it, so nothing it reads can have grown since
+  (mortaro/spite#421). Frame starts gather each body's writes
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
-  An answer is kept until the study learns a call that waits, a function that waits by itself or a function taken as
-  a value (`waits_learned` counts them; mortaro/spite#963): then every kept answer is forgotten. A "no" is kept for
-  everything its walk passed, but only when the walk itself learned nothing, since asking through a function value may
-  read every body and add calls to what was already passed.
+  Whether a function waits, and whether it calls the system, is known for every function read so far: a function that waits
+  marks everyone who calls it, and a call noted later marks its caller when the callee is marked (`building/reaching.spite`).
+  A question is one lookup.
 - **Falls back**: refused when the answer would decide itself, "whether '...' can wait was answered ... before the
   functions that ask 'function_waits' were compiled ...".
 - **Lives in**: the proof `proofs/compile_time_facts`, which answers every question asked while building and
   refuses an answer that would decide itself; the study it reads is `high_intermediary_representation/building/facts.spite`
-  (`waits`, `waits_through`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
+  (`waits`, `note_a_waited_call`), which the builder also reads for the frame starts; a second study in `high_intermediary_representation/waits.spite`
   (embedded: the lowering's own, for what each call suspends).
 - **Checked by**: tests/entry_function_waits, tests/the_first_class_lists_its_functions,
   tests/function_waits_asked_again, tests/reflection_objects; conformance/function_waits_paradox,
-  tests/a_waiting_getter_behind_a_type_gives_way and its twin in development.
+  tests/a_waiting_function_behind_a_type_gives_way and its twin in development.
 
 ### How many arguments a function takes
 
@@ -1714,6 +1738,46 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/argument_count_missing, conformance/passed_argument_count, conformance/argument_count_disagrees,
   conformance/argument_count_outside_walk.
 
+### Whether an answer is already there
+
+A getter gives a plain value or an object that is already there
+([functions_and_operators.md](../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)). The compiler
+settles that once per function for the whole program, as what its answer comes from: nothing it needs, its object, or
+some of its parameters. An attribute comes from the object it is read from, an item from its list, a local from every
+value it is given, a call from what its function's answer comes from, and `null`, a plain value and a singleton from
+nothing. An object made on any path, the answer of a function value, and a function that reaches itself in a circle
+are new. A getter read through a type is trusted, since every class that fills the type keeps the rule itself. The
+same fact, with what the function writes, decides both rewrites, so no function is ever sent back and forth.
+
+A function that is used as a value stays a function: one that is handed on, that a wrapper wraps, that a walk calls
+through its declaration (`door.route()`), that is looked up by its name (`troll.functions["alive"]`), or that a question
+names (`part.has_function("render")`). A rename there would change what the program finds and prints, and a lookup by a name
+that is gone answers `null` in silence. A test (`test`, `test_<name>`) is found by its name and stays a function too.
+
+A function that another file of its class replaces has one name in all of them, so they are renamed together. When one of
+them stands in a file that the compiler doesn't write, the name stays in all.
+
+A program with `--repl` or `--repl-port` is judged by its whole builds alone, since a rewrite in the middle of a typed line
+would change a file that the program runs, and the line would be refused. The class `Spite.Session`, which passes each function of the
+program on under its own name, is never judged.
+
+### A call inside a copy changes with every class it reaches
+
+- **Status**: built.
+- **Rule**: a line in a generic class, or in a function compiled once for each class of a union or a type, is one text
+  that calls a function of several classes: `bird.sound()` is `Duck.sound` in one copy and `Goose.sound` in the next.
+  When all the functions that such a line reaches become getters, the line is written as a read together with them.
+  When one of them stays a function, because it does something, makes a new object or stands in a file that the
+  compiler doesn't write, all of them stay functions, and so does every function that shares another such line with
+  one of them. The other way round, a getter that has to become a function while the same line reads a getter of
+  another class is an error that names the line, since no text of it would be right for both.
+- **Buys**: a rename never leaves a line behind that only some of its copies can read.
+- **Falls back**: the functions stay functions.
+- **Lives in**: `proofs/getters_give_what_is_there/copied_calls.spite`, from the calls that `building/context.spite`
+  notes (`note_a_copied_call`); the error in `validators/high_intermediary_representation/getter_answer`.
+- **Checked by**: conformance/a_getter_called_in_a_copy_is_read_there, conformance/union_named_outside,
+  conformance/a_getter_read_in_a_copy_beside_another_getter.
+
 ### Whether a class fits a vector
 
 - **Status**: partly built.
@@ -1732,7 +1796,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Status**: built.
 - **Rule**: `function_writes_parameter(...)` and `.is_mutated` fold: a write is an attribute or item set, a call that
   writes, or passing it to a written parameter; storing it is not (Mortaro left it to performance, 2026-11-26: "you
-  tell me whats best performance"): `_write_value` writes only `this`, a function keeps the slots it stores into
+  tell me whats best performance"): `_write_value` writes only `this`, what a `Buffer` does without a body writes its
+  bytes and nothing it holds, since bytes hold no object, a function keeps the slots it stores into
   `this` or a parameter (`stored`), a caller adds them to what the holding locals hold (`contents`, locals joined when
   one is named from or read out of another), and a write to something read out of a holder marks what it holds (`h:`
   slots, which count as the parameter); a value call in an observer nothing subscribes to never runs, so it writes
@@ -1747,7 +1812,8 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: true for an unknown function value, a member template or a function with a `Spite.*` parameter.
 - **Lives in**: the proof `proofs/compile_time_facts`, reading `building/facts.spite` (`writes`, `callee_writes`).
 - **Checked by**: tests/parameter_writes, tests/parameter_write_rows, tests/run_time_kinds,
-  tests/an_argument_changed_through_a_function_value_is_mutated; conformance/parameter_write_question,
+  tests/an_argument_changed_through_a_function_value_is_mutated,
+  tests/a_getter_that_fills_a_list_of_its_own_changes_nothing; conformance/parameter_write_question,
   conformance/snapshot_argument_writes, conformance/a_cast_to_boolean_that_hands_on_a_change.
 
 ### Whether a class keeps state
@@ -1779,9 +1845,15 @@ long chain still reads each left side once, as below. The building itself reads 
   itself is not a write a caller sees.
 - **Buys**: a program's `Boolean(from:)` is proven to only read ([below](#a-cast-to-boolean-only-reads)).
 - **How**: `building/purity.spite` asks the study (`building/facts.spite`): `waits`, `writes(function, "this")`,
-  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. It
-  does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
-  the report asks of the system is no effect a caller sees.
+  `writes_a_singleton`, and `calls_the_system`, which follows the callees to a function holding a foreign call. A
+  function handed on as a value counts as called where it is taken, so `numbers.each(show)` asks of the system what
+  `show` asks, and waits when `show` waits; `each` itself is not asked what every function of the program would do. It does not follow into `Spite.Fault`, the report a stop writes: a call that stops never answers its caller, so what
+  the report asks of the system, the singletons it writes and what it waits for are no effect a caller sees: `number.maximum(3)` makes a
+  buffer whose size a `crash` tests, and is pure. Who listens to a list is left out as well: a list the function makes
+  has no listeners, and appending to one it doesn't make is a write by itself. What a live piece holds is left out too: the compiler writes `_live_hold_` calls
+  into a getter that a brace reads, so that the piece hears the object it read through (tests/a_getter_that_a_brace_follows_stays_a_getter). Nor does it follow into `Spite.Asserts`, where a `fallback` that
+  stops is noted: the note is the compiler's own, so a getter may hold a `fallback`. `notes_a_fallback` tells it to
+  the question whether a function keeps state, since two threads may not note at once.
 
 ### A cast to Boolean only reads
 
@@ -2208,6 +2280,12 @@ every build.
   that loads it (or reads through an address made from it, or copies its bytes). It runs once more right after the
   first cleaning, for an object stored only into one placed then. The pass `low_optimization_passes/object_placement`
   right after it only writes what was recorded, and an object in the frame whose count nothing reads gets no count.
+  Fields are noted only for objects the function itself makes, each object's in a list of its own, and the shared
+  empty `Buffer` is followed only through the instructions that write a register that may hold it (`room_holders.spite`),
+  so an object in a long function costs no walk over the fields and registers of all the others.
+  What the callees keep is asked first, for every call of a function that makes something, and held in
+  `parameter_answers.spite`. The studies of the functions then only read, so they run on every thread. The order of
+  asking doesn't matter: a parameter handed on around a cycle of calls is kept, whichever call is asked about first.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
 
@@ -2481,12 +2559,15 @@ every build.
   Two objects one function makes side by side and links to each other directly (`question.answer = answer` beside
   `answer.question = question`) both die with that function when neither leaves it, so the attribute of the one made
   later is the back reference: when every function that links the two attributes this way makes the same one later
-  and keeps both objects in, and no function stores into that attribute any other way (D2580). A pair one function
-  makes where one object is reached through an attribute of an object it makes (`last.first`, the `Alpha` a `Link`
-  constructor made) and the other is held by a `var` of its outer block, linked both ways there or by the functions
-  it calls (`pair_down(head, second, 2)`), points back from the object reached through the attribute: when nothing
-  the function makes leaves it, the object its outer `var` holds outlives every object it made, so that back
-  reference is never read once its object is freed, but by a `drop()` as the function's names go (D2609).
+  and keeps both objects in, and no function stores into that attribute any other way (D2580). To see whether one
+  leaves, a call on either object is read into the function it calls, and so is a name that a getter or a setter
+  answers (`first.partner_name`, `first.nickname = "anna"`): what either gives out or stores leaves with it. The
+  accessors the compiler writes hand on only their attribute and are not read. A pair one function makes where one
+  object is reached through an attribute of an object it makes (`last.first`, the `Alpha` a `Link` constructor made)
+  and the other is held by a `var` of its outer block, linked both ways there or by the functions it calls
+  (`pair_down(head, second, 2)`), points back from the object reached through the attribute: when nothing the function
+  makes leaves it, the object its outer `var` holds outlives every object it made, so that back reference is never
+  read once its object is freed, but by a `drop()` as the function's names go (D2609).
 - **How**: each function of the program is read for the stores it makes: `x.a = y`, `x.f.append(y)` (and
   `insert`, `prepend`, `add`, `set_at`), `x.f[k] = y`, and a constructor that keeps its argument in an attribute. The
   accessors, `equals`, `copy` and `deep_copy` the compiler writes into every class are not read: a setter's
@@ -2601,7 +2682,7 @@ every build.
   and settled later, any other object is copied.
 - **How**: a class may be read while the program is built (a class in a folder only a `Test` names, one a template
   makes), so a deep copy asked for early would answer without that class's links. While functions are built, the copy of
-  a class gets its name and its defaults, and an empty body. When nothing waits to be built, the builder writes the
+  a class, `copy()` and `deep_copy()` alike, gets its name and its defaults, and an empty body. When nothing waits to be built, the builder writes the
   bodies (`write_the_copies`). A body may need functions, and they may bring classes: the study counts the classes and
   the written functions it read (`links_learned`), and when that count has changed it is made again and every body is
   written again. A program holds finitely many of both, so the rounds end.
@@ -3045,7 +3126,7 @@ object's fill gives.
   every function of its type, as before; so does a `--repl`, `--repl-port`, `--hot-reload` or `--development` build,
   and a comparer first made after the builder's last quiet point (by a high pass that builds later, or while checking
   the functions nobody calls).
-- **Lives in**: `high_intermediary_representation/building/compared_flows.spite` (`ComparedFlows`), embedded in the
+- **Lives in**: `high_intermediary_representation/building/compared/flows.spite` (`Compared.Flows`), embedded in the
   builder: when the builder would stop, `follow` runs `FunctionValueReach` over every function built so far, the
   synthetic functions and the fills, and records what reaches each comparer; when that changed, the comparers are
   recompared and the builder builds on what they need, then follows again (`Builder.comparisons_flowed_further`).
@@ -3128,19 +3209,22 @@ object's fill gives.
 - **Rule**: some attributes say something about one object only, and `building/own_parts.spite` (`OwnParts.part_of`)
   is the one place that names them; the copies and the given `equals` both ask it. `'watches'` is the list of braces
   reading the object, `'listeners'` what a place keeps about who hears it, `'place_above'` the place a place is under,
-  and `'place'` an attribute holding a place. A place is an object of the library's class that tells a move
-  (`TreeNode`), known by the function that tells it.
+  `'place'` the place the compiler gives an object that stands in a tree, `'tree_node'` the node its class declares
+  over that place, and `'place_of_the_children'` where its `{children}` stand. A place is an object of the library's
+  class that tells a move (`Spite.Tree.Place`), known by the function that tells it.
 - **How**: a copy starts with no watches and no listeners. A deep copy never copies through `'place_above'`: like a
   back reference it is looked up in the table when every copy is made, and it is `null` when its object was not
-  copied, where a back reference stays on the original. A `copy()` makes a new place for the copy where the original's
-  place belongs to the original (its `_owner` is the object being copied, tested when the copy is made), and shares a
-  place that belongs to another object. An attribute whose place takes owners of another class, such as a
-  `TreeNode<Part>` in a `Marker`, can only point at somebody else's and is shared without the test. A `copy()` of a place itself is an empty place of the same owner.
+  copied, where a back reference stays on the original. A `copy()` makes a new place for the copy, with no parent and
+  no children, and a new node over it, and forgets where the original's `{children}` stand. Any other attribute that
+  holds a tree node points at somebody else's place and is shared.
+- **When a class gets its place late**: a class gets a place only once something asks for its tree, which may be after
+  its copy or its `equals` was asked for. Copies are written when every class is known, and `equals` is written again
+  (`compare_again`) when the class gets its place.
 - **Buys**: a deep copy of a branch makes only the branch, and two objects never share one place in a tree.
 - **Falls back**: an attribute the question doesn't name is copied as any other.
 - **Missing**: a class of a program with the same shape, an object made for the one that holds it, is not recognised.
 - **Lives in**: embedded, `high_intermediary_representation/building/own_parts.spite`, `building/copying.spite`
-  (`take_its_own_place`, `empty_place_of`, `settle_a_back_reference`), `building/equality.spite`.
+  (`take_its_own_place`, `take_its_own_tree_node`, `settle_a_back_reference`), `building/equality.spite`.
 - **Checked by**: tests/a_copied_branch_stands_alone, tests/a_copied_object_takes_its_own_place,
   tests/a_copy_of_a_watched_branch_is_not_heard, tests/a_branch_copied_on_every_thread,
   tests/an_object_somebody_hears_equals_one_nobody_hears.
@@ -3759,6 +3843,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `ForeignCallback` hands to C is such code too, with what
   [a callback counts](#a-callback-counts-only-the-classes-it-reaches). Started work counts more than what it calls:
   [below](#a-helper-thread-counts-beside-started-work-only).
+  Every band asks the question for itself, with its own classes left out, so a body is read once into the steps it
+  gives (a class it counts, a function it follows) and every band walks those steps (`ReadBodies`).
   A band of a loop over a list's positions is walked on its own, and leaves out the classes its proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw only as
   objects the pass made (`Writes.fresh_classes`), less every class a value the pass did not make, or a write
@@ -3827,8 +3913,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: when a whole build knows a `type` and no class fills it, every place of that `type` holds `null` for the
   whole run. So code on another thread that meets such a place, or a call through it, counts no class there. Every way
   into a `type` records its class first (`Fitting.filled_shape`, or `refill_a_shape` from another `type`, repeated until
-  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object a
-  JSON reader made, and the `type`'s own object a `BinaryReader` makes. A write through a `Spite.Attribute` of a `type`
+  nothing is added): a value handed over, a default, an attribute written through reflection by its name, an object made
+  from a `Json`, and the `type`'s own object made from a `Buffer`. A write through a `Spite.Attribute` of a `type`
   is refused. The lowering already depends on the same list: a call through a `type` tests exactly those classes.
 - **Buys**: the standard library's `Spite.FunctionDeclaration` holds a function of `Console.Shown`, which most
   programs never fill. Without this rule every program whose other thread reaches a function's facts, a window's
@@ -4126,7 +4212,7 @@ everywhere, each for a reason:
   `building/frame/mentions.spite`, `building/frame/accesses.spite`, the proof `no_thread_counts`, the passes
   `constant_texts`, `split_classes` and every one that asks `high_optimization_passes/references.spite`, and
   `lowering/unreached_holders.spite`.
-- **Checked by**: tests/a_waiting_getter_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
+- **Checked by**: tests/a_waiting_function_behind_a_type_gives_way, tests/a_waiting_setter_behind_a_type_gives_way and
   their twins in development, tests/a_getter_a_type_still_reaches_is_kept.
 
 ### What a pass may leave unwritten is read only by the passes
@@ -4146,6 +4232,8 @@ everywhere, each for a reason:
 - **Missing**: a reader that always writes the attribute first and never reaches the loop.
 - **Falls back**: the loop runs in order, and the optimization report names the attribute.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/late_readers.spite` and `owned/mentions.spite`.
+  What the program reads and calls of a class is gathered once and kept until a loop changes the program
+  (`Writes.mentions_of`), since many loops ask it of the same class.
 - **Checked by**: tests/a_loop_in_bands_keeps_what_some_passes_write and its twin in development,
   tests/a_loop_in_bands_keeps_what_is_written_behind_an_and;
   tests/band_own_object_copied keeps its bands.
@@ -4772,7 +4860,7 @@ everywhere, each for a reason:
 - **Rule**: the `T` of a JSON or binary writer or reader holds no union, `type` or function value anywhere
   ([json.md](../../documentation/json.md)).
 - **Lives in**: `constraints.spite` (`check_the_written_form`, judged by `validators/high_intermediary_representation/generic_constraint`), `validators/high_intermediary_representation/serializer`.
-- **Checked by**: conformance/json_unwritable, binary_writer_union, binary_object_key.
+- **Checked by**: conformance/json_unwritable, to_bytes_union, binary_object_key.
 
 ### What crosses into C
 

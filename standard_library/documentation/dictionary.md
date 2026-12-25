@@ -12,7 +12,7 @@ func FruitStock() {
     stock["plums"] = 1
     console.print("apples:", stock["apples"])
     console.print("cherries:", stock["cherries"])
-    console.print(stock.count, "kinds:", stock.keys)
+    console.print(stock.count, "kinds:", stock.keys())
 }
 ```
 ```output
@@ -40,8 +40,8 @@ Without quotes around the names, `{x: 1, y: 2}` is not a dictionary but
 | `stock.contains("apples")` | whether the key is there |
 | `stock.count` | how many keys there are |
 | `stock.is_empty` | whether there are none |
-| `stock.keys` | a new list of the keys |
-| `stock.values` | a new list of the values, in the same order |
+| `stock.keys()` | a new list of the keys |
+| `stock.values()` | a new list of the values, in the same order |
 
 Keys stay in the order in which you first added them. Changing a value doesn't move its key.
 
@@ -64,7 +64,7 @@ Removing moves every entry that was added later, so a large dictionary notices w
 | `stock.sum_by(price_of)` | the numbers that `price_of(value)` answers, added up. 0 when it is empty |
 
 If the values are objects, you can also ask by an attribute, as in [a list](list.md#ask-by-an-attribute): `products.sum_price()`,
-`products.filter_sold_out()`. For everything else take `stock.values`, which is a list.
+`products.filter_sold_out()`. For everything else take `stock.values()`, which is a list.
 
 To see each key with its value, go through the keys:
 
@@ -74,7 +74,7 @@ var console = Console()
 var stock = {"apples": 3, "pears": 5}
 
 func KeyByKey() {
-    stock.keys.each(show)
+    stock.keys().each(show)
 }
 
 func show(fruit: String) {

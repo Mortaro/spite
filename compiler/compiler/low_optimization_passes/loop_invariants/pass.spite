@@ -1,9 +1,10 @@
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
+var widths = LowIntermediaryRepresentation.Numbers()
 var flow = LowOptimizationPasses.Flow()
 var block_count = 0
-var dominators = List<Boolean>()
+var dominance = LowOptimizationPasses.Dominance()
 var definitions = List<Integer>()
 var inside = List<Boolean>()
 var defined_inside = List<Boolean>()
@@ -58,7 +59,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         block_count = function.blocks.count
     }
     flow.find_the_edges(function)
-    find_the_dominators()
+    dominance.read_the_edges(flow.successors, flow.predecessors)
     count_the_definitions()
     promoted_headers.clear()
     promoted_regions.clear()
@@ -80,7 +81,7 @@ func test_the_quiet_singletons_before_their_loops() {
     while changed {
         block_count = function.blocks.count
         flow.find_the_edges(function)
-        find_the_dominators()
+        dominance.read_the_edges(flow.successors, flow.predecessors)
         changed = tested_one_before_its_loop()
     }
 }
@@ -93,7 +94,7 @@ func tested_one_before_its_loop(): Boolean {
         var index = 0
         while index < leaving.count {
             var target = leaving[index]
-            if dominates(target, latch) and tested_before_the_loop(target, latch) {
+            if dominance.dominates(target, latch) and tested_before_the_loop(target, latch) {
                 return true
             }
             index = index + 1
@@ -280,59 +281,6 @@ func test_in_the_preheader(
     function.blocks.append(entered)
 }
 
-func dominates(dominator: Integer, block_index: Integer): Boolean {
-    return dominators[block_index * block_count + dominator] == true
-}
-
-func find_the_dominators() {
-    dominators.clear()
-    var total = block_count * block_count
-    var index = 0
-    while index < total {
-        dominators.append(index >= block_count)
-        index = index + 1
-    }
-    dominators[0] = true
-    var changed = true
-    while changed {
-        changed = false
-        var block_index = 1
-        while block_index < block_count {
-            if narrow_the_dominators(block_index) {
-                changed = true
-            }
-            block_index = block_index + 1
-        }
-    }
-}
-
-func narrow_the_dominators(block_index: Integer): Boolean {
-    var coming = flow.predecessors_of(block_index)
-    var changed = false
-    var candidate = 0
-    while candidate < block_count {
-        var slot = block_index * block_count + candidate
-        var now = dominators[slot] == true
-        if now and candidate != block_index {
-            var kept = coming.count > 0
-            var index = 0
-            while index < coming.count {
-                var predecessor = coming[index]
-                if not dominates(candidate, predecessor) {
-                    kept = false
-                }
-                index = index + 1
-            }
-            if not kept {
-                dominators[slot] = false
-                changed = true
-            }
-        }
-        candidate = candidate + 1
-    }
-    return changed
-}
-
 func count_the_definitions() {
     var register_total_found = operands.most_register_of(function)
     definitions.clear()
@@ -414,7 +362,7 @@ func hoist_the_loops_ending_at(latch: Integer) {
     var index = 0
     while index < leaving.count {
         var target = leaving[index]
-        if dominates(target, latch) {
+        if dominance.dominates(target, latch) {
             hoist_the_loop(target, latch)
         }
         index = index + 1
@@ -468,8 +416,8 @@ func promote_the_regions() {
         }
         block_index = block_index + 1
     }
-    fallback promotes and leaves_only_into_its_own_exits()
-    fallback not region_plain.contains(true) or plain_places_hold()
+    fallback promotes and leaves_only_into_its_own_exits
+    fallback not region_plain.contains(true) or plain_places_hold
     var index = 0
     while index < regions.count {
         if is_promotable(index) and not was_promoted(index) and has_a_safe_base(index) {
@@ -480,7 +428,7 @@ func promote_the_regions() {
 }
 
 # ../../../documentation/optimizations.md#an-attribute-a-loop-updates-lives-in-a-register-until-the-loop-ends
-func plain_places_hold(): Boolean {
+func get_plain_places_hold(): Boolean {
     fallback not uses_threads
     var base = region_bases[0]
     var index = 0
@@ -537,7 +485,7 @@ func find_the_cold_blocks() {
     cold.clear()
     var block_index = 0
     while block_index < block_count {
-        var rare = inside[block_index] == true and not dominates(block_index, latch_block)
+        var rare = inside[block_index] == true and not dominance.dominates(block_index, latch_block)
         cold.append(rare)
         block_index = block_index + 1
     }
@@ -556,7 +504,7 @@ func warm_the_inner_loops_ending_at(source: Integer) {
     var index = 0
     while index < leaving.count {
         var target = leaving[index]
-        if target != header and inside[target] == true and dominates(target, source) {
+        if target != header and inside[target] == true and dominance.dominates(target, source) {
             warm_the_inner_loop(target, source)
         }
         index = index + 1
@@ -721,7 +669,7 @@ func note_a_place(
     if plain {
         named = "@ r{address} + {offset}"
     }
-    var every_pass = dominates(noting_block, latch_block)
+    var every_pass = dominance.dominates(noting_block, latch_block)
     var found = entry_named(named)
     if found.class != Integer {
         found = entry_at(address, offset)
@@ -829,7 +777,7 @@ func may_hold_in_a_register(region: String): Boolean {
     return locked_owners.contains(owner) or not shared_owners.contains(owner)
 }
 
-func leaves_only_into_its_own_exits(): Boolean {
+func get_leaves_only_into_its_own_exits(): Boolean {
     var block_index = 0
     while block_index < block_count {
         fallback inside[block_index] != true or exits_cleanly(block_index)
@@ -1216,12 +1164,7 @@ func write_into_the_held(
 }
 
 func bits_in(width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
-    switch width {
-        'bits_8': return 8
-        'bits_16': return 16
-        'bits_32': return 32
-        'bits_64': return 64
-    }
+    return 8 * widths.size_of_width(width)
 }
 
 func fits_already(
@@ -1566,7 +1509,7 @@ func may_move_a_region_load(loaded: LowIntermediaryRepresentation.Instructions.L
     if block_index == header {
         return true
     }
-    return dominates(block_index, latch_block) and not is_tested_inside(loaded.address)
+    return dominance.dominates(block_index, latch_block) and not is_tested_inside(loaded.address)
 }
 
 func hoist(instruction: Compiler.Instruction) {

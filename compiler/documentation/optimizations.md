@@ -1457,6 +1457,10 @@ be null, a held-back function value) is freed by a count that knows it, written 
   written whenever a class can close a cycle, so a line or a reload that writes the first closing store swaps in
   ordinary functions; its record is named state (`cycles`) and its class table a constant.
 
+- **The list of suspects** is compacted when it is full and at least half of it is suspects already gone, not only
+  after a walk: a program that made 24.5 million suspects between two walks and kept 1.3 million of them held a list of
+  268 MB.
+
 **When it applies:** to every program that writes a closing store: one thread or many, the prompt and a
 hot-reloaded build. A program with no closing store carries none of it.
 
@@ -1689,6 +1693,27 @@ take no lock (`<key>$alone` in the `.functions` map).
 
 **What a program can observe:** the time, and a larger executable. A count is still the read and write of one word,
 so the gain is the lock: about twenty cycles a count on Mortaro's machine.
+
+## Registers are given out ahead of the writing
+
+Which register or frame slot each value of a function lives in depends on that function and on nothing another one left
+behind, and working it out is most of what the generator does. So the generator takes the functions in stretches of 1024,
+gives out the registers of a whole stretch first (`Emitter.emit_a_stretch`, a `map`, so it runs on every thread), and
+then writes the machine code of the stretch one function after another, as before. The executable is the same to the last
+byte on any number of threads.
+
+- **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
+  functions, never for the whole program.
+- **The copies that count plainly** ([a function only one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly))
+  have the values of the function they copy, so they take its registers too. Each stretch ends with the copies of its own
+  functions, and no register is given out twice.
+
+**When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
+of a function that counts alone, whose registers are given out as it is written.
+
+**What a user can observe:** the time of a build.
+
+**Lives in:** `generators/x64/emitter.spite`.
 
 ## Small blocks come from the compiler's own free lists
 
@@ -2175,6 +2200,17 @@ itself, so it does not stop that, and it is [no comparer candidate](#a-placehold
 A program that reads no reflection makes none of these classes, so it is unchanged. Builds that keep everything
 (`BuildPlan.holds`) keep the slots too.
 
+## A tree nobody asks about is not kept
+
+Every object a tag makes stands in a tree ([markup.md](../../documentation/markup.md#a-tree-the-language-keeps)), and its place there takes two
+blocks: the place and the list of the places under it. In a program where no built function reads a place, nobody can tell whether there is one:
+no class declares `tree_node`, no live piece puts a child back where it stood. `high_optimization_passes/unasked_tree_places` counts the reads of
+places over the whole program, and leaves out the reads that only hand a place on to the next object made. When none is left, no place is
+made, and the attribute that held it goes with the other [untouched attributes](#untouched-attributes-have-no-slot).
+
+A build that keeps everything (`BuildPlan.holds`) keeps the places, since a save may declare a `tree_node`. Checked by
+tests/jsx_nested_tags_set_children, whose count of allocations is that of the objects and their own lists.
+
 ## The call declarations nothing asks are left out
 
 `Spite.Class` holds a `List<Spite.CallDeclaration>` (the constructions its source writes,
@@ -2296,8 +2332,8 @@ writes it once (`low_intermediary_representation/lowering/data_lists.spite`).
 tell it apart from another object's: an `append` or any other `List` function that writes, a list handed to a
 function that keeps it, answers it, stores it in an attribute, a list or a dictionary, or calls a function on it
 that is not one of the reads above; an `===` or `!==` on it; a read through another object, through a `type` or
-through reflection; a `copy()` or a conversion that reads the attribute; a write by a reader filling the object
-(`Json`, `BinaryReader`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
+through reflection; a `copy()` or a conversion that reads the attribute; a write by a conversion filling the object
+(from a `Json` or a `Buffer`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
 or of objects is made as before, and so is every list of a development, hot-reload or REPL build.
 
 **What a program can observe:** fewer allocations and less memory under `--debug-memory`, `live_allocations()` and
@@ -4136,7 +4172,7 @@ attributes from parameters), nothing else in the program writes it, and it holds
 1. **Which objects hold which value** (the high pass `split_classes`). A `Meter(true)` holds `is_squared = 1`.
    The pass follows that through locals, parameters, `this` and answers, over every built function until nothing
    changes, and marks each call whose receiver or argument holds one value on every path, with the attribute and
-   the value (`Call.known_regions`). An object read from a list, an attribute or a function value, or made from an
+   the value (`Call.known_arguments`). An object read from a list, an attribute or a function value, or made from an
    argument that is not a literal, holds no known value. A parameter is followed only for a function every caller
    of which the pass sees: not one a function value, a call through a `type` or the compiler's own calls
    (`drop`, a value's text, `deep_copy`) can reach.
@@ -4190,6 +4226,11 @@ it keeps is one it stopped before it settled (#548).
   copy evaluated knowing its arguments that finds a call to copy again, as a recursion does) ends where it would
   copy a function it already copied on its way (`chain_of`), since a program has finitely many functions (#601).
   Before, only the 64 ended it.
+
+What is known where a block begins is one object for each block. Walking the block works on a copy of it, since a
+later way in may join into it. Where the walk ends, the last block it goes on to keeps that copy itself, and only
+the ones before it get their own; the walk that writes the function anew comes to each block once and works on the
+object itself.
 
 Measured (#548): building the compiler, the copies for known arguments stop at 64 of 2 529 candidate calls, 17
 functions unroll 8 loops, 383 loops pass 16 passes, and 936 functions are too large to evaluate; no function's work
@@ -4711,11 +4752,11 @@ the table a crash report reads, so its name is in the executable only where the 
 
 ## A lookup at one distance reads its parents
 
-`node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
+`tree_node.find_first_parent(Kind)` walks its parents and compares each one's class. Where the placement proof shows the answer is
 there ([proofs.md](proofs.md#a-lookup-every-placement-proves-is-present)) and every tag placing the class, through each
 wrapper's brace too, puts the nearest `Kind` the same number of parents up, the walk is that many `_parent` reads and
 the `_owner` read of the last: `Gun` placed only in `<Stand>` inside `<Camera>` reads `node._parent._parent._owner`
-for `node.find_first_parent(Camera)`, with no loop, no class test and no call (mortaro/spite#707 part 5, D3468, D3540).
+for `tree_node.find_first_parent(Camera)`, with no loop, no class test and no call (mortaro/spite#707 part 5, D3468, D3540).
 
 How: `proofs/placed_lookups` counts, for each proven lookup it judges, the distances at which the class asked for
 is first met above each placement (`steps_of`, remembered per class) and keeps the one distance on the call
@@ -4782,27 +4823,27 @@ makes nobody wait. A build that inspects the running program keeps it, as it kee
 
 ## A move in a tree nobody hears walks nothing
 
-A piece listens to a node by subscribing to up to three `Observer`s of it: `_place_watchers` when it reads what is above the
-node, `_children_watchers` when it reads its children, `_branch_watchers` when it reads everything below. `Symbols.Live.Reach`
-takes that from the lookup's own body in `TreeNode`: `_parent` is above, `_children` are the children, `_parent._children` the
-`_children_watchers` of the parent (`index`, `siblings`), and the children of any other node the branch (mortaro/spite#1248,
-mortaro/spite#1249). So a brace showing `{node.parent}` is not told of a move below it. Placing an object in a tree, moving it or
-taking it out runs `TreeNode._tell_the_move`, which tells who reads the children of the place, who reads the branch of
-the place and of each node above it, then who reads the place of the moved node and of those below it, the last child's
-branch first. Each node keeps in `_watched_count` how many nodes of its branch, itself included, have `_place_watchers`.
-The first such listener of a node adds one to the node and to each node above it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is told. So a branch with
-a count of 0 is never walked, however many nodes it has, and the walk through another one skips each child whose count is 0
-(mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and
-looks at 1,600: those above the two places. With a listener inside the moved branch every child beside the way to it is still
-asked for its count, so 20,000 direct children of the moved node are 20,000 looks. An observer a telling finds empty, since who listened was freed, is let go
-and taken from the counts.
+A piece listens to a place in the tree by subscribing to up to four `Observer`s of it (`Spite.Tree.Place`): `_place_watchers` when it reads
+what is above, `_children_watchers` when it reads the place's children, `_beside_watchers` when it reads what is beside it (`index`,
+`siblings()`), `_branch_watchers` when it reads everything below. `Symbols.Live.Reach` takes that from the lookup's own body in `TreeNode`:
+`_place.parent` is above, `_place.children` are the children, the children of its parent are beside, and the children of any other place are
+the branch (mortaro/spite#1248, mortaro/spite#1249). So a brace showing `{tree_node.parent}` is not told of a move below it. Placing an object
+in a tree, moving it or taking it out runs `Place._tell_the_move`, which tells who reads the children of the place above and who stands
+beside, who reads the branch of it and of each place above it, then who reads the moved place and those below it, the last child's branch first.
+Each place keeps in `_watched_count` how many places of its branch, itself included, have `_place_watchers`. The first such listener of a place
+adds one to it and to each place above it, and a move takes the branch's count from the old place and gives it to the new one, before anyone is
+told. So a branch with a count of 0 is never walked, however many places it has, and the walk through another one skips each child whose count
+is 0 (mortaro/spite#1210). Moving a branch of 20,000 nodes 400 times with a listener beside it looked at 16,002,400 nodes, and looks at 1,600:
+those above the two places. With a listener inside the moved branch every child beside the way to it is still asked for its count, so 20,000
+direct children of the moved node are 20,000 looks. An observer a telling finds empty, since who listened was freed, is let go and taken from the
+counts.
 
 When no reached function calls that `Observer`'s `subscribe`, no node can have a listener, so
-`HighIntermediaryRepresentation.UntoldObservers` lists the tree's `_tell_the_move` beside the observer, and
+`HighIntermediaryRepresentation.UntoldObservers` lists the place's `_tell_the_move` beside the observer, and
 `unsubscribed_observers` leaves out each call of it. `unreached_functions` then leaves out the functions only it called, and the
-nodes lose the three observers: a move does nothing for a listener, not even a test. It is decided while
-compiling, per tree type (`TreeNode<Spite.Tree.Placed>`, `TreeNode<Slop.Component>`). The calls stay when the program
-replaces a function of `TreeNode`, which may do more than tell, and in a build a later save or a prompt can add a listener
+places lose the four observers: a move does nothing for a listener, not even a test. It is decided while
+compiling. The calls stay when the program
+replaces a function of `Tree.Place`, which may do more than tell, and in a build a later save or a prompt can add a listener
 to (`--development`, `--hot-reload`, `--repl`).
 
 ## A change is made only for an observer someone subscribed to
@@ -5140,6 +5181,11 @@ removed when no path from it reads its answer before the register is written aga
 are worked out across every block, so `r5 = 0` followed on every path by `r5 = x` is gone, and so is a copy every
 reader of which now [reads its source](#a-copy-is-read-through-wherever-it-still-holds). Fewer values live at once,
 so more of them stay in registers.
+
+What a block reads before it writes, and what it writes, are read once from its instructions; the rounds after that
+join those bits and look again only at the blocks before one whose answer changed. A block is walked again for
+removals only when something else leaves it, or when it lost an instruction the last time
+(`low_optimization_passes/live_values/pass.spite`).
 
 ```spite
 func ended(steps: Integer): Offset {
@@ -5529,7 +5575,8 @@ it), and not to a decimal or to a value live across a vector loop. A counter of 
 loop full of other values then costs one load at the inner loop's entry instead of one per use in each pass.
 When the deepest loop does not pay or has no register free, each shallower loop that holds a use is tried in turn,
 from the deepest to the outermost, so a value read in an outer loop but not in its inner one still gets a register
-in the outer loop.
+in the outer loop. One walk over the value's blocks and the edges between them finds what it would save at every
+depth, so nested loops cost no walk each (mortaro/spite#1370).
 
 **When it does not apply:** a build that swaps code (`--hot-reload`, `--repl`, `--repl-port`) or holds its
 functions (`--development`), which splits no value: every value lives in its own slot, and neither this nor [a value
@@ -5840,7 +5887,8 @@ is entered from above. **What a program can observe:** the time, and an executab
 
 ## A loop tests its condition at the bottom
 
-A loop's head that only tests (up to three comparisons, loads and copies, then the branch) is written a second time
+A loop's head that only works out its test (up to seven comparisons, loads, copies, constants and sums that cannot
+halt, then the branch) is written a second time
 at the end of each block that jumps back to it, so a pass ends with the test and a jump straight to the body instead
 of a jump to the head and the test there: one taken jump per pass instead of two. The copy is made only where no
 value changes its register on the way into the head or out of it, and the head itself is still there for the first
@@ -5852,8 +5900,9 @@ pass.
         index = index + 1
     }
 
-ends each pass with `cmp index, count` and a `jl` back to the sum. **When it does not apply:** a head that computes
-(arithmetic, a call) or that moves a value between registers on its edges still jumps back to the test at the top.
+ends each pass with `cmp index, count` and a `jl` back to the sum. **When it does not apply:** a head with a call,
+a division or a sum that may halt, whose own cost is far above one jump, or a head that moves a value between registers
+on its edges still jumps back to the test at the top.
 The block written right after such a head and entered from it (the body the copied test jumps back to) starts on a
 16-byte boundary, as the head starts on a 32-byte one, so the jump that closes each pass lands at the start of a
 fetch block; the padding runs once, on the way in from the head.
@@ -6829,6 +6878,18 @@ go of it after the replayed call: a program that writes a text another place may
 evaluation, so the text would be gone before the join otherwise. A text in the program's data is not counted
 (tests/a_held_back_call_keeps_the_text_it_was_given).
 
+**The fallback ring keeps few lines.** A crash report shows the last 32 places where a `fallback` was not met and how many
+lines came before them, so a chunk keeps no more of them than that needs. They go to a list of blocks of their own in
+the chunk's log (`_deferred_ring_record`), which has at most two: where both are full, the older one's lines are counted
+and it is written again from its start. The chunk's first line and the count stand in the first two entries of the block
+after it: the first line, because it is no new line where the chunk before ended with the same place. The replay hands
+the count to `Spite.Asserts._left_out` before the lines that follow it, so the report says the same as when every line
+was kept (tests/band_fallbacks_taking_turns_in_nested_bands).
+Before, two places taking turns in a loop's passes held 40 bytes for each time until the loop ended: 1,000 objects with
+2,000 steps each held 170 MB (#1376, tests/band_fallbacks_taking_turns). Every line is kept with `--trace-fallbacks`,
+which prints them all, and where another call that waits may itself reach a `fallback`, whose place among the others
+would be lost (`Lowering.note_the_ring`).
+
 **Nested bands and the lock.** A replay made inside another band's chunk goes through the copy of the replay
 (`_deferred_replay$logged`) and is itself written to that chunk's log, so the order still holds. Since a band never runs the function, the walk of [which singletons another thread
 reaches](proofs.md#which-singletons-another-thread-reaches) stops at it from a band: a singleton only bands call
@@ -6911,6 +6972,31 @@ it.
 halts the program with the same message, but the frames it reports are those of its band (the function the band
 runs), and when several passes would overflow, the one reported may be another
 than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
+
+## A call through a type weighs what its heaviest class does
+
+A call on a value whose type is a `type` runs the function of whichever class fills it there. The
+[weight](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) of such a call is the heaviest of them
+(`weight_of_a_shape_call` in `proofs/work_weights.spite`), so this walk runs in bands though the loop names no class:
+
+```spite
+type Settling {
+    settled: Function<Integer, Integer>
+}
+
+func settled_by_all(seeds: List<Integer>): List<Integer> {
+    var answers = seeds.map(settled_by_one)
+    return answers
+}
+
+func settled_by_one(seed: Integer): Integer {
+    return settling.settled(seed)
+}
+```
+
+Which class it is stays unknown until the program runs, so the weight counts as a guess and
+[the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item): with a class that does little the
+walk stays on its own thread.
 
 ## A pass whose weight is a guess is measured on its first item
 
@@ -8076,7 +8162,10 @@ type, anywhere in the program, stored (and zero). A list filled from bytes, or w
 cannot follow, proves nothing, and neither does a decimal a call answers.
 
 The facts are found by rounds over the program, each function spread until its own facts stop changing, until a
-round changes nothing (#425). They end: a fact only grows (from nothing, to a range, to
+round changes nothing (#425). A round looks again only at the functions something they read changed for since their
+last look: a parameter a call passed a wider fact, or a region (`fact_readers.spite`). A function whose facts are the
+same as at its last look would join the same facts again, which changes nothing, so the answers are those of a round
+over every function. They end: a fact only grows (from nothing, to a range, to
 unknown), so a register that holds a 32-bit number is narrowed to that range only while its fact is empty or still
 lies within it, never once it is unknown or wider, and a range that grows moves each end it widens out to the ladder `0, ±1, ±3, ±7, ..., ±(2^k - 1)`, or
 lowers its exponent. An end moves out at most 61 times between two lowerings (a known range stays below `2^60`
@@ -8087,8 +8176,13 @@ A round limit stands behind that proof, since a compiler never hangs: past 200 r
 rounds spreading one function until it settles, far beyond what the ladder lets a real program take, every fact
 that still changes is forgotten (unknown proves nothing), and the next rounds end.
 
-The facts are found when a loop first asks for one, or just before the first loop is changed, so a program none of whose
-loops asks never pays for them, and every answer is about the program as it was before the first change.
+The facts are found when a loop first asks for one, so a program none of whose loops asks never pays for them. A loop
+that asks whether a register holds a whole number of 32 bits is answered by the register's own writes when they
+settle it (`own_integers.spite`): a 32-bit sum, a read of 32 bits or fewer, a constant, a comparison, a call that
+answers an `Integer`, an `Integer` parameter, or a copy of such a register. Only when they don't, and for every
+decimal total, are the facts of the whole program found. A loop already running in lanes is passed over by then: the
+loop as written is still there and does the same work, and no fact depends on the order of the blocks, so every answer
+is about the program as it was written.
 
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
 decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's
@@ -8191,6 +8285,27 @@ func doubled(number: Integer): Integer {
 `doubled` is written into `Doubling`, and the executable holds no function of its own for it
 (`tests/a_function_inlined_everywhere_is_not_written`).
 
+## A block is asked again only when one before it changed
+
+Two searches of the proof that keeps an object in its function's frame go round over a function's blocks until nothing
+changes: which registers hold the shared room of an empty list (`RoomHolders.find_where_it_is_held`), and which registers of
+one object are still read later (`Flow.find_the_lives`). What a block answers depends only on the blocks it is reached from,
+or for the second search on the blocks it leads to. So each block is asked once, and again only when one of those has a new
+answer (`waits`). The last answer is the same as from asking every block in every round: both searches only ever move one way,
+and end where nothing changes. Whether an object is made while another of the same group is still in use is then only asked of
+the blocks that make one.
+
+## One block above each block answers every question of dominance
+
+A block dominates another when every way to the other one goes through it. The passes ask that of loops: whether a jump back
+goes to a block that dominates it, and whether an instruction runs in every pass of a loop. `Dominance`
+(`low_optimization_passes/dominance.spite`) keeps one number for each block, the nearest block that dominates it, and
+`dominates` walks up from there. Finding them takes a few walks over the edges, however many blocks a function has.
+
+- **Before:** what a loop does not change (`loop_invariants`) kept a yes or no for every pair of blocks and narrowed all of
+  them until none changed. A function of 400 blocks had 160,000 of them, and that was most of the pass's time.
+- **What changes:** nothing in the program made. A block nothing reaches is still dominated only by itself.
+
 ## Identical functions are folded into one
 
 Once every other low pass has run, the compiler compares the functions it is about to write, instruction by
@@ -8202,6 +8317,10 @@ function itself as "itself", so two functions that each call themselves fold tog
 second round. An overflow check inlined from a function compares by the function it names once folded too, so two
 typed copies that inlined two folded copies of `List.append` fold (`tests/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
+
+**What a round costs:** the texts the functions are compared by are written at once, on every thread
+(`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no
+other text can have changed.
 
 **When it applies:** to every function of an ordinary build. Where the executable reports places (a native fault's
 report or a crash's call lines), each function's place and each block's place are compared too, so only functions of

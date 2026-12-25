@@ -11,7 +11,7 @@ var library = Mapping.LibraryFile()
 var drops_known = false
 var program_drops = false
 var pure_owners = ["List", "Dictionary", "String", "Buffer"]
-var kept_keys = List<String>()
+var kept_keys = Dictionary<String, Boolean>()
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = [
     'present'
     'nullable'
@@ -35,9 +35,9 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     program = high
     uses.read_the_program(high)
-    var proven_numbers = program.numbers_nothing_writes.keys
+    var proven_numbers = program.numbers_nothing_writes.keys()
     proven_numbers.each(crash_on_a_late_write)
-    if not shrinks_every_class or not high.is_optimized() {
+    if not shrinks_every_class or not high.is_optimized {
         var text_class = context.program.class_named("String")
         crash text_class
         shrink_a_class(text_class)
@@ -47,8 +47,8 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     constant_lists = ConstantLists(high)
     program.packs_layouts = true
     context.program.order.each(shrink_a_class)
-    program.shared_members = uses.shared
-    program.attributes_through_shapes = uses.through_shapes
+    program.shared_members = uses.shared.keys()
+    program.attributes_through_shapes = uses.through_shapes.keys()
 }
 
 # ../../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
@@ -78,7 +78,7 @@ func shrink_a_class(model: Model.ClassModel) {
             leaves = leaves_out(model, attribute, span)
         }
         if not leaves {
-            kept_keys.append(key)
+            kept_keys[key] = true
             span.each(kept.append)
         }
         var recursive_default = Validators.HighIntermediaryRepresentation.RecursiveDefault.Validator()
@@ -95,7 +95,7 @@ func leaves_out_a_named_number(attribute: Model.AttributeModel, span: List<Compi
     fallback attribute.name.starts_with("_") and uses.is_never_written(attribute)
     fallback not uses.read_keys.contains(key)
     fallback is_pure(span)
-    program.absent_attributes.append(key)
+    program.absent_attributes[key] = true
     return true
 }
 
@@ -109,7 +109,7 @@ func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: 
     fallback uses.is_never_written(attribute)
     fallback known_number(key) or is_pure(span)
     if not uses.read_keys.contains(key) {
-        program.absent_attributes.append(key)
+        program.absent_attributes[key] = true
         return true
     }
     var is_unchanging_value = is_unchanging(attribute.attribute_type)
@@ -147,7 +147,7 @@ func is_one_list_in_the_data(attribute: Model.AttributeModel, span: List<Compile
     var shared = constant_lists.shared_list_of(attribute, span)
     fallback shared
     var key = uses.key_of(attribute)
-    program.absent_attributes.append(key)
+    program.absent_attributes[key] = true
     program.folded_attributes[key] = shared
     return true
 }
@@ -165,7 +165,7 @@ func stand_in(model: Model.ClassModel, attribute: Model.AttributeModel, span: Li
     crash span.first
     var number = known_number(key)
     if number {
-        program.absent_attributes.append(key)
+        program.absent_attributes[key] = true
         program.folded_attributes[key] = number
         return
     }
@@ -173,7 +173,7 @@ func stand_in(model: Model.ClassModel, attribute: Model.AttributeModel, span: Li
     var is_constant = span.count == 1 and is_a_constant(value)
     if is_constant {
         crash value
-        program.absent_attributes.append(key)
+        program.absent_attributes[key] = true
         program.folded_attributes[key] = value
         return
     }
@@ -269,7 +269,7 @@ func rebuild(model: Model.ClassModel, attribute: Model.AttributeModel, span: Lis
     body.statements.append(answered)
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
     program.built_functions.append(function)
-    program.absent_attributes.append(key)
+    program.absent_attributes[key] = true
     program.rebuilt_attributes[key] = made
 }
 

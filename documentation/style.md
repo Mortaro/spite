@@ -175,8 +175,8 @@ of its own, since a function without an answer is written without one.
 
 ### A saved file holds what its author wrote
 
-A fix changes the lines that its `fixed:` line names and nothing else. The compiler learns more about your program while it builds, such as the full type of
-`TreeNode(this)`, and keeps that to itself. Its messages quote the code as it stands in your file.
+A fix changes the lines that its `fixed:` line names and nothing else. The compiler learns more about your program while it builds, such as the value that
+`tree_node` is given, and keeps that to itself. Its messages quote the code as it stands in your file.
 
 ## Names
 

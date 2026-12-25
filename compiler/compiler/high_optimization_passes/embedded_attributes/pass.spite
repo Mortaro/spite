@@ -9,6 +9,7 @@ var candidates = Dictionary<String, String>()
 var refused = List<String>()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var live = List<String>()
+var referenced_names = Dictionary<String, Boolean>()
 var waiting = List<String>()
 var no_function = Model.FunctionModel("", "", null, null, null, null, null, null, false, false, false, false)
 var no_body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -18,7 +19,7 @@ var depth = 0
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
-    fallback starting_high.is_optimized()
+    fallback starting_high.is_optimized
     high = starting_high
     model = starting_high.model
     assignments = starting_high.assignments
@@ -52,7 +53,7 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
         index = index + 1
     }
     var kept = Dictionary<String, String>()
-    var keys = candidates.keys
+    var keys = candidates.keys()
     index = 0
     while index < keys.count {
         var key = keys[index]
@@ -87,7 +88,7 @@ func is_an_ordinary_holder(holder: Model.ClassModel): Boolean {
 }
 
 func fills_a_shape(class_key: String): Boolean {
-    var shapes = model.shape_fillers.values
+    var shapes = model.shape_fillers.values()
     var index = 0
     while index < shapes.count {
         var fillers = shapes[index]
@@ -127,7 +128,7 @@ func is_a_plain_number(attribute: Model.AttributeModel): Boolean {
 }
 
 func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     bodies[key] = function
     if is_a_root(function.function) {
         add_live(key)
@@ -135,8 +136,8 @@ func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func is_a_root(function: Model.FunctionModel): Boolean {
-    var binding = function.binding_or_empty
-    fallback not function.is_a_member_template() and not function.is_a_walk_copy and not function.fused
+    var binding = function.binding_or_empty()
+    fallback not function.is_a_member_template and not function.is_a_walk_copy and not function.fused
     fallback not function.name.starts_with("_fused_")
     return binding.member.is_empty
 }
@@ -193,7 +194,7 @@ func reference_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         reference_both(current.condition, current.decided_condition)
         reference_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             reference_a_block(current.else_branch)
         }
@@ -276,7 +277,7 @@ func reference_value_left_link_of(
 }
 
 func reference_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var key = call.function.key()
+    var key = call.function.key
     add_live(key)
     reference_value(call.receiver)
     call.arguments.each(reference_present)
@@ -284,7 +285,7 @@ func reference_a_call(call: HighIntermediaryRepresentation.Values.Call) {
 
 func reference_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     if made.constructor {
-        var key = made.constructor.key()
+        var key = made.constructor.key
         add_live(key)
     }
     made.arguments.each(reference_present)
@@ -304,7 +305,7 @@ func reference_a_presence_test(test: HighIntermediaryRepresentation.Values.Prese
 }
 
 func reference_a_function_value(taken_value: HighIntermediaryRepresentation.Values.Function.Value) {
-    var key = taken_value.function.key()
+    var key = taken_value.function.key
     add_live(key)
     reference_value(taken_value.receiver)
 }
@@ -315,18 +316,24 @@ func reference_a_value_call(call: HighIntermediaryRepresentation.Values.Function
 }
 
 func reference_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    var name = call.member.name
-    var keys = bodies.keys
+    reference_every_function_named(call.member.name)
+    reference_value(call.receiver)
+    call.arguments.each(reference_present)
+}
+
+func reference_every_function_named(name: String) {
+    fallback not referenced_names.contains(name)
+    referenced_names[name] = true
+    var ending = ".{name}"
+    var keys = bodies.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        if key.ends_with(".{name}") {
+        if key.ends_with(ending) {
             add_live(key)
         }
         index = index + 1
     }
-    reference_value(call.receiver)
-    call.arguments.each(reference_present)
 }
 
 func reference_a_class_of(made: HighIntermediaryRepresentation.Values.Class.OfValue) {
@@ -335,7 +342,7 @@ func reference_a_class_of(made: HighIntermediaryRepresentation.Values.Class.OfVa
 }
 
 func rule_out_the_class(class_key: String) {
-    var keys = candidates.keys
+    var keys = candidates.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -535,7 +542,7 @@ func parts_in_an_if(branch: HighIntermediaryRepresentation.Statements.If, name: 
         counted = counted + parts_in(current.condition, name, held)
         counted = counted + parts_in(current.decided_condition, name, held)
         counted = counted + parts_in_statements(current.then_branch.statements, name, held)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             counted = counted + parts_in_a_block(current.else_branch, name, held)
         }
@@ -688,7 +695,7 @@ func study_a_kept_write(
         study_value(given, "", statements)
         return
     }
-    if function.is_a_constructor() and given.class == HighIntermediaryRepresentation.Values.LocalRead {
+    if function.is_a_constructor and given.class == HighIntermediaryRepresentation.Values.LocalRead {
         study_a_handed_part(given.name, key, held)
         return
     }
@@ -715,7 +722,7 @@ func study_a_handed_part(name: String, key: String, held: String) {
         }
         index = index + 1
     }
-    var constructor_key = function.key()
+    var constructor_key = function.key
     var read_once = uses.in_block(current.body, name) == 1
     if position < 0 or not read_once or not taken.is_taken(constructor_key, position) {
         refused.append(key)
@@ -765,7 +772,7 @@ func study_an_if(branch: HighIntermediaryRepresentation.Statements.If, statement
         study_value(current.condition, "", around)
         study_value(current.decided_condition, "", around)
         study_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if link {
             crash current.else_branch
             around = current.else_branch.statements
@@ -875,7 +882,7 @@ func study_a_call(call: HighIntermediaryRepresentation.Values.Call, statements: 
 }
 
 func keeps_nothing_of_this(function: Model.FunctionModel): Boolean {
-    var key = function.key()
+    var key = function.key
     var body = bodies[key]
     fallback body and candidates_hold(function.owner)
     var looking = PartsOfThis(function.owner)
@@ -883,7 +890,7 @@ func keeps_nothing_of_this(function: Model.FunctionModel): Boolean {
 }
 
 func candidates_hold(class_key: String): Boolean {
-    var held = candidates.values
+    var held = candidates.values()
     return held.contains(class_key)
 }
 

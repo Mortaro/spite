@@ -43,10 +43,10 @@ func run() {
     choose_the_standard_library()
     take_the_library_as_the_program()
     open_the_cache()
-    if not reloads and not only_checks and not may_start_the_kept_build() {
+    if not reloads and not only_checks and not may_start_the_kept_build {
         remove_the_last_build()
     }
-    if plan.has_a_session and runs_the_program() {
+    if plan.has_a_session and runs_the_program {
         remove_a_left_port_file()
     }
 }
@@ -88,7 +88,7 @@ func choose_the_build() {
 # ../../../documentation/programs.md#compile-time-settings-build
 func build_constants(): Dictionary<String, String> {
     var constants = Dictionary<String, String>()
-    var names = build_values.keys
+    var names = build_values.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -152,8 +152,8 @@ func remove_a_left_port_file() {
 }
 
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
-func may_start_the_kept_build(): Boolean {
-    return plan.swaps and runs_the_program() and not plan.checks.is_any
+func get_may_start_the_kept_build(): Boolean {
+    return plan.swaps and runs_the_program and not plan.checks.is_any
 }
 
 # ../../documentation/cache.md#where-it-lives
@@ -285,7 +285,7 @@ func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribute
     return reader.literal_text(declaration.value)
 }
 
-func runs_the_program(): Boolean {
+func get_runs_the_program(): Boolean {
     return not only_checks and not reloads and not environment.build
 }
 
@@ -368,7 +368,7 @@ func digest_of_file(path: String): String {
     var digest = Model.Digest()
     var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
-    return digest.digest_text()
+    return digest.digest_text
 }
 
 func beside_the_executable(extension: String): String {
@@ -381,6 +381,12 @@ func beside_the_executable(extension: String): String {
         stem = sliced_stem
     }
     return "{stem}.{extension}"
+}
+
+# ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func is_written_by_a_build(path: String): Boolean {
+    var forward = path.replace("\\", "/")
+    return forward.starts_with("{program_folder}/.spite/")
 }
 
 func remove_the_last_build() {
@@ -403,12 +409,12 @@ func executable_path(): String {
         return given
     }
     var build = build_folder()
-    var ending = executable_ending()
+    var ending = executable_ending
     return "{build}/{program_name}{ending}"
 }
 
 # ../../../documentation/compiler.md#build-options
-func executable_ending(): String {
+func get_executable_ending(): String {
     if environment.target_operating_system == "windows" {
         return ".exe"
     }

@@ -188,7 +188,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   read into a variable and guarded first: `var declared = library.declarations["x"]`, `fallback declared`,
   `DynamicLibrary.Call(declared)`. `library.pack_block(...)` by its C name is a compile error whose words write the
   declaration. A function is looked up at its first call; a missing one halts there, naming the function and file.
-- `library.exports` is a `List<DynamicLibrary.Export>` (`name`, `address`): `exports.find_by_name("lstrlenA")`
+- `library.exports()` is a `List<DynamicLibrary.Export>` (`name`, `address`): `exports.find_by_name("lstrlenA")`
   asks whether a function is there. A declaration can name an `Export`, found there or made from an address C hands
   out (`DynamicLibrary.Export("add", address)`), and the call goes through that address.
 - Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; set `room.count` to what C wrote, then cast
@@ -285,10 +285,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   a write must be one every class takes. A read (attribute or function) whose classes answer different types, `Integer` in
   `Cat` and `String` in `Dog`, gives each class's own value: a place that takes either (`console.print`, a hole) takes it,
   and a place of one type (`var years: Integer = animal.age`) is an error naming both classes and types: use a `switch`.
-- A value worked out from the object is a computed attribute: `func get_full_name(): String`, read `hero.full_name`.
-  Name it for its value, never a verb (`negated`, `trimmed`, `rounded`), and read the library's the same way:
-  `list.count`, `text.length`, `names.is_empty`, `vector.normalized`. Write the getter yourself: the compiler does
-  not rename a function into one. `hero.full_name()` on a getter is fixed to `hero.full_name`.
+- A getter (`func get_full_name(): String`, read `hero.full_name`) gives a plain value or an object that is already
+  there; anything that makes a new object or does something is a function (`body.normalized()`, `hero.copy()`). The
+  compiler rewrites both ways: a function without parameters that only gives what is there becomes the getter, a getter
+  that makes something on any path becomes the function. `hero.full_name()` on a getter is fixed to `hero.full_name`.
 - Metaprogramming is ordinary code on reflection objects, run while compiling: `Monster.attributes.each(describe)` with
   `describe(attribute: AttributeDeclaration)`. A function with a parameter named by a word of its own name is a
   template over that kind of member: `AttributeDeclaration` (read as `monster.attributes[attribute].value`),
@@ -301,7 +301,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `system.update_each(made_arguments(row))`); the body says which class. A class's `.name` is always its short name
   (a generic copy's with its classes, `Custom<Glow>`, which is also its key in `Class.instances`; the bare
   generic `Custom` is no class there, so any copy is matched with `kind.shares_same_generic_template(Custom<Glow>)`) and `.name_with_outer_classes` the dotted one; `.outer_class` is the folder's class it sits in (`null` at the root),
-  `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it; `.call_declarations` lists every construction of it the source writes, each with its arguments as written (`.value`, unless `.is_computed`) and its `.source_file`, `.source_line` and `.function_declaration` (the constructor it calls, whose `.source_file` and `.source_line` name the version the program runs), so an asset cook walks `Framework.Psd.call_declarations`. To save or send a class or a function, use its `.fingerprint`: a `Long` (64-bit FNV-1a of `.name_with_outer_classes`, plus `.` and the function's name), the same in every build and every program while the name is, a number in the code when the class is known while compiling; a clash inside one program is a compile error, and a rename changes it. To know that both ends hold the same, compare `Message.attributes_fingerprint`: a `Long` that changes when a public attribute, or a class, enum, union or `type` inside, does. Find classes by walking,
+  `.nested_classes` a folder class's classes; `.source_files` lists the files that declare it; `.call_declarations` lists every construction of it the source writes, each with its arguments as written (`.value`, unless `.is_computed`) and its `.source_file()`, `.source_line` and `.function_declaration` (the constructor it calls, whose `.source_file()` and `.source_line` name the version the program runs), so an asset cook walks `Framework.Psd.call_declarations`. To save or send a class or a function, use its `.fingerprint`: a `Long` (64-bit FNV-1a of `.name_with_outer_classes`, plus `.` and the function's name), the same in every build and every program while the name is, a number in the code when the class is known while compiling; a clash inside one program is a compile error, and a rename changes it. To know that both ends hold the same, compare `Message.attributes_fingerprint`: a `Long` that changes when a public attribute, or a class, enum, union or `type` inside, does. Find classes by walking,
   never by registering them: `Class.instances.each(bind)` (folders' classes included), `Theme.nested_classes.each(bind)` and
   `window.register_classes(Theme)` each make a copy of the walker per class, where the class is a type
   (`Binding<part>()`, `value.class == part` narrows). That proof is followed through the call: `closest(this, Camera)`,
@@ -319,8 +319,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `type` such as `Console.Printable` names which; a nullable attribute needs a nullable one; a walk nothing fits is an
   error), and a function reading every attribute whatever it holds takes `AttributeDeclaration`. A bare
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
-  held.attributes`, `.values`, `.keys`, a run-time name): walk them, and take names from the class
-  (`Monster.attributes.keys`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
+  held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
+  (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
   walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
   while running answers a `Console.Shown`.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
@@ -412,28 +412,23 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `_set_body(null)`, which is a call), and one taking `T?` fits where one taking `T` is needed: write no helper for it.
 - A call or a constructor is never an argument of another call: compute it into a named `var` first.
 - A user interface tree may be written as tags (JSX), after `return` or `var name =`, or on its own line in a
-  constructor that takes no arguments: a top-level tag is the component's own tree (`child.parent = this`,
-  `this.children.append(child)`, in written order), and the tags inside a tag are passed to it as one more
-  attribute, `tag.children = [...]` once through `set_children` (each `child.parent = tag` first); there an
-  `if`/`while`/`switch`/`var` line among a tag's children is a statement whose tags are passed to that tag. Each tag is a construction
-  with no arguments, each attribute an assignment, and the children one assignment of a list, `view.children =
-  [text, badge]` (each nested tag or `{value}` one entry, typed by the `children` attribute, through `set_children`
-  when declared; a whole list is `children={list}`); a lowercase tag calls the function of its own name with its
-  attributes as the parameters, by name (`<weapon grade={1} />` is `weapon(1)`), and takes no children. A `{list}`
-  on its own line at a constructor's top level attaches the list's entries to `this`, in order, as inside a tag. A tag names a class as
+  constructor that takes no arguments: a top-level tag stands under the component, and the tags inside a tag are passed to
+  it as its `children`. A class that takes children declares them, `var children = List<Stage.Piece>()`, and writes
+  `{children}` in its constructor where they stand (`<Camera>{children}</Camera>`); passing children to a class that declares none, or
+  never uses them, is an error. An `if`/`while`/`switch`/`var` line among a tag's children is a statement whose tags are
+  passed to that tag. Each tag is a construction with no arguments, and each attribute an assignment; a lowercase tag calls the function of its own name with its
+  attributes as the parameters, by name (`<weapon grade={1} />` is `weapon(1)`), and takes no children. A list in a brace,
+  `{items}`, places each entry and is followed: `append`, `insert` and `remove_at` change the tree at once. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. A class that declares `var node = TreeNode(this)` (no tree type written: the compiler gives every
-  such node the type `Spite.Tree.Placed`; a library names its own, `TreeNode<Ui.Component>(this)`) places its tags
-  through `node` instead (`holder.node.append_child(child)`, no `parent`/`children`), and `node.find_first_parent(Kind)`,
+  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. Everything a tag places has a place in a tree, `child.tree_node` from outside.
+  A class that looks around itself declares `var tree_node: TreeNode<Stage.Piece>` with no value (the compiler gives it; the
+  type is what the tree holds), and one that does not declares nothing. `tree_node.parent`, `tree_node.children()` (what stands
+  directly under it, not what it was given), `tree_node.find_first_parent(Kind)`,
   `find_all_children(Kind)` and the other lookups take a class or a `type` and answer the objects as asked for; where every tag
-  placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, and where that `Kind` is always the same
-  number of parents up it reads that many parents, no walk. In such a tree a wrapper writes `{children}` where its
-  written children go (nothing declared, no `set_children`): they are made right there, so their `parent` is the
-  brace's tag and `find_first_parent(Camera)` is proven through it; props keep the writer's scope and re-run on every set made,
-  and a loop counter or other block local they read is kept per tag (its type read from its declaration). A live
-  `if`/`while` among them matches its tags by `key` or position in each set, like any live block, and a `var`
-  written among them before it is a local it reads. While a brace or live block runs, a tag it makes, even in a
+  placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, through a wrapper's `{children}` too. The
+  objects a tag passes are made once and held by `children`, so a brace that goes and comes back places the same ones. A live
+  `if`/`while` matches its tags by `key` or position. While a brace or live block runs, a tag it makes, even in a
   function it calls (`{rows()}`), takes back the object that tag made on its last run (by `key`, else position), so
   rows keep their state. Where tags are placed, an `if`/`else` may sit directly inside a
   branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }
@@ -521,7 +516,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `type` or union with no members is an error too (only `Nothing` is empty). For "any object" write a `type` of what
   you use: every value has its class, so `type Shown { class: Class }` (what `console.debug` takes) takes any object,
   numbers too, and a component is a `Component`. `console.debug` shows a value with a `count` and a `get_at(index)`
-  item by item (`[Parcel { weight: 3 }, null]`) and one with `keys` and `values` (both listed in the same order) entry by
+  item by item (`[Parcel { weight: 3 }, null]`) and one with `keys()` and `values()` (both listed in the same order) entry by
   entry (`{"gold": 2}`), text quoted inside them too, so a collection class of your own shows its items by having them. `Class.instances` lists the program's classes. The language's own
   classes name what they hold too (no type only the compiler fills): `Attribute<Value>.value` is a `Value`, and a
   hole or any text of a value of a `type` needs each class reaching it to have its own `String(from:)` (`'Crate' does not fit type
@@ -541,7 +536,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `List<Health>` compiles while the body only does what a `List<Health>` can, and `items.append(sword)` in it is
   `a Sword cannot be used where a Health is needed: ..., in its copy for (List<Health>) that the call at line 3 in
   Armory.Armory makes`. A list is never cast: a value whose class is known only while running reaches the function as written. Constructors are copied too, and a variadic parameter whose values are all of one class. A copy never reads a line another way: in `func kind_of(value: Console.Printable)`, `value.class` is the value's own class even when an `Attribute` (whose `attribute.class` is its declared class) is handed in.
-- `list.sum` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
+- `list.sum()` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
   `null` when empty; `list.sum_by(measure)` adds what a function answers for each, in the number class it answers (`Float`, `Long`, `Integer`, ...).
 - Bytes are a `Buffer` (`Buffer()`, `append(byte)`, its size `filled_bytes`, no reading position: `read_<number>_at(at)`, `slice(at)`), never a list: `List<Byte>` is an error, written or made (a literal
   of `Byte` items, except `var bytes = [a, b]`, rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute, a generic class of yours bound

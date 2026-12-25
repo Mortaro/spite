@@ -16,9 +16,11 @@ func answer(
 ): Value? {
     var library_members = Symbols.LibraryMembers()
     var name = call.function.name
-    var operation = meanings.number_operation(call)
-    if operation {
-        return worked(call, operation, receiver, arguments)
+    if call.receiver {
+        var operation = meanings.number_operation(call.function, call.receiver.value_type)
+        if operation {
+            return worked(call, operation, receiver, arguments)
+        }
     }
     if meanings.hands_on_the_receiver(name) {
         return as_answered(call, receiver)
@@ -27,18 +29,18 @@ func answer(
         fallback arguments.first
         return as_answered(call, arguments.first)
     }
-    var loaded = meanings.load_of(call)
+    var loaded = meanings.load_of(call.function)
     if loaded {
         return read_at(call, loaded, receiver, arguments)
     }
-    var stored = meanings.store_of(call)
+    var stored = meanings.store_of(call.function)
     if stored {
         return written_at(stored, receiver, arguments)
     }
-    if call.function.key() == "Buffer._resize_room" {
+    if call.function.key == "Buffer._resize_room" {
         return resized(receiver, arguments)
     }
-    if call.function.key() == "Buffer.{library_members.buffer_move_the_start}" {
+    if call.function.key == "Buffer.{library_members.buffer_move_the_start}" {
         return moved(arguments)
     }
     fallback owner
@@ -91,16 +93,13 @@ func worked(
     if receiver.kind != 'number' {
         return nothing()
     }
-    var right: Long = -1
-    var operand = meanings.right_operand(call.function.name)
-    if operand == 'zero' {
-        right = 0
+    var given: Long? = null
+    if arguments.first and arguments.first.kind == 'number' {
+        given = arguments.first.number
     }
-    if operand == 'argument' {
-        if not arguments.first or arguments.first.kind != 'number' {
-            return nothing()
-        }
-        right = arguments.first.number
+    var right = meanings.right_number(call.function.name, given)
+    if right.class != Long {
+        return nothing()
     }
     var result = numbers.unchecked(operation, receiver.number, right)
     if result.class != Long {

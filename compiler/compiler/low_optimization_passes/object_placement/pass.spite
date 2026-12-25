@@ -35,7 +35,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         index = index + 1
     }
     index = 0
-    while index < facts.field_roots.count {
+    while index < facts.field_offsets.count {
         field_registers.append(-1)
         index = index + 1
     }
@@ -75,14 +75,10 @@ func own_register(register: Integer, root: Integer, field: Integer): Integer {
 }
 
 func rank_of(root: Integer, field: Integer): Integer {
+    var fields = facts.fields_of(root)
     var rank = 0
-    var index = 0
-    while index < field {
-        var owner = facts.field_roots[index]
-        if owner == root {
-            rank = rank + 1
-        }
-        index = index + 1
+    while rank < fields.count and fields[rank] != field {
+        rank = rank + 1
     }
     return rank
 }
@@ -164,7 +160,7 @@ func meet_into(block_index: Integer, visited: List<Boolean>): Boolean {
 
 func shared_fields(known: Dictionary<Integer, Long>, incoming: Dictionary<Integer, Long>): Dictionary<Integer, Long> {
     var shared = Dictionary<Integer, Long>()
-    var fields = known.keys
+    var fields = known.keys()
     var index = 0
     while index < fields.count {
         var field = fields[index]
@@ -180,7 +176,7 @@ func shared_fields(known: Dictionary<Integer, Long>, incoming: Dictionary<Intege
 
 func same_fields(before: Dictionary<Integer, Long>, now: Dictionary<Integer, Long>): Boolean {
     fallback before.count == now.count
-    var fields = now.keys
+    var fields = now.keys()
     var index = 0
     while index < fields.count {
         var field = fields[index]
@@ -254,12 +250,11 @@ func move_the_count(register: Integer, known: Dictionary<Integer, Long>, step: I
 }
 
 func set_every_field(root: Integer, known: Dictionary<Integer, Long>) {
+    var fields = facts.fields_of(root)
     var index = 0
-    while index < facts.field_roots.count {
-        var owner = facts.field_roots[index]
-        if owner == root {
-            known[index] = 0
-        }
+    while index < fields.count {
+        var field = fields[index]
+        known[field] = 0
         index = index + 1
     }
 }
@@ -398,12 +393,11 @@ func place_a_return(returning: LowIntermediaryRepresentation.Instructions.Return
     }
     var allocate = LowIntermediaryRepresentation.Instructions.Allocate(made, size_register, class_id, size)
     placed.append(allocate)
+    var fields = facts.fields_of(root)
     var index = 0
-    while index < facts.field_roots.count {
-        var owner = facts.field_roots[index]
-        if owner == root {
-            store_the_field(made, returning.source, index)
-        }
+    while index < fields.count {
+        var field = fields[index]
+        store_the_field(made, returning.source, field)
         index = index + 1
     }
     var answered = LowIntermediaryRepresentation.Instructions.Return(made, returning.presence, false)
@@ -456,15 +450,14 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         mark_inside(allocate.target, mode)
         return false
     }
+    var fields = facts.fields_of(root)
     var index = 0
-    while index < facts.field_roots.count {
-        var owner = facts.field_roots[index]
-        if owner == root {
-            var register = field_register(allocate.target, index)
-            var zero = LowIntermediaryRepresentation.Instructions.Constant(register, 0)
-            placed.append(zero)
-            placing[index] = 0
-        }
+    while index < fields.count {
+        var field = fields[index]
+        var register = field_register(allocate.target, field)
+        var zero = LowIntermediaryRepresentation.Instructions.Constant(register, 0)
+        placed.append(zero)
+        placing[field] = 0
         index = index + 1
     }
     return false
@@ -603,15 +596,14 @@ func place_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
         return
     }
     var root = facts.root_of(copy.target)
+    var fields = facts.fields_of(root)
     var index = 0
-    while index < facts.field_roots.count {
-        var owner = facts.field_roots[index]
-        if owner == root {
-            var target = field_register(copy.target, index)
-            var source = field_register(copy.source, index)
-            var copied = LowIntermediaryRepresentation.Instructions.Copy(target, source)
-            placed.append(copied)
-        }
+    while index < fields.count {
+        var field = fields[index]
+        var target = field_register(copy.target, field)
+        var source = field_register(copy.source, field)
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(target, source)
+        placed.append(copied)
         index = index + 1
     }
 }
@@ -850,19 +842,20 @@ func count_down(root: Integer, call: LowIntermediaryRepresentation.Instructions.
     placed.append(test)
     finish_the_segment()
     var children = facts.free_children[root]
-    crash children.class == List<Integer>
-    var index = 0
-    while index < children.count {
-        var child = children[index]
-        var child_field = facts.field_of(root, child)
-        crash child_field >= 0
-        var held = shared_register(child_field)
-        var arguments = List<Integer>()
-        arguments.append(held)
-        var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, false)
-        released.stand_where(call)
-        freeing.instructions.append(released)
-        index = index + 1
+    if children {
+        var index = 0
+        while index < children.count {
+            var child = children[index]
+            var child_field = facts.field_of(root, child)
+            crash child_field >= 0
+            var held = shared_register(child_field)
+            var arguments = List<Integer>()
+            arguments.append(held)
+            var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, false)
+            released.stand_where(call)
+            freeing.instructions.append(released)
+            index = index + 1
+        }
     }
     var onward = LowIntermediaryRepresentation.Instructions.Jump(continuing_index)
     freeing.instructions.append(onward)
@@ -885,7 +878,7 @@ func count_down_known(
     placing[field] = lowered
     fallback lowered == 0
     var children = facts.free_children[root]
-    crash children.class == List<Integer>
+    fallback children
     var index = 0
     while index < children.count {
         var child = children[index]

@@ -74,7 +74,7 @@ The library is closed when the object goes. Each function is looked up once, at 
 
 ### What a library exports
 
-`exports` is a list with the `name` and the `address` of each function. To ask whether there is one: `library.exports.find_by_name("strlen")`.
+`exports()` is a list with the `name` and the `address` of each function. To ask whether there is one: `library.exports().find_by_name("strlen")`.
 
 ## Declaring a foreign function
 
@@ -113,7 +113,7 @@ var kernel = DynamicLibrary()
 func FunctionAtAnAddress() {
     var opened = kernel.load_file("kernel32.dll")
     crash opened
-    var found = kernel.exports.find_by_name("lstrlenA")
+    var found = kernel.exports().find_by_name("lstrlenA")
     if found {
         kernel.declarations["length_of"] = DynamicLibrary.FunctionDeclaration(
             found,

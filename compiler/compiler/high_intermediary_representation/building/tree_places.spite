@@ -1,0 +1,405 @@
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var context: Context
+var values: Values
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func TreePlaces(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func read_in_a_tree(target: Compiler.Value, name: String): Compiler.Value? {
+    if name == tree_names.children_place {
+        return children_place_of(target)
+    }
+    fallback name == tree_names.place or name == tree_names.variable
+    if name == tree_names.place {
+        return place_of(target)
+    }
+    return node_of(target)
+}
+
+# ../../../../documentation/markup.md#the-children-a-tag-is-passed
+func children_place_of(target: Compiler.Value): Compiler.Value? {
+    fallback target.value_type.kind == 'object'
+    var owner = context.class_of(target.value_type)
+    var attribute = owner.attribute_named(tree_names.children_place)
+    if attribute {
+        return HighIntermediaryRepresentation.Values.AttributeRead(target, attribute)
+    }
+    var place_type = Model.Type('object', tree_names.place_class)
+    var no_place = place_type.nullable()
+    return HighIntermediaryRepresentation.Values.NullConstant(no_place)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func own_place(read: HighIntermediaryRepresentation.Values.AttributeRead): Compiler.Value {
+    var function = context.current_function.name
+    if function == tree_names.placing_alone or function == tree_names.placing_under {
+        return read
+    }
+    return values.as_present(read)
+}
+
+func place_of(target: Compiler.Value): Compiler.Value? {
+    var held = target
+    if held.value_type.is_nullable {
+        values.note_a_maybe_null("member", held, tree_names.place, held.value_type)
+        held = values.as_present(held)
+    }
+    if held.value_type.kind == 'shape' {
+        var shape = context.program.shape_keyed(held.value_type.name)
+        crash shape
+        fallback shape.member_named(tree_names.place)
+        var no_arguments = List<Compiler.Expression>()
+        var calls = Calls(context, values)
+        var asked = calls.shape_call(held, tree_names.place, no_arguments)
+        return values.as_present(asked)
+    }
+    if held.value_type.kind == 'union' {
+        grow_every_member(held.value_type)
+        var through = values.union_shape_of(held.value_type, tree_names.place)
+        var as_shape = Model.Type('shape', through.key)
+        var shaped = HighIntermediaryRepresentation.Values.Conversion(as_shape, 'proven', held, "")
+        return place_of(shaped)
+    }
+    fallback held.value_type.kind == 'object'
+    var owner = context.class_of(held.value_type)
+    grow(owner)
+    var attribute = owner.attribute_named(tree_names.place)
+    fallback attribute
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(held, attribute)
+    return values.as_present(read)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func node_of(target: Compiler.Value): Compiler.Value? {
+    var present = target.value_type.present()
+    fallback present.kind == 'object' or present.kind == 'shape' or present.kind == 'union'
+    if present.kind == 'object' {
+        var owner = context.class_of(present)
+        fallback not owner.attribute_named(tree_names.variable) and may_stand_in_a_tree(owner)
+        if not owner.attribute_named(tree_names.place) {
+            context.note_a_tree_read(owner.key)
+        }
+    }
+    var named = tree_of(present)
+    fallback not named.is_empty
+    var place = place_of(target)
+    fallback place
+    return node_over(place, named)
+}
+
+func node_over(place: Compiler.Value, named: String): Compiler.Value {
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(context.current_class.file)
+    var made = generated.parsed_expression("{tree_names.node_class}<{named}>()", context.line)
+    crash made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var path = tree_names.node_class.split(".")
+    var node_type = context.resolver.types.class_type_in(
+        path,
+        made.generic_arguments,
+        context.current_class,
+        context.line,
+    )
+    var node_class = context.class_of(node_type)
+    context.need_defaults(node_class.key)
+    var constructor = values.constructor_of(node_class)
+    crash constructor
+    context.need(constructor)
+    var arguments = List<Compiler.Value>()
+    arguments.append(place)
+    return HighIntermediaryRepresentation.Values.MakeObject(node_type, constructor, arguments, "", false)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func tree_of(present: Model.Type): String {
+    if present.kind == 'shape' {
+        return tree_of_a_shape(present.name)
+    }
+    if present.kind == 'object' {
+        return tree_of_a_class(present.name)
+    }
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(present)
+    var found = ""
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        var named = tree_of_a_class(member.name)
+        if found.is_empty {
+            found = named
+        }
+        if named != found {
+            return tree_names.placed
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func tree_of_a_class(class_key: String): String {
+    var model = context.program.class_named(class_key)
+    if model and model.file.trees.count == 1 and model.file.trees.first {
+        return model.file.trees.first
+    }
+    return tree_names.placed
+}
+
+func tree_of_a_shape(shape_key: String): String {
+    var shape = context.program.shape_keyed(shape_key)
+    fallback shape and shape.member_named(tree_names.place)
+    var declared = tree_a_type_names(shape_key)
+    if not declared.is_empty {
+        return declared
+    }
+    if shape_key.starts_with("Spite.") or shape_key.contains("|") {
+        return tree_names.placed
+    }
+    return shape_key
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func tree_a_type_names(shape_key: String): String {
+    var parts = shape_key.split(".")
+    var simple_name = parts.remove_last()
+    crash simple_name.class == String
+    var owner_key = parts.join(".")
+    var owner = context.program.class_named(owner_key)
+    fallback owner
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(owner.file)
+    var declaration = placing.type_named(simple_name)
+    fallback declaration
+    return declaration.tree
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func fits_the_tree(owner: Model.ClassModel, shape: Model.ShapeModel): Boolean {
+    if not shape.member_named(tree_names.place) {
+        return true
+    }
+    if not owner.attribute_named(tree_names.variable) {
+        return true
+    }
+    var asked = tree_a_type_names(shape.key)
+    return asked.is_empty or asked == tree_of_a_class(owner.key)
+}
+
+func may_stand_in_a_tree(owner: Model.ClassModel): Boolean {
+    var library = Mapping.LibraryFile()
+    return not library.holds(owner.file.path)
+}
+
+func grow_every_member(united_type: Model.Type) {
+    var fitting = Fitting(context, values)
+    var united = fitting.union_model_of(united_type)
+    var index = 0
+    while index < united.members.count {
+        var member = united.members[index]
+        if member.kind == 'object' {
+            var model = context.class_of(member)
+            grow(model)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func is_met_by_growing(owner: Model.ClassModel, member: Model.FunctionModel): Boolean {
+    fallback member.name == tree_names.place and may_stand_in_a_tree(owner)
+    return true
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func grow(owner: Model.ClassModel) {
+    fallback not owner.attribute_named(tree_names.place) and may_stand_in_a_tree(owner)
+    var before = owner.file.declarations.copy()
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(owner.file)
+    placing.add_the_place()
+    context.resolver.monomorphiser.resolve_again(owner.file, before)
+    var last = owner.declared_attributes.remove_last()
+    crash last
+    crash last.name == tree_names.place
+    owner.declared_attributes.insert(0, last)
+    context.make_the_defaults_again(owner.key)
+    var equality = Equality(context, values)
+    equality.compare_again(owner)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func above_given_in(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    made_type: Model.Type,
+): Compiler.Expression? {
+    fallback call.arguments.count == 1 and made_type.kind == 'object'
+    var made = context.class_of(made_type)
+    fallback may_stand_in_a_tree(made)
+    var given = call.arguments[0]
+    if given.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback given.name == tree_names.place or given.name == tree_names.above
+        return given
+    }
+    fallback given.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback given.name == tree_names.place or given.name == tree_names.children_place
+    return given
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func made_under(making: Compiler.Value, above: Compiler.Expression, is_the_compilers: Boolean): Compiler.Value {
+    if making.class != HighIntermediaryRepresentation.Values.MakeObject {
+        return making
+    }
+    var owner = context.class_of(making.value_type)
+    if not owner.file.reads_its_place_while_made or owner.is_singleton {
+        return making
+    }
+    var function = making_function_of(owner, making.constructor)
+    var no_arguments = List<Compiler.Value>()
+    var skips_the_defaults = true
+    var bare = HighIntermediaryRepresentation.Values.MakeObject(
+        making.value_type,
+        null,
+        no_arguments,
+        "",
+        skips_the_defaults,
+    )
+    bare.is_written_by_the_compiler = is_the_compilers
+    var passing_arguments = Arguments(context, values)
+    var arguments = passing_arguments.fitted_arguments(function, [above])
+    return HighIntermediaryRepresentation.Values.Call(function, bare, arguments, "", "")
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func making_function_of(owner: Model.ClassModel, constructor: Model.FunctionModel?): Model.FunctionModel {
+    var known = owner.function_named(tree_names.making_under)
+    if known {
+        return known
+    }
+    var own_type = owner.type_of_an_instance()
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        tree_names.making_under,
+        owner.key,
+        own_type,
+        null,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    var placing = owner.function_named(tree_names.placing_under)
+    crash placing and placing.parameters.first
+    var place_type = placing.parameters.first.parameter_type
+    var parameter = Model.ParameterModel(tree_names.above, place_type, false)
+    made.parameters.append(parameter)
+    owner.declared_functions.append(made)
+    var above = HighIntermediaryRepresentation.Values.LocalRead(place_type, tree_names.above)
+    var passed = List<Compiler.Value>()
+    passed.append(above)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    add_a_call(body, own_type, placing, passed)
+    var defaults = context.defaults_model_of(owner.key)
+    var nothing_passed = List<Compiler.Value>()
+    add_a_call(body, own_type, defaults, nothing_passed)
+    if constructor {
+        add_a_call(body, own_type, constructor, nothing_passed)
+    }
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var answered = HighIntermediaryRepresentation.Statements.Return(own, 0)
+    body.statements.append(answered)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    context.need(placing)
+    return made
+}
+
+func add_a_call(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    own_type: Model.Type,
+    function: Model.FunctionModel,
+    arguments: List<Compiler.Value>,
+) {
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var call = HighIntermediaryRepresentation.Values.Call(function, own, arguments, "", "")
+    var statement = HighIntermediaryRepresentation.Statements.Evaluate(call, 0)
+    body.statements.append(statement)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func default_of_the_place(owner: Model.ClassModel, line: Integer): Compiler.Statement? {
+    var placing = owner.function_named(tree_names.placing_alone)
+    fallback placing
+    context.need(placing)
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var no_arguments = List<Compiler.Value>()
+    var call = HighIntermediaryRepresentation.Values.Call(placing, own, no_arguments, "", "")
+    return HighIntermediaryRepresentation.Statements.Evaluate(call, line)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func note_a_placement(call: Compiler.Value) {
+    fallback call.class == HighIntermediaryRepresentation.Values.Call
+    var name = call.function.name
+    if name == "add_child" and call.function.owner == tree_names.gathering_class {
+        judge_a_placement(call)
+        return
+    }
+    fallback name == "append_child" or name == "insert_child" or name == "place_child"
+    if call.function.owner == tree_names.place_class {
+        judge_a_placement(call)
+        return
+    }
+    fallback call.receiver.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback call.function.owner.starts_with("{tree_names.node_class}<")
+    var placed = object_in(call.receiver.arguments.first)
+    fallback placed and placed.value_type.kind == 'object'
+    context.placed_by_a_fit.append(placed.value_type.name)
+}
+
+func object_in(place: Compiler.Value?): Compiler.Value? {
+    fallback place.class == HighIntermediaryRepresentation.Values.Conversion and place.converted
+    var read = place.converted
+    fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return read.object
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func judge_a_placement(call: HighIntermediaryRepresentation.Values.Call) {
+    var trees = context.current_class.file.trees
+    var index = 0
+    while index < trees.count {
+        var named = trees[index]
+        judge_the_fit(call.receiver, named)
+        judge_the_fit(call.arguments.first, named)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func judge_the_fit(place: Compiler.Value?, named: String) {
+    var placed = object_in(place)
+    fallback placed and placed.value_type.kind == 'object'
+    var generated = AbstractSyntaxTree.Markup.GeneratedMembers(context.current_class.file)
+    var made = generated.parsed_expression("{tree_names.node_class}<{named}>()", context.line)
+    crash made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    crash made.generic_arguments.first and made.generic_arguments.first.type_reference
+    var wanted = context.resolver.types.type_in(
+        made.generic_arguments.first.type_reference,
+        context.current_class,
+        context.line,
+    )
+    var fitting = Fitting(context, values)
+    fallback not fitting.fits_the_needed_type(placed.value_type, wanted)
+    if wanted.kind == 'shape' {
+        fitting.filled_shape(placed.value_type, wanted)
+        return
+    }
+    var mismatch = Validators.HighIntermediaryRepresentation.TypeMismatch.Validator()
+    var answer = mismatch.check(context, placed.value_type, wanted, null)
+    context.tell(answer)
+}

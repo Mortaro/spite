@@ -44,6 +44,8 @@ var stop_instruction = Instructions.Stop(state)
 var store_instruction = Instructions.Store(state)
 var thread_identity_instruction = Instructions.ThreadIdentity(state)
 
+var _functions_ahead = 1024
+
 # ../../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
 func Emitter(
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
@@ -97,15 +99,19 @@ func emitted(): Buffer {
     if first_calls.waits_for_first_calls {
         first_calls.emit_the_stub()
     }
-    state.routines_end = encoder.position()
+    state.routines_end = encoder.position
     var copies = LowIntermediaryRepresentation.AloneCopies(state.program)
     copies.find()
     state.alone_copies = copies.copied
-    state.program.lowered_functions.each(emit_function)
-    copies.copies.each(emit_a_copy)
-    state.functions_end = encoder.position()
+    if first_calls.waits_for_first_calls {
+        state.program.lowered_functions.each(emit_function)
+        copies.copies.each(emit_a_copy)
+    } else {
+        emit_in_stretches(state.program.lowered_functions)
+    }
+    state.functions_end = encoder.position
     system.emit_the_system_routines(state)
-    state.code_end = encoder.position()
+    state.code_end = encoder.position
     if state.program.place_table >= 0 {
         places.write_the_places()
     }
@@ -117,26 +123,76 @@ func emitted(): Buffer {
     return encoder.code
 }
 
+# ../../../documentation/optimizations.md#registers-are-given-out-ahead-of-the-writing
+func emit_in_stretches(functions: List<LowIntermediaryRepresentation.LowFunction>) {
+    var start = 0
+    while start < functions.count {
+        var stretch = List<LowIntermediaryRepresentation.LowFunction>()
+        var index = start
+        while index < functions.count and index < start + _functions_ahead {
+            var function = functions[index]
+            stretch.append(function)
+            index = index + 1
+        }
+        emit_a_stretch(stretch)
+        start = start + _functions_ahead
+    }
+}
+
+func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
+    var allocations = stretch.map(with_its_registers)
+    var index = 0
+    while index < stretch.count {
+        var function = stretch[index]
+        var allocation = allocations[index]
+        emit_as(function, function.key, function.counts_alone, allocation)
+        index = index + 1
+    }
+    emit_the_copies_of(stretch, allocations)
+}
+
+# ../../../documentation/optimizations.md#registers-are-given-out-ahead-of-the-writing
+func emit_the_copies_of(stretch: List<LowIntermediaryRepresentation.LowFunction>, allocations: List<Allocation>) {
+    var index = 0
+    while index < stretch.count {
+        var function = stretch[index]
+        var allocation = allocations[index]
+        if state.alone_copies.contains(function.key) {
+            emit_as(function, "{function.key}$alone", true, allocation)
+        }
+        index = index + 1
+    }
+}
+
+func with_its_registers(function: LowIntermediaryRepresentation.LowFunction): Allocation {
+    return state.value_allocation.allocated(function, state.convention)
+}
+
 func emit_function(function: LowIntermediaryRepresentation.LowFunction) {
-    emit_as(function, function.key, function.counts_alone)
+    emit_as(function, function.key, function.counts_alone, null)
 }
 
 # ../../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
 func emit_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
-    emit_as(function, "{function.key}$alone", true)
+    emit_as(function, "{function.key}$alone", true, null)
 }
 
-func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, counts_alone: Boolean) {
+func emit_as(
+    function: LowIntermediaryRepresentation.LowFunction,
+    key: String,
+    counts_alone: Boolean,
+    allocated_ahead: Allocation?,
+) {
     state.current_key = function.key
     state.counts_alone_here = counts_alone
     encoder.align_to(state.call_shape.function_alignment)
-    state.function_offsets[key] = encoder.position()
+    state.function_offsets[key] = encoder.position
     state.span_keys.append(key)
     state.span_places[key] = function.place
-    var span_start = encoder.position()
+    var span_start = encoder.position
     state.span_starts.append(span_start)
     state.current_place = function.place
-    var start = encoder.position()
+    var start = encoder.position
     var shown_place = function.place
     if shown_place.is_empty {
         shown_place = "-\t-\t-"
@@ -147,12 +203,16 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     var first_calls = FirstCalls(state, system)
     if first_calls.waits_for_its_first_call(function.key) {
         first_calls.call_the_stub()
-        state.function_ends[key] = encoder.position()
+        state.function_ends[key] = encoder.position
         return
     }
-    var prologue_start = encoder.position() - start
+    var prologue_start = encoder.position - start
     state.block_fixups = List<Fixup>()
-    state.allocation = state.value_allocation.allocated(function, state.convention)
+    if allocated_ahead {
+        state.allocation = allocated_ahead
+    } else {
+        state.allocation = with_its_registers(function)
+    }
     state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
         state.kernels.plan_the_saved(function, state.allocation)
@@ -201,7 +261,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
         emit_block(function, block_index)
         position = position + 1
     }
-    var cold = encoder.position()
+    var cold = encoder.position
     places.note_the_place(cold, state.current_place)
     state.current_block = state.allocation.state.written.count + 1
     cold_stops.emit_the_cold_stops()
@@ -209,12 +269,12 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, key: String, c
     emit_the_slow_halves()
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
-    state.function_ends[key] = encoder.position()
+    state.function_ends[key] = encoder.position
     var allocated = 0
     if function.is_resumable {
         allocated = state.current_outgoing
     }
-    var end = encoder.position()
+    var end = encoder.position
     state.unwind.add_a_function(start, end, prologue_start, allocated)
     if function.is_resumable {
         state.resumable_starts.append(start)
@@ -228,7 +288,7 @@ func emit_the_slow_halves() {
     var index = 0
     while index < state.small_blocks.slow_halves.count {
         var half = state.small_blocks.slow_halves[index]
-        var here = encoder.position()
+        var here = encoder.position
         places.note_the_place(here, half.place)
         state.small_blocks.write_a_slow_half(half)
         index = index + 1
@@ -240,7 +300,7 @@ func emit_the_slow_halves() {
 func emit_block(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
-    var here = encoder.position()
+    var here = encoder.position
     state.block_offsets[block_index] = here
     var wanted = block.place
     if wanted.is_empty {
@@ -366,11 +426,11 @@ func emit_the_test_of(head: Integer) {
 }
 
 # ../../../documentation/architecture.md#the-targets
-func entry_offset(): Integer {
+func get_entry_offset(): Integer {
     return system.entry_offset(state)
 }
 
-func function_map(): String {
+func get_function_map(): String {
     var lines = List<String>()
     lines.append("# spite functions 1")
     var index = 0

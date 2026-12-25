@@ -94,12 +94,12 @@ func owner_class_of(model: Model.ClassModel): Compiler.Value {
 func is_written_or_given(declared: Model.FunctionModel): Boolean {
     var language_names = Model.LanguageNames()
     fallback not declared.is_synthetic or declared.name == language_names.equals_name
-    fallback not is_written_for_a_tag(declared)
+    fallback not is_written_for_a_tag(declared) and not declared.is_made_when_needed
     return is_listed(declared)
 }
 
 func is_listed(declared: Model.FunctionModel): Boolean {
-    fallback not declared.is_a_constructor() and not declared.is_a_member_template() and not declared.is_a_walk_copy
+    fallback not declared.is_a_constructor and not declared.is_a_member_template and not declared.is_a_walk_copy
     fallback not is_a_copy_the_compiler_made(declared) and not is_a_conversion(declared)
     var watch_names = Model.WatchNames()
     fallback not watch_names.is_hidden(declared.name)
@@ -142,7 +142,7 @@ func is_a_copy_the_compiler_made(declared: Model.FunctionModel): Boolean {
 }
 
 func can_be_built(declared: Model.FunctionModel): Boolean {
-    fallback not declared.is_a_member_template() and declared.has_a_body()
+    fallback not declared.is_a_member_template and declared.has_a_body
     var index = 0
     while index < declared.parameters.count {
         var parameter = declared.parameters[index]

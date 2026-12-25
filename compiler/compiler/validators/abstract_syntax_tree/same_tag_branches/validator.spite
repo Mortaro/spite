@@ -78,7 +78,7 @@ func answered(
     fallback reads_only_what_a_function_of_the_class_reads()
     fallback finds_the_types()
     var first = elements[0]
-    var tag_segment = first.last_segment()
+    var tag_segment = first.last_segment
     var tag_word = tag_segment.snake_case
     var index = 0
     while index < differing.count {
@@ -121,7 +121,7 @@ func gathers_one_tag_per_branch(chain: AbstractSyntaxTree.Shapes.Statements.IfSt
         conditions.append(condition)
         var else_branch = current.else_branch
         fallback else_branch
-        current = current.else_if()
+        current = current.else_if
         if not current {
             fallback takes_one_tag(else_branch)
         }
@@ -150,7 +150,7 @@ func takes_one_tag(branch: AbstractSyntaxTree.Shapes.Statements.Block?): Boolean
     var only = branch.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement
     fallback only.markup
-    fallback not only.markup.calls_a_function()
+    fallback not only.markup.calls_a_function
     elements.append(only.markup)
     return true
 }
@@ -360,6 +360,14 @@ func type_text_in(class_file: Mapping.ClassFile, prop: String): String {
             var written = written_type_of(declaration)
             fallback written
             fallback reads_alike(written, class_file.namespace)
+            if not declaration.declared_type and declaration.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+                var whole_types = Symbols.WholeTypes(symbols)
+                var whole_text = whole_types.type_of_an_attribute(declaration, tree)
+                fallback not whole_text.is_empty
+                if whole_text.contains("<") {
+                    return whole_text
+                }
+            }
             if not declaration.declared_type {
                 var questions = Symbols.FileQuestions(symbols, file.path)
                 var nearest = Symbols.NearestNames(questions)

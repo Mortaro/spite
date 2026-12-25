@@ -7,6 +7,17 @@ var facts = Facts(no_program, no_built, no_exclusions)
 
 func Purity(starting_facts: Facts) {
     facts = starting_facts
+    facts.leave_out_who_listens()
+    var keys = facts.bodies.keys()
+    keys.each(leave_out_a_hold)
+    facts.asks_what_a_caller_sees = true
+}
+
+# ../../../documentation/proofs.md#whether-a-function-is-pure
+func leave_out_a_hold(key: String) {
+    if key.contains("._live_hold_") {
+        facts.exclude(key)
+    }
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
@@ -16,12 +27,12 @@ func study(functions: List<Model.FunctionModel>) {
 }
 
 func key_of(function: Model.FunctionModel): String {
-    return function.key()
+    return function.key
 }
 
 # ../../../documentation/proofs.md#whether-a-function-is-pure
 func impurity_of(function: Model.FunctionModel): String {
-    var key = function.key()
+    var key = function.key
     if facts.waits(key) {
         return "it waits"
     }

@@ -150,11 +150,13 @@ An object's place in [a tree the language keeps](markup.md#a-tree-the-language-k
 - `deep_copy()` copies the object and everything below it. The copy has no `parent` and is its own `root`.
 - `deep_copy()` of something that holds the whole tree keeps the tree as it is.
 - `copy()` gives the copy a place of its own, with no parent and no children.
+- A copy of a `tree_node` names the same place in the tree.
 - Nobody who listens to the original hears the copy.
 
 ```gdscript title=copied_branch/part.spite
-var node = TreeNode<Part>(this)
 var name: String
+
+var tree_node: TreeNode<Part>
 
 func Part(starting_name: String) {
     name = starting_name
@@ -167,15 +169,15 @@ func CopiedBranch() {
     var world = Part("world")
     var tower = Part("tower")
     var door = Part("door")
-    world.node.append_child(tower)
-    tower.node.append_child(door)
+    world.tree_node.append_child(tower)
+    tower.tree_node.append_child(door)
     var twin = tower.deep_copy()
-    console.print("a deep copy:", twin.node.root.name, twin.node.children.count)
-    world.node.append_child(twin)
-    console.print("placed:", twin.node.root.name, world.node.children.count)
+    console.print("a deep copy:", twin.tree_node.root.name, twin.tree_node.children().count)
+    world.tree_node.append_child(twin)
+    console.print("placed:", twin.tree_node.root.name, world.tree_node.children().count)
     var single = tower.copy()
-    console.print("a copy:", single.node.root.name, single.node.children.count)
-    console.print("the original:", tower.node.root.name, tower.node.children.count)
+    console.print("a copy:", single.tree_node.root.name, single.tree_node.children().count)
+    console.print("the original:", tower.tree_node.root.name, tower.tree_node.children().count)
 }
 ```
 ```output

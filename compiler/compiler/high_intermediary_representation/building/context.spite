@@ -24,6 +24,12 @@ var line = 0
 var is_in_made_code = false
 var names_the_keys = false
 var made_classes = List<String>()
+var defaults_models = Dictionary<String, Model.FunctionModel>()
+var tree_reads = List<String>()
+var tree_read_lines = List<Integer>()
+var tree_read_classes = List<Model.ClassModel>()
+var tree_read_functions = List<Model.FunctionModel>()
+var placed_by_a_fit = List<String>()
 var synthetic_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var synthetics_in_the_program = 0
 var late_copies = List<LateCopy>()
@@ -40,6 +46,8 @@ var fillers_added = 0
 var has_called_writes = false
 var copied_fits = List<String>()
 var numbered_attributes = Dictionary<String, Boolean>()
+var decimals_held = Dictionary<String, Boolean>()
+var carried_classes = Dictionary<String, Boolean>()
 var type_walks = Dictionary<String, List<Model.FunctionModel>>()
 var type_walkers = Dictionary<String, Model.FunctionModel>()
 var type_walk_holders = Dictionary<String, Model.ClassModel>()
@@ -135,6 +143,10 @@ var written_calls = Dictionary<String, List<CallDeclarations.Site>>()
 var written_call_places = Dictionary<String, Integer>()
 var written_call_count = 0
 var written_calls_described = 0
+var getter_sites = List<GetterSite>()
+var copied_calls = List<GetterSite>()
+var functions_used_by_name = Dictionary<String, Boolean>()
+var read_instead_of_called = Dictionary<String, Boolean>()
 var shape_classes = List<HighIntermediaryRepresentation.Values.Class.OfValue>()
 var known_function_copies = Dictionary<String, Model.FunctionModel>()
 var retyped_parameters = Dictionary<String, List<String>>()
@@ -254,6 +266,12 @@ func templates_for_getters(): Templates {
     return made
 }
 
+# ../../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
+func let_go_of_its_readers() {
+    constants = null
+    getter_templates = null
+}
+
 # ../../../documentation/proofs.md#unused-is-an-error
 func note_a_dropped_read(dropped: Compiler.Value) {
     fallback not (dropped.class == HighIntermediaryRepresentation.Values.AttributeRead and dropped.is_of_a_walk)
@@ -283,7 +301,7 @@ func plain_form_of(written: Compiler.Expression): Compiler.Expression {
 
 # ../../../documentation/proofs.md#unused-is-an-error
 func note_a_folded_branch() {
-    var folded = current_function.key()
+    var folded = current_function.key
     if not folded_functions.contains(folded) {
         folded_functions.append(folded)
     }
@@ -291,7 +309,7 @@ func note_a_folded_branch() {
 
 # ../../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
 func note_a_crash_site(site: String) {
-    var key = current_function.key()
+    var key = current_function.key
     var listed = List<String>()
     var known = crash_sites[key]
     if known.class == List<String> {
@@ -304,7 +322,7 @@ func note_a_crash_site(site: String) {
 # ../../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
 func every_crash_site(): List<String> {
     var every = List<String>()
-    var keys = crash_sites.keys
+    var keys = crash_sites.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
@@ -314,6 +332,43 @@ func every_crash_site(): List<String> {
         index = index + 1
     }
     return every
+}
+
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func note_a_getter_site(called: Model.FunctionModel, expression: Compiler.Expression) {
+    fallback called.parameters.is_empty and called.declaration
+    var library = Mapping.LibraryFile()
+    fallback library.standard_library.is_the_program or not library.holds(called.declaration.path)
+    var written = path
+    var site = GetterSite(written, called, expression, current_function)
+    getter_sites.append(site)
+}
+
+# ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
+func note_a_copied_call(called: Model.FunctionModel, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    fallback call.arguments.is_empty and called.parameters.is_empty and called.declaration
+    var is_generic = not current_class.bound_types.is_empty or not current_function.bound_type_name.is_empty
+    var is_a_copy = current_function.typed_copy or current_function.is_a_walk_copy or not current_function.bound_parameter.is_empty
+    fallback is_generic or is_a_copy
+    var library = Mapping.LibraryFile()
+    fallback library.standard_library.is_the_program or not library.holds(called.declaration.path)
+    var written = path
+    var site = GetterSite(written, called, call, current_function)
+    copied_calls.append(site)
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func note_a_function_used_by_name(function: Model.FunctionModel) {
+    fallback function.declaration
+    var copies = DeclaredCopies(function.declaration)
+    functions_used_by_name[copies.place] = true
+}
+
+# ../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
+func note_a_rewritten_call(getter: Model.FunctionModel) {
+    fallback getter.declaration
+    var copies = DeclaredCopies(getter.declaration)
+    read_instead_of_called[copies.place] = true
 }
 
 # ../../../documentation/proofs.md#what-the-builder-records-for-the-proofs
@@ -349,7 +404,7 @@ func was_built(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): 
 }
 
 func place_of_a_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
-    var written = path()
+    var written = path
     return "{written}:{binary.line}:{binary.column}"
 }
 
@@ -500,11 +555,11 @@ func build_value_given(name: String): String? {
 
 # ../../../../documentation/reflection.md#a-function-value-is-a-spitefunction
 func note_a_taken_function(function: Model.FunctionModel, receiver_type: Model.Type) {
-    var key = function.key()
+    var key = function.key
     var index = 0
     while index < taken_functions.count {
         var known = taken_functions[index]
-        if known.key() == key {
+        if known.key == key {
             note_where_it_was_taken(index)
             return
         }
@@ -536,7 +591,7 @@ func note_where_it_was_taken(index: Integer) {
 
 func need(function: Model.FunctionModel) {
     hand_on_an_undecided_fallback(function)
-    var key = function.key()
+    var key = function.key
     fallback not queued_keys.contains(key)
     queued.append(key)
     queued_keys[key] = true
@@ -562,7 +617,7 @@ func keep_queued_only(built: List<HighIntermediaryRepresentation.HighFunction>) 
     var index = 0
     while index < built.count {
         var function = built[index]
-        still_built[function.function.key()] = true
+        still_built[function.function.key] = true
         index = index + 1
     }
     var kept = List<String>()
@@ -604,7 +659,7 @@ func note_an_undecided_fallback(written: Compiler.Expression?, line: Integer, in
 }
 
 # ../../../../documentation/metaprogramming.md#adding-a-wrapper
-func undecided_fallback_before(): String {
+func get_undecided_fallback_before(): String {
     if not undecided_fallback.is_empty {
         return undecided_fallback
     }
@@ -615,7 +670,7 @@ func undecided_fallback_before(): String {
 # ../../../../documentation/metaprogramming.md#adding-a-wrapper
 func hand_on_an_undecided_fallback(function: Model.FunctionModel) {
     fallback function.walk_copy
-    var guard = undecided_fallback_before()
+    var guard = undecided_fallback_before
     fallback not guard.is_empty and function.walk_copy.undecided_fallback.is_empty
     function.walk_copy.undecided_fallback = guard
 }
@@ -623,7 +678,7 @@ func hand_on_an_undecided_fallback(function: Model.FunctionModel) {
 # ../../../documentation/architecture.md#a-failure-stops-its-own-check
 func class_of(of_type: Model.Type): Model.ClassModel {
     var found = program.class_named(of_type.name)
-    if not found and gathering.goes_on_past_a_mistake() and gathering.has_found_something {
+    if not found and gathering.goes_on_past_a_mistake and gathering.has_found_something {
         return current_class
     }
     crash found
@@ -695,7 +750,7 @@ func receiver_type_of(target: Compiler.Expression?, value_type: Model.Type): Mod
     }
     var names_the_walked = false
     if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var bound_name = current_function.bound_parameter()
+        var bound_name = current_function.bound_parameter
         names_the_walked = not bound_name.is_empty and target.name == bound_name
     }
     if not names_the_walked {
@@ -710,10 +765,10 @@ func receiver_type_of(target: Compiler.Expression?, value_type: Model.Type): Mod
 
 # ../../../../documentation/reflection.md#a-class-and-an-instance-of-it
 func class_written_for_the_walked(): String {
-    fallback not current_function.bound_parameter().is_empty
+    fallback not current_function.bound_parameter.is_empty
     crash current_function.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = current_function.declaration
-    var binding = current_function.binding_or_empty
+    var binding = current_function.binding_or_empty()
     var parameter = declaration.parameters[binding.template_index]
     crash parameter
     return resolver.types.range_of(parameter.declared_type)
@@ -753,15 +808,15 @@ func get_builds_one_of_many_copies(): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func is_in_the_programs_own_file(): Boolean {
+func get_is_in_the_programs_own_file(): Boolean {
     var library = Mapping.LibraryFile()
-    var file_path = path()
+    var file_path = path
     fallback not library.holds(file_path)
     var generated_text = resolver.state.symbols.generated_texts[file_path]
     return generated_text.class != String
 }
 
-func path(): String {
+func get_path(): String {
     if current_function.declaration {
         return path_of(current_function.declaration)
     }
@@ -769,14 +824,14 @@ func path(): String {
 }
 
 # ../../../../documentation/compiler.md#a-library-file-is-named-the-same-on-every-machine
-func shown_path(): String {
-    var written = path()
+func get_shown_path(): String {
+    var written = path
     return shown_paths.shown(written)
 }
 
 # ../../../../documentation/failure.md#a-report-names-what-is-written
-func shown_function_name(): String {
-    var written_name = current_function.written_name()
+func get_shown_function_name(): String {
+    var written_name = current_function.written_name
     return generated_lines.named_at(current_class.file.path, written_name)
 }
 
@@ -817,6 +872,43 @@ func is_a_number(of_type: Model.Type): Boolean {
     var scalar = scalars.of(of_type.name)
     fallback scalar
     return scalar.is_a_number
+}
+
+func defaults_model_of(class_key: String): Model.FunctionModel {
+    var known = defaults_models[class_key]
+    if known {
+        return known
+    }
+    var made = Model.FunctionModel(
+        "_attribute_defaults",
+        class_key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+        false,
+        false,
+    )
+    defaults_models[class_key] = made
+    return made
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func make_the_defaults_again(class_key: String) {
+    fallback made_classes.contains(class_key)
+    made_classes.append(class_key)
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func note_a_tree_read(class_key: String) {
+    tree_reads.append(class_key)
+    tree_read_lines.append(line)
+    tree_read_classes.append(current_class)
+    tree_read_functions.append(current_function)
 }
 
 func need_defaults(class_key: String) {

@@ -1,0 +1,22 @@
+# ../../../../../documentation/json.md#a-class-made-with-arguments-converts-through-its-first-conversion
+func reads_through_its_conversion(context: Context, target: Model.ClassModel): Boolean {
+    var conversion = target.read_conversion
+    fallback conversion
+    var source = conversion.parameters[0]
+    fallback source.class == Model.ParameterModel
+    fallback source.parameter_type.name != "Json"
+    if not target.is_made_plainly {
+        return true
+    }
+    var kind = source.parameter_type.kind
+    fallback kind != 'union' and kind != 'shape' and kind != 'function'
+    return not is_walked_by_its_attributes(context, source.parameter_type)
+}
+
+# ../../../../../documentation/json.md#a-class-converts-from-a-json-value
+func is_walked_by_its_attributes(context: Context, given: Model.Type): Boolean {
+    fallback given.kind == 'object' and context.has_a_class(given)
+    var model = context.class_of(given)
+    var kept = ["List", "Dictionary", "String", "Json", "Buffer"]
+    return not kept.contains(model.file.namespace)
+}

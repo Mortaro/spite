@@ -25,7 +25,7 @@ func check_declaration(declaration: Compiler.Declaration) {
 
 func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     var takes_values = not function.parameters.is_empty
-    if function.name == class_name and function.result and takes_values and not function.is_a_conversion() {
+    if function.name == class_name and function.result and takes_values and not function.is_a_conversion {
         refuse(
             function.line,
             "'{class_name}' answers a value and is named after its class, so it is a conversion: it takes one parameter named 'from', the value it converts, as in 'func {class_name}(from: String): {class_name}?'",
@@ -34,7 +34,7 @@ func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDec
     if function.name == class_name and not function.result {
         check_an_unanswered_conversion(function)
     }
-    if function.is_a_conversion() {
+    if function.is_a_conversion {
         check_conversion(function)
     }
     if function.is_a_preset_of(class_name) {
@@ -58,7 +58,7 @@ func check_conversion(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
             "the conversion '{function.name}' answers '{made}', but a conversion always answers its class's '?', whether or not it can fail: write ': {answered}?' and answer null for a value it cannot convert",
         )
     }
-    var key = function.declared_key()
+    var key = function.declared_key
     if sources.contains(key) {
         refuse(
             function.line,
@@ -140,7 +140,7 @@ func check_a_conversion_parameter(
     var language_names = Model.LanguageNames()
     var segments = starting_class_name.split(".")
     fallback segments.last.class == String and function.name == segments.last and function.result and function.body
-    fallback function.parameters.count == 1 and not function.is_a_conversion()
+    fallback function.parameters.count == 1 and not function.is_a_conversion
     var only = function.parameters[0]
     fallback not walk.function_named(language_names.from_name) and not walk.function_named(only.name)
     var attribute = walk.attribute_declarations.find_by_name(language_names.from_name)

@@ -1,0 +1,100 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/named_program"
+var game = ".spite/named_program/game"
+var store = ".spite/named_program_store"
+var nearer_path = ".spite/named_program/game/duration.spite"
+var badge_path = ".spite/named_program/badge.spite"
+
+# ../../../compiler/documentation/architecture.md#a-name-is-looked-up-once-in-each-folder
+func ANameFollowsTheFilesThatComeAndGo() {
+    var here = program.working_directory()
+    crash here.class == String
+    remove_the_folder(store)
+    remove_the_folder(folder)
+    make_the_folder(".spite")
+    make_the_folder(folder)
+    make_the_folder(game)
+    var entry = [
+        "var console = Console()"
+        ""
+        "var first = Badge()"
+        "var second = Badge()"
+        "var teller = Game.Teller()"
+        ""
+        "func NamedProgram() \{"
+        "    var reached: Class = Duration"
+        "    first.count = 1"
+        "    console.print(teller.told, reached.name_with_outer_classes, second.count)"
+        "}"
+    ]
+    write_the_lines("{folder}/named_program.spite", entry)
+    var teller = [
+        "func get_told(): String \{"
+        "    var reached: Class = Duration"
+        "    return reached.name_with_outer_classes"
+        "}"
+    ]
+    write_the_lines("{game}/teller.spite", teller)
+    write_a_file(badge_path, "var count = 0\n")
+    var kept = "{here}/{store}"
+    run_it("alone", kept)
+    write_a_file(nearer_path, "")
+    run_it("with a nearer one", kept)
+    var nearer: Path? = nearer_path
+    crash nearer
+    crash File(nearer).remove()
+    run_it("without it again", kept)
+    write_a_file(badge_path, "singleton\n\nvar count = 0\n")
+    run_it("with one badge", kept)
+    write_a_file(badge_path, "var count = 0\n")
+    run_it("with two again", kept)
+}
+
+func run_it(label: String, store_path: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--hot-reload=false"]
+    var running = Process(compiler, arguments)
+    running.working_directory = folder
+    running.with_errors = true
+    running.environment_variables["CACHE_PATH"] = store_path
+    var code = running.run()
+    crash code.class == Integer
+    var output = running.read_output_as_string()
+    crash output.class == String
+    var answered = output.trimmed.split("\n").last
+    crash answered.class == String
+    console.print("{label}:", code, answered)
+}
+
+func make_the_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed_path: Path? = path
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func write_the_lines(path: String, lines: List<String>) {
+    var text = lines.join("\n")
+    write_a_file(path, "{text}\n")
+}

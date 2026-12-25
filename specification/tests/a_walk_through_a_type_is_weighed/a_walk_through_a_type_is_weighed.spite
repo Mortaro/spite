@@ -1,0 +1,58 @@
+type Settling {
+    settled: Function<Integer, Integer>
+}
+
+var console = Console()
+var program = Program()
+var settling: Settling = Summing()
+
+var _seed_count = 4000
+
+# ../../../compiler/documentation/optimizations.md#a-call-through-a-type-weighs-what-its-heaviest-class-does
+func AWalkThroughATypeIsWeighed() {
+    var seeds = List<Integer>()
+    var index = 0
+    while index < _seed_count {
+        seeds.append(index)
+        index = index + 1
+    }
+    show("summing", seeds)
+    settling = Passing()
+    show("passing", seeds)
+    var is_banded = high_ir().contains("function AWalkThroughATypeIsWeighed.settled_by_all$band")
+    console.print("runs in bands:", is_banded)
+}
+
+func show(title: String, seeds: List<Integer>) {
+    var answers = settled_by_all(seeds)
+    var total = 0
+    var index = 0
+    while index < answers.count {
+        total = total + answers[index]
+        index = index + 1
+    }
+    console.print("{title}:", total)
+}
+
+func settled_by_all(seeds: List<Integer>): List<Integer> {
+    var answers = seeds.map(settled_by_one)
+    return answers
+}
+
+func settled_by_one(seed: Integer): Integer {
+    return settling.settled(seed)
+}
+
+func high_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var high_path = "{path}.high_ir.txt"
+    if path.ends_with(".exe") {
+        high_path = path.replace(".exe", ".high_ir.txt")
+    }
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

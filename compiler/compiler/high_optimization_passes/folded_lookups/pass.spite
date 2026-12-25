@@ -1,6 +1,7 @@
 # ../../../documentation/optimizations.md#a-lookup-at-one-distance-reads-its-parents
 
 var program = Model.ProgramModel()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var checked = List<HighIntermediaryRepresentation.Values.Call>()
 var folds_the_steps: Boolean
 
@@ -66,7 +67,14 @@ func shown_lookup(lookup: HighIntermediaryRepresentation.Values.Call): String {
     var answer_class = program.class_named(answer_type.name)
     crash answer_class
     var wanted = described_names.simple_name_of(answer_class.shown)
-    return "node.find_first_parent({wanted})"
+    return "{tree_names.variable}.find_first_parent({wanted})"
+}
+
+func place_read_by(node: Compiler.Value, held_place: Model.AttributeModel): Compiler.Value {
+    if node.class == HighIntermediaryRepresentation.Values.MakeObject and node.arguments.first {
+        return node.arguments.first
+    }
+    return HighIntermediaryRepresentation.Values.AttributeRead(node, held_place)
 }
 
 # ../../../documentation/optimizations.md#a-lookup-at-one-distance-reads-its-parents
@@ -74,20 +82,24 @@ func folded(lookup: HighIntermediaryRepresentation.Values.Call): Compiler.Value 
     var library_members = Symbols.LibraryMembers()
     var node_class = program.class_named(lookup.function.owner)
     crash node_class
-    var parent = node_class.attribute_named(library_members.tree_node_parent)
-    var owner = node_class.attribute_named(library_members.tree_node_owner)
+    var held_place = node_class.attribute_named(tree_names.viewed_place)
+    crash held_place
+    var place_type = held_place.attribute_type
+    var place_class = program.class_named(place_type.name)
+    crash place_class
+    var parent = place_class.attribute_named(library_members.tree_place_parent)
+    var owner = place_class.attribute_named(library_members.tree_place_owner)
     var receiver = lookup.receiver
     crash parent
     crash owner
     crash receiver
     var shown = shown_lookup(lookup)
     var answer_type = lookup.value_type.present()
-    var node_type = receiver.value_type.present()
-    var reached: Compiler.Value = receiver
+    var reached = place_read_by(receiver, held_place)
     var step = 0
     while step < lookup.placed_steps {
         var read = HighIntermediaryRepresentation.Values.AttributeRead(reached, parent)
-        var stepped = HighIntermediaryRepresentation.Values.Conversion(node_type, 'proven', read, shown)
+        var stepped = HighIntermediaryRepresentation.Values.Conversion(place_type, 'proven', read, shown)
         stepped.is_proven_by_placement = true
         reached = stepped
         step = step + 1

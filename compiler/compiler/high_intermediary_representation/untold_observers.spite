@@ -23,8 +23,7 @@ func of(built_functions: List<HighFunction>, model: Model.ProgramModel): List<St
     var class_index = 0
     while class_index < model.order.count {
         var observer = model.order[class_index]
-        var is_a_made_one = observers.is_one(observer) and observer.bound_types.contains("$value")
-        if is_a_made_one and not subscribed.contains(observer.key) {
+        if is_an_observer(observer) and not subscribed.contains(observer.key) {
             untold.append(observer.key)
         }
         class_index = class_index + 1
@@ -32,6 +31,24 @@ func of(built_functions: List<HighFunction>, model: Model.ProgramModel): List<St
     built_functions.each(note_a_hearing)
     built_functions.each(note_a_telling)
     return untold
+}
+
+# ../../documentation/proofs.md#whether-a-function-is-pure
+func every_observer(model: Model.ProgramModel): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < model.order.count {
+        var observer = model.order[index]
+        if is_an_observer(observer) {
+            found.append(observer.key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func is_an_observer(observer: Model.ClassModel): Boolean {
+    return observers.is_one(observer) and observer.bound_types.contains("$value")
 }
 
 # ../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
@@ -44,7 +61,7 @@ func note_a_hearing(built: HighFunction) {
 # ../../documentation/optimizations.md#a-class-no-piece-watches-tells-nobody
 func note_a_telling(built: HighFunction) {
     if built.function.name == watch_names.telling and not heard.contains(built.function.owner) {
-        var key = built.function.key()
+        var key = built.function.key
         untold.append(key)
     }
 }
@@ -55,7 +72,7 @@ func with_the_unheard_moves(built_functions: List<HighFunction>, model: Model.Pr
     var index = 0
     while index < model.order.count {
         var tree = model.order[index]
-        if library.holds(tree.file.path) and hears_no_move(tree, model) {
+        if library.holds(tree.file.path) and tree.file.merged_paths.all(library.holds) and hears_no_move(tree, model) {
             found.append("{tree.key}.{watch_names.telling_a_move}")
         }
         index = index + 1

@@ -157,7 +157,7 @@ func low_passes(): LowOptimizationPasses {
 }
 
 # ../../documentation/architecture.md#the-lowering-is-given-its-settings
-func get_lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
+func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     var settings = LowIntermediaryRepresentation.LoweringSettings()
     settings.shares_the_empty_room = not swaps
     settings.follows_parameters = not swaps
@@ -170,11 +170,12 @@ func get_lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.forgotten_class = forgotten_class
     settings.settles_after_a_reload = swaps
     settings.checks_counted_pointers = swaps
+    settings.keeps_every_fallback = fallback_trace_streams == 1
     return settings
 }
 
 # ../../documentation/architecture.md#the-plan-chooses-what-a-build-writes
-func get_program_writing(): Outputs.ProgramWriting {
+func program_writing(): Outputs.ProgramWriting {
     if reloads {
         return Outputs.ReloadWriting()
     }
@@ -185,7 +186,7 @@ func get_program_writing(): Outputs.ProgramWriting {
 }
 
 # ../../documentation/architecture.md#the-plan-chooses-which-files-are-read
-func get_program_reading(): Symbols.ProgramReading {
+func program_reading(): Symbols.ProgramReading {
     var lines_meet_the_files_as_loaded = has_a_session and not watches_the_folders
     if checks_every_function or lines_meet_the_files_as_loaded {
         return Symbols.EveryFile()
@@ -202,7 +203,7 @@ func unreached_checking(): HighIntermediaryRepresentation.UnreachedChecking {
 }
 
 # ../../../documentation/repl.md#how-it-works
-func get_reloading(): Development.Reloading {
+func reloading(): Development.Reloading {
     if swaps {
         return Development.AddedReloader()
     }
@@ -233,13 +234,12 @@ func live_settings(): AbstractSyntaxTree.Markup.LiveSettings {
     settings.keeps_every_setter = adds_live_hooks
     settings.dispatches_the_writes = adds_live_hooks
     settings.assembles_again = adds_live_hooks
-    settings.passes_tags_again = adds_live_hooks
     settings.listens_to_reloads = adds_live_hooks
     return settings
 }
 
 # ../../documentation/architecture.md#the-lowering-is-given-what-a-development-build-adds
-func get_lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
+func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
     if swaps {
         return Development.ReloadAdditions(this)
     }

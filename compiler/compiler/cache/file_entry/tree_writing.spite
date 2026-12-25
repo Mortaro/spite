@@ -4,7 +4,6 @@ var writing = ByteWriting()
 var kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = AbstractSyntaxTree.Tokens.Token.Kind.values
 var child_kinds: List<AbstractSyntaxTree.Shapes.Markup.Child.Kind> = AbstractSyntaxTree.Shapes.Markup.Child.Kind.values
 var written_binaries = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
-var written_attributes = List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 
 # ../../../documentation/cache.md#units
 func TreeWriting(path: String) {
@@ -66,13 +65,9 @@ func write_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
     writing.count(live_keys_count)
     file.live_keys.each(write_a_kept_binary)
     writing.texts(file.live_key_tags)
-    writing.texts(file.live_given)
-    var live_passed_count = file.live_passed.count
-    writing.count(live_passed_count)
-    file.live_passed.each(write_a_kept_attribute)
-    writing.texts(file.live_passed_tags)
-    writing.texts(file.passed_unfollowed)
-    writing.numbers(file.passed_unfollowed_lines)
+    writing.flag(file.stands_in_a_tree)
+    writing.texts(file.tree_tags)
+    writing.numbers(file.tree_tag_lines)
     writing.text(file.path)
     writing.text(file.namespace)
 }
@@ -152,6 +147,12 @@ func write_type_declaration(declared: AbstractSyntaxTree.Shapes.Declarations.Typ
     var members_count = declared.members.count
     writing.count(members_count)
     declared.members.each(write_type_member)
+    var changed = declared.members_as_written.class != Null
+    writing.flag(changed)
+    fallback declared.members_as_written
+    var written_count = declared.members_as_written.count
+    writing.count(written_count)
+    declared.members_as_written.each(write_type_member)
 }
 
 func write_type_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
@@ -163,26 +164,11 @@ func write_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.Attribute
     writing.number(attribute.line)
     writing.text(attribute.path)
     writing.flag(attribute.holds_a_singleton)
+    writing.flag(attribute.value_is_given)
     writing.text(attribute.name)
     write_optional_type(attribute.declared_type)
     write_optional_expression(attribute.value)
     write_optional_expression(attribute.written)
-    written_attributes.append(attribute)
-}
-
-# ../../../documentation/cache.md#the-desugared-entry
-func write_a_kept_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
-    var index = 0
-    while index < written_attributes.count {
-        var written = written_attributes[index]
-        if written === attribute {
-            writing.count(index + 1)
-            return
-        }
-        index = index + 1
-    }
-    writing.count(0)
-    write_attribute(attribute)
 }
 
 func write_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
@@ -505,6 +491,7 @@ func write_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     writing.flag(call.is_a_range_literal)
     writing.flag(call.places_what_was_passed)
     writing.flag(call.may_drop_what_was_passed)
+    writing.text(call.passes_to)
     writing.number(call.line)
     writing.number(call.column)
     write_optional_expression(call.callee)

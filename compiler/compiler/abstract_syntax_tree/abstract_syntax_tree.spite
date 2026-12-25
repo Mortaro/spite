@@ -7,9 +7,8 @@ var budgeted_class = ""
 var token_fixes = List<Diagnostics.Problem>()
 var keeps_the_comments = true
 var live_settings = Markup.LiveSettings()
-var tags_taking_children = List<String>()
-var keeps_a_node = false
-var lacks_a_node = false
+var children_types = Dictionary<String, String>()
+var brace_types = Dictionary<String, String>()
 var path: String
 var namespace: String
 var text: String
@@ -101,15 +100,29 @@ func tree_of_the_text(): Shapes.SourceFile {
     return tree
 }
 
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func check_the_markup_of(tree: Shapes.SourceFile) {
+    var outer_check = gathering.running_check
+    var outer_goes_on = gathering.goes_on
+    var outer_builds_on = gathering.builds_on
+    gathering.start_reading(path)
+    var rules = Validators.AbstractSyntaxTree.EveryRule()
+    rules.check_the_markup(tree)
+    gathering.start_a_check(outer_check)
+    gathering.goes_on = outer_goes_on
+    gathering.builds_on = outer_builds_on
+}
+
 # ../../../documentation/markup.md#what-a-tag-becomes
 func desugar(tree: Shapes.SourceFile) {
-    var rules = Validators.AbstractSyntaxTree.EveryRule()
-    rules.check_the_markup(tree, this)
+    check_the_markup_of(tree)
+    var reading_check = gathering.reading_check_of(path)
+    fallback not gathering.has_failed(reading_check)
     var desugarer = Markup.Desugarer(tree)
     desugarer.live_settings = live_settings
-    desugarer.takes_children = tags_taking_children
-    desugarer.keeps_a_node = keeps_a_node
-    var names = Markup.WrittenNames(tree, desugarer.live)
+    desugarer.children_types = children_types
+    desugarer.brace_types = brace_types
+    var names = Markup.Written.Names(tree, desugarer.live)
     names.hold()
     desugarer.run()
 }

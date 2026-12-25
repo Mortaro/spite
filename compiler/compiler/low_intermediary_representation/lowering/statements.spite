@@ -295,7 +295,7 @@ func find_a_write_back_in_an_if(
         find_a_write_back_in(link.then_branch, read, name)
         var next: HighIntermediaryRepresentation.Statements.If? = null
         if state.nested_back_index < 0 {
-            next = link.else_if()
+            next = link.else_if
             if not next {
                 find_a_write_back_in(link.else_branch, read, name)
             }
@@ -502,7 +502,7 @@ func gather_through_a_slot(call: HighIntermediaryRepresentation.Values.Call, wat
     var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var reads = ListReads(lowering)
-    var is_a_read = not call.function.has_a_body() and call.function.name == library_members.list_read_value
+    var is_a_read = not call.function.has_a_body and call.function.name == library_members.list_read_value
     fallback is_a_read or reads.gets.is_a_plain_get(call)
     var list_key = call.function.owner
     watched.append("[]{list_key}")
@@ -1040,7 +1040,7 @@ func lower_a_plain_while(loop: HighIntermediaryRepresentation.Statements.While) 
     lowering.emit(test)
     lowering.switch_to(body)
     lower_block(loop.body)
-    if checks_points() and not state.terminated {
+    if checks_points and not state.terminated {
         state.rescues_this_check_point = true
         write_a_check_point()
         state.rescues_this_check_point = false
@@ -1050,7 +1050,7 @@ func lower_a_plain_while(loop: HighIntermediaryRepresentation.Statements.While) 
 }
 
 # ../../../../documentation/repl.md#remote---repl-port
-func checks_points(): Boolean {
+func get_checks_points(): Boolean {
     fallback state.program.check_pointing.checks_points() and not state.path.is_empty
     fallback not runs_a_live_piece
     var library = Mapping.LibraryFile()

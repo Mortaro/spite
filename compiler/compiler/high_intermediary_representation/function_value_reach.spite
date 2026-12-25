@@ -126,7 +126,7 @@ func gather_a_taken_function(
     found: List<String>,
     found_keys: Dictionary<String, Boolean>,
 ): Boolean {
-    var key = taken.function.key()
+    var key = taken.function.key
     add_a_new(key, found, found_keys)
     return true
 }
@@ -153,8 +153,8 @@ func gather_a_conversion(
 
 func gather_a_call(call: Values.Call, found: List<String>, found_keys: Dictionary<String, Boolean>): Boolean {
     var library_members = Symbols.LibraryMembers()
-    var key = call.function.key()
-    if call.function.name == library_members.list_read_value and not call.function.has_a_body() {
+    var key = call.function.key
+    if call.function.name == library_members.list_read_value and not call.function.has_a_body {
         return gather_a_place("items:{call.function.owner}", found, found_keys)
     }
     fallback bodies.contains(key)
@@ -414,14 +414,14 @@ func bind_the_parameters(key: String, arguments: List<Integer>) {
 }
 
 func note_a_body(function: HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     bodies[key] = function
 }
 
 # ../../documentation/proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it
 # ../../documentation/proofs.md#an-accessor-is-called-where-its-attribute-is-written-and-read
 func note_unseen_callers(function: HighFunction) {
-    var key = function.function.key()
+    var key = function.function.key
     var is_called_by_its_attribute = model.is_an_accessor_its_attribute_calls(function.function)
     var is_seen = called_keys.contains(key) or is_taken.contains(key) or is_called_by_its_attribute
     var is_handed = handed_to_foreign_code.contains(key) or hands_unknown_values_to_foreign_code and is_taken.contains(key)
@@ -442,7 +442,7 @@ func note_unseen_callers(function: HighFunction) {
 }
 
 func walk_a_function(function: HighFunction) {
-    current_key = function.function.key()
+    current_key = function.function.key
     own_parameters = function.function.parameters.map_names()
     compares_what_it_is_handed = function.function.owner == host_of_the_comparers
     walk_a_block(function.body)
@@ -516,7 +516,7 @@ func walk_an_if(branch: Statements.If) {
         var current = link
         visit(current.condition)
         walk_a_block(current.then_branch)
-        link = current.else_if()
+        link = current.else_if
         if not link {
             walk_a_block(current.else_branch)
         }
@@ -645,7 +645,7 @@ func visit_a_taken_function(taken: Values.Function.Value) {
         visited = place("{current_key}|left")
         return
     }
-    var key = taken.function.key()
+    var key = taken.function.key
     if not is_taken.contains(key) {
         is_taken[key] = true
         taken_as_values.append(key)
@@ -714,11 +714,11 @@ func places_of(arguments: List<Compiler.Value>): List<Integer> {
 func visit_a_call(call: Values.Call) {
     var library_members = Symbols.LibraryMembers()
     visit(call.receiver)
-    var key = call.function.key()
+    var key = call.function.key
     called_keys[key] = true
     var arguments = places_of(call.arguments)
     hand_the_parameters(key, call.arguments)
-    if call.function.name == library_members.list_write_value and not call.function.has_a_body() {
+    if call.function.name == library_members.list_write_value and not call.function.has_a_body {
         var stored = arguments.last
         var items = place("items:{call.function.owner}")
         if stored.class == Integer {
@@ -729,7 +729,7 @@ func visit_a_call(call: Values.Call) {
     }
     visited = -1
     fallback is_a_function(call.value_type)
-    if call.function.name == library_members.list_read_value and not call.function.has_a_body() {
+    if call.function.name == library_members.list_read_value and not call.function.has_a_body {
         visited = place("items:{call.function.owner}")
         return
     }
@@ -820,7 +820,7 @@ func hand_to_foreign_code(argument: Compiler.Value) {
     visit(argument)
     fallback is_a_function(argument.value_type)
     if argument.class == Values.Function.Value {
-        var key = argument.function.key()
+        var key = argument.function.key
         handed_to_foreign_code.append(key)
     } else {
         hands_unknown_values_to_foreign_code = true
@@ -837,7 +837,7 @@ func visit_a_making(made: Values.MakeObject) {
     }
     var arguments = places_of(made.arguments)
     if made.constructor {
-        var constructor_key = made.constructor.key()
+        var constructor_key = made.constructor.key
         called_keys[constructor_key] = true
         bind_the_parameters(constructor_key, arguments)
         hand_the_parameters(constructor_key, made.arguments)
@@ -912,7 +912,7 @@ func own_parameter_in(value: Compiler.Value): String {
 
 # ../../documentation/proofs.md#a-function-value-handed-to-a-call-is-called-only-where-the-call-calls-it
 func spread_the_called_parameters() {
-    var waiting_parameters = called_parameters.keys
+    var waiting_parameters = called_parameters.keys()
     while not waiting_parameters.is_empty {
         var called = waiting_parameters.remove_last()
         crash called.class == String

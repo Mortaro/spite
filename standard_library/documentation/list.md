@@ -119,7 +119,7 @@ Each of these takes a function that answers `true` or `false`.
 
 | Write | You get |
 |---|---|
-| `prices.sum` | all of them added with `+`: numbers, texts or anything else that has a `+`. `null` for an empty list |
+| `prices.sum()` | all of them added with `+`: numbers, texts or anything else that has a `+`. `null` for an empty list |
 | `orders.sum_by(price_of)` | the numbers that `price_of(order)` answers, added up. 0 for an empty list |
 | `orders.sort_by(price_of)` | a new list with the smallest number first. Equal ones keep their order |
 

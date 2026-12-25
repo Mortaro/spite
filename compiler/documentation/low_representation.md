@@ -52,6 +52,13 @@ unit kept for another program needs (#869).
 
 So the result does not depend on the order in which functions were lowered.
 
+## Equal texts are one text
+
+An instruction carries texts: the attribute a load reads (`Order.total`), the function a call names, the place a check
+stands in. Each is composed where it is lowered, so a program holds the same few thousand texts millions of times.
+`UnitJoin` hands every one of them through `SharedTexts`, which answers the first text of the same content, and the
+copies are freed with the unit. Later passes copy the instruction, not its texts.
+
 ## A value of two words
 
 A few values are two registers wide: a number or enum that may be null, which is the value and whether there is one,
