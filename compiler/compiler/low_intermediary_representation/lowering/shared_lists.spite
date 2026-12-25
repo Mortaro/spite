@@ -49,8 +49,7 @@ func write_the_shared_list(list_key: String, name: String): Integer {
 # ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
 func its_own(object: Integer, attribute: Model.AttributeModel, held: Integer, region: String): Integer {
     var values = Values(lowering.state)
-    var list_key = attribute.attribute_type.name
-    var shared = shared_list(list_key)
+    var shared = shared_list(attribute.attribute_type.name)
     var own = lowering.new_register()
     var took_the_held = LowIntermediaryRepresentation.Instructions.Copy(own, held)
     lowering.emit(took_the_held)
@@ -62,7 +61,16 @@ func its_own(object: Integer, attribute: Model.AttributeModel, held: Integer, re
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_shared, making, done)
     lowering.emit(test)
     lowering.switch_to(making)
-    var made = values.list_with_the_shared_room(list_key)
+    var no_arguments = List<Compiler.Value>()
+    var making_one = HighIntermediaryRepresentation.Values.MakeObject(
+        attribute.attribute_type,
+        null,
+        no_arguments,
+        "",
+        false,
+    )
+    var lowered = values.lower_make_object(making_one)
+    var made = lowered.value
     var kept = made
     if not lowering.state.counts_alone {
         kept = kept_by_the_first(object, attribute, shared, made)

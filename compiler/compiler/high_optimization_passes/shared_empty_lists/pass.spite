@@ -10,6 +10,7 @@ var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
 var readers = Proofs.ListsInTheFrame.Readers(high)
 var candidates = Dictionary<String, String>()
 var defaults = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
+var zero_defaults = List<String>()
 var looks = List<Look>()
 var reads = Dictionary<String, Integer>()
 var makers = Dictionary<String, List<String>>()
@@ -24,6 +25,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     crash starting_high.layout
     high = starting_high
     layout = starting_high.layout
+    high.built_functions.each(note_the_zeros_in)
     high.built_functions.each(note_the_defaults_in)
     high.trimmed_defaults.each(note_the_defaults_in)
     fallback not candidates.is_empty
@@ -34,6 +36,34 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     looks.each(mark)
     var keys = candidates.keys()
     keys.each(share)
+}
+
+func note_the_zeros_in(function: HighIntermediaryRepresentation.HighFunction) {
+    var owner = function.function.owner
+    fallback function.function.name == "_attribute_defaults" and is_a_list(owner)
+    var index = 0
+    while index < function.body.statements.count {
+        var statement = function.body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_zero(statement.value) {
+            var key = key_of(statement.attribute)
+            zero_defaults.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func is_zero(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return value.value_type.kind != 'scalar'
+    }
+    return value.class == HighIntermediaryRepresentation.Values.WholeNumber and value.number == 0
+}
+
+func is_a_list(class_key: String): Boolean {
+    var list_model = high.model.class_named(class_key)
+    fallback list_model and list_model.bound_types["$element_type"]
+    var written = list_model.file.path.replace("\\", "/")
+    return library.holds(written) and written.ends_with("/common/spite/list.spite")
 }
 
 func note_the_defaults_in(function: HighIntermediaryRepresentation.HighFunction) {
@@ -80,9 +110,7 @@ func may_start_shared(attribute: Model.AttributeModel): Boolean {
     fallback layout.has_slot_named(key) and not high.attributes_through_shapes.contains(key)
     fallback not layout.is_back(attribute) and not layout.is_lent(attribute) and not layout.is_embedded(attribute)
     var list_model = high.model.class_named(held.name)
-    fallback list_model and list_model.bound_types["$element_type"]
-    var written = list_model.file.path.replace("\\", "/")
-    fallback library.holds(written) and written.ends_with("/common/spite/list.spite")
+    fallback list_model and is_a_list(held.name)
     fallback not layout.is_back_held(held.name) and not layout.columnar.contains(held.name)
     return list_model.declared_attributes.all(is_told_by_its_items)
 }
@@ -91,8 +119,8 @@ func is_told_by_its_items(attribute: Model.AttributeModel): Boolean {
     if attribute.name == library_members.buffer {
         return layout.has_a_slot(attribute) and not layout.is_embedded(attribute)
     }
-    var is_a_count = attribute.name == library_members.length or attribute.name == library_members.list_capacity
-    return is_a_count or not layout.has_a_slot(attribute)
+    var key = key_of(attribute)
+    return zero_defaults.contains(key) or not layout.has_a_slot(attribute)
 }
 
 func note_the_looks_in(function: HighIntermediaryRepresentation.HighFunction) {
