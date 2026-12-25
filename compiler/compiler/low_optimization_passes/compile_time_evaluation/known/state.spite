@@ -361,13 +361,24 @@ func join_a_function_value(object: Integer, other: State): Boolean {
 }
 
 # ../../../../documentation/optimizations.md#a-made-function-value-never-changes
-func forget_the_counts() {
+func forget_the_numbers() {
     var object = 0
     while object < poisoned.count {
         if is_tracked(object) {
-            merge_word(object, _count_slot, 0, plain_tag)
+            forget_the_numbers_of(object)
         }
         object = object + 1
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-made-function-value-never-changes
+func forget_the_numbers_of(object: Integer) {
+    var slot = _count_slot
+    while slot < slot_count(object) {
+        if word_tag_at(object, slot) == -1 {
+            put(object, slot, 0, plain_tag)
+        }
+        slot = slot + 1
     }
 }
 

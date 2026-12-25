@@ -4386,7 +4386,9 @@ either again. So the evaluation keeps both even once it forgot everything else a
 item, a pointer it doesn't know, to the given function still calls that function directly in the next round. Where two
 paths meet with different function values in the same place, neither is kept.
 
-Retaining an object the evaluation doesn't know changes a count and nothing else, so only the counts are forgotten there.
+Retaining an object the evaluation doesn't know changes one count and nothing else. That count can stand anywhere: the
+object may be a part inside a known one, as a `Buffer` is inside its `String`. So every number a known object holds is
+forgotten there, and what points at an object or a function is kept.
 Where two paths meet and one of them forgot an object, everything that object may point at on the other path is forgotten
 too, and every object when one of its words may point anywhere.
 
