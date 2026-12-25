@@ -205,7 +205,7 @@ It is the same for a small change: `width={30}` saved as `width={60}` gives the 
 
 ### A reload that changes the tags
 
-You can add, remove and move tags. What an object keeps:
+You can add and remove tags and change their order. What an object keeps:
 
 | | After the save |
 |---|---|
@@ -215,8 +215,9 @@ You can add, remove and move tags. What an object keeps:
 | the tags of an `if` or a `while` | are matched [as at every run](#a-tag-in-a-live-block-is-matched), by `key` or in order |
 | the object of a tag that you deleted | leaves the tree |
 
-A tag is known by its place: the first `Label` in this constructor, the second `Row` in that `Panel`. So a `Row` that you write before another `Row` takes
-over its object, and one that you wrap in a new `Panel` is a new tag and starts afresh.
+A tag is known by its class and its place, counted in the tag around it: the first `Label` of the constructor, the second `Row` in that `Panel`. So write a new
+`Row` below the others if their state matters. Above them it takes the place of the first one, whether they have a `key` or not. A `Row` that you wrap in a new
+`Panel` is a new tag and starts afresh.
 
 This works for a constructor that, from its first tag on, holds only tags, braces, blocks with tags, and `var`s with their assignments. Other work belongs
 before the first tag and runs once, when the object is made. Any other constructor can't be changed this way, and the reload says so
