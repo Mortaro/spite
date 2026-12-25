@@ -1067,18 +1067,17 @@ func attach_all_or_the_change(
         return
     }
     var region = live_region
-    var added_place = tree_names.place_of("live_added_{region}")
+    var moved_place = tree_names.place_of("live_item_{region}")
     var lines = [
         "var live_index_{region} = -1"
-        "var live_new_{region}: {tree_names.place_class}? = null"
-        "if live_change_{region} and live_change_{region}.kind != 'rewritten' \{"
-        "    live_index_{region} = live_change_{region}.index"
-        "    var live_added_{region} = {list_name}[live_index_{region}]"
-        "    if live_added_{region} \{"
-        "        live_new_{region} = {added_place}"
+        "if live_change_{region} \{"
+        "    var live_item_{region} = live_change_{region}.item"
+        "    if live_item_{region} \{"
+        "        live_index_{region} = live_change_{region}.index"
+        "        live_put_{region}.add_child({moved_place})"
         "    }"
         "}"
-        "var live_follows_{region} = live_put_{region}._follow(live_index_{region}, {list_name}.count, live_new_{region})"
+        "var live_follows_{region} = live_put_{region}.put(live_index_{region}, {list_name}.count)"
     ]
     var statements = parsed_statements(lines, line)
     statements.each(place)

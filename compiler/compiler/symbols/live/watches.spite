@@ -857,11 +857,15 @@ func watch_a_collection(lines: List<String>, watch: Watch, path: ChainPath, writ
     lines.append("var {seen}: {written}? = null")
     lines.append("")
     path.declare(watch.declared, written)
-    lines.append("func {told_function}(_change: {change}) \{")
+    var told = "_change"
+    if watch.is_followed {
+        told = "live_told"
+    }
+    lines.append("func {told_function}({told}: {change}) \{")
     if watch.is_followed {
         watch.declared.each(lines.append)
         lines.append("    if {seen} === watched_{place} \{")
-        lines.append("        _live_moved_{watch.piece} = _change")
+        lines.append("        _live_moved_{watch.piece} = {told}")
         lines.append("    }")
     }
     lines.append("    _live_{watch.piece}()")
