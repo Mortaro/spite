@@ -9,13 +9,14 @@ func check_a_loop(
     fallback found.holder and not library.is_written_by_the_compiler(walk.file.path)
     fallback reads_a_name(loop.condition)
     var counted = counted_locals(walk, found.function_name)
-    var round = Round(counted)
+    var round = AbstractSyntaxTree.Walk.Round(counted)
     var index = 0
     while index < found.holder.statements.count {
         var before = found.holder.statements[index]
         if before === loop {
             round.run(loop.body)
-            return answer_after(round, loop)
+            fallback round.leaves or round.truth_of(loop.condition) == "false"
+            return answer_for(walk, loop)
         }
         round.step(before)
         index = index + 1
@@ -23,8 +24,13 @@ func check_a_loop(
     return Validators.Answer()
 }
 
-func answer_after(round: Round, loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement): Validators.Answer {
-    fallback round.leaves or round.truth_of(loop.condition) == "false"
+# ../../../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
+func answer_for(
+    walk: AbstractSyntaxTree.Walk,
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+): Validators.Answer {
+    var sleeping = AbstractSyntaxTree.Walk.Sleeping(walk)
+    fallback not sleeping.may_sleep(loop.body)
     var fixable = Validators.Answer()
     fixable.fix = "write 'if' in place of 'while'"
     return fixable
@@ -65,10 +71,9 @@ func counted_locals(walk: AbstractSyntaxTree.Walk, function_name: String): List<
 }
 
 func declares_a_counted(declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
-    var written = declared.declared_type
-    if written {
-        var name = written.path.join(".")
-        return not written.is_nullable and (name == "Integer" or name == "Boolean")
+    if declared.declared_type {
+        var name = declared.declared_type.path.join(".")
+        return not declared.declared_type.is_nullable and (name == "Integer" or name == "Boolean")
     }
     var value = declared.value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {

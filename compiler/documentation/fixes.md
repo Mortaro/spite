@@ -108,7 +108,7 @@ The loop stays when
 
 ### A `while` that runs once is an `if`
 
-A `while` whose first round is surely its last becomes an `if`. `validators/abstract_syntax_tree/single_round` works through the body as it is written and
+A `while` whose first round is surely its last becomes an `if`. `AbstractSyntaxTree.Walk.Round` works through the body as it is written and
 keeps what each local surely holds. The round is the last one when every path leaves the function, or when the condition is surely false at the end of it.
 
 Only a local is followed, one that is declared once in the function and holds a whole number or a `Boolean` that the text shows. What a branch writes counts when
@@ -116,7 +116,13 @@ all branches write the same. So a loop stays when its end depends on an attribut
 also stays when a call or a getter stands before the part that ends it: in `while is_open() and going`, the second test calls `is_open` again, and an `if`
 wouldn't. `while true` stays the error it is.
 
-The new `if` is then treated as any other: the last one of a function becomes a `fallback`.
+A loop that sleeps stays too, since each of its rounds is
+[a frame](../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame): a call that waits goes on beside it, and in an `if` it would hold
+the program. `AbstractSyntaxTree.Walk.Sleeping` looks for `sleep` in the body and in the functions of the same file it calls. A call of a function that stands
+in another file of the class counts as one that may sleep.
+
+The new `if` is then treated as any other. One whose condition is known goes away, one inside another `if` joins it, and the last one of a function that asks
+whether a value is there becomes a `fallback`.
 
 ### A comparison no copy builds
 

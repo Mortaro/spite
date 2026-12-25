@@ -1,4 +1,4 @@
-# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+# ../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
 
 var leaves = false
 var known = Dictionary<String, String>()
@@ -36,9 +36,8 @@ func step(statement: Compiler.WrittenStatement) {
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         step_into_an_if(statement)
     }
-    if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
-        step_into_a_switch(statement)
-    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement
+    step_into_a_switch(statement)
 }
 
 func assign(target: Compiler.Expression?, value: Compiler.Expression?) {
@@ -62,7 +61,7 @@ func forget_what_it_writes(loop: AbstractSyntaxTree.Shapes.Statements.WhileState
     inside.statements.each(forget_the_written)
 }
 
-func forget_the_written(found: AbstractSyntaxTree.Walk.Found.Statement) {
+func forget_the_written(found: Found.Statement) {
     var statement = found.statement
     fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
     var target = statement.target
@@ -92,7 +91,7 @@ func step_into_a_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchSt
     ways.each(join)
 }
 
-# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+# ../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
 func after(block: AbstractSyntaxTree.Shapes.Statements.Block?): Round {
     var way = Round(counted)
     way.known = known.copy()
@@ -131,7 +130,7 @@ func is_named(expression: Compiler.Expression?, name: String): Boolean {
     return expression.name == name
 }
 
-# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+# ../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
 func value_of(expression: Compiler.Expression?): String {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return value_named(expression.name)
@@ -244,7 +243,7 @@ func compared(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     return left > right or is_at_least and left == right
 }
 
-# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+# ../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
 func reads_only_counted(expression: Compiler.Expression?): Boolean {
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         return counted.contains(expression.name)
