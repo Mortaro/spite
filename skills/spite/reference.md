@@ -71,7 +71,8 @@ the room its objects have), and one that changes a constructor's tags assembles 
 tag taking back its object; a reload that changes an enum's values other than by adding new ones last (a value's
 number included) is refused, the program keeping all of its old code: end it and start it again. A save that changes function bodies, defaults or adds a private attribute or a private function is translated alone (a save of the same bytes answers `unchanged`) by a compile server the run starts beside the program (`game.compile_server`), in seconds, and proved right after the swap (a refusal is printed on the program's console until a save fixes it); any other save is compiled in full by the server, which then builds again, while the program goes on with its old code (it says `spite: the save is compiled in full, ...` once, and a newer save made meanwhile replaces the answer; the program never starts a compiler;
 before the server listens a save waits, `spite: the compile server is not listening yet, so the save reloads once it
-listens`, and a line waits for it). A line whose reload is refused (a save that does not compile, or that changes
+listens`, and a line waits for it; `spite: the compile server is gone, ...` means that nothing more is taken: start the
+program again). A line whose reload is refused (a save that does not compile, or that changes
 what a reload cannot take) answers `{"ok":false,"error":"..."}` with the compiler's words, never nothing. Reflection
 follows a reload: `Psd.call_declarations`, `Hero.functions` and the other reflected source facts answer the new
 source, even through an object the program already held. When the program ends, however it ends, its server ends with it. Until then it keeps working after the

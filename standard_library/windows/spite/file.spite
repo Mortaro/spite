@@ -50,6 +50,19 @@ func _handle_to_lock(): Long? {
     return handle
 }
 
+func _locks_at_once(handle: Long): Boolean {
+    var exclusive_at_once = 3
+    var reserved = 0
+    var every_byte = -1
+    var overlapped = Buffer(32)
+    while overlapped.count < 32 {
+        overlapped.append(0)
+    }
+    var locked = kernel.lock_file(handle, exclusive_at_once, reserved, every_byte, every_byte, overlapped)
+    kernel.close_handle(handle)
+    return locked
+}
+
 func _rename_to(new_path: String): Boolean {
     var copy_across_volumes = 2
     var from = path._long_path()

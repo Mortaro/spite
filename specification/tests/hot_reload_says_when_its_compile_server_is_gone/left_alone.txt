@@ -1,0 +1,61 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var stem = "{build.program}/.spite/build/left_alone"
+
+var _rounds = 200
+var _pause = 50
+
+func LeftAlone() {
+    var pause = Duration(_pause, 'milliseconds')
+    var port = port_of_the_server()
+    console.print("the server listens")
+    end_the_server(port)
+    var round = 0
+    while round < _rounds {
+        program.sleep(pause)
+        round = round + 1
+    }
+    console.print("the program goes on")
+}
+
+func port_of_the_server(): Integer {
+    var pause = Duration(_pause, 'milliseconds')
+    var tried = 0
+    while tried < _rounds * _pause {
+        var text = text_of("{stem}.compile_server")
+        var port_text = text.split(" ")[0]
+        var port: Integer? = port_text
+        if text.contains(" ") and port.class == Integer {
+            return port
+        }
+        program.sleep(pause)
+        tried = tried + 1
+    }
+    crash
+}
+
+func end_the_server(port: Integer) {
+    var id = program.environment("SPITE_COMPILE_SERVER")
+    crash id.class == String
+    var stop_path: Path? = "{stem}.compile_server_stop_{id}"
+    crash stop_path
+    var stop = File(stop_path)
+    crash stop.write_string(id)
+    var socket = Tcp.Client()
+    crash socket.connect_locally(port)
+    crash socket.write_line("stop")
+    socket.close()
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    if text.class == String {
+        return text
+    }
+    return ""
+}

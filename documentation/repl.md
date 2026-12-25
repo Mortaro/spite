@@ -391,6 +391,7 @@ In a release build nothing is ever reloaded, so the check costs nothing there.
 - The new code is put in while the program waits, or at the end of a pass of a loop. Nothing is replaced in the middle of a step.
 - The compiler checks the whole program after a quick swap. If it finds a mistake then, it prints it, and the new code runs on until you fix it.
 - The compile server ends with the program. If you start the program again without a change, the last build is used and starts at once.
+- If the compile server is gone while the program still runs, the program says so once. It goes on with the code it has, and takes no save and no typed line until you start it again.
 
 The compiler's own pages tell the rest: [development builds](../compiler/documentation/development_builds.md) and
 [hot reload](../compiler/documentation/hot_reload.md).

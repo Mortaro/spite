@@ -458,6 +458,15 @@ Nothing stays in memory when the program ends, however it ends. The run starts t
   starts no other. A program that starts itself again hands the run's id on: the second one finds the run marked (`<program>.running_<id>`) and neither marks it nor
   waits for the lock.
 
+When the system can't start a server, for example because memory ran out for a moment, the log says so and the keeper tries again three seconds later.
+
+**A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
+lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. The program looks once a second, without waiting
+(`_is_locked_by_another`), and speaks after three seconds without a keeper, or after thirty when it has never seen one: on a busy computer the keeper may start later than the
+program. A server that has only ended says nothing, since the keeper starts the next one.
+
+A program that waits ten seconds for the code of a function's first call says that it waits for its server. No check point is reached meanwhile.
+
 A server that is busy finds that file itself, [between two steps of its work](architecture.md#a-compile-nobody-waits-for-ends). One that waits for a question
 hears it over its port, and someone who connects there and says nothing for five seconds is sent away, so no one keeps it from hearing.
 
