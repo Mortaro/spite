@@ -1686,7 +1686,11 @@ block, up to the frame's sleep, the piece.
 There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
 finish), and all of them finish before the program ends. Each holds its object and its arguments until it ends (`var request = Request(url)`, `request.send()`, nothing kept), and a `drop()` runs then. What follows a call, in its function and in every
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
-then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Only the body of the frame loop itself
+then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Two started calls of one frame overlap when they share nothing or
+only read the same things; when the second reads or writes what the first changes after a wait (`writer.write(letter)`, then
+`reader.read(letter)`), it starts after the first is done while the frames go on. A line after the frame loop, in its
+function or in a caller, that needs what a started call changes waits for it; one that doesn't runs at once, and a line that
+writes the flag a call's waiting loop asks (`server.close()`) never waits. Only the body of the frame loop itself
 polls (`while report.text.is_empty { … }`, or a flag set for the call on the next line): there only a line that mentions an
 object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
 the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition counts only when a line of the loop's own body changes it (`while rounds < 3` with `rounds = rounds + 1` after the wait is three passes and three calls). A piece waits in place, and the frame with it, when

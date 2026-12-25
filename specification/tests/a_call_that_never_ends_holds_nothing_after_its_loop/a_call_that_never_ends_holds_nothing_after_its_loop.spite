@@ -1,0 +1,41 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+
+var console = Console()
+var program = Program()
+
+var server = Server()
+var frames = 0
+
+func ACallThatNeverEndsHoldsNothingAfterItsLoop() {
+    while frames < 5 {
+        frames = frames + 1
+        if frames == 1 {
+            server.serve()
+        }
+        rest()
+    }
+    console.print("the loop is done")
+    console.print("it is still open:", server.is_open)
+    server.close()
+    console.print("it is told to stop:", not server.is_open)
+    console.print("what it did is there when it ended:", server.last_words)
+    serve_on()
+    console.print("the program ends although it still serves")
+    program.exit(0)
+}
+
+func serve_on() {
+    var passes = 0
+    while passes < 3 {
+        passes = passes + 1
+        if passes == 1 {
+            server.serve_for_ever()
+        }
+        rest()
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}
