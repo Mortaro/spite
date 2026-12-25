@@ -3914,8 +3914,14 @@ it moves the address (`Buffer._move_the_start`, which the lowering writes), note
 `Buffer._skipped_bytes` and counts one item less in the list and in its room. A list with no room left asks
 `List._has_room_again` before it grows: it puts the address back at the start, moves the items there and goes on
 without growing when they and the new one fill at most half of the room, so a queue moves each item at most once for
-every item it took. Freeing the room gives back the address it started at. The builder writes both questions
-(`high_intermediary_representation/building/front_forms.spite`), each only where the class is built anyway, so no
+every item it took. Freeing the room gives back the address it started at.
+
+`remove_at` asks in the library's own text: `if not _takes_off_the_front(index)` stands before the move. A build
+whose lists keep no front, a release build, answers that call `false` while it builds it, as it answers a build
+setting (`FrontForms.answered_by_the_plan`, asking the plan, not a flag), and so builds only the move: no proof sees
+the call, and the code is the same as without the question. A class of the program with a function of that name is
+not answered. The builder writes the second question, before the room grows
+(`high_intermediary_representation/building/front_forms.spite`), only where the class is built anyway, so no
 walk over the program is added and a reload asks for nothing new.
 
 Moving the address is a write of that one `Buffer`, so a pass that fills a list only it holds still runs in a band
