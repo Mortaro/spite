@@ -3479,6 +3479,27 @@ refuses nothing (D1781).
   `high_intermediary_representation/assignments.spite` (`leaves_alone`).
 - **Checked by**: tests/a_value_compared_with_an_answer_that_replaces_it.
 
+### A loop keeps what its calls cannot write
+
+- **Status**: built (mortaro/spite#139).
+- **Rule**: an attribute a loop reads and never writes itself holds one value through every pass when no function the loop
+  calls may write it, neither itself nor through anything it calls or lets go of. What each function writes is the study
+  [An attribute a call cannot assign is passed without counting](optimizations.md#an-attribute-a-call-cannot-assign-is-passed-without-counting)
+  asks: its calls, the `drop()`s it may run and its writers, followed once for every function together before the first
+  low pass. A function the lowering writes itself (`_free_...`, `_make_...`) is not in the study and is read from its own
+  body; one that calls through an address there may write everything. Copies per type that were joined count as all of
+  them.
+- **Buys**: `while index < limit` with `total = total + weight_of(words[index]) * factor` reads `factor` and the count and storage
+  of `words` once, before the loop, and keeps them in registers.
+- **Falls back**: the read stays in the loop. So does a read of an item of a list, of an attribute of an object laid out inside
+  another object or a list, of a lent attribute and of the compiler's own `Spite` classes, whatever the calls write, and one
+  through an object that may be missing: a getter may have tested it, and the loop would have stopped there with its
+  report. In a program with threads the class must also be one no other thread touches.
+- **Lives in**: `low_intermediary_representation/studied_calls.spite` (what lowering keeps of the study), the low proof
+  `proofs/what_calls_write`, `low_intermediary_representation/written_by_calls.spite` (`may_write`), and the pass
+  `loop_invariants` (`stays_through_the_calls`).
+- **Checked by**: tests/a_loop_reads_once_what_its_calls_cannot_write.
+
 ### A list held only in a slot of another list
 
 - **Status**: missing.

@@ -1,0 +1,85 @@
+# ../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+
+var _word_bits = 64
+var _none: UnsignedLong = 0
+var _one: UnsignedLong = 1
+var _all: UnsignedLong = 18446744073709551615
+var _words = List<UnsignedLong>()
+var _places: Dictionary<String, Integer>
+var _regions: Dictionary<String, Integer>
+var _words_per_place: Integer
+
+func WrittenByCalls(starting_places: Dictionary<String, Integer>, starting_regions: Dictionary<String, Integer>) {
+    _places = starting_places
+    _regions = starting_regions
+    _words_per_place = _regions.count / _word_bits + 1
+    var index = 0
+    while index < _places.count * _words_per_place {
+        _words.append(_none)
+        index = index + 1
+    }
+}
+
+func write(place: Integer, region: Integer) {
+    var at = place * _words_per_place + region / _word_bits
+    var held = _words[at]
+    crash held.class == UnsignedLong
+    var mask = _one.shifted_left(region % _word_bits)
+    _words[at] = held.bits_or(mask)
+}
+
+func write_everything(place: Integer) {
+    var word = 0
+    while word < _words_per_place {
+        _words[place * _words_per_place + word] = _all
+        word = word + 1
+    }
+}
+
+func write_what_it_writes(caller: Integer, called: Integer): Boolean {
+    var has_grown = false
+    var word = 0
+    while word < _words_per_place {
+        var at = caller * _words_per_place + word
+        var held = _words[at]
+        var added = _words[called * _words_per_place + word]
+        crash held.class == UnsignedLong
+        crash added.class == UnsignedLong
+        var both = held.bits_or(added)
+        if both != held {
+            _words[at] = both
+            has_grown = true
+        }
+        word = word + 1
+    }
+    return has_grown
+}
+
+# ../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func may_write(function_key: String, region: String): Boolean {
+    var place = place_of(function_key)
+    var asked = region
+    if region.ends_with("?") {
+        asked = region.replace("?", "")
+    }
+    var number = _regions[asked]
+    if place.class != Integer or number.class != Integer {
+        return true
+    }
+    var held = _words[place * _words_per_place + number / _word_bits]
+    crash held.class == UnsignedLong
+    var mask = _one.shifted_left(number % _word_bits)
+    return held.bits_and(mask) != _none
+}
+
+func place_of(function_key: String): Integer? {
+    var known = _places[function_key]
+    if known.class == Integer {
+        return known
+    }
+    var parts = function_key.split("$")
+    fallback parts.count > 1
+    parts.truncate(parts.count - 1)
+    var written = parts.join("$")
+    return place_of(written)
+}

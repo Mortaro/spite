@@ -5962,6 +5962,9 @@ a store with a region and none of them is to the load's own region: two regions 
 only writes are items of numbers (`into[index] = from[index] * 1.5 + offset`) still reads its lists' counts and
 storages once, before it starts.
 
+A loop that calls functions follows the same rule: such a load moves when
+[none of the calls may write it](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
+
 Such a load moves from any block that every pass runs through (one that dominates the jump back), not only the
 loop's first block, when nothing in the loop tests the object it reads from: the object then holds the same value,
 and is valid, on every path into the loop, so reading it a pass early cannot fail where the loop would not have. A

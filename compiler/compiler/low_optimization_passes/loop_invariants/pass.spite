@@ -19,6 +19,8 @@ var shared_owners = List<String>()
 var latch_block = 0
 var writes_outside_regions = false
 var stored_regions = List<String>()
+var called_inside = List<String>()
+var written_by_calls: LowIntermediaryRepresentation.WrittenByCalls? = null
 var tested_inside = List<Boolean>()
 var register_total = 0
 var defining = List<Compiler.Instruction?>()
@@ -1260,6 +1262,7 @@ func study_the_body() {
     touches_memory = false
     writes_outside_regions = false
     stored_regions.clear()
+    called_inside.clear()
     counts_objects = false
     var index = 0
     while index < defined_inside.count {
@@ -1290,7 +1293,6 @@ func study_an_instruction(instruction: Compiler.Instruction) {
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
         counts_objects = true
-        writes_outside_regions = true
         return
     }
     if not reads_only(instruction) {
@@ -1306,6 +1308,12 @@ func note_a_write(instruction: Compiler.Instruction) {
             writes_outside_regions = true
         } else if not stored_regions.contains(instruction.region) {
             stored_regions.append(instruction.region)
+        }
+        return
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call and written_by_calls {
+        if not called_inside.contains(instruction.function) {
+            called_inside.append(instruction.function)
         }
         return
     }
@@ -1504,10 +1512,36 @@ func may_move_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load, bl
 func may_move_a_region_load(loaded: LowIntermediaryRepresentation.Instructions.Load, block_index: Integer): Boolean {
     var held = no_other_thread_writes(loaded.region)
     fallback held and not writes_outside_regions and not stored_regions.contains(loaded.region)
+    fallback called_inside.is_empty or stays_through_the_calls(loaded)
     if block_index == header {
         return true
     }
     return dominance.dominates(block_index, latch_block) and not is_tested_inside(loaded.address)
+}
+
+# ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func stays_through_the_calls(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    fallback written_by_calls and is_surely_there(loaded.address)
+    var index = 0
+    while index < called_inside.count {
+        var called = called_inside[index]
+        fallback not written_by_calls.may_write(called, loaded.region)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func is_surely_there(address: Integer): Boolean {
+    fallback definitions[address] == 1
+    var made = defining[address]
+    if made.class == LowIntermediaryRepresentation.Instructions.Copy {
+        return is_surely_there(made.source)
+    }
+    if made.class == LowIntermediaryRepresentation.Instructions.Load {
+        return made.is_there or made.is_invariant
+    }
+    return true
 }
 
 func hoist(instruction: Compiler.Instruction) {

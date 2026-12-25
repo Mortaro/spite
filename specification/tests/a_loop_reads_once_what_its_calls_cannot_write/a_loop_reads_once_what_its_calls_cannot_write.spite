@@ -1,0 +1,128 @@
+var console = Console()
+var words: List<String> = [
+    "cactus"
+    "spider"
+    "cave"
+]
+
+var factor = 3
+var changed = 3
+var dropped = 3
+var handed = 3
+var friend: Friend? = null
+var note: Function<Integer, Nothing>
+
+var _step = 7
+
+# ../../../compiler/documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func ALoopReadsOnceWhatItsCallsCannotWrite() {
+    note = raise_the_handed
+    var steady = weighed(100)
+    console.print("steady: {steady}")
+    var written = weighed_with_a_writer(100)
+    console.print("written by a call: {written}")
+    var let_go = weighed_with_a_drop(10)
+    console.print("written by a drop: {let_go}")
+    var told = weighed_with_a_function_value(10)
+    console.print("written by a function value: {told}")
+    var missing = weighed_with_a_friend(0)
+    console.print("nobody there: {missing}")
+    friend = Friend()
+    var met = weighed_with_a_friend(10)
+    console.print("somebody there: {met}")
+    var low = LowText()
+    var kept = low.reads_in_loops("weighed", "factor")
+    console.print("factor read in the loop: {kept}")
+    var again = low.reads_in_loops("weighed_with_a_writer", "changed")
+    console.print("changed read in the loop: {again}")
+    var after_a_drop = low.reads_in_loops("weighed_with_a_drop", "dropped")
+    console.print("dropped read in the loop: {after_a_drop}")
+}
+
+func weighed(limit: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < limit {
+        var word = words[index % 3]
+        crash word.class == String
+        if word.starts_with("ca") {
+            total = total + 1
+        }
+        total = total + factor * index
+        index = index + 1
+    }
+    return total
+}
+
+func weighed_with_a_writer(limit: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < limit {
+        raise_through("cave{index}")
+        total = total + changed * index
+        index = index + 1
+    }
+    return total
+}
+
+func raise_through(word: String) {
+    if word.contains("cave") {
+        raise_when_it_ends("{word}{_step}")
+    }
+}
+
+func raise_when_it_ends(word: String) {
+    if word.ends_with("{_step}{_step}") {
+        changed = changed + 1
+    }
+}
+
+func weighed_with_a_drop(limit: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < limit {
+        make_and_forget("cave{index}")
+        total = total + dropped * index
+        index = index + 1
+    }
+    return total
+}
+
+func make_and_forget(name: String) {
+    var made = Torch(name, this)
+    if made.name.contains("9") {
+        console.print("made {made.name}")
+    }
+}
+
+func weighed_with_a_function_value(limit: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < limit {
+        note(index)
+        total = total + handed * index
+        index = index + 1
+    }
+    return total
+}
+
+func raise_the_handed(index: Integer) {
+    if "{index}".ends_with("3") {
+        handed = handed + 1
+    }
+}
+
+func weighed_with_a_friend(limit: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < limit {
+        var word = words[index % 3]
+        crash word.class == String and friend
+        if word.starts_with("ca") {
+            total = total + friend.weight
+        }
+        total = total + friend.weight * index
+        index = index + 1
+    }
+    return total
+}
