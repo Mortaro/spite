@@ -19,14 +19,14 @@ var no_places = List<Integer>()
 # ../../documentation/proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back
 func function_held_back(program: ProgramModel, attribute: AttributeModel): FunctionModel? {
     learn(program)
-    return held_back["{attribute.owner}.{attribute.name}"]
+    return held_back[attribute.key]
 }
 
 # ../../documentation/proofs.md#a-function-value-its-owner-stores-in-itself-holds-it-back
 func stores_its_own_held_back(program: ProgramModel, attribute: AttributeModel): Boolean {
     fallback may_hold_functions(attribute.attribute_type)
     var stored = learned_stored(program)
-    return stored.contains("{attribute.owner}.{attribute.name}")
+    return stored.contains(attribute.key)
 }
 
 func owners_of(program: ProgramModel): List<String> {
@@ -54,7 +54,7 @@ func learn(program: ProgramModel) {
     index = 0
     while index < candidates.count {
         var attribute = candidates[index]
-        var key = "{attribute.owner}.{attribute.name}"
+        var key = attribute.key
         var function = functions[key]
         crash function
         var is_read_unnamed = is_read_without_its_name(walk, attribute, true)
@@ -92,7 +92,7 @@ func learned_stored(program: ProgramModel): List<String> {
         var attribute = stored[index]
         var is_read_unnamed = is_read_without_its_name(walk, attribute, true)
         if not is_read_unnamed and is_kept_to_itself(walk, attribute) {
-            held.append("{attribute.owner}.{attribute.name}")
+            held.append(attribute.key)
         }
         index = index + 1
     }

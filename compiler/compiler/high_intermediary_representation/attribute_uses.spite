@@ -53,13 +53,13 @@ func read_the_program(high: HighProgram) {
 
 # ../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
 func is_never_written(attribute: Model.AttributeModel): Boolean {
-    var key = key_of(attribute)
+    var key = attribute.key
     return is_never_given_another(attribute) and not copied_keys.contains(key)
 }
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func is_never_given_another(attribute: Model.AttributeModel): Boolean {
-    var key = key_of(attribute)
+    var key = attribute.key
     return not protected_names.contains(attribute.name) and not written.contains(key)
 }
 
@@ -100,7 +100,7 @@ func count_the_uncounted() {
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func note_a_copy_of_a_number(copy: Statements.Assign.Attribute) {
-    var key = key_of(copy.attribute)
+    var key = copy.attribute.key
     copy.gives_its_default = numbers.contains(key)
 }
 
@@ -200,7 +200,7 @@ func literal_number(
 }
 
 func keep_a_number(attribute: Model.AttributeModel, number: Compiler.Value) {
-    var key = key_of(attribute)
+    var key = attribute.key
     if was_proven_running(key, number) {
         numbers[key] = number
     }
@@ -355,7 +355,7 @@ func read_a_declaration(name: String, value: Compiler.Value?) {
 }
 
 func hold_in_a_local(name: String, read: Values.AttributeRead) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     note_a_read(key, read)
     held_locals[name] = key
 }
@@ -381,7 +381,7 @@ func read_an_attribute_write(statement: Statements.Assign.Attribute) {
 }
 
 func note_a_write(statement: Statements.Assign.Attribute) {
-    var key = key_of(statement.attribute)
+    var key = statement.attribute.key
     if is_its_own_copy(statement) {
         own_copies.append(statement)
         add(copied_keys, key)
@@ -394,8 +394,8 @@ func note_a_write(statement: Statements.Assign.Attribute) {
 func is_its_own_copy(statement: Statements.Assign.Attribute): Boolean {
     var value = statement.value
     if value.class == Values.AttributeRead {
-        var key = key_of(statement.attribute)
-        var read_key = key_of(value.attribute)
+        var key = statement.attribute.key
+        var read_key = value.attribute.key
         return key == read_key and is_a_plain_object(statement.object) and is_a_plain_object(value.object)
     }
     return false
@@ -435,7 +435,7 @@ func note_a_filler(filler: Model.Type, member: String, is_a_write: Boolean) {
     fallback model
     var attribute = model.attribute_named(member)
     fallback attribute
-    var key = key_of(attribute)
+    var key = attribute.key
     add(through_shapes, key)
     add(read_keys, key)
     if is_a_write {
@@ -549,7 +549,7 @@ func note_a_held_field(member: Model.FunctionModel, waiting: List<String>) {
     var model = context.program.class_named(member.answer.name)
     fallback model
     fallback model.held_by_c
-    var key = key_of(model.held_by_c)
+    var key = model.held_by_c.key
     add(read_keys, key)
 }
 
@@ -606,7 +606,7 @@ func look_a_call(call: Values.Call) {
 }
 
 func receive_a_read(call: Values.Call, read: Values.AttributeRead) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     note_a_read(key, read)
     receiving_calls.append(call)
     receiving_keys.append(key)
@@ -637,7 +637,7 @@ func note_a_read(key: String, read: Values.AttributeRead) {
 }
 
 func look_an_attribute(read: Values.AttributeRead) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     note_a_read(key, read)
     add(spoiled, key)
 }
@@ -683,10 +683,6 @@ func leaves_its_receiver(call: Values.Call): Boolean {
         return true
     }
     return not facts.lists_a_return(key, "this")
-}
-
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
 }
 
 func add(noted: Dictionary<String, Boolean>, key: String) {

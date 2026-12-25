@@ -549,7 +549,7 @@ func edge_of(target: Compiler.Value?): String {
     }
     fallback target.class == HighIntermediaryRepresentation.Values.AttributeRead
     var attribute = target.attribute
-    return "{attribute.owner}.{attribute.name}"
+    return attribute.key
 }
 
 func add_once(names: List<String>, name: String) {
@@ -632,13 +632,13 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
         write_its_own(attribute, value_origin)
         return
     }
-    note_a_write("{attribute.owner}.{attribute.name}", object_origin)
+    note_a_write(attribute.key, object_origin)
     write_through(object_origin, written.object, attribute.owner)
     if has(object_origin, owned) {
         follow(attribute.attribute_type)
     }
     if has(object_origin, fresh) or has(object_origin, owned) {
-        store("{attribute.owner}.{attribute.name}", value_origin)
+        store(attribute.key, value_origin)
     }
 }
 
@@ -897,7 +897,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
         give_up("it reads `{attribute.name}`, which its passes write, from an object that may not be its own copy")
         return shared
     }
-    var place = "{attribute.owner}.{attribute.name}"
+    var place = attribute.key
     note_a_read(place, object_origin)
     if has(object_origin, shared) and high.model.holds_no_count(attribute) {
         note_what_no_count_holds(attribute.attribute_type)

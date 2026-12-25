@@ -31,7 +31,6 @@ var in_a_function = false
 var written_texts = List<String>()
 var function_locals = List<String>()
 var held = HeldReads()
-var source_lines = SourceLines()
 var attribute_names = List<String>()
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
@@ -240,7 +239,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     lines.append("func {function_name}() \{")
     leave_without_a_tag(lines, name)
     add_the_definitions(lines)
-    piece_lines[function_name] = source_lines.line_of_an_expression(value)
+    piece_lines[function_name] = value.line
     piece_definers[function_name] = printed_definers
     piece_values[function_name] = value
     add_a_value_for_the_standing_site(lines, name, attribute, printed)
@@ -248,7 +247,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     var text = lines.join("\n")
     pieces.append(text)
     note_the_reads(index)
-    var piece_line = source_lines.line_of_an_expression(value)
+    var piece_line = value.line
     note_the_writes("\{{printed}}", piece_line)
     if not follows {
         unfollowed_pieces.append(index)
@@ -325,7 +324,7 @@ func note_the_reads(index: Integer) {
 
 # ../../../../documentation/markup.md#a-read-the-compiler-cannot-follow
 func report(printed: String, value: Compiler.Expression) {
-    var line = source_lines.line_of_an_expression(value)
+    var line = value.line
     note_unfollowed("\{{printed}}", line)
 }
 
@@ -931,7 +930,7 @@ func starts_a_child(expression: Compiler.Expression): Boolean {
     in_the_region = false
     var printer = Printers.Spite.ExpressionPrinter(expression)
     var printed = printer.text()
-    var line = source_lines.line_of_an_expression(expression)
+    var line = expression.line
     return accepts_a_region("\{{printed}}", line)
 }
 

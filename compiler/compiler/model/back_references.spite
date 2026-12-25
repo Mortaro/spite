@@ -90,7 +90,7 @@ var held_back_without_null = List<String>()
 var _any_class = "*"
 
 func holds_no_count(program: ProgramModel, attribute: AttributeModel): Boolean {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     if back_keys.contains(key) {
         return true
     }
@@ -970,12 +970,12 @@ func points_back(program: ProgramModel, attribute: AttributeModel): Boolean {
         learn(program)
         return is_held_back_by_every_class(program, attribute, holder)
     }
-    return held_back_without_null.contains("{attribute.owner}.{attribute.name}")
+    return held_back_without_null.contains(attribute.key)
 }
 
 # ../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func hold_back_without_null(attribute: AttributeModel) {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     fallback not counted_keys.contains(key) and not held_back_without_null.contains(key)
     held_back_without_null.append(key)
 }
@@ -1167,9 +1167,9 @@ func key_of_a_plain_path(expression: Compiler.Expression): String {
 
 # ../../documentation/proofs.md#a-link-is-known-by-its-class-and-its-attribute
 func is_a_link_of(found: List<String>, attribute: AttributeModel, other: AttributeModel): Boolean {
-    var own = "{attribute.owner}.{attribute.name}"
+    var own = attribute.key
     var any = "{_any_class}.{attribute.name}"
-    var other_own = "{other.owner}.{other.name}"
+    var other_own = other.key
     var other_any = "{_any_class}.{other.name}"
     if found.contains("{own}|{other_own}") or found.contains("{any}|{other_any}") {
         return true
@@ -1178,7 +1178,7 @@ func is_a_link_of(found: List<String>, attribute: AttributeModel, other: Attribu
 }
 
 func is_a_slot_of(found: List<String>, attribute: AttributeModel): Boolean {
-    return found.contains("{attribute.owner}.{attribute.name}") or found.contains("{_any_class}.{attribute.name}")
+    return found.contains(attribute.key) or found.contains("{_any_class}.{attribute.name}")
 }
 
 func holds_the_class(program: ProgramModel, held: Type, key: String): Boolean {
@@ -1381,7 +1381,7 @@ func is_linked_side_by_side(attribute: AttributeModel, owning: AttributeModel): 
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
 func is_stored_apart(attribute: AttributeModel): Boolean {
-    var attribute_key = "{attribute.owner}.{attribute.name}"
+    var attribute_key = attribute.key
     if is_stored_apart_in(attribute_key, attribute_key) {
         return true
     }

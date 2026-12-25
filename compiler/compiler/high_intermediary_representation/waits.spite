@@ -467,7 +467,7 @@ func is_a_locked_class(class_key: String): Boolean {
 
 # ../../documentation/proofs.md#no-attribute-is-read-past-the-lock
 func is_assigned_after_making(attribute: Model.AttributeModel): Boolean {
-    return attributes_assigned_after_making.contains("{attribute.owner}.{attribute.name}")
+    return attributes_assigned_after_making.contains(attribute.key)
 }
 
 # ../../documentation/proofs.md#no-attribute-is-read-past-the-lock
@@ -1070,7 +1070,7 @@ func note_a_touch_from_outside(object: Compiler.Value?, attribute: Model.Attribu
     fallback object.class != Values.ThisRead
     var owner = model.class_named(attribute.owner)
     fallback owner and owner.is_singleton
-    var attribute_key = "{attribute.owner}.{attribute.name}"
+    var attribute_key = attribute.key
     if not current_touched_from_outside.contains(attribute_key) {
         current_touched_from_outside.append(attribute_key)
     }
@@ -1169,7 +1169,7 @@ func read_an_attribute(read: Values.AttributeRead) {
     current_touched.append(read.attribute.owner)
     note_a_touch_from_outside(read.object, read.attribute)
     if read.object.class == Values.ThisRead and is_a_plain_value(read.attribute.attribute_type) {
-        current_own_reads.append("{read.attribute.owner}.{read.attribute.name}")
+        current_own_reads.append(read.attribute.key)
         return
     }
     read_a_value(read.object)
