@@ -904,6 +904,9 @@ A class nobody declared a place for gets one when something asks for it (`TreePl
 checkpoint can take the place out again, with the comparison written before it and the defaults built before it (`Context.left_out`). `DefaultOrder` judges
 only the defaults built for the attributes the class has at the end.
 
+A class read while the build runs may tag one that is filled already, and that one's file grows (`Live.Watches.grown`). The files stay as they were read when a
+checkpoint is put back, so what they grew by is filled into the models again (`TreeStanding.grown_by_reading`, `Instances.fill_the_growth_again`).
+
 ### A note is told once a build
 
 A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,
