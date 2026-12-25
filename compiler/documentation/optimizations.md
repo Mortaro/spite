@@ -3700,8 +3700,12 @@ then; if it were, it would stop the program saying the item cannot be handed out
 
 An object an item holds inside it is laid out the same way, one array per number it holds: an `Item` holding its
 `Owner` inside it has a `price` array and an `owner.age` array, `items[index].owner.age` is a load from the second,
-and a name given `item.owner` stands for that item's place in those arrays. A list of such items is held this way
-only in one array per attribute, never whole in its storage: whole, the items are larger than the pointers they
+and a name given `item.owner` or `items[index].owner` stands for that item's place in those arrays. There is no whole
+`Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
+called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
+Checked by tests/a_part_of_an_item_is_read_from_its_column and tests/a_part_a_list_needs_whole.
+
+A list of such items is held this way only in one array per attribute, never whole in its storage: whole, the items are larger than the pointers they
 replace, and a list filled once and read once spends more on growing that storage than it saves
 (`defaults_the_constructor_replaces_are_never_made`: 6.6 ms as pointers, 14.6 ms whole in the storage, 4.4 ms in
 one array per attribute).
