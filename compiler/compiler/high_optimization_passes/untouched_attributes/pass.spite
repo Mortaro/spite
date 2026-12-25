@@ -5,6 +5,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var uses = HighIntermediaryRepresentation.AttributeUses()
+var tables_in_the_data = TablesInTheData(program)
 var span_locals = List<String>()
 var quiet_on_the_way = List<String>()
 var library = Mapping.LibraryFile()
@@ -33,6 +34,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     program = high
+    tables_in_the_data = TablesInTheData(high)
     uses.read_the_program(high)
     var proven_numbers = program.numbers_nothing_writes.keys()
     proven_numbers.each(crash_on_a_late_write)
@@ -109,8 +111,7 @@ func puts_back_a_table(
     var making_key = making.key
     var shared = program.constant_tables[making_key]
     fallback shared
-    var tables = TablesInTheData(program)
-    fallback not tables.may_hold(shared)
+    fallback not tables_in_the_data.may_hold(shared)
     program.constant_tables.remove_at(making_key)
     var is_one_object = model.is_singleton or model.key == context.program.entry
     fallback model.key != "String"

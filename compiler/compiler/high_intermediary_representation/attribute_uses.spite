@@ -657,6 +657,26 @@ func look_an_attribute(read: Values.AttributeRead) {
     add(spoiled, key)
 }
 
+# ../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func judge_the_receivers_of(asked: List<String>) {
+    var calls = receiving_calls
+    var keys = receiving_keys
+    receiving_calls = List<Values.Call>()
+    receiving_keys = List<String>()
+    var index = 0
+    while index < calls.count {
+        var call = calls[index]
+        var key = keys[index]
+        crash key.class == String
+        if asked.contains(key) {
+            receiving_calls.append(call)
+            receiving_keys.append(key)
+        }
+        index = index + 1
+    }
+    judge_the_receivers()
+}
+
 func judge_the_receivers() {
     facts = Building.Facts(context.program, built, no_exclusions)
     facts.knows_a_key_is_only_read = true

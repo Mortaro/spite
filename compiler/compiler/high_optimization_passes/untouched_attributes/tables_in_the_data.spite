@@ -1,6 +1,8 @@
 # ../../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
 
 var indexed = HighIntermediaryRepresentation.SetIndex()
+var hashing_addresses = List<String>()
+var is_studied = false
 var program: HighIntermediaryRepresentation.HighProgram
 
 func TablesInTheData(starting_program: HighIntermediaryRepresentation.HighProgram) {
@@ -20,9 +22,16 @@ func may_hold(table: HighIntermediaryRepresentation.ConstantTable): Boolean {
     if program.hashed_by_content.contains(hashed.key) {
         return true
     }
-    var holders = Proofs.ConstantTextHolders.Proof()
-    var hashing_addresses = holders.hashing_addresses(program)
+    study_the_holders()
     fallback not hashing_addresses.contains(hashed.key)
     program.hashed_by_content.append(hashed.key)
     return true
+}
+
+# ../../../documentation/proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
+func study_the_holders() {
+    fallback not is_studied
+    is_studied = true
+    var holders = Proofs.ConstantTextHolders.Proof()
+    hashing_addresses = holders.hashing_addresses(program)
 }
