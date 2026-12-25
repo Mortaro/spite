@@ -173,7 +173,9 @@ their narrowed types, the block and the statement's place in it); `proofs.md` li
 
 ### The high passes, in order
 
-Before them, the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
+Before all of them, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded
+file is a constant ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). It runs while the library's loops over
+bytes still stand as written. Then the proof `fixpoint_loops` (registered through `HighOptimizationPasses.Proving`) studies each
 fixed-point loop and records, for the optimisation report, which obligation keeps its passes from being skipped
 ([proofs.md](proofs.md#a-pass-whose-inputs-did-not-change-is-skipped-in-a-fixed-point-loop)); it changes nothing.
 Then `fixpoint_worklists` replaces each loop the proof accepted in a production build with a worklist
@@ -201,8 +203,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    so it reads the program without the telling nobody hears: in a lowered build, a back attribute that cannot be null
    (`var parent: Parent`) whose children never outlive their owner holds no count
    (`BackReferences.hold_back_without_null`, read by `holds_no_count` from the layout on); see `proofs.md`.
-   Then, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded file is a constant
-   ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). Then `passed_constants`: a parameter every call hands
+   Then, in a build that does not hold the program for a reload, `passed_constants`: a parameter every call hands
    the same constants, an attribute every write gives a few constants and an answer every `return` gives them
    decide the `if`s they test, and the functions only the branches left out reached leave
    `HighProgram.built_functions` before any study reads them
