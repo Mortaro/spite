@@ -2742,8 +2742,10 @@ a program reads about a class is different. A class nobody asks for costs its ro
 number) stays code, and so does every fill of a release, which
 keeps only the few fills its program reads.
 
-**What a program can observe:** a smaller executable, and a shorter build
-(`tests/what_classes_say_of_themselves_takes_little_room_in_development`).
+**What a program can observe:** a smaller executable
+(`tests/what_classes_say_of_themselves_takes_little_room_in_development` and `..._with_hot_reload`). A reload that changes
+a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
+(`tests/hot_reload_tells_a_held_class_what_changed`).
 
 ## A late answer keeps only its taken branch
 

@@ -786,6 +786,10 @@ every one in a build that keeps everything (`--development`, `--repl`, `--hot-re
 `--debug-memory`, no allocation for the class object itself, and its collections counted from the start even when
 the path that reads it never runs.
 
+A build that keeps everything also keeps what every class says about itself. There it is a table in the data, one small
+row for each function, argument and attribute, and the class object is made from its rows when something first reads it.
+So a program that asks for `Class.instances` stays a few megabytes, and a class nobody asks for costs only its rows.
+
 ### Defaults the constructor replaces are never made
 
 A constructor that assigns an attribute before anything can read it makes its objects with a copy of the class's
