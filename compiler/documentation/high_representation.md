@@ -267,6 +267,21 @@ func fill_Player(made: Player, at: Integer, depth: Integer): Integer? {
   are left, and nothing is nested deeper than 1000.
 - The body of `make_Player` is `return $answer()`: a new value of the type that the function answers. Only a function that the compiler writes may say `$answer`.
 
+## The defaults a function runs first
+
+A class's attribute defaults are one block of statements, and the function that runs them keeps that block as
+`HighFunction.defaults`. For `_attribute_defaults` it is the whole body; every other function has none. A stage that treats
+the defaults apart from the rest asks the function, never its name:
+
+- `runs_only_its_defaults`: the whole body is the defaults.
+- `is_its_defaults(statement)`: this statement is the block.
+- `rest_after_the_defaults()`: the statements that run after it.
+- `HighProgram.defaults_blocks_of(class_key)`: every such block of a class, for a pass that changes what the defaults write.
+
+A pass that gives a function a new body keeps the block with `take_a_new_body`, and a copy of the defaults (the ones a
+constructor leaves out, the fills of a reload) is marked as well. The lowering sets `lowers_the_defaults` while it lowers
+the block.
+
 ## What the later stages record on it
 
 The representation is data. What a proof or pass finds out is kept beside it, in the same folder, for the

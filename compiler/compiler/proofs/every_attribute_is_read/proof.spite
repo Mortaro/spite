@@ -287,23 +287,23 @@ func note_a_filler(shape: Model.ShapeModel, filler: Model.Type) {
 func reads_of(function: HighIntermediaryRepresentation.HighFunction): FunctionReads {
     var path = path_of(function.function)
     gathered = FunctionReads(path)
-    note_what_is_compiled(function.function)
+    note_what_is_compiled(function)
     walk_a_block(function.body)
     function.dropped_reads.each(walk_a_present)
     return gathered
 }
 
-func note_what_is_compiled(function: Model.FunctionModel) {
+func note_what_is_compiled(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
     var key = function.key
     if folded_functions.contains(key) and function.declaration {
         gathered.folded = "{function.declaration.path}|{function.declaration.name}"
     }
     fallback not folded_functions.contains(key)
-    if function.name == "_attribute_defaults" {
+    if built.defaults {
         note_compiled_defaults(function.owner)
-        return
     }
-    fallback function.declaration
+    fallback function.declaration and not built.runs_only_its_defaults
     gathered.compiled.append("{function.declaration.path}|{function.declaration.name}")
 }
 

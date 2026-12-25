@@ -20,6 +20,7 @@ var is_in_an_observer = false
 var kept_value: Compiler.Value? = null
 var carried_value: Compiler.Value? = null
 var has_looped = false
+var looped_before_the_defaults = false
 var makes_defaults = false
 var makes_its_object = false
 var written_first = List<String>()
@@ -112,7 +113,6 @@ func is_the_first_write(written: Statements.Assign.Attribute): Boolean {
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
 func begin_a_function(function: Model.FunctionModel) {
     hold_nothing_yet()
-    makes_defaults = function.name == "_attribute_defaults"
     makes_its_object = function.is_a_constructor
     var owning = model.class_named(function.owner)
     fallback owning
@@ -127,6 +127,18 @@ func note_the_items_of(owner: String) {
     fallback owning
     var bound = owning.bound_types.values()
     bound.each(note)
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func begin_the_defaults() {
+    makes_defaults = true
+    looped_before_the_defaults = has_looped
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func end_the_defaults() {
+    makes_defaults = false
+    has_looped = looped_before_the_defaults
 }
 
 func note_a_drop(drop_key: String, owner: String) {

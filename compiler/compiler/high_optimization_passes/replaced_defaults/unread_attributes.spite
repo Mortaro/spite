@@ -53,13 +53,18 @@ func note_a_shape_member(member: Model.FunctionModel) {
 }
 
 func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    default_owner = function.function.owner
+    note_a_block(function.defaults)
     default_owner = ""
-    if function.function.name == "_attribute_defaults" {
-        default_owner = function.function.owner
-    }
+    var rest = function.rest_after_the_defaults()
+    note_a_block(rest)
+}
+
+func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
     var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_block(function.body)
-    note_the_writes_in(function.body)
+    rewriting.rewrite_block(block)
+    note_the_writes_in(block)
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
