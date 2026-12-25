@@ -1,0 +1,57 @@
+var program = Program()
+var environment = Environment()
+var disk = Disk()
+var processes = RunningProcesses()
+
+var _notes = ""
+var _megabyte: Long = 1048576
+
+# ../../documentation/workbench.md#which-processes-it-looks-at
+func start(watched: String, notes: String) {
+    _notes = notes
+    var own = program.executable_path()
+    crash own.class == String
+    disk.write("{_notes}.watching", "")
+    var watching = Process(own, ["--task=note_the_memory", "--watched=--executable-path={watched}", "--until={_notes}"])
+    crash watching.start()
+}
+
+func stop(): String {
+    var peak = disk.text_of("{_notes}.memory")
+    disk.remove_file("{_notes}.watching")
+    if peak.is_empty {
+        return "?"
+    }
+    return peak
+}
+
+func run(): Boolean {
+    var mark = disk.file_at("{environment.until}.watching")
+    var a_second = Duration(1, 'seconds')
+    var most: Long = 0
+    while mark.exists() {
+        var peak = peak_now()
+        if peak > most {
+            most = peak
+            var megabytes: String = most / _megabyte
+            disk.write("{environment.until}.memory", megabytes)
+        }
+        program.sleep(a_second)
+    }
+    return true
+}
+
+func peak_now(): Long {
+    var every = processes.listed()
+    var most: Long = 0
+    var index = 0
+    while index < every.count {
+        var process = every[index]
+        var is_watched = process.command.contains(environment.watched) and not process.command.contains("--watched=")
+        if is_watched and process.peak_bytes > most {
+            most = process.peak_bytes
+        }
+        index = index + 1
+    }
+    return most
+}

@@ -1,0 +1,149 @@
+var console = Console()
+var environment = Environment()
+var disk = Disk()
+var checkout = Checkout()
+var telling = Telling()
+
+var _first_port = 47600
+var _last_port = 47700
+var _settle = 10
+var _megabyte: Long = 1048576
+
+# ../../documentation/workbench.md#time-a-development-start
+func run(): Boolean {
+    if environment.folder.is_empty {
+        telling.fail("name the program's folder with --folder=<path>")
+    }
+    var folder = checkout.absolute(environment.folder)
+    var compiler = checkout.installed
+    if not environment.compiler.is_empty {
+        compiler = checkout.absolute(environment.compiler)
+    }
+    var settle = _settle
+    if environment.settle > 0 {
+        settle = environment.settle
+    }
+    var typed = typed_lines()
+    var port = 0
+    if not typed.is_empty {
+        port = free_port()
+    }
+    var edited = edited_path(folder)
+    var original = disk.text_of(edited)
+    if not environment.edit.is_empty and not original.contains(environment.from) {
+        telling.fail("{edited} does not hold '{environment.from}'")
+    }
+    var is_good = true
+    var number = 1
+    while number <= environment.runs {
+        var after = ""
+        if number > 1 {
+            after = change_before(number, folder)
+        }
+        var timed = StartRun(compiler, folder)
+        timed.run(number, port, typed, settle)
+        tell(timed, number, after)
+        is_good = is_good and timed.stopped.is_empty
+        if number == environment.runs {
+            timed.stop_everything()
+        }
+        number = number + 1
+    }
+    if not environment.edit.is_empty {
+        disk.write(edited, original)
+    }
+    return is_good
+}
+
+func typed_lines(): List<String> {
+    var lines = List<String>()
+    fallback not environment.lines.is_empty
+    var path = checkout.absolute(environment.lines)
+    lines = disk.text_of(path).trimmed.lines()
+    if lines.is_empty {
+        telling.fail("{path} holds no line to type")
+    }
+    return lines
+}
+
+func free_port(): Integer {
+    var port = _first_port
+    while port < _last_port {
+        var server = Tcp.Server()
+        var is_free = server.listen_locally(port)
+        server.close()
+        if is_free {
+            return port
+        }
+        port = port + 1
+    }
+    telling.fail("no port from {_first_port} to {_last_port} is free")
+    return 0
+}
+
+func edited_path(folder: String): String {
+    fallback not environment.edit.is_empty
+    return "{folder}/{environment.edit}"
+}
+
+# ../../documentation/workbench.md#a-change-between-two-starts
+func change_before(number: Integer, folder: String): String {
+    if not environment.touch.is_empty {
+        var path = "{folder}/{environment.touch}"
+        var file = disk.file_at(path)
+        var bytes = file.read_as_buffer()
+        crash bytes
+        crash file.write_buffer(bytes)
+        return " after touching {environment.touch}"
+    }
+    fallback not environment.edit.is_empty
+    var path = edited_path(folder)
+    var before = environment.from
+    var after = environment.to
+    if number / 2 * 2 != number {
+        before = environment.to
+        after = environment.from
+    }
+    var text = disk.text_of(path)
+    var place = text.index_of(before)
+    crash place.class == Integer
+    var start = text.slice(0, place)
+    var rest_at = place + before.length
+    var end = text.length
+    var rest = text.slice(rest_at, end)
+    crash start.class == String and rest.class == String
+    disk.write(path, "{start}{after}{rest}")
+    return " after editing {environment.edit}"
+}
+
+func tell(timed: StartRun, number: Integer, after: String) {
+    var output = shown(timed.first_output)
+    var running = shown(timed.program_running)
+    var ended = shown(timed.compiler_ended)
+    var closing = shown(timed.ended_after)
+    console.print(
+        "run {number}{after}: first output {output} ({timed.first_line}), program running {running}, compiler ended {ended}",
+    )
+    var compiler_peak = timed.peak_of_the_compiler / _megabyte
+    var server_peak = timed.peak_of_the_server / _megabyte
+    var program_peak = timed.peak_of_the_program / _megabyte
+    console.print("  peak memory: compiler {compiler_peak} MB, server {server_peak} MB, program {program_peak} MB")
+    if not timed.only_validates {
+        console.print("  the run ended {closing} after its program was closed")
+    }
+    timed.answers.each(tell_an_answer)
+    if not timed.stopped.is_empty {
+        console.print("  {timed.stopped}; the compiler wrote {timed.errors_path}")
+    }
+}
+
+func tell_an_answer(answer: String) {
+    console.print("  {answer}")
+}
+
+func shown(length: Duration?): String {
+    if not length {
+        return "-"
+    }
+    return telling.seconds(length)
+}

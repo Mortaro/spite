@@ -1,0 +1,162 @@
+# The workbench
+
+What somebody does by hand with the compiler is one program, `compiler/workbench/`: building the compiler with itself, comparing what two
+compilers build, timing how a development build starts. It is written in Spite and does the same on Windows and on Linux.
+
+## Run it
+
+Build it once with the compiler you have, then name a task. Run it from anywhere inside the checkout it should work on.
+
+```bash
+cd compiler/workbench/workbench
+../../.spite/spite.exe --release --build
+.spite/build/workbench.exe --task=fixed_point
+```
+
+On Linux the executable is `.spite/build/workbench`. It leaves 0 when the task came out right and 1 when it didn't.
+
+| Task | What it does |
+|---|---|
+| `fixed_point` | [builds the compiler with itself](#build-the-compiler-with-itself) until two rounds give the same bytes |
+| `compare_builds` | [builds the compiler and the specification's programs with two compilers](#compare-what-two-compilers-build) and compares the bytes |
+| `time_a_start` | [times a development start](#time-a-development-start) and tells how much memory it takes |
+| `compare_starts` | [holds the first start of a big program to an older compiler](#hold-a-start-to-an-older-compiler) |
+| `time_the_naive_compiler` | [shows that a development build of the compiler stays quick](#time-the-naive-compiler) |
+
+`build_a_share` and `note_the_memory` are tasks the program gives to copies of itself.
+
+## The settings
+
+A path is seen from the folder you are in.
+
+| Setting | For | What it says |
+|---|---|---|
+| `--compiler=<path>` | `fixed_point`, `time_a_start`, `time_the_naive_compiler` | the compiler to use. Without it, the installed one, `compiler/.spite/spite.exe` |
+| `--old-compiler=<path>`, `--new-compiler=<path>` | `compare_builds`, `compare_starts` | the two to compare |
+| `--rounds=4` | `fixed_point`, `compare_starts` | how many rounds at most (4), or how many starts of each compiler (2) |
+| `--tests=arithmetic,list_` | `compare_builds` | only the tests whose name begins with one of these |
+| `--jobs=2` | `compare_builds` | how many programs are built at once |
+| `--leave-out-the-compiler` | `compare_builds` | doesn't build the compiler itself, for a quick run |
+| `--folder=<path>` | `time_a_start`, `compare_starts` | the program to start. For `compare_starts` it is seen from the source folder |
+| `--source=<path>` | `compare_starts` | the folder that is copied for every start |
+| `--flags="--hot-reload"` | `time_a_start`, `compare_starts` | what the compiler is started with |
+| `--runs=2` | `time_a_start` | how many starts. The second is the warm one |
+| `--touch=<file>`, `--edit=<file> --from=<text> --to=<text>` | `time_a_start` | [a change between two starts](#a-change-between-two-starts) |
+| `--lines=<file>` | `time_a_start` | lines to type into the running program, one on each line of that file |
+| `--time-limit=900`, `--closing=300` | `time_a_start`, `compare_starts` | how many seconds a start may take, and how many it may take to end |
+| `--settle=10` | `time_a_start`, `compare_starts` | how many seconds it goes on once the program has answered, so the server's peak is seen (30 for `compare_starts`) |
+| `--memory-limit=8000` | `time_a_start`, `compare_starts` | stops a start whose processes hold more MB than this together |
+| `--slower=10` | `compare_starts` | how many percent slower the new compiler may be |
+| `--naive-limit=50` | `time_the_naive_compiler` | how many seconds the test may take |
+
+## Build the compiler with itself
+
+    workbench --task=fixed_point
+
+The installed compiler builds this checkout's source, and each compiler that comes out builds it again, until a round writes the same
+bytes as the compiler that built it. That one is the fixed point. Each round tells how long it took and the most memory one of
+its processes held. The rounds and what they said stay in `.spite/fixed_point/`, below `compiler/`.
+
+### Each round has its own cache
+
+Compilers built from the same source share [a cache](cache.md). A round that took what an earlier one had worked out would prove nothing, so
+each reads and writes `.spite/fixed_point/cache_<round>`, which begins empty.
+
+### What is installed
+
+The fixed point becomes the installed compiler, and the one before it is kept as `.spite/spite.exe.replaced<number>`. When round 1
+already writes the installed compiler's own bytes, nothing is replaced.
+
+With `--compiler=<path>` it begins with that compiler and installs nothing: the fixed point is `.spite/fixed_point/fixed.exe`.
+
+## Compare what two compilers build
+
+    workbench --task=compare_builds --old-compiler=<path> --new-compiler=<path>
+
+For a change that must not change any program, such as one meant for development builds only. It builds the compiler and every program of
+`specification/tests` with both compilers and compares the executables and their `.functions` byte for byte. It names each that differs
+and the first byte that does. A test that asks for `--validate-unreached` builds nothing and is left out. One that neither compiler
+builds is counted apart.
+
+### One place for both compilers
+
+A build may hold the path of its program, and a build that reloads holds the path of its compiler. So both compilers are run from one
+place, one after the other, and each program is built in the same folder, copied fresh for each of them. The folder lies in a copy of the repository, so the links in comments
+lead somewhere.
+
+### What the same bytes means
+
+Two files are the same when they have the same length and every byte is equal. A place is counted from 1. A program that was built and has
+no executable in its `.spite/build` counts as different, since nothing was compared.
+
+### Several builds at once
+
+The program starts itself once for each of `--jobs`, and each of these builds its share of the programs. Each holds a lock as long as it
+runs, so the first one notices when all are done, and also when one ends too early.
+
+## Time a development start
+
+    workbench --task=time_a_start --folder=<the program's folder>
+
+It starts the program the way you would, twice, and tells for each start how long it took until the program's first line, until the
+program ran and until the compiler ended, and the most memory the compiler, the compile server and the program held. A program that
+prints nothing is timed to its end, or, with `--lines`, until it listens. With `--validate-unreached` it is timed to the compiler's end.
+
+Between the two starts the program is ended the way closing its window would, so its compile server gets to leave what the next start uses.
+
+Run it on a copy of the program: the compiler may correct its files.
+
+### A change between two starts
+
+With `--touch=<file>` the file is written again with the same bytes before the second start. With `--edit`, the first `--from` in the file
+becomes `--to`, so the second start comes after an edit. Before a third start it is changed back, and at the end the file is as it was. A
+file is named from the program's folder.
+
+### Which processes it looks at
+
+A start is several processes: the compiler, its compile server and the program. They are what the shell it began with has started, and
+every process that names the program's folder. A process with `--compile-server` is the server, one whose executable lies in the
+folder's `.spite/build` is the program, and one that is the compiler you named is the compiler. Only these are ever stopped.
+
+On Linux the numbers come from `/proc`: the most memory a process had in use at once. On Windows PowerShell tells them, and they are
+its private bytes. Asking takes Windows up to a second, so a time there may be that much too long.
+
+A start is stopped when less than 3 GB of memory is left.
+
+## Hold a start to an older compiler
+
+    workbench --task=compare_starts --old-compiler=<path> --source=../game --folder=checks/start_check
+
+A change to how a development build starts is tried on a big program, since a small one stays quick whatever happens. Each compiler in
+turn starts the program from a fresh copy of the source folder, so every start is a first one. It fails when
+
+- the new compiler's best start is more than 10 percent and 5 seconds slower than the old one's,
+- the two programs print different lines,
+- the program prints nothing with the new compiler.
+
+## Time the naive compiler
+
+    workbench --task=time_the_naive_compiler
+
+It builds the compiler as a development build, in which every function is compiled on its own, and lets that one compile the test
+`console_error`. This may take 50 seconds. It also looks into the build for two classes whose constructors replace their defaults: when a
+development build makes those defaults all the same, it is five times slower.
+
+## Folders it makes
+
+Everything it writes goes below `compiler/.spite/`, in a folder named for the task that is made new each time. Only `compare_starts`
+uses the system's folder for temporary files, because a copy below this repository would count as part of it. A copy leaves out `.spite` and `.git`
+and follows links.
+
+## Where to look
+
+| What | In `compiler/workbench/` |
+|---|---|
+| the settings | `spite/environment.spite` |
+| the tasks | `workbench/workbench.spite`, and one file for each beside it |
+| starting a program and watching it | `workbench/start_run.spite`, `workbench/running_processes.spite` |
+| copying and comparing files | `workbench/disk.spite` |
+
+---
+
+Next: [settings and the build plan](settings_and_plan.md).

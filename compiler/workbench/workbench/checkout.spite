@@ -1,0 +1,58 @@
+singleton
+
+var disk = Disk()
+var program = Program()
+
+var working: Path = "."
+var root = ""
+
+# ../../documentation/workbench.md#run-it
+func Checkout() {
+    var here = program.working_directory()
+    crash here.class == String
+    var place: Path? = here
+    crash place
+    working = place
+    root = root_above(place)
+}
+
+func root_above(place: Path): String {
+    var above = place
+    var is_climbing = true
+    while is_climbing {
+        var source = disk.file_at("{above}/compiler/compiler/compiler.spite")
+        var library = disk.folder_at("{above}/standard_library/common")
+        if source.exists() and library.exists() {
+            return above
+        }
+        var next = above.parent()
+        is_climbing = next != above
+        above = next
+    }
+    return ""
+}
+
+# ../../documentation/workbench.md#the-settings
+func absolute(given: String): String {
+    var path: Path? = given
+    crash path
+    return working.joined(path)
+}
+
+func get_library(): String {
+    return "{root}/standard_library"
+}
+
+func get_installed(): String {
+    return "{root}/compiler/.spite/spite.exe"
+}
+
+func map_of(compiler: String): String {
+    if compiler.ends_with(".exe") {
+        var end = compiler.length - 4
+        var stem = compiler.slice(0, end)
+        crash stem.class == String
+        return "{stem}.functions"
+    }
+    return "{compiler}.functions"
+}

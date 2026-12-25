@@ -1,0 +1,141 @@
+var console = Console()
+var clock = Clock()
+var environment = Environment()
+var disk = Disk()
+var checkout = Checkout()
+var telling = Telling()
+
+var _work = "{checkout.root}/compiler/.spite/fixed_point"
+var _most_rounds = 4
+var _last_lines = 20
+
+# ../../documentation/workbench.md#build-the-compiler-with-itself
+func run(): Boolean {
+    var first = checkout.installed
+    var installs = environment.compiler.is_empty
+    if not installs {
+        first = checkout.absolute(environment.compiler)
+    }
+    refuse_a_missing_compiler(first)
+    disk.clear_folder(_work)
+    var rounds = _most_rounds
+    if environment.rounds > 0 {
+        rounds = environment.rounds
+    }
+    var previous = first
+    var round = 1
+    while round <= rounds {
+        console.print("round {round}: the source by {previous}")
+        var made = made_by(previous, round)
+        fallback not made.is_empty
+        if disk.are_the_same(previous, made) and has_the_same_map(previous, made) {
+            console.print("fixed point: round {round} writes the same bytes as the compiler that built it")
+            keep(first, made, installs)
+            return true
+        }
+        previous = made
+        round = round + 1
+    }
+    console.print("no fixed point after {rounds} rounds: they are kept in {_work}")
+    return false
+}
+
+func refuse_a_missing_compiler(compiler: String) {
+    var executable = disk.file_at(compiler)
+    var map_path = checkout.map_of(compiler)
+    var map = disk.file_at(map_path)
+    fallback not executable.exists() or not map.exists()
+    telling.fail("there is no compiler to begin with: put it at {compiler}, with {map_path} beside it")
+}
+
+func has_the_same_map(first: String, second: String): Boolean {
+    var first_map = checkout.map_of(first)
+    var second_map = checkout.map_of(second)
+    return disk.are_the_same(first_map, second_map)
+}
+
+# ../../documentation/workbench.md#each-round-has-its-own-cache
+func made_by(compiler: String, round: Integer): String {
+    var made = "{_work}/round_{round}.exe"
+    var log = "{_work}/round_{round}.log"
+    var notes = MemoryNotes()
+    notes.start(made, "{_work}/round_{round}")
+    var building = Process(
+        compiler,
+        [
+            "--release"
+            "--build"
+            "--hot-reload=false"
+            "--standard-library-path={checkout.library}"
+            "--executable-path={made}"
+            "--cache-path={_work}/cache_{round}"
+        ],
+    )
+    building.working_directory = "{checkout.root}/compiler/compiler"
+    building.with_errors = true
+    var started = clock.elapsed()
+    var code = building.run()
+    var taken = clock.elapsed() - started
+    var peak = notes.stop()
+    var said = building.read_output_as_string()
+    if said.class == String {
+        disk.write(log, said)
+    }
+    var seconds = telling.seconds(taken)
+    console.print("  {seconds}, at most {peak} MB")
+    var executable = disk.file_at(made)
+    if code == 0 and executable.exists() {
+        return made
+    }
+    var last = telling.last_lines(log, _last_lines)
+    console.print("round {round} failed with exit code {code}:\n{last}")
+    return ""
+}
+
+# ../../documentation/workbench.md#what-is-installed
+func keep(first: String, made: String, installs: Boolean) {
+    var made_map = checkout.map_of(made)
+    if not installs {
+        disk.copy_file(made, "{_work}/fixed.exe")
+        disk.copy_file(made_map, "{_work}/fixed.functions")
+        console.print("it is {_work}/fixed.exe, and nothing was installed")
+        return
+    }
+    if disk.are_the_same(first, made) {
+        console.print("the installed compiler is already the fixed point of this source")
+        return
+    }
+    var number = highest_replaced() + 1
+    var first_map = checkout.map_of(first)
+    disk.move_file(first, "{first}.replaced{number}")
+    disk.move_file(first_map, "{first_map}.replaced{number}")
+    disk.copy_file(made, first)
+    disk.copy_file(made_map, first_map)
+    console.print("installed {first}; the compiler before it is {first}.replaced{number}")
+}
+
+func highest_replaced(): Integer {
+    var folder = disk.folder_at("{checkout.root}/compiler/.spite")
+    var entries = folder.entries()
+    crash entries
+    var highest = 0
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            var number = replaced_number(entry.file_name)
+            highest = highest.maximum(number)
+        }
+        index = index + 1
+    }
+    return highest
+}
+
+func replaced_number(name: String): Integer {
+    var parts = name.split(".replaced")
+    fallback parts.count == 2 and name.starts_with("spite.")
+    var last = parts[1]
+    var number: Integer? = last
+    fallback number.class == Integer
+    return number
+}

@@ -1,0 +1,157 @@
+singleton
+
+var _part = 4194304
+var _first_part = 65536
+
+func file_at(text: String): File {
+    var path: Path? = text
+    crash path
+    return File(path)
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}
+
+func text_of(path: String): String {
+    var file = file_at(path)
+    var text = file.read_as_string()
+    fallback text.class == String
+    return text
+}
+
+func write(path: String, text: String) {
+    var file = file_at(path)
+    crash file.write_string(text)
+}
+
+# ../../documentation/workbench.md#folders-it-makes
+func make_folder(path: String) {
+    var folder = folder_at(path)
+    fallback not folder.exists()
+    var place: Path? = path
+    crash place
+    var above: String = place.parent()
+    make_folder(above)
+    crash folder.create()
+}
+
+func remove_folder(path: String) {
+    var folder = folder_at(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func clear_folder(path: String) {
+    remove_folder(path)
+    make_folder(path)
+}
+
+func remove_file(path: String) {
+    var file = file_at(path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func move_file(from: String, to: String) {
+    var file = file_at(from)
+    var place: Path? = to
+    crash place
+    crash file.move_to(place)
+}
+
+func move_folder(from: String, to: String) {
+    var folder = folder_at(from)
+    var place: Path? = to
+    crash place
+    crash folder.move_to(place)
+}
+
+func copy_file(from: String, to: String) {
+    var source = file_at(from)
+    var copy = file_at(to)
+    var start = Buffer()
+    crash copy.write_buffer(start)
+    var place: Long = 0
+    var is_reading = true
+    while is_reading {
+        var bytes = source.read_buffer_at(place, _part)
+        crash bytes
+        if bytes.is_empty {
+            is_reading = false
+        } else {
+            var written = copy.append_buffer(bytes)
+            crash written.class == Long
+            place = place + bytes.filled_bytes
+        }
+    }
+    fallback source.is_executable
+    copy.is_executable = true
+}
+
+# ../../documentation/workbench.md#folders-it-makes
+func copy_fresh(from: String, to: String) {
+    remove_folder(to)
+    make_folder(to)
+    copy_what_is_in(from, to)
+}
+
+func copy_what_is_in(from: String, to: String) {
+    var folder = folder_at(from)
+    var entries = folder.entries()
+    crash entries
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: copy_a_folder(entry, to)
+            File: copy_file(entry.path, "{to}/{entry.file_name}")
+        }
+        index = index + 1
+    }
+}
+
+func copy_a_folder(folder: Directory, to: String) {
+    var name = folder.folder_name
+    fallback name != ".spite" and name != ".git"
+    var copy = "{to}/{name}"
+    make_folder(copy)
+    copy_what_is_in(folder.path, copy)
+}
+
+# ../../documentation/workbench.md#what-the-same-bytes-means
+func first_difference(first: String, second: String): Long? {
+    var left = file_at(first)
+    var right = file_at(second)
+    var place: Long = 0
+    var is_reading = true
+    while is_reading {
+        var left_bytes = left.read_buffer_at(place, _part)
+        var right_bytes = right.read_buffer_at(place, _part)
+        if not left_bytes or not right_bytes {
+            return place + 1
+        }
+        if left_bytes != right_bytes {
+            var inside: Long = first_difference_in(left_bytes, right_bytes)
+            return place + inside + 1
+        }
+        place = place + left_bytes.filled_bytes
+        is_reading = not left_bytes.is_empty
+    }
+    return null
+}
+
+func first_difference_in(left: Buffer, right: Buffer): Integer {
+    var index = 0
+    while index < left.filled_bytes and left[index] == right[index] {
+        index = index + 1
+    }
+    return index
+}
+
+func are_the_same(first: String, second: String): Boolean {
+    var difference = first_difference(first, second)
+    return difference.class != Long
+}

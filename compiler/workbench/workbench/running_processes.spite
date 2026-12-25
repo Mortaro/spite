@@ -1,0 +1,153 @@
+singleton
+
+var build = Build()
+var disk = Disk()
+
+var available_bytes: Long = 0
+var own_identifier: Long = 0
+
+var _found = List<RunningProcess>()
+var _kilobyte: Long = 1024
+var _question = "[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; $own = (Get-CimInstance Win32_Process -Filter \"ProcessId=$PID\").ParentProcessId; $free = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory; Write-Output ('system|' + $own + '|' + $free); Get-CimInstance Win32_Process | ForEach-Object \{ Write-Output ((@($_.ProcessId, $_.ParentProcessId, $_.PeakPageFileUsage, [long]($_.PrivatePageCount / 1024), $_.ExecutablePath, $_.CommandLine) -join '|') -replace '\\s', ' ') }"
+
+# ../../documentation/workbench.md#which-processes-it-looks-at
+func listed(): List<RunningProcess> {
+    _found = List<RunningProcess>()
+    if build.target_operating_system == "windows" {
+        _ask_windows()
+    } else {
+        _read_what_linux_tells()
+    }
+    return _found
+}
+
+# ../../documentation/workbench.md#which-processes-it-looks-at
+func stop(process: RunningProcess) {
+    var identifier: String = process.identifier
+    var stopping = Process("kill", ["-9", identifier])
+    if build.target_operating_system == "windows" {
+        stopping = Process("taskkill", ["/F", "/PID", identifier])
+    }
+    stopping.with_errors = true
+    fallback stopping.run()
+}
+
+func callers_of(every: List<RunningProcess>, identifier: Long): List<Long> {
+    var callers = [identifier]
+    var is_climbing = true
+    while is_climbing {
+        crash callers.last.class == Long
+        var process = every.find_by_identifier(callers.last)
+        is_climbing = false
+        if process and process.parent > 0 and not callers.contains(process.parent) {
+            callers.append(process.parent)
+            is_climbing = true
+        }
+    }
+    return callers
+}
+
+func started_by(every: List<RunningProcess>, identifier: Long): List<Long> {
+    var family = [identifier]
+    var is_growing = true
+    while is_growing {
+        var before = family.count
+        var index = 0
+        while index < every.count {
+            var process = every[index]
+            if family.contains(process.parent) and not family.contains(process.identifier) {
+                family.append(process.identifier)
+            }
+            index = index + 1
+        }
+        is_growing = family.count > before
+    }
+    return family
+}
+
+func _ask_windows() {
+    var asking = Process("powershell", ["-NoProfile", "-Command", _question])
+    crash asking.run() == 0
+    var text = asking.read_output_as_string()
+    crash text.class == String
+    var lines = text.lines()
+    lines.each(_read_a_line_of_windows)
+}
+
+func _read_a_line_of_windows(line: String) {
+    var parts = line.split("|")
+    if parts.count == 3 and parts[0] == "system" {
+        own_identifier = _number(parts[1])
+        available_bytes = _number(parts[2]) * _kilobyte
+        return
+    }
+    fallback parts.count > 5
+    var command = parts[5].replace("\\", "/")
+    var index = 6
+    while index < parts.count {
+        command = "{command}|{parts[index]}"
+        index = index + 1
+    }
+    var executable = parts[4].replace("\\", "/")
+    var identifier = _number(parts[0])
+    var parent = _number(parts[1])
+    var peak = _number(parts[2]) * _kilobyte
+    var bytes = _number(parts[3]) * _kilobyte
+    var process = RunningProcess(identifier, parent, executable, command, peak, bytes)
+    _found.append(process)
+}
+
+func _read_what_linux_tells() {
+    var own = disk.text_of("/proc/self/stat").split(" ")
+    own_identifier = _number(own[0])
+    available_bytes = _kilobytes_in("/proc/meminfo", "MemAvailable:")
+    var folder = Directory("/proc")
+    var entries = folder.entries()
+    crash entries
+    var folders = entries.filter_directories()
+    folders.each(_read_a_process_of_linux)
+}
+
+func _read_a_process_of_linux(folder: Directory) {
+    var identifier: Long? = folder.folder_name
+    fallback identifier.class == Long
+    var command = disk.text_of("{folder}/cmdline")
+    fallback not command.is_empty
+    var zero = Rune(0)
+    var words = command.split(zero)
+    var executable = words[0]
+    crash executable.class == String
+    var line = words.join(" ")
+    var status = "{folder}/status"
+    var parent = _number_after(status, "PPid:")
+    var peak = _kilobytes_in(status, "VmHWM:")
+    var bytes = _kilobytes_in(status, "VmRSS:")
+    var process = RunningProcess(identifier, parent, executable, line, peak, bytes)
+    _found.append(process)
+}
+
+func _kilobytes_in(path: String, name: String): Long {
+    return _number_after(path, name) * _kilobyte
+}
+
+func _number_after(path: String, name: String): Long {
+    var text = disk.text_of(path)
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(name) {
+            var number = line.replace(name, "").replace("kB", "")
+            return _number(number)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func _number(text: String?): Long {
+    fallback text.class == String
+    var number: Long? = text.trimmed
+    fallback number.class == Long
+    return number
+}

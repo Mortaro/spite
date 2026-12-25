@@ -1,0 +1,130 @@
+var console = Console()
+var clock = Clock()
+var environment = Environment()
+var disk = Disk()
+var checkout = Checkout()
+var processes = RunningProcesses()
+var telling = Telling()
+
+var _work = "{checkout.root}/compiler/.spite/naive_check"
+var _last_lines = 20
+var _is_good = true
+
+# ../../documentation/workbench.md#time-the-naive-compiler
+func run(): Boolean {
+    var compiler = checkout.installed
+    if not environment.compiler.is_empty {
+        compiler = checkout.absolute(environment.compiler)
+    }
+    disk.clear_folder(_work)
+    if builds(compiler) {
+        look_at_the_helpers()
+        time_a_test()
+    } else {
+        _is_good = false
+    }
+    stop_the_servers()
+    return _is_good
+}
+
+func get_naive(): String {
+    return "{_work}/naive.exe"
+}
+
+func check(what: String, is_true: Boolean) {
+    if is_true {
+        console.print("ok: {what}")
+        return
+    }
+    console.print("FAILED: {what}")
+    _is_good = false
+}
+
+func builds(compiler: String): Boolean {
+    var building = Process(
+        compiler,
+        ["--hot-reload", "--build", "--standard-library-path={checkout.library}", "--executable-path={naive}"],
+    )
+    building.working_directory = "{checkout.root}/compiler/compiler"
+    building.with_errors = true
+    var started = clock.elapsed()
+    var code = building.run()
+    var taken = clock.elapsed() - started
+    var seconds = telling.seconds(taken)
+    console.print("the naive compiler built in {seconds}")
+    var made = disk.file_at(naive)
+    if code == 0 and made.exists() {
+        return true
+    }
+    var said = building.read_output_as_string()
+    if said.class == String {
+        disk.write("{_work}/build.txt", said)
+    }
+    var last = telling.last_lines("{_work}/build.txt", _last_lines)
+    console.print("{last}\nFAILED: the source does not build with --hot-reload")
+    return false
+}
+
+func look_at_the_helpers() {
+    var host = disk.file_at("{_work}/naive.reload_host")
+    var bytes = host.read_as_buffer()
+    crash bytes
+    var leaves_out_fitting = holds(bytes, "Building.Fitting.Fitting$defaults")
+    var leaves_out_context = holds(bytes, "Building.Context.Context$defaults")
+    check("Building.Fitting leaves out the defaults its constructor replaces", leaves_out_fitting)
+    check("Building.Context leaves out the defaults its constructor replaces", leaves_out_context)
+}
+
+func holds(bytes: Buffer, text: String): Boolean {
+    var wanted: Buffer = text
+    var place = 0
+    var last = bytes.filled_bytes - wanted.filled_bytes
+    while place <= last {
+        if bytes[place] == wanted[0] and bytes.read_buffer_at(place, wanted.filled_bytes) == wanted {
+            return true
+        }
+        place = place + 1
+    }
+    return false
+}
+
+func time_a_test() {
+    var test = "{checkout.root}/specification/tests/console_error"
+    var copy = "{_work}/console_error"
+    disk.copy_fresh(test, copy)
+    var words = disk.text_of("{test}/flags.txt").trimmed.split(" ")
+    words.remove_where_is_empty()
+    words.append("--standard-library-path={checkout.library}")
+    words.append("--build")
+    var compiling = Process(naive, words)
+    compiling.working_directory = copy
+    compiling.with_errors = true
+    var three_times = environment.naive_limit * 3
+    compiling.time_limit = Duration(three_times, 'seconds')
+    var started = clock.elapsed()
+    var code = compiling.run()
+    var taken = clock.elapsed() - started
+    var shown = telling.seconds(taken)
+    console.print("console_error compiled by the naive compiler in {shown} (exit {code})")
+    var said = compiling.read_output_as_string()
+    if said.class == String {
+        disk.write("{_work}/console_error.txt", said)
+    }
+    check("console_error compiles with the naive compiler", code == 0)
+    var limit = Duration(environment.naive_limit, 'seconds')
+    check("console_error takes at most {environment.naive_limit} seconds", taken < limit)
+}
+
+# ../../documentation/workbench.md#which-processes-it-looks-at
+func stop_the_servers() {
+    var every = processes.listed()
+    var callers = processes.callers_of(every, processes.own_identifier)
+    var index = 0
+    while index < every.count {
+        var process = every[index]
+        if process.command.contains(_work) and not callers.contains(process.identifier) {
+            processes.stop(process)
+        }
+        index = index + 1
+    }
+}
