@@ -1,0 +1,48 @@
+# ../../../compiler/documentation/optimizations.md#what-follows-a-frame-loop-waits-for-what-it-started
+
+var console = Console()
+var program = Program()
+
+var beds = List<Bed>()
+
+func ALineAfterAFrameLoopThatRunsTwiceWaits() {
+    show()
+    show()
+}
+
+func show() {
+    beds = made_beds()
+    run_the_frames()
+    var first = beds[0]
+    crash first
+    console.print("slept:", first.slept)
+}
+
+func made_beds(): List<Bed> {
+    var made = List<Bed>()
+    while made.count < 2 {
+        var bed = Bed()
+        made.append(bed)
+    }
+    return made
+}
+
+func run_the_frames() {
+    var frames = 0
+    while frames < 3 {
+        frames = frames + 1
+        if frames == 1 {
+            lay_down()
+        }
+        rest()
+    }
+}
+
+func lay_down() {
+    beds.each_sleep_once()
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

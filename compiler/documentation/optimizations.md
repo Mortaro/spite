@@ -5175,6 +5175,9 @@ notes it when it meets such a loop on any way (`Touched.endless_sites`). A call 
 The same holds for a line right after the call in a function of the frame loop's class: `server.serve()` and then `seen = server.visitors`. It would have gone along with the
 call and never run (`Order.is_never_waited_for`).
 
+A counted loop, `while index < beds.count` with `index = index + 1` as its last line, ends by itself. So a later line that writes what it asks doesn't end it, and it
+is waited for like any other call (`Reach.is_counted`, tests/a_line_after_a_frame_loop_that_runs_twice_waits).
+
 A loop that something can end is still waited for. When a line after the frame loop waits for a call that goes on until a flag changes,
 and no line before it changes that flag, "Waits that hold the frame" in the optimisation report names both.
 
