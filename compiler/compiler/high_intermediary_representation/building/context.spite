@@ -936,8 +936,8 @@ func can_count_as_false(of_type: Model.Type): Boolean {
         return true
     }
     if of_type.kind == 'union' {
-        var united = union_model_of(of_type)
-        return united.members.any(can_count_as_false)
+        var members = union_members_of(of_type)
+        return members.any(can_count_as_false)
     }
     var truth = program.class_named("Boolean")
     fallback truth
@@ -946,19 +946,32 @@ func can_count_as_false(of_type: Model.Type): Boolean {
 }
 
 func union_model_of(union_type: Model.Type): Model.UnionModel {
+    var made = union_named_by(union_type)
+    crash made
+    return made
+}
+
+# ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
+func union_members_of(union_type: Model.Type): List<Model.Type> {
+    var made = union_named_by(union_type)
+    if made {
+        return made.members
+    }
+    return List<Model.Type>()
+}
+
+func union_named_by(union_type: Model.Type): Model.UnionModel? {
     var parts = union_type.name.split(".")
     var last = parts.count - 1
     parts.remove_at(last)
     var owner_key = parts.join(".")
     var owner = program.class_named(owner_key)
-    crash owner
+    fallback owner
     var owner_length = owner_key.length
     var name_length = union_type.name.length
     var simple = union_type.name.slice(owner_length + 1, name_length)
-    crash simple.class == String
-    var made = owner.union_named(simple)
-    crash made
-    return made
+    fallback simple.class == String
+    return owner.union_named(simple)
 }
 
 func is_a_number(of_type: Model.Type): Boolean {
