@@ -1,0 +1,31 @@
+var console = Console()
+
+# ../../../compiler/documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func AConstantListIsCopiedAndReadLikeAnyList() {
+    var first = ReadOnly("first")
+    var second = first.copy()
+    var third = ReadOnly("third")
+    var first_last = first.last_base()
+    var second_last = second.last_base()
+    console.print("a copy reads the same list:", first_last, second_last)
+    console.print("equal:", first == second, first == third)
+    first.attributes.each(show)
+    var written: Json = first
+    console.print("as Json:", written.text)
+    var grown = Copied()
+    var sharing = grown.copy()
+    var apart = grown.deep_copy()
+    grown.grow()
+    var grown_sum = grown.sum()
+    var sharing_sum = sharing.sum()
+    var apart_sum = apart.sum()
+    console.print("a copy shares the list, a deep copy has its own:", grown_sum, sharing_sum, apart_sum)
+    var heard = Heard()
+    var quiet = Heard()
+    heard.grow()
+    console.print("who hears a change:", heard.changes, quiet.changes)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    console.print(attribute.name, attribute.value)
+}

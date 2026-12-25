@@ -2827,7 +2827,8 @@ every build.
 - **What a program can observe**: the time and the memory of a deep copy.
 - **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
   `is_looked_up_at_the_end`).
-- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold and the deep copy tests above.
+- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold,
+  tests/a_deep_copied_list_keeps_what_others_hold_and_name, the same one in development, and the deep copy tests above.
 
 ### A deep copy is written when every class is known
 
@@ -4084,6 +4085,35 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
+### A singleton a pass reaches is shared
+
+- **Status**: built.
+- **Rule**: a singleton read from an attribute or an item of an object belongs to every pass, whoever owns the object.
+  So a pass that changes one runs in order (`number = counter.next()`, where `counter` is an attribute of the walked
+  item), unless the call [waits for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join) or
+  [the singleton only remembers answers](#a-singleton-that-remembers-answers-is-read-under-its-lock). The check at run
+  time that an object is held once can't tell: nothing counts who holds a singleton.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`may_be_a_singleton`).
+- **Checked by**: tests/a_pass_that_changes_a_singleton_its_item_holds_runs_in_order.
+
+### A pass that writes its own number reads no other slot of its list
+
+- **Status**: built (mortaro/spite#1346).
+- **Rule**: a pass that writes its own slot of a list of numbers (`numbers[index] = ...`) may read that slot and the
+  list's `count`, and nothing else of the list: in order, a pass reads what the earlier passes left in the other slots,
+  and in bands it would read whatever stands there. Another list of the same class may be the walked one under a second
+  name. When the loop can name it before it starts (`others`, `this.speeds`), the loop compares the two addresses
+  and runs in order when they are one list. A list only its object makes and never hands out is another list for
+  certain. A list the pass finds as it runs (`rows[index]`, an attribute read inside a function it calls, a
+  union that may hold one) orders the loop, and so does a singleton that remembers answers, since its function may read the list.
+- **Buys**: loops over columns of numbers run in bands, and give the numbers they give in order.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `position_loops.spite`
+  (`guard_the_slot_list`).
+- **Checked by**: tests/a_pass_that_writes_its_number_reads_no_other_slot,
+  tests/a_light_loop_over_numbers_runs_in_bands.
+
 ### A pass that writes only its item asks only for the item
 
 - **Status**: built (mortaro/spite#1120).
@@ -4585,7 +4615,9 @@ everywhere, each for a reason:
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
   (`is_a_memo_call`), `owned/own_copy_life.spite`.
-- **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
+- **Checked by**: tests/band_passes_ask_a_memo_and_read_files,
+  tests/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
+  `fallback` down for the join take the same lock the function takes).
 
 ### A remembered answer depends on its key alone
 
@@ -4714,7 +4746,9 @@ everywhere, each for a reason:
 ### Threads that wait for each other forever stop the program
 
 - **Status**: built (#1130) for circles that hold at least one singleton's lock: a thread waits for a lock whose
-  holder waits for another lock or for work that a thread of the circle runs. A circle of joins alone is not watched.
+  holder waits for another lock or for work that a thread of the circle runs. A circle of joins alone can't be
+  written: a thread joins only work it started itself, and work that is started always gets a thread, one that is idle
+  or a new one, so joins alone make a tree.
 - **Proves**: a program whose threads can never go on ends with a crash report instead of hanging, and a wait that
   does end is never taken for one.
 - **Rule**: every wait is written down when it starts: a thread that has spun for a lock 65,536 times notes the
@@ -4725,17 +4759,22 @@ everywhere, each for a reason:
   stops the program: no thread on it moved in between, since any that left its wait and came back has a new number,
   and one that left it has no wait noted. A chain that reaches a free lock, finished work, work not yet taken or a
   thread that is running ends the check, so a long wait that ends is never a circle.
-- **Falls back**: past 256 threads that ever waited, a thread notes nothing and is not watched.
+  A thread gives its place among the noted waits back when its wait ends, so the places are for the threads that wait
+  at one moment, however many waited before.
+- **Falls back**: while 256 threads wait, a further one notes nothing. It asks for a place again at its next check when
+  it waits for a lock; at a join it is not watched.
 - **Lives in**: `low_intermediary_representation/lowering/wait_watch_writing.spite` (`_waits_lock`,
   `_waits_work`, `_waits_left`), `singletons.spite` (`watch_the_wait`), `pool_writing.spite` (the worker's note,
   the join).
 - **Missing**: a wait inside C is not seen: a thread that holds a singleton while a C call waits for a thread C
   started, which wants that singleton, waits forever unreported, since the watch counts a thread inside C as running.
 - **Checked by**: tests/a_long_wait_for_a_singleton_that_ends_is_no_hang (a wait of many checks that ends, and the one store per
-  piece of work). The report itself was checked by hand, once: no circle of singleton locks and joins can be written any more that the compiler does
-  not prevent ([below](#singletons-whose-locks-cross-share-one-lock)); the crossed singletons of
-  tests/singletons_crossed_by_another_thread_share_a_lock stopped with the report in a build that did not share
-  their lock yet.
+  piece of work), tests/singletons_crossed_beside_started_work_stop_with_a_report (two singletons whose locks cross, one of
+  which starts work while it holds its lock, so that [they can't share one](#singletons-whose-locks-cross-share-one-lock)),
+  tests/singletons_crossed_beside_started_work_share_a_lock_in_development (the same program in a development build, which
+  starts no such work: they share a lock and nothing waits forever),
+  tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross),
+  tests/crossed_singletons_stop_with_a_report_on_windows (two such singletons, crossed by a thread that Windows started).
 
 ### Singletons whose locks cross share one lock
 
