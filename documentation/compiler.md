@@ -449,6 +449,7 @@ One compile tells you as much as it can:
 - What needs the whole program, such as a value that may be null or a name nobody reads, is told once all types fit. So a
   second round of errors after fixing the first is normal.
 - One line of code is told one mistake at a time.
+- A type's name that several classes declare is told at every place that writes one, and so is every type that two classes repeat.
 
 An error is printed as soon as the compiler is sure of it, and none is left out, however many there are.
 

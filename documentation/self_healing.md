@@ -109,6 +109,7 @@ When there is more than one right answer, you get an error and you decide:
 - **A cast that may do more.** `var north: Gate? = "north"` runs your `Gate(from: String)`. If that function may print, stop or write
   something, the line stays even if nobody reads `north`. A cast that only works out its answer goes with the line.
 - **A better name that is already taken.**
+- **A type that two files with tags repeat.** The error names each such type, and you move it to the class of their folder.
 
 ## What it never does
 
