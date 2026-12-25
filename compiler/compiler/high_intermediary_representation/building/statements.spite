@@ -1072,23 +1072,6 @@ func build_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatemen
     add(made)
 }
 
-# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
-func build_a_proven_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, written: Compiler.Expression) {
-    read_facts(written)
-    var check = checking_text("if", written, statement.line)
-    var taken = narrowed_block_of(statement.then_branch, state.facts_paths, state.facts_types, check)
-    state.context.note_a_folded_branch()
-    add(taken)
-    state.rest_is_folded_away = state.endings.always_leaves(taken)
-}
-
-# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
-func prove_a_known_argument(written: Compiler.Expression, keyword: String, line: Integer) {
-    read_facts(written)
-    narrow_all(state.facts_paths, state.facts_types)
-    note_the_checks(keyword, written, line)
-}
-
 # ../../../documentation/architecture.md#an-else-if-chain-is-built-in-a-loop
 func built_up_to_its_else_if(
     statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
@@ -1101,17 +1084,8 @@ func built_up_to_its_else_if(
     statement.condition = condition_links.written_form(statement.condition)
     statement.condition = fixing.fixed_a_type_test(state.values.context, state.values, statement.condition)
     var written = statement.condition
-    crash statement.condition
-    var known = KnownCalls(state.context, state.values)
-    if PickedArguments(state.context, state.values).is_known_there(written) {
-        crash written
-        build_a_proven_if(statement, written)
-        return null
-    }
-    if known.names_a_known_declaration(written) {
-        ifs.build_a_decided_if(statement, true)
-        return null
-    }
+    crash written
+    fallback not ifs.built_for_what_is_known(statement, written)
     var printer = Printers.Spite.ExpressionPrinter(statement.condition)
     var written_condition = printer.text()
     note_a_proven_condition(written)
@@ -1468,7 +1442,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var written_condition = statement.condition
     crash written_condition
     if PickedArguments(state.context, state.values).is_known_there(written_condition) {
-        prove_a_known_argument(written_condition, "fallback", statement.line)
+        crashes.prove_a_known_argument(written_condition, "fallback", statement.line)
         return true
     }
     statement.condition = condition_links.with_its_links(statement.condition)

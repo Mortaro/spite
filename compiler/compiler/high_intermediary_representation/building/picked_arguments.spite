@@ -143,6 +143,26 @@ func is_known_there(written: Compiler.Expression?): Boolean {
     return not known.is_built or context.builds_one_of_many_copies
 }
 
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func decided_presence(written: Compiler.Expression?): Compiler.Value? {
+    if is_known_there(written) {
+        return values.boolean_constant(true)
+    }
+    fallback context.builds_one_of_many_copies
+    var known = argument_written(written)
+    fallback known
+    if known.parameter {
+        return values.boolean_constant(true)
+    }
+    return values.boolean_constant(false)
+}
+
+func argument_known_there_after_not(condition: Compiler.Expression?): Compiler.Expression? {
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not'
+    fallback is_known_there(condition.operand)
+    return condition.operand
+}
+
 func runs_the_owner(written: Compiler.Expression?): Boolean {
     var owner = named_owner_of(written)
     fallback not owner.is_empty and context.current_function.declaration
@@ -246,7 +266,7 @@ func names_it(written: Compiler.Expression?, name: String): Boolean {
 
 func presence_asked_in(statement: Compiler.WrittenStatement?, name: String): Integer {
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-        return presence_asked_by(statement.condition, name)
+        return presence_asked_by(statement.condition, name) + absence_asked_by(statement.condition, name)
     }
     if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
         return presence_asked_by(statement.condition, name)
@@ -263,4 +283,10 @@ func presence_asked_by(condition: Compiler.Expression?, name: String): Integer {
     }
     fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and'
     return presence_asked_by(condition.left, name) + presence_asked_by(condition.right, name)
+}
+
+func absence_asked_by(condition: Compiler.Expression?, name: String): Integer {
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not'
+    fallback names_it(condition.operand, name)
+    return 1
 }

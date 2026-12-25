@@ -1157,7 +1157,7 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and asked.name == "returns"
     var target = asked.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(target.name).class != String
+    fallback names_what_was_handed_in(target.name)
     var compared = compared_function(target.name)
     fallback compared
     var named = binary.right
@@ -1173,7 +1173,7 @@ func known_answer_compared(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 func known_arguments_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
     var target = member.target
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    fallback context.scope.internal_name_of(target.name).class != String
+    fallback names_what_was_handed_in(target.name)
     var compared = compared_function(target.name)
     fallback compared
     var listed = reflected('list', "Spite.Argument")
@@ -1185,6 +1185,16 @@ func known_arguments_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpr
         index = index + 1
     }
     return listed
+}
+
+# ../../../../../documentation/reflection.md#known-while-compiling
+func names_what_was_handed_in(name: String): Boolean {
+    var internal_name = context.scope.internal_name_of(name)
+    if internal_name.class != String {
+        return true
+    }
+    var reads = Reads(values.context, values)
+    return internal_name == name and not reads.is_assigned_again(name)
 }
 
 # ../../../../../documentation/reflection.md#known-while-compiling

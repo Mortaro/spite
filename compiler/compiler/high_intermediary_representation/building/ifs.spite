@@ -172,3 +172,36 @@ func build_a_decided_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
     statements.add(other)
     state.rest_is_folded_away = state.endings.always_leaves(other)
 }
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func built_for_what_is_known(
+    statement: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    written: Compiler.Expression,
+): Boolean {
+    var arguments = PickedArguments(state.context, state.values)
+    if arguments.is_known_there(written) {
+        build_a_proven_if(statement, written)
+        return true
+    }
+    var denied = arguments.argument_known_there_after_not(written)
+    if denied {
+        var crashes = Crashes(state)
+        crashes.prove_a_known_argument(denied, "if", statement.line)
+        build_a_decided_if(statement, false)
+        return true
+    }
+    var known = KnownCalls(state.context, state.values)
+    fallback known.names_a_known_declaration(written)
+    build_a_decided_if(statement, true)
+    return true
+}
+
+func build_a_proven_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, written: Compiler.Expression) {
+    var statements = Statements(state)
+    statements.read_facts(written)
+    var check = statements.checking_text("if", written, statement.line)
+    var taken = statements.narrowed_block_of(statement.then_branch, state.facts_paths, state.facts_types, check)
+    state.context.note_a_folded_branch()
+    statements.add(taken)
+    state.rest_is_folded_away = state.endings.always_leaves(taken)
+}

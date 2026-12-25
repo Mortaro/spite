@@ -294,7 +294,7 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     }
     if PickedArguments(state.context, state.values).is_known_there(statement.condition) {
         crash statement.condition
-        statements.prove_a_known_argument(statement.condition, "crash", statement.line)
+        prove_a_known_argument(statement.condition, "crash", statement.line)
         return
     }
     statements.note_a_proven_check(statement.condition)
@@ -368,6 +368,14 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     statements.note_the_checks("crash", statement.condition, statement.line)
     var windows = Windows(state.context, state.values)
     windows.note_a_guard(statement.condition)
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func prove_a_known_argument(written: Compiler.Expression, keyword: String, line: Integer) {
+    var statements = Statements(state)
+    statements.read_facts(written)
+    statements.narrow_all(state.facts_paths, state.facts_types)
+    statements.note_the_checks(keyword, written, line)
 }
 
 # ../../../../documentation/reflection.md#a-member-named-while-compiling-is-known
