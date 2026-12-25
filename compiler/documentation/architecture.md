@@ -1697,7 +1697,7 @@ preloads (carried in the executable as `spite_standard_library://`, or `--standa
 rule the programs of the [specification](../../specification/README.md) check holds in it.
 Nothing else is needed: no link, no copied file, no chain of older compilers. Two compilers matter, the installed
 one and the one it builds, which becomes the installed one (D1887: "we just need the installed, and the new one we
-generate which becomes the installed, if you need history go to git"). `bash scripts/bootstrap.sh` does it:
+generate which becomes the installed, if you need history go to git"). [The workbench](workbench.md#build-the-compiler-with-itself) does it:
 
 1. **The installed compiler** is `.spite/spite.exe` with its `.functions` file: the latest release's, in a fresh
    clone.

@@ -119,8 +119,8 @@ second for 250 MB, where a SHA-256 took more than six. Nobody has to be kept fro
 needs no cache.
 
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
-same source, so a later round would take what an earlier one worked out and prove nothing. `bootstrap.sh`,
-`selfbuild_on_linux.sh` and `release.sh` give each round a cache of its own.
+same source, so a later round would take what an earlier one worked out and prove nothing. [The
+workbench](workbench.md#each-round-has-its-own-cache) and `release.sh` give each round a cache of its own.
 
 ## The file entry
 

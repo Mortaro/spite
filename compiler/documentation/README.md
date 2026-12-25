@@ -83,10 +83,15 @@ looking something up. What a program's author can notice of the proofs and optim
 You need a compiler to build the compiler, and there is no public release yet. With a `spite.exe` and its `spite.functions` in
 `compiler/.spite/`:
 
-    bash compiler/scripts/bootstrap.sh
+```bash
+cd compiler/workbench/workbench
+../../.spite/spite.exe --release --build
+.spite/build/workbench --task=fixed_point
+```
 
-It builds the source with that compiler, and again with each result, until two of them are the same bytes. That one is
-installed in its place, and the old one is kept beside it ([how the compiler is built](architecture.md#how-the-compiler-is-built)).
+[The workbench](workbench.md) builds the source with that compiler, and again with each result, until two of them are the same
+bytes. That one is installed in its place, and the old one is kept beside it
+([how the compiler is built](architecture.md#how-the-compiler-is-built)).
 
 To try a change, build once, in the folder `compiler/compiler/`:
 
