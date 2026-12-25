@@ -1,5 +1,6 @@
 var _listening_mark = "spite: repl listening on 127.0.0.1:"
 var _voided_mark = "void: "
+var _last_plain_character = 127
 var _freed_alike = "allocations: A frees: A"
 var _waiting_mark = "spite: the compile server is still reading the program"
 
@@ -222,4 +223,22 @@ func without_the_listening_line(text: String): String {
         index = index + 1
     }
     return kept.join("\n")
+}
+
+# ../README.md#output-that-is-no-text
+func shown_bytes(bytes: Buffer): String {
+    var readable = Buffer()
+    var question_mark: Byte = 63
+    var index = 0
+    while index < bytes.filled_bytes {
+        var byte = bytes[index]
+        if _last_plain_character < byte {
+            byte = question_mark
+        }
+        readable.append(byte)
+        index = index + 1
+    }
+    var shown = readable.read_as_string()
+    crash shown.class == String
+    return "{shown}\n(some bytes are no text, shown as question marks)"
 }
