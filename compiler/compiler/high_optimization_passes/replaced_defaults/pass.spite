@@ -170,7 +170,7 @@ func trim_through_the_constructor(made: HighIntermediaryRepresentation.Values.Ma
     crash made.constructor
     var constructor_key = made.constructor.key
     var constructor = constructors[constructor_key]
-    fallback constructor and not constructor.runs_only_its_defaults
+    fallback constructor and not constructor.runs_only_its_defaults and not waits_inside(constructor_key)
     var leading = constructor.defaults
     fallback leading and defaults_can_be_left_out(leading)
     replaced = List<String>()
@@ -193,6 +193,13 @@ func trim_through_the_constructor(made: HighIntermediaryRepresentation.Values.Ma
         trimmed_keys.append(key)
     }
     made.trimmed_defaults_key = key
+}
+
+func waits_inside(key: String): Boolean {
+    crash program
+    var waits = program.waits
+    fallback waits
+    return waits.is_resumable(key) or waits.blocks(key)
 }
 
 func leaves_unread(constructor: HighIntermediaryRepresentation.HighFunction, written: List<String>): Boolean {
