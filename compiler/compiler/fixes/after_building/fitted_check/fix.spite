@@ -8,15 +8,14 @@ var rule = Validators.HighIntermediaryRepresentation.FittedCheck.Validator()
 # ../../../../documentation/proofs.md#a-check-of-a-number-that-always-fits-is-taken-out
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
-    name: String,
     fitted: Model.Type,
-    only_checks_and_narrowed_reads: Boolean,
+    uses: Proofs.FittedChecks.LocalUses,
 ) {
     var tree = sites.tree_of(context)
     fallback tree and not sites.is_fixed_already(context, context.line)
     var walk = AbstractSyntaxTree.Walk(tree)
     var statement = writer.written_holder_at(walk, context.line)
-    var answer = rule.check(statement, name, only_checks_and_narrowed_reads, tree)
+    var answer = rule.check(statement, uses, tree)
     fallback answer.is_fixable
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.declared_type
     var before = code.of_a_statement(statement)
@@ -29,7 +28,7 @@ func fixed(
     var problem = Diagnostics.Problem(
         path,
         context.line,
-        "'{value}' always fits in {article} {shown} here, so '{name}' was never null; wrote '{after}'",
+        "'{value}' always fits in {article} {shown} here, so '{uses.name}' was never null; wrote '{after}'",
     )
     problem.rewrites(before, after)
     problem.class_name = naming.plain_class_name(context.current_class.shown)
