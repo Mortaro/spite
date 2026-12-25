@@ -259,6 +259,88 @@ func lock_the_singleton() {
 }
 
 func lock_a_singleton(class_key: String) {
+    take_a_singleton(class_key)
+    if state.waits and state.waits.shares_the_lock(class_key) {
+        var label = lock_label_of(class_key)
+        var lowering = FunctionLowering(state)
+        var slot = lowering.new_register()
+        var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+        lowering.emit(addressed)
+        wait_for_the_readers(slot)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func lock_until_a_long_loop(class_key: String): Integer {
+    take_a_singleton(class_key)
+    var lowering = FunctionLowering(state)
+    return lowering.constant(1)
+}
+
+# ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func share_before_a_long_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    var long_loops = HighIntermediaryRepresentation.LongLoops()
+    var end = long_loops.ends_at(loop)
+    fallback end and loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    crash loop.condition.left
+    var lowering = FunctionLowering(state)
+    var asking = lowering.new_block()
+    var counting = lowering.new_block()
+    var letting = lowering.new_block()
+    var after = lowering.new_block()
+    var alone_test = LowIntermediaryRepresentation.Instructions.Branch(state.exclusive_hold, asking, after)
+    lowering.emit(alone_test)
+    lowering.switch_to(asking)
+    var last = lowering.lower_value(end)
+    var first = lowering.lower_value(loop.condition.left)
+    var releasing = Counting(state)
+    releasing.release_the_pending()
+    var rounds = lowering.new_register()
+    var left = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        rounds,
+        'subtract',
+        last.value,
+        first.value,
+        'bits_64',
+        true,
+        true,
+    )
+    lowering.emit(left)
+    var worth = long_loops.rounds_worth_a_share(loop)
+    var enough = lowering.constant(worth)
+    var is_long = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_long, 'greater_or_equal', rounds, enough, true)
+    lowering.emit(compared)
+    var long_test = LowIntermediaryRepresentation.Instructions.Branch(is_long, counting, after)
+    lowering.emit(long_test)
+    lowering.switch_to(counting)
+    var label = lock_label_of(state.locked_class)
+    var slot = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+    lowering.emit(addressed)
+    var depth = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var one = lowering.constant(1)
+    var is_outermost = lowering.new_register()
+    var compared_depth = LowIntermediaryRepresentation.Instructions.Compare(is_outermost, 'equal', depth, one, true)
+    lowering.emit(compared_depth)
+    var depth_test = LowIntermediaryRepresentation.Instructions.Branch(is_outermost, letting, after)
+    lowering.emit(depth_test)
+    lowering.switch_to(letting)
+    var readers = lowering.new_register()
+    var entered = LowIntermediaryRepresentation.Instructions.AtomicAdd(readers, slot, 56, 1)
+    entered.is_a_share = true
+    state.program.shares_before_loops = true
+    lowering.emit(entered)
+    var held_shared = LowIntermediaryRepresentation.Instructions.Constant(state.exclusive_hold, 0)
+    lowering.emit(held_shared)
+    unlock_a_singleton(state.locked_class)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func take_a_singleton(class_key: String) {
     var lowering = FunctionLowering(state)
     var label = lock_label_of(class_key)
     var slot = lowering.new_register()
@@ -307,9 +389,6 @@ func lock_a_singleton(class_key: String) {
     leave_the_watched_wait(spins)
     lowering.jump_to(taken)
     lowering.switch_to(taken)
-    if state.waits and state.waits.shares_the_lock(class_key) {
-        wait_for_the_readers(slot)
-    }
     var depth = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(depth, slot, 48, 'bits_64', true, "", false)
     lowering.emit(loaded)
@@ -456,6 +535,10 @@ func count_a_task(amount: Long) {
 }
 
 func unlock_the_singleton() {
+    if state.exclusive_hold >= 0 {
+        unshare_a_singleton(state.locked_class, state.exclusive_hold)
+        return
+    }
     unlock_a_singleton(state.locked_class)
 }
 
@@ -833,6 +916,7 @@ func unshare_a_singleton(class_key: String, exclusive: Integer) {
     lowering.emit(addressed)
     var left = lowering.new_register()
     var leaving = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, slot, 56, -1)
+    leaving.is_a_share = true
     lowering.emit(leaving)
     lowering.jump_to(after)
     lowering.switch_to(after)

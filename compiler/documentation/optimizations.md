@@ -74,7 +74,7 @@ for the lowering.
 
 ## A name holding an item or an attribute is not counted
 
-`var held = this.part`, `var point = points[position]` once the read is proven, or a list's own
+`var held = this.part`, `var point = points[position]`, or a list's own
 `var held = _read_value(index)`, does not count `held` when nothing after it in its block can write the slot it
 came from: no assignment of an attribute on its path and no call that may
 write one, no write into a list of that class (`_write_value`, `_forget_value`) and no call that may make one. The
@@ -83,6 +83,12 @@ name is then read as it is and let go of nothing when its block ends. This is wh
 items without counting them, and a loop that reads `var point = points[position]` and only reads its attributes
 neither counts nor lets go of each point (`objects_of_one_class_sit_together`: 94 ms before, 64 ms after;
 `report_over_records`: 866 ms before, 517 ms after).
+
+An item that may be missing (`var card = cards[place]`, before `if card`) is held the same way: the item inside the list,
+nothing outside it (`tests/an_item_that_may_be_missing_is_held_uncounted`). It is counted in a
+build that swaps code, in a function that waits, and in a program into which a C library calls from threads of its own, but
+for the functions that [share their singleton's lock](#a-function-that-changes-nothing-shares-its-singletons-lock): another
+thread could empty the list while the item is in use.
 
 **When it does not apply:** when the name is assigned again anywhere in the function, when what it came from is
 itself a name that is assigned again, when anything after it in the block may write the slot (by the same rules as
@@ -2400,7 +2406,8 @@ It never applies to an attribute written anywhere outside its default, read thro
 object the read computes (`maker().items`), or whose default is not pure. A singleton's and the entry class's
 object attributes keep their slots, because there is one object, so a slot costs once and a rebuild costs at
 every read. A table rebuilt where read is built at each read: a function that reads it, called from a loop,
-builds it on every call.
+builds it on every call. A list of constants isn't built at all: [it is made
+once](#a-list-of-constants-nothing-changes-is-made-once).
 
 ```spite
 var name = "slime"
@@ -2417,52 +2424,69 @@ func describe(): String {
 If nothing writes `name`, `attack` or `loot`, a monster holds only `health`: `attack` reads as the constant 9,
 `name` is built where `describe()` reads it, and `loot.count` counts an empty list made in place.
 
-## A list of constant numbers nothing changes is one list in the program's data
+## A list of constants nothing changes is made once
+
+An attribute whose default is a list written out of constants (`var _commands = ["CALL", "CD", "CLS"]`,
+`var _weights = [3, 5, 8]`) holds the same items in every object of its class, always, when nothing changes it. Such a
+list is written once into the executable's data: the list, its room and the items, or their addresses for texts, with
+the pointers between them filled in when the executable is written and with counts that never reach zero. Reading the
+attribute is the list's address. No object has a slot for it, and no code fills it, at the start of the program either.
 
 ```spite
-var length_bases: List<Integer> = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31]
+var _commands = ["CALL", "CD", "CLS", "COPY", "DEL", "DIR", "ECHO"]
 
-func base_of(code: Integer): Integer {
-    return entry(length_bases, code)
-}
-
-func entry(table: List<Integer>, at: Integer): Integer {
-    var found = table[at]
-    crash found
-    return found
+func is_a_command(name: String): Boolean {
+    return _commands.contains(name)
 }
 ```
 
-Every object of this class used to make its own `length_bases`: a list, its room and 16 numbers, the same in every
-one of them. Nothing writes the attribute and nothing changes the list, so it is one list written into the
-executable's data, laid out like [a text literal](#a-text-literal-is-made-once-in-the-programs-data) (the list, its
-`Buffer` and the numbers, with counts that never reach zero), and the attribute has no slot: each read is that
-address. In a Slop crowd scene every one of 9,243 `Deflate`s held five such tables and every `Sha256` two.
+Each object of this class used to hold seven texts' addresses in a list of its own, or, when no loop read
+`_commands`, each call of `is_a_command` built the list anew.
 
-**When it applies:** to an attribute of a class whose default is a list literal of whole numbers (`Integer`, `Long`,
-`Byte`, `UnsignedInteger`... never nullable, at most 4096 bytes of numbers) or of an enum's values, written out or as
-`Kind.values` (mortaro/spite#71), that nothing writes outside its default,
-read only through the holder itself (`this`), where every read of it in the program is
+**When it applies**, in a release build, in every class, singletons and the entry class too:
 
-- the receiver of a `List` function that only reads: `count`, `is_empty`, `list[index]`, `first`, `last`,
-  `contains`, `index_of`; or
-- handed to a parameter that its function only reads that way, or hands on only to such parameters (followed
-  through the whole program until nothing changes), and never assigns or declares again.
+- the attribute's type is a library `List` or `Dictionary` whose items, keys and values are `String`s, whole numbers of
+  any width, `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, and its default is written out of constants, no key twice. Each
+  text must be one that [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
+- nothing writes the attribute outside its default, and it's read only through the object itself (`this`). Every read
+  is the receiver of a call that neither changes the list nor answers it (`contains`, `join`, `each`, `count`, ...),
+  inside a loop or outside, or names a local used only that way. Or every read of it is a plain read (`count`,
+  `is_empty`, `list[index]`, `first`, `last`, `contains`, `index_of`) or hands it to a parameter that its function only
+  reads that way or hands on to such parameters, followed through the whole program;
+- nobody subscribes to a change of such a list or dictionary;
+- the dictionary, or the index below, hashes what its keys say. Where [every key a program asks is a constant
+  too](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses) their addresses are hashed, which
+  is faster and isn't known while compiling, so such a table stays its object's own.
 
-The pass `high_optimization_passes/untouched_attributes` decides it with `ConstantLists`, records the list as the
-attribute's folded value (`HighProgram.folded_attributes`, a `MakeObject` that `lives_in_data`), and the lowering
-writes it once (`low_intermediary_representation/lowering/data_lists.spite`).
+A list of 16 items or more that may keep [a hash index](#a-list-used-as-a-set-keeps-a-hash-index) stands in the data
+with its index finished, so `contains` and `index_of` are one lookup from the first search on, and nothing ever writes
+the list. A shorter one never gets an index. The slots are worked out by `lowering/static_slots.spite` with the hash of
+the library's `Dictionary`; `tests/a_dictionary_of_constants_is_made_once` fails when the two differ.
 
-**When it does not apply:** the object gets its own list as before when anything could change or keep the list or
-tell it apart from another object's: an `append` or any other `List` function that writes, a list handed to a
-function that keeps it, answers it, stores it in an attribute, a list or a dictionary, or calls a function on it
-that is not one of the reads above; an `===` or `!==` on it; a read through another object, through a `type` or
-through reflection; a `copy()` or a cast constructor that reads the attribute; a write by a cast constructor filling the object
-(from a `Json` or a `Buffer`) or by reflection. When in doubt the object gets its own list. A list of decimals, of texts
-or of objects is made as before, and so is every list of a development, hot-reload or REPL build.
+**When it does not apply** the object gets its own list as before: when a function keeps, answers or changes the list,
+on an `===` between lists, a read through another object, a `type`, a union or a conversion, a `copy()` of the object,
+a write by a cast constructor filling the object (from a `Json` or a `Buffer`), and for a list of decimals or objects. A development,
+`--repl` or `--hot-reload` build gives each object its own list, because the next save may start changing it, and then
+two objects made before the save must not share it (`tests/hot_reload_starts_changing_a_constant_list`).
 
-**What a program can observe:** fewer allocations and less memory under `--debug-memory`, `live_allocations()` and
-`live_bytes()`; nothing else, since no code can change or compare the list.
+**What a program can observe:** fewer allocations (`program.live_allocations()`, `--debug-memory`), smaller objects, a
+smaller executable, and the time. In a Slop crowd scene each of 9,243 `Deflate`s held five such tables and every
+`Sha256` two. Threads read the list without a lock, and a local that names it doesn't count it.
+
+**Where:** the pass `constant_tables` goes early, right after the observers, so the passes after it have fewer
+statements to read: a list of 43 names is 45 statements of its class's defaults. It takes out of the defaults
+
+- each table of constants, a dictionary too, that nothing reads: it has no slot;
+- each list or dictionary that is shared: its attribute has no slot either, and its making moves into a function of
+  its own (`_rebuilt_<name>`), which later passes see and the lowering leaves out;
+- the tables of `String` (`irregulars`, `uncountables`), which are rebuilt where read or shared, as each text would make
+  them.
+
+`HighProgram.constant_tables` names the shared ones, and `lowering/constant_tables.spite` writes each different table
+once. If [a text turns out not to live in the data](#a-text-literal-is-made-once-in-the-programs-data) in a program
+that writes texts in place, or the keys' addresses are hashed, `untouched_attributes` puts the table back into the
+defaults (`tables_in_the_data.spite`). Why it may: [a list of constants nothing
+changes](proofs.md#a-list-of-constants-nothing-changes).
 
 ## Dense, aligned slots
 
@@ -3773,7 +3797,9 @@ func drained(): Integer {
 **When it applies:** to every list the proof [a list used only as a queue](proofs.md#a-list-used-only-as-a-queue)
 finds: its lists are called only through `append`, `count`, `is_empty`, `remove_first`, `first`, `get_at` and
 `clear`, they go nowhere the compiler cannot follow, no list or dictionary holds them as items, and no code run at
-once takes from them; and when the list's `_move_values` and `_shrink_to` are already built (they are, since the
+once takes from them (a band of a loop over a list's positions whose pass reaches the list only through its own
+element, or made it, takes only from its own: the run's walk proves each element's list held once before the bands
+start, mortaro/spite#1192); and when the list's `_move_values` and `_shrink_to` are already built (they are, since the
 plain `remove_first` calls them through `remove_at`). The build is not inspectable.
 
 **What runs instead:** the list holds one more slot, where its first item sits, 0 at first. The items before it
@@ -6922,6 +6948,9 @@ functions do. A singleton no such work reaches gets none of them, and a program 
    one compare-exchange, and a held one is retried after giving the processor up. The thread is read from the
    thread's own block (`gs:[0x48]`), not asked of the system.
 
+Before any of the three: a singleton that nothing running at once writes takes none of them, since a loop in bands is
+joined before anything goes on ([proofs.md](proofs.md#a-singleton-no-band-writes-takes-no-lock)).
+
 **What a program can observe:** only the time. A function that took the lock and one compiled in the first two
 forms run as if alone: a reader sees a value from before or after a call, never one half-way through it, and
 every update counts.
@@ -6945,8 +6974,7 @@ With `Settings` only set in its constructor and `HitCounter.record` a single `hi
 the step in place and adds with one compare-exchange, where every call took two locks before. Measured on
 `thread_safety_for_singletons_the_cheapest_safe_form` (`run` as pool work four times at once).
 
-**Not built:** the readers' side shared by functions that change nothing outside a counted loop, a call between
-two locked functions going to the unlocked body, and the walk made again after tree shaking (form 1 decided over the
+**Not built:** a call between two locked functions that change something going to the unlocked body, and the walk made again after tree shaking (form 1 decided over the
 whole program as written out).
 
 Which singletons keep a lock, and in which form, is decided by the high pass
@@ -7109,7 +7137,42 @@ Eight threads running `run` read `Transforms` together; `insert`, called between
 
 **What a program can observe:** only the time: readers run in an order they could already run in, and nothing they
 read changes while they run. **When it does not apply:** a loop that calls a function writing anything, or one
-reaching another lock, takes the lock alone; a single call outside such a loop takes it alone too.
+reaching another lock, takes the lock alone.
+
+## A function that changes nothing shares its singleton's lock
+
+In a program whose threads come from a C library, through a `ForeignCallback`, a function of a locked singleton that
+writes nothing of what the singleton holds lets other readers in while it is in a long loop, and so do the functions of
+the singleton that it calls: they run as copies that ask for no lock, under the share their caller has. So ten threads
+that add up `ledger.balances` run at once. What it holds is found as for
+[a counted loop of reads](#a-counted-loop-of-reads-shares-its-singletons-lock), and a class holding a `type` or a union
+keeps the lock for one, as those name no class to look for.
+
+The function starts with the lock for one. Before a loop `while place < end`, outside any other loop, it compares what is
+left to `end`: from 64 rounds on (512 when the loop calls nothing and holds no loop) it counts itself as a reader and then
+lets the lock go. It does so in this order, so no writer comes in between and what it read before the loop stays true. A
+short call keeps the cost it had: under two short readers the shared count of readers costs more than waiting does. A
+loop with a `return` in it, or whose end isn't a number, an attribute or a list's count, keeps the lock for one, and so
+does a function that already ran inside the lock of its caller.
+
+A share gains nothing where the readers then compete for something else. So a low pass (`worthwhile_shares`) looks at the
+machine-near form of the loop and of every function it calls: when one of them counts an object that other threads can
+have, or changes anything else in one step, the share is taken out again. Two threads that each count the same two texts
+200 times would take three times as long with it. Most reads count nothing:
+[an item that is only looked at](#a-name-holding-an-item-or-an-attribute-is-not-counted) isn't counted.
+
+A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
+the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
+functions takes the lock alone: through a `type`, a function value, a foreign call, a helper of another class, a started
+call, the constructor of something it makes, or a `drop()` [it can run](proofs.md#a-call-runs-only-the-drops-it-can-let-go-of). So does one that reaches any other lock.
+
+A writer is not starved: it claims the lock first and then waits for the readers inside, and a reader that comes later
+steps back until the writer is done.
+
+**What a program can observe:** only the time (`tests/a_function_that_changes_nothing_shares_its_lock`). Eight threads on
+four cores that add up 200 balances by name, 20 000 times each with a payment every 50 times: 2.23 s before, 0.18 s after;
+512 numbers, 400 000 times each: 1.50 s before, 1.16 s after. A program without such threads has no such lock at all, and
+a development build shares nothing.
 
 ## A function that calls one function of its singleton takes no lock
 

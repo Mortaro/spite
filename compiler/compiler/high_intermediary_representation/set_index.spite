@@ -1,0 +1,17 @@
+# ../../documentation/optimizations.md#a-list-used-as-a-set-keeps-a-hash-index
+
+var index_name = "_index$set"
+var smallest_indexed_count = 16
+
+# ../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func dictionary_of(program: Model.ProgramModel, table: ConstantTable): Model.ClassModel? {
+    if table.is_a_dictionary {
+        return program.class_named(table.class_key)
+    }
+    fallback table.items.count >= smallest_indexed_count
+    var list_model = program.class_named(table.class_key)
+    fallback list_model
+    var index = list_model.attribute_named(index_name)
+    fallback index
+    return program.class_named(index.attribute_type.name)
+}

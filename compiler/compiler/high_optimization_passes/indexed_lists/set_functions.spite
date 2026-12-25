@@ -17,9 +17,8 @@ var item = Model.Type('nothing', "")
 var index_type = Model.Type('nothing', "")
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
-var index_name = "_index$set"
 var searched_name = "_searched$set"
-var smallest_indexed_count = 16
+var set_index = HighIntermediaryRepresentation.SetIndex()
 var searches_paid_for = 16
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
@@ -156,18 +155,7 @@ func is_built(key: String): Boolean {
 }
 
 func hashed_function_of(function: Model.FunctionModel, only_asks: Boolean): Model.FunctionModel {
-    crash program.context
-    context = program.context
-    integer = context.scalar_type("Integer")
-    boolean = context.scalar_type("Boolean")
-    var list_owner = context.program.class_named(function.owner)
-    crash list_owner
-    owner = list_owner
-    var keyed = keyed_function_of(function)
-    var parameter = keyed.parameters[0]
-    crash parameter
-    item = parameter.parameter_type
-    give_an_index()
+    take_the_list_of(function)
     var name = "{function.name}$set"
     if only_asks {
         name = "{function.name}$asked"
@@ -193,6 +181,63 @@ func hashed_function_of(function: Model.FunctionModel, only_asks: Boolean): Mode
     return made_search(name, containing, holding, only_asks)
 }
 
+func take_the_list_of(function: Model.FunctionModel) {
+    crash program.context
+    context = program.context
+    integer = context.scalar_type("Integer")
+    boolean = context.scalar_type("Boolean")
+    var list_owner = context.program.class_named(function.owner)
+    crash list_owner
+    owner = list_owner
+    var keyed = keyed_function_of(function)
+    var parameter = keyed.parameters[0]
+    crash parameter
+    item = parameter.parameter_type
+    give_an_index()
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func readying_function_of(function: Model.FunctionModel): Model.FunctionModel {
+    take_the_list_of(function)
+    var name = "_index_ready$set"
+    var known = owner.function_named(name)
+    if known {
+        return known
+    }
+    var counting = list_function("get_count")
+    var building_it = made_built()
+    var made = function_named(name, null)
+    made.parameters = List<Model.ParameterModel>()
+    var passes = Model.ParameterModel("passes", integer, false)
+    made.parameters.append(passes)
+    placed_like(made, counting)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var read = index_read()
+    var held = HighIntermediaryRepresentation.Values.PresenceTest(read)
+    leave_when(body, held)
+    var counted = call_on_the_list(counting, null)
+    var smallest = number(set_index.smallest_indexed_count)
+    var is_small = operation('less', counted, smallest, boolean)
+    leave_when(body, is_small)
+    var given_passes = HighIntermediaryRepresentation.Values.LocalRead(integer, "passes")
+    var paid_for = number(searches_paid_for)
+    var is_short = operation('less', given_passes, paid_for, boolean)
+    leave_when(body, is_short)
+    var built = call_on_the_list(building_it, null)
+    var building_the_index = HighIntermediaryRepresentation.Statements.Evaluate(built, 0)
+    body.statements.append(building_the_index)
+    add(made, body)
+    return made
+}
+
+func leave_when(body: HighIntermediaryRepresentation.Statements.Block, condition: Compiler.Value) {
+    var leaving = HighIntermediaryRepresentation.Statements.Block(0)
+    var left = HighIntermediaryRepresentation.Statements.Return(null, 0)
+    leaving.statements.append(left)
+    var choosing = HighIntermediaryRepresentation.Statements.If(condition, leaving, null, 0, "")
+    body.statements.append(choosing)
+}
+
 func give_an_index() {
     var keyed = List<Model.Type>()
     keyed.append(item)
@@ -203,7 +248,7 @@ func give_an_index() {
     dictionary = found
     index_type = found.type_of_an_instance()
     building.need_defaults(dictionary.key)
-    var known = owner.attribute_named(index_name)
+    var known = owner.attribute_named(set_index.index_name)
     var known_searches = owner.attribute_named(searched_name)
     if known and known_searches {
         index_attribute = known
@@ -211,7 +256,7 @@ func give_an_index() {
         return
     }
     var held_type = keyed_type.nullable()
-    index_attribute = Model.AttributeModel(index_name, owner.key, held_type, null, false)
+    index_attribute = Model.AttributeModel(set_index.index_name, owner.key, held_type, null, false)
     owner.declared_attributes.append(index_attribute)
     searched_attribute = Model.AttributeModel(searched_name, owner.key, integer, null, false)
     owner.declared_attributes.append(searched_attribute)
@@ -308,7 +353,7 @@ func made_paid(plain: Model.FunctionModel): Model.FunctionModel {
     var naming = HighIntermediaryRepresentation.Statements.Declare("counted", integer, counted, 0, "")
     body.statements.append(naming)
     var small_count = HighIntermediaryRepresentation.Values.LocalRead(integer, "counted")
-    var smallest = number(smallest_indexed_count)
+    var smallest = number(set_index.smallest_indexed_count)
     var is_small = operation('less', small_count, smallest, boolean)
     answer_no_when(body, is_small)
     var searched_before = searched_read()

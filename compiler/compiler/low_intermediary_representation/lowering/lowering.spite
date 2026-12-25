@@ -146,6 +146,12 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.name_state(program.first_call_lock_label, "first_call.lock")
     }
     know_the_running_singletons()
+    if not high.constant_tables.is_empty {
+        var table_state = FunctionLoweringState()
+        table_state.start_from(layout, program, singleton_slots)
+        var tables = ConstantTables(table_state)
+        tables.keep_the_whole(high.constant_tables)
+    }
     study_the_cycles()
     note_the_exit_circles()
     write_the_whole_class_objects()
@@ -461,7 +467,7 @@ func maker_alone(wanted: LowIntermediaryRepresentation.WantedMaker): LowIntermed
 func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIntermediaryRepresentation.LoweredUnit {
     var unit = LowIntermediaryRepresentation.LoweredUnit()
     var function_key = function.function.key
-    if program.whole_class_object_fills.contains(function_key) {
+    if program.whole_class_object_fills.contains(function_key) or program.constant_tables.contains(function_key) {
         return unit
     }
     var owner = high.model.class_named(function.function.owner)
@@ -485,7 +491,12 @@ func lowered_alone(function: HighIntermediaryRepresentation.HighFunction): LowIn
 }
 
 func lower_the_unguarded_bodies() {
-    program.unguarded_keys.each(lower_an_unguarded_body)
+    var index = 0
+    while index < program.unguarded_keys.count {
+        var key = program.unguarded_keys[index]
+        lower_an_unguarded_body(key)
+        index = index + 1
+    }
 }
 
 func lower_an_unguarded_body(key: String) {
@@ -514,6 +525,9 @@ func lower_unguarded(function: HighIntermediaryRepresentation.HighFunction) {
     lowering.state.taken = taken
     lowering.state.fresh_by_constructor = fresh_by_constructor
     lowering.state.skips_the_lock = true
+    if waits and waits.is_read_as_a_whole(function.function.owner) {
+        lowering.state.coarse_class = function.function.owner
+    }
     var made = lowering.lowered(function, owner.file.path)
     program.lowered_functions.append(made)
 }

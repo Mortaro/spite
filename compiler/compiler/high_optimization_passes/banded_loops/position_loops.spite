@@ -206,6 +206,7 @@ func banded_loop(
     fallback loop.condition.right and loop.condition.right.class == HighIntermediaryRepresentation.Values.Call
     fallback loop.condition.right.function.name == library_members.list_count and loop.condition.right.arguments.is_empty
     fallback loop.condition.right.receiver and places.is_stable(loop.condition.right.receiver)
+    var walked_count = loop.condition.right
     var list_place = loop.condition.right.receiver
     var index_name = loop.condition.left.name
     fallback places.base_name(list_place) != index_name
@@ -388,6 +389,10 @@ func banded_loop(
     if asks_the_count {
         leave_where_it_stopped(driving, index_name)
     }
+    var search = HighIntermediaryRepresentation.BandSearch(enclosing.key, walked_count, driving)
+    var handed = HandedLists(enclosing, enclosing_body, item_name)
+    search.lists = proof.handed_lists.filter(handed.stands_before_the_loop)
+    proof.keep_the_shared_searches(search)
     return driving
 }
 
