@@ -3509,9 +3509,11 @@ object of the program that holds a list of that class. An object with eight empt
 object can change is made when the attribute is read for anything but looking, and stays in the attribute from then on.
 
 **While it is empty** the slot holds the shared list, a whole `List` with the count 0, [the shared empty
-room](#an-empty-list-holds-no-room-of-its-own) and a count no release brings to zero. So a read that only looks needs no
-test: `parts.count`, `parts[0]`, a loop over the positions and `parts == other.parts` run the code that reads any list,
-on the shared one, and make nothing.
+room](#an-empty-list-holds-no-room-of-its-own) and a count no release brings below the one that says an object is never let
+go of. Holders don't count themselves on it, and each takes one off when it goes, so it starts half as high again: an exact
+start would soon look like an ordinary list to whoever asks. So a read that only looks needs no test: `parts.count`,
+`parts[0]`, a loop over the positions and `parts == other.parts` run the code that reads any list, on the shared one, and
+make nothing.
 
 **Every other read makes it first** (`append`, a `var` or an argument that keeps it, an answer, `===`, `copy()` of its
 object, reflection, a conversion to `Json` or bytes, a passed function): it compares what it loaded with the shared
@@ -3527,7 +3529,9 @@ of 0.18.
 
 **When it applies:** in a release build that swaps no code, to an attribute whose default is `List()`, a slot of its own:
 not read through a `type`, [not left out or rebuilt](#untouched-attributes-have-no-slot), not [inside the
-object](#a-list-of-fixed-size-lies-inside-its-object), not the place of a child that refers back to its holder. The list
+object](#a-list-of-fixed-size-lies-inside-its-object), not the place of a child that refers back to its holder, and not a
+list of [children that keep their parent](proofs.md#a-held-child-keeps-its-parent), whoever holds it: the parent marks those
+lists, and one made later would miss the mark. The list
 class must start as nothing but zeros beside its `Buffer`, so one with an observer somebody subscribes to is left as it
 was. And its holder must be a class the program may hold many of: an item of a collection, held as a union or a `type`,
 or held by an object of such a class. An object that only ever is a local, or that a singleton holds, is one at a time:

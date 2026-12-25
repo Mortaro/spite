@@ -115,7 +115,15 @@ func may_start_shared(attribute: Model.AttributeModel): Boolean {
     var list_model = high.model.class_named(held.name)
     fallback list_model and is_a_list(held.name)
     fallback not layout.is_back_held(held.name) and not layout.columnar.contains(held.name)
+    fallback not holds_what_keeps_its_parent(list_model)
     return list_model.declared_attributes.all(is_told_by_its_items)
+}
+
+# ../../../documentation/proofs.md#a-held-child-keeps-its-parent
+func holds_what_keeps_its_parent(list_model: Model.ClassModel): Boolean {
+    var element = list_model.bound_types["$element_type"]
+    fallback element
+    return element.kind == 'object' and layout.kept_children.contains(element.name)
 }
 
 func is_told_by_its_items(attribute: Model.AttributeModel): Boolean {
