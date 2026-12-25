@@ -7,6 +7,7 @@ var definition_counts = List<Integer>()
 var constants = Dictionary<Integer, Integer>()
 var holders = Dictionary<Integer, Integer>()
 var places = Dictionary<Integer, Integer>()
+var instructions = List<Compiler.Instruction>()
 var changed = false
 var grew = false
 
@@ -29,14 +30,15 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         definition_counts.append(0)
         index = index + 1
     }
-    in_every_block(note_a_definition)
-    in_every_block(note_a_holder)
+    gather_the_instructions()
+    instructions.each(note_a_definition)
+    instructions.each(note_a_holder)
     grew = true
     while grew {
         grew = false
-        in_every_block(note_a_part)
+        instructions.each(note_a_part)
     }
-    in_every_block(read_through_the_holder)
+    instructions.each(read_through_the_holder)
     if not changed {
         return function
     }
@@ -44,13 +46,17 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     return cleaning.transformed()
 }
 
-func in_every_block(look: Function<Compiler.Instruction, Nothing>) {
+func gather_the_instructions() {
     var index = 0
     while index < function.blocks.count {
         var block = function.blocks[index]
-        block.instructions.each(look)
+        block.instructions.each(gather)
         index = index + 1
     }
+}
+
+func gather(instruction: Compiler.Instruction) {
+    instructions.append(instruction)
 }
 
 func note_a_definition(instruction: Compiler.Instruction) {
