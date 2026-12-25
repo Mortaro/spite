@@ -6091,6 +6091,26 @@ starts by itself write nothing another thread reads, so they keep no load in a l
 
 **What a program can observe:** nothing but time.
 
+## A load the settled bounds free leaves its loop
+
+After the last copies are merged the bounds are settled once more
+([a test a dominating test already made](#a-test-a-dominating-test-already-made-is-not-made-again)). A test that goes
+there takes the branch behind it along, and with it often the only write or call of the loop. So what a loop does not
+change is looked for once more right after it (`loop_invariants/settled_loads.spite`), by the same rules, for loads
+only: a constant or a sum that left its loop this late would hold a register that is given out already.
+
+```spite
+while index < cells.count {
+    total = total + weight_of(index)
+    index = index + 1
+}
+```
+
+With a `weight_of` that begins with `fallback index >= 0 and index < cells.count`, the record of the fallback keeps the
+count and the storage of `cells` inside until its branch is gone. After it both are read before the loop.
+
+**What a program can observe:** nothing but time.
+
 ## Loops and functions start on a 16-byte boundary
 
 The generator pads with no-operation instructions (of up to eight bytes each) so that every function starts at an

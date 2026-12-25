@@ -46,6 +46,7 @@ var crosses_any = false
 var promoted_headers = List<Integer>()
 var promoted_regions = List<String>()
 var moved_in_the_round = false
+var moves_loads_only = false
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
@@ -56,7 +57,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     if function.is_resumable or block_count > largest_function or block_count < 2 {
         return function
     }
-    if not quiet_labels.is_empty {
+    if not quiet_labels.is_empty and not moves_loads_only {
         test_the_quiet_singletons_before_their_loops()
         block_count = function.blocks.count
     }
@@ -387,7 +388,9 @@ func hoist_the_loop(loop_header: Integer, latch: Integer) {
             block_index = block_index + 1
         }
     }
-    promote_the_regions()
+    if not moves_loads_only {
+        promote_the_regions()
+    }
 }
 
 func promote_the_regions() {
@@ -1445,6 +1448,9 @@ func hoisted_from(block_index: Integer): Boolean {
 }
 
 func is_invariant(instruction: Compiler.Instruction, block_index: Integer): Boolean {
+    if moves_loads_only {
+        fallback instruction.class == LowIntermediaryRepresentation.Instructions.Load
+    }
     fallback may_move(instruction, block_index)
     operands.read(instruction)
     fallback operands.defines.count == 1
