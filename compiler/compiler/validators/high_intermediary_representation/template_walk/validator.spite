@@ -344,10 +344,16 @@ func counter_before(
     var value = printed(before.value)
     var starts_a_result = value == "0" or value == "0.0" or value.starts_with("List<") and value.ends_with(">()")
     var condition_text = printed(condition)
-    if not starts_a_result or mentions(condition_text, before.name) {
+    if not starts_a_result or mentions(condition_text, before.name) or not may_be_rewritten(context) {
         return before
     }
     return context.block_statements[context.block_index - 2]
+}
+
+# ../../../../documentation/fixes.md#a-loop-that-adds-up-a-list
+func may_be_rewritten(context: HighIntermediaryRepresentation.Building.Context): Boolean {
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    return sites.tree_as_written(context).class == AbstractSyntaxTree.Shapes.SourceFile
 }
 
 func started_counter(declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement): String {
@@ -717,8 +723,7 @@ func check_a_sum_of_the_items(
     total: String,
     total_type: Model.Type,
 ) {
-    var sites = HighIntermediaryRepresentation.Building.FixableSite()
-    fallback sites.is_written_once(context)
+    fallback may_be_rewritten(context)
     var collection = collection_of(context)
     fallback collection and collection.file.namespace == "List"
     var element_type = collection.bound_types["$element_type"]
@@ -733,6 +738,8 @@ func type_of_a_started_sum(context: HighIntermediaryRepresentation.Building.Cont
     fallback declared
     var value = printed(declared.value)
     fallback value == "0" or value == "0.0"
+    var is_the_plain_start = value == "0" and not declared.declared_type
+    fallback is_the_plain_start or may_be_rewritten(context)
     var total_type = type_of_a_name(context, total)
     fallback total_type
     fallback total_type.kind == 'scalar' and not total_type.is_nullable
@@ -1073,10 +1080,9 @@ func note_what_the_rewrite_replaces(context: HighIntermediaryRepresentation.Buil
         return
     }
     fallback written.starts_with("var ")
-    var equals = written.index_of(" = ")
-    crash equals.class == Integer
-    var result = written.slice(4, equals)
-    crash result.class == String
+    var words = written.replace(":", "").split(" ")
+    crash words.count > 1
+    var result = words[1]
     var declared = declared_before(context, result)
     crash declared
     result_line = declared.line
