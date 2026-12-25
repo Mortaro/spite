@@ -11,6 +11,7 @@ var getters = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var plain_functions = List<HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var known = Dictionary<String, HighIntermediaryRepresentation.Building.DeclaredCopies>()
 var values_taken = Dictionary<String, Boolean>()
+var no_getters = Dictionary<String, Boolean>()
 
 # ../../../documentation/proofs.md#whether-an-answer-is-already-there
 func check(high: HighIntermediaryRepresentation.HighProgram) {
@@ -20,8 +21,12 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     plain_functions.clear()
     known.clear()
     values_taken.clear()
+    no_getters.clear()
     high.built_functions.each(note_a_function)
-    fallback not getters.is_empty or not plain_functions.is_empty
+    if getters.is_empty and plain_functions.is_empty {
+        context.getter_sites.each(tell_what_compares_through)
+        return
+    }
     high.built_functions.each(note_what_is_wrapped)
     context.taken_functions.each(note_what_is_taken)
     var no_exclusions = List<String>()
@@ -38,11 +43,16 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
     while index < getters.count {
         var copies = getters[index]
         if not context.read_instead_of_called.contains(copies.place) and not replaced.one_keeps_its_name(copies.declaration) {
+            var reason = rule.reason_to_be_a_function(copies, origins, purity)
+            if not reason.is_empty {
+                no_getters[copies.place] = true
+            }
             enter(copies)
             fixing.fixed_into_a_function(context, copies, origins, purity)
         }
         index = index + 1
     }
+    context.getter_sites.each(tell_what_compares_through)
     context.read_instead_of_called.clear()
     var tags = HighIntermediaryRepresentation.Building.TagNames()
     tags.read_a_program(context.resolver.state.symbols)
@@ -62,6 +72,14 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
         }
         index = index + 1
     }
+}
+
+# ../../../../documentation/failure.md#comparing-needs-no-narrowing
+func tell_what_compares_through(site: HighIntermediaryRepresentation.Building.GetterSite) {
+    fallback site.comparison_answer and site.called.declaration
+    var copies = HighIntermediaryRepresentation.Building.DeclaredCopies(site.called.declaration)
+    fallback not no_getters.contains(copies.place)
+    context.tell_and_go_on(site.comparison_answer)
 }
 
 # ../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches
