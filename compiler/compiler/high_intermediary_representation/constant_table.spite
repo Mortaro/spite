@@ -1,0 +1,63 @@
+# ../../documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+
+var items: List<Compiler.Value>
+var class_key: String
+var is_a_dictionary: Boolean
+
+func ConstantTable(
+    starting_items: List<Compiler.Value>,
+    starting_class_key: String,
+    starting_is_a_dictionary: Boolean,
+) {
+    items = starting_items
+    class_key = starting_class_key
+    is_a_dictionary = starting_is_a_dictionary
+}
+
+func keys(): List<Compiler.Value> {
+    if not is_a_dictionary {
+        return items
+    }
+    return every_other_from(0)
+}
+
+func values(): List<Compiler.Value> {
+    return every_other_from(1)
+}
+
+func every_other_from(start: Integer): List<Compiler.Value> {
+    var found = List<Compiler.Value>()
+    var index = start
+    while index < items.count {
+        var item = items[index]
+        found.append(item)
+        index = index + 2
+    }
+    return found
+}
+
+func get_is_held_in_the_data(): Boolean {
+    return items.all(lives_in_the_data)
+}
+
+func lives_in_the_data(item: Compiler.Value): Boolean {
+    if item.class == Values.TextConstant {
+        return item.lives_in_data
+    }
+    return item.class == Values.WholeNumber
+}
+
+func get_written_name(): String {
+    var name = "table {class_key}"
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.class == Values.WholeNumber {
+            name = "{name} {item.number}"
+        } else if item.class == Values.TextConstant {
+            name = "{name} {item.text.length}:{item.text}"
+        }
+        index = index + 1
+    }
+    return name
+}

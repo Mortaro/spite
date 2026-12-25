@@ -291,6 +291,9 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     var field_is_false = build_fields.is_a_false_build_field(state.context, statement.condition)
     var identity = identity_of_a_site(statement.condition, "|crash")
     var message = "{place}, site {identity}"
+    if not statement.reason.is_empty {
+        message = "{message}: {statement.reason}"
+    }
     var written = statement.condition
     crash written
     state.context.line = statement.line
@@ -315,7 +318,12 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
     var loop_tests = LoopTests(state.context)
     var outer_path = loop_tests.start_asking(written)
-    failed.statements = reports.report_of(message, written, mentioned, statement.line)
+    if statement.reason.is_empty {
+        failed.statements = reports.report_of(message, written, mentioned, statement.line)
+    } else {
+        state.shown_parts = List<ShownPart>()
+        failed.statements = reports.report_of(message, null, mentioned, statement.line)
+    }
     loop_tests.stop_asking(outer_path)
     var operands = state.report_types.join(" ")
     note_a_crash_site(identity, line, statement.column, "crash", written, operands)

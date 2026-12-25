@@ -55,6 +55,10 @@ var _between_places = 1048576
 var _looked_at: Long = 0
 var _between_looks_milliseconds = 20
 var _saw_the_server = false
+var _waits_for_its_first_save = false
+var _a_save_came_first = "a save came first"
+var _holds_every_save = "holds every save before "
+var _saved_at: Long = 0
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works
 func start(built_in: String, built_by: String, built_with: List<String>, watched_folders: List<String>) {
@@ -62,13 +66,14 @@ func start(built_in: String, built_by: String, built_with: List<String>, watched
     started = true
     _take_the_room()
     _forget_what_an_earlier_run_left()
-    _mark_the_run()
     working_folder = built_in
     compiler = built_by
     arguments = built_with
     if _is_the_program_worked_on() {
         watched_folders.each(watch)
+        _waits_for_its_first_save = true
     }
+    _mark_the_run()
 }
 
 func watch(path: String) {
@@ -97,6 +102,7 @@ func check_point() {
     var changed = _saved_files()
     if holds_saved_code(changed) {
         _a_save_waits = true
+        _saved_at = _clock.elapsed().total('nanoseconds')
     }
     fallback not _asks_for_a_line
     fallback not _asks or _heard_the_whole_answer()
@@ -127,6 +133,9 @@ func _is_time_to_look(): Boolean {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
 func _reloaded_at_a_check_point(): String {
+    if _asks and _a_save_waits and _heard_the_end and _heard.any(_holds_the_last_save) {
+        _a_save_waits = false
+    }
     if _asks and not _a_save_waits and _asked_at == next_address {
         _asks = false
         _question.close()
@@ -140,6 +149,14 @@ func _reloaded_at_a_check_point(): String {
     _drop_the_question()
     _a_save_waits = false
     return reload_now()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-content-decides-whether-a-save-is-newer
+func _holds_the_last_save(line: String): Boolean {
+    fallback line.starts_with(_holds_every_save)
+    var looked_at: Long? = line.replace(_holds_every_save, "")
+    fallback looked_at.class == Long
+    return looked_at > _saved_at
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
@@ -278,7 +295,7 @@ func _took_the_answer(address: Long): String {
             var fact = plain.slice(8, plain_length)
             crash fact.class == String
             session_facts.append(fact)
-        } else if not plain.is_empty {
+        } else if not plain.is_empty and not plain.starts_with(_holds_every_save) {
             said.append(plain)
         }
         if plain.starts_with("rebuilt ") {
@@ -359,6 +376,8 @@ func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): 
     var question = "program {address} id={id}"
     if quiet {
         question = "{question} line"
+    } else {
+        _waits_for_its_first_save = false
     }
     if socket.write_line(question) {
         return true
@@ -815,6 +834,10 @@ func _tell_what_the_server_said() {
     fallback said.remove()
     fallback text.class == String
     var trimmed = text.trimmed
+    if trimmed.starts_with(_a_save_came_first) {
+        _a_save_waits = _a_save_waits or _waits_for_its_first_save
+        trimmed = trimmed.replace(_a_save_came_first, "").trimmed
+    }
     fallback not trimmed.is_empty
     console.error(trimmed)
 }

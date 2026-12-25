@@ -1,0 +1,68 @@
+singleton
+
+var balances = Dictionary<String, Integer>()
+var names = List<String>()
+var payments = 0
+
+var _name_count = 200
+
+func prepare() {
+    while names.count < _name_count {
+        var name = "name {names.count}"
+        balances[name] = 0
+        names.append(name)
+    }
+}
+
+func pay(round: Long) {
+    payments = payments + 1
+    var place: Integer = round % _name_count
+    var from = names[place]
+    var to = names[_name_count - 1 - place]
+    crash from.class == String
+    crash to.class == String
+    change(from, -5)
+    change(to, 5)
+}
+
+func change(name: String, amount: Integer) {
+    var before = balances[name]
+    crash before.class == Integer
+    balances[name] = before + amount
+}
+
+func get_whole(): Integer {
+    var total = 0
+    var place = 0
+    while place < names.count {
+        total = total + balance_at(place)
+        place = place + 1
+    }
+    return total
+}
+
+func balance_at(place: Integer): Integer {
+    var name = names[place]
+    crash name.class == String
+    var balance = balances[name]
+    crash balance.class == Integer
+    return balance
+}
+
+func get_first_and_last(): Integer {
+    return balance_at(0) + balance_at(_name_count - 1)
+}
+
+func names_in_debt(): List<String> {
+    var found = List<String>()
+    var place = 0
+    while place < names.count {
+        var name = names[place]
+        var balance = balances[name]
+        if balance.class == Integer and balance < 0 {
+            found.append(name)
+        }
+        place = place + 1
+    }
+    return found
+}

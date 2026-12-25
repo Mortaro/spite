@@ -1,0 +1,73 @@
+var journal = Journal()
+
+var price = 0
+var seed: Integer
+var name: String
+var shop: Shop
+
+var _rounds = 300
+var _modulus = 1009
+var _shops = 7
+
+func Sale(starting_seed: Integer) {
+    seed = starting_seed
+    name = "sale {starting_seed}"
+    shop = Shop(starting_seed % _shops)
+}
+
+func tell_a_text() {
+    work()
+    journal.add("sold {seed} for {price}")
+}
+
+func tell_its_name() {
+    work()
+    journal.add(name)
+}
+
+func measure_a_text() {
+    work()
+    var text = "sold"
+    journal.measure(text)
+    text = "{text} {seed}"
+    journal.measure(text)
+    text = "{text} for {price}"
+    journal.measure(text)
+}
+
+func hand_a_receipt() {
+    work()
+    var receipt = Receipt(name, price)
+    journal.keep_a_receipt(receipt)
+}
+
+func hand_its_shop() {
+    work()
+    journal.visit(shop, price)
+}
+
+func tell_more() {
+    work()
+    var is_even = seed % 2 == 0
+    journal.add_all(name, price, seed, is_even, "the end")
+}
+
+func hand_a_changing_receipt() {
+    work()
+    var receipt = Receipt(name, price)
+    journal.keep_a_note(receipt)
+    receipt.note = seed
+}
+
+func hand_itself() {
+    work()
+    journal.weigh(this)
+}
+
+func work() {
+    var round = 0
+    while round < _rounds {
+        price = (price * 31 + seed + round) % _modulus
+        round = round + 1
+    }
+}

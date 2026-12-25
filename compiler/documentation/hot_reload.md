@@ -287,6 +287,8 @@ references slower everywhere.
 
 - **A newer save makes the answer old.** The program lets the old answer come in, drops it, and asks again. So it never swaps in code that is older than the last save. Of
   ten quick saves, at most one is being answered and one waits, for the newest files.
+- **What the compiler repaired is no newer save.** A full compile may write a repaired source file back, and the program sees that like a save. The answer then holds it already:
+  [the content decides](#the-content-decides-whether-a-save-is-newer).
 - **An answer is made for one address.** If a typed line took that room meanwhile, the program asks again for the next one.
 - **A typed line waits for the save** that is being answered, and is asked after it.
 - **A full compile is announced once.** The server first answers `compiles in full`, and the program prints that it goes on with the code it has.
@@ -315,6 +317,31 @@ A tool built as a development build, such as the compiler itself, carries the re
 watches only when it is the one being worked on (`_is_the_program_worked_on`): when its working directory is the folder it was built from, or one below or above it. A typed line still
 reaches it.
 
+### A save during a start is loaded after it
+
+A first start compiles for seconds, and a file may be saved meanwhile. The program's watcher runs only from the program's start, so it never hears of that save
+(mortaro/spite#1461). So the server tells it:
+
+1. The program watches its folders, and only then marks itself as running (`<program>.running_<id>`).
+2. Once that mark is there, the server looks once whether [a save is newer](#the-content-decides-whether-a-save-is-newer) than what runs (`tell_a_save_during_the_start`). A save
+   before the mark shows in that comparison, a later one reaches the watcher.
+3. If one is, the server writes a line into `<program>.compile_server_says`, which the program looks at anyway. The program then asks for the new code,
+   as after any save.
+
+An unchanged start is told nothing and asks nothing. A program that has already asked for a save leaves the line alone, since the answer to that question came from the same files.
+A start from the kept build does the same.
+
+### The content decides whether a save is newer
+
+Whether the files on the disk are newer than a build is decided in one place, `QuickReload.meets_a_save`: by what the compiler read, and not by the time of the save. The manifest
+of a build holds the digest of the bytes that were **first** read from each file (`ReadDigests.note_the_first`), or of the text that a repair wrote. A later step of the same
+compile may read a file again, and what it finds then isn't what the build was made from. A file that differs from its digest, or that the manifest doesn't know, is a newer save.
+
+- **After a start** the server compares the files with the manifest of the program that runs, and tells the program about a save that its watcher missed.
+- **After a full compile** it compares them with the manifest of the new code. If nothing is newer, the answer ends with `holds every save before <time>`. The program then takes the
+  answer, also when a file changed while it was compiled, unless it noticed that change after this time (`_holds_the_last_save`). Without this, a save that the compiler repairs
+  would be compiled in full twice.
+
 ### A program started alone starts its compile server
 
 When you start the executable by hand, or the specification's runner does, no run has started a server for it. The program then starts one itself the first time it
@@ -333,6 +360,15 @@ finds none, and its next question may come at once. If it succeeds, the server e
 
 The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
 server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.
+
+### Every compile of a session gets the same words
+
+A session compiles the program more than once: at the start, in the compile server, and for each full answer. Every one of these compilers gets the settings as you gave them,
+character for character ([`SettingKinds.flag_words`](settings_and_plan.md#a-setting-as-text)). A setting is part of the program, since `Build` holds it. When the
+backslashes of `--pattern=a\b` were turned on the way, the program got another value than in a release build, and the first load found `Build` changed.
+
+Only the key of the kept build compares the compiler's own paths as paths (`KeptBuild.as_a_path_is_compared`): on Windows `D:\library` and `D:/library` are one folder, so a run
+that names it the other way still starts the kept build.
 
 ### A question that ends the server is answered in full
 
@@ -420,6 +456,13 @@ the watcher of the run before still holds. That watcher's own file, `<program>.c
 A program may end before its server has written the kept build. The watcher then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
 not used.
+
+### A start whose folder is taken away ends
+
+`.spite` may be deleted or moved while a start is still being written. The files that would say how it went never come then, so nobody waits for them alone: the run
+that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
+stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
+folder again first, or the server would never be told (`tests/a_watcher_ends_when_its_folder_is_taken_away`, `tests/a_start_goes_on_when_its_folder_is_taken_away`).
 
 ## What a quick reload compiles
 

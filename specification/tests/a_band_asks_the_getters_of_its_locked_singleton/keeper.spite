@@ -1,0 +1,98 @@
+singleton
+
+var names = List<String>()
+var chooser = Chooser("")
+var known = Dictionary<String, Integer>()
+
+func get_is_choosy(): Boolean {
+    return chooser.prefix.length > 1
+}
+
+func get_is_picky(): Boolean {
+    return is_choosy
+}
+
+func get_star(): String {
+    fallback chooser.prefix.length > 1
+    return chooser.prefix
+}
+
+func weight_of(prefix: String): Integer {
+    var found = known[prefix]
+    if found.class == Integer {
+        return found
+    }
+    var weight = prefix.replace("w", "--").length
+    known[prefix] = weight
+    return weight
+}
+
+func fill(count: Integer) {
+    var index = 0
+    while index < count {
+        var name = "w{index % 97}x{index % 13}"
+        names.append(name)
+        index = index + 1
+    }
+}
+
+func choose(prefix: String) {
+    chooser = Chooser(prefix)
+}
+
+func get_kept_count(): Integer {
+    var kept = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var written = name.replace("x", "-")
+        if is_choosy and written.starts_with(chooser.prefix) {
+            kept.append(name)
+        }
+        index = index + 1
+    }
+    return kept.count
+}
+
+func get_picked_count(): Integer {
+    var kept = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var written = name.replace("x", "1")
+        if is_picky and written.length > 4 {
+            kept.append(written)
+        }
+        index = index + 1
+    }
+    return kept.count
+}
+
+func get_starred_count(): Integer {
+    var kept = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var written = name.replace("x1", "*")
+        if not star.is_empty and written.starts_with(star) {
+            kept.append(written)
+        }
+        index = index + 1
+    }
+    return kept.count
+}
+
+func weighed_count(): Integer {
+    var kept = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var written = name.replace("x", "--")
+        var weight = weight_of(chooser.prefix)
+        if written.length > weight + 3 {
+            kept.append(written)
+        }
+        index = index + 1
+    }
+    return kept.count
+}

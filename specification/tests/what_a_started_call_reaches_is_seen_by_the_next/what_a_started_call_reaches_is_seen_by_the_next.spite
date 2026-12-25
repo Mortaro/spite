@@ -1,0 +1,61 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+
+var names = List<String>()
+var counted = Note()
+var note = Note()
+var adder = Adder()
+var walker = Walker()
+var count_reader = Reader()
+var note_reader = Reader()
+var writer = Writer(note)
+var runner = Runner()
+var opener = Opener()
+var asker = Asker()
+var first_note = Note()
+var pair = Pair(first_note)
+var frames = 0
+
+var _frames_to_run = 150
+
+func WhatAStartedCallReachesIsSeenByTheNext() {
+    names.subscribe(count_a_name)
+    while frames < _frames_to_run {
+        frames = frames + 1
+        if frames == 1 {
+            adder.add(names)
+            walker.walk(names)
+        }
+        if frames == 1 {
+            count_reader.read(counted)
+        }
+        if frames == 1 {
+            runner.run(writer.write)
+            note_reader.read(note)
+        }
+        if frames == 1 {
+            opener.open(5)
+            asker.ask()
+        }
+        if frames == 1 {
+            pair.run()
+        }
+        rest()
+    }
+    console.print("a list walked while it grows:", walker.seen)
+    console.print("told to a subscriber:", count_reader.seen)
+    console.print("through a function handed on:", note_reader.seen)
+    console.print("a singleton made on first use:", asker.seen)
+    console.print("two started inside a started one:", pair.reader.seen)
+}
+
+func count_a_name(change: ListChange<String>) {
+    counted.words = change.index + 1
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}
