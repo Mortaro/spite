@@ -6973,8 +6973,8 @@ func fill_all(fillers: List<Filler>) {
 ```
 
 Below the count a guess asks for, the driver now runs the first item alone, where the loop stands, and reads the
-processor's counter before and after (`counted_ticks`, `measured_start` in
-`high_optimization_passes/banded_loops/position_loops.spite`). `_bands_that_pay` (`lowering/pool_writing.spite`) then answers how many bands
+processor's counter before and after (`counted_ticks`, `of_an_item` in
+`high_optimization_passes/banded_loops/measured_starts.spite`). `_bands_that_pay` (`lowering/pool_writing.spite`) then answers how many bands
 the rest is worth:
 
 - one band for each 100,000 ticks, about 30 microseconds, of the work left: the first item's time times the items left;
@@ -7073,6 +7073,41 @@ class (`body.leader.height`); a class that only has such a link, which the pass 
 once. The weight leaves the report out, so three plain loops over 1,000 numbers no longer start threads for it.
 
 **What a program can observe:** the time, as in any band.
+
+## A light pass is measured on its first chunk
+
+The [weight of a light pass](#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for) is counted before the passes that make it
+lighter, so it can only be too high. A loop of 10,000 additions that takes 9 microseconds in order was started in bands, and
+starting them took longer than the work. In an outer loop that price was paid in each round.
+
+So where the count says that bands pay, the driver runs one chunk of the list alone first and reads the processor's counter
+before and after (`lower_to_what_a_chunk_shows` in `high_optimization_passes/banded_loops/measured_starts.spite`). The answer
+of `_bands_that_pay` for that chunk and the chunks left can lower the number of bands, never raise it. A chunk is a sixteenth of
+the items one band is worth, at most 256. As with
+[a first item](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item), a chunk that was very short is measured
+a second time, and the second answer counts.
+
+### A light guess is measured in growing chunks
+
+A weight that is [a guess](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item) started bands on every processor once
+the list was as long as the guess asked for. `points.each(turn)`, which turns a point by an angle whose sine and cosine are
+worked out while compiling, weighs as if it called both, and 10,000 points took 18 microseconds in bands
+and 8 in order. So where a guess asks for 1,024 items or more, the driver runs 32 items alone, then 64, then 128, and asks after
+each chunk whether bands pay for what is left (`lower_to_what_growing_chunks_show`). As soon as they do, the bands take the rest;
+otherwise the chunks reach the end of the list. The chunks grow because the first items may be the light ones: in a pass
+whose item number *n* works *n* steps, the bands start a little later instead of never. The answer of the first chunk only counts when it's long
+enough to be sure, since nothing was in the cache yet. A guess that asks for fewer items is of a heavy pass, and
+starts its bands at once.
+
+**Why it is right.** A chunk runs before all others, in the order written, and the bands run what is left. The time only
+decides how many threads share the work.
+
+**What it costs.** Two or four readings of the counter each time the loop runs (two for each growing chunk), and only where it would have started bands.
+
+**When it does not apply:** to a pass whose weight is known to be 256 or more, whose loop gets a band for every processor, and in a `--debug-memory`
+build, which measures nothing, so what it counts is the same in every run.
+
+**What a program can observe:** the time.
 
 ## A stop in a band reads as in order
 
