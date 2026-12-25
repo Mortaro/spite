@@ -337,7 +337,9 @@ many wait and which was the last. It prints this only on a terminal, so what a f
 
 The server keeps the errors that it told last (`ToldErrors`), by their place and their words. An answer names the changed files, then the places of told errors that are gone
 (`void:`), then the new errors in full, and last how many are left and where the old ones are. Whoever reads it needs nothing from before
-([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted.
+([what it looks like](../../documentation/repl.md#which-errors-still-count)). An error in a typed line belongs to the answer of that line alone and is never counted. A broken file saved back
+to the code that runs is answered `unchanged`. That answer swaps nothing, but it still names what is void and ends `no errors`, so the program shows it. When a
+line waits for it, the console doesn't show it and the told errors stay for the next save.
 
 ### A waiting line is given every error
 
