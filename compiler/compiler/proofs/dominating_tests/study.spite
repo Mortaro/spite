@@ -11,6 +11,8 @@ var dominators = List<Integer>()
 var fact_keys = List<String>()
 var fact_values = List<Boolean>()
 var fact_is_kept = List<Boolean>()
+var fact_lefts = List<Integer>()
+var fact_rights = List<Integer>()
 var largest_function = 2000
 var facts = LowIntermediaryRepresentation.ProvenTests()
 var answered = 0
@@ -220,6 +222,8 @@ func find_the_facts() {
         fact_keys.append("")
         fact_values.append(false)
         fact_is_kept.append(false)
+        fact_lefts.append(-1)
+        fact_rights.append(-1)
         index = index + 1
     }
     (1..count - 1).each(note_a_fact)
@@ -237,6 +241,8 @@ func note_a_fact(block_index: Integer) {
     fallback is_kept or are_settled_before(only)
     fact_is_kept[block_index] = is_kept
     fact_keys[block_index] = key_of(false)
+    fact_lefts[block_index] = compared_left
+    fact_rights[block_index] = compared_right
     fact_values[block_index] = branch.when_true == block_index
 }
 
@@ -256,20 +262,18 @@ func decide_the_branch(block_index: Integer) {
     fallback compare_of(branch.condition, block_index)
     var at = compare_index
     var made_in = compare_block
+    var asked = key_of(false)
+    var opposite = key_of(true)
     var holder = block_index
     while holder != 0 {
-        var fact = fact_keys[holder]
-        crash fact.class == String
         var tested = dominators[holder]
         crash tested.class == Integer
-        if not fact.is_empty and still_holds(holder, tested, block_index) {
-            var value = fact_values[holder] == true
-            if fact == key_of(false) {
+        if fact_lefts[holder] == compared_left and fact_rights[holder] == compared_right {
+            var fact = fact_keys[holder]
+            var is_the_same = fact == asked
+            if (is_the_same or fact == opposite) and still_holds(holder, tested, block_index) {
+                var value = fact_values[holder] == is_the_same
                 answer(block_index, made_in, at, value)
-                return
-            }
-            if fact == key_of(true) {
-                answer(block_index, made_in, at, not value)
                 return
             }
         }

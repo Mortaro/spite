@@ -1424,6 +1424,7 @@ long chain still reads each left side once, as below. The building itself reads 
   stands in its branch's own block, the later one too, and no block on a way from the entered block to the later comparison
   writes the register, nor what follows the one or comes before the other in its block (`still_holds`). Every such way starts
   at the entered block, since it dominates the later one, and coming round the loop makes the earlier test again.
+  The ways are only walked for an earlier test of the same registers with the same answer.
 - **Buys**: a second bound test of an index already tested (`crash values[at]` then `values[at]`) and any repeated
   test of the same values are not made; the branch becomes a jump.
 - **Missing**: a function of more than 2000 blocks.
@@ -1433,7 +1434,8 @@ long chain still reads each left side once, as below. The building itself reads 
   adds its answers to the same record on each function; the pass `low_optimization_passes/proven_bounds` writes
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
 - **Checked by**: tests/dominated_tests,
-  tests/a_test_made_before_a_copied_function_is_not_made_again.
+  tests/a_test_made_before_a_copied_function_is_not_made_again,
+  tests/many_tests_of_counters_compile_in_the_time_they_ask.
 
 ### A proven divisor is not checked
 
