@@ -3170,8 +3170,9 @@ on, or used in any other way; reading and writing its attributes at fixed offset
    itself each pass: `velocity = velocity + pulled` makes the new one while the old is still read) but every copy
    of a register is its last use, so no two registers name one object, and the class releases nothing when it is
    freed, each register of the group gets its own register per attribute and a copy copies them all.
-3. **In the frame.** Otherwise, when the class releases nothing when freed and is at most 4096 bytes, and the
-   function makes at most one object of the group at a time or makes it outside every loop, the allocation becomes
+3. **In the frame.** Otherwise, when the class is at most 4096 bytes, and the function makes at most one object of
+   the group at a time, makes it outside every loop or lets
+   [each place's object go before that place makes the next](#each-place-that-makes-an-object-has-its-own-room), the allocation becomes
    room in the function's frame (`FrameRoom`, cleared to zero where it is made) and its address in a register;
    its retains and releases are dropped, and so is the write of its count when nothing reads it (no load of the
    count in the function, and no callee it is handed to loads it, reads through an address made from it or copies
@@ -3262,6 +3263,21 @@ buffer itself alone. A buffer whose bytes fit in the room inside it (48 bytes) t
 **When it applies:** to a buffer that never leaves its function by the rules of [objects that never leave their
 function](#objects-that-never-leave-their-function-live-in-registers-or-the-frame), made at most one at a time in a
 loop or outside every loop, of at most 4096 bytes, in a function that never touches the mark itself, and only when
+### Each place that makes an object has its own room
+
+A room in the frame belongs to the allocation it replaces, not to the variable, so objects of one group may overlap
+as long as no two of them come from the same place. In `picked = tally.tripled` the new function value is made while
+the old one is still held, and each lies in its own room. What each register may hold is followed from every
+allocation in a loop: where the function reaches that allocation again and a register that is still read may hold
+its earlier object (`before = now`), the objects stay on the heap.
+
+An object whose class lets go of attributes keeps its count in its room: a retain and a release count there without a
+lock, and the release that reaches zero lets go of the attributes and frees nothing. So a function value picked
+while running and only called allocates nothing, whether the callee is inlined or not
+(`each_place_that_makes_an_object_has_its_own_room`).
+
+What a user can observe: fewer allocations.
+
 texts are held whole (the buffer's free function reads the mark). The object that held it is often placed first
 (the list in registers), so the placement runs a second time right after the first cleaning, when the buffer is
 handed only to its own functions and released.

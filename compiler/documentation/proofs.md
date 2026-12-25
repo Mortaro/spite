@@ -2376,9 +2376,8 @@ every build.
   in the frame is an address no other object has while it lives, so the comparison answers as it would on the heap,
   and an object compared is placed only in the frame, never in registers, where it would have no address.
 - **Buys**: no allocation, no count.
-- **Missing**: the fresh result of a function that is not inlined goes to the heap; an object whose class lets go
-  of attributes is placed only in registers, never in the frame, but a `Buffer`, which is placed in the frame and
-  lets go of its own bytes; `.memory.section` answering `'stack'`.
+- **Missing**: the fresh result of a function that is not inlined goes to the heap; an object that may be `null`
+  goes to the heap; `.memory.section` answering `'stack'`.
 - **Falls back**: a heap object.
 - **Lives in**: the low proof `proofs/objects_in_the_frame`, run on the low representation after inlining and
   compile-time evaluation (and again after the late inlining, on the functions it changed): it follows each object
@@ -2621,15 +2620,15 @@ every build.
 
 ### A function value its callee only calls lives in the frame
 
-- **Status**: partly built (only through inlining and known closures, D1043).
-- **Rule**: a function value passed to a function whose every mention of it is a call lives in the caller's frame,
-  uncounted ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
-- **Missing**: the "only calls it" proof over the callee, so a callee not inlined gets a counted heap value.
+- **Status**: built.
+- **Rule**: a function value passed to a function whose every mention of it is a call lives in the caller's frame
+  ([functions_and_operators.md](../../documentation/functions_and_operators.md)), also when it is one of several picked
+  while running: [each place that makes one has its own room](optimizations.md#each-place-that-makes-an-object-has-its-own-room).
 - **Falls back**: a heap function value with a counted receiver.
 - **Lives in**: indirectly, `compile_time_evaluation/partial_evaluation.spite` (an optimisation, which calls a
   known closure directly) and the low proof `proofs/objects_in_the_frame` (a closure object the inlined callee only
-  calls never leaves the caller).
-- **Checked by**: tests/function_value_in_frame, tests/held_value_functions, tests/function_values.
+  calls never leaves the caller; `kept_parameters.spite` asks a callee that is not inlined).
+- **Checked by**: tests/each_place_that_makes_an_object_has_its_own_room, tests/function_value_in_frame, tests/held_value_functions, tests/function_values.
 
 ### A back reference read holds its object
 
