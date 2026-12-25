@@ -1384,7 +1384,8 @@ its read is the error everywhere.
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
   an attribute). A live piece only reads: a brace or block that
   assigns an attribute, writes through one or changes a list it holds (in its lines or a function it calls) is
-  refused (`... a live piece only reads: it writes in 'count = count + 1'`). A tag on its own line elsewhere, and a statement
+  refused (`... a live piece only reads: it writes in 'count = count + 1'`); a function it calls may write into an item
+  of a list it reads, and whatever reads that item runs again. A tag on its own line elsewhere, and a statement
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
   (`'box': <Cube />`, `'box': return <Cube size={2} />`) is one statement.
 - In such a constructor, code whose result reaches a tag is live: it runs again when something it read is written,
@@ -1406,11 +1407,14 @@ its read is the error everywhere.
   by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value; of two equal keys the one
   made first is taken first) or else by position; a matched object keeps its state, new ones are made, missing ones
   taken out of the tree; what stays in its place is not touched, so one more row costs one placing. A write runs the pieces it reaches inside the write, before the next line, in every
-  program (no frame, no flush): a read right after it sees the new value, and ten writes in a row run the pieces ten
+  program (no frame, no flush): a read right after it sees the new value, and ten new values in a row run the pieces ten
   times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
   and the loop reads none of them), which runs them once after the loop. A live block of a component finishes before
   it or another block of the component runs again: if placing its tags changes what one reads (also when a child
-  calls a function that writes an attribute), that one runs right after it, once per change. A brace among the
+  calls a function that writes an attribute), that one runs right after it, once per change. Writing the value an
+  attribute already has runs nothing, however the object was reached (numbers, texts, `Boolean`s and enums by `==`, an
+  object only when it is the same one: a new `Vector2` with equal contents is a change). A block that changes what it
+  reads itself on every run stops the program after 1000 runs in a row, with an error at the block's line. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. While a brace or live block runs, every tag it makes, in the block or in
   a function it calls at any depth (`{badge()}` with `return <Badge text={title} />`), takes back the object the
