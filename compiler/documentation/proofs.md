@@ -4259,7 +4259,9 @@ everywhere, each for a reason:
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
   (`is_a_memo_call`), `owned/own_copy_life.spite`.
-- **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
+- **Checked by**: tests/band_passes_ask_a_memo_and_read_files,
+  tests/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
+  `fallback` down for the join take the same lock the function takes).
 
 ### A remembered answer depends on its key alone
 
