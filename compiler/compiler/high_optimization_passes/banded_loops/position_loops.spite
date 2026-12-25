@@ -61,6 +61,7 @@ var _items_of_a_run = 64
 var _stopped = "band$stopped"
 var _every_position = 2147483647
 var _round = "band$round"
+var _statements_before_the_bands = 2
 
 func PositionLoops(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -384,6 +385,10 @@ func banded_loop(
         held = made_held_alone(band_names, list_place, list_class, element_class, walks, writes_only_the_item)
     }
     var driving = driver(split, band, held, list_place, list_class, index_name, least, walks)
+    var is_plain = not held and not asks_each_item and not asks_the_count and not is_in_rounds
+    if items_of_a_band > 0 and is_plain {
+        driving = call_the_band_alone_below(driving, band, index_name, least)
+    }
     if asks_each_item {
         run_the_left_out(driving, claiming, index_name)
     }
@@ -393,6 +398,39 @@ func banded_loop(
         leave_where_it_stopped(driving, index_name)
     }
     return driving
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
+func call_the_band_alone_below(
+    driving: HighIntermediaryRepresentation.Statements.Block,
+    band: Model.FunctionModel,
+    index_name: String,
+    least: Integer,
+): HighIntermediaryRepresentation.Statements.Block {
+    var counting = HighIntermediaryRepresentation.Statements.Block(0)
+    var splitting = HighIntermediaryRepresentation.Statements.Block(0)
+    var index = 0
+    while index < driving.statements.count {
+        var statement = driving.statements[index]
+        if index < _statements_before_the_bands {
+            counting.statements.append(statement)
+        } else {
+            splitting.statements.append(statement)
+        }
+        index = index + 1
+    }
+    var start = read(index_name, integer)
+    var end = read("{index_name}$length", integer)
+    var running = call_band(band, start, end)
+    var ran = HighIntermediaryRepresentation.Statements.Evaluate(running, 0)
+    var alone = HighIntermediaryRepresentation.Statements.Block(0)
+    alone.statements.append(ran)
+    var span = read("{index_name}$span", integer)
+    var enough = number(least)
+    var is_enough = operation('greater_or_equal', span, enough, boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_enough, splitting, alone, 0, "")
+    counting.statements.append(choosing)
+    return counting
 }
 
 # ../../../documentation/proofs.md#a-pass-that-may-change-how-long-its-own-list-is-asks-the-count

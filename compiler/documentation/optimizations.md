@@ -7059,7 +7059,9 @@ hundred particles and a great deal over a million. So a pass that writes its own
 never refused for being light. What the compiler works out is how many items make one band worth starting, 100,000
 units of weight divided by what one pass weighs, and the driver cuts the list into that many bands when the loop
 starts: the count divided by the items of a band, and never more than the processors. A list too short for two bands
-runs in order, as written, after one comparison. In a counted loop of one such pass the rounds count
+runs in order, as written, after one comparison: the driver calls the band's function once, for the whole list, and
+asks for no table and no log, so the call can be put back in place of the loop, where the count is known to bound it
+(tests/a_short_list_of_numbers_runs_its_loop_directly). In a counted loop of one such pass the rounds count
 too, since each band runs them all.
 
 ```spite
