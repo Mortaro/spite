@@ -1,4 +1,4 @@
-# `TreeNode`, `Tree`
+# `TreeNode`
 
 With a `TreeNode`, objects form a tree: a window with its buttons, a car with its wheels. Each object can then ask what is above, below and
 beside it.
@@ -44,8 +44,7 @@ One line in a class is enough, without a value: `var tree_node: TreeNode<Part.Pi
 get your own objects, never the nodes. Trees are most often written [with tags](../../documentation/markup.md#a-tree-the-language-keeps) instead of by
 hand.
 
-A class that only stands in a tree and never looks around needs no `tree_node`. From outside, `child.tree_node.parent` works for it too. `Tree.Placed` is the
-type of anything that has a place in a tree.
+A class that only stands in a tree and never looks around needs no `tree_node`. From outside, `child.tree_node.parent` works for it too.
 
 ## Look around
 
