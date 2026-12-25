@@ -4728,6 +4728,7 @@ site that waited only through it now waits in place: the hazards are checked aga
 until no site is held (`Frame.Starts.hold_the_hazards`), and a site is never started before its hazards are checked.
 The report names, for each side, the function of the program that touches what both touch; for a function of the library it
 names the one that asked for it.
+"Frame work that may end in a later frame" lists every started call and every rest of a block that moved with one.
 
 ## What stands after a started call goes with it
 
