@@ -4,6 +4,8 @@
 type Generator {
     low: LowIntermediaryRepresentation.LoweredProgram
     function_map: String
+    code_marks: Generators.X64.CodeMarks?
+    code: Buffer
     reload_host: Model.ReloadHost
     reload_answer: List<String>
     reload_bytes: Buffer
@@ -226,6 +228,7 @@ func write_the_executable(generator: Generator) {
     file.is_executable = true
     var function_map = with_the_source(generator.function_map)
     write_beside(path, function_map, "functions")
+    write_the_machine_code(generator)
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
@@ -415,6 +418,22 @@ func write_low_ir(low: LowIntermediaryRepresentation.LoweredProgram) {
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var printer = Printers.LowIntermediaryRepresentation.Printer(function)
+        var text = printer.text()
+        pieces.add(text)
+        index = index + 1
+    }
+    tell_the_pieces(pieces)
+}
+
+# ../../documentation/executable.md#how-the-machine-code-is-printed
+func write_the_machine_code(generator: Generator) {
+    var marks = generator.code_marks
+    fallback marks
+    var path = build_path_of("machine_code.txt")
+    var pieces = WrittenInPieces(path)
+    var index = 0
+    while index < marks.lowered.count {
+        var printer = Printers.MachineCode.Printer(marks, generator.code, index)
         var text = printer.text()
         pieces.add(text)
         index = index + 1
