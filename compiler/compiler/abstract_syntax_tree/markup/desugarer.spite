@@ -1034,13 +1034,9 @@ func attach_the_list(list_name: String, owner: String, child: AbstractSyntaxTree
     var outer = held
     held = List<Compiler.WrittenStatement>()
     attach_all_or_the_change(list_name, owner, is_shown, is_followed, child.line)
-    var body = AbstractSyntaxTree.Shapes.Statements.Block(held)
-    body.line = child.line
+    var present = held
     held = outer
-    var condition = parsed_value("{list_name}.class != Null", child.line)
-    var given = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, body, null)
-    given.line = child.line
-    place(given)
+    place_when("{list_name}.class != Null", present, child.line)
 }
 
 # ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
@@ -1048,9 +1044,8 @@ func follows_its_list(holder: String, child: AbstractSyntaxTree.Shapes.Markup.Ch
     fallback placing_in_place and live_region >= 0 and not list_holders.contains(holder)
     fallback live.learn_a_followed_list(live_region, child.expression)
     var region = live_region
-    var lines = ["var live_change_{region} = _live_moved_{region}", "_live_moved_{region} = null"]
-    var statements = parsed_statements(lines, child.line)
-    statements.each(place)
+    place_a_line("var live_change_{region} = _live_moved_{region}", child.line)
+    place_a_line("_live_moved_{region} = null", child.line)
     return true
 }
 
@@ -1068,29 +1063,39 @@ func attach_all_or_the_change(
     }
     var region = live_region
     var moved_place = tree_names.place_of("live_item_{region}")
-    var lines = [
-        "var live_index_{region} = -1"
-        "if live_change_{region} \{"
-        "    var live_item_{region} = live_change_{region}.item"
-        "    if live_item_{region} \{"
-        "        live_index_{region} = live_change_{region}.index"
-        "        live_put_{region}.add_child({moved_place})"
-        "    }"
-        "}"
-        "var live_follows_{region} = live_put_{region}.put(live_index_{region}, {list_name}.count)"
-    ]
-    var statements = parsed_statements(lines, line)
-    statements.each(place)
+    place_a_line("var live_index_{region} = -1", line)
     var outer = held
     held = List<Compiler.WrittenStatement>()
-    attach_each(list_name, owner, is_shown, line)
-    var body = AbstractSyntaxTree.Shapes.Statements.Block(held)
-    body.line = line
+    place_a_line("live_index_{region} = live_change_{region}.index", line)
+    place_a_line("live_put_{region}.add_child({moved_place})", line)
+    var moving = held
+    held = List<Compiler.WrittenStatement>()
+    place_a_line("var live_item_{region} = live_change_{region}.item", line)
+    place_when("live_item_{region}", moving, line)
+    var changing = held
     held = outer
-    var condition = parsed_value("not live_follows_{region}", line)
-    var whole = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, body, null)
-    whole.line = line
-    place(whole)
+    place_when("live_change_{region}", changing, line)
+    place_a_line("var live_follows_{region} = live_put_{region}.put(live_index_{region}, {list_name}.count)", line)
+    held = List<Compiler.WrittenStatement>()
+    attach_each(list_name, owner, is_shown, line)
+    var every = held
+    held = outer
+    place_when("not live_follows_{region}", every, line)
+}
+
+# ../../../documentation/markup.md#a-change-of-a-list-places-only-what-it-changed
+func place_a_line(written: String, line: Integer) {
+    var statements = parsed_statements([written], line)
+    statements.each(place)
+}
+
+func place_when(written: String, statements: List<Compiler.WrittenStatement>, line: Integer) {
+    var body = AbstractSyntaxTree.Shapes.Statements.Block(statements)
+    body.line = line
+    var condition = parsed_value(written, line)
+    var given = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, body, null)
+    given.line = line
+    place(given)
 }
 
 func owner_held_by(owner: String): String {
