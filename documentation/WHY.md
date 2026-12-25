@@ -229,14 +229,14 @@ the compiler decides which one of the cycle holds no count, and decides what run
 
 The compiler is written in Spite and builds itself. It writes machine code directly (Windows and Linux on x64 today), so a
 program needs no C compiler, linker or toolchain beside it, and a build is one program doing one job from source to
-executable. Compilation speed and live reload matter more than anything else in the toolchain: `--validate-unreached` lists
-the errors without building, and `--hot-reload` swaps changed functions into a running program.
+executable. Compilation speed and live reload matter more than anything else in the toolchain: a plain `spite` swaps what you
+save into the running program, and `--validate-unreached` lists the errors without building.
 [compiler.md](compiler.md)
 
 ## A running program that answers questions
 
-Run a program with `--hot-reload --repl-port=4000` and it keeps running while you work. Save a file and the
-functions whose code changed are swapped in, and every object keeps its state. Ask it anything in Spite
+Start a program with `spite` and it keeps running while you work. Save a file and the
+functions whose code changed are swapped in, and every object keeps its state ([try it](getting_started.md#change-it-while-it-runs)). Ask it anything in Spite
 (`World().player.health`, `Monster.attributes`), as a line compiled into the running program. Every answer is one
 line of JSON, so a script or a model can drive it as easily as a person
 ([repl.md](repl.md)).
