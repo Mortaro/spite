@@ -6698,6 +6698,9 @@ last error touched, so nothing has to be saved around them. Only a write to one 
 `TlsSetValue`, which makes the thread's table when it has none yet. On Linux a slot was read in its place already, and the two
 steps that kept the last error did nothing; they are gone.
 
+A build that swaps its code always holds both routines. A reload [writes only the changed functions](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed),
+so whether one of those uses a slot says nothing about the running program, and the shared routines must be the same bytes.
+
 **What a program can observe:** the time.
 
 ## A rest and a prompt are system primitives
