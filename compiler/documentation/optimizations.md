@@ -1218,7 +1218,9 @@ where the buffers, the starts and the end are names the loop does not assign. `S
 `replace`, `split`, `trim`, `Buffer(from: text)`, `upper_case` and `lower_case`, and `Buffer`'s `append_buffer`, `copy`,
 `read_buffer_at` and `read_string_at` are each one copy per run instead of a call per byte. `equals`, `starts_with`, `ends_with`,
 `contains`, `index_of`, `split` and `replace` compare eight bytes at a time (one 64-bit load from each side), and
-look for a match only where the first byte matches. A number's text counts its digits, makes room once
+look for a match only where the first byte matches. A text compared with itself, or with a copy that shares its
+bytes, is equal without reading them: `equals` and a dictionary's look at a key first ask whether both read the same
+`Buffer` (`tests/the_same_text_equals_itself_at_once`). A number's text counts its digits, makes room once
 and writes them from the last, into the text it answers.
 
 ```
