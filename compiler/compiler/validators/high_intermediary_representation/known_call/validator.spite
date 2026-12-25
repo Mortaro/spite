@@ -25,7 +25,7 @@ func check_an_argument_name(
     fallback argument_name.class != String
     return mistake(
         context,
-        "'{call_name}.arguments' is filled by the argument's name, written as a literal: '{call_name}.arguments[\"name\"] = value'",
+        "'{call_name}.arguments' is filled by a name known while compiling, and this one is known only while running: write it ('{call_name}.arguments[\"name\"] = value') or read it off the function's argument ('{call_name}.arguments[parameter.name] = value')",
     )
 }
 
@@ -79,6 +79,17 @@ func check_a_filled_argument(
     return mistake(
         context,
         "'{call_name}' leaves the argument '{argument}' of '{function_name}' unfilled: set '{call_name}.arguments[\"{argument}\"]' before 'call()'",
+    )
+}
+
+func check_a_fill_in_a_branch(
+    context: HighIntermediaryRepresentation.Building.Context,
+    call_name: String,
+    argument: String,
+): Validators.Answer {
+    return mistake(
+        context,
+        "'{call_name}.arguments[\"{argument}\"]' is filled in a branch that may not run, so '{call_name}.call()' can be reached without it: choose the value into a 'var' first, and fill the argument with it before the call, outside the 'if'",
     )
 }
 

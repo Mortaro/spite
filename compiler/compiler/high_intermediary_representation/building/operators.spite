@@ -686,6 +686,12 @@ func bound_class_test(
     var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
     fallback compares and left.name == "class"
     var target = left.target
+    var arguments = PickedArguments(context, values)
+    var asked = arguments.proven_parameter(target)
+    if asked {
+        judge_a_type_compared(binary)
+        return decided_argument_test(binary, asked.parameter_type)
+    }
     var reflected = reflection_bound_to(function, target)
     if reflected {
         judge_a_type_compared(binary)
@@ -698,6 +704,19 @@ func bound_class_test(
         return decided_class_test(binary, binding.member_type)
     }
     return null
+}
+
+# ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk
+func decided_argument_test(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    asked: Model.Type,
+): Compiler.Value? {
+    var compared = values.walked_class_type_of(binary.right)
+    if not compared {
+        return decided_class_test(binary, asked)
+    }
+    var is_the_same = asked.is_the_same_as(compared)
+    return values.boolean_constant(is_the_same == (binary.operator == 'equal_equal'))
 }
 
 # ../../../../documentation/reflection.md#a-class-or-a-type-in-one-parameter
@@ -1977,6 +1996,10 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     var looked_up = lookups.decided_presence(expression)
     if looked_up {
         return looked_up
+    }
+    var argument_presence = PickedArguments(context, values).decided_presence(expression)
+    if argument_presence {
+        return argument_presence
     }
     var written_value = values.value_of(expression, null)
     var is_a_maybe_handle = written_value.value_type.kind == 'handle' and written_value.value_type.is_nullable

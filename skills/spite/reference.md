@@ -1121,6 +1121,12 @@ its read is the error everywhere.
   function's declared type. With a declaration known only while running (`value.class.functions[name]`) the call fills
   no arguments: `call.call()` runs a function taking none on an instance of its class (halting otherwise) and drops its
   answer, and `call.arguments` on it is refused.
+  The function a walk hands over is known in each copy of the walker, so `Monster.functions.each(call_it)` with
+  `var call = Call(function, troll)` fills it like a written one: `call.arguments[parameter.name] = 3` after
+  `var parameter = function.arguments[0]` and a `fallback parameter and parameter.class == Integer`, a written name, or a
+  name built from known texts. A copy whose value does not fit is a compile error naming the function, so put the
+  `fallback` first (`.functions` lists setters too: `fallback not function.name.starts_with("set_")`). Fill outside a
+  run-time `if`: a fill in a branch that may not run is refused, so choose the value into a `var` first.
   There is no `call_with`. A name built from holes whose values are known while compiling is a name written in the
   code: in a walk over attributes, `var setter = Watched.functions["set_{attribute.name}"]`, `if setter` keeps its
   branch and `Call(setter, kept)` is the direct `kept.set_label(...)`. Every attribute has a `set_` (the

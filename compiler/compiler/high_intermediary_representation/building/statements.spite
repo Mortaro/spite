@@ -386,6 +386,11 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         add(known_call)
         return
     }
+    var arguments = PickedArguments(state.context, state.values)
+    if arguments.declared_by(statement) {
+        flush_the_pending()
+        return
+    }
     fallback known.is_built_after_remembering(statement)
     var declared: Model.Type? = null
     if statement.declared_type {
@@ -1085,12 +1090,8 @@ func built_up_to_its_else_if(
     statement.condition = condition_links.written_form(statement.condition)
     statement.condition = fixing.fixed_a_type_test(state.values.context, state.values, statement.condition)
     var written = statement.condition
-    crash statement.condition
-    var known = KnownCalls(state.context, state.values)
-    if known.names_a_known_declaration(written) {
-        ifs.build_a_decided_if(statement, true)
-        return null
-    }
+    crash written
+    fallback not ifs.built_for_what_is_known(statement, written)
     var printer = Printers.Spite.ExpressionPrinter(statement.condition)
     var written_condition = printer.text()
     note_a_proven_condition(written)
@@ -1443,13 +1444,17 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var crashes = Crashes(state)
     statement.condition = condition_links.written_form(statement.condition)
     var written_condition = statement.condition
+    crash written_condition
+    if PickedArguments(state.context, state.values).is_known_there(written_condition) {
+        crashes.prove_a_known_argument(written_condition, "fallback", statement.line)
+        return true
+    }
     statement.condition = condition_links.with_its_links(statement.condition)
     var build_reads_before = state.context.folded_build_reads
     var notes_the_orders = crashes.started_noting_the_orders(written_condition, is_whole)
     var condition = operators.condition_of(statement.condition)
     state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     if notes_the_orders {
-        crash written_condition
         var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(written_condition)
         guard.line = statement.line
         guard.column = statement.column
