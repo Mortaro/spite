@@ -1,0 +1,37 @@
+var console = Console()
+var tally = Tally()
+
+var fixture = DynamicLibrary()
+
+var _threads = 2
+var _calls = 500
+
+# ../../../standard_library/documentation/foreign_libraries.md
+func AFunctionIsHandedToCFromTwoThreadsAtOnce() {
+    var opened = fixture.load_file("tests/a_function_is_handed_to_c_from_two_threads_at_once/fixture.dll")
+    crash opened
+    fixture.declarations["report_from_threads"] = DynamicLibrary.FunctionDeclaration(
+        "report_from_threads",
+        [
+            DynamicLibrary.Argument("threads", Integer)
+            DynamicLibrary.Argument("calls", Integer)
+            DynamicLibrary.Argument("report", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Nothing,
+    )
+    var work = Work()
+    var reporting = ForeignCallback(work.report, 'context_first')
+    report_from_threads(reporting.address, reporting.context)
+    console.print("both threads were inside at once:", tally.most_inside == _threads)
+    console.print("rounds asked by their own thread, twice each:", tally.right_rounds)
+}
+
+func report_from_threads(report: Long, context: Long) {
+    var call = DynamicLibrary.Call(fixture.declarations["report_from_threads"])
+    call.arguments["threads"] = _threads
+    call.arguments["calls"] = _calls
+    call.arguments["report"] = report
+    call.arguments["context"] = context
+    call.call()
+}

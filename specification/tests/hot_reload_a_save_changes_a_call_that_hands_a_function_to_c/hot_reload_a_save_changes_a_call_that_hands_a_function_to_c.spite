@@ -1,0 +1,33 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var sorter = Sorter()
+
+var _most_waits = 5000
+
+# ../../../compiler/documentation/hot_reload.md#the-manifest
+func HotReloadASaveChangesACallThatHandsAFunctionToC() {
+    write_over("sorter.spite", "sorter_before.txt")
+    var first = sorter.sorted()
+    console.print("before the save:", first)
+    write_over("sorter.spite", "sorter_changed.txt")
+    var pause = Duration(10, 'milliseconds')
+    var now = first
+    var waited = 0
+    while now == first and waited < _most_waits {
+        program.sleep(pause)
+        now = sorter.sorted()
+        waited = waited + 1
+    }
+    console.print("after the save:", now)
+}
+
+func write_over(target: String, source: String) {
+    var from: Path? = "{build.program}/{source}"
+    var to: Path? = "{build.program}/{target}"
+    crash from and to
+    var text = File(from).read_as_string()
+    crash text
+    crash File(to).write_string(text)
+}
