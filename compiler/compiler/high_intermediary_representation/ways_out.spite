@@ -1,0 +1,96 @@
+# ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+
+var leaving = List<String>()
+var leaves_here = false
+var has_returned = false
+
+var _calls_that_come_back = [
+    "write"
+    "WriteFile"
+    "GetStdHandle"
+    "GetFileType"
+    "GetConsoleMode"
+    "SetConsoleMode"
+    "ioctl"
+    "clock_gettime"
+    "QueryPerformanceCounter"
+    "QueryPerformanceFrequency"
+    "GetSystemTimePreciseAsFileTime"
+]
+
+func begin() {
+    leaves_here = false
+    has_returned = false
+}
+
+func keep_the_function(key: String) {
+    if leaves_here {
+        leaving.append(key)
+    }
+}
+
+func note_a_return() {
+    has_returned = true
+}
+
+func note_a_stop(is_in_the_library: Boolean) {
+    if not is_in_the_library {
+        leaves_here = true
+    }
+}
+
+func note_a_foreign_call(name: String, is_in_the_library: Boolean) {
+    if not is_in_the_library or not _calls_that_come_back.contains(name) {
+        leaves_here = true
+    }
+}
+
+func may_leave(statements: List<Compiler.Statement>, function_key: String, study: Assignments): Boolean {
+    study.logged_function_key = function_key
+    study.read_out_of_any_function()
+    study.current_calls = List<String>()
+    study.current_writes = List<String>()
+    study.held_drops.hold_nothing_yet()
+    study.is_in_the_library = false
+    begin()
+    statements.each(study.read_a_statement)
+    if leaves_here or has_returned {
+        return true
+    }
+    study.note_the_drops_reached(study.drops)
+    var calls = study.current_calls
+    var index = 0
+    while index < calls.count {
+        var key = calls[index]
+        if leads_out(key, study) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func leads_out(key: String, study: Assignments): Boolean {
+    if key == "$unknown" or not study.indices.contains(key) and key.starts_with("$") {
+        return true
+    }
+    fallback study.indices.contains(key)
+    var reached = study.reach_of(key)
+    var unknown = study.indices["$unknown"]
+    crash unknown.class == Integer
+    return reached[unknown] == true or is_in_reach(reached, study.indices)
+}
+
+func is_in_reach(reached: List<Boolean>, indices: Dictionary<String, Integer>): Boolean {
+    var index = 0
+    while index < leaving.count {
+        var key = leaving[index]
+        var place = indices[key]
+        crash place.class == Integer
+        if reached[place] == true {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

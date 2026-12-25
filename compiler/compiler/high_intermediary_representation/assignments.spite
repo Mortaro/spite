@@ -59,6 +59,7 @@ var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
 var shared_reaches = SharedReaches()
+var ways_out = WaysOut()
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -79,6 +80,7 @@ func read_the_program(high: HighProgram) {
     reaches = Dictionary<Integer, List<Boolean>>()
     taken_as_values = List<String>()
     drops = List<String>()
+    ways_out = WaysOut()
     callbacks = List<String>()
     bodies = Dictionary<String, HighFunction>()
     reads_of = Dictionary<String, List<Model.AttributeModel>>()
@@ -302,6 +304,7 @@ func read_a_function(function: HighFunction) {
     function.function.parameters.each(note_a_parameter)
     parameter_calls = List<String>()
     calls_only_its_parameters = true
+    ways_out.begin()
     read_a_block(function.body)
     if not calls_only_its_parameters {
         parameter_calls.each(current_calls.append)
@@ -319,6 +322,7 @@ func read_a_function(function: HighFunction) {
         current_writes.append(anything)
     }
     bodies[key] = function
+    ways_out.keep_the_function(key)
     if keeps_the_reads {
         reads_of[key] = current_reads
         answer_makings.keep_what_is_made(key)
@@ -955,6 +959,7 @@ func read_an_assignment(assigned: Statements.Assign) {
 }
 
 func read_a_return(returned: Statements.Return) {
+    ways_out.note_a_return()
     held_drops.kept_value = returned.value
     read_a_value(returned.value)
     hand_on(returned.value)
@@ -973,6 +978,7 @@ func hand_on(value: Compiler.Value?) {
 }
 
 func read_a_stop(stop: Statements.Stop) {
+    ways_out.note_a_stop(is_in_the_library)
     stop.shown.each(read_a_present)
     read_a_value(stop.then)
 }
@@ -1645,6 +1651,7 @@ func read_an_attribute(read: Values.AttributeRead) {
 
 func read_a_foreign_call(call: Values.ForeignCall) {
     current_calls.append("$foreign")
+    ways_out.note_a_foreign_call(call.function_name, is_in_the_library)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]

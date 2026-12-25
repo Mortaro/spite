@@ -156,6 +156,8 @@ clearing a function's facts once it has, so no fact outlives the round that prov
    see `proofs.md`.
 17. `calls_that_never_end`: a function whose every path calls itself again, directly or through others, is a compile
    error; see `proofs.md`.
+18. `loops_that_never_end`: a loop whose condition nothing in it can change and nothing in it can leave is a compile
+   error, through the calls it makes; see `proofs.md`.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
 their narrowed types, the block and the statement's place in it); `proofs.md` lists them.
 
