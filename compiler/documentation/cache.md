@@ -73,20 +73,46 @@ If the kept list is damaged, it is thrown away.
 Many builds may write one cache at the same moment, and there is no lock. That works because of three rules:
 
 - **An entry never changes.** Two builds that work out the same key write the same bytes.
-- **Written aside, then renamed.** A build writes into `temporary/` and renames the file to its key. If the name exists,
-  another build was first, and this one removes its copy. Nobody ever reads half a file.
-- **Sealed.** Every entry ends with its length and a digest of its bytes. A short or changed file is moved away and
-  treated as missing.
+- **Written aside, then renamed.** A build writes into `temporary/` and renames the file to its key. If the name exists
+  with this cache's seal, another build was first, and this one removes its copy; a file there without the seal is moved
+  away first. Nobody ever reads half a file.
+- **Sealed.** Every entry ends with its length and a sum of its bytes. A short or changed file is moved away and
+  treated as missing. Which sum depends on who could have written the folder
+  ([sealed by this machine](#sealed-by-this-machine)).
 
 Two builds that need the same new entry both make it. That costs a little time once.
+
+## Sealed by this machine
+
+A folder that came with a program may hold entries somebody else wrote. An entry that is only asked whether it exists,
+like the one that says every rule of a file was met, would then skip that file's checks. So the sum depends on who could
+have written the folder:
+
+- **Inside the program, or named by the program's `.env`** (the default `.spite/cache/` included): each entry ends with
+  a 128-bit SipHash-2-4 (`cache/sip_sum.spite`) of its bytes followed by its name (`objects/<key>` or `records/<key>`)
+  and the name's length. Its key is 16 bytes worked out from `seal.key` in the user's folder
+  (`mapping/machine_seal.spite`: 32 random bytes, readable by its user only, made once under `seal.lock`, and made
+  again when missing or not 32 bytes). Without that key nobody can write an entry this machine believes, nor move one to
+  another name. These entries live in a tree of their own, `<digest of the compiler>_sealed`. A `.spite` folder copied
+  to another person is made again there, with no message.
+- **Named by `--cache-path` or the process's `CACHE_PATH`, outside the program**: naming it is the user's own act of
+  trust, so each entry ends with a fast unkeyed sum of its bytes. Such a folder can be sent to somebody else and used there.
+
+`.spite/file_digests` always carries an HMAC-SHA256 under the same key on its last line; without it every file is
+digested afresh. A machine with no folder for the user (no rooted `LOCALAPPDATA`, `XDG_CACHE_HOME` or `HOME`, or one that
+can't be written) has no key: nothing is kept in a sealed cache there, and the build works without it.
 
 ## A compiler names its tree by its source
 
 A tree belongs to a compiler's source, not to its executable. While building, the compiler digests every text it reads,
 and writes the digest of them all as the second line of the program's `.functions` file. A running compiler reads that line
 from its own `.functions` and uses it as the name of its tree, so a Windows and a Linux compiler of the same source share
-one. The library's folder for one system is left out of the digest, since only its system calls differ. A compiler without
-the line uses the digest of its executable's bytes, worked out on every compile.
+one. The library's folder for one system is left out of the digest, since only its system calls differ.
+
+A compiler without the line names its tree by its executable's bytes. It reads them on every compile, since a file's
+size and time prove nothing, and mixes them a word at a time into two 64-bit numbers (`QuickDigest`). That takes well under a
+second for 250 MB, where a SHA-256 took more than six. Nobody has to be kept from forging the name, since whoever can write the compiler
+needs no cache.
 
 This has one consequence for whoever builds the compiler with itself: the rounds of a build to a fixed point have the
 same source, so a later round would take what an earlier one worked out and prove nothing. `bootstrap.sh`,
@@ -119,8 +145,8 @@ read at each typed line, so it is [lines of text](hot_reload.md#the-manifest), h
 An entry comes from a folder that other programs, other compilers of the same source and other machines share, so its
 bytes are read as data from outside. The seal finds a short or changed file. Past the seal, `ByteReading` never stops on
 what it reads: a count larger than the bytes left, a text that is not UTF-8, a number longer than five bytes or past an
-`Integer`, a flag other than 0 or 1, a tag, a kind or an earlier node's place outside its list each mark the reading
-broken, and from then on every read answers nothing. `entry()` and `desugared_entry()` answer `null` for a broken
+`Integer`, a flag other than 0 or 1, a tag, a kind or an earlier node's place outside its list, and a node more than 10 000 levels inside
+others, which would need more stack than a thread has, each mark the reading broken, and from then on every read answers nothing. `entry()` and `desugared_entry()` answer `null` for a broken
 reading or one that ends before its bytes do, a record that does not read is `null` as well, and each is put aside, so
 the build reads the file itself and writes the entry again.
 
@@ -162,7 +188,7 @@ The fixes of tags read the tag's class directly and run on every build.
 | the questions of a file | `symbols/file_questions.spite`, `symbols/desugaring.spite` |
 | the digest of a file on disk, kept so an unchanged file is not hashed again | `cache/file_digests.spite` |
 | the sweep | `cache/sweep.spite` |
-| the name of a compiler's tree | `cache/compiler_digest.spite`, `cache/source_digest.spite` |
+| the name of a compiler's tree | `cache/compiler_digest.spite`, `cache/source_digest.spite`, `cache/quick_digest.spite` |
 
 ---
 

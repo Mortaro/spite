@@ -167,6 +167,13 @@ change, `Layout.lay_out_to_move` keeps every attribute with the same name and ty
 memory, and every reference to it stays good. The reload compiles a function that sets the new defaults, and `_reload_settle` calls it on every
 object of the class. The value of a removed attribute is not released.
 
+### An object a save subscribes gets a back word
+
+An observer [holds the owner of a subscribed function back](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back): it counts no reference, and the
+owner has a back word that leads to the function values that point at it. In a program where no object of a class was ever subscribed, that class has no such
+word. When a save subscribes the first one, the back word takes a free place like a new attribute, and the class's free function is written again, since it empties
+what points at the object.
+
 ### A reload that changes the tags
 
 A constructor that [assembles tags](markup.md) is written as two functions in these builds: what comes before the first tag, and `_live_assemble()` with the
@@ -197,7 +204,8 @@ for an armed record of this thread, puts the registers back and goes on there.
   is also kept for the answer.
 - **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the old
   addresses of the slots and the old manifest. If the new code crashes before the loop comes round again or its function returns, the old addresses are
-  written back, and the program goes on with the old code. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
+  written back, and the program goes on with the old code. A function called for the first time in between, such as one the crash report needs, is taken
+  back with it and waits for its first call again. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
   up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
   (`_swap_window_is_open()`), so the loop's own check point is reached on its next pass even when one inside the pass, such as in `Program.sleep`, answered the
   flag first. A crash many passes later in the same function therefore keeps the save.
@@ -367,7 +375,11 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name (two
 states that both start as zeroes differ only there), a constant that points nowhere but into itself (a text) by its bytes, and any other data by its number as well
 as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what the data is too (`_let_go_before_<slot>`),
-never after its number.
+never after its number. What a call knows of its arguments (`Call.known_arguments`) isn't in it: the passes before have used that up, and the machine code
+doesn't show it.
+
+The digests are worked out in bands, one function each, which is most of what a typed line needs after it is lowered. A value printed there may only be a number, a
+text or a list of them: an object handed over as something printable makes the whole loop run in order.
 
 ### A whole compile writes again what an answer wrote
 
@@ -405,7 +417,8 @@ singleton. Otherwise that study is made again for the whole program.
 
 A function that becomes a function value is asked the same questions: what a call of any function value may write stays as it was
 (`StudiedWrites.first_newly_written`), and no started work reaches it (`StudiedWrites.first_started`). Attributes that are new, or belong to a class the program never
-had, don't count, since no running code reads them. What the studies answer differently is named by `Differences`.
+had, don't count, since no running code reads them, and neither do writes that [no running function can hold](#a-write-no-running-function-can-hold-changes-nothing).
+What the studies answer differently is named by `Differences`.
 
 Lowering a save asks two more questions about the whole program. Which singletons nothing writes after they are made is answered from the writes that the first save
 read: a later one adds those of its functions, and a write that went away stays counted, which only leaves an optimisation out. Which stores
@@ -414,6 +427,16 @@ calls an object that can sit in a cycle. The server's log says how many function
 
 Which classes [show as text](../../documentation/values_and_types.md#values-in-text) is asked again only when a class, an attribute or a function came since, and the texts of
 a default are settled again only in a class with a default that changed.
+
+### A write no running function can hold changes nothing
+
+A changed function may write an attribute that it didn't write before: the first `numbers.subscribe(...)` of a program makes the list's observer and fills it.
+That matters only to a running function that holds what the attribute gave while it calls the changed one. `HeldWrites` looks for such a function once a new write
+is found, and the save compiles everything only when there is one:
+
+- A write to an object that the function has just made counts for nothing. No running function has that object.
+- A running function can hold what an attribute gave if it reads the attribute itself, or calls a function that reads it and answers something. It is asked whether it
+  reaches the changed function.
 
 ### A reload asks again which chains are one loop
 

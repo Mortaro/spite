@@ -20,6 +20,7 @@ var session_facts = List<String>()
 var _crash_report = ""
 var _put_back_slots = List<Long>()
 var _put_back_values = List<Long>()
+var _may_be_taken_back = false
 var _swapped_now = false
 var _waits_for_the_server = false
 var _said_it_waits = false
@@ -74,6 +75,8 @@ func check_point() {
     }
     if _swap_window_is_open() {
         _raise_the_check_point()
+    } else {
+        _may_be_taken_back = false
     }
     _tell_what_the_server_said()
     var changed = _saved_files()
@@ -92,6 +95,7 @@ func check_point() {
     var told = _reloaded_at_a_check_point()
     crash told == last_answer
     if _swapped_now {
+        _may_be_taken_back = true
         _rescue_the_swap()
         _raise_the_check_point()
     }
@@ -266,6 +270,7 @@ func _took_the_answer(address: Long): String {
         last_answer = answer
         return last_answer
     }
+    _may_be_taken_back = false
     var swapped = swap_in(library_path, address)
     if not swapped.is_empty {
         return refused(swapped)
@@ -383,9 +388,7 @@ func keep_the_manifest(pending: String) {
         var host = File(host_file_path)
         var before_path: Path? = "{stem}.reload_before"
         crash before_path
-        var before = File(before_path)
-        var no_before = not before.exists() or before.remove()
-        var cleared = no_before and (not host.exists() or host.move_to(before_path))
+        var cleared = _cleared_for_the_next(host, before_path)
         var pending_path: Path? = pending
         crash pending_path
         var renamed = File(pending_path)
@@ -395,6 +398,16 @@ func keep_the_manifest(pending: String) {
         lost_the_manifest = "the new code is swapped in, but its manifest '{pending}' could not take the place of the running program's, so a later reload would compile against code the program no longer runs: start the program again"
         console.error("spite: {lost_the_manifest}")
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func _cleared_for_the_next(host: File, before_path: Path): Boolean {
+    if _may_be_taken_back {
+        return not host.exists() or host.remove()
+    }
+    var before = File(before_path)
+    var no_before = not before.exists() or before.remove()
+    return no_before and (not host.exists() or host.move_to(before_path))
 }
 
 func refused(why: String): String {
@@ -499,8 +512,10 @@ func swap_in(path: String, address: Long): String {
         return resolved
     }
     _settle_the_new_code(address, size)
-    _put_back_slots = List<Long>()
-    _put_back_values = List<Long>()
+    if not _may_be_taken_back {
+        _put_back_slots = List<Long>()
+        _put_back_values = List<Long>()
+    }
     var pair = 0
     while pair < slot_count {
         var at = 16 + size + 16 * pair
@@ -553,14 +568,15 @@ func _reserved_at(wanted: Long, size: Long): Long
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _put_back_the_swap() {
-    var index = 0
-    while index < _put_back_slots.count {
+    _may_be_taken_back = false
+    var index = _put_back_slots.count - 1
+    while index >= 0 {
         var slot = _put_back_slots[index]
         var value = _put_back_values[index]
         crash slot.class == Long
         crash value.class == Long
         _write_a_slot(slot, value)
-        index = index + 1
+        index = index - 1
     }
     _put_back_slots = List<Long>()
     _put_back_values = List<Long>()

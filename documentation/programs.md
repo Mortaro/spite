@@ -53,6 +53,54 @@ nothing in this program ever runs: a program runs by constructing its class, and
 You need no constructor when an attribute starts the work, as in `var level = Level()`, or when the folder is only loaded by other
 programs. `--validate-unreached` and `--repl` never ask for one.
 
+## Two kinds of settings: `Environment` and `Build`
+
+A program has settings that are chosen when it starts, and settings that are chosen when it is compiled:
+
+| | `Environment` | `Build` |
+|---|---|---|
+| Use it for | what the person who runs the program chooses: a port, a folder, a language | what makes it a different program: a client or a server, with or without your debug tools |
+| You declare it in | `spite/environment.spite` | `spite/build.spite` |
+| You give it to | the program: `game.exe --worker-count=4` | the compiler: `spite --serve=true` |
+| Or as a variable | `WORKER_COUNT=4` | `SERVE=true` |
+| An `if` on it | is asked while the program runs | leaves only the branch that holds in the program |
+
+Both are used the same way. You declare one `var` with a default, bind the class, and read an attribute that already has the right type:
+
+```gdscript title=spite/environment.spite
+var worker_count = 1
+```
+```gdscript title=spite/build.spite
+var serve = false
+```
+```gdscript title=two_settings/two_settings.spite entry build=serve:true vars=worker-count:4
+var console = Console()
+var environment = Environment()
+var build = Build()
+
+func TwoSettings() {
+    load "../spite"
+    if build.serve {
+        console.print("a server with", environment.worker_count + 1, "threads")
+    }
+}
+```
+```output
+a server with 5 threads
+```
+
+What is given on a command line is always a text, and it is cast to the type of the setting for you. `environment.worker_count` is an
+`Integer`, so you never look for a flag or turn a text into a number yourself. A value that doesn't fit is an error that says what to write.
+
+The two files stand in a folder named `spite` **beside** your program's folder, not inside it, and the constructor loads that folder:
+
+    repository/
+        spite/
+            build.spite
+            environment.spite
+        game/
+            game.spite         func Game() { load "../spite" ... }
+
 ## Run-time settings: `Environment`
 
 `Environment` is a class of the standard library. A program adds its own settings to it, one `var` with a default for each, in the file
@@ -182,7 +230,7 @@ things.
 ## Compile-time settings: `Build`
 
 `Environment` is read when the program runs. `Build` is decided when it is compiled, and its values are written into the program as
-constants. A program adds its own in `spite/build.spite`:
+constants. A program adds its own in `spite/build.spite`, in the same folder as `environment.spite`:
 
 ```gdscript title=spite/build.spite
 var serve = false
@@ -212,7 +260,8 @@ This is `spite --serve=true`, with `NAME=tester` in the environment. Since `buil
 executable at all.
 
 A field of `Build` takes the first value it finds: the flag, the environment (`SERVE=true`), a `.env` file in the program's folder, the
-default. A flag that names no field is an error:
+default. The default also says the type, as in `Environment`: any number, `true` or `false`, a text, or a
+[`Path`](../standard_library/documentation/files.md). The text that is given is cast to it. A flag that names no field is an error:
 
 ```gdscript title=unknown_flag_error/unknown_flag_error.spite entry error build=verbos:true
 var console = Console()
@@ -256,6 +305,70 @@ engine ember
 ```
 
 With hot reload, a field you change in `spite/build.spite` changes in the running program.
+
+### A client and a server from one source
+
+One field is enough to make two programs. Each build holds only what its own branch uses:
+
+```gdscript title=spite/build.spite
+var serve = false
+```
+```gdscript title=arena/components/life.spite
+var health = 10
+```
+```gdscript title=arena/components/sprite.spite
+var image = "hero.png"
+```
+```gdscript title=arena/systems/fight.spite
+func update(life: Components.Life) {
+    life.health = life.health - 1
+}
+```
+```gdscript title=arena/systems/draw.spite
+var console = Console()
+
+func update(life: Components.Life, sprite: Components.Sprite) {
+    console.print(sprite.image, life.health)
+}
+```
+```gdscript title=arena/arena.spite entry build=serve:true
+var console = Console()
+var build = Build()
+
+func Arena() {
+    load "../spite"
+    var life = Components.Life()
+    if build.serve {
+        var fight = Systems.Fight()
+        fight.update(life)
+        tell_what_it_writes(Systems.Fight)
+    } else {
+        var sprite = Components.Sprite()
+        var draw = Systems.Draw()
+        draw.update(life, sprite)
+    }
+}
+
+func tell_what_it_writes(system: Class) {
+    var update = system.functions["update"]
+    crash update
+    var written = update.writes.map_owner_class()
+    written.each(tell)
+}
+
+func tell(component: Class) {
+    console.print("the server sends", component.name)
+}
+```
+```output
+the server sends Life
+```
+
+`spite` makes the client and `spite --serve=true` the server. Nothing of `Draw` and `Sprite` is in the server, not even the text
+`hero.png`.
+
+A build knows only itself. If the client has to know what the server writes, let the server
+[ask its own functions](reflection.md#what-a-function-reads-and-writes), as above, and tell the client when it connects.
 
 ### The operating system: `operating_system` and `target_operating_system`
 

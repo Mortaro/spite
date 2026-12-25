@@ -674,6 +674,7 @@ func run_documentation(folder: String) {
         fail(shown, "it did not compile: {printed}")
         return
     }
+    fallback is_error or tells_no_error(shown, printed)
     fallback documentation_words_are_there(shown, expected, printed)
     var output_file = file_at("{expected}/expected_output.txt")
     if output_file.exists() {
@@ -796,6 +797,7 @@ func run_test(folder: String) {
     var output = printed_by(compile)
     var moved = in_the_folder(output, copy, folder)
     var printed = answers.cleaned(moved)
+    fallback tells_no_error(folder, printed)
     fallback fixed_source_checks_clean(folder, copy, "{flags} --build", printed)
     var built = build_moved_back(copy, folder)
     fallback built
@@ -1055,6 +1057,10 @@ func answer_of_a_build(folder: String, flags: String, runs_in_the_copy: Boolean)
         var errors = answers.cleaned(moved_errors)
         return "it did not compile (exit code {compiled}): {errors}"
     }
+    var told = printed_by(compile)
+    var told_here = in_the_folder(told, copy, folder)
+    var told_text = answers.cleaned(told_here)
+    fallback tells_no_error(folder, told_text)
     if runs_elsewhere(folder) {
         return "it was built for another system"
     }
@@ -1168,6 +1174,8 @@ func build_for_linux(folder: String) {
         fail(folder, "it did not compile for Linux: {errors}")
         return
     }
+    var told = in_the_folder(output, copy, folder)
+    fallback tells_no_error(folder, told)
     var shipped = "{linux_folder}/{folder}"
     fallback mirrored(folder, shipped)
     fallback build_moved_back(copy, shipped)
@@ -1403,6 +1411,7 @@ func run_conformance(folder: String) {
     var output = printed_by(compile)
     var moved = in_the_folder(output, copy, folder)
     var errors = answers.cleaned(moved)
+    fallback compiled != 0 or tells_no_error(folder, errors)
     if not wanted.starts_with("formatted ") {
         errors = without_formatting(errors)
     }
@@ -1417,6 +1426,16 @@ func run_conformance(folder: String) {
     }
     fallback fixed_source_checks_clean(folder, copy, flags, errors)
     passed = passed + 1
+}
+
+# ../README.md#a-program-that-compiles-is-told-no-error
+func tells_no_error(folder: String, printed: String): Boolean {
+    var told = answers.told_errors(printed)
+    if told.is_empty {
+        return true
+    }
+    fail(folder, "it compiled, and the compiler told an error: {told}")
+    return false
 }
 
 # ../README.md#a-fixed-program-is-compiled-again

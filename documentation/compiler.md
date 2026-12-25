@@ -140,8 +140,10 @@ once between them:
 spite --cache-path=D:/caches/spite
 ```
 
-`CACHE_PATH` in the environment or in a `.env` file does the same. The folder may be used by many compiles at once, copied to
-another machine, and deleted. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
+`CACHE_PATH` in the environment or in a `.env` file does the same. The folder may be used by many compiles at once and
+deleted. A cache inside the program, or one its `.env` names, is sealed with a key only your user on this machine holds, so
+a `.spite` folder copied to another person is made again there. To share a cache, name it with `--cache-path` (or `CACHE_PATH`
+in your environment) outside the program: that folder can be sent to somebody else and used there. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
 oldest entries when the folder passes 8 GB.
 
 ## Linux builds
@@ -209,7 +211,7 @@ program runs, and nothing is optimised. A number measured there says something a
 
 ## Pass settings to the program
 
-There are two kinds of settings, and they are given in different places.
+There are [two kinds of settings](programs.md#two-kinds-of-settings-environment-and-build), and they are given in different places.
 
 **Settings of the build** are given to `spite`. They become constants in the program:
 
@@ -457,8 +459,8 @@ An error is printed as soon as the compiler is sure of it, and none is left out,
 A mistake is told in full once. The next places with the same mistake only get their line:
 
 ```
-combat/attack.spite:12: error: unknown type 'Node': did you mean 'TreeNode'? (in Combat.Attack.strike)
-combat/arrow.spite:8: error: unknown type 'Node' (as above)
+combat/attack.spite:12: error: unknown type 'Dictionry' (in Arena.Combat.Attack.strike)
+combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
 ```
 
 ### A check ends with the count of errors left

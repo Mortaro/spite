@@ -160,8 +160,8 @@ func attribute_owner_in_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallE
         var helper = state.context.function_named(callee.name)
         fallback helper and helper.declaration
         var place = place_of_the_name(call, name)
-        var passing = "{helper.name} {place}"
-        fallback place >= 0 and not state.passing_through.contains(passing)
+        var passing = "{state.context.key}.{helper.name} {place}"
+        fallback place >= 0 and not state.has_passed(passing)
         return attribute_owner_in_a_helper(helper, place, passing)
     }
     return null
@@ -191,7 +191,7 @@ func attribute_owner_in_a_helper(helper: Model.FunctionModel, place: Integer, pa
     )
     state.passing_through.append(passing)
     var found = attribute_owner(standing_in, declaration, parameter.name, walk)
-    crash state.passing_through.remove_last().class == String
+    state.leave(passing, found)
     return found
 }
 
@@ -658,8 +658,8 @@ func owner_passed_on(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
         var helper = state.context.function_named(callee.name)
         fallback helper and helper.declaration
         var place = place_of_the_name(call, name)
-        var passing = "{helper.name} {place}"
-        fallback place >= 0 and not state.passing_through.contains(passing)
+        var passing = "{state.context.key}.{helper.name} {place}"
+        fallback place >= 0 and not state.has_passed(passing)
         return owner_in_a_helper(helper, place, passing)
     }
     return null
@@ -676,7 +676,7 @@ func owner_in_a_helper(helper: Model.FunctionModel, place: Integer, passing: Str
     walk.read_function(declaration)
     state.passing_through.append(passing)
     var found = function_owner(declaration, parameter.name, walk)
-    crash state.passing_through.remove_last().class == String
+    state.leave(passing, found)
     return found
 }
 

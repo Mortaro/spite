@@ -7,6 +7,7 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var constants = Constants(context, values)
 var described_names = DescribedNames()
+var staying = List<String>()
 
 var _read_names = [
     "count"
@@ -408,6 +409,7 @@ func stays_as_it_was(
     known: Model.KnownValue,
 ): Boolean {
     var passed = List<String>()
+    staying.clear()
     return stays_past(declaration, name, known, passed)
 }
 
@@ -533,7 +535,7 @@ func read_as_an_argument(
             names_it = written.name == name
         }
         var place = "{called_key}.{parameter.name}"
-        if names_it and not passed.contains(place) and stays_in(called.declaration, parameter.name, known, passed, place) {
+        if names_it and stays_in(called.declaration, parameter.name, known, passed, place) {
             reads = reads + 1
         }
         index = index + 1
@@ -549,8 +551,14 @@ func stays_in(
     passed: List<String>,
     place: String,
 ): Boolean {
+    if staying.contains(place) {
+        return true
+    }
+    fallback not passed.contains(place)
     passed.append(place)
     var stays = stays_past(declaration, name, known, passed)
-    crash passed.remove_last().class == String
+    if stays {
+        staying.append(place)
+    }
     return stays
 }

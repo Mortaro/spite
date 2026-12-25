@@ -81,7 +81,8 @@ as `behind`, and asks once more from its next address, until it has taken all of
 When new code crashes right after a save, the program puts the old code back
 ([hot reload](hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running)). The library with the bad code still
 lies at its address, and a second process must not run it. The server notices that the library was put back
-(`PutBacks`), writes it once more with the same code but no slot leading to it, and hands out that one.
+(`PutBacks`), writes it once more with the same code but no slot leading to it, and hands out that one. The libraries of the
+first calls that came after it were put back too, and are handed out the same way.
 
 ## Waiting functions and reloads
 

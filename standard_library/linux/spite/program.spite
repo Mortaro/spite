@@ -1,7 +1,6 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 var _system = Linux.Kernel()
 var _longest_path = 4096
-var _chunk_size = 65536
 var _interrupted = -4
 var _nanoseconds_per_second: Long = 1000000000
 var _nanoseconds_per_millisecond: Long = 1000000
@@ -42,9 +41,7 @@ func executable_path(): String? {
 }
 
 func environment(name: String): String? {
-    var every = _read_whole_file("/proc/self/environ")
-    fallback every.class == Buffer
-    var pieces = _zero_separated(every)
+    var pieces = _environment_texts()
     var wanted = "{name}="
     var index = 0
     while index < pieces.count {
@@ -87,7 +84,13 @@ func _arguments(): List<String> {
 }
 
 func _every_argument(): List<String> {
-    var every = _read_whole_file("/proc/self/cmdline")
+    var every = _system._whole_file("/proc/self/cmdline")
+    fallback every.class == Buffer
+    return _zero_separated(every)
+}
+
+func _environment_texts(): List<String> {
+    var every = _system._whole_file("/proc/self/environ")
     fallback every.class == Buffer
     return _zero_separated(every)
 }
@@ -141,36 +144,6 @@ func _link_target(path: String): String? {
     return room.read_string_at(0, counted)
 }
 
-func _read_whole_file(path: String): Buffer? {
-    var read_only = 0
-    var file = _open(path, read_only, 0)
-    fallback file >= 0
-    var whole = Buffer(0)
-    var reading = true
-    var failed = false
-    while reading {
-        var room = Buffer(_chunk_size)
-        var size: Long = _chunk_size
-        var got = _read(file, room, size)
-        if got == _interrupted {
-            got = 0
-        } else if got < 0 {
-            failed = true
-            reading = false
-        } else if got == 0 {
-            reading = false
-        } else {
-            var counted: Integer? = got
-            crash counted.class == Integer
-            room._take_written(counted)
-            whole.append_buffer(room, 0, counted)
-        }
-    }
-    _close(file)
-    fallback not failed
-    return whole
-}
-
 func _sleep_for(wanted: Buffer, left: Buffer): Integer {
     return _system.sleep(wanted, left)
 }
@@ -181,18 +154,6 @@ func _working_directory_into(room: Buffer, size: Long): Long {
 
 func _read_link(path: String, room: Buffer, size: Long): Long {
     return _system.read_link(path, room, size)
-}
-
-func _open(path: String, flags: Integer, mode: Integer): Integer {
-    return _system.open(path, flags, mode)
-}
-
-func _read(file: Integer, room: Buffer, size: Long): Long {
-    return _system.read(file, room, size)
-}
-
-func _close(file: Integer) {
-    _system.close(file)
 }
 
 func _text_length(room: Buffer): Long {

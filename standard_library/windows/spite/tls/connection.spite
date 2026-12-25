@@ -197,21 +197,12 @@ func _open_region(): Boolean {
     var size: Long = _region_size
     _region = _kernel.virtual_allocate(anywhere, size, _commit_and_reserve, _read_and_write)
     fallback _region != 0
-    _memory = _view(_region, _region_size)
+    _memory = _region._memory(_region_size)
     return true
 }
 
-func _view(address: Long, size: Integer): Buffer {
-    var pointer: DynamicLibrary.CPointer = address
-    var memory: DynamicLibrary.CMemory = pointer
-    memory.size = size
-    var bytes: Buffer? = memory
-    crash bytes.class == Buffer
-    return bytes
-}
-
 func _bytes_at(address: Long, size: Integer): Buffer {
-    var view = _view(address, size)
+    var view = address._memory(size)
     var copied = Buffer(size)
     copied.append_buffer(view, 0, size)
     return copied
@@ -563,7 +554,7 @@ func _checked_server(host_name: String, trusted: List<Tls.Certificate>): String 
 }
 
 func _refusal_for(certificate: Long, host_name: String, trusted: List<Tls.Certificate>): String {
-    var context = _view(certificate, 40)
+    var context = certificate._memory(40)
     var encoded_address = context.read_long_little_endian_at(8)
     var encoded_size = context.read_integer_little_endian_at(16)
     var store = context.read_long_little_endian_at(32)
