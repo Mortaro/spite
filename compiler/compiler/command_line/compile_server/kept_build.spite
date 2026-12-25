@@ -1,6 +1,7 @@
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 
 var program = Program()
+var build = Build()
 var environment = Environment()
 
 var command_line = CommandLine()
@@ -11,6 +12,7 @@ var waited_milliseconds: Long = 0
 
 var _generated = ["session", "typed_lines"]
 var _sealed = ["build_key", "build_host", "build_folders", "build_library", "build_session", "build_typed_lines"]
+var _path_flags = ["--standard-library-path=", "--cache-path="]
 var _texts = Dictionary<String, String>()
 
 func KeptBuild(starting_command_line: CommandLine) {
@@ -312,12 +314,21 @@ func key(): String {
     var launch = Launch(command_line)
     var words = launch.argument_words()
     var kept_words = words.filter(names_the_build)
-    var flags = kept_words.join(" ")
+    var compared_words = kept_words.map(as_a_path_is_compared)
+    var flags = compared_words.join(" ")
     return "compiler {compiler_digest}\nflags {flags}"
 }
 
 func names_the_build(word: String): Boolean {
     return word != "--development" and word != "--build"
+}
+
+# ../../../documentation/hot_reload.md#every-compile-of-a-session-gets-the-same-words
+func as_a_path_is_compared(word: String): String {
+    if build.target_operating_system != "windows" or not _path_flags.any(word.starts_with) {
+        return word
+    }
+    return word.replace("\\", "/")
 }
 
 func changed_file(host: Model.ReloadHost): String {
