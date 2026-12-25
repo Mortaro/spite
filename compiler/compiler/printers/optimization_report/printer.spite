@@ -13,6 +13,7 @@ var waits = Section("Waits that hold the frame")
 var later_work = Section("Frame work that may end in a later frame")
 var chains = Section("Chains run step by step")
 var literals = Section("Text literals made on each evaluation")
+var unset_rooms = Section("Loops whose room grows as they fill")
 var ordered_loops = Section("Loops run in order")
 var list_forms = Section("Lists code run at once keeps as written")
 var singletons = Section("Singletons other threads reach")
@@ -69,6 +70,7 @@ func text(): String {
     add_the_later_work()
     add_the_kept_chains()
     add_the_fresh_literals()
+    add_the_unset_rooms()
     add_the_ordered_loops()
     add_the_list_forms()
     add_the_singleton_forms()
@@ -90,6 +92,7 @@ func text(): String {
     add_a_section(written, later_work)
     add_a_section(written, chains)
     add_a_section(written, literals)
+    add_a_section(written, unset_rooms)
     add_a_section(written, ordered_loops)
     add_a_section(written, list_forms)
     add_a_section(written, singletons)
@@ -936,6 +939,24 @@ func add_the_programs_own(into: Section, places: List<String>, lines: List<Integ
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
             into.add(shown, line, reason)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func add_the_unset_rooms() {
+    var index = 0
+    while index < high.unset_room_texts.count {
+        var kept_text = high.unset_room_texts[index]
+        var path = high.unset_room_paths[index]
+        var line = high.unset_room_lines[index]
+        crash path.class == String
+        crash line.class == Integer
+        if not symbols.is_library_path(path) {
+            var forward = path.replace("\\", "/")
+            var shown = resolved(forward)
+            unset_rooms.add(shown, line, kept_text)
         }
         index = index + 1
     }

@@ -1,0 +1,153 @@
+# ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+
+var no_program = Model.ProgramModel()
+var no_functions = HighIntermediaryRepresentation.HighProgram(no_program)
+var quiet = HighIntermediaryRepresentation.QuietValues(no_functions)
+var no_numbers = Dictionary<String, Long>()
+var written_names = List<String>()
+var written_attributes = List<String>()
+var values = List<Compiler.Value>()
+var let_go = List<Model.Type>()
+var may_leave = false
+var runs_through = true
+
+func LoopBody(
+    starting_quiet: HighIntermediaryRepresentation.QuietValues,
+    body: HighIntermediaryRepresentation.Statements.Block,
+    fills: List<Compiler.Statement>,
+) {
+    quiet = starting_quiet
+    var index = 0
+    while index < body.statements.count {
+        var statement = body.statements[index]
+        if fills.contains(statement) {
+            read_the_arguments(statement)
+        } else {
+            read_a_statement(statement)
+        }
+        index = index + 1
+    }
+}
+
+func read_the_arguments(statement: Compiler.Statement) {
+    crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    crash statement.value.class == HighIntermediaryRepresentation.Values.Call
+    statement.value.arguments.each(read_a_value)
+}
+
+func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(read_a_statement)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: read_a_declaration(statement)
+        HighIntermediaryRepresentation.Statements.Assign: read_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: read_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: read_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.If: read_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: read_a_loop(statement)
+        HighIntermediaryRepresentation.Statements.Return: leave()
+        HighIntermediaryRepresentation.Statements.Stop: read_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
+    }
+}
+
+func leave() {
+    may_leave = true
+    runs_through = false
+}
+
+func read_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    written_names.append(declared.name)
+    read_or_nothing(declared.value)
+}
+
+func read_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    written_names.append(assigned.name)
+    fallback assigned.value
+    let_go.append(assigned.value.value_type)
+    read_a_value(assigned.value)
+}
+
+func read_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    written_attributes.append(written.attribute.name)
+    let_go.append(written.attribute.attribute_type)
+    read_or_nothing(written.object)
+    read_or_nothing(written.value)
+}
+
+func read_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    runs_through = false
+    written_attributes.append(written.member)
+    read_or_nothing(written.object)
+    read_or_nothing(written.value)
+}
+
+func read_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    read_or_nothing(evaluated.value)
+    read_or_nothing(evaluated.waited)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func read_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        read_or_nothing(current.condition)
+        read_a_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            read_a_block(current.else_branch)
+        }
+    }
+}
+
+func read_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    runs_through = false
+    read_or_nothing(loop.condition)
+    read_a_block(loop.body)
+}
+
+func read_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    runs_through = false
+    stop.shown.each(read_a_value)
+    read_or_nothing(stop.then)
+}
+
+func read_or_nothing(value: Compiler.Value?) {
+    fallback value
+    read_a_value(value)
+}
+
+func read_a_value(value: Compiler.Value) {
+    values.append(value)
+    if runs_through {
+        runs_through = ends(value)
+    }
+}
+
+# ../../../documentation/proofs.md#a-quiet-value-changes-nothing-handed-in-and-never-halts
+func ends(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return is_an_operation_that_fits(value) and ends(value.left) and ends(value.right)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Negation {
+        return ends(value.negated)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.never_halts() and ends(value.converted)
+    }
+    return quiet.is_quiet(value, no_numbers)
+}
+
+func is_an_operation_that_fits(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var answered = operation.value_type.name
+    if answered == "Boolean" or answered == "Float" or answered == "Double" {
+        return true
+    }
+    var divides = operation.operator == 'divide' or operation.operator == 'remainder'
+    return operation.is_proven_to_fit and (not divides or operation.is_divisor_proven)
+}

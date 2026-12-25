@@ -418,6 +418,15 @@ func replay_a_call(place: Integer, words: List<Integer>, suffix: String) {
     let_go_of_what_the_log_held(objects, passed)
 }
 
+func replay_every_time(place: Integer, words: List<Integer>, site: Integer, times: Integer) {
+    if lowering.state.program.notes_on_trails {
+        var counted = machine.two_listed(site, times)
+        machine.called_for_nothing("_trail_count$cold", counted)
+    } else {
+        replay_every_round(place, words, times)
+    }
+}
+
 # ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>, suffix: String): Integer {
     var place = lowering.state.program.deferred_keys.index_of(lowering.state.program.deferred_ring_key)
@@ -434,13 +443,7 @@ func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>
         leave_out(receiver, times)
         machine.closed(leaving)
         var staying = machine.opened_unless(is_left_out)
-        var round = machine.variable(0)
-        var top = machine.loop_top()
-        var more = machine.compared('less', round, times)
-        var done = machine.loop_while(more)
-        replay_a_call(place, words, suffix)
-        machine.step_by(round, 1)
-        machine.loop_back(top, done)
+        replay_every_time(place, words, site, times)
         machine.closed(staying)
     } else {
         var says_nothing = machine.is_zero(times)
@@ -454,12 +457,27 @@ func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>
     return machine.opened_unless(is_ringing)
 }
 
+func replay_every_round(place: Integer, words: List<Integer>, times: Integer) {
+    var round = machine.variable(0)
+    var top = machine.loop_top()
+    var more = machine.compared('less', round, times)
+    var done = machine.loop_while(more)
+    replay_a_call(place, words, "")
+    machine.step_by(round, 1)
+    machine.loop_back(top, done)
+}
+
 func leave_out(receiver: Integer, lines: Integer) {
     var library_members = Symbols.LibraryMembers()
     var has_none = machine.is_zero(lines)
     var leaving = machine.opened_unless(has_none)
-    var passed = machine.two_listed(receiver, lines)
-    machine.called_for_nothing("Spite.Asserts.{library_members.asserts_left_out}", passed)
+    if lowering.state.program.notes_on_trails {
+        var gone = machine.one_listed(lines)
+        machine.called_for_nothing("_trail_leave_out", gone)
+    } else {
+        var passed = machine.two_listed(receiver, lines)
+        machine.called_for_nothing("Spite.Asserts.{library_members.asserts_left_out}", passed)
+    }
     machine.closed(leaving)
 }
 

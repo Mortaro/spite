@@ -1,0 +1,25 @@
+var console = Console()
+
+# ../../../compiler/documentation/optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory
+func ABufferShrunkWhileItIsWrittenIsTested() {
+    var bytes: Buffer = "abcdefgh"
+    var size = bytes.filled_bytes
+    var index = 0
+    while index < bytes.filled_bytes {
+        bytes[index] = 65
+        bytes.truncate(size - index)
+        index = index + 1
+    }
+    var shrunk = bytes.read_as_string()
+    console.print("written while it shrinks:", index, shrunk)
+    size = bytes.filled_bytes
+    index = 0
+    while index < size {
+        bytes[index] = 66
+        var written = bytes.read_as_string()
+        console.print(written)
+        bytes.truncate(size - index - 1)
+        index = index + 1
+    }
+    console.print("never printed")
+}

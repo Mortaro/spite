@@ -668,9 +668,11 @@ the same report.
 
 `values[index]` where a bound proves the read (`while index < values.count`) is a call to the list's `get_at`, which
 answers a `T?`, and a test that halts when the answer is missing. For a library `List` whose items are not `T?`
-(numbers, `Boolean`, objects), the compiler writes the read in place instead: one unsigned comparison of the index
-with the list's length, which halts the same way when the index is below 0 or the list changed, one load of the
-item, and for an object the count the call's answer would have taken. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
+(numbers, `Boolean`, enums, objects, unions, types and function values), the compiler writes the read in place instead:
+one unsigned comparison of the index with the list's length, which halts the same way when the index is below 0 or the
+list changed, one load of the item (two for a union that holds numbers, whose second word names its class), and for an
+item that is counted the count the call's answer would have taken. In a loop whose own test proves the index, the
+comparison goes too, and nothing is tested. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
 
 ```
 func rises(values: List<Integer>, threshold: Integer): Integer {
@@ -688,8 +690,16 @@ func rises(values: List<Integer>, threshold: Integer): Integer {
 
 The loop calls nothing: `values.count` is a load, and each read is a comparison and a load.
 
-When it does not apply: a list of `T?` items, of unions or of function values still calls `get_at`; a `List` whose `get_at` or `count` a program replaces by reopening the class calls the
-replacement. What a user can observe: nothing but the time; the message of a read outside its list is the same.
+When it does not apply: a list of `T?` items still calls `get_at`, whose answer may be missing though the index is
+inside. Its bound test is left out where the loop's test already proved it, so what stays is the test the program wrote
+for a missing item. A `List` whose `get_at` or `count` a program replaces by reopening the class calls the replacement.
+A union, a type or a function value read this way is counted while it is used, as `get_at` counted it, and is never
+borrowed as an object is: the collector [counts those moments](#a-cycle-is-freed-by-a-count-that-knows-it), so a cycle
+through a function value would be let go later.
+Checked by: tests/items_of_every_kind_are_read_behind_one_test,
+tests/an_item_of_every_kind_is_held_while_its_list_is_emptied,
+tests/a_function_value_leads_only_to_what_flows_into_it.
+What a user can observe: nothing but the time; the message of a read outside its list is the same.
 
 ## Text joined in one piece
 
@@ -986,6 +996,11 @@ the proof, of a `--development`, `--repl` or `--hot-reload` build, or whose text
 in place (`text = "{text}more"`) starts from the literal in the data and copies it at the first append, since
 its count is never 1. The compile-time evaluation reads such a text as a copy with the same count, so it copies it
 at the first append too.
+
+The report of a crash or a fault is the exception: the literals of `Spite.Fault` lie in the data in every build
+(`MadeEachTime.keep_the_texts_of_a_report`), since [a report needs no memory](../../documentation/failure.md#a-report-needs-no-memory) and nothing in it writes into a
+text. A hot-reload build made each of them anew, so a program with a damaged memory ended without a word
+(mortaro/spite#1460).
 
 **What a program can observe:** fewer allocations under `--debug-memory`, `program.live_allocations()` and
 `program.live_bytes()`, and the time. Two evaluations of one literal answer the same object. `--optimization-report`
@@ -2198,28 +2213,25 @@ crashes with; they change only its time and its memory.
 
 ## A question on a codegen type folds
 
-`$T.is_fixed_size` and `$T.is_singleton`, asked of a class a generic class is specialised for, are answered while
-compiling, so an `if` on them keeps only its taken branch in each specialisation, and the other branch is never
-built: in `Store<List<Integer>>` the first branch below is not made, and so not refused.
+`$T.is_singleton`, asked of a class a generic class is specialised for, is answered while compiling, so an `if` on it
+keeps only its taken branch in each specialisation, and the other branch is never built: in `Store<Pet>` the first branch
+below is not made, and so not refused though a `Pet` has no `points`.
 
 ```
 generic $component_type
 
 func describe(): String {
-    if $component_type.is_fixed_size {
-        var packed = List<$component_type>()
-        var packed_count = packed.count
-        return "inline, {packed_count} so far"
+    var component = $component_type()
+    if $component_type.is_singleton {
+        return "one for the whole program, with {component.points} points"
     }
-    var listed = List<$component_type>()
-    var listed_count = listed.count
-    return "as references, {listed_count} so far"
+    return "one of many, called {component.name}"
 }
 ```
 
 When it does not apply: a codegen type bound to a number, a text or a `T?`, and the other questions, are read from
 the class object at run time. What a user can observe: nothing but the time, and a branch that could not be built
-for that class is no longer refused (`tests/fits_vector_doc`).
+for that class is no longer refused (`tests/a_question_on_a_codegen_type_folds`).
 
 ## Layouts by use (the design)
 
@@ -3129,12 +3141,12 @@ more, is never made. A callee whose `if` already became [a pick with no branch](
 is copied with its picks, so the late inlining still copies a function whose loop was unrolled and whose tests were
 turned into picks by the first cleaning.
 
-It does not apply to a function the compiler wrote (the scheduler's, a list's machinery) that calls others, to a
-function that has a loop of its own, other than a lock's wait that sleeps until another thread lets go (its call
-costs little beside the loop, and the loop is
-[run in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) or [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands)
-where it stands), to a call outside every loop, or when the caller already holds 4000 instructions or has inlined
-64 calls.
+It does not apply to a function the compiler wrote (the scheduler's, a list's machinery) that calls others, unless it
+holds at most 24 instructions and only calls a [cold part](#a-crashs-report-is-a-cold-call), to a function that has a
+loop of its own, other than a lock's wait that sleeps until another thread lets go (its call costs little beside the
+loop, and the loop is [run in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) or [in
+bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) where it stands), to a call outside every loop, or
+when the caller already holds 4000 instructions or has inlined 64 calls.
 
 "The only call" is asked when the call is copied, not once before all copying. When a copy brings calls of its own along, those
 count from then on, and when it takes the place of the last call, that call is gone. A function that took in
@@ -3448,6 +3460,59 @@ large. A larger one grows once, to the 2147483647 bytes an `Integer` can count: 
 does not fit (mortaro/spite#1324), and copies its bytes once more, not at every append. A list doubles without asking:
 its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
 own in the heap. Checked by: tests/a_buffer_grows_past_one_gibibyte, tests/a_buffer_past_one_gibibyte_has_room_for_more.
+
+## A loop that fills sets its room aside once
+
+A loop that counts up says before it starts how often it runs, so a `Buffer` or a `List` it adds to on every pass gets
+its room once, before the loop, instead of growing by doubling on the way (D5427, mortaro/spite#85).
+
+```spite
+func filled(size: Integer): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < size {
+        bytes.append(7)
+        index = index + 1
+    }
+    return bytes
+}
+```
+
+For a `size` of 100,000 the buffer ends with 100,000 bytes of room, where it ended with 131,072, and its bytes were never
+copied. `high_optimization_passes/filled_rooms` runs last among the high passes and writes two statements before the loop:
+the count wanted in all, `filled_bytes + amount * (size - index)` worked out as a `Long`, and, when that many items fit
+the 2147483647 bytes an `Integer` can count, a call of [`_reserve`](#a-buffer-grows-where-its-count-does), which does
+nothing when there is room already. A count of zero or below, and one that does not fit, are therefore as before.
+`_reserve` still at least doubles, so a function that adds three items and is called a thousand times copies each item a
+constant number of times.
+
+**What an append is.** No name is asked for: a call adds `n` items when the function it calls first reserves the room for
+`count + n` of its own object (`rooms_asked.spite`), which is what the compiler writes into every function that raises a
+count by a number: `append`, `append_integer_little_endian` and the rest. Several in one pass add up.
+
+**When it applies:** in a build that sees the whole program, to a `while` with `index < bound`, whose last statement is
+`index = index + 1` and the only one to assign `index`, when
+
+- the append is a statement of the loop's own body, on a local, on `this`, or on an attribute read from one of them that
+  nothing in the loop assigns;
+- nothing in the body returns;
+- the bound is a number written in the program, a local the loop does not assign, or an attribute or the count of a list,
+  a `Buffer` or a text that nothing in the loop assigns or shrinks;
+- and, unless the bound is a written number or such a count, the body surely runs to its end every time: it has no
+  `crash`, no loop, no arithmetic that may not fit, and calls nothing that may halt. A size read from a file or the
+  network can so never claim memory the loop doesn't fill. A count needs no such care: that many items are already in
+  memory.
+
+A call of a function that does nothing but such a walk over its own list, handing each item to a function (`each`), is
+the same loop: `items.each(made.append)` sets aside `items.count`. `map` and the other functions of the library that
+fill a list in a `while` of their own are read like any other.
+
+**When it does not apply,** the room grows as before, and the optimisation report says why under "Loops whose room grows
+as they fill". A text that grows by pieces (`text = "{text}a"`) is not read yet, and neither is a run of bytes
+(`append_buffer`). Each append still compares the count with the room.
+
+**What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
+Checked by: tests/a_loop_that_fills_sets_its_room_aside_once, tests/a_loop_that_may_end_early_sets_no_room_aside.
 
 ## A buffer carries room inside only when it is made for a few bytes
 
@@ -4869,13 +4934,102 @@ What counts there is narrower than elsewhere, since moving a line that has nothi
   list), not what the library's functions do inside;
 - everything a line reaches, when it mentions an object the call was handed (`store.begin(job)`, then `print("{job.name}")`).
 
-A call on another object that is started on its own, or starts one further in, is a piece beside this one and doesn't count: calls
-that stand next to each other in a frame overlap.
+A call on another object that is started on its own, or starts one further in, is a piece beside this one and doesn't count here:
+calls that stand next to each other in a frame overlap, unless
+[they share something](#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with).
 
 The body of the frame loop itself polls. There only a line that mentions an object the call was handed counts. So after
 `worker.work()` the loop may set the flag `worker` waits for (`worker.is_let_through = true`), or look at how far it is: moved
 behind the call, that flag would never be set (tests/crash_under_a_resumable_function,
 tests/a_waiting_getter_behind_a_type_gives_way).
+
+## A started call waits for the ones before it that it shares something with
+
+mortaro/spite#1421. `writer.write(letter)` and `reader.read(letter)` in one frame were both started at once, and `read`
+finished before `write` had changed the letter. Now the second call is started too, and its first step waits until the first
+call is done. The frames go on meanwhile, and no other line moves.
+
+**What is compared.** `Frame.Turns` walks each pass of a frame loop in order and collects the statements that start a call or
+reach one that does. `Frame.Touches` lists what each of them reads and writes, and of a started call also what it writes after
+its first wait (`late_writes`): what it writes before that is there when the next line runs. The later call waits when it reads
+or writes something the earlier one may still write.
+
+**Which object.** Two loaders each write `Loader.loaded`, and must overlap. So what is touched carries a place, not only the
+name of the attribute:
+
+| Place | Means |
+| --- | --- |
+| `this` | the object of the frame loop |
+| `local …` | an object made in this function that nothing else holds |
+| `receiver` | the object the statement is called on; which one is compared while the program runs |
+| `any` | nothing is known about it, so it may be the same as every other place |
+
+`Frame.Handings` finds which locals, parameters and attributes hold an object that nothing else gets: it follows each one through
+assignments, arguments and answers. An attribute that keeps its object to itself adds a step (`receiver/Loader.names`), so the
+lists of two loaders differ as soon as the loaders do. Two paths of a different number of steps
+are never the same object, and past eight steps a place is only `deep`. What a call makes for itself, and what happens inside the library's own
+singletons, counts for nothing. Files are one place.
+
+An object that may be let go when the call ends counts with everything its `drop()` touches, and so does what the call lets go on
+its way. A singleton is never let go before the program ends, so its `drop()` doesn't count. An object taken out of a list while a
+call on it still runs is let go when that call ends; that one isn't counted.
+
+**How it waits.** `Rests.queue` makes the later call a piece. Its body begins with a loop: while `_waits_for_a_flight(…)` holds,
+join the work `_flight_to_wait_for(…)` answers. The table of running calls (`FlightWriting`) keeps for each one the bit of the
+place in the program that started it, the object it was called on, and a ticket, a number that only rises. A piece waits for the
+calls whose bit is in its mask, from the first ticket of this pass up to its own. So it never waits for a call of an earlier
+frame, or for one that waits for it. A call started by a started call takes over the ticket and the object of its starter,
+so whoever waits for the starter waits for it too. Where a started call starts two of its own next to each other, the second
+asks with `before` 0: it waits only for calls with the ticket it has, and never for its starter, whose own ticket is that number.
+More than 62 such places share bits, which only waits for too much.
+
+**What the earlier call only reads doesn't count.** `keeper.keep(letter)` and then `eraser.erase(letter)`: if `keep` reads the letter
+after a wait, it reads what `erase` left (tests/frame_starts_past_an_object_a_call_makes relies on it).
+
+**A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
+writes `is_open`. Waiting for `serve` first would wait for ever. So nothing waits for a call when it writes what a waiting loop of that call asks
+(`Touches.lets_it_end`), unless that call writes it too.
+
+**Two kinds of calls are never waited for beside them**, since the wait could stand still for ever:
+
+- One that runs until it is told: a loop with a wait asks a `Boolean` attribute that the call never writes and something else does
+  (`Touches.runs_until_it_is_told`). Nobody knows how many frames later that comes.
+- A server and its client. When one of the two calls waits for a client (`accept`, a datagram) and the other uses the network at all, each
+  may be what the other waits for (`Touches.talk_to_each_other`).
+
+Such calls overlap, as they did before mortaro/spite#1421.
+
+A started call that follows never makes the earlier one wait in place: the queue keeps their order. Where the later call can't become
+a piece, the earlier one waits in place, and "Waits that hold the frame" names it. A call that waits in place inside a started piece
+holds only that piece, so the report leaves it out (`Rests.runs_beside_the_frame`).
+
+## What follows a frame loop waits for what it started
+
+mortaro/spite#1420. After `while frames < 3 { counter.count_later() … }` the line `console.print(counter.count)` ran before the
+calls were done. `AfterLoops` looks at every statement after a frame loop: in its block, in the blocks around it, and in each function that calls
+the one with the loop. Before the first one that reads or writes what a started call may still write it puts the same loop of waits
+as above, for calls of every frame. It waits in place, since no frame is running any more.
+
+- A statement that shares nothing with those calls doesn't wait.
+- A call that can't end holds nothing, [as below](#a-call-that-cant-end-is-never-waited-for).
+- A line that tells such a call to stop runs at once, as above.
+- Nor does a line before that one wait for the call: it can't end until the later line runs (`AfterLoops.note_what_ends_later`).
+- A second frame loop doesn't wait: its body looks again each frame.
+
+In a caller, which object is `this` isn't known, so there the name of the attribute alone decides.
+
+## A call that can't end is never waited for
+
+A game starts `server.serve()`, whose loop asks a flag that nothing sets, in its frame loop and prints `server.visitors` when the player quits. If that line waited for the
+call, the program would stand still without a word. So neither a line after the loop nor a call beside it waits for such a call: each reads what
+is there now.
+
+`EndlessLoops` says which loop has no end: one with a wait inside, no `return`, and a condition that nothing changes. That is a local
+the loop doesn't assign, an attribute that is written only while its object is made, or a count that only grows and is asked to be large enough (`while visitors >= 0`). `Touches` follows the started call into the functions it calls and
+notes it when it meets such a loop on any way (`Touched.endless_sites`). A call with a `return` before the loop counts too: standing still is worse than an old value.
+
+A loop that something can end is still waited for. When a line after the frame loop waits for a call that goes on until a flag changes,
+and no line before it changes that flag, "Waits that hold the frame" in the optimisation report names both.
 
 ## A moved line never decides whether its call runs again
 
@@ -5566,6 +5720,37 @@ func step() {
 so the second read is the register the subtraction made.
 
 **What a program can observe:** only the time. Every store is still made.
+
+## The bytes of a buffer are no attribute's memory
+
+A byte or a number written into a `Buffer` or read from it carries a region of its own, `Buffer.[]`: those bytes lie in
+the buffer's storage, never in an object's slots. So writing them cannot change `filled_bytes`, `reserved_bytes` or where
+the storage is, and a loop that writes a buffer reads these three once, before it starts
+([an attribute a loop only reads](#an-attribute-a-loop-only-reads-is-read-before-it)). The test each write makes
+(`index <= filled_bytes - 1`) is then proven by the loop's own condition, as it is for a loop that reads
+([an index below a count](proofs.md#an-index-below-a-count-is-at-most-one-less)).
+
+```spite
+func fill(bytes: Buffer) {
+    var size = bytes.filled_bytes
+    var index = 0
+    while index < size {
+        bytes[index] = 7
+        index = index + 1
+    }
+}
+```
+
+Each pass is one store and the step of the counter.
+
+**When it does not apply:** the bytes may share memory with the items of a list (`List_of_Float.[]`), since a list keeps
+its items in a `Buffer` too: a write to one forgets what was read from the other, and neither is held in a register while
+a loop touches both. A loop that changes how long the buffer is (`truncate`, `clear`), or calls something that may, keeps
+the test. A width above one byte (`write_integer_little_endian_at`) keeps it too, unless the loop's condition names it.
+Which regions may share memory is asked in one place, `low_intermediary_representation/regions.spite`.
+
+**What a program can observe:** only the time (mortaro/spite#1358,
+tests/a_buffer_written_in_a_counted_loop_tests_nothing, tests/a_buffer_shrunk_while_it_is_written_is_tested).
 
 ## An attribute a loop updates lives in a register until the loop ends
 
@@ -7103,7 +7288,37 @@ four workers adds `settings.step_size()` into `counter.record()` a million times
 compare-exchange on every call, four threads fighting over one cache line (144 ms); now each worker takes its lock
 once and adds with plain loads and stores (8.4 ms).
 
-**Not built:** a loop that is not counted testing the task count once before it starts.
+A loop that is not counted [asks once whether a task runs](#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs).
+
+## Any other loop of calls to one singleton asks once whether a task runs
+
+A `while` that calls one locked singleton as [a counted loop does](#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once),
+but counts to nothing the compiler can read, may never end, and holding the lock through it could keep another thread
+waiting forever: `while not mailbox.has_mail() { }` waits for exactly that thread. So the loop is written twice, and the
+[number of tasks in flight](#while-no-task-runs-a-singletons-lock-is-claimed-with-a-plain-store) is asked once before it
+(mortaro/spite#128):
+
+- none runs: the lock is taken once, and the calls go to the bodies compiled without it. No other thread runs program
+  code, and nothing in the loop can start one, so nobody can wait for the lock.
+- one runs: the loop as it is written, each call taking the lock for itself.
+
+```spite
+func add_many(count: Integer): Integer {
+    var index = 0
+    while index < count {
+        index = tally.add(index)
+    }
+    return index
+}
+```
+
+**When it does not apply:** to what rules out the counted loop, asked of the condition too: a second singleton, a call
+that may wait or start work, another loop inside, an attribute written. To a singleton a `ForeignCallback` can reach,
+whose callers are not counted. To a build that is reloaded or paused while it runs.
+
+**What a program can observe:** only the time. Lives in `coarse_loops.spite` (`singleton_held_while_alone`) and
+`lowering/statements.spite` (`lower_a_while_held_alone`).
+Checked by: tests/a_loop_with_no_count_takes_its_singletons_lock_once.
 
 ## A counted loop of reads shares its singleton's lock
 
@@ -7308,6 +7523,57 @@ overlapped work takes fallbacks, so `Spite.Asserts` keeps its lock there, taken 
 replayed, so its lines come in the same order, all at once when the loop ends (D2211). A crash in a band reports
 the ring as replayed so far: the fallbacks of the loop's positions before the crash may be missing from it (D1747
 already lets a banded crash report a later position first).
+
+## A taken fallback is noted on a trail of the thread
+
+A taken `fallback` calls `Spite.Asserts.failed(site, streams)`, a plain singleton that keeps the last 32 places in two
+lists (mortaro/spite#1445). In an optimized build the compiler writes the place into a small room of its own instead,
+the trail, and the lists take the lines over only when somebody reads them, which is a crash report.
+
+```spite
+func settle() {
+    fallback corner
+    total = total + corner.weight
+}
+```
+
+**What the compiler writes.** A trail is 1088 bytes: where its newest line is, how many lines were written, and room for
+32 lines, each a place, how often it was taken in a row, and an epoch. `_trail_note` compares the place with the newest
+line's and adds one to its count, or writes the next line over the oldest. Nothing is counted, no lock is taken and no
+list position is checked: a place is the address of a [text in the program's
+data](#a-text-literal-is-made-once-in-the-programs-data). The first trail is a room in the program's data, and a
+program without threads has no other. With threads each thread has its own, so no thread waits for another. A trail names
+the thread that has it, and the program keeps which trail wrote last: when that one belongs to the thread and its newest
+line is the same place, `_trail_note` adds one and is done, without asking for the thread's slot. Everything else is
+`_trail_count$cold`, so the short part is copied into a loop.
+
+**Threads.** A thread takes a trail with its first line and gives it back when its work ends, with its lines still in
+it, so there are never more trails than threads that ran at once. A thread that waits and runs other work meanwhile
+keeps the trail it had. A callback from C on a thread of its own does the same.
+
+**When it does not apply:** a build that keeps every line (`--trace-fallbacks`), a program whose text literals are made
+on each evaluation, and a `--development`, `--repl` or `--hot-reload` build call the library as written.
+
+**What a program can observe:** the time. Inside bands a place goes to the [log of the
+chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
+thread that started the bands.
+
+## A crash report joins the trails
+
+Before `Spite.Asserts.report` runs, `_trail_gather` hands the lines of every trail to the library: how many are gone
+(`_left_out`), then each line, oldest first (`failed`), with its count at once (`_repeated`). The library then prints
+what it would have printed if it had kept them itself.
+
+**The order between threads.** The epoch is one number of the program, and a line keeps the one it was written in. It
+rises when a trail writes a line and another trail wrote the line before it, and a place that is taken again after
+another trail wrote is a new line. So what a thread did before it called C comes before the lines of the threads C
+started, and what it does after waiting for them comes after. A thread that alone takes fallbacks never raises it. Lines
+of threads that ran at the same time come in the order the trails took turns, as they did in the order the lock was won.
+
+**Lives in:** `lowering/fallback_trails.spite`, `high_optimization_passes/trail_readers`. **Checked by:**
+tests/fallback_lines_keep_their_order_across_threads, tests/fallback_ring_threads, tests/fallback_ring_earlier,
+tests/fallback_counts_past_the_integer_range, tests/band_fallbacks_replayed,
+tests/a_taken_fallback_is_noted_without_a_lock, tests/a_loop_notes_its_taken_fallback_without_a_call.
 
 ## A loop whose passes write only their own item runs in bands
 
@@ -8988,9 +9254,15 @@ to `DynamicLibrary.Call`, nothing reads the entry while the program runs, so the
 make are left out. The standard library's `Windows.*` and `Linux.C` singletons are this shape, so making one costs
 its library's opening and no declarations.
 
-**When it applies:** a private `DynamicLibrary` attribute whose `declarations` the class only fills with literal-named
-declarations and hands to `DynamicLibrary.Call`. A guarded read (`var declared = _library.declarations["x"]`), a
-declaration naming an `Export`, or any other read keeps every write. **What a user can observe:** the allocation
+The same holds for a library that a function makes for itself (`var system = DynamicLibrary()`). Such a declaration may also
+name an `Export` that the function made (`var closing = DynamicLibrary.Export("dlclose", _closing)`): the call then goes
+straight to the export's address. That is how the Linux part of the library gives memory back and closes a C library, so a
+program that opens no library doesn't carry the reflection a declaration would bring.
+
+**When it applies:** a private `DynamicLibrary` attribute, or a local variable the function makes once and never hands on,
+whose `declarations` are only filled with literal-named declarations and handed to `DynamicLibrary.Call`. For a local
+variable, an `Export` made once in the same function and read only there is as good as a literal name. A guarded read
+(`var declared = _library.declarations["x"]`), any other declaration naming an `Export`, or any other read keeps every write. **What a user can observe:** the allocation
 counts of `--debug-memory`.
 
 ## A filled argument nothing changes is passed itself

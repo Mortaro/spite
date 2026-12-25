@@ -29,6 +29,22 @@ func singleton_held_by(loop: Statements.While): String {
     return held
 }
 
+# ../../documentation/optimizations.md#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs
+func singleton_held_while_alone(loop: Statements.While): String {
+    fallback waits and not resumable
+    counter = ""
+    held = ""
+    held_calls = List<String>()
+    locks_a_call = false
+    refused = false
+    steps = 0
+    read_a_value(loop.condition)
+    read_a_block(loop.body)
+    fallback not refused and not held.is_empty and locks_a_call
+    fallback held != owner and waits.skips_the_lock_while_idle(held)
+    return held
+}
+
 func is_counted(loop: Statements.While): Boolean {
     var condition = loop.condition
     if condition.class == Values.MachineOperation {

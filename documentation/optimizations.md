@@ -124,7 +124,7 @@ an import of a thread function. The pool is made at the first piece of work the 
 ### Conditions decided while compiling
 
 A condition the compiler can answer while compiling is answered then, and only the branch taken is built: a `Build`
-field, a question about a class (`$type.is_fixed_size`, whether a function waits, how many arguments it takes), a
+field, a question about a class (`$type.is_singleton`, whether a function waits, how many arguments it takes), a
 class test the value's type answers, and `not`, `and` and `or` over them. The branch not taken is not in the program,
 and in a generic class it is not even required to compile for that class: in `Store<String>` the
 `value * 2` below is never built, so it is never refused.
@@ -1224,10 +1224,10 @@ product by 1, and a sum, difference, or, exclusive or or shift by 0, are the oth
 ### A proven read tests only its bounds
 
 `values[index]` where a bound proves the read (`while index < values.count`) is written in place for a list whose
-items are not nullable: one unsigned comparison of the index with the list's length, which halts the same way when
+items are not nullable, whether numbers, enums, objects, unions or functions: one unsigned comparison of the index with the list's length, which halts the same way when
 the index is below 0 or the list changed, and one load of the item. `count` of a list, and
-`length` of a `String`, is one load. A list of `T?` items, of unions or of function values still calls `get_at`,
-and so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
+`length` of a `String`, is one load. A list of `T?` items calls `get_at`, since an item inside may be missing too, and
+so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
 nothing but time; the message of a read outside its list is the same.
 
 ### A bound a signed test already proved is not tested again
@@ -1252,6 +1252,58 @@ func add_up_doubled(values: List<Float>): Float {
 
 `values[index]` is the load alone: the loop's test already proved the index is inside the list. An index the tests
 cannot prove is still tested and still halts with the same report.
+
+One check before the loop proves the records of a buffer as well. Each pass of this loop only loads and adds:
+
+```spite
+func total_of(bytes: Buffer, count: Integer): Long {
+    crash count * 16 <= bytes.filled_bytes
+    var total: Long = 0
+    var index = 0
+    while index < count {
+        total = total + bytes.read_integer_little_endian_at(index * 16 + 4)
+        index = index + 1
+    }
+    return total
+}
+```
+
+Writing the bytes of a `Buffer` works the same way. Writing a byte changes no attribute, so the size and the place of
+the bytes are read once before the loop, and each pass only writes:
+
+```spite
+func clear(pixels: Buffer) {
+    var index = 0
+    while index < pixels.filled_bytes {
+        pixels[index] = 0
+        index = index + 1
+    }
+}
+```
+
+A loop that shrinks the buffer while it writes is still tested on every pass.
+
+### A loop that fills gets its room once
+
+A loop that adds to a list or a `Buffer` on every pass says before it starts how much it will add. The room for all of
+it is set aside once, so nothing is copied on the way and no room is left over:
+
+```spite
+func squares(count: Integer): List<Integer> {
+    var made = List<Integer>()
+    var index = 0
+    while index < count {
+        made.append(index * index)
+        index = index + 1
+    }
+    return made
+}
+```
+
+The same goes for `items.each(made.append)`. A loop that may leave early, adds only on some passes, or counts to
+something that changes on the way grows its room step by step, as before. So does a loop that may halt halfway, unless it
+counts to a written number or to the size of something already in memory: a size read from a file claims no room the loop
+never fills. `--optimization-report` names these loops, each with its reason.
 
 ### A proven divisor is not checked
 
@@ -2192,6 +2244,10 @@ func count_up(): Integer {
 atomics takes its lock instead when such a loop would hold it: one lock taken per loop costs less than one
 atomic step per call. What you can observe: other threads calling the singleton wait for the whole loop instead of
 for each call, which is one of the orders they could already run in.
+
+A `while` that counts to nothing, such as `while place < most { place = place + tally.add(place) }`, might never end, so it
+holds the lock only when no other work runs at the moment it starts. Beside other work each call takes the lock for
+itself, as written.
 
 ### A counted loop of reads shares its singleton's lock
 

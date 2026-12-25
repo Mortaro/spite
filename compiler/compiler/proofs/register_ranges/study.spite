@@ -64,6 +64,8 @@ func ranges_proven(): LowIntermediaryRepresentation.RegisterRanges? {
         record_the_facts_of(block_index)
         block_index = block_index + 1
     }
+    var areas = Areas(function, ranges, definitions, defined_in, defined_at)
+    areas.settle_the_cells(flow)
     return ranges
 }
 
@@ -587,6 +589,10 @@ func bound_of(index: Integer, is_low: Boolean): Long {
     crash delta.class == Long
     var smallest = ranges.low_of(-1)
     var largest = ranges.high_of(-1)
+    var floor = ranges.low_of(other)
+    if kind == lower_bound and is_low and floor >= 0 - largest_bound {
+        return floor + delta
+    }
     if not ranges.is_known(other) {
         if is_low {
             return smallest
@@ -607,9 +613,6 @@ func bound_of(index: Integer, is_low: Boolean): Long {
     }
     if kind == upper_bound and not is_low {
         return other_high + delta
-    }
-    if kind == lower_bound and is_low {
-        return other_low + delta
     }
     if is_low {
         return smallest

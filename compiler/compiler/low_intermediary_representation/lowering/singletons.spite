@@ -503,6 +503,16 @@ func shown_class(class_key: String): String {
 
 func claim_while_idle(slot: Integer, thread: Integer, trying: Integer, taken: Integer) {
     var lowering = FunctionLowering(state)
+    var claiming = lowering.new_block()
+    branch_while_idle(claiming, trying)
+    lowering.switch_to(claiming)
+    var claimed = LowIntermediaryRepresentation.Instructions.Store(slot, 40, thread, 'bits_64', "", false)
+    lowering.emit(claimed)
+    lowering.jump_to(taken)
+}
+
+func branch_while_idle(when_idle: Integer, otherwise: Integer) {
+    var lowering = FunctionLowering(state)
     var tasks_label = record_label_of("$tasks")
     var tasks = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(tasks, tasks_label)
@@ -514,13 +524,8 @@ func claim_while_idle(slot: Integer, thread: Integer, trying: Integer, taken: In
     var idle = lowering.new_register()
     var compared = LowIntermediaryRepresentation.Instructions.Compare(idle, 'equal', running, none_running, true)
     lowering.emit(compared)
-    var claiming = lowering.new_block()
-    var test = LowIntermediaryRepresentation.Instructions.Branch(idle, claiming, trying)
+    var test = LowIntermediaryRepresentation.Instructions.Branch(idle, when_idle, otherwise)
     lowering.emit(test)
-    lowering.switch_to(claiming)
-    var claimed = LowIntermediaryRepresentation.Instructions.Store(slot, 40, thread, 'bits_64', "", false)
-    lowering.emit(claimed)
-    lowering.jump_to(taken)
 }
 
 func count_a_task(amount: Long) {
@@ -532,6 +537,26 @@ func count_a_task(amount: Long) {
     var left = lowering.new_register()
     var counted = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, tasks, 0, amount)
     lowering.emit(counted)
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func note_the_trail_here() {
+    fallback state.program.trail_slot >= 0
+    var lowering = FunctionLowering(state)
+    state.trail_before = lowering.new_register()
+    var nothing = List<Integer>()
+    var asked = LowIntermediaryRepresentation.Instructions.Call(state.trail_before, "_trail_here", nothing, -1, false)
+    lowering.emit(asked)
+}
+
+# ../../../documentation/optimizations.md#a-taken-fallback-is-noted-on-a-trail-of-the-thread
+func give_the_trail_back() {
+    fallback state.trail_before >= 0
+    var lowering = FunctionLowering(state)
+    var passed = List<Integer>()
+    passed.append(state.trail_before)
+    var given_back = LowIntermediaryRepresentation.Instructions.Call(-1, "_trail_given_back", passed, -1, false)
+    lowering.emit(given_back)
 }
 
 func unlock_the_singleton() {

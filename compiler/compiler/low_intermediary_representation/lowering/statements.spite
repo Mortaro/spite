@@ -1097,7 +1097,12 @@ func lower_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
         singletons.share_before_a_long_loop(loop)
     }
     if held.is_empty {
-        lower_a_plain_while(loop)
+        var alone = coarse.singleton_held_while_alone(loop)
+        if alone.is_empty or checks_points {
+            lower_a_plain_while(loop)
+        } else {
+            lower_a_while_held_alone(loop, alone)
+        }
         return
     }
     crash state.assignments
@@ -1118,6 +1123,29 @@ func lower_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     } else {
         singletons.unlock_a_singleton(held)
     }
+}
+
+# ../../../documentation/optimizations.md#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs
+func lower_a_while_held_alone(loop: HighIntermediaryRepresentation.Statements.While, held: String) {
+    var lowering = FunctionLowering(state)
+    var singletons = Singletons(state)
+    state.line = loop.line
+    var alone = lowering.new_block()
+    var beside_others = lowering.new_block()
+    var after = lowering.new_block()
+    singletons.branch_while_idle(alone, beside_others)
+    lowering.switch_to(alone)
+    singletons.lock_a_singleton(held)
+    var outer = state.coarse_class
+    state.coarse_class = held
+    lower_a_plain_while(loop)
+    state.coarse_class = outer
+    singletons.unlock_a_singleton(held)
+    lowering.jump_to(after)
+    lowering.switch_to(beside_others)
+    lower_a_plain_while(loop)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
 }
 
 func lower_a_plain_while(loop: HighIntermediaryRepresentation.Statements.While) {

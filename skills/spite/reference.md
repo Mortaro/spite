@@ -581,7 +581,7 @@ its read is the error everywhere.
   rows[attribute.index]`, `var stored_row = rows[attribute.index]`, `crash
   Column<attribute.class>().values[stored_row]`, then `row.attributes[attribute].value =
   Column<attribute.class>().values[stored_row]`. An index never holds another `[]` read. Choose
-  per attribute with an `if` on `attribute.class == Entity` or `attribute.class.is_fixed_size` (both decided while
+  per attribute with an `if` on `attribute.class == Entity` or `attribute.class.has_function("note")` (both decided while
   compiling), each branch one such line: `Entity(entity)`, or a reference column's value
   (`ReferenceColumn<attribute.class>().at(rows[attribute.index])`, after `crash rows[attribute.index]`) is counted
   for the row. Keep the index
@@ -629,7 +629,7 @@ its read is the error everywhere.
 - `fallback` and `crash` on a compile-time question fold like `if`: `fallback $slot_type == Entity` then `return
   value.id`, in a function returning `Integer?`, compiles for every `Slot<T>`, answering `null` where `T` is not
   `Entity`, with no run-time test (in one returning `Integer`, write `if $slot_type != Entity { return 0 }`);
-  `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
+  `crash $component_type.has_function("update")` halts every call in an instance whose type does not fit.
 - `if $kind.function_waits("fetch") { made.rest() }` (and `function_writes_parameter`, `$kind.is_stateful`) keeps only
   the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
   program, since the answer reads every built function.
@@ -1153,7 +1153,7 @@ its read is the error everywhere.
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given, through a function value like `into.append` too),
   `.arguments.count`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; calling a function value kept in an attribute, a list or a variable counts every function that can be in it, and isn't a write of what holds it; a function that calls its own parameter leaves that to whoever hands it over; no standard library attributes), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called, and so does every function a called function value can hold; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.wrappers` (the wrappers a package added while compiling, the first to run first; [Function wrappers](#function-wrappers)), `.source_file()`
   (the `File` a function or an attribute is written in: a program file by its whole path with `/` and no `.` or `..`, a library file as `spite_standard_library://common/spite/double.spite` however the library was given) and `.source_line` (a function's, the line of its `func`; for a reopened function the reopening's file and line, the version the program runs); a class's `.call_declarations` (a `List<Spite.CallDeclaration>`, every construction of it the program's own source writes in a function it builds, one per place, ordered by file path then line, never the standard library's: `.name` (the constructor's, or the class's simple name `Box` when it writes none), `.source_file()`, `.source_line`, `.function_declaration` (the `FunctionDeclaration` it calls, for a construction the constructor the program runs, a reopening's included) and `.arguments`, each a `Spite.CallDeclaration.Argument` with `.name`, `.index`, `.class`, `.is_computed` and `.value`, the literal as text, which halts when computed; `Framework.Psd.call_declarations.each(cook)` lists every PSD path a program names; a `CallDeclaration` is a call as written, never run, apart from `Spite.Call`; carried only when read); `.fingerprint` on a class and on a function declaration (a `Long` that names it for good, kept between builds and between programs that load one folder: the 64-bit FNV-1a hash of the UTF-8 bytes of `.name_with_outer_classes`, and for a function that, a `.` and its `.name`, offset basis `0xcbf29ce484222325`, prime `0x100000001b3`, the 64 bits read as a `Long`; `String.fingerprint` is 3707695340013835517; a number in the code on a class or walked declaration known while compiling, a field only when read while running; two names of one program with one fingerprint are a compile error naming both; a rename or a move gives a new one, so saved fingerprints migrate like any rename); `Loader.is_stateful`,
-  `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
+  `Vector3<Float>.is_list` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Class>` of its `generic` lines by name without the `$`
   (`numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer`); there is no `.element_type` on a class. [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md)
@@ -1619,6 +1619,8 @@ by value (its count, then its bytes). Prove `_at` reads
 instead of narrowing each: `crash body + 13 <= bytes.count` proves every read inside those 13 bytes, a loop `while position + 15 <
 bytes.count` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
 pixels.count` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
+`crash count * 16 <= bytes.count` proves `bytes.read_integer_little_endian_at(index * 16 + 4)` inside `while index <
+count`: the 16 is written as a number, and the read ends inside it.
 Memory a C library hands out (a mapped GPU buffer) is a `Buffer` over it, cast from a `DynamicLibrary.CMemory`
 (see Bindings below); otherwise a program never reads or writes bytes at an address: a `File`,
 a `Tcp.Connection` and a value's bytes are a `Buffer`.
@@ -1690,7 +1692,12 @@ block, up to the frame's sleep, the piece.
 There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
 finish), and all of them finish before the program ends. What follows a call, in its function and in every
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
-then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Only the body of the frame loop itself
+then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Two started calls of one frame overlap when they share nothing or
+only read the same things; when the second reads or writes what the first changes after a wait (`writer.write(letter)`, then
+`reader.read(letter)`), it starts after the first is done while the frames go on. A line after the frame loop, in its
+function or in a caller, that needs what a started call changes waits for it; one that doesn't runs at once, and a line that
+writes the flag a call's waiting loop asks (`server.close()`) never waits. No started call
+waits for one that runs until such a flag changes, nor a server for a client of the same frame or the other way round. Nothing waits for a call that can't end (its loop asks a flag nothing sets, or `while visitors >= 0`): the line reads what is there now. Only the body of the frame loop itself
 polls (`while report.text.is_empty { … }`, or a flag set for the call on the next line): there only a line that mentions an
 object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
 the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition counts only when a line of the loop's own body changes it (`while rounds < 3` with `rounds = rounds + 1` after the wait is three passes and three calls). A piece waits in place, and the frame with it, when
