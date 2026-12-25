@@ -4,7 +4,7 @@ Programs that became bigger or slower by accident, in the repository `Mortaro/sp
 3. #550 every function of a loaded package gets a wrapper that nobody calls.
 4. #736 one program grew by 21.5 MB, and not for the reason first thought. The program isn't in this repository: find the shape with the compiler itself or with a small program, as the issue describes it.
 5. #493 copies of functions for counting and for bands make the compiler's executable a fifth bigger.
-6. #922 a program that reads no decimals pays for reading decimals.
+6. #922 reading a decimal number out of a text allocates. The JSON readers the issue names are gone (D5011): measure `Float` and `Double` cast from a text, and `Json` cast from a text, and leave the rest of the issue.
 7. #909 a loop in bands inside an outer loop costs about four times as much.
 8. #561 a deep copy pays for a table even where every object is new.
 9. #523 a foreign call costs eight calls to find its thread's place.
