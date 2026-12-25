@@ -1,0 +1,69 @@
+var console = Console()
+var program = Program()
+
+var others = List<Track>()
+
+var _letters = 0
+
+# ../../../compiler/documentation/proofs.md#a-lists-templates-read-their-elements-uncounted
+func AWalkThatWritesNoListCountsNoItem() {
+    var path = program.executable_path()
+    crash path.class == String
+    var tracks = List<Track>()
+    var index = 0
+    while index < 10 {
+        var made = Track("track {index}")
+        tracks.append(made)
+        others.append(made)
+        index = index + 1
+    }
+    tracks.each(replace)
+    tracks.each(measure)
+    console.print("measured:", others.count, _letters)
+    var functions = _low_ir().split("\nfunction ")
+    var walks = functions.filter(_is_a_walk)
+    var replacing = walks.filter(_writes_a_list)
+    var measuring = walks.filter(_measures)
+    console.print("walks:", replacing.count, measuring.count)
+    var replacing_counts = replacing.any(_counts)
+    var measuring_counts = measuring.any(_counts)
+    console.print("the walk that writes a list counts:", replacing_counts)
+    console.print("the walk that writes none counts:", measuring_counts)
+}
+
+func replace(track: Track) {
+    if track.name.length > 3 {
+        others[0] = track
+    }
+}
+
+func measure(track: Track) {
+    _letters = _letters + track.name.length
+}
+
+func _is_a_walk(steps: String): Boolean {
+    return steps.starts_with("List_of_AWalkThatWritesNoListCountsNoItem_Track.each$")
+}
+
+func _writes_a_list(steps: String): Boolean {
+    return steps.contains("AWalkThatWritesNoListCountsNoItem.others")
+}
+
+func _measures(steps: String): Boolean {
+    return steps.contains("AWalkThatWritesNoListCountsNoItem._letters")
+}
+
+func _counts(steps: String): Boolean {
+    return steps.contains(" retain ")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
