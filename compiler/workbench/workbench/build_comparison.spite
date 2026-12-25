@@ -5,6 +5,7 @@ var environment = Environment()
 var disk = Disk()
 var checkout = Checkout()
 var telling = Telling()
+var leftovers = Leftovers()
 
 var identical = 0
 var different = 0
@@ -23,6 +24,7 @@ func run(): Boolean {
     var old = given(environment.old_compiler, "--old-compiler")
     var new = given(environment.new_compiler, "--new-compiler")
     disk.clear_folder(_work)
+    leftovers.end_with_this_one("{_work}/")
     disk.copy_fresh(checkout.library, "{_work}/repositories/standard_library")
     disk.copy_fresh("{checkout.root}/documentation", "{_work}/repositories/documentation")
     var tests = names()
@@ -132,6 +134,7 @@ func start_a_share(share: Integer, side: String) {
             "--jobs={environment.jobs}"
             "--side={side}"
             "--tests={environment.tests}"
+            "--watched={_work}/"
         ],
     )
     building.working_directory = checkout.root

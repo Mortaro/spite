@@ -1,0 +1,66 @@
+singleton
+
+var program = Program()
+var environment = Environment()
+var disk = Disk()
+var checkout = Checkout()
+var processes = RunningProcesses()
+
+var _held: LockedFile? = null
+var _most_looks = 5
+
+# ../../documentation/workbench.md#nothing-is-left-running
+func end_with_this_one(named: String) {
+    fallback not _held
+    var every = processes.listed()
+    crash not every.is_empty
+    var folder = "{checkout.root}/compiler/.spite/running"
+    var mark = "{folder}/{processes.own_identifier}"
+    disk.make_folder(folder)
+    var file = disk.file_at(mark)
+    _held = file.lock()
+    crash _held
+    var own = program.executable_path()
+    crash own.class == String
+    var watching = Process(
+        own,
+        ["--task=end_what_is_left", "--watched={named}", "--until={mark}", "--starter={processes.own_identifier}"],
+    )
+    crash watching.start()
+}
+
+# ../../documentation/workbench.md#nothing-is-left-running
+func run(): Boolean {
+    var every = processes.listed()
+    var starter: Long = environment.starter
+    fallback every.find_by_identifier(starter)
+    var callers = processes.callers_of(every, starter)
+    callers.append(processes.own_identifier)
+    var file = disk.file_at(environment.until)
+    var ended = file.lock()
+    crash ended
+    var a_second = Duration(1, 'seconds')
+    var looks = 0
+    while looks < _most_looks and ends_some(callers) {
+        program.sleep(a_second)
+        looks = looks + 1
+    }
+    ended.unlock()
+    disk.remove_file(environment.until)
+    return true
+}
+
+func ends_some(callers: List<Long>): Boolean {
+    var every = processes.listed()
+    var ended = 0
+    var index = 0
+    while index < every.count {
+        var process = every[index]
+        if processes.names(process, environment.watched) and not callers.contains(process.identifier) {
+            processes.stop(process)
+            ended = ended + 1
+        }
+        index = index + 1
+    }
+    return ended > 0
+}

@@ -24,7 +24,7 @@ On Linux the executable is `.spite/build/workbench`. It leaves 0 when the task c
 | `time_the_naive_compiler` | [shows that a development build of the compiler stays quick](#time-the-naive-compiler) |
 | `release` | tells what [a release](#release-the-compiler) would do. Only Mortaro lets it do that |
 
-`build_a_share` and `note_the_memory` are tasks the program gives to copies of itself.
+`build_a_share`, `note_the_memory` and `end_what_is_left` are tasks the program gives to copies of itself.
 
 ## The settings
 
@@ -171,6 +171,16 @@ that setting.
 The first is `0.0.1`. After `1.4.2` comes `1.4.3`, `1.5.0` or `2.0.0`, and nothing else. The last release is the highest tag of the
 form `v1.4.2`.
 
+## Nothing is left running
+
+A program started with `process.start()` has no window, and goes on when the one that started it ends. The workbench starts three
+kinds this way: a copy of itself that notes the memory of a build, copies that build a share, and the program whose start it times. Closing
+the workbench's window or pressing Ctrl-C would leave them behind, where nobody sees them.
+
+So it holds a lock on a file in `compiler/.spite/running/` as long as it runs, and one more copy, `end_what_is_left`, waits for that
+lock. The system lets go of the lock however the workbench ends. Then the copy ends every process that names the task's folder, and
+itself. It never ends the shell the workbench was started from, nor what started that one. Waiting for the lock takes no time of a processor.
+
 ## Folders it makes
 
 Everything it writes goes below `compiler/.spite/`, in a folder named for the task that is made new each time. Only `compare_starts`
@@ -184,6 +194,7 @@ and follows links.
 | the settings | `spite/environment.spite` |
 | the tasks | `workbench/workbench.spite`, and one file for each beside it |
 | starting a program and watching it | `workbench/start_run.spite`, `workbench/running_processes.spite` |
+| ending what is left | `workbench/leftovers.spite` |
 | copying and comparing files | `workbench/disk.spite` |
 
 ---

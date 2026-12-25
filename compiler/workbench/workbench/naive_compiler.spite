@@ -5,6 +5,7 @@ var disk = Disk()
 var checkout = Checkout()
 var processes = RunningProcesses()
 var telling = Telling()
+var leftovers = Leftovers()
 
 var _work = "{checkout.root}/compiler/.spite/naive_check"
 var _last_lines = 20
@@ -14,6 +15,7 @@ var _is_good = true
 func run(): Boolean {
     var compiler = checkout.compiler_to_use()
     disk.clear_folder(_work)
+    leftovers.end_with_this_one("{_work}/")
     if builds(compiler) {
         look_at_the_helpers()
         time_a_test()
@@ -119,7 +121,7 @@ func stop_the_servers() {
     var index = 0
     while index < every.count {
         var process = every[index]
-        if process.command.contains(_work) and not callers.contains(process.identifier) {
+        if processes.names(process, _work) and not callers.contains(process.identifier) {
             processes.stop(process)
         }
         index = index + 1

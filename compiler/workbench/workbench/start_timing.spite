@@ -3,6 +3,7 @@ var environment = Environment()
 var disk = Disk()
 var checkout = Checkout()
 var telling = Telling()
+var leftovers = Leftovers()
 
 var _first_port = 47600
 var _last_port = 47700
@@ -25,11 +26,8 @@ func run(): Boolean {
     if not typed.is_empty {
         port = free_port()
     }
-    var edited = edited_path(folder)
-    var original = disk.text_of(edited)
-    if not environment.edit.is_empty and not original.contains(environment.from) {
-        telling.fail("{edited} does not hold '{environment.from}'")
-    }
+    var original = text_to_edit(folder)
+    leftovers.end_with_this_one(folder)
     var is_good = true
     var number = 1
     while number <= environment.runs {
@@ -47,6 +45,7 @@ func run(): Boolean {
         number = number + 1
     }
     if not environment.edit.is_empty {
+        var edited = edited_path(folder)
         disk.write(edited, original)
     }
     return is_good
@@ -79,8 +78,17 @@ func free_port(): Integer {
 }
 
 func edited_path(folder: String): String {
-    fallback not environment.edit.is_empty
     return "{folder}/{environment.edit}"
+}
+
+func text_to_edit(folder: String): String {
+    fallback not environment.edit.is_empty
+    var edited = edited_path(folder)
+    var original = disk.text_of(edited)
+    if not original.contains(environment.from) {
+        telling.fail("{edited} does not hold '{environment.from}'")
+    }
+    return original
 }
 
 # ../../documentation/workbench.md#a-change-between-two-starts
