@@ -379,8 +379,9 @@ not a conversion at all: it stays in `DefaultConversions`.
 ## The defaults a function runs first
 
 A class's attribute defaults are one block of statements, and the function that runs them keeps that block as
-`HighFunction.defaults`. For `_attribute_defaults` it is the whole body; every other function has none. A stage that treats
-the defaults apart from the rest asks the function, never its name:
+`HighFunction.defaults`. For `_attribute_defaults` it is the whole body. A constructor starts with its own copy of the block,
+built before its parameters, so a making through a constructor runs no other defaults; every other function has none.
+A stage that treats the defaults apart from the rest asks the function, never its name:
 
 - `runs_only_its_defaults`: the whole body is the defaults.
 - `is_its_defaults(statement)`: this statement is the block.
@@ -388,7 +389,8 @@ the defaults apart from the rest asks the function, never its name:
 - `HighProgram.defaults_blocks_of(class_key)`: every such block of a class, for a pass that changes what the defaults write.
 
 A pass that gives a function a new body keeps the block with `take_a_new_body`, and a copy of the defaults (the ones a
-constructor leaves out, the fills of a reload) is marked as well. The lowering sets `lowers_the_defaults` while it lowers
+making leaves out, the fills of a reload) is marked as well. The defaults a constructor replaces are taken out of its
+own block, and `HighFunction.defaults_left_out` names them. The lowering sets `lowers_the_defaults` while it lowers
 the block.
 
 ## What the later stages record on it

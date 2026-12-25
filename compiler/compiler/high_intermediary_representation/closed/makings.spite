@@ -141,14 +141,9 @@ func shown_argument(argument: Compiler.Value): String {
 }
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func defaults_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    if made.constructor {
-        var constructor_key = made.constructor.key
-        var left = "{constructor_key}$defaults"
-        if bodies.contains(left) {
-            return left
-        }
-    }
+    fallback not made.constructor and not made.skips_the_defaults
     return "{made.value_type.name}._attribute_defaults"
 }
 
@@ -374,8 +369,8 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     hold_the_empty_slots(object)
     var held = object_value(object)
     var no_arguments = List<Value>()
-    if not made.skips_the_defaults {
-        var defaults_key = defaults_of_a_making(made)
+    var defaults_key = defaults_of_a_making(made)
+    if not defaults_key.is_empty {
         run(defaults_key, held, no_arguments)
     }
     if made.constructor {

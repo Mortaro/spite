@@ -164,8 +164,10 @@ Ten million such write-backs went from 0.36 s to 0.23 s.
 ## Defaults the constructor replaces are never made
 
 `var values = List<Integer>()` written beside a constructor that sets `values = List<Integer>()` itself made the
-default list and freed it at once. A constructor that assigns an attribute before anything can read it makes its
-objects with a copy of the class's defaults that leaves that attribute out, so the default is never made.
+default list and freed it at once. Every constructor starts with the class's defaults
+([classes_and_files.md](../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor)); a constructor
+that assigns an attribute before anything can read it has that default taken out of the ones it starts with, so the
+default is never made.
 
 **When it applies:** to an attribute the constructor assigns in its own body, outside any `if` or loop, before
 any statement that reads it or that names `this` other than to assign or read an attribute (a call on `this`, or
@@ -416,8 +418,8 @@ made with a copy of its defaults that leaves `children` out: the default list is
 **When it applies:** to a local declared with a making (`var panel = Panel()`), for each attribute assigned on it
 (`panel.children = ...`) in the statements right after, in the same block, before any statement that reads the
 local. A statement in between may declare, assign and call anything that does not name the local: until the local
-is read, nothing else holds the object, so nothing else can read its attributes. Its constructor, if it has one,
-must not read the attribute or name `this` other than to assign or read an attribute. The default left out follows
+is read, nothing else holds the object, so nothing else can read its attributes. The making has no constructor: a
+constructor runs the defaults itself, and leaves out only what [it replaces](#defaults-the-constructor-replaces-are-never-made). The default left out follows
 the [rules of a default the constructor replaces](#defaults-the-constructor-replaces-are-never-made): it is quiet,
 no default that stays reads it, and a singleton it uses first is still used there.
 
@@ -3077,7 +3079,7 @@ carries the place of the list function it stands for), and not at all when it ta
 maker, so the frames a call inside it reports stay those of the call it was written for. Its parameters become the caller's argument registers when the body never writes
 them, and a copy otherwise; its answers are copied into the call's answer registers; its blocks are added at the
 end of the caller and the call becomes a jump into them. A call to a function whose whole body is a bare `return`
-(an empty `_attribute_defaults`, a constructor's `$defaults` with nothing to set) is removed.
+(an empty `_attribute_defaults`, a making's `$defaults` with nothing to set) is removed.
 
 It applies when the callee makes no foreign call, starts no thread and calls no library but the system (a lock's
 wait, its atomic exchange and the thread's number are copied), takes and answers no decimal in a register (only a
@@ -8602,12 +8604,12 @@ slot, a name declared or assigned from it, the answer of the function, a paramet
 that place and is not let go when its block ends. Above, `owner` is handed to `Item` and `item` to `append`, so the
 loop counts neither: each object is made with its one count, the one its holder keeps.
 
-An attribute that a constructor assigns first, and whose default the constructor's copy of the defaults leaves out
+An attribute that a constructor assigns first, and whose default the constructor's own defaults leave out
 (see [defaults the constructor replaces are never made](#defaults-the-constructor-replaces-are-never-made)), holds
 nothing yet: it is stored without reading what it held and letting that go. So does the slot past a `List`'s end
 that `append` writes: a list lets go of every slot it shrinks past and grows with empty bytes, so that slot is empty,
-and the write is a store, with no load of what it held, no comparison and no release. The copy of the defaults made for such a
-constructor now makes the objects it holds with their own constructors' copies too, so a default replaced inside a
+and the write is a store, with no load of what it held, no comparison and no release. The defaults such a
+constructor starts with make the objects they hold through those objects' own constructors, so a default replaced inside a
 default (the texts of each `DynamicLibrary` a `File` holds) is never made either.
 
 **When it applies:** to an object of a class that frees quietly, held by a local of its block (or a parameter, read
