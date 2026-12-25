@@ -156,23 +156,26 @@ func Compiler() {
         server.serve()
         return
     }
+    var restarts = Fixes.Restarts()
+    var is_the_first = restarts.compiles_in_a_child()
     var quick_call = CommandLine.QuickCall(command_line)
-    if quick_call.asks() {
+    if is_the_first and quick_call.asks() {
         quick_call.answer_the_line()
         return
     }
     var server_client = CommandLine.CompileServer.Client(command_line)
-    if server_client.answers() {
+    if is_the_first and server_client.answers() {
         server_client.print_the_answer()
         return
     }
-    var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
-    kept_build.run_if_kept()
+    if is_the_first {
+        var kept_build = CommandLine.CompileServer.KeptBuild(command_line)
+        kept_build.run_if_kept()
+    }
     var asked = command_line.build_constants()
     var starting = BuildPlan(asked)
     starting.ask_for_the_checks()
-    var restarts = Fixes.Restarts()
-    if restarts.compiles_in_a_child() {
+    if is_the_first {
         var handed = CommandLine.CompileServer.Launch(command_line)
         handed.started_id = restarts.run_the_compiles(command_line.program_folder, 0)
         var compiled = Outputs(command_line)

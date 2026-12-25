@@ -1815,6 +1815,9 @@ the file yet. Every other fix starts the compile over, as a new process with not
   When that compiler needs another start it writes `again` in the file and ends; the first one removes the file and
   runs the next. The file and not an exit code says so, since the program a compile runs may end with any number. A
   compiler that finds no path, or cannot write the file, runs the others itself.
+- **What needs no compile is answered before the child starts**: a line that only
+  calls a function, an answer of the compile server, a kept build. The child doesn't look again, so why a kept build was
+  not taken stays as it was told.
 - **It says when a compiler it ran was ended from outside.** A compiler it runs that ends with a code of its own
   (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
   before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
