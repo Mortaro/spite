@@ -25,6 +25,7 @@ var freeing_calls = List<LowIntermediaryRepresentation.Instructions.Call>()
 var holds_the_room = List<Boolean>()
 var makers = Dictionary<String, List<Boolean>>()
 var answered_text = List<Boolean>()
+var gives_further_rooms = false
 var largest_room = 4096
 var largest_field_count = 32
 
@@ -52,7 +53,9 @@ func placed(): LowIntermediaryRepresentation.PlacedObjects {
     if any_mode {
         return facts
     }
-    return LowIntermediaryRepresentation.PlacedObjects()
+    var nothing_placed = LowIntermediaryRepresentation.PlacedObjects()
+    nothing_placed.waits_for_a_room = facts.waits_for_a_room
+    return nothing_placed
 }
 
 # ../../../documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
@@ -613,14 +616,18 @@ func choose_a_mode(root: Integer) {
     crash size.class == Integer
     fallback size <= largest_room and not is_returned
     var is_in_one_room = one_at_a_time or not flow.allocates_in_a_loop(function, members)
-    if keeping.may_call_itself(function.key) {
-        fallback is_plain and is_in_one_room
-    }
-    if is_in_one_room or flow.holds_one_for_each_place(function, members) {
+    if is_plain and is_in_one_room {
         facts.modes[root] = 3
-        if not is_plain {
-            facts.modes[root] = facts.counted_in_the_frame
-        }
+        return
+    }
+    fallback is_in_one_room or flow.holds_one_for_each_place(function, members)
+    if not gives_further_rooms {
+        facts.waits_for_a_room = true
+        return
+    }
+    facts.modes[root] = 3
+    if not is_plain {
+        facts.modes[root] = facts.counted_in_the_frame
     }
 }
 

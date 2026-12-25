@@ -8595,6 +8595,13 @@ takes the store away, so the next placement finds the held object free to stand 
 `low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
 made on the heap, and those alone are placed and cleaned once more.
 
+### What a counted object waits for
+
+An object in the frame stays there: no later pass moves it into registers, which are better. So an object that would
+[keep its count in its room](#each-place-that-makes-an-object-has-its-own-room), or needs one room for each place, only
+gets it in the last placement. Until then its function is marked (`waits_for_a_room`), and
+`low_optimization_passes/held_by_placed.spite` picks it too (`drop_places_reported` shows an object that ends in registers).
+
 ## A sum over a loop is kept in lanes
 
 A loop of the last section that keeps a running total (`total = total + term`, or a chain of such additions and
