@@ -356,7 +356,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `Attribute` is refused, and so is listing an instance's attributes as a value (`var attributes =
   held.attributes`, `.values()`, `.keys()`, a run-time name): walk them, and take names from the class
   (`Monster.attributes.keys()`). `.value = x` writes through the attribute's own class only; `.instance` (the walked object) exists only in a
-  walk. `Call` of a declaration known only while running fills no arguments, and `part()` of a class known only
+  walk. `Call` of a declaration known only while running fills no arguments (one a walk
+  hands over is known in each copy: `call.arguments[parameter.name] = 3`), and `part()` of a class known only
   while running answers a `Console.Shown`.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while

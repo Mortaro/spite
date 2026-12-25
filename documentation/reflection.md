@@ -427,7 +427,7 @@ func CallKnownAtRunTime() {
 }
 ```
 ```diagnostic
-this call runs a declaration known only while running, so it fills no arguments: such a call runs a function that takes none, and a function that takes arguments is called through a declaration named in the code, as 'Spite.Call(Monster.functions["hurt"], troll)'
+this call runs a declaration known only while running, so it fills no arguments: such a call runs a function that takes none, and a function that takes arguments is called through a declaration named in the code, as 'Spite.Call(Monster.functions["hurt"], troll)', or through the one a walk hands over, as in 'Monster.functions.each(call_it)'
 ```
 
 An argument left unfilled is a compile error at `call.call()` (`'call' leaves the argument 'velocity' of 'hurt'
@@ -523,8 +523,8 @@ func heal(points: Integer) {
     health = health + points
 }
 
-func rename(name: String) {
-    health = name.length
+func follow(leader: Monster) {
+    health = leader.health
 }
 ```
 ```gdscript title=filled_in_a_walk/filled_in_a_walk.spite entry
@@ -552,9 +552,9 @@ heal 10
 ```
 
 The copy for `hurt` is the plain call `troll.hurt(3)`, and the one for `heal` is `troll.heal(3)`. The value is checked
-against the argument's type in each copy. `rename` takes a `String`, so a copy that passed it `3` would be a compile
-error naming `rename`; here the `fallback` before it leaves the call out of that copy, as it does for every function
-that takes no argument or more than one.
+against the argument's type in each copy. `follow` takes a `Monster`, so a copy that passed it `3` would be a compile
+error naming `follow`; here the `fallback` before it leaves the call out of that copy, as it does for every function that
+takes no argument or more than one. The functions of a class include its setters, which the second `fallback` leaves out.
 
 The argument's name is written (`call.arguments["amount"]`), read off the argument (`call.arguments[parameter.name]`)
 or put together from texts known while compiling. `parameter` is a `var` holding one of the function's arguments, picked
@@ -590,6 +590,38 @@ func set_to_five(attribute: AttributeDeclaration) {
 ```
 ```output
 50 5
+```
+
+`Lamp.functions["set_{attribute.name}"]` is not looked up while the program runs: each copy is `lamp.brightness = 5` or
+`lamp.warmth = 5`.
+
+An `if` that the copy decides, such as `if attribute.class == Integer`, may fill an argument. An `if` decided while running
+may not, because the call after it could be reached without the argument. Choose the value into a `var` first:
+
+```gdscript title=filled_in_a_branch/monster.spite
+var health = 10
+
+func hurt(amount: Integer) {
+    health = health - amount
+}
+```
+```gdscript title=filled_in_a_branch/filled_in_a_branch.spite entry error
+var troll = Monster()
+
+func FilledInABranch() {
+    hurt_by(3)
+}
+
+func hurt_by(points: Integer) {
+    var call = Call(Monster.functions["hurt"], troll)
+    if points > 0 {
+        call.arguments["amount"] = points
+    }
+    call.call()
+}
+```
+```diagnostic
+'call.arguments["amount"]' is filled in a branch that may not run, so 'call.call()' can be reached without it: choose the value into a 'var' first, and fill the argument with it before the call, outside the 'if'
 ```
 
 A name known only while running fills nothing, since the compiler can't tell which argument's type to check the value

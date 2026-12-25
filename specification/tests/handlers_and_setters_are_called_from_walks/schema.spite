@@ -1,0 +1,97 @@
+generic $piece_type
+
+var _value: $piece_type? = null
+var _session: Session? = null
+var _found: HandlersAndSettersAreCalledFromWalks.Keyed? = null
+var _wanted = ""
+var _incoming = ""
+var _answer = false
+
+func reaches(value: HandlersAndSettersAreCalledFromWalks.Keyed, name: String, session: Session): Boolean {
+    crash value.class == $piece_type
+    _value = value
+    _session = session
+    _wanted = name
+    _answer = false
+    $piece_type.attributes.each(ask_attribute)
+    _value = null
+    _session = null
+    return _answer
+}
+
+func ask_attribute(attribute: AttributeDeclaration) {
+    if attribute.name == _wanted {
+        ask_interest(attribute)
+    }
+}
+
+func ask_interest(attribute: AttributeDeclaration) {
+    fallback _value and _session
+    var rule = $piece_type.functions["interest_{attribute.name}"]
+    if rule {
+        var call = Call(rule, _value)
+        call.arguments["session"] = _session
+        _answer = call.call()
+        return
+    }
+}
+
+func take_state(value: HandlersAndSettersAreCalledFromWalks.Keyed, name: String, bytes: String, found: HandlersAndSettersAreCalledFromWalks.Keyed?): Boolean {
+    crash value.class == $piece_type
+    _value = value
+    _found = found
+    _wanted = name
+    _incoming = bytes
+    _answer = false
+    $piece_type.attributes.each(write_attribute)
+    _value = null
+    return _answer
+}
+
+func write_attribute(attribute: AttributeDeclaration) {
+    if attribute.name == _wanted {
+        write_state(attribute)
+    }
+}
+
+func write_state(attribute: AttributeDeclaration) {
+    if attribute.name == "held" {
+        write_piece_state(attribute)
+    } else {
+        write_value_state(attribute)
+    }
+}
+
+func write_value_state(attribute: AttributeDeclaration) {
+    fallback _value
+    var read = read_as(attribute)
+    fallback read
+    var setter = $piece_type.functions["set_{attribute.name}"]
+    crash setter
+    var parameter = setter.arguments[0]
+    crash parameter
+    var call = Call(setter, _value)
+    call.arguments[parameter.name] = read
+    call.call()
+    _answer = true
+}
+
+func write_piece_state(attribute: AttributeDeclaration) {
+    fallback _value
+    var setter = $piece_type.functions["set_{attribute.name}"]
+    crash setter
+    var parameter = setter.arguments[0]
+    crash parameter
+    var call = Call(setter, _value)
+    var fitting: attribute.class? = null
+    if _found and _found.class == attribute.class {
+        fitting = _found
+    }
+    call.arguments[parameter.name] = fitting
+    call.call()
+    _answer = true
+}
+
+func read_as(attribute: AttributeDeclaration): attribute.class? {
+    return _incoming
+}
