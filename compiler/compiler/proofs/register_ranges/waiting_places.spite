@@ -1,0 +1,95 @@
+# ../../../documentation/proofs.md#a-round-looks-only-where-something-was-learned
+
+var waits = List<Boolean>()
+var heap = List<Long>()
+var current: Long = 0
+var place_total: Integer
+
+func WaitingPlaces(starting_place_total: Integer) {
+    place_total = starting_place_total
+    var place = 0
+    while place < place_total {
+        waits.append(true)
+        heap.append(place)
+        place = place + 1
+    }
+}
+
+func get_is_empty(): Boolean {
+    return heap.is_empty
+}
+
+func take(): Integer {
+    var taken = heap[0]
+    crash taken.class == Long
+    var last = heap.remove_last()
+    crash last.class == Long
+    if not heap.is_empty {
+        heap[0] = last
+        sink(0)
+    }
+    current = taken
+    var place = place_of(taken)
+    waits[place] = false
+    return place
+}
+
+func place_of(turn: Long): Integer {
+    var place: Integer? = turn % place_total
+    crash place.class == Integer
+    return place
+}
+
+# ../../../documentation/proofs.md#a-round-looks-only-where-something-was-learned
+func add(place: Integer) {
+    fallback waits[place] != true
+    waits[place] = true
+    var round = current / place_total
+    var turn = round * place_total + place
+    if turn <= current {
+        turn = turn + place_total
+    }
+    heap.append(turn)
+    rise(heap.count - 1)
+}
+
+func rise(from: Integer) {
+    var at = from
+    while at > 0 {
+        var above = (at - 1) / 2
+        fallback comes_before(at, above)
+        swap(at, above)
+        at = above
+    }
+}
+
+func sink(from: Integer) {
+    var at = from
+    var below = at * 2 + 1
+    while below < heap.count {
+        if below + 1 < heap.count and comes_before(below + 1, below) {
+            below = below + 1
+        }
+        fallback comes_before(below, at)
+        swap(at, below)
+        at = below
+        below = at * 2 + 1
+    }
+}
+
+func comes_before(first: Integer, second: Integer): Boolean {
+    var first_turn = heap[first]
+    var second_turn = heap[second]
+    crash first_turn.class == Long
+    crash second_turn.class == Long
+    return first_turn < second_turn
+}
+
+func swap(first: Integer, second: Integer) {
+    var held = heap[first]
+    var other = heap[second]
+    crash held.class == Long
+    crash other.class == Long
+    heap[first] = other
+    heap[second] = held
+}
