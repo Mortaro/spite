@@ -1,0 +1,67 @@
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+
+var written_attributes = List<String>()
+
+var _numbers = Dictionary<String, Integer>()
+var _attribute_numbers = Dictionary<String, Integer>()
+var _own_writes = List<HighIntermediaryRepresentation.NumberSet>()
+var _written = List<HighIntermediaryRepresentation.NumberSet>()
+var _no_calls = List<List<Integer>>()
+var _circles = HighIntermediaryRepresentation.CallCircles(_no_calls)
+
+func number_the_functions(keys: List<String>) {
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        _numbers[key] = index
+        var written_by_itself = HighIntermediaryRepresentation.NumberSet()
+        var written_when_made = HighIntermediaryRepresentation.NumberSet()
+        _own_writes.append(written_by_itself)
+        _own_writes.append(written_when_made)
+        index = index + 1
+    }
+}
+
+func node_of(key: String, is_made: Boolean): Integer? {
+    var number = _numbers[key]
+    fallback number.class == Integer
+    if is_made {
+        return number * 2 + 1
+    }
+    return number * 2
+}
+
+func note_a_write(node: Integer, attribute: String) {
+    if not _attribute_numbers.contains(attribute) {
+        _attribute_numbers[attribute] = written_attributes.count
+        written_attributes.append(attribute)
+    }
+    var number = _attribute_numbers[attribute]
+    crash number.class == Integer
+    var own = _own_writes[node]
+    crash own
+    own.add(number)
+}
+
+func settle(calls: List<List<Integer>>) {
+    _circles = HighIntermediaryRepresentation.CallCircles(calls)
+    _written = _circles.gathered(_own_writes)
+}
+
+func reached_from(key: String, is_made: Boolean): List<String> {
+    var reached = List<String>()
+    var node = node_of(key, is_made)
+    fallback node.class == Integer
+    var circle = _circles.circle_of[node]
+    crash circle.class == Integer
+    var written = _written[circle]
+    crash written
+    var index = 0
+    while index < written_attributes.count {
+        if written.holds(index) {
+            reached.append(written_attributes[index])
+        }
+        index = index + 1
+    }
+    return reached
+}

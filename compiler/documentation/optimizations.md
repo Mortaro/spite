@@ -4852,6 +4852,11 @@ its own `Buffer` attributes, which counted against the size of the bytes a serve
 started from a frame loop held the frame (tests/library_calls_that_wait_let_the_frame_go_on, one piece of work for
 each class of the library that waits).
 
+What a call writes in the end, and which functions that wait it reaches, are worked out for the whole program in one
+walk over its calls (`Frame.WrittenReach`, `Frame.WaitingReach`): functions that reach each other share one answer, and a
+circle takes the answers of the circles it calls ([proofs.md](proofs.md#functions-that-reach-each-other-share-one-reach)).
+Only a call that does reach a function carrying a value is followed again step by step, to name that function.
+
 ## A read from a known object cannot fault, and goes when nothing reads it
 
 A read of a word the evaluation proves lies inside a live known object is marked as one that cannot fault, and the

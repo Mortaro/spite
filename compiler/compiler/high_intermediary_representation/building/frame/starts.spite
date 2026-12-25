@@ -24,7 +24,12 @@ var frame_functions = List<String>()
 var candidates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var callee_lists = Dictionary<String, List<String>>()
 var gathered_effects = Dictionary<String, Mentions>()
+var written_reach = WrittenReach()
+var writes_are_settled = false
 var known_writes = Dictionary<String, List<String>>()
+var waiting_reach = WaitingReach()
+var waiting_is_settled = false
+var known_carriers = Dictionary<String, Boolean>()
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
 var parameter_writes_grew = false
@@ -159,6 +164,8 @@ func study_the_program() {
     gathered_effects = Dictionary<String, Mentions>()
     returns_carried = Dictionary<String, String>()
     parameter_writes = Dictionary<String, List<String>>()
+    writes_are_settled = false
+    waiting_is_settled = false
     leave_out_what_cannot_run()
     study_every_function()
     summarise_the_returns()
@@ -811,6 +818,7 @@ func start(candidate: HighIntermediaryRepresentation.Statements.Evaluate) {
 }
 
 func started_side_reason(keys: List<String>): String {
+    fallback reaches_a_carried_write(keys)
     var reached = reach_from(keys)
     var found_in = first_carried_write(reached)
     fallback not found_in.is_empty
@@ -952,6 +960,44 @@ func callees_of(key: String): List<String> {
     var reached = found_calls.reached_callees()
     callee_lists[key] = reached
     return reached
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func reaches_a_carried_write(keys: List<String>): Boolean {
+    if not waiting_is_settled {
+        settle_who_waits()
+    }
+    var waiting = waiting_reach.reached_from(keys)
+    return waiting.any(is_a_carrier)
+}
+
+func is_a_carrier(key: String): Boolean {
+    var known = known_carriers[key]
+    if known.class == Boolean {
+        return known
+    }
+    var carries = carries_a_write(key)
+    known_carriers[key] = carries
+    return carries
+}
+
+func settle_who_waits() {
+    waiting_is_settled = true
+    known_carriers = Dictionary<String, Boolean>()
+    waiting_reach = WaitingReach()
+    var held_keys = bodies.keys()
+    var keys = held_keys.filter(is_a_built_function)
+    var waiting = mentions()
+    waiting_reach.number_the_functions(keys)
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var called = callees_of(key)
+        var waits_here = waiting.waits_inside_by_key(key)
+        waiting_reach.note_a_function(called, waits_here)
+        index = index + 1
+    }
+    waiting_reach.settle()
 }
 
 func first_carried_write(keys: List<String>): String {
@@ -1354,49 +1400,69 @@ func check_a_carried_argument(call: HighIntermediaryRepresentation.Values.Call, 
 }
 
 func writes_reached(key: String, is_made: Boolean): List<String> {
+    if not writes_are_settled {
+        settle_the_writes()
+    }
     var visit = "{key} {is_made}"
     var known = known_writes[visit]
     if known.class == List<String> {
         return known
     }
-    var written = Dictionary<String, Boolean>()
-    var visited = Dictionary<String, Boolean>()
-    add_the_writes(key, is_made, written, visited)
-    var reached = written.keys()
+    var reached = written_reach.reached_from(key, is_made)
     known_writes[visit] = reached
     return reached
 }
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
-func add_the_writes(
-    key: String,
-    is_made: Boolean,
-    into: Dictionary<String, Boolean>,
-    visited: Dictionary<String, Boolean>,
-) {
-    var visit = "{key} {is_made}"
-    fallback not visited.contains(visit) and is_a_built_function(key)
-    visited[visit] = true
+func settle_the_writes() {
+    writes_are_settled = true
+    known_writes = Dictionary<String, List<String>>()
+    written_reach = WrittenReach()
+    var held_keys = bodies.keys()
+    var keys = held_keys.filter(is_a_built_function)
+    written_reach.number_the_functions(keys)
+    var calls = List<List<Integer>>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var called = calls_made_in(key, false)
+        var called_when_made = calls_made_in(key, true)
+        calls.append(called)
+        calls.append(called_when_made)
+        index = index + 1
+    }
+    written_reach.settle(calls)
+}
+
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+func calls_made_in(key: String, is_made: Boolean): List<Integer> {
     var effects = gathered_of(key)
-    var write_index = 0
-    while write_index < effects.written.count {
-        var attribute = effects.written[write_index]
-        var written_place = effects.written_on[write_index]
+    var node = written_reach.node_of(key, is_made)
+    crash node.class == Integer
+    var index = 0
+    while index < effects.written.count {
+        var written = effects.written[index]
+        var written_place = effects.written_on[index]
         crash written_place.class == String
         if not is_made_here(key, written_place, is_made) {
-            into[attribute] = true
+            written_reach.note_a_write(node, written)
         }
-        write_index = write_index + 1
+        index = index + 1
     }
-    var index = 0
+    var calls = List<Integer>()
+    index = 0
     while index < effects.callees.count {
         var callee = effects.callees[index]
         var called_place = effects.called_on[index]
         crash called_place.class == String
         var callee_is_made = is_made_here(key, called_place, is_made)
-        add_the_writes(callee, callee_is_made, into, visited)
+        var called = written_reach.node_of(callee, callee_is_made)
+        if called.class == Integer {
+            calls.append(called)
+        }
         index = index + 1
     }
+    return calls
 }
 
 # ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame

@@ -1,0 +1,68 @@
+# ../../../../documentation/optimizations.md#a-wait-that-carries-a-value-holds-the-frame
+
+var _keys = List<String>()
+var _numbers = Dictionary<String, Integer>()
+var _calls = List<List<Integer>>()
+var _own = List<HighIntermediaryRepresentation.NumberSet>()
+var _waiting = List<HighIntermediaryRepresentation.NumberSet>()
+var _circles = HighIntermediaryRepresentation.CallCircles(_calls)
+
+func number_the_functions(keys: List<String>) {
+    _keys = keys
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        _numbers[key] = index
+        index = index + 1
+    }
+}
+
+func note_a_function(called: List<String>, waits: Boolean) {
+    var own = HighIntermediaryRepresentation.NumberSet()
+    if waits {
+        own.add(_own.count)
+    }
+    _own.append(own)
+    var calls = List<Integer>()
+    var index = 0
+    while index < called.count {
+        var called_key = called[index]
+        var number = _numbers[called_key]
+        if number.class == Integer {
+            calls.append(number)
+        }
+        index = index + 1
+    }
+    _calls.append(calls)
+}
+
+func settle() {
+    _circles = HighIntermediaryRepresentation.CallCircles(_calls)
+    _waiting = _circles.gathered(_own)
+}
+
+func reached_from(keys: List<String>): List<String> {
+    var reached = HighIntermediaryRepresentation.NumberSet()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var number = _numbers[key]
+        if number.class == Integer {
+            var circle = _circles.circle_of[number]
+            crash circle.class == Integer
+            var waiting = _waiting[circle]
+            crash waiting
+            reached.add_all(waiting)
+        }
+        index = index + 1
+    }
+    var found = List<String>()
+    index = 0
+    while index < _keys.count {
+        if reached.holds(index) {
+            found.append(_keys[index])
+        }
+        index = index + 1
+    }
+    return found
+}
