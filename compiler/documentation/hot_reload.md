@@ -147,7 +147,8 @@ counted and isn't stopped until it has let the lock go.
 A [reflection](../../documentation/reflection.md) object is made when the program first asks for it, by a function that fills it. If a save changes that
 function, `_reload_settle` fills the same object again. So a program that holds `Monster.functions` sees the new ones. It runs the fill on whichever thread reaches
 the check point, so in a build that swaps code every fill and what it calls count atomically, whoever else calls them (`AloneCounts.settle_with`): the count a
-function keeps is part of its digest, and it is settled before the fills are compared.
+function keeps is part of its digest, and it is settled before the fills are compared. The two steps around a wait, which let a reload stop the other threads, are
+part of the digest too, so a fill gets them first (`WaitBrackets.bracket_a_function`).
 
 ### A line may describe a class for the first time
 

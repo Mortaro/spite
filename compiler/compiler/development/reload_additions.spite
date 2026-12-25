@@ -272,12 +272,14 @@ func changed_reflection_fills(stage: LowIntermediaryRepresentation.Lowering): Li
     }
     var alone_counts = LowIntermediaryRepresentation.Lowering.AloneCounts(stage.program)
     alone_counts.settle_with(fill_keys)
+    var brackets = LowIntermediaryRepresentation.Lowering.WaitBrackets(stage.program)
     var digests = LowIntermediaryRepresentation.UnchangedFunctions(stage.program)
     var index = 0
     while index < stage.program.lowered_functions.count {
         var function = stage.program.lowered_functions[index]
         var running = host.lowered_digests[function.key]
         if running.class == String and fill_keys.contains(function.key) {
+            brackets.bracket_a_function(function)
             digests.note_a_digest(function)
             if stage.program.lowered_digests[function.key] != running {
                 changed.append(function.key)
