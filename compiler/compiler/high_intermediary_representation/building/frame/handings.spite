@@ -8,6 +8,7 @@ var settled = Dictionary<String, Boolean>()
 var renamed = Dictionary<String, Boolean>()
 var callers = Dictionary<String, List<String>>()
 var replaced = Dictionary<String, Boolean>()
+var falling = Dictionary<String, Boolean>()
 var in_a_constructor = false
 var walked_key = ""
 var program: Model.ProgramModel
@@ -89,11 +90,15 @@ func is_kept_by(attribute: Model.AttributeModel): Boolean {
     return not replaced.contains(name)
 }
 
+func is_written_again(attribute_name: String): Boolean {
+    return replaced.contains(attribute_name)
+}
+
 func follow_a_function(key: String) {
     var high = bodies[key]
     crash high
     walked_key = key
-    in_a_constructor = high.function.is_a_constructor or high.function.name == "_attribute_defaults"
+    in_a_constructor = high.function.is_a_constructor or high.runs_only_its_defaults
     follow_a_block(high.body)
 }
 
@@ -128,6 +133,9 @@ func follow_a_naming(name: String, value: Compiler.Value?) {
 func follow_an_assignment(assignment: HighIntermediaryRepresentation.Statements.Assign) {
     var local = local_named(walked_key, assignment.name)
     renamed[local] = true
+    if not grows_from_a_local(assignment) {
+        falling[local] = true
+    }
     hand(assignment.value, local)
 }
 
@@ -137,6 +145,9 @@ func follow_an_attribute_write(write: HighIntermediaryRepresentation.Statements.
     var name = attribute_name_of(write.attribute)
     if not in_a_constructor {
         replaced[name] = true
+        if not grows_from_itself(write) {
+            falling[name] = true
+        }
     }
     if write.attribute.attribute_type.may_be_changed and not is_made_here(write.value) {
         note_it_is_handed_on(name)
@@ -171,9 +182,42 @@ func follow_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assig
         var name = "{filler.name}.{write.member}"
         note_it_is_handed_on(name)
         replaced[name] = true
+        falling[name] = true
         index = index + 1
     }
     hand(write.value, "")
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func only_grows(name: String): Boolean {
+    return not falling.contains(name)
+}
+
+func grows_from_a_local(assignment: HighIntermediaryRepresentation.Statements.Assign): Boolean {
+    var grown = grown_in(assignment.value)
+    fallback grown.class == HighIntermediaryRepresentation.Values.LocalRead
+    return grown.name == assignment.name
+}
+
+func grows_from_itself(write: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    var grown = grown_in(write.value)
+    fallback grown.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback grown.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback write.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var name = attribute_name_of(grown.attribute)
+    return name == attribute_name_of(write.attribute)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func grown_in(value: Compiler.Value?): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return grown_in(value.converted)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback value.operator == 'add'
+    var added = value.right
+    fallback added.class == HighIntermediaryRepresentation.Values.WholeNumber and added.number >= 0
+    return value.left
 }
 
 # ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop

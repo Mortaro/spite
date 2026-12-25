@@ -1,0 +1,46 @@
+# ../../../compiler/documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+
+var console = Console()
+var program = Program()
+var build = Build()
+
+var server = Server()
+var frames = 0
+
+func ALineThatMayWaitForEverIsReported() {
+    while frames < 20 {
+        frames = frames + 1
+        if frames == 1 {
+            server.serve()
+        }
+        if frames == 10 {
+            server.close()
+        }
+        var pause = Duration(1, 'milliseconds')
+        program.sleep(pause)
+    }
+    console.print("it has ended:", server.has_ended)
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/a_line_that_may_wait_for_ever_is_reported.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    var printing = false
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            printing = line.starts_with("## Waits that hold the frame")
+            if printing {
+                console.print(line)
+            }
+        } else if printing and line.starts_with("- [") {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}

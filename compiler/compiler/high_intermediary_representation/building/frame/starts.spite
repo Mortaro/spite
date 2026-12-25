@@ -122,6 +122,7 @@ func start_what_the_frames_reach() {
     if reach.sites.any_is_started() {
         var after_loops = AfterLoops(context.program, bodies, turns, waits)
         after_loops.place_the_waits()
+        note_what_may_never_go_on(after_loops, rests)
     }
     undo_the_unstarted_pieces(rests, reach)
     report_and_start(reach, rests, turns, waits)
@@ -166,6 +167,39 @@ func note_the_kept_waits(rests: Rests) {
         held.append("a wait whose answer the frame reads waits in place: {reason}")
         index = index + 1
     }
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func note_what_may_never_go_on(after_loops: AfterLoops, rests: Rests) {
+    var index = 0
+    while index < after_loops.placed.count {
+        var later = after_loops.placed[index]
+        var waited_for = after_loops.calls_without_a_sure_end(later)
+        var site_index = 0
+        while site_index < waited_for.count {
+            var site = waited_for[site_index]
+            note_a_line_that_may_stand_still(later, site, rests)
+            site_index = site_index + 1
+        }
+        index = index + 1
+    }
+}
+
+func note_a_line_that_may_stand_still(later: LaterLine, site: Site, rests: Rests) {
+    var high = bodies[later.holder]
+    crash high
+    var owner = context.program.class_named(high.function.owner)
+    crash owner
+    var written_call = shown_call(site.evaluate.value)
+    var shown = "`{written_call}`"
+    if is_a_made_piece(site, rests) {
+        shown = "a call the loop started"
+    }
+    held_paths.append(owner.file.path)
+    held_lines.append(later.line)
+    held.append(
+        "the line after a frame loop waits for {shown}, and nothing the compiler sees makes sure that this call ends",
+    )
 }
 
 func find_the_starts(rests: Rests, holds: Holds, frame_keys: Dictionary<String, Boolean>): Reach {

@@ -14,6 +14,8 @@ var stops_at_a_frame_loop = false
 var has_met_a_loop = false
 var named_in = Dictionary<String, Dictionary<String, String>>()
 var waiting_loops = Dictionary<String, Boolean>()
+var endless_marks = Dictionary<String, Boolean>()
+var endless_loops: EndlessLoops
 var program: Model.ProgramModel
 var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 var reach: Reach
@@ -26,7 +28,7 @@ var _the_receiver = "receiver"
 var _new = "new"
 var _inside_the_library = "inside"
 var _far_down = "deep"
-var _deepest = 5
+var _deepest = 8
 var _items = "its items"
 var _most_visits = 20_000
 
@@ -41,6 +43,7 @@ func Touches(
     reach = starting_reach
     handings = starting_handings
     drops = Drops(starting_program, starting_bodies)
+    endless_loops = EndlessLoops(starting_program, starting_handings)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
@@ -61,6 +64,7 @@ func of_a_value(value: Compiler.Value?, holder: String): Touched {
 func begin_in(holder: String) {
     touched = Touched()
     visited = Dictionary<String, Boolean>()
+    endless_marks = Dictionary<String, Boolean>()
     is_told_apart = false
     has_met_a_loop = false
     at = Standing(holder, _own)
@@ -229,6 +233,15 @@ func note_a_read(place: String, name: String, may_end_a_loop: Boolean) {
     fallback at.stage != 'not_started'
     if at.in_a_waiting_loop and (at.in_a_condition or may_end_a_loop) {
         touched.note(touched.asked, name, place)
+        note_a_flag(name, may_end_a_loop)
+    }
+}
+
+func note_a_flag(name: String, is_a_flag: Boolean) {
+    fallback is_a_flag and not touched.flags.contains(name)
+    touched.flags.append(name)
+    if not at.in_the_library {
+        touched.own_flags.append(name)
     }
 }
 
@@ -294,6 +307,16 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
         walk(evaluated.value)
         return
     }
+    var was_endless = touched.never_ends
+    touched.never_ends = false
+    walk_a_started_call(evaluated, number)
+    if touched.never_ends {
+        note_a_site(touched.endless_sites, number)
+    }
+    touched.never_ends = was_endless
+}
+
+func walk_a_started_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, number: Integer) {
     if at.stage == 'after_its_wait' {
         note_a_site(touched.late_sites, number)
         walk(evaluated.value)
@@ -437,6 +460,9 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     var before = at.stage
     if before != 'not_started' and waits_in(loop) {
         at.in_a_waiting_loop = true
+        if endless_loops.is_endless(loop, at.key) {
+            touched.never_ends = true
+        }
     }
     walk_a_condition(loop.condition)
     walk_a_block(loop.body)
@@ -534,6 +560,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         is_told_apart = true
     }
     note_a_file_use(key)
+    note_a_network_use(key)
     if not bodies.contains(key) {
         touch_the_items(call, place)
     }
@@ -542,6 +569,15 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     enter_the_handed(call.arguments)
     if library_names.every_wait.contains(key) {
         note_a_wait()
+    }
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func note_a_network_use(key: String) {
+    fallback key.starts_with("Tcp.") or key.starts_with("Udp.")
+    touched.uses_the_network = true
+    if library_names.waits_for_a_client.contains(key) {
+        touched.waits_for_a_client = true
     }
 }
 
@@ -683,12 +719,22 @@ func enter(key: String, place: String, places: List<String>) {
     var mark = "{key}|{inside.this_place}|{shown_places}|{at.stage}|{at.in_a_waiting_loop}|{at.in_a_condition}"
     if visited.count >= _most_visits {
         touched.is_too_large = true
-    } else if not visited.contains(mark) {
+    } else if visited.contains(mark) {
+        if endless_marks.contains(mark) {
+            touched.never_ends = true
+        }
+    } else {
         visited[mark] = true
+        var was_endless = touched.never_ends
+        touched.never_ends = false
         var outer = at
         at = inside
         walk_a_block(high.body)
         at = outer
+        if touched.never_ends {
+            endless_marks[mark] = true
+        }
+        touched.never_ends = touched.never_ends or was_endless
     }
     if reach.waiting.contains(key) {
         note_a_wait()
@@ -704,7 +750,10 @@ func likeness_of(first: String, second: String, is_seen_from_elsewhere: Boolean)
         return 2
     }
     if first == _far_down or second == _far_down {
-        return 2
+        if is_seen_from_elsewhere {
+            return 2
+        }
+        return 0
     }
     var first_steps = first.split("/")
     var second_steps = second.split("/")
@@ -782,6 +831,7 @@ func strongest_of(places: List<String>, others: List<String>, is_seen_from_elsew
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
 func shared_between(running: Touched, later: Touched, from_elsewhere: Boolean): Integer {
+    fallback not talk_to_each_other(running, later)
     if running.is_too_large or later.is_too_large {
         return 2
     }
@@ -792,6 +842,34 @@ func shared_between(running: Touched, later: Touched, from_elsewhere: Boolean): 
         return read
     }
     return written
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func talk_to_each_other(running: Touched, later: Touched): Boolean {
+    fallback running.uses_the_network and later.uses_the_network
+    return running.waits_for_a_client or later.waits_for_a_client
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func runs_until_it_is_told(running: Touched): Boolean {
+    return is_told_by_one_of(running.flags, running)
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
+func runs_until_the_program_tells_it(running: Touched): Boolean {
+    return is_told_by_one_of(running.own_flags, running)
+}
+
+func is_told_by_one_of(flags: List<String>, running: Touched): Boolean {
+    var index = 0
+    while index < flags.count {
+        var flag = flags[index]
+        if not running.writes.contains(flag) and handings.is_written_again(flag) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
