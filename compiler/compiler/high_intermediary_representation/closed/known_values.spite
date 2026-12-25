@@ -72,9 +72,14 @@ func worked_out(value: Compiler.Value): Value {
 }
 
 func names_in(value: Compiler.Value): List<String> {
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    return names_looked_at(evaluated)
+}
+
+func names_looked_at(statement: Compiler.Statement): List<String> {
     _names_found = List<String>()
     var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewritten_value(value)
+    rewriting.rewrite_statement(statement)
     return _names_found
 }
 
@@ -98,9 +103,11 @@ func know_a_local(name: String) {
         look_at_every_local()
     }
     var declared = _declared[name]
-    fallback declared and declared.value and not _assigned.contains(name)
-    know_the_locals_in(declared.value)
-    var held = worked_out(declared.value)
+    fallback declared and not _assigned.contains(name)
+    var given = declared.value
+    fallback given
+    know_the_locals_in(given)
+    var held = worked_out(given)
     fallback held.kind != 'unknown'
     _locals[name] = held
     if held.object and not held_texts.settle(held.object) {
@@ -127,14 +134,20 @@ func is_only_looked_at(name: String): Boolean {
 }
 
 func looked_at_in(statement: Compiler.Statement): List<String> {
-    _names_found = List<String>()
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    if statement.class == HighIntermediaryRepresentation.Statements.If or statement.class == HighIntermediaryRepresentation.Statements.While {
-        rewriting.rewritten_or_none(statement.condition)
-    } else {
-        rewriting.rewrite_statement(statement)
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return names_in_a_condition(statement.condition)
     }
-    return _names_found
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        return names_in_a_condition(statement.condition)
+    }
+    return names_looked_at(statement)
+}
+
+func names_in_a_condition(condition: Compiler.Value?): List<String> {
+    if condition {
+        return names_in(condition)
+    }
+    return List<String>()
 }
 
 # ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
@@ -150,8 +163,8 @@ func only_looks(statement: Compiler.Statement): Boolean {
 
 func is_followed(value: Compiler.Value?): Boolean {
     fallback value
-    worked_out(value)
-    return not makings.has_failed
+    var held = worked_out(value)
+    return held.kind != 'unknown' or not makings.has_failed
 }
 
 func look_at_every_local() {

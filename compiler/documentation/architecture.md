@@ -136,7 +136,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 5. `literal_dictionaries`: a local dictionary written out and only read by keys written out holds exactly its
    entries; it records each one and marks each read of a key it lacks (a speed proof, and what lets the next proof
    refuse a `crash` on such a read).
-6. `folded_crashes`: a `crash` that folds false in reached code is a compile error.
+6. `folded_crashes`: a `crash` that folds false in reached code, or that the run over known values works out as false, is a compile error.
 7. `every_attribute_is_read`: an attribute nothing reads is a compile error.
 8. `every_preload_is_read`: a `preload` no `Volume` reads is a compile error.
 9. `narrowings_kept_across_calls`: a narrowed attribute is not read past a call that may assign it.
@@ -201,7 +201,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    so it reads the program without the telling nobody hears: in a lowered build, a back attribute that cannot be null
    (`var parent: Parent`) whose children never outlive their owner holds no count
    (`BackReferences.hold_back_without_null`, read by `holds_no_count` from the layout on); see `proofs.md`.
-   Then, in a build that does not hold the program for a reload, `passed_constants`: a parameter every call hands
+   Then, in a build that does not hold the program for a reload, `preloaded_texts`: a text read whole from a preloaded file is a constant
+   ([optimizations.md](optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant)). Then `passed_constants`: a parameter every call hands
    the same constants, an attribute every write gives a few constants and an answer every `return` gives them
    decide the `if`s they test, and the functions only the branches left out reached leave
    `HighProgram.built_functions` before any study reads them

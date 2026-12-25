@@ -941,6 +941,32 @@ one line instead, at the place that breaks it or at the entry
 (`tests/text_literals_made_on_each_evaluation`, `tests/text_literals_all_made_when_a_text_is_shared`). An
 `--optimization-report` asked with `--validate-unreached` runs the proof too, so the report says what a build would do.
 
+## A text read from a preloaded file is a constant
+
+```spite
+var shaders = Volume("shaders")
+
+func draw() {
+    var source = shaders.file("dissolve.txt").read_as_string()
+```
+
+The file lies in the executable, so what the read answers is known while compiling. The read runs while compiling, over the
+bytes the executable will hold and through the library's own code, the way
+[a crash over known values](proofs.md#a-crash-over-known-values-is-worked-out) does, and its answer is written as
+[a text in the program's data](#a-text-literal-is-made-once-in-the-programs-data). Nothing is looked up, copied or let go when the program
+runs, and a read in a loop costs an address.
+
+**When it applies:** to a call that gives a text and is the whole value of a `var`, an assignment or an attribute's default, when it
+read a preloaded file and every local it names is known. It is made in the high pass
+`high_optimization_passes/preloaded_texts`, for the release build. A singleton the read uses first is still made there, in front of it.
+
+**When it does not apply:** a read inside a larger expression, a name worked out while the program runs, a file of the disk, a text
+that is not UTF-8 (it answers `null`), and a file the run needs more than 100000 steps for, which is somewhere above ten
+thousand bytes. Those read when the program runs, as written.
+
+**What a program can observe:** fewer allocations under `--debug-memory`, and the time. The executable holds the text a second
+time, beside the file (`tests/a_text_read_from_a_preloaded_file_is_a_constant`).
+
 ## A text that only ever holds constant texts is compared by its address
 
 Every distinct text literal is laid out once in the program's data ([a text literal is made once in the program's

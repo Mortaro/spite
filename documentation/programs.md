@@ -450,6 +450,17 @@ func Game() {
 `volume.file(path)` and `volume.directory(path)` give the same `File` and `Directory` you use for the disk. Their path says where they are,
 `assets://levels/first.txt`, and you can write such a path yourself. A path without a volume always means the disk.
 
+The compiler knows what a preloaded file says, so a `crash` on its text that can only fail is an error when you build and not when a player
+starts the game:
+
+```gdscript
+var source = shaders.file("dissolve.txt").read_as_string()
+crash source.class == String
+crash source.contains("uniform float amount")
+```
+
+It works out as much as it can in a short time. A `crash` over a very long file, or over a file on the disk, is asked when the program runs.
+
 Volumes can only be read. Writing answers that it failed, and so does starting a process from one: write the file to the disk first.
 
 Files whose names start with `.` are left out. The compiler refuses a path that isn't there, a volume nobody reads or nobody preloaded, two

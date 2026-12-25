@@ -1176,6 +1176,10 @@ its read is the error everywhere.
   under an `if`, `while` or `switch` case only the run decides is left to the run. A function that `.functions` only lists isn't reached by that; one that
   `troll.functions["roar"]` and `call_function()` call is judged only when every path from the program's start gets there. Write a library's rules as
   `crash $row_type.functions["update_each"]` and a class that breaks one fails the build.
+- A `crash` over known values is decided the same way: over a text or number written in the program, over what a function without an effect answers
+  from them, and over a preloaded file (`crash source.contains("uniform float amount")` on
+  `shaders.file("dissolve.txt").read_as_string()`). A local assigned again, a parameter, a file of the disk, anything with an effect and
+  anything longer than 100000 steps is left to the run.
 - A getter with no setter makes a read-only attribute: `get_fahrenheit()` answers `.fahrenheit`, and assigning
   it is an error.
 - `person.age = 1` calls `set_age(1)` and `person.age` calls `get_age()` when the class has them, with or without
