@@ -4632,7 +4632,8 @@ everywhere, each for a reason:
   which starts work while it holds its lock, so that [they can't share one](#singletons-whose-locks-cross-share-one-lock)),
   tests/singletons_crossed_beside_started_work_share_a_lock_in_development (the same program in a development build, which
   starts no such work: they share a lock and nothing waits forever),
-  tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross).
+  tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross),
+  tests/crossed_singletons_stop_with_a_report_on_windows (two such singletons, crossed by a thread that Windows started).
 
 ### Singletons whose locks cross share one lock
 
