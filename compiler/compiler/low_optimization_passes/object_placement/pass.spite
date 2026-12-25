@@ -871,6 +871,7 @@ func count_down(root: Integer, call: LowIntermediaryRepresentation.Instructions.
             arguments.append(held)
             var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, false)
             released.stand_where(call)
+            released.passes_over = shared_list_at(root, child)
             freeing.instructions.append(released)
             index = index + 1
         }
@@ -881,6 +882,18 @@ func count_down(root: Integer, call: LowIntermediaryRepresentation.Instructions.
     placing_block = continuing_index
     placing.remove_at(field)
     return true
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func shared_list_at(root: Integer, child: Integer): Integer {
+    var passed_over = facts.passed_over[root]
+    if passed_over {
+        var label = passed_over[child]
+        if label.class == Integer {
+            return label
+        }
+    }
+    return -1
 }
 
 func count_down_known(
@@ -907,6 +920,7 @@ func count_down_known(
         arguments.append(held)
         var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, false)
         released.stand_where(call)
+        released.passes_over = shared_list_at(root, child)
         placed.append(released)
         index = index + 1
     }

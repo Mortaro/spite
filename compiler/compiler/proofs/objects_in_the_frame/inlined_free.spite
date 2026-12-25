@@ -10,6 +10,8 @@ var constant_values = List<Long>()
 var released = List<Boolean>()
 var freed_directly = List<Boolean>()
 var counted_down = List<Boolean>()
+var labels = Dictionary<Integer, Integer>()
+var passed_over = Dictionary<Integer, Integer>()
 var frees = 0
 var pending = -1
 
@@ -105,14 +107,14 @@ func note_the_meaning(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.Arithmetic: note_a_subtraction(instruction)
         LowIntermediaryRepresentation.Instructions.Check: return
         LowIntermediaryRepresentation.Instructions.Copy: return
-        LowIntermediaryRepresentation.Instructions.Compare: return
+        LowIntermediaryRepresentation.Instructions.Compare: note_a_comparison(instruction)
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return
         LowIntermediaryRepresentation.Instructions.Store: return
         LowIntermediaryRepresentation.Instructions.Call: return
         LowIntermediaryRepresentation.Instructions.CallAt: return
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return
-        LowIntermediaryRepresentation.Instructions.DataAddress: return
+        LowIntermediaryRepresentation.Instructions.DataAddress: note_a_label(instruction)
         LowIntermediaryRepresentation.Instructions.FunctionAddress: return
         LowIntermediaryRepresentation.Instructions.Allocate: return
         LowIntermediaryRepresentation.Instructions.Retain: return
@@ -144,6 +146,21 @@ func note_a_constant(constant: LowIntermediaryRepresentation.Instructions.Consta
     fallback defined_once(constant.target)
     constants[constant.target] = true
     constant_values[constant.target] = constant.number
+}
+
+func note_a_label(addressed: LowIntermediaryRepresentation.Instructions.DataAddress) {
+    fallback defined_once(addressed.target)
+    labels[addressed.target] = addressed.label
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func note_a_comparison(compared: LowIntermediaryRepresentation.Instructions.Compare) {
+    fallback compared.comparison == 'equal' and is_a_child(compared.left)
+    var label = labels[compared.right]
+    fallback label.class == Integer
+    var offset = children[compared.left]
+    crash offset.class == Integer
+    passed_over[offset] = label
 }
 
 func note_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
@@ -200,7 +217,7 @@ func is_part_of_a_release(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return false
         LowIntermediaryRepresentation.Instructions.CallAt: return false
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return false
-        LowIntermediaryRepresentation.Instructions.DataAddress: return false
+        LowIntermediaryRepresentation.Instructions.DataAddress: return true
         LowIntermediaryRepresentation.Instructions.FunctionAddress: return false
         LowIntermediaryRepresentation.Instructions.Allocate: return false
         LowIntermediaryRepresentation.Instructions.Retain: return false

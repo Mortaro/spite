@@ -1,0 +1,138 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _ring_count = 3000
+var _link_count = 5000
+var _shelf_count = 400
+
+# ../../../compiler/documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func LettingGoOfAnEmptyListLeavesTheSharedOneAlone() {
+    let_go_of_cycles()
+    let_go_of_a_chain()
+    let_go_of_overwritten_lists()
+    let_go_in_registers()
+    let_go_in_bands()
+    var last = Crate()
+    console.print("a crate made last:", last.parts, last.notes)
+    read_the_low_ir()
+    var in_crate = shared_lists_named_by(".Crate")
+    var in_knot = shared_lists_named_by(".Knot")
+    console.print("lists the free functions pass over:", in_crate, in_knot)
+}
+
+func let_go_of_cycles() {
+    var knots = List<Knot>()
+    var index = 0
+    while index < _ring_count {
+        var first = Knot()
+        var second = Knot()
+        first.other = second
+        second.other = first
+        if index % 100 == 0 {
+            first.add(index)
+        }
+        knots.append(first)
+        index = index + 1
+    }
+    var filled = knots.sum_size() + knots.sum_others_size()
+    console.print("in cycles:", filled)
+}
+
+func let_go_of_a_chain() {
+    var ends = List<Link>()
+    var last = Link(0)
+    ends.append(last)
+    var index = 1
+    while index < _link_count {
+        var link = Link(index)
+        link.next = ends.last
+        if index % 1000 == 0 {
+            link.parts.append(index)
+        }
+        ends.clear()
+        ends.append(link)
+        index = index + 1
+    }
+    crash ends.last
+    console.print("a chain:", ends.last.size, ends.last.next_size)
+}
+
+func let_go_of_overwritten_lists() {
+    var crates = List<Crate>()
+    var index = 0
+    while index < 1000 {
+        var crate = Crate()
+        crates.append(crate)
+        var given = [index]
+        crate.take(given)
+        var list = List<Integer>()
+        crate.take(list)
+        index = index + 1
+    }
+    var untouched = Crate()
+    crates.append(untouched)
+    var sizes = crates.map_parts().map_counts()
+    var size = sizes.sum()
+    console.print("overwritten:", size, untouched.parts)
+}
+
+func let_go_in_registers() {
+    var total = 0
+    var index = 0
+    while index < 1000 {
+        var crate = Crate()
+        if index % 3 == 0 {
+            crate.add(index)
+        }
+        total = total + crate.parts.count
+        index = index + 1
+    }
+    console.print("in registers:", total)
+}
+
+func let_go_in_bands() {
+    var shelves = List<Shelf>()
+    var index = 0
+    while index < _shelf_count {
+        var shelf = Shelf()
+        shelves.append(shelf)
+        index = index + 1
+    }
+    shelves.each(sort_out)
+    var weight = shelves.sum_weight()
+    console.print("in bands:", weight)
+}
+
+func sort_out(shelf: Shelf) {
+    shelf.sort_out()
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func shared_lists_named_by(class_name: String): Integer {
+    var is_inside = false
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function _free_") and line.contains("{class_name}: ")
+        }
+        if is_inside and line.contains("address of data") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}

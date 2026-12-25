@@ -788,7 +788,10 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     families.after_a_place_is_stored(object, attribute, value.value)
     if lowering.may_point(attribute_type) {
         counting.settle_before_letting_go(old, attribute_type)
+        var shared_lists = SharedLists(lowering)
+        var skipped = shared_lists.skip_the_shared(attribute, old)
         counting.release_overwritten(old, attribute_type, "the attribute `{attribute.name}`")
+        counting.close_the_skip(skipped)
     }
     fallback lowering.is_a_nullable_scalar(attribute_type)
     var presence_offset = state.layout.presence_offset_of(attribute)
@@ -972,7 +975,10 @@ func store_in_place(object: Integer, attribute: Model.AttributeModel, given: Low
     lowering.emit(stored)
     two_words.store_the_class_word(object, attribute, value, "")
     fallback lowering.may_point(value_type)
+    var shared_lists = SharedLists(lowering)
+    var skipped = shared_lists.skip_the_shared(attribute, old)
     counting.release_overwritten(old, value_type, "the attribute `{attribute.name}`")
+    counting.close_the_skip(skipped)
 }
 
 func lower_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate) {

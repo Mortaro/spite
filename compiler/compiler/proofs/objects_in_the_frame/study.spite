@@ -13,6 +13,7 @@ var buffer_reads = List<LowIntermediaryRepresentation.Instructions.Load>()
 var allocated = List<Boolean>()
 var escaped = List<Boolean>()
 var passed = List<Boolean>()
+var passed_over = Dictionary<Integer, Integer>()
 var compared = List<Boolean>()
 var returned = List<Boolean>()
 var class_ids = List<Long>()
@@ -917,6 +918,7 @@ func fits_in_registers(root: Integer): Boolean {
 func read_the_free(root: Integer, freeing: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback freeing.parameter_count == 1
     var children = List<Integer>()
+    passed_over = Dictionary<Integer, Integer>()
     var released = released_children(freeing, children)
     if not released {
         children = List<Integer>()
@@ -928,6 +930,7 @@ func read_the_free(root: Integer, freeing: LowIntermediaryRepresentation.LowFunc
     }
     fallback released
     facts.free_children[root] = children
+    facts.passed_over[root] = passed_over
     facts.plain[root] = children.is_empty
     fallback escaped[root] != true
     var child_index = 0
@@ -967,6 +970,7 @@ func released_children(freeing: LowIntermediaryRepresentation.LowFunction, child
 func inlined_children(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
     var reading = InlinedFree(freeing)
     fallback reading.read()
+    passed_over = reading.passed_over
     var index = 0
     while index < reading.offsets.count {
         var offset = reading.offsets[index]
