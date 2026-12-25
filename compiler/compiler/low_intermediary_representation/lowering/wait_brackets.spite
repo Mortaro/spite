@@ -21,11 +21,14 @@ func WaitBrackets(starting_program: LowIntermediaryRepresentation.LoweredProgram
 
 # ../../../documentation/hot_reload.md#a-reload-settles-with-every-other-thread-stopped
 func bracket_every_wait() {
-    fallback program.stop_label >= 0
     program.lowered_functions.each(bracket_a_function)
 }
 
+# ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
 func bracket_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback program.stop_label >= 0
+    fallback not program.bracketed_keys.contains(function.key)
+    program.bracketed_keys[function.key] = true
     fallback not _stop_routines.contains(function.key)
     fallback not _uncounted.contains(function.key)
     var entered_from_c = function.key.starts_with(_called_from_c)

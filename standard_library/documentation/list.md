@@ -45,6 +45,24 @@ A `List<String?>` may also hold `null`. More about writing lists out is in
 
 `contains` and `index_of` go through the list from the start. If you ask often, a [`Dictionary`](dictionary.md) is quicker.
 
+```gdscript title=guest_list/guest_list.spite entry
+var console = Console()
+
+func GuestList() {
+    var names = ["Ada", "Grace", "Barbara", "Grace"]
+    console.print(names.count, names.is_empty, names[2], names.last)
+    var is_invited = names.contains("Ada")
+    var place = names.index_of("Grace")
+    var nobody = names.index_of("Alan")
+    var written = names.join(" and ")
+    console.print(is_invited, place, nobody, written)
+}
+```
+```output
+4 false Barbara Grace
+true 1 null Ada and Grace and Barbara and Grace
+```
+
 ## Change it
 
 | Write | It does |
@@ -92,9 +110,40 @@ Removing at the end is quick. Removing anywhere else moves everything behind it,
 matter, `remove_swapping` is as quick as the end. To remove many, use `remove_where` once and not `remove_at` in a loop. It changes the
 list itself, so it can't stand at the end of a chain such as `names.filter(is_short).remove_where(is_old)`.
 
+```gdscript title=short_line/short_line.spite entry
+var console = Console()
+
+func ShortLine() {
+    var names = ["Ada", "Grace", "Barbara", "Alan", "Edsger", "Al"]
+    names.remove_at(1)
+    var last = names.remove_last()
+    console.print(names, last)
+    names.remove_where(is_long)
+    names.remove_swapping(0)
+    console.print(names)
+    names.prepend("Katherine")
+    names.append("Mary")
+    names.swap(0, 2)
+    names.truncate(2)
+    console.print(names)
+    names.clear()
+    console.print(names.count, names.first)
+}
+
+func is_long(name: String): Boolean {
+    return name.length > 6
+}
+```
+```output
+[Ada, Barbara, Alan, Edsger] Al
+[Edsger, Alan]
+[Alan, Edsger]
+0 null
+```
+
 ## Do something with each one
 
-Give the function by its name. It can be one of your own or one of another object, such as `console.print`.
+Give the function by its name. It can be one of your own or one of another object, such as `guests.append`.
 
 | Write | It does |
 |---|---|
@@ -102,6 +151,39 @@ Give the function by its name. It can be one of your own or one of another objec
 | `names.each_with_index(show)` | calls `show(name, place)` for each |
 | `names.map(shout)` | a new list of what `shout(name)` answered |
 | `names.map_with_index(numbered)` | the same, with `numbered(name, place)` |
+
+```gdscript title=numbered_names/numbered_names.spite entry
+var console = Console()
+
+func NumberedNames() {
+    var names = ["Ada", "Grace"]
+    var guests = List<String>()
+    names.each(guests.append)
+    console.print(guests.count, "guests")
+    names.each_with_index(show)
+    var loud = names.map(shout)
+    var numbered_names = names.map_with_index(numbered)
+    console.print(loud, numbered_names)
+}
+
+func show(name: String, place: Integer) {
+    console.print(place, name)
+}
+
+func shout(name: String): String {
+    return "{name.upper_case}!"
+}
+
+func numbered(name: String, place: Integer): String {
+    return "{place + 1}. {name}"
+}
+```
+```output
+2 guests
+0 Ada
+1 Grace
+[ADA!, GRACE!] [1. Ada, 2. Grace]
+```
 
 ## Choose some
 
@@ -114,6 +196,30 @@ Each of these takes a function that answers `true` or `false`.
 | `names.count_where(is_short)` | how many |
 | `names.any(is_short)` | whether there is one. `false` for an empty list |
 | `names.all(is_short)` | whether it is true for each. `true` for an empty list |
+
+```gdscript title=short_or_long/short_or_long.spite entry
+var console = Console()
+
+func ShortOrLong() {
+    var names = ["Barbara", "Ada", "Al"]
+    var found = names.find(is_short)
+    var any_short = names.any(is_short)
+    var all_short = names.all(is_short)
+    console.print(found, any_short, all_short)
+    var nobody = List<String>()
+    var any_of_nobody = nobody.any(is_short)
+    var all_of_nobody = nobody.all(is_short)
+    console.print(any_of_nobody, all_of_nobody)
+}
+
+func is_short(name: String): Boolean {
+    return name.length < 6
+}
+```
+```output
+Ada true false
+false true
+```
 
 ## Add up and sort
 
@@ -134,6 +240,9 @@ func ShortNames() {
     var by_length = names.sort_by(length_of)
     var letters = names.sum_by(length_of)
     console.print(by_length, letters)
+    var prices = [2, 3, 5]
+    var total = prices.sum()
+    console.print("to pay:", total)
     names.each(greet)
 }
 
@@ -152,6 +261,7 @@ func greet(name: String) {
 ```output
 [Ada, Grace] 2
 [Ada, Grace, Barbara] 15
+to pay: 10
 hello Barbara
 hello Ada
 hello Grace
@@ -224,6 +334,28 @@ What else can stand there, such as a function, a value of an enum or a question 
 
 The same function is only called once per change, however often you subscribe it. A copy of the list starts with nobody
 listening. [observer.md](observer.md) has the rest.
+
+```gdscript title=heard_once/heard_once.spite entry
+var console = Console()
+
+var names = List<String>()
+
+func HeardOnce() {
+    names.subscribe(show)
+    names.append("Ada")
+    names.unsubscribe(show)
+    names.append("Grace")
+    console.print(names.count, "names")
+}
+
+func show(change: ListChange<String>) {
+    console.print("heard", change.item)
+}
+```
+```output
+heard Ada
+2 names
+```
 
 # `ListChange`
 

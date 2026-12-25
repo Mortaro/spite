@@ -21,6 +21,35 @@ func write() {
     write_the_free_a_pending()
 }
 
+# ../../../documentation/optimizations.md#a-pending-list-starts-in-the-frame
+func started(): Integer {
+    var pending = machine.writing.new_register()
+    var size = _links_offset + _first_room * _word
+    var reserved = LowIntermediaryRepresentation.Instructions.FrameRoom(pending, size, _links_offset)
+    reserved.leaves_the_rest_unwritten = true
+    machine.writing.emit(reserved)
+    machine.stored_number(pending, 0, 0)
+    machine.stored_number(pending, _room_offset, _first_room)
+    return pending
+}
+
+# ../../../documentation/optimizations.md#a-pending-list-starts-in-the-frame
+func push(pending: Integer, link: Integer) {
+    var missing = machine.is_zero(link)
+    var present = machine.opened_unless(missing)
+    var count = machine.loaded(pending, 0)
+    var room = machine.loaded(pending, _room_offset)
+    var full = machine.compared('equal', count, room)
+    var roomy = machine.opened_when(full)
+    var passed = machine.two_listed(pending, link)
+    var grown = machine.called("_free_later", passed)
+    machine.copied(pending, grown)
+    machine.writing.jump_to(present)
+    machine.writing.switch_to(roomy)
+    keep_the_link(pending, count, link)
+    machine.closed(present)
+}
+
 func write_the_free_later() {
     machine.begin("_free_later", 2)
     var missing = machine.is_zero(1)
@@ -28,30 +57,24 @@ func write_the_free_later() {
     machine.answered(0)
     machine.closed(present)
     var pending = machine.kept(0)
-    var none_yet = machine.is_zero(pending)
-    var made = machine.opened_when(none_yet)
-    var size = _links_offset + _first_room * _word
-    var size_register = machine.constant_of(size)
-    var fresh = machine.heap_block(size_register)
-    stop_without(fresh)
-    machine.stored_number(fresh, 0, 0)
-    machine.stored_number(fresh, _room_offset, _first_room)
-    machine.copied(pending, fresh)
-    machine.closed(made)
     var count = machine.loaded(pending, 0)
     var room = machine.loaded(pending, _room_offset)
     var full = machine.compared('equal', count, room)
     var roomy = machine.opened_when(full)
     grow(pending, room)
     machine.closed(roomy)
+    keep_the_link(pending, count, 1)
+    machine.answered(pending)
+    machine.finish()
+}
+
+func keep_the_link(pending: Integer, count: Integer, link: Integer) {
     var word = machine.constant_of(_word)
     var scaled = machine.product_of(count, word)
     var place = machine.sum_of(pending, scaled)
-    machine.stored(place, _links_offset, 1)
+    machine.stored(place, _links_offset, link)
     var more = machine.plus_number(count, 1)
     machine.stored(pending, 0, more)
-    machine.answered(pending)
-    machine.finish()
 }
 
 func grow(pending: Integer, room: Integer) {
@@ -59,8 +82,21 @@ func grow(pending: Integer, room: Integer) {
     var word = machine.constant_of(_word)
     var bytes = machine.product_of(doubled, word)
     var size = machine.plus_number(bytes, _links_offset)
-    var moved = machine.heap_block_grown(pending, size)
-    stop_without(moved)
+    var moved = machine.variable(0)
+    var is_the_first = machine.compared_to('equal', room, _first_room)
+    var is_on_the_heap = machine.opened_when(is_the_first)
+    var fresh = machine.heap_block(size)
+    stop_without(fresh)
+    var written = machine.constant_of(_links_offset + _first_room * _word)
+    var carried = LowIntermediaryRepresentation.Instructions.CopyBytes(fresh, pending, written, false)
+    machine.writing.emit(carried)
+    machine.copied(moved, fresh)
+    machine.closed(is_on_the_heap)
+    var is_a_later = machine.opened_unless(is_the_first)
+    var grown = machine.heap_block_grown(pending, size)
+    stop_without(grown)
+    machine.copied(moved, grown)
+    machine.closed(is_a_later)
     machine.stored(moved, _room_offset, doubled)
     machine.copied(pending, moved)
 }
@@ -68,10 +104,6 @@ func grow(pending: Integer, room: Integer) {
 func write_the_free_the_pending() {
     machine.begin("_free_the_pending", 1)
     var pending = machine.kept(0)
-    var empty = machine.is_zero(pending)
-    var started = machine.opened_when(empty)
-    machine.answered_nothing()
-    machine.closed(started)
     var top = machine.loop_top()
     var count = machine.loaded(pending, 0)
     var any = machine.compared_to('greater', count, 0)
@@ -86,7 +118,11 @@ func write_the_free_the_pending() {
     var after = machine.called("_free_a_pending", passed)
     machine.copied(pending, after)
     machine.loop_back(top, done)
+    var room = machine.loaded(pending, _room_offset)
+    var has_grown = machine.compared_to('greater', room, _first_room)
+    var in_the_frame = machine.opened_when(has_grown)
     machine.heap_block_given_back(pending)
+    machine.closed(in_the_frame)
     machine.answered_nothing()
     machine.finish()
 }

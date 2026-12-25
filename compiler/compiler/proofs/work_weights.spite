@@ -117,7 +117,7 @@ func least_count_of(weight: Integer, work: Integer): Integer {
 
 func weight_of_block(block: HighIntermediaryRepresentation.Statements.Block?): Integer {
     fallback block
-    var is_an_ending = ends_the_program(block)
+    var is_an_ending = block.only_ends_the_program
     fallback not skips_the_endings or not is_an_ending
     var total = 0
     var may_leave = false
@@ -168,12 +168,6 @@ func may_return(statement: Compiler.Statement): Boolean {
 func add_the_statements(block: HighIntermediaryRepresentation.Statements.Block?, waiting: List<Compiler.Statement>) {
     fallback block
     block.statements.each(waiting.append)
-}
-
-# ../../documentation/optimizations.md#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for
-func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    fallback block.statements.last and block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
-    return not block.statements.last.then
 }
 
 func weight_of_statement(statement: Compiler.Statement): Integer {
@@ -278,7 +272,7 @@ func weight_of_an_if(branch: HighIntermediaryRepresentation.Statements.If): Inte
         link = link.else_if
     }
     var weight = weight_of_block(last.else_branch)
-    var stops = last.else_branch and ends_the_program(last.else_branch)
+    var stops = last.else_branch and last.else_branch.only_ends_the_program
     while not links.is_empty {
         var current = links.remove_last()
         crash current
@@ -288,7 +282,7 @@ func weight_of_an_if(branch: HighIntermediaryRepresentation.Statements.If): Inte
         if weight > heavier {
             heavier = weight
         }
-        stops = stops or ends_the_program(current.then_branch)
+        stops = stops or current.then_branch.only_ends_the_program
         if not stops {
             note_a_choice(then_weight, weight)
         }

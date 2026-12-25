@@ -121,3 +121,33 @@ letter. `is_repeat` is `true` when the key is only being held. `scan_code` is wh
 Windows and Linux count differently.
 
 `Window.Event('resized')` makes one yourself, for a test. What `kind` can be is a `Window.Event.Kind`.
+
+```gdscript title=made_events/made_events.spite entry
+var console = Console()
+
+func MadeEvents() {
+    var typed = Window.Event('text_typed')
+    typed.text = "é"
+    var pressed = Window.Event('key_pressed')
+    pressed.key = 'letter_a'
+    pressed.is_repeat = true
+    var turned = Window.Event('wheel_turned')
+    turned.delta_y = 1.0
+    [typed, pressed, turned].each(answer)
+}
+
+func answer(event: Window.Event) {
+    if event.kind == 'text_typed' {
+        console.print("wrote", event.text)
+    } else if event.kind == 'key_pressed' {
+        console.print("pressed", event.key, event.is_repeat)
+    } else {
+        console.print("turned the wheel by", event.delta_y)
+    }
+}
+```
+```output
+wrote é
+pressed letter_a true
+turned the wheel by 1
+```
