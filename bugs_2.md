@@ -1,0 +1,9 @@
+What is left of the security and start bugs, in the repository `Mortaro/spite`. One session has this list: the one that did `bugs.md`. In this order; skip to the next one when an issue needs a decision or more than about two hours:
+
+1. The two points of the newest review on your pull request: what the search for links costs at every start, measured, and close to nothing for an unchanged program; and a field of `Build` that may be null, given a right and a wrong value.
+2. #1286 its open half: the kept build in `.spite/build` that a start believes as it is. It gets the same seal as the cache, under the key of this user and machine. What lacks it is built again without a message. For this one you may change `kept_build.spite` and what reads and writes the kept build; the reload itself stays as it is. A quick digest is fine as a name, never as the seal. Try it in with a planted build that would write a marker file. The start of an unchanged program must not get slower: measure it.
+3. #1276 text in a `Process` argument. Most of it is on `next`. Go through its boxes one by one, prove each with a test, and finish the ones that are open, the names and references `git` could read as an option included.
+4. #1366 a program below a folder named `.spite` starts its old build after a change.
+5. Your finding about a development build for Linux with a Windows library behind an `if` on the target: give the smallest program. The page says that `load` in such an `if` is the way to write it, so a release build that accepts more than a development build may be the fault. Say which of the two is wrong and why, and repair it only if no decision is needed.
+
+`compile_server/launch.spite` still starts `cmd.exe` and `powershell.exe` by their bare names. That file changes on another branch: leave it, the main session repairs it when both are joined.
