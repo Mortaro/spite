@@ -378,10 +378,8 @@ func text_of_an_enum(value: Compiler.Value): Compiler.Value? {
 }
 
 func owner_of(declared: Model.Type): Model.ClassModel? {
-    var segments = declared.name.split(".")
-    var last = segments.count - 1
-    segments.remove_at(last)
-    var owner_key = segments.join(".")
+    var key_names = Model.KeyNames()
+    var owner_key = key_names.owner_of(declared.name)
     return context.program.class_named(owner_key)
 }
 
@@ -1548,10 +1546,8 @@ func judge_the_unions_inside(given: Model.Type, wanted: Model.Type) {
 }
 
 func union_model_of(union_type: Model.Type): Model.UnionModel {
-    var parts = union_type.name.split(".")
-    var last = parts.count - 1
-    parts.remove_at(last)
-    var owner_key = parts.join(".")
+    var key_names = Model.KeyNames()
+    var owner_key = key_names.owner_of(union_type.name)
     var owner = context.program.class_named(owner_key)
     crash owner
     var owner_length = owner_key.length
