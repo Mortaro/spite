@@ -485,6 +485,9 @@ func supplied(
         give_up("it calls `{name}`, which the compiler supplies and the proof does not know")
         return shared
     }
+        if this_origin != fresh and may_be_a_singleton(function.answer) {
+            held = shared
+        }
     note_a_write(items_key, this_origin)
     write_through(this_origin, receiver, function.owner)
     if name == library_members.list_write_value {
@@ -1014,9 +1017,24 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
             index = index + 1
         }
         return 0
+    if object_origin != fresh and may_be_a_singleton(attribute.attribute_type) {
+        return shared
+    }
     }
     var receiver_origin = origin_of(current, call.receiver)
     note_a_set_call(current, call, receiver_origin)
+# ../../../../documentation/proofs.md#a-singleton-a-pass-reaches-is-shared
+func may_be_a_singleton(of_type: Model.Type?): Boolean {
+    fallback of_type
+    if of_type.kind == 'union' {
+        return of_type.members.any(may_be_a_singleton)
+    }
+    fallback of_type.kind == 'object'
+    var model = high.model.class_named(of_type.name)
+    fallback model
+    return model.is_singleton
+}
+
     var argument_origins = origins_of(current, call.arguments)
     fallback not is_a_parted_append(current, call)
     var reading = FileReads()

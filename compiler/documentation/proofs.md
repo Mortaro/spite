@@ -3942,6 +3942,18 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
+### A singleton a pass reaches is shared
+
+- **Status**: built.
+- **Rule**: a singleton read from an attribute or an item of an object belongs to every pass, whoever owns the object.
+  So a pass that changes one runs in order (`number = counter.next()`, where `counter` is an attribute of the walked
+  item), unless the call [waits for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join) or
+  [the singleton only remembers answers](#a-singleton-that-remembers-answers-is-read-under-its-lock). The check at run
+  time that an object is held once can't tell: nothing counts who holds a singleton.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`may_be_a_singleton`).
+- **Checked by**: tests/a_pass_that_changes_a_singleton_its_item_holds_runs_in_order.
+
 ### A pass that writes only its item asks only for the item
 
 - **Status**: built (mortaro/spite#1120).
