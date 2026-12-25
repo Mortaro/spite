@@ -3969,7 +3969,7 @@ made in the same block.
 
 ```spite
 func label(count: Integer): String {
-    var plural = "cactus".pluralize()
+    var plural = "cactus".plural
     return "{count} {plural}"
 }
 
@@ -3979,13 +3979,13 @@ func turn(point: Point) {
 }
 ```
 
-`"cactus".pluralize()` is the text `cacti` made in three allocations, with none of the inflection tables built or
+`"cactus".plural` is the text `cacti` made in three allocations, with none of the inflection tables built or
 searched; `0.5.cosine()` and `0.5.sine()` are the constants whose bits are `0x3f60a940` and `0x3ef57744`.
-Measured on `a_word_inflected_while_compiling`, which calls `label` a million times: 4.3 s while the inflection ran
-every time, 67 ms with it answered while compiling.
+Measured on a loop that reads `"cactus".plural` a million times: 1.74 s while the inflection ran every time, 8 ms with it
+answered while compiling (`tests/a_call_that_lets_objects_go_is_worked_out_while_compiling`).
 
 How it works (`low_optimization_passes/compile_time_evaluation`): the pass runs twice, once before inlining (so a
-call like `"cactus".pluralize()` is answered while it is still one call, before its body is spread into the
+call like `"cactus".plural` is answered while it is still one call, before its body is spread into the
 caller) and once after it (for the calls inlining leaves with known arguments); before the first run each function's
 constants are folded and its jumps threaded. Each block is followed from its start with a model of memory in which
 only the objects the block itself allocates exist, and the model carries on into the next block when that block is
@@ -3997,13 +3997,16 @@ the compiler's interpreter of the low representation (`machine.spite`), instruct
 machine's own semantics: the same wrapping and the same checks for whole numbers, the same IEEE operations for
 decimals, the C library's own functions for the maths, every allocation zeroed as `HeapAlloc` zeroes it, and a
 copy of bytes from a constant text or from another known object (pointers it copies stay pointers when they sit
-on whole words). Then:
+on whole words). An object
+let go inside the call is freed there too: its class number is read from
+[the allocator's tag](#the-allocators-tag-carries-the-class-number), which for an object the call made is the class it was
+allocated with. Then:
 
 - when the call changed none of the objects that existed before it, its answer replaces it, and the objects it
   made are written out as allocations and stores (a pointer to another of them becomes its register, a pointer to
   a text the address of that text);
 - when it changed objects the block made, and nothing else, the call stays, and the block goes on knowing what the
-  call left in them, so `"cactus"` built by its `_append_code` calls is known when `pluralize` is called on it.
+  call left in them, so `"cactus"` built by its `_append_code` calls is known when `plural` is asked of it.
 
 A third evaluation, after these two, follows each function over all its paths and through its loops (see [what a
 function knows is followed through all its paths](#what-a-function-knows-is-followed-through-all-its-paths)), so a
