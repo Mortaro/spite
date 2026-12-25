@@ -41,6 +41,8 @@ var folded = Dictionary<String, Compiler.Value>()
 var embedded = Dictionary<String, String>()
 var counts_inside = Dictionary<String, Integer>()
 var shared_empty_lists = Dictionary<String, String>()
+var late_defaults = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
+var taken_by_late_makings: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var lent = List<String>()
 var wordless = Dictionary<String, Boolean>()
 var tags_classes = false
@@ -1001,6 +1003,16 @@ func start_with_the_shared_list(key: String, list_key: String) {
 func starts_with_the_shared_list(attribute: Model.AttributeModel): Boolean {
     fallback not shared_empty_lists.is_empty
     return shared_empty_lists.contains("{attribute.owner}.{attribute.name}")
+}
+
+# ../../../documentation/optimizations.md#a-default-that-makes-many-objects-waits-for-its-first-read
+func make_late(key: String, made: HighIntermediaryRepresentation.Values.MakeObject) {
+    late_defaults[key] = made
+}
+
+func late_making_of(attribute: Model.AttributeModel): HighIntermediaryRepresentation.Values.MakeObject? {
+    fallback not late_defaults.is_empty
+    return late_defaults["{attribute.owner}.{attribute.name}"]
 }
 
 func lies_in_another(class_key: String): Boolean {

@@ -3567,8 +3567,9 @@ sharing saves nothing there, and a local's list
 be in its place.
 
 A `Dictionary` is such a class too: its lists of keys and values are shared while it is empty, so an empty one is two
-allocations (itself and its table) instead of four. The `Dictionary` itself and a `Buffer` are still made with their
-object: their functions read their parts, which the proof doesn't follow yet.
+allocations (itself and its table) instead of four. In an object's attribute, those two
+[wait for the first read](#a-default-that-makes-many-objects-waits-for-its-first-read). A `Buffer` is still made with its
+object.
 
 It fits beside what else leaves a list out: a default the constructor replaces is still [never
 made](#defaults-the-constructor-replaces-are-never-made), a list of fixed size still lies inside its object, and [a list in
@@ -3588,6 +3589,78 @@ apart, since a read for `===` makes it. `drop()` runs as before, as an empty lis
 The pass `high_optimization_passes/shared_empty_lists` decides it, last among those that fill the layout, and records it
 there (`Layout.shared_empty_lists`) and at each default and read (`MakeObject.is_the_shared_empty_list`,
 `AttributeRead.only_looks`). `lowering/shared_lists.spite` writes the shared list and the function that makes one.
+
+## A default that makes many objects waits for its first read
+
+```spite
+var name = ""
+var codec = Codec()
+
+func pack(text: String): Integer {
+    return codec.pack(text)
+}
+```
+
+`Codec()` makes eight packers, each packer its own compressor, and each compressor sixteen buffers: 146 objects for
+every holder, and most holders never pack anything. Now the attribute starts as nothing, and the first read makes the
+`Codec`. A thousand holders make 1,000 objects instead of 147,000.
+
+**Why it can't be noticed.** The making is run to its end while compiling, as for [a default nobody
+reads](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet), and here one thing more is asked: it [reads only what it
+made itself](proofs.md#a-making-that-reads-only-what-it-makes-gives-the-same-object-later). So it prints nothing, can't
+stop, has no `drop()`, uses no singleton, and gives the same object whenever it runs. The singleton is the case that went
+wrong in an earlier attempt: made later, singletons came to life in another order, and a default read a setting that had
+changed since.
+
+**How it works.** The default stores a zero. Each read of the attribute compares what it loaded with zero and, only then,
+calls a function that makes the object and stores it, the same one [an empty list](#an-empty-list-an-object-holds-is-not-made)
+gets its own list from. `copy()`, `==`, `===`, reflection, a conversion to `Json` or bytes and `drop()` are reads like any
+other, so they find the object. Letting go of a zero does nothing, as for any attribute that may hold `null`, and an
+assignment before the first read replaces the zero, so the default is never made.
+
+**When it applies:** in a release build that swaps no code, to an attribute that can't be `null`, whose default is a class
+made with nothing or with numbers and texts written out, when
+
+- the making stands on its own, as above;
+- it makes at least two objects, the class itself included. One object is what it costs to begin with, and a `Buffer` read
+  in a loop shouldn't pay for a test;
+- neither another default nor every constructor of the holder reads it straight away, since it would be made anyway;
+- the holder is a class the program may hold many of, as for the empty list;
+- the attribute has a slot of its own: it isn't read through a `type`, doesn't lie [inside its
+  holder](#an-object-only-its-holder-holds-lives-inside-it) and isn't a back reference;
+- neither the holder nor the class belongs to [a parent and children that keep it](proofs.md#a-held-child-keeps-its-parent),
+  whose marks one made later would miss.
+
+A class that qualifies can hold others that do: the `Codec` waits in its holder, and once it is read, each of its packers
+waits in turn. A default that reads a singleton is made with its object, but the parts of it that don't still wait.
+
+An empty `Dictionary` is two objects (itself and its table), so it waits too. A `Buffer` is one and doesn't.
+
+**Threads.** Two threads may read at the same moment. As for the empty list, one compare and exchange decides, and the
+other thread lets go of what it made.
+
+**What a program can observe:** fewer allocations and less memory under `--debug-memory`, and `live_bytes()` growing at the
+first read instead of when the holder is made. In a crash report, a `fallback` taken while such a default is made stands
+where it was first read.
+
+**Why this step and not another** (mortaro/spite#1129). Three were weighed for the codec above, by what a thousand of
+them make:
+
+| Step | Allocations | Why or why not |
+| --- | --- | --- |
+| today | 147,000 | |
+| (a) one shared empty `Buffer` | 19,000 | knows the `Buffer` by name, and each use of one is a write, so it needs a new proof |
+| (b) one shared empty `Dictionary` | 147,000 | does nothing here, and its table is read by code that asks how many hold it |
+| (c) the default waits for its first read | 1,000 | knows no class, uses a proof that exists, and gives (b) as well |
+
+The plan fits the work on attribute defaults (mortaro/spite#952, mortaro/spite#983): the mark lies on the making, not on
+the function that holds the defaults, so it stays right when the defaults become the first lines of each constructor. A
+default that only keeps a singleton could wait too, if the singleton is still made at the old place; that is left for a
+later step.
+
+The pass `high_optimization_passes/late_defaults` decides it after `shared_empty_lists`, and records it in
+`Layout.late_defaults` and at each default (`MakeObject.is_made_late`). `lowering/shared_lists.spite` writes the test and
+the function that makes the object.
 
 ## A list's objects sit inside its storage
 

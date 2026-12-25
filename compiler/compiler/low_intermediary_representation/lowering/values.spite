@@ -175,7 +175,7 @@ func load_attribute(object_register: Integer, attribute: Model.AttributeModel): 
 
 func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel, region: String): Lowered {
     var loaded = look_in_the_slot(object_register, attribute, region)
-    if not state.layout.starts_with_the_shared_list(attribute) {
+    if not state.layout.starts_with_the_shared_list(attribute) and not state.layout.late_making_of(attribute) {
         return loaded
     }
     var lowering = FunctionLowering(state)
@@ -338,6 +338,10 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
         var shared_lists = SharedLists(lowering)
         var shared = shared_lists.shared_list(made.value_type.name)
         return lowering.single(shared)
+    }
+    if made.is_made_late {
+        var nothing_yet = lowering.constant(0)
+        return counting.owned(nothing_yet)
     }
     if made.lives_in_data {
         var data_lists = DataLists(state)

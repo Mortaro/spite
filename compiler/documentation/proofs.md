@@ -1592,6 +1592,20 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/every_way_to_an_empty_list_finds_the_objects_own, tests/a_child_put_later_into_an_empty_dictionary_keeps_its_parent,
   tests/letting_go_of_an_empty_list_leaves_the_shared_one_alone.
 
+### A making that reads only what it makes gives the same object later
+
+- **Status**: built (D-next, Claude's; mortaro/spite#1129).
+- **Rule**: a making [that runs to its end on what it makes](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing)
+  can run at any later moment, any number of times, and give an object nobody can tell from the first, when it also reads
+  nothing else: it uses no singleton at all, reads no attribute of an object the run doesn't know, and its arguments are
+  numbers, texts and `null` written out. The run gives up at the first such read.
+- **Buys**: [a default that makes many objects waits for its first
+  read](optimizations.md#a-default-that-makes-many-objects-waits-for-its-first-read).
+- **Falls back**: the default is made with its object.
+- **Lives in**: `high_intermediary_representation/closed/makings.spite` (`stands_alone`).
+- **Checked by**: tests/a_default_that_makes_many_objects_waits, tests/every_way_to_a_waiting_default_finds_the_same_object,
+  tests/a_default_that_may_be_noticed_does_not_wait, tests/a_waiting_default_two_bands_ask_for_is_made_once.
+
 ### An attribute nothing writes is read as its default
 
 - **Status**: built (#395, mortaro/spite#1302).
