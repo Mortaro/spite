@@ -2844,7 +2844,9 @@ frames) runs only once, as the program halts, so the compiler moves it out of th
 run of blocks that can only end the program, eight instructions or more, becomes a function of its own
 (`<function>$cold<n>`) that takes the values it reads, and the guard calls it. The passing path is unchanged, and
 the function holding the guard is as small as it was without it, so it is inlined again. Decimal steps move like every
-other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps_are_judged_by_what_they_do`).
+other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps_are_judged_by_what_they_do`). So does a
+report whose [list lives in the frame](#a-local-list-of-known-size-lives-in-the-frame), as the texts it prints do: the room
+moves into the cold function's own frame, which stays until the program has stopped.
 
     func checked_half(value: Integer): Integer {
         crash value >= 0
@@ -4036,6 +4038,11 @@ attribute](#a-lists-objects-sit-in-one-array-per-attribute). Handed on, a list w
 made too, since the cycle collector could remember its address, and so is one searched through [a hash
 index](#a-list-used-as-a-set-keeps-a-hash-index) (`contains`, `index_of`), which is written into the list. A development build and one that swaps code place
 only lists of numbers that are counted and read by index.
+
+**While compiling,** the list is as well known as one that is made: the evaluation (`Machine`, `Flow`) takes the room
+(`FrameRoom.holds_a_list`) for a new object that holds zeros, which is what the room is when the function reaches it, and lets
+go of it where the function that has it in its frame ends. So a call that is given a constant list is still worked out
+(`tests/a_condition_of_two_parts_tests_each_once`). The other rooms a function takes are unknown to it.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. An index outside the list still stops
 the program with the same report.

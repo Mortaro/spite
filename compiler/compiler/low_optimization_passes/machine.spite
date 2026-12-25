@@ -14,6 +14,7 @@ var text_count_slots = Dictionary<Integer, Integer>()
 var fresh_pattern: Long = -6510615555426900571
 var memory_words = 0
 var watermark = 0
+var called_rooms = List<Integer>()
 var saved_objects = List<Integer>()
 var saved_words = List<List<Long>>()
 var saved_tags = List<List<Integer>>()
@@ -92,6 +93,7 @@ func reset() {
     freed.clear()
     poisoned.clear()
     owned.clear()
+    called_rooms.clear()
     memory_words = 0
     watermark = 0
     saved_objects.clear()
@@ -373,7 +375,7 @@ func executed(instruction: Compiler.Instruction, frame: Frame): Integer {
         LowIntermediaryRepresentation.Instructions.OpenLibrary: return failure()
         LowIntermediaryRepresentation.Instructions.FrameAddress: return failure()
         LowIntermediaryRepresentation.Instructions.ThreadIdentity: return failure()
-        LowIntermediaryRepresentation.Instructions.FrameRoom: return failure()
+        LowIntermediaryRepresentation.Instructions.FrameRoom: return frame_room(instruction, frame)
         LowIntermediaryRepresentation.Instructions.StartThread: return failure()
         LowIntermediaryRepresentation.Instructions.JoinThread: return failure()
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return failure()
@@ -1373,6 +1375,30 @@ func allocate(made: LowIntermediaryRepresentation.Instructions.Allocate, frame: 
     return 0
 }
 
+# ../../documentation/optimizations.md#a-local-list-of-known-size-lives-in-the-frame
+func frame_room(room: LowIntermediaryRepresentation.Instructions.FrameRoom, frame: Frame): Integer {
+    if not room.holds_a_list {
+        return failure()
+    }
+    var object = allocated(room.size)
+    if object < 0 {
+        return failure()
+    }
+    if depth > 0 {
+        called_rooms.append(object)
+    }
+    frame.set(room.target, 0, object)
+    return 0
+}
+
+func leave_the_rooms(from: Integer) {
+    while called_rooms.count > from {
+        var object = called_rooms.remove_last()
+        crash object.class == Integer
+        freed[object] = true
+    }
+}
+
 func retain(held: LowIntermediaryRepresentation.Instructions.Retain, frame: Frame): Integer {
     var object = frame.tag_of(held.object)
     var base = frame.value_of(held.object)
@@ -1547,10 +1573,12 @@ func run_function(
         index = index + 1
     }
     depth = depth + 1
+    var rooms_before = called_rooms.count
     var outcome = 0
     while outcome == 0 {
         outcome = stepped(callee, frame)
     }
+    leave_the_rooms(rooms_before)
     depth = depth - 1
     return outcome == 2
 }
