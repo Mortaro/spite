@@ -1221,9 +1221,13 @@ func lower_class_of_value(made: HighIntermediaryRepresentation.Values.Class.OfVa
         lowering.emit(loaded)
     }
     var after = lowering.new_block()
+    var candidates = made.candidates
+    if state.program.hot_reload {
+        candidates = made.candidates.sort_by(state.layout.known_class_id)
+    }
     var index = 0
-    while index < made.candidates.count {
-        var candidate = made.candidates[index]
+    while index < candidates.count {
+        var candidate = candidates[index]
         var wanted_register = lowering.class_id_constant(candidate)
         var matches = lowering.new_register()
         var compared = LowIntermediaryRepresentation.Instructions.Compare(
