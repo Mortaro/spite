@@ -1171,11 +1171,9 @@ What each takes and answers:
 - `standard_stream(number)`: the system's handle of the program's output (1) or its errors (2).
 - `written(stream, bytes, length)`: writes the length bytes at bytes to the stream; answers 1, or 0 when the stream takes no more (a closed pipe, a full disk). A failed write never stops the program.
 - `thread_slot()`: a slot number for a value each thread holds apart, every thread's starting at 0; no_thread_slot_left when the system has none left.
-- `thread_slot_read(slot)`: the calling thread's value in the slot. Never fails.
-- `thread_slot_written(slot, value)`: the calling thread's value in the slot becomes value. Never fails.
+- `thread_slot_read(slot)`: the calling thread's value in the slot. Never fails, and leaves the system's last error as it is.
+- `thread_slot_written(slot, value)`: the calling thread's value in the slot becomes value. Never fails, and leaves the system's last error as it is.
 - `thread_slot_given_back(slot)`: the slot goes back to the system. Never fails.
-- `last_error()`: the error the system keeps for the calling thread's last failed call; 0 on a system keeping none.
-- `last_error_restored(error)`: last_error() answers error again. Never fails.
 - `command_line()`: the program's command line as one UTF-16 text ending in a 0, the way it was started.
 - `program_ended(code)`: ends the program with the code; never answers.
 - `library_opened(name)`: a handle of the library whose file name is the text ending in a 0 at name; 0 when it cannot be opened.

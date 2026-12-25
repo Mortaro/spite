@@ -6408,8 +6408,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
 | `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
 | `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
-| `thread_slot_read`, `thread_slot_written` | `r5 = this thread's value in the slot r4` | `TlsGetValue`, `TlsSetValue` | the slot in the thread's region through `gs` |
-| `last_error`, `last_error_restored` | `r4 = the system's last error` | `GetLastError`, `SetLastError` | 0, nothing kept |
+| `thread_slot_read`, `thread_slot_written` | `r5 = this thread's value in the slot r4` | the slot in the thread's block through `gs` ([more](#a-threads-slot-is-read-where-the-system-keeps-it)) | the slot in the thread's region through `gs` |
 | `command_line` | `r4 = the command line` | `GetCommandLineW` | the starting stack's arguments joined with Windows' quoting, once |
 | `library_opened`, `library_function`, `library_closed` | `r5 = the library r4 closed` (the other two are the `OpenLibrary` and `ForeignAddress` instructions) | `LoadLibraryA`, `GetProcAddress`, `FreeLibrary` | the carried functions, and a shared object mapped by the target's own loader |
 | `last_fault_handler` | `the last fault handler = r4` | `SetUnhandledExceptionFilter` | kept for the signal handler to call |
@@ -6449,6 +6448,23 @@ run on a thread shows, in `_pool_submit`, a `lock`, the queue's stores, a `wake 
 
 **What a program can observe:** nothing; the same machine code is written as before (`spite_spec` test
 `thread_primitives_are_named_in_the_low_ir` reads its own `--low-ir`).
+
+## A thread's slot is read where the system keeps it
+
+A program that reports faults notes each foreign call it makes: which one it is and in which library, in two slots of its
+own thread, and what stood there before is put back after the call. On Windows that took four calls of `TlsSetValue`, two of
+`TlsGetValue`, and because the latter clears the error `GetLastError` answers, one of `GetLastError` and one of `SetLastError`:
+eight calls around each foreign call.
+
+A thread's first 64 slots stand in its own block at `gs:[0x1480]`, 8 bytes each, and the others in a table whose address
+is at `gs:[0x1780]`. [The allocator](#small-blocks-come-from-the-compilers-own-free-lists) reads its own slot there already. So the
+generator writes one small routine that reads a slot and one that writes it
+(`generators/windows_x64/thread_slots.spite`), once for each program that uses slots: five instructions, no call and no
+last error touched, so nothing has to be saved around them. Only a write to one of the slots after the first 64 goes to
+`TlsSetValue`, which makes the thread's table when it has none yet. On Linux a slot was read in its place already, and the two
+steps that kept the last error did nothing; they are gone.
+
+**What a program can observe:** the time.
 
 ## A rest and a prompt are system primitives
 

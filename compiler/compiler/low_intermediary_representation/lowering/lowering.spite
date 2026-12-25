@@ -1151,7 +1151,8 @@ func pass_what_a_foreign_call_raised(
     var tested_heap = LowIntermediaryRepresentation.Instructions.Branch(is_heap, reporting, checking_the_call)
     handling.emit(tested_heap)
     handling.switch_to(checking_the_call)
-    var site = foreign_site_keeping_the_error(handling)
+    var handling_calls = Calls(handling.state)
+    var site = handling_calls.foreign_slot_value(0)
     var zero = handling.constant(0)
     var no_call = handling.new_register()
     var compared_site = LowIntermediaryRepresentation.Instructions.Compare(no_call, 'equal', site, zero, true)
@@ -1191,15 +1192,6 @@ func pass_what_a_foreign_call_raised(
     var swapped = walking.is_swapped_in(address)
     var tested_swap = LowIntermediaryRepresentation.Instructions.Branch(swapped, reporting, passing)
     handling.emit(tested_swap)
-}
-
-# ../../../../documentation/failure.md#a-fault-a-foreign-library-catches-itself
-func foreign_site_keeping_the_error(handling: FunctionLowering): Integer {
-    var handling_calls = Calls(handling.state)
-    var kept_error = handling_calls.kept_last_error()
-    var site = handling_calls.foreign_slot_value(0)
-    handling_calls.restore_last_error(kept_error)
-    return site
 }
 
 func lower_the_frame_handler() {

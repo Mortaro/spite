@@ -1,0 +1,53 @@
+# ../../../documentation/optimizations.md#a-threads-slot-is-read-where-the-system-keeps-it
+
+var reading_routine = -1
+var writing_routine = -1
+
+var _slots_from_rcx = "89 C9 83 F9 40 73 0A"
+var _slot_into_rax = "65 48 8B 04 CD 80 14 00 00"
+var _slot_from_rdx = "65 48 89 14 CD 80 14 00 00"
+var _more_slots_into_rax = "65 48 8B 04 25 80 17 00 00"
+var _zero_without_more_slots = "48 85 C0 74 08"
+var _one_of_more_slots_into_rax = "48 8B 84 C8 00 FE FF FF"
+var _return = "C3"
+var _jump_through_memory = "FF 25"
+
+func emit_the_routines(state: Generators.X64.EmitterState) {
+    fallback state.program.lowered_functions.any(uses_a_slot)
+    var encoder = state.encoder
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    reading_routine = encoder.position
+    routine_code.code(_slots_from_rcx)
+    routine_code.code(_slot_into_rax)
+    routine_code.code(_return)
+    routine_code.code(_more_slots_into_rax)
+    routine_code.code(_zero_without_more_slots)
+    routine_code.code(_one_of_more_slots_into_rax)
+    routine_code.code(_return)
+    writing_routine = encoder.position
+    routine_code.code(_slots_from_rcx)
+    routine_code.code(_slot_from_rdx)
+    routine_code.code(_return)
+    routine_code.code(_jump_through_memory)
+    var at = encoder.position
+    encoder.dword(0)
+    var fixups = Generators.X64.Fixups(state)
+    fixups.note_an_import(at, "TlsSetValue")
+}
+
+func uses_a_slot(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        if block.instructions.any(is_a_slot_instruction) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func is_a_slot_instruction(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.SystemPrimitive
+    return instruction.primitive == "thread_slot_read" or instruction.primitive == "thread_slot_written"
+}
