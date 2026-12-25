@@ -2083,7 +2083,8 @@ it calls is no such way: it ends the program only as a failure, never as the way
 call that closes the cycle leaves it certain ([A crash's report changes no proof](#a-crashs-report-changes-no-proof)).
 Functions whose certain calls lead back to
 themselves can only overflow the stack, and are refused at the line of the call. Only cycles of the whole call graph
-are walked, and only the program's own functions are told of. It runs in every build.
+are walked, and only the program's own functions are told of. Which functions are on a cycle of certain calls is found
+in one walk of them all (`CallCycles`), and the way back is looked for only from those. It runs in every build.
 
 ### A call gives every argument
 
