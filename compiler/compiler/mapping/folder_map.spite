@@ -697,7 +697,8 @@ func inside(path: String, folder: String): Boolean {
 }
 
 func resolved(path: String): String {
-    var parts = path.replace("\\", "/").split("/")
+    var forward = path.replace("\\", "/")
+    var parts = forward.split("/")
     var kept = List<String>()
     var index = 0
     while index < parts.count {
@@ -711,7 +712,11 @@ func resolved(path: String): String {
         }
         index = index + 1
     }
-    return kept.join("/")
+    var joined = kept.join("/")
+    if forward.starts_with("/") {
+        return "/{joined}"
+    }
+    return joined
 }
 
 func map_entries(folder: MappedFolder) {
