@@ -1193,6 +1193,22 @@ A build names its files after its executable: `program.functions`, `program.relo
 a system (`.exe` on Windows, nothing on Linux) is known in one place, `command_line/executable_name.spite`, which gives
 the ending a build writes and the name of a file beside an executable (#841).
 
+### A Windows program takes the system's libraries from the system's folder
+
+Windows looks for a library in the program's own folder first. It protects a few, such as `kernel32.dll`, but not `bcrypt.dll`, so a file of that name beside
+a program would run inside it. Three things prevent that, in every build:
+
+- **What the executable imports.** Its load configuration sets `DependentLoadFlags` to `0x800`: only the system's folder is searched. Windows reads the flag
+  since version 10 (1607), and only from a load configuration of at least 148 bytes; ours has 320.
+- **What redirects a name.** A folder `shop.exe.local` or a file `shop.exe.manifest` beside the program is stronger than that flag. Windows ignores both when the
+  executable holds a manifest of its own, so each one holds an empty one. `TrustedLoading` writes it and the load configuration.
+- **What is opened by name.** `load_file` asks `_is_a_system_library`, in the library's `windows` folder. A name in that list becomes a call of `LoadLibraryExA` with the
+  same flag. Every other name, and every path, goes to `LoadLibraryA`, which finds the library that a program brings beside it. A reload finds the system functions
+  that new code needs in the same way.
+
+A library of the system that programs often bring themselves, such as `d3dcompiler_47.dll` or `vulkan-1.dll`, is not in the list, since nothing tells a brought one from a
+planted one. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until it does.
+
 ### What a target's folder holds
 
 Each file a target keeps, and the system detail that keeps it there (D5058, mortaro/spite#969):
@@ -1208,6 +1224,7 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 | `linux_x64/refusals.spite` | what a Linux system does not have: a foreign function of a Windows library, a system routine Linux does not carry, code swapped in a running program |
 | `windows_x64/portable_executable.spite` | the PE headers and sections, the import descriptors and their hint tables, the unwind tables' directory |
 | `windows_x64/unwind_information.spite` | the unwind entries and information Windows' unwinder reads (`RUNTIME_FUNCTION`, `UNWIND_INFO`) |
+| `windows_x64/trusted_loading.spite` | [the load configuration and the manifest](#a-windows-program-takes-the-systems-libraries-from-the-systems-folder) that keep Windows from loading a planted library |
 | `linux_x64/executable_and_linkable_format.spite` | the ELF headers, segments and sections, and the table of routine addresses |
 
 Everything else, the low IR's translation to x64, the generator, the emitter, the instructions, the frames, the crash
