@@ -1,0 +1,111 @@
+var count = 0
+var runs = List<String>()
+var twins = List<String>()
+
+var _left = SourceFile("", "")
+var _right = SourceFile("", "")
+var _blocks = List<SharedRun>()
+var _fewest_lines = 4
+var _percent_of_a_twin = 60
+var _whole = 100
+
+# ../../../compiler/documentation/architecture.md#what-a-targets-folder-holds
+func compare(root: String, left: String, right: String) {
+    var left_files = _files_of(root, left)
+    var right_files = _files_of(root, right)
+    var index = 0
+    while index < left_files.count {
+        var other = 0
+        while other < right_files.count {
+            _left = left_files[index]
+            _right = right_files[other]
+            _compare_the_two()
+            other = other + 1
+        }
+        index = index + 1
+    }
+}
+
+func _files_of(root: String, folder: String): List<SourceFile> {
+    var path: Path? = "{root}/{folder}"
+    crash path
+    var top = Directory(path)
+    var files = List<SourceFile>()
+    _read_a_folder(top, folder, files)
+    return files
+}
+
+func _read_a_folder(folder: Directory, name: String, files: List<SourceFile>) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory and not entry.folder_name.starts_with(".") {
+            _read_a_folder(entry, "{name}/{entry.folder_name}", files)
+        }
+        if entry.class == File and entry.file_name.ends_with(".spite") {
+            var text = entry.read_as_string()
+            crash text.class == String
+            var file = SourceFile("{name}/{entry.file_name}", text)
+            files.append(file)
+        }
+        index = index + 1
+    }
+}
+
+func _compare_the_two() {
+    _blocks = List<SharedRun>()
+    _gather(0, _left.lines.count, 0, _right.lines.count)
+    fallback not _blocks.is_empty
+    var shared = _blocks.sum_length()
+    count = count + shared
+    _blocks.each(_tell_a_run)
+    var shorter = _left.lines.count.minimum(_right.lines.count)
+    fallback shared * _whole >= shorter * _percent_of_a_twin
+    twins.append(
+        "written twice: {_left.name} and {_right.name}, {shared} of {shorter} lines the same; it belongs once, in generators/x64 or the library's common/",
+    )
+}
+
+func _tell_a_run(run: SharedRun) {
+    var left_places = _left.places(run.left, run.length)
+    var right_places = _right.places(run.right, run.length)
+    runs.append("{_left.name}:{left_places} and {_right.name}:{right_places}: {run.length} lines")
+}
+
+func _gather(left: Integer, left_end: Integer, right: Integer, right_end: Integer) {
+    var longest = _longest(left, left_end, right, right_end)
+    fallback longest.length >= _fewest_lines
+    _gather(left, longest.left, right, longest.right)
+    _blocks.append(longest)
+    _gather(longest.left + longest.length, left_end, longest.right + longest.length, right_end)
+}
+
+func _longest(left: Integer, left_end: Integer, right: Integer, right_end: Integer): SharedRun {
+    var longest = SharedRun(left, right, 0)
+    var ending = List<Integer>()
+    while ending.count < right_end - right {
+        ending.append(0)
+    }
+    var line = left
+    while line < left_end {
+        var before = 0
+        var place = 0
+        while place < ending.count {
+            var above = ending[place]
+            var length = 0
+            if _left.lines[line] == _right.lines[right + place] {
+                length = before + 1
+            }
+            ending[place] = length
+            if length > longest.length {
+                longest = SharedRun(line - length + 1, right + place - length + 1, length)
+            }
+            before = above
+            place = place + 1
+        }
+        line = line + 1
+    }
+    return longest
+}

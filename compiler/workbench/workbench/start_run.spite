@@ -1,0 +1,254 @@
+var clock = Clock()
+var program = Program()
+var environment = Environment()
+var disk = Disk()
+var processes = RunningProcesses()
+var leftovers = Leftovers()
+
+var first_output: Duration? = null
+var first_line = ""
+var is_silent = false
+var program_running: Duration? = null
+var compiler_ended: Duration? = null
+var ended_after: Duration? = null
+var peak_of_the_compiler: Long = 0
+var peak_of_the_server: Long = 0
+var peak_of_the_program: Long = 0
+var answers = List<String>()
+var stopped = ""
+var output_path = ""
+var errors_path = ""
+
+var _started = clock.elapsed()
+var _answered_at: Duration? = null
+var _bytes_now: Long = 0
+var _is_running = false
+var _low_rounds = 0
+var _port = 0
+var _shown_letters = 120
+var _pause_milliseconds = 200
+var _answer_letters = 200
+var _least_bytes: Long = 3221225472
+var _megabyte: Long = 1048576
+var _compiler: String
+var _folder: String
+
+func StartRun(its_compiler: String, its_folder: String) {
+    _compiler = its_compiler
+    _folder = its_folder
+}
+
+# ../../documentation/workbench.md#time-a-development-start
+func run(number: Integer, port: Integer, typed: List<String>, settle: Integer) {
+    _port = port
+    output_path = "{_folder}/.spite/timing_run_{number}.out"
+    errors_path = "{_folder}/.spite/timing_run_{number}.err"
+    disk.make_folder("{_folder}/.spite")
+    disk.write(output_path, "")
+    disk.write(errors_path, "")
+    disk.remove_file(ended_path)
+    var given = environment.flags
+    if port > 0 {
+        given = "{given} --repl-port={port}"
+    }
+    var starting = Process(
+        "(\"{_compiler}\" {given} > \"{output_path}\" 2> \"{errors_path}\" && echo 0 > \"{ended_path}\" || echo 1 > \"{ended_path}\")",
+        [],
+    )
+    starting.working_directory = _folder
+    _started = clock.elapsed()
+    crash starting.start()
+    var a_tenth = Duration(100, 'milliseconds')
+    var is_going = true
+    while is_going {
+        look()
+        if first_output and not _answered_at {
+            typed.each(type_a_line)
+            _answered_at = clock.elapsed() - _started
+        }
+        is_going = goes_on(settle)
+        program.sleep(a_tenth)
+    }
+    close()
+}
+
+func get_ended_path(): String {
+    return "{_folder}/.spite/timing_ended.txt"
+}
+
+func get_only_validates(): Boolean {
+    return environment.flags.contains("--validate-unreached") and not environment.flags.contains("--build")
+}
+
+func passed(): Duration {
+    return clock.elapsed() - _started
+}
+
+func has_ended(): Boolean {
+    var text = disk.text_of(ended_path)
+    return not text.is_empty
+}
+
+func look() {
+    look_at_the_output()
+    look_at_the_processes()
+    fallback not first_output
+    if compiler_ended and not _is_running and (program_running or only_validates) {
+        answered_silently("(nothing printed: the program or the validation ended)")
+    } else if _port > 0 and _is_running and listens() {
+        answered_silently("(nothing printed: the program listens for typed lines)")
+    }
+}
+
+func look_at_the_output() {
+    var now = passed()
+    if not compiler_ended and has_ended() {
+        compiler_ended = now
+    }
+    fallback not first_output
+    var printed = disk.text_of(output_path).trimmed
+    fallback not printed.is_empty
+    first_output = now
+    var lines = printed.lines()
+    first_line = shortened(lines[0], _shown_letters)
+}
+
+func answered_silently(why: String) {
+    first_output = passed()
+    first_line = why
+    is_silent = true
+}
+
+func shortened(text: String?, most: Integer): String {
+    fallback text.class == String
+    var part = text.trimmed.slice(0, most)
+    if part.class == String {
+        return part
+    }
+    return text.trimmed
+}
+
+# ../../documentation/workbench.md#which-processes-it-looks-at
+func look_at_the_processes() {
+    _is_running = false
+    _bytes_now = 0
+    var own = processes_of_the_run()
+    own.each(look_at_a_process)
+    if _is_running and not program_running {
+        program_running = passed()
+    }
+}
+
+func look_at_a_process(process: RunningProcess) {
+    if is_the_server(process) {
+        peak_of_the_server = peak_of_the_server.maximum(process.peak_bytes)
+    } else if is_the_program(process) {
+        peak_of_the_program = peak_of_the_program.maximum(process.peak_bytes)
+        _is_running = true
+    } else if is_the_compiler(process) {
+        peak_of_the_compiler = peak_of_the_compiler.maximum(process.peak_bytes)
+    } else {
+        return
+    }
+    _bytes_now = _bytes_now + process.bytes
+}
+
+func is_the_server(process: RunningProcess): Boolean {
+    return process.command.contains("--compile-server")
+}
+
+func is_the_program(process: RunningProcess): Boolean {
+    return not is_the_server(process) and process.executable.starts_with("{_folder}/.spite/build/")
+}
+
+func is_the_compiler(process: RunningProcess): Boolean {
+    return not is_the_server(process) and process.executable == _compiler
+}
+
+# ../../documentation/workbench.md#which-processes-it-looks-at
+func processes_of_the_run(): List<RunningProcess> {
+    var every = processes.listed()
+    leftovers.note(every)
+    return leftovers.ours(every)
+}
+
+func goes_on(settle: Integer): Boolean {
+    var now = passed()
+    if _answered_at {
+        var long_enough = _answered_at + Duration(settle, 'seconds')
+        var is_checked = only_validates and compiler_ended
+        return now < long_enough and not is_checked
+    }
+    if compiler_ended and not program_running and not only_validates {
+        stopped = "the compiler ended before the program ran"
+        return false
+    }
+    var limit = Duration(environment.time_limit, 'seconds')
+    if now > limit {
+        stopped = "stopped after {environment.time_limit} s"
+        return false
+    }
+    return has_memory()
+}
+
+func has_memory(): Boolean {
+    var memory_limit: Long = environment.memory_limit
+    if memory_limit > 0 and _bytes_now > memory_limit * _megabyte {
+        stopped = "stopped at {_bytes_now / _megabyte} MB, over --memory-limit={environment.memory_limit}"
+        return false
+    }
+    if processes.available_bytes >= _least_bytes {
+        _low_rounds = 0
+        return true
+    }
+    _low_rounds = _low_rounds + 1
+    if _low_rounds < 2 {
+        return true
+    }
+    stopped = "stopped with under 3 GB available"
+    return false
+}
+
+func listens(): Boolean {
+    var client = Tcp.Client()
+    var is_connected = client.connect_locally(_port)
+    client.close()
+    return is_connected
+}
+
+func type_a_line(line: String) {
+    var moment = Duration(_pause_milliseconds, 'milliseconds')
+    var limit = Duration(environment.time_limit, 'seconds')
+    while not listens() and passed() < limit {
+        program.sleep(moment)
+    }
+    var before = clock.elapsed()
+    var client = Tcp.Client()
+    var is_connected = client.connect_locally(_port)
+    var is_sent = is_connected and client.write_line(line)
+    var answer = client.read_line()
+    client.close()
+    var taken = clock.elapsed() - before
+    var milliseconds = taken.total('milliseconds')
+    var shown = "no answer"
+    if is_sent and answer.class == String {
+        shown = shortened(answer, _answer_letters)
+    }
+    answers.append("typed '{line}': answered in {milliseconds} ms: {shown}")
+}
+
+# ../../documentation/workbench.md#time-a-development-start
+func close() {
+    var before = clock.elapsed()
+    var own = processes_of_the_run()
+    own.filter(is_the_program).each(processes.stop)
+    var a_moment = Duration(_pause_milliseconds, 'milliseconds')
+    var most = Duration(environment.closing, 'seconds')
+    while not has_ended() and clock.elapsed() - before < most {
+        program.sleep(a_moment)
+    }
+    ended_after = clock.elapsed() - before
+    if not has_ended() {
+        leftovers.end_what_was_started()
+    }
+}
