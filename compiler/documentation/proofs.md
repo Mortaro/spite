@@ -4922,6 +4922,33 @@ everywhere, each for a reason:
 - **Lives in**: `high_intermediary_representation/building/frame/starts.spite`.
 - **Checked by**: tests/frame_waits, tests/frame_waits_kept, tests/state_machine_keeps_written_order on Linux.
 
+### A started call holds the frame while its bands run
+
+- **Status**: built (mortaro/spite#1472).
+- **Rule**: a frame loop's started call pauses only at what waits: a sleep, a file, a server, another started call. The
+  join of work on the pool (the bands of a loop, [calls in a row](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once))
+  is no such place. The program's thread runs bands itself until the last one is done, and only then goes on, as it does for the
+  same loop outside a frame, and as it would for a loop that runs in order. So a frame never runs beside the bands of a started call, and the
+  promise that nothing changes between two lines
+  ([concurrency.md](../../documentation/concurrency.md#what-the-compiler-does-at-a-wait)) holds for a loop that runs in
+  bands too. Bands always end, so the frame is never held for ever.
+- **Why**: a band reads lists and attributes without a lock, because its proof saw that no pass writes them. The proof
+  looks at the loop alone, and what follows a started call is checked against what the call writes and reads only where
+  it may pause. A frame running meanwhile could append to a list the bands read, or build the index they ask
+  ([a list used only as a set](#a-list-used-only-as-a-set)). That page counts on this: work left running never runs
+  beside the frame, so whether it was left running is no question there.
+- **How**: `Waits.pauses` follows the calls to a real wait, and only a function that reaches one gets a state machine.
+  `Waits.waits` still counts the joins of the pool, for the locks held over them. A function that both pauses
+  and runs a loop in bands takes the room the bands claim their chunks through (`FunctionLowering.frame_room`) from its
+  own state, as slots after its values, since its machine stack doesn't outlive a pause. So does a decimal on its way into
+  or out of a union.
+- **Falls back**: nothing; a loop too short for bands holds the frame in the same way.
+- **Lives in**: `high_intermediary_representation/waits.spite` (`note_a_wait_for`, `pauses`) with `waiting_reach.spite`,
+  `lowering/working.spite` (`joined`), `lowering/function_lowering.spite` (`frame_room`),
+  `generators/x64/instructions/frame_room.spite`.
+- **Checked by**: tests/a_started_call_holds_the_frame_while_its_bands_run, tests/a_started_call_keeps_a_decimal_in_a_union
+  (before, the compiler stopped at both).
+
 ### Reads in a row are independent
 
 - **Status**: missing. **Falls back**: the reads run one after another. **Checked by**: tests/overlapped_reads

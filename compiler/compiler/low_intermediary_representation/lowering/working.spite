@@ -8,8 +8,7 @@ func Working(starting_lowering: FunctionLowering) {
 }
 
 func started(conversion: HighIntermediaryRepresentation.Values.Conversion): Lowered {
-    var is_parallel = conversion.value_type.name == "Parallel"
-    if is_parallel {
+    if conversion.value_type.runs_on_the_pool {
         return started_in_parallel(conversion.converted, conversion.value_type.carrier)
     }
     return started_from(conversion.converted, conversion.value_type.carrier)
@@ -498,7 +497,7 @@ func joined(conversion: HighIntermediaryRepresentation.Values.Conversion): Lower
     crash conversion.converted
     var handle = lowering.lower_value(conversion.converted)
     var carrier = conversion.converted.value_type.carrier
-    if lowering.state.resumable_mode {
+    if lowering.state.resumable_mode and not conversion.converted.value_type.runs_on_the_pool {
         wait_until_finished(handle.value, carrier)
     }
     var arguments = List<Integer>()

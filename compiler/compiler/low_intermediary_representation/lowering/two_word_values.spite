@@ -55,9 +55,7 @@ func store(address: Integer, offset: Integer, value: Lowered, region: String) {
 
 func in_the_frame(value: Lowered): Integer {
     var lowering = FunctionLowering(state)
-    var address = lowering.new_register()
-    var room = LowIntermediaryRepresentation.Instructions.FrameRoom(address, 16, 16)
-    lowering.emit(room)
+    var address = lowering.frame_room(16, 16)
     store(address, 0, value, "")
     return address
 }
@@ -159,9 +157,7 @@ func bits_of(number: Integer, number_type: Model.Type): Integer {
         return number
     }
     var zero = lowering.constant(0)
-    var room = lowering.new_register()
-    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, 8, 8)
-    lowering.emit(taken)
+    var room = lowering.frame_room(8, 8)
     var cleared = LowIntermediaryRepresentation.Instructions.Store(room, 0, zero, 'bits_64', "", false)
     lowering.emit(cleared)
     var width = lowering.width_of(present_number)
@@ -196,9 +192,7 @@ func number_out_of_a_union(value: Lowered, number_type: Model.Type): Integer {
     if not lowering.is_a_decimal(number_type) {
         return bits
     }
-    var room = lowering.new_register()
-    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(room, 8, 8)
-    lowering.emit(taken)
+    var room = lowering.frame_room(8, 8)
     var stored = LowIntermediaryRepresentation.Instructions.Store(room, 0, bits, 'bits_64', "", false)
     lowering.emit(stored)
     var number = lowering.new_register()
