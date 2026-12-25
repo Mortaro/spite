@@ -151,7 +151,7 @@ An unused singleton is an error too, though making it may do something, such as 
 the singleton if you do.
 
 **Attributes** follow the same rule. Something reads an attribute when it takes its value: by its name, through a walk over
-`attributes`, or because the object is turned into text, bytes or JSON.
+`attributes`, or because the object is turned into text, bytes or JSON. A program that makes the object from bytes reads all of them too, since they are the format of the bytes.
 
 Listing an attribute doesn't read it. When a walk asks only for names or classes, and nothing reads the value either, that is an error. The line stays in the file,
 because the program prints something else without it:

@@ -132,3 +132,28 @@ func file_name_of(path: String): String {
     crash steps.last.class == String
     return steps.last
 }
+
+# ../../../documentation/proofs.md#a-class-made-from-bytes-reads-every-attribute
+func fills_from_bytes(function: Model.FunctionModel): Boolean {
+    return function.owner == "Buffer" and function.is_made_when_needed and function.name.starts_with("fill_")
+}
+
+# ../../../documentation/proofs.md#a-class-made-from-bytes-reads-every-attribute
+func attributes_filled_by(function: Model.FunctionModel): List<Model.AttributeModel> {
+    var made = function.parameters[0].parameter_type
+    var model = program.class_named(made.name)
+    if model {
+        return model.declared_attributes.filter(is_carried)
+    }
+    return []
+}
+
+func is_carried(attribute: Model.AttributeModel): Boolean {
+    fallback not attribute.name.starts_with("_")
+    var held = attribute.attribute_type
+    if held.kind != 'object' {
+        return true
+    }
+    var model = program.class_named(held.name)
+    return not model or not model.is_singleton
+}

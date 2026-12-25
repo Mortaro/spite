@@ -325,7 +325,7 @@ func is_alive(): Boolean {
   error unread anywhere: a class that needs the singleton binds it itself (`the attribute 'world' is never read: remove it, or read something of it if what making it does must stay`: removing it also removes what its making does, adding wrappers for one). Listing an attribute (a walk that asks only for
   `attribute.name` or `attribute.class`, `.keys()`, `.count`, a filter, a stored list) does not read it: if nothing reads its value, it is an error that names the function that lists it
   (`nothing reads the value of the attribute 'health', which 'show' in game.spite only lists: read its value, or remove it`). For names alone, write an `enum`. What a walk leaves out while compiling
-  (`Attribute<Integer>`, a `fallback` or `if` on its name or class) and nothing reads is removed. A function nobody calls still
+  (`Attribute<Integer>`, a `fallback` or `if` on its name or class) and nothing reads is removed. A class made from a `Buffer` reads all its attributes. A function nobody calls still
   reads what it names, except one of the standard library's: `other.red` in an uncalled `Color.equals` reads no `red` of yours.
   A call `chore.job()` is never a read of an attribute `job` holding a value, only of an attribute holding a function, and `names.count` reads the computed attribute `count`.
 - A write to an object only this function holds, never read after it, is an error (`'made.count' is written here

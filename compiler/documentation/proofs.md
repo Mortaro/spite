@@ -5309,6 +5309,14 @@ A line that only binds a singleton is in no list
   conformance/an_attribute_a_walk_leaves_out_is_removed, conformance/a_walk_nobody_calls_lists_its_attributes,
   conformance/unused_marker, tests/a_listed_attribute_that_is_read_stays.
 
+#### A class made from bytes reads every attribute
+
+The attributes of a class are the format of its bytes. A program that makes a `Message` from a `Buffer` and reads only its name can't
+leave out `score`: without it the bytes no longer fit. So the function the compiler writes to fill an object from bytes (`fill_Message`)
+reads every attribute it fills, in every class it reaches. A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
+
+- **Checked by**: tests/a_class_made_from_bytes_keeps_every_attribute, tests/a_class_made_from_bytes_keeps_every_attribute_in_development.
+
 ### A constructed object must be kept and used
 
 - **Status**: built.
