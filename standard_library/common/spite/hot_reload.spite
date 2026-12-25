@@ -31,8 +31,6 @@ var _asks = false
 var _asked_at: Long = 0
 var _heard = List<String>()
 var _heard_the_end = false
-var _saved_meanwhile = List<String>()
-var _saved_at: Long = 0
 var _compiles_in_full = "compiles in full"
 var _said_it_compiles = false
 var _started_a_server = false
@@ -57,6 +55,10 @@ var _between_places = 1048576
 var _looked_at: Long = 0
 var _between_looks_milliseconds = 20
 var _saw_the_server = false
+var _waits_for_its_first_save = false
+var _a_save_came_first = "a save came first"
+var _holds_every_save = "holds every save before "
+var _saved_at: Long = 0
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works
 func start(built_in: String, built_by: String, built_with: List<String>, watched_folders: List<String>) {
@@ -64,13 +66,14 @@ func start(built_in: String, built_by: String, built_with: List<String>, watched
     started = true
     _take_the_room()
     _forget_what_an_earlier_run_left()
-    _mark_the_run()
     working_folder = built_in
     compiler = built_by
     arguments = built_with
     if _is_the_program_worked_on() {
         watched_folders.each(watch)
+        _waits_for_its_first_save = true
     }
+    _mark_the_run()
 }
 
 func watch(path: String) {
@@ -99,7 +102,7 @@ func check_point() {
     var changed = _saved_files()
     if holds_saved_code(changed) {
         _a_save_waits = true
-        _note_the_saves(changed)
+        _saved_at = _clock.elapsed().total('nanoseconds')
     }
     fallback not _asks_for_a_line
     fallback not _asks or _heard_the_whole_answer()
@@ -130,7 +133,7 @@ func _is_time_to_look(): Boolean {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
 func _reloaded_at_a_check_point(): String {
-    if _asks and _heard_the_end and _the_answer_holds_the_saves() {
+    if _asks and _a_save_waits and _heard_the_end and _heard.any(_holds_the_last_save) {
         _a_save_waits = false
     }
     if _asks and not _a_save_waits and _asked_at == next_address {
@@ -148,43 +151,12 @@ func _reloaded_at_a_check_point(): String {
     return reload_now()
 }
 
-# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
-func _note_the_saves(paths: List<String>) {
-    fallback _asks
-    var index = 0
-    while index < paths.count {
-        var path = paths[index]
-        var forward = path.replace("\\", "/")
-        if _is_saved_code(forward) and not _saved_meanwhile.contains(forward) {
-            _saved_meanwhile.append(forward)
-        }
-        index = index + 1
-    }
-    var noticed = _clock.elapsed()
-    _saved_at = noticed.total('nanoseconds')
-}
-
-# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
-func _the_answer_holds_the_saves(): Boolean {
-    fallback not _saved_meanwhile.is_empty
-    var held = List<String>()
-    var index = 0
-    while index < _heard.count {
-        var line = _heard[index]
-        var parts = line.split(" ")
-        if parts.count > 2 and parts[0] == "holds" {
-            var time_part = parts[1]
-            var looked_at: Long? = time_part
-            if looked_at.class == Long and looked_at > _saved_at {
-                var line_length = line.length
-                var path = line.slice(time_part.length + 7, line_length)
-                crash path.class == String
-                held.append(path)
-            }
-        }
-        index = index + 1
-    }
-    return _saved_meanwhile.all(held.contains)
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-content-decides-whether-a-save-is-newer
+func _holds_the_last_save(line: String): Boolean {
+    fallback line.starts_with(_holds_every_save)
+    var looked_at: Long? = line.replace(_holds_every_save, "")
+    fallback looked_at.class == Long
+    return looked_at > _saved_at
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
@@ -209,16 +181,12 @@ func holds_saved_code(paths: List<String>): Boolean {
     while index < paths.count {
         var path = paths[index]
         var forward = path.replace("\\", "/")
-        if _is_saved_code(forward) {
+        if forward.ends_with(".spite") and not forward.contains("/.spite/") {
             return true
         }
         index = index + 1
     }
     return false
-}
-
-func _is_saved_code(forward: String): Boolean {
-    return forward.ends_with(".spite") and not forward.contains("/.spite/")
 }
 
 func reload_now(): String {
@@ -258,7 +226,6 @@ func reload_now(): String {
 func _asked_and_went_on(executable: String, address: Long): String {
     _heard = List<String>()
     _heard_the_end = false
-    _saved_meanwhile = List<String>()
     if not _sent_the_question(_question, executable, address) {
         return _waits_for_the_server_now()
     }
@@ -328,7 +295,7 @@ func _took_the_answer(address: Long): String {
             var fact = plain.slice(8, plain_length)
             crash fact.class == String
             session_facts.append(fact)
-        } else if not plain.is_empty and not plain.starts_with("holds ") {
+        } else if not plain.is_empty and not plain.starts_with(_holds_every_save) {
             said.append(plain)
         }
         if plain.starts_with("rebuilt ") {
@@ -409,6 +376,8 @@ func _sent_the_question(socket: Tcp.Client, executable: String, address: Long): 
     var question = "program {address} id={id}"
     if quiet {
         question = "{question} line"
+    } else {
+        _waits_for_its_first_save = false
     }
     if socket.write_line(question) {
         return true
@@ -865,6 +834,10 @@ func _tell_what_the_server_said() {
     fallback said.remove()
     fallback text.class == String
     var trimmed = text.trimmed
+    if trimmed.starts_with(_a_save_came_first) {
+        _a_save_waits = _a_save_waits or _waits_for_its_first_save
+        trimmed = trimmed.replace(_a_save_came_first, "").trimmed
+    }
     fallback not trimmed.is_empty
     console.error(trimmed)
 }

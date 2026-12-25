@@ -324,16 +324,16 @@ func running_program(): Model.ProgramModel.RunningProgram {
 
 # ../../documentation/hot_reload.md#the-manifest
 func read_the_reload_host() {
-    read_the_host()
-    crash reload_host
-    note_the_changed_files(reload_host)
+    var running = host_in("reload_host")
+    reload_host = running
+    note_the_changed_files(running)
 }
 
 # ../../documentation/development_builds.md#a-function-waits-for-its-first-call
 func read_the_running_host() {
-    read_the_host()
-    crash reload_host
-    var written = reload_host.file_paths.filter(is_written_by_the_program)
+    var running = host_in("reload_host")
+    reload_host = running
+    var written = running.file_paths.filter(is_written_by_the_program)
     var unchanged = List<String>()
     gathering.note_a_reload(unchanged, written)
 }
@@ -343,8 +343,8 @@ func is_written_by_the_program(path: String): Boolean {
     return not library.is_typed_code(path)
 }
 
-func read_the_host() {
-    var path = beside_the_executable("reload_host")
+func host_in(extension: String): Model.ReloadHost {
+    var path = beside_the_executable(extension)
     var manifest_path: Path? = path
     crash manifest_path
     var file = File(manifest_path)
@@ -358,7 +358,7 @@ func read_the_host() {
     var host_answer = reload_rules.check_a_manifest_of_this_compiler(path, host)
     host_answer.tell()
     crash host.class == Model.ReloadHost
-    reload_host = host
+    return host
 }
 
 # ../../../documentation/repl.md#a-reload-that-breaks-what-the-running-code-rests-on
@@ -371,11 +371,11 @@ func note_the_changed_files(host: Model.ReloadHost) {
         var path = host.file_paths[index]
         var running = host.file_digests[path]
         var now = digest_of_file(path)
-        if running != now {
-            changed.append(path)
-        }
         if not library.is_typed_code(path) {
             written.append(path)
+            if running != now {
+                changed.append(path)
+            }
         }
         index = index + 1
     }

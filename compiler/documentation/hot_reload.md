@@ -287,9 +287,8 @@ references slower everywhere.
 
 - **A newer save makes the answer old.** The program lets the old answer come in, drops it, and asks again. So it never swaps in code that is older than the last save. Of
   ten quick saves, at most one is being answered and one waits, for the newest files.
-- **What the compiler repaired is no newer save.** A full compile may write a repaired source file back, and the program sees that like a save. So when the compile is
-  done, the compiler compares each changed file on the disk with what it compiled, and answers `holds <time> <file>` for each that is the same. The program takes the
-  answer when it holds every file that changed meanwhile and was compared after the change was seen (`_the_answer_holds_the_saves`).
+- **What the compiler repaired is no newer save.** A full compile may write a repaired source file back, and the program sees that like a save. The answer then holds it already:
+  [the content decides](#the-content-decides-whether-a-save-is-newer).
 - **An answer is made for one address.** If a typed line took that room meanwhile, the program asks again for the next one.
 - **A typed line waits for the save** that is being answered, and is asked after it.
 - **A full compile is announced once.** The server first answers `compiles in full`, and the program prints that it goes on with the code it has.
@@ -317,6 +316,31 @@ A program that was started alone waits for its line, as it does for a save.
 A tool built as a development build, such as the compiler itself, carries the reloader too, and its sources may change while it works on something else. So a program
 watches only when it is the one being worked on (`_is_the_program_worked_on`): when its working directory is the folder it was built from, or one below or above it. A typed line still
 reaches it.
+
+### A save during a start is loaded after it
+
+A first start compiles for seconds, and a file may be saved meanwhile. The program's watcher runs only from the program's start, so it never hears of that save
+(mortaro/spite#1461). So the server tells it:
+
+1. The program watches its folders, and only then marks itself as running (`<program>.running_<id>`).
+2. Once that mark is there, the server looks once whether [a save is newer](#the-content-decides-whether-a-save-is-newer) than what runs (`tell_a_save_during_the_start`). A save
+   before the mark shows in that comparison, a later one reaches the watcher.
+3. If one is, the server writes a line into `<program>.compile_server_says`, which the program looks at anyway. The program then asks for the new code,
+   as after any save.
+
+An unchanged start is told nothing and asks nothing. A program that has already asked for a save leaves the line alone, since the answer to that question came from the same files.
+A start from the kept build does the same.
+
+### The content decides whether a save is newer
+
+Whether the files on the disk are newer than a build is decided in one place, `QuickReload.meets_a_save`: by what the compiler read, and not by the time of the save. The manifest
+of a build holds the digest of the bytes that were **first** read from each file (`ReadDigests.note_the_first`), or of the text that a repair wrote. A later step of the same
+compile may read a file again, and what it finds then isn't what the build was made from. A file that differs from its digest, or that the manifest doesn't know, is a newer save.
+
+- **After a start** the server compares the files with the manifest of the program that runs, and tells the program about a save that its watcher missed.
+- **After a full compile** it compares them with the manifest of the new code. If nothing is newer, the answer ends with `holds every save before <time>`. The program then takes the
+  answer, also when a file changed while it was compiled, unless it noticed that change after this time (`_holds_the_last_save`). Without this, a save that the compiler repairs
+  would be compiled in full twice.
 
 ### A program started alone starts its compile server
 
