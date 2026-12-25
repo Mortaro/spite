@@ -4405,7 +4405,8 @@ everywhere, each for a reason:
   the join).
 - **Missing**: a wait inside C is not seen: a thread that holds a singleton while a C call waits for a thread C
   started, which wants that singleton, waits forever unreported, since the watch counts a thread inside C as running.
-- **Checked by**: hand, once: no circle of singleton locks and joins can be written any more that the compiler does
+- **Checked by**: tests/a_long_wait_for_a_singleton_that_ends_is_no_hang (a wait of many checks that ends, and the one store per
+  piece of work). The report itself was checked by hand, once: no circle of singleton locks and joins can be written any more that the compiler does
   not prevent ([below](#singletons-whose-locks-cross-share-one-lock)); the crossed singletons of
   tests/singletons_crossed_by_another_thread_share_a_lock stopped with the report in a build that did not share
   their lock yet.
