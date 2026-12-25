@@ -980,9 +980,8 @@ Reflection's objects are filled once no function waits (`Builder.fill_the_reflec
 nothing else reached. Building those can change what an earlier fill said: a new function reads `source_line`, so every
 fill that writes lines needs them now, or it makes a `Medal`, so `Medal.call_declarations` has one more.
 
-**Not on yet**: any such change makes every fill again (`Builder.describe_again`). The record below is kept, and
-`RepeatedFills.is_out_of_date` is not asked until a run over the whole suite proves that a kept fill always says what
-a new one would.
+When such a change comes, `Builder.describe_again` asks `RepeatedFills.is_out_of_date` of each fill and makes only those
+again. Hot reload and the REPL still make every fill again.
 
 - **What a fill read** is kept beside it (`building/fill_reads.spite`): each setting of `building/features.spite` it
   asked and the answer it got, how many written calls of its class it listed, how many classes the program had if it
@@ -995,8 +994,17 @@ a new one would.
 - **How to see it**: `--high-ir` ends with one line per fill and how many times it was made
   (`filled Spite.Class:Medal: 2`).
 
-What it would save: in a profile of Slop's physics check (133 s), the first round of fills took
-31 s and the second 34 s.
+In a profile of Slop's physics check (133 s) from before this, the first round of fills took 31 s and the second 34 s.
+
+### Checking the fills
+
+Once the build settles, the `reflection_fills` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) makes
+every fill anew from a `Checkpoint`, compares its printed high representation with the one the program holds, and puts the
+build back. A fill that differs is named, `a fill says what is no longer so: Spite.Class:Medal`, with the first line
+that differs. It ends with `reflection fills: 210, made again 12, 3 of them for nothing, 0 stale`.
+
+With `first_fills` it compares the first fill of each class instead of the last one, so a program whose fills had to
+be made again names them. The spec `a_fill_is_made_again_only_when_it_would_differ` runs both.
 
 ### The waiting functions are built in the order they were asked for
 

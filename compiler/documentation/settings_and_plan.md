@@ -108,6 +108,8 @@ reaches it. `build_plan/asked_checks.spite` holds the words there are:
 |---|---|
 | `body_reads` | [checks every body's record of what it read](high_representation.md#checking-the-records) |
 | `drop_a_read` | with `body_reads`: the first body built again that reads its retyped parameters gets none while its record says what it read the first time, so the check must name it |
+| `reflection_fills` | [makes every reflection fill anew and compares it](architecture.md#checking-the-fills) |
+| `first_fills` | with `reflection_fills`: compares the first fill of each class, so the check must name those made again |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares. A word that isn't a check is an error that names the checks there are, so a typing
