@@ -13,12 +13,26 @@ var _start_at = 20
 var _flags_at = 39
 var _writable_flag = 128
 var _readable_flag = 64
+var _elf_start = 127
+var _elf_segments_at = 32
+var _elf_segment_count_at = 56
+var _elf_segment_size = 56
+var _elf_loaded = 1
+var _elf_flags_at = 4
+var _elf_start_at = 8
+var _elf_size_at = 32
+var _elf_only_readable = 4
+var _elf_readable_writable = 6
 
 func Image(starting_bytes: Buffer) {
     bytes = starting_bytes
 }
 
 func read_the_sections() {
+    if bytes[0] == _elf_start {
+        read_the_segments()
+        return
+    }
     var header = number_at(_header_place_at)
     var count = bytes[header + _section_count_at]
     crash count.class == Byte
@@ -26,6 +40,30 @@ func read_the_sections() {
     while index < count {
         read_a_section(header + _first_section_at + index * _section_size)
         index = index + 1
+    }
+}
+
+func read_the_segments() {
+    var first = number_at(_elf_segments_at)
+    var count = bytes[_elf_segment_count_at]
+    crash count.class == Byte
+    var index = 0
+    while index < count {
+        read_a_segment(first + index * _elf_segment_size)
+        index = index + 1
+    }
+}
+
+func read_a_segment(at: Integer) {
+    fallback number_at(at) == _elf_loaded
+    var flags = number_at(at + _elf_flags_at)
+    var size = number_at(at + _elf_size_at)
+    if flags == _elf_readable_writable {
+        writable_size = writable_size + size
+    } else if flags == _elf_only_readable {
+        read_only_count = read_only_count + 1
+        read_only_size = read_only_size + size
+        read_only_start = number_at(at + _elf_start_at)
     }
 }
 
