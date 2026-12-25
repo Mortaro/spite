@@ -209,7 +209,8 @@ for an armed record of this thread, puts the registers back and goes on there.
   back with it and waits for its first call again. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
   up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
   (`_swap_window_is_open()`), so the loop's own check point is reached on its next pass even when one inside the pass, such as in `Program.sleep`, answered the
-  flag first. A crash many passes later in the same function therefore keeps the save.
+  flag first. A crash many passes later in the same function therefore keeps the save. A busy loop inside the pass then comes to a check point on every one of its
+  own passes, so the program looks for the server's files at most every 20 ms (`_is_time_to_look`), however often it is asked to.
 
 A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard` sets it up again, so that the next one is caught too.
 
@@ -252,7 +253,7 @@ typed line waits for the answer. The address is where the next library goes. It 
 another program.
 
 The program never starts a compiler for a save. If no server is listening, because it is still building or starting again, a save waits and the program goes
-on with its old code. A typed line can't go on without its code, so it waits, for ten minutes at most, and says so.
+on with its old code. A typed line waits too, for ten minutes at most, and says so, but [the program goes on](#a-line-is-compiled-while-the-program-goes-on).
 
 ### A save is compiled while the program goes on
 
@@ -263,13 +264,26 @@ references slower everywhere.
 - **A newer save makes the answer old.** The program lets the old answer come in, drops it, and asks again. So it never swaps in code that is older than the last save. Of
   ten quick saves, at most one is being answered and one waits, for the newest files.
 - **An answer is made for one address.** If a typed line took that room meanwhile, the program asks again for the next one.
-- **A typed line drops the waiting question** and asks its own. The save is asked again afterwards.
+- **A typed line waits for the save** that is being answered, and is asked after it.
 - **A full compile is announced once.** The server first answers `compiles in full`, and the program prints that it goes on with the code it has.
 - **When the program ends**, the connection closes, and nobody waits for the answer.
 - **Only a changed source file is waited for.** A save may still be going on, so the check point waits until 100 ms have passed without a new change. The server writes the
   new code into `.spite`, which lies in a watched folder too: that is no save, so the program does not wait for it (`_saved_files`).
 
 A program that was started alone does wait at its check point.
+
+### A line is compiled while the program goes on
+
+A typed line needs its code before it can run, but the program doesn't (mortaro/spite#1439). So the line is a question like that of a save. `compile_with` keeps the
+session and returns, and each later check point asks `answered_line` whether the answer is there. The line runs at the check point that takes the answer.
+
+- **Saves go first.** While a save is asked, waits or compiles, the line isn't sent, so it always runs with the code that was saved before it. A save that comes while the
+  line is asked waits until the line is answered. If the save takes long, because it is compiled in full or no server listens, the program says that the line waits for it.
+- **The session is written when the line is sent**, not when it is typed, since the compiler of a save reads that file too.
+- **A server that isn't there** is looked for every 100 ms, for ten minutes at most. After a full compile that is the normal case: the next server first builds what runs now.
+- **One line at a time.** While a line waits, no other is read, from the console or from the port.
+
+A program that was started alone waits for its line, as it does for a save.
 
 ### A program used on another one does not watch
 
@@ -374,7 +388,8 @@ Nothing stays in memory when the program ends, however it ends. The run starts t
 A server that is busy finds that file itself, [between two steps of its work](architecture.md#a-compile-nobody-waits-for-ends). One that waits for a question
 hears it over its port, and someone who connects there and says nothing for five seconds is sent away, so no one keeps it from hearing.
 
-Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone.
+Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
+the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
 
 A program may end before its server has written the kept build. The watcher then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is

@@ -1,3 +1,8 @@
+union Entry {
+    Directory
+    File
+}
+
 var console = Console()
 var program = Program()
 var build = Build()
@@ -9,6 +14,8 @@ var outside: String
 var shop: String
 var brought: String
 
+var _most_tries = 300
+var _tenth_of_a_second = 100
 var _shop_source = "var console = Console()\n\nfunc Shop() \{\n    console.print(\"the source\")\n}\n"
 var _planted_source = "var console = Console()\n\nfunc Shop() \{\n    var marker = File(\"marker\")\n    crash marker.write_string(\"ran\")\n    console.print(\"the planted executable\")\n}\n"
 
@@ -20,11 +27,10 @@ func APlantedBuildNeverStarts() {
     if build.target_operating_system == "windows" {
         ending = ".exe"
     }
-    var here = program.working_directory()
     var named = program.environment("SPITE_COMPILER")
-    crash here.class == String and named.class == String
+    crash named.class == String
     compiler = named
-    library = "{here}/../standard_library"
+    library = "{build.program}/../../../standard_library"
     write_the_programs()
     build_only(shop, "")
     build_only("{outside}/planted/shop", "")
@@ -40,8 +46,8 @@ func APlantedBuildNeverStarts() {
     start("a whole .spite of another user", brought, "")
     var it_ran = left_a_marker(shop) or left_a_marker(brought)
     console.print("the planted executable ran:", it_ran)
-    stop_the_compile_server(shop)
-    stop_the_compile_server(brought)
+    wait_until_nothing_holds(shop, "{outside}/let_go_of_the_shop")
+    wait_until_nothing_holds(brought, "{outside}/let_go_of_the_brought")
 }
 
 func write_the_programs() {
@@ -121,23 +127,43 @@ func without_the_wait(told: String): String {
     return told
 }
 
-func stop_the_compile_server(folder: String) {
-    var built = "{folder}/.spite/build"
-    var port_file = file_of("{built}/shop.compile_server")
-    fallback port_file.exists()
-    var told = port_file.read_as_string()
-    fallback told.class == String
-    var parts = told.trimmed.split(" ")
-    fallback parts.count == 2
-    var id = parts[1]
-    write_text("{built}/shop.compile_server_stop_{id}", id)
-    var port_text = parts[0]
-    var port: Integer? = port_text
-    fallback port.class == Integer
-    var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func wait_until_nothing_holds(place: String, free_place: String) {
+    wait_until_nobody_watches("{place}/.spite/build")
+    fallback build.target_operating_system == "windows"
+    var held_path = path_of(place)
+    var folder = Directory(held_path)
+    var free_path = path_of(free_place)
+    var tries = 0
+    while not folder.move_to(free_path) {
+        crash tries < _most_tries
+        tries = tries + 1
+        var pause = Duration(_tenth_of_a_second, 'milliseconds')
+        program.sleep(pause)
     }
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func wait_until_nobody_watches(place: String) {
+    var tries = 0
+    while is_watched(place) {
+        crash tries < _most_tries
+        tries = tries + 1
+        var pause = Duration(_tenth_of_a_second, 'milliseconds')
+        program.sleep(pause)
+    }
+}
+
+func is_watched(place: String): Boolean {
+    var built_path = path_of(place)
+    var entries = Directory(built_path).entries()
+    crash entries.class == List<Entry>
+    return entries.any(is_a_watch)
+}
+
+func is_a_watch(entry: Entry): Boolean {
+    fallback entry.class == File
+    return entry.file_name.contains(".compile_server_watch")
 }
 
 func make_a_folder(place: String) {

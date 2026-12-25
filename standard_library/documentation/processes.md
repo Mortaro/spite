@@ -35,7 +35,7 @@ folder. Another `cmd.exe`, in the folder your program was started in or the one 
 | Write | It does |
 |---|---|
 | `process.run()` | runs it, waits until it is done and answers its exit code. 0 usually means that all went well. `null` if it couldn't be started or took too long |
-| `process.run_attached()` | the same, but it uses your terminal: people see what it prints and can type into it. There is nothing to read afterwards |
+| `process.run_attached()` | the same, but it uses your terminal: people see what it prints and can type into it. There is nothing to read afterwards. `null` only if it couldn't be started |
 | `process.start()` | starts it and goes on at once. You never hear from it again, and it keeps running when your program ends. `false` if it couldn't be started |
 
 It also couldn't be started if:

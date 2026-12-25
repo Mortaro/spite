@@ -36,11 +36,11 @@ answers `false`, and you decide what that means.
 | `file.read_buffer_at(4096, 100)` | up to 100 bytes from byte 4096 on. Fewer at the end of the file, none behind it, `null` if it can't be read, and for a number below 0 |
 | `file.exists()` | whether there is a file. `false` for a folder |
 | `file.byte_count()` | how many bytes it has, or `null` if it can't be opened |
-| `file.last_written()` | the [`Instant`](time.md) somebody last wrote to it, or `null` |
+| `file.last_written()` | the [`Instant`](time.md) somebody last wrote to it, or `null` if there is no such file |
 | `file.path` | the path as you wrote it. `"{file}"` is the same |
 | `file.file_name` | the last part: `first.txt` for `levels/first.txt` |
 
-A file of more than 2 GB doesn't fit into one buffer: read it in parts with `read_buffer_at`, a megabyte or more at a time. Each
+A file of more than 2 GB doesn't fit into one buffer, and `read_as_buffer` and `read_as_string` answer `null` for it: read it in parts with `read_buffer_at`, a megabyte or more at a time. Each
 call opens the file again.
 
 Ask for the size before you read a file that came from somebody else. `read_as_string` and `read_as_buffer` take all of it into
@@ -134,6 +134,9 @@ its name.
 | `file.is_executable` | Linux: whether it may be run as a program. Write `file.is_executable = true` to allow it. Windows goes by the ending of the name: it is always `false` there, and writing it does nothing |
 
 On Windows a file can be moved to another drive. On Linux `move_to` answers `false` for another disk.
+
+While another program has the file open, Windows usually refuses to move or remove it: you get `false`. Linux does it anyway, and that program
+goes on with the file it has.
 
 ```gdscript title=rename_a_file/rename_a_file.spite entry
 var console = Console()
@@ -310,7 +313,7 @@ removed true
 | Write | You get |
 |---|---|
 | `folder.exists()` | whether there is a folder. `false` for a file |
-| `folder.entries()` | everything directly inside it, or `null` if the folder isn't there or can't be read |
+| `folder.entries()` | everything directly inside it, or `null` if the folder isn't there, can't be read, or holds a name that isn't text, which mostly happens on Linux |
 | `folder.path` | the path as you wrote it. `"{folder}"` is the same |
 | `folder.folder_name` | the last part: `forest` for `levels/forest` |
 | `folder.name_on_disk()` | the last part as the disk spells it. Windows doesn't care about big and small letters, so you may have written `FOREST` for a folder called `forest`. On Linux it is always `folder_name` |
@@ -409,7 +412,7 @@ func NoticeASave() {
 
 | Write | It does |
 |---|---|
-| `watcher.watch_for_changes(folder)` | watches a `Directory` with everything below it, or a single `File`. `false` if it isn't there. One watcher can watch many |
+| `watcher.watch_for_changes(folder)` | watches a `Directory` with everything below it, or a single `File`. `false` if the folder isn't there. A file may still be missing, as long as its folder is there: you hear when somebody makes it. One watcher can watch many |
 | `watcher.changes()` | answers the paths that changed since you last asked, each once. Never waits: an empty list if there is nothing |
 | `watcher.settled_changes()` | the same, but if something is changing right now, it waits until that is over |
 | `watcher.wait_for_changes()` | waits until there is something for `changes()` to answer. Your whole thread stands still |
