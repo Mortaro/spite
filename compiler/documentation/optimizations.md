@@ -7591,7 +7591,10 @@ their own (`walk$list1`, `walk$receiver1`), as the call read them once, and each
 (`_read_value`, or for a range `_value_at$made`, `from + position * step`, a function the compiler writes on `Range`)
 and calls the function directly. A `map` makes its answer list first and fills it to the walk's count with the
 first element's answer, computed in order; each later position then writes its answer into its own slot
-(`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. That loop is
+(`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. These names and the
+loop stand in a block of their own, so the hold on the list ends with the walk: a list replaced later in the same
+function is let go right there (`tests/a_list_walked_on_threads_is_let_go_after_the_walk`), and only the answer of a
+`map` lives on. That loop is
 handed to the position-loop banding, and only when it bands does it replace the call; otherwise the call to the
 library's `each` or the map member stays exactly as it was. A map is known by the shape of its member's loop, never
 by its name (`map_loops.spite`, mortaro/spite#953): a new list, a walk over the positions (`_read_value`) or a

@@ -19,6 +19,7 @@ var boolean = Model.Type('scalar', "Boolean")
 var walked_count = 0
 var shown = ""
 var answer_slot: Compiler.Value? = null
+var answers_made: HighIntermediaryRepresentation.Statements.Declare? = null
 
 func PassedWalks(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -42,6 +43,7 @@ func written_walk(statement: Compiler.Statement): HighIntermediaryRepresentation
     made_readers = List<HighIntermediaryRepresentation.HighFunction>()
     shown = ""
     answer_slot = null
+    answers_made = null
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
         return walk_of_an_evaluation(statement)
     }
@@ -134,7 +136,7 @@ func walk_of_a_declaration(
         line,
         declared.hides,
     )
-    before.append(answers_declared)
+    answers_made = answers_declared
     var answers = read(declared.name, declared.declared_type)
     answer_slot = answers
     var index_name = "walk$index{walked_count}"
