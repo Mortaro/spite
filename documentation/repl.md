@@ -111,6 +111,9 @@ answers at once.
 A line runs between two steps of the program: when it waits, for example in `program.sleep`, or at the end of a pass of a loop. It never runs in the middle
 of a step.
 
+The program doesn't stop for a line that is still being compiled. That takes a moment, or several seconds while a save is compiled in full. The program goes on
+meanwhile, and the line runs once its code is there.
+
 While the constructor is still running, some attributes have no value yet. A line that reads one waits until it is set. If the constructor ends without
 setting it, the line answers with an error:
 
