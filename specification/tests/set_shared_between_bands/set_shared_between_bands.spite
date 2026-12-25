@@ -25,11 +25,15 @@ func SetSharedBetweenBands() {
     driver.seek(jobs, names)
     var found = jobs.sum_found()
     console.print("found in bands:", found)
-    var plain = plain_searches_in("function SetSharedBetweenBands.Seeker.noted")
+    var plain = searches_in("function SetSharedBetweenBands.Seeker.noted", "List_of_String.contains(")
     console.print("plain searches in Seeker.noted:", plain)
+    var read = searches_in("function SetSharedBetweenBands.Seeker.noted", "List_of_String.contains$asked(")
+    console.print("searches that only ask the index in Seeker.noted:", read)
+    var readied = searches_in("function SetSharedBetweenBands.Driver.seek", "List_of_String._index_ready$set(")
+    console.print("indexes made ready before the bands in Driver.seek:", readied)
 }
 
-func plain_searches_in(heading: String): Integer {
+func searches_in(heading: String, wanted: String): Integer {
     var path = program.executable_path()
     crash path.class == String
     var stem = path.replace(".exe", "")
@@ -48,7 +52,7 @@ func plain_searches_in(heading: String): Integer {
         if line.starts_with("function ") {
             in_the_function = line.starts_with(heading)
             was_found = was_found or in_the_function
-        } else if in_the_function and line.contains("List_of_String.contains(") {
+        } else if in_the_function and line.contains(wanted) {
             counted = counted + 1
         }
         index = index + 1

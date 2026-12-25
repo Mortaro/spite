@@ -24,15 +24,65 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         rewriting.rewrite_block(function.body)
         index = index + 1
     }
+    high.band_searches.each(ready_before_the_bands)
     building.build_the_needed()
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.Call and value.is_on_a_set and indexing.can_index(value.function) {
-        var hashed = indexing.hashed_function_of(value.function)
+        var hashed = indexing.hashed_function_of(value.function, value.only_asks_the_index)
         value.function = hashed
     }
     return value
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func ready_before_the_bands(search: HighIntermediaryRepresentation.BandSearch) {
+    var index = 0
+    while index < search.readied.count {
+        var readied = search.readied[index]
+        var readying = readying_statement(search, readied)
+        if readying {
+            search.driver.statements.insert(0, readying)
+        }
+        index = index + 1
+    }
+}
+
+func readying_statement(
+    search: HighIntermediaryRepresentation.BandSearch,
+    readied: Compiler.Value,
+): HighIntermediaryRepresentation.Statements.Evaluate? {
+    crash program.context
+    var list_owner = program.context.program.class_named(readied.value_type.name)
+    fallback list_owner
+    var searching = list_owner.function_named("contains")
+    fallback searching and indexing.can_index(searching)
+    var readying = indexing.readying_function_of(searching)
+    var walked = search.walked
+    fallback walked.receiver
+    var walked_list = copied_place(walked.receiver)
+    var no_arguments = List<Compiler.Value>()
+    var passes = HighIntermediaryRepresentation.Values.Call(walked.function, walked_list, no_arguments, "", "")
+    var arguments = List<Compiler.Value>()
+    arguments.append(passes)
+    var list = copied_place(readied)
+    var call = HighIntermediaryRepresentation.Values.Call(readying, list, arguments, "", "")
+    return HighIntermediaryRepresentation.Statements.Evaluate(call, 0)
+}
+
+# ../../../documentation/proofs.md#a-set-the-bands-search-is-made-ready-before-them
+func copied_place(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return HighIntermediaryRepresentation.Values.ThisRead(value.value_type)
+    }
+    crash value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    crash value.object
+    var object = copied_place(value.object)
+    return HighIntermediaryRepresentation.Values.AttributeRead(object, value.attribute)
 }
 
 func search_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -45,7 +95,8 @@ func search_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
             crash start
             var search = HighIntermediaryRepresentation.SearchLoop(start, statement)
             crash search.matches()
-            block.statements[index] = searched(search, statement.line)
+            crash statement.class == HighIntermediaryRepresentation.Statements.While
+            block.statements[index] = searched(search, statement)
         } else {
             search_inside(statement)
         }
@@ -144,12 +195,13 @@ func search_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 # ../../../documentation/optimizations.md#a-search-loop-over-such-a-list-is-one-lookup
 func searched(
     search: HighIntermediaryRepresentation.SearchLoop,
-    line: Integer,
+    loop: HighIntermediaryRepresentation.Statements.While,
 ): HighIntermediaryRepresentation.Statements.Block {
     crash search.list
     crash search.sought
     var searching = list_function(search.list, "index_of")
-    var hashed = indexing.hashed_function_of(searching)
+    var line = loop.line
+    var hashed = indexing.hashed_function_of(searching, loop.only_asks_the_index)
     var counting = list_function(search.list, "get_count")
     found_count = found_count + 1
     var found_name = "{search.counter}$found{found_count}"

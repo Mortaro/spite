@@ -45,6 +45,25 @@ list of its own crash sites. So building a function gives the same result whiche
 it twice does as well: where the builder changes a condition before it builds it (`crash found.statement` tests `found`
 first), it marks the changed tree, and a second build starts from the written one.
 
+### A setter reads its slot before it is filled
+
+A setter that runs pieces compares the attribute with the new value ([markup.md](markup.md)). A constructor may give an attribute without a default through
+that setter, and then the slot is still empty: zero for a number, no object for the rest. A text and a function value are compared through what they hold, so
+`Renewals.slot_of` reads those two as a `T?`, and an empty slot is a change. The read is marked `only_compares`, so the
+proof of where a tag stands doesn't take it for a use of a tag's `children`.
+
+### A made-up local answers for no written name
+
+`Scope.declare` gives a made-up local a free internal name and keeps its type, and nothing more, so a program's own `made_1`
+is always the program's. The builder reads the local by the internal name it got back. Two kinds also get a name to be
+looked up by, with `Scope.give_the_name`:
+
+- what the program wrote itself (`Scope.declare_written`),
+- a local the builder reads through an expression it makes, such as the answer a crash report holds (`reported 1`).
+
+A name of the second kind has a space in it, and so have the parameters the builder adds to a function's copy
+(`walked object`, `wrapped owner`), since no program can write such a name.
+
 ### A body records what it read
 
 A body may read answers that other functions add while the program builds (spite_compiler#868). When the

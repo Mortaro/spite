@@ -1,0 +1,77 @@
+singleton
+
+var console = Console()
+
+var total: Long = 0
+var calls = 0
+var lines = List<String>()
+
+var _prime = 1000003
+var _step = 7000
+
+func add(line: String) {
+    calls = calls + 1
+    mix(line.length)
+    mix_text(line)
+    if calls % _step == 1 {
+        lines.append(line)
+    }
+}
+
+func measure(line: String) {
+    calls = calls + 1
+    mix(line.length)
+}
+
+func keep_a_receipt(receipt: Receipt) {
+    mix(receipt.price)
+    add(receipt.title)
+}
+
+func visit(shop: Shop, price: Integer) {
+    mix(shop.place * price)
+    add(shop.title)
+}
+
+func add_all(name: String, price: Integer, seed: Integer, is_even: Boolean, ending: String) {
+    mix(price)
+    mix(seed)
+    if is_even {
+        mix(1)
+    }
+    mix_text(ending)
+    add(name)
+}
+
+func keep_a_note(receipt: Receipt) {
+    calls = calls + 1
+    mix(receipt.note)
+}
+
+func weigh(sale: Sale) {
+    calls = calls + 1
+    mix(sale.price)
+}
+
+func mix(number: Integer) {
+    total = (total * 31 + number) % _prime
+}
+
+func mix_text(line: String) {
+    if line.ends_with("7") {
+        mix(1)
+    }
+}
+
+func report(title: String) {
+    console.print("{title}: {calls} calls, {total}")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        console.print("  {line}")
+        index = index + 1
+    }
+    total = 0
+    calls = 0
+    lines = List<String>()
+}

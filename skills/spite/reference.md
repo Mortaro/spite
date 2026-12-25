@@ -37,7 +37,7 @@ spite --repl                            run with a console of Spite lines (a REP
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
 spite --validate-unreached              check the code nothing reaches too: every file and function, called or not (builds nothing, keeps an old executable; with --build it also builds)
 spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
-spite --validate-unreached --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lookups that walk their parents, links to a parent and whether they can be lost), each with its line and why, linked relative to the report (absolute when on another drive); with --validate-unreached it runs every optimisation but the machine code, so it lists what a build would, except that the heap objects, lists and copies are the ones a line may let go: only a build says which it really made on the heap, and it also lists every drop place (what goes and why)
+spite --validate-unreached --optimization-report=report.md   list what was not optimised (heap objects, lists, copies, overflow checks, text literals still made, loops kept out of bands, lists that code run at once keeps from being a set, a queue or a priority queue, lookups that walk their parents, links to a parent and whether they can be lost), each with its line and why, linked relative to the report (absolute when on another drive); with --validate-unreached it runs every optimisation but the machine code, so it lists what a build would, except that the heap objects, lists and copies are the ones a line may let go: only a build says which it really made on the heap, and it also lists every drop place (what goes and why)
 spite --low-ir                          also write .spite/build/program.low_ir.txt; each drop, free and retain ends with | site: the name, line and why (scope end, overwrite, last use, the proof that frees it); threads show as named instructions (a thread running _pool_worker, lock, unlock, wait on the condition, wake, pause), never a system's function
 spite --machine-code --build             also write .spite/build/program.machine_code.txt: the bytes of every function in hexadecimal, each beside the low instruction (as --low-ir writes it) they were made from
 spite --high-ir                         also write .spite/build/program.high_ir.txt: each function as the compiler holds it; a folded operation reads (6 folded from cut subtract 1), a check it dropped (index add 1, proven to fit)
@@ -513,7 +513,7 @@ its read is the error everywhere.
   `last` (both a `T?`, `null` on an empty list, like `[]`: `var first = names.first` then `crash first`), `count`, `contains` (compares with `==`, so on a list of a class it asks the class's `equals`, the given one
   comparing attributes; to search by one member use `any(f)` or `find_by_<member>`; a list of texts or whole numbers only
   appended to, searched, compared with `==` and read gets a hash index from the compiler (a small one costs what a plain search costs), so `if not seen.contains(name) {
-  seen.append(name) }` is how to write a set, never a `Dictionary` kept beside it; a list only appended to, taken from with `remove_first`, counted and peeked at is a queue whose `remove_first` moves nothing, so write a queue as a plain list, never with an index of your own; a list only appended to, counted, cleared and taken from by a scan for the smallest key (`if step.cost < held.cost { chosen = index }`, then `list.remove_at(chosen)`; whole-number or `Float` keys, `nan` included, `<=`, a kept key, a key read through a function, or ties broken by a whole-number attribute such as `or entry.key == held.key and entry.node < held.node`) is kept as a heap, and so is a `Dictionary<Node, Float>` taken from by a scan of `keys()` for the smallest value then `remove_at(best)`, where writing a node again is the decrease of its cost; so write a priority queue as that scan, never as a heap of your own), `index_of` (an `Integer?`, compared
+  seen.append(name) }` is how to write a set, never a `Dictionary` kept beside it; a list only appended to, taken from with `remove_first`, counted and peeked at is a queue whose `remove_first` moves nothing, so write a queue as a plain list, never with an index of your own; a list only appended to, counted, cleared and taken from by a scan for the smallest key (`if step.cost < held.cost { chosen = index }`, then `list.remove_at(chosen)`; whole-number or `Float` keys, `nan` included, `<=`, a kept key, a key read through a function, or ties broken by a whole-number attribute such as `or entry.key == held.key and entry.node < held.node`) is kept as a heap, and so is a `Dictionary<Node, Float>` taken from by a scan of `keys()` for the smallest value then `remove_at(best)`, where writing a node again is the decrease of its cost; so write a priority queue as that scan, never as a heap of your own; each item of a loop run in bands keeps its own such lists in their form, and a set the bands only search, handed to them from before the loop, is searched through its index), `index_of` (an `Integer?`, compared
   like `contains`), `is_empty`, `clear`, `reverse`,
   `join` (text, numbers, `Boolean` and enum values all join), never `add` or `pop`. `list[index]` is a `T?` (out of range gives nothing), and `crash names[index]` narrows it like a path,
   and so does `crash glyphs[code - 32]`, or any index with no call in it, with no copy into a local first;
@@ -581,7 +581,7 @@ its read is the error everywhere.
   rows[attribute.index]`, `var stored_row = rows[attribute.index]`, `crash
   Column<attribute.class>().values[stored_row]`, then `row.attributes[attribute].value =
   Column<attribute.class>().values[stored_row]`. An index never holds another `[]` read. Choose
-  per attribute with an `if` on `attribute.class == Entity` or `attribute.class.is_fixed_size` (both decided while
+  per attribute with an `if` on `attribute.class == Entity` or `attribute.class.has_function("note")` (both decided while
   compiling), each branch one such line: `Entity(entity)`, or a reference column's value
   (`ReferenceColumn<attribute.class>().at(rows[attribute.index])`, after `crash rows[attribute.index]`) is counted
   for the row. Keep the index
@@ -629,7 +629,7 @@ its read is the error everywhere.
 - `fallback` and `crash` on a compile-time question fold like `if`: `fallback $slot_type == Entity` then `return
   value.id`, in a function returning `Integer?`, compiles for every `Slot<T>`, answering `null` where `T` is not
   `Entity`, with no run-time test (in one returning `Integer`, write `if $slot_type != Entity { return 0 }`);
-  `crash $component_type.is_fixed_size` halts every call in an instance whose type does not fit.
+  `crash $component_type.has_function("update")` halts every call in an instance whose type does not fit.
 - `if $kind.function_waits("fetch") { made.rest() }` (and `function_writes_parameter`, `$kind.is_stateful`) keeps only
   the branch the class takes too, so the other may call what the class lacks; the copy is built after the rest of the
   program, since the answer reads every built function.
@@ -1153,7 +1153,7 @@ its read is the error everywhere.
   `.is_resumable` (it can reach a wait), `.arguments[1].is_mutated` (it changes what argument 1 is given, through a function value like `into.append` too),
   `.arguments.count`, `.reads` and `.writes` (the `AttributeDeclaration`s it reads and writes, through every call however deep: its own class's first in declaration order, then other program classes' by class name; `render.reads` of `Nameplate` names `Character.health` read in `character.describe()`; a function handed to a call counts as called; calling a function value kept in an attribute, a list or a variable counts every function that can be in it, and isn't a write of what holds it; a function that calls its own parameter leaves that to whoever hands it over; no standard library attributes), `.calls` and `.called_by` (the program's `FunctionDeclaration`s its own code calls directly, and those whose own code calls it, each once, its own class's first; a function handed to a call counts as called, and so does every function a called function value can hold; a listed one is asked again from its class's `.functions`; carried in the executable only when read while running), `.wrappers` (the wrappers a package added while compiling, the first to run first; [Function wrappers](#function-wrappers)), `.source_file()`
   (the `File` a function or an attribute is written in: a program file by its whole path with `/` and no `.` or `..`, a library file as `spite_standard_library://common/spite/double.spite` however the library was given) and `.source_line` (a function's, the line of its `func`; for a reopened function the reopening's file and line, the version the program runs); a class's `.call_declarations` (a `List<Spite.CallDeclaration>`, every construction of it the program's own source writes in a function it builds, one per place, ordered by file path then line, never the standard library's: `.name` (the constructor's, or the class's simple name `Box` when it writes none), `.source_file()`, `.source_line`, `.function_declaration` (the `FunctionDeclaration` it calls, for a construction the constructor the program runs, a reopening's included) and `.arguments`, each a `Spite.CallDeclaration.Argument` with `.name`, `.index`, `.class`, `.is_computed` and `.value`, the literal as text, which halts when computed; `Framework.Psd.call_declarations.each(cook)` lists every PSD path a program names; a `CallDeclaration` is a call as written, never run, apart from `Spite.Call`; carried only when read); `.fingerprint` on a class and on a function declaration (a `Long` that names it for good, kept between builds and between programs that load one folder: the 64-bit FNV-1a hash of the UTF-8 bytes of `.name_with_outer_classes`, and for a function that, a `.` and its `.name`, offset basis `0xcbf29ce484222325`, prime `0x100000001b3`, the 64 bits read as a `Long`; `String.fingerprint` is 3707695340013835517; a number in the code on a class or walked declaration known while compiling, a field only when read while running; two names of one program with one fingerprint are a compile error naming both; a rename or a move gives a new one, so saved fingerprints migrate like any rename); `Loader.is_stateful`,
-  `Vector3<Float>.is_fixed_size` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
+  `Vector3<Float>.is_list` (a generic class is named with its codegen values), `Monster.is_singleton`. `.returns` is exactly the declared answer: a `Class` (`Integer?` too), a `Union` (a union, and `Nothing`, the
   empty union, for a function that answers nothing, never `null`) or a `Type`; read `.name` on any, compare with `== Integer` or `== Nothing`; only `.outer_class` and a bound attribute's `.value` can be `null`. A reflection field the program never reads costs nothing: it has no slot and is not built, so reading more of a class is what pays; a write to it still runs a call or a making that does something. A class's `.generics` is a
   `Dictionary<String, Class>` of its `generic` lines by name without the `$`
   (`numbers.class.generics["element_type"]` of a `List<Integer>` is `Integer`); there is no `.element_type` on a class. [reflection.md](https://github.com/mortaro/spite/blob/master/documentation/reflection.md)
@@ -1333,8 +1333,8 @@ its read is the error everywhere.
   the blocks not yet freed and their bytes). A class that needs room for bytes holds a `Buffer`; a
   container of your own is written over a `List` or a `Buffer`. Only `--debug-memory` reports leaks, from outside the
   program. How a text is held is the compiler's too: a short text a function keeps to itself allocates nothing, a
-  literal is made once in the program's data and never counted (and so is an attribute's list of constant numbers that
-  nothing changes, one list for every object), `==` between texts that only ever hold literals (through
+  literal is made once in the program's data and never counted, so is an attribute's list or dictionary of constants that nothing
+  changes or is handed (`var _names = ["a", "b"]`: keep it in the class that uses it), `==` between texts that only ever hold literals (through
   names, parameters, attributes, list items and dictionary values) compares two addresses, a dictionary whose keys are only
   ever literals hashes their addresses, `text.split(separator).contains(word)` makes no list, and an
   interpolation only compared (`key == "r{index}"`, `line.contains("r{index} ")`) makes no text, so write the plain
@@ -1384,7 +1384,8 @@ its read is the error everywhere.
   `var ` is that statement, run in its place (text starting a line with one of those words is read as code: put it in
   an attribute). A live piece only reads: a brace or block that
   assigns an attribute, writes through one or changes a list it holds (in its lines or a function it calls) is
-  refused (`... a live piece only reads: it writes in 'count = count + 1'`). A tag on its own line elsewhere, and a statement
+  refused (`... a live piece only reads: it writes in 'count = count + 1'`); a function it calls may write into an item
+  of a list it reads, and whatever reads that item runs again. A tag on its own line elsewhere, and a statement
   among the children of a tag after `return` or `var name =`, are refused. A `switch` case holding one tag
   (`'box': <Cube />`, `'box': return <Cube size={2} />`) is one statement.
 - In such a constructor, code whose result reaches a tag is live: it runs again when something it read is written,
@@ -1406,11 +1407,14 @@ its read is the error everywhere.
   by `key` (an ordinary attribute the class declares; `===` for a class, `==` for a value; of two equal keys the one
   made first is taken first) or else by position; a matched object keeps its state, new ones are made, missing ones
   taken out of the tree; what stays in its place is not touched, so one more row costs one placing. A write runs the pieces it reaches inside the write, before the next line, in every
-  program (no frame, no flush): a read right after it sees the new value, and ten writes in a row run the pieces ten
+  program (no frame, no flush): a read right after it sees the new value, and ten new values in a row run the pieces ten
   times, except in a loop of writes where the compiler proves no one could tell (the pieces only store plain values
   and the loop reads none of them), which runs them once after the loop. A live block of a component finishes before
   it or another block of the component runs again: if placing its tags changes what one reads (also when a child
-  calls a function that writes an attribute), that one runs right after it, once per change. A brace among the
+  calls a function that writes an attribute), that one runs right after it, once per change. Writing the value an
+  attribute already has runs nothing, however the object was reached (numbers, texts, `Boolean`s and enums by `==`, an
+  object only when it is the same one: a new `Vector2` with equal contents is a change). A block that changes what it
+  reads itself on every run stops the program after 1000 runs in a row, with an error at the block's line. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. While a brace or live block runs, every tag it makes, in the block or in
   a function it calls at any depth (`{badge()}` with `return <Badge text={title} />`), takes back the object the
@@ -1619,6 +1623,8 @@ by value (its count, then its bytes). Prove `_at` reads
 instead of narrowing each: `crash body + 13 <= bytes.count` proves every read inside those 13 bytes, a loop `while position + 15 <
 bytes.count` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
 pixels.count` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
+`crash count * 16 <= bytes.count` proves `bytes.read_integer_little_endian_at(index * 16 + 4)` inside `while index <
+count`: the 16 is written as a number, and the read ends inside it.
 Memory a C library hands out (a mapped GPU buffer) is a `Buffer` over it, cast from a `DynamicLibrary.CMemory`
 (see Bindings below); otherwise a program never reads or writes bytes at an address: a `File`,
 a `Tcp.Connection` and a value's bytes are a `Buffer`.
@@ -1644,19 +1650,22 @@ A program never says what runs at once: call the function itself. The compiler r
 whose functions only compute a number; blocking IO runs on the pool's helper threads),
 an `each_<member>()` walk in bands when it proves each pass
 touches only its own element and what it made, and a `while index < list.count` loop that takes `list[index]`
-first and steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
+first (a list of numbers needn't, but a pass that writes its number may read no other position of that list) and
+steps `index` last in bands when each pass writes only its item, what the item alone reaches, what it
 made and its own slot (checked held once when it runs); a pass that adds to or takes from the walked list runs as written, new items included; `list.each(f)`, `list.map(f)`, their `_with_index` forms and
 the same on a `Range` (`(0..count - 1).each(f)`) run in bands by that rule when `f` is named at the call (not a `var`
 holding a function), and `map` still answers in order (each of these walks, `each_<member>()` too, is known by its loop, so a `List` or `Range` reopening that writes
 the same loop under its own name bands too); a pass may take `fallback`s and call a singleton's
-function that answers nothing with at most two numbers, enums or texts written in the source (a band writes those
-calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
-order); a `while` pass may also write attributes of the
+function that answers nothing with at most eight numbers, enums, texts or plain objects of the program (a band writes
+those calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
+order, and so does one that changes such an object, prints a text it made, or hands more than two arguments, an object
+or a made text to a function that may take a `fallback`); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
 last position writes them back; one a pass may skip must be read only by the passes); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
-the loop starts), call a singleton that remembers answers by key in a list or dictionary only it uses (under its
-lock), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
+the loop starts; the getters of the singleton whose locked function holds the loop count as reads), call a singleton
+that remembers answers by key in a list or dictionary only it uses (under its lock; further arguments must follow from
+the key the same way at every call; passes that do little beside asking run in order), read files, and append to a list its function made and never hands on, or a list parameter it only appends to (each chunk gathers
 its own, joined in order after the loop); a short list whose items hide their work from the compiler (an inner loop to `parts.count`)
 runs its first item alone and measures it, so a few heavy items run in bands too, in a loop, an `each(f)` or an `each_<member>()`; a light pass
 that touches only its item runs in as many bands as its items pay for, so a hundred particles run in order and a million on every processor; bands take small chunks of the list in turn, so uneven
@@ -1687,7 +1696,12 @@ block, up to the frame's sleep, the piece.
 There is no limit on how many from one call site are unfinished at once (the room grows and is let go as they
 finish), and all of them finish before the program ends. What follows a call, in its function and in every
 function that calls it on any object, always sees what the call changed (`save()` then `load()`, `store.begin(job)`
-then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Only the body of the frame loop itself
+then `job.loans.count`): the rest of the frame's block goes into a later frame with it. Two started calls of one frame overlap when they share nothing or
+only read the same things; when the second reads or writes what the first changes after a wait (`writer.write(letter)`, then
+`reader.read(letter)`), it starts after the first is done while the frames go on. A line after the frame loop, in its
+function or in a caller, that needs what a started call changes waits for it; one that doesn't runs at once, and a line that
+writes the flag a call's waiting loop asks (`server.close()`) never waits. No started call
+waits for one that runs until such a flag changes, nor a server for a client of the same frame or the other way round. Nothing waits for a call that can't end (its loop asks a flag nothing sets, or `while visitors >= 0`): the line reads what is there now. Only the body of the frame loop itself
 polls (`while report.text.is_empty { … }`, or a flag set for the call on the next line): there only a line that mentions an
 object the call was handed goes with it. When a line after the wait writes what an `if` or `fallback` on the way to it asks (`started = true` under `if not started`, `is_loaded = true` under `fallback not is_loaded`),
 the frame waits for the call, so it starts once; a flag set before the wait doesn't hold the frame, and the frame loop's own condition counts only when a line of the loop's own body changes it (`while rounds < 3` with `rounds = rounds + 1` after the wait is three passes and three calls). A piece waits in place, and the frame with it, when

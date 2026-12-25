@@ -5,9 +5,11 @@ var callees_beyond_reports = Dictionary<String, List<String>>()
 var current_beyond_reports = List<String>()
 var is_in_a_report = false
 var waits_itself = List<String>()
+var pauses_itself = List<String>()
 var resumable = List<String>()
 var current = List<String>()
 var is_waiting = false
+var is_pausing = false
 var started = List<String>()
 var started_in_parallel = List<String>()
 var reached_in_parallel = List<String>()
@@ -30,6 +32,9 @@ var leaves_out_the_reports = false
 var steady_singletons = List<String>()
 var atomic_singletons = List<String>()
 var shared_singletons = List<String>()
+var unwritten_singletons = List<String>()
+var sharing_functions = List<String>()
+var called_through_a_type = List<String>()
 var shared_classes = List<String>()
 var touched_owners = Dictionary<String, List<String>>()
 var current_touched = List<String>()
@@ -46,7 +51,8 @@ var is_starting = false
 var attributes_assigned_after_making = List<String>()
 var deferred_keys = List<String>()
 var reached_owners = List<String>()
-var known_waits = Dictionary<String, Boolean>()
+var waiting_reach = WaitingReach(callees)
+var pausing_reach = WaitingReach(callees)
 var kept_answers_because = ""
 var values_taken_while_reading = 0
 var uses_itself = List<String>()
@@ -63,6 +69,8 @@ var callback_roots = List<String>()
 var callbacks_are_followed = false
 var classes_callbacks_count = List<String>()
 var locks_over_bands: LocksOverBands? = null
+var called_through_shapes = Dictionary<String, List<String>>()
+var current_shape_calls = List<String>()
 var lock_owners = Dictionary<String, String>()
 var waits_for_work = List<String>()
 var is_joining = false
@@ -82,7 +90,8 @@ func Waits(high: HighProgram) {
     touch_what_reads_a_changing_attribute(high)
     touch_what_calls_itself_twice()
     callees["$value"] = taken_as_values
-    known_waits.clear()
+    waiting_reach.forget()
+    pausing_reach.forget()
     high.deferred_functions.each(note_a_deferred)
     reach_from_the_roots()
     var index = 0
@@ -116,7 +125,81 @@ func Waits(high: HighProgram) {
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
     find_what_reads_first()
-    locks_over_bands = LocksOverBands(this)
+    locks_over_bands = LocksOverBands(this, high.assignments)
+}
+
+# ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func unlock_what_no_band_writes(assignments: Assignments) {
+    fallback not has_callbacks and started_in_parallel.all(is_a_band)
+    fallback locks_any or not atomic_singletons.is_empty
+    var written = List<String>()
+    var index = 0
+    while index < locked.count {
+        var class_key = locked[index]
+        if a_band_writes(class_key, assignments) {
+            written.append(class_key)
+        } else {
+            unwritten_singletons.append(class_key)
+        }
+        index = index + 1
+    }
+    locked = written
+    var changing = List<String>()
+    index = 0
+    while index < atomic_singletons.count {
+        var class_key = atomic_singletons[index]
+        if a_band_writes(class_key, assignments) {
+            changing.append(class_key)
+        } else {
+            unwritten_singletons.append(class_key)
+        }
+        index = index + 1
+    }
+    atomic_singletons = changing
+    fallback not unwritten_singletons.is_empty
+    locks_over_bands = LocksOverBands(this, assignments)
+}
+
+# ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func a_band_writes(class_key: String, assignments: Assignments): Boolean {
+    var class_keys = List<String>()
+    var names = List<String>()
+    var state = CoarseLoops(model, this)
+    state.gather_the_state(class_key, class_keys, names)
+    if not class_keys.all(names_all_it_holds) {
+        return true
+    }
+    var index = 0
+    while index < started_in_parallel.count {
+        var band = started_in_parallel[index]
+        if not assignments.a_band_writes_none_of(band, class_keys, names) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func names_all_it_holds(class_key: String): Boolean {
+    var held = model.class_named(class_key)
+    fallback held
+    var bound = held.bound_types.values()
+    return held.declared_attributes.all(names_what_it_holds) and bound.all(names_a_class)
+}
+
+func names_what_it_holds(attribute: Model.AttributeModel): Boolean {
+    return names_a_class(attribute.attribute_type)
+}
+
+func names_a_class(of_type: Model.Type): Boolean {
+    var is_plain = of_type.kind == 'scalar' or of_type.kind == 'enumeration'
+    return is_plain or of_type.kind == 'object' or of_type.kind == 'function'
+}
+
+# ../../documentation/proofs.md#a-singleton-no-band-writes-takes-no-lock
+func no_band_writes(class_key: String): Boolean {
+    return unwritten_singletons.contains(class_key)
 }
 
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
@@ -129,6 +212,25 @@ func holds_the_lock_over_bands(class_key: String): List<String> {
 func runs_under_its_starters_lock(key: String): Boolean {
     fallback locks_over_bands
     return locks_over_bands.runs_under_its_starters_lock(key)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func is_called_under_the_starters_lock(caller: String, key: String): Boolean {
+    fallback locks_over_bands
+    return locks_over_bands.is_called_under_the_starters_lock(caller, key)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func is_a_held_piece(key: String): Boolean {
+    fallback locks_over_bands
+    return locks_over_bands.is_a_held_piece(key)
+}
+
+# ../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func is_called_through_a_shape(caller: String, key: String): Boolean {
+    var called = called_through_shapes[caller]
+    fallback called.class == List<String>
+    return called.contains(key)
 }
 
 # ../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
@@ -607,6 +709,12 @@ func get_locks_any(): Boolean {
     return not locked.is_empty
 }
 
+# ../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
+func may_be_joined_by_a_thread(key: String): Boolean {
+    var joined = has_callbacks or has_unknown_callbacks or waits(key)
+    return joined or not started_in_parallel.all(is_a_band)
+}
+
 # ../../documentation/proofs.md#a-callback-counts-only-the-classes-it-reaches
 func skips_the_lock_while_idle(class_key: String): Boolean {
     if not has_callbacks {
@@ -834,7 +942,8 @@ func reads_any(read: List<String>, changing: List<String>): Boolean {
 }
 
 func read_a_function(function: HighFunction) {
-    known_waits.clear()
+    waiting_reach.forget()
+    pausing_reach.forget()
     current_key = function.function.key
     current = List<String>()
     current_beyond_reports = List<String>()
@@ -844,11 +953,13 @@ func read_a_function(function: HighFunction) {
     current_touched = List<String>()
     current_touched_from_outside = List<String>()
     is_waiting = false
+    is_pausing = false
     is_joining = false
     touches_itself = false
     is_starting = false
     is_unplain = false
     current_own_calls = List<String>()
+    current_shape_calls = List<String>()
     current_written = List<String>()
     writes_through_a_shape = false
     loop_depth = 0
@@ -871,6 +982,9 @@ func read_a_function(function: HighFunction) {
     if not current_own_calls.is_empty {
         own_call_sites[key] = current_own_calls
     }
+    if not current_shape_calls.is_empty {
+        called_through_shapes[key] = current_shape_calls
+    }
     written_by[key] = current_written
     if writes_through_a_shape {
         shape_writers.append(key)
@@ -885,6 +999,9 @@ func read_a_function(function: HighFunction) {
     }
     if is_waiting {
         waits_itself.append(key)
+    }
+    if is_pausing {
+        pauses_itself.append(key)
     }
 }
 
@@ -902,6 +1019,7 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     var had_callbacks = has_callbacks
     var had_unknown_callbacks = has_unknown_callbacks
     waits_itself = without(waits_itself, key)
+    pauses_itself = without(pauses_itself, key)
     plain_leaves = without(plain_leaves, key)
     starts_itself = without(starts_itself, key)
     touching = without(touching, key)
@@ -954,47 +1072,16 @@ func is_reached_from_started_work(key: String): Boolean {
 }
 
 func waits(key: String): Boolean {
-    var seen = Dictionary<String, Boolean>()
-    var found = waits_through(key, seen)
-    if not found {
-        var passed = seen.keys()
-        passed.each(know_it_never_waits)
-    }
-    return found
+    return waiting_reach.reaches(key, waits_itself)
 }
 
-func know_it_never_waits(key: String) {
-    known_waits[key] = false
-}
-
-func waits_through(key: String, seen: Dictionary<String, Boolean>): Boolean {
-    var known = known_waits[key]
-    if known == true {
-        return true
-    }
-    fallback known != false
-    if waits_itself.contains(key) {
-        known_waits[key] = true
-        return true
-    }
-    fallback not seen.contains(key)
-    seen[key] = true
-    var called = callees[key]
-    fallback called.class == List<String>
-    var index = 0
-    while index < called.count {
-        var callee = called[index]
-        if waits_through(callee, seen) {
-            known_waits[key] = true
-            return true
-        }
-        index = index + 1
-    }
-    return false
+# ../../documentation/proofs.md#a-started-call-holds-the-frame-while-its-bands-run
+func pauses(key: String): Boolean {
+    return pausing_reach.reaches(key, pauses_itself)
 }
 
 func make_resumable(key: String) {
-    fallback not resumable.contains(key) and waits(key) and not is_locked(key)
+    fallback not resumable.contains(key) and pauses(key) and not is_locked(key)
     resumable.append(key)
     var called = callees[key]
     fallback called.class == List<String>
@@ -1077,7 +1164,7 @@ func read_a_statement(statement: Compiler.Statement) {
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
     writes_through_a_shape = true
     var filling = model.setters_filling(written.shape.key, written.member)
-    filling.each(note_a_callee)
+    filling.each(note_a_shape_callee)
     read_both(written.object, written.value)
 }
 
@@ -1090,15 +1177,21 @@ func note_a_clear(call: Values.Call) {
     var language_names = Model.LanguageNames()
     fallback call.function.name == language_names.clear_name and call.receiver
     if held_work.holds(call.receiver.value_type) {
-        is_waiting = true
+        note_a_wait_for(call.receiver.value_type)
         is_joining = true
     }
+}
+
+# ../../documentation/proofs.md#a-started-call-holds-the-frame-while-its-bands-run
+func note_a_wait_for(of_type: Model.Type) {
+    is_waiting = true
+    is_pausing = is_pausing or not of_type.runs_on_the_pool
 }
 
 func read_a_held_value(value: Compiler.Value?) {
     fallback value
     if held_work.holds(value.value_type) {
-        is_waiting = true
+        note_a_wait_for(value.value_type)
         is_joining = true
     }
     read_a_value(value)
@@ -1109,7 +1202,7 @@ func read_an_attribute_write(written: Statements.Assign.Attribute) {
     note_a_touch_from_outside(written.object, written.attribute)
     current_written.append(written.attribute.owner)
     if held_work.holds(written.attribute.attribute_type) {
-        is_waiting = true
+        note_a_wait_for(written.attribute.attribute_type)
         is_joining = true
     }
     read_both(written.object, written.value)
@@ -1404,10 +1497,17 @@ func note_a_callee(key: String) {
     }
 }
 
+func note_a_shape_callee(key: String) {
+    current_shape_calls.append(key)
+    called_through_a_type.append(key)
+    note_a_callee(key)
+}
+
 func read_a_call(call: Values.Call) {
     var key = call.function.key
     if is_a_wait(key) {
         is_waiting = true
+        is_pausing = true
     }
     note_a_clear(call)
     note_a_callee(key)
@@ -1465,14 +1565,15 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
 
 func read_a_shape_call(call: Values.ShapeCall) {
     var filling = model.functions_filling(call.shape.key, call.member.name)
-    filling.each(note_a_callee)
+    filling.each(note_a_shape_callee)
     read_a_value(call.receiver)
     call.arguments.each(read_a_present)
 }
 
 func read_a_conversion(conversion: Values.Conversion) {
     if conversion.kind == 'join' {
-        is_waiting = true
+        crash conversion.converted
+        note_a_wait_for(conversion.converted.value_type)
     }
     if conversion.kind == 'into_handle' {
         is_starting = true
@@ -1530,6 +1631,144 @@ func locks_only_itself(key: String): Boolean {
         }
     }
     return true
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func find_the_sharing_functions(high: HighProgram, assignments: Assignments) {
+    fallback has_callbacks and not has_unknown_callbacks
+    var long_loops = LongLoops()
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key
+        if shares_as_a_whole(function, assignments) and long_loops.are_in(function) {
+            sharing_functions.append(key)
+            var owner_key = function.function.owner
+            if not shared_singletons.contains(owner_key) {
+                shared_singletons.append(owner_key)
+            }
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func shares_as_a_whole(function: HighFunction, assignments: Assignments): Boolean {
+    var key = function.function.key
+    var owner_key = function.function.owner
+    fallback is_locked(key) and not function.function.is_a_constructor and not is_resumable(key)
+    fallback not is_reading_first(key) and not runs_under_its_starters_lock(key) and not waits(key)
+    fallback lock_owner_of(owner_key) == owner_key and not lock_owners.values().contains(owner_key)
+    fallback locks_nothing_else(key, owner_key)
+    var run = assignments.drops_a_call_runs(key)
+    fallback locks_nothing(run)
+    var class_keys = List<String>()
+    var names = List<String>()
+    var state = CoarseLoops(model, this)
+    state.gather_the_state(owner_key, class_keys, names)
+    return class_keys.all(names_all_it_holds) and assignments.a_call_writes_none_of(key, class_keys, names)
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func locks_nothing_else(key: String, owner_key: String): Boolean {
+    var own = [key]
+    var seen = Dictionary<String, Boolean>()
+    while not own.is_empty {
+        var next = own.remove_last()
+        crash next.class == String
+        if not seen.contains(next) {
+            seen[next] = true
+            var others = List<String>()
+            fallback called_apart(next, owner_key, own, others) and locks_nothing(others)
+        }
+    }
+    return true
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func called_apart(key: String, owner_key: String, own: List<String>, others: List<String>): Boolean {
+    fallback not foreign_callers.contains(key)
+    fallback not starts_itself.contains(key) and not waits_for_work.contains(key)
+    var touched = List<String>()
+    add_what_it_locks_from_outside(key, touched)
+    fallback touched.is_empty
+    add_what_it_makes(key, owner_key, others)
+    var called = callees[key]
+    if called.class != List<String> {
+        return true
+    }
+    var index = 0
+    while index < called.count {
+        var callee = called[index]
+        if owner_of(callee) == owner_key and not called_through_a_type.contains(callee) {
+            own.append(callee)
+        } else {
+            others.append(callee)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func locks_nothing(keys: List<String>): Boolean {
+    var seen = Dictionary<String, Boolean>()
+    var waiting = keys.copy()
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next.class == String
+        if not seen.contains(next) {
+            seen[next] = true
+            fallback not is_locked(next)
+            fallback not next.starts_with("$value") and not foreign_callers.contains(next)
+            fallback not starts_itself.contains(next) and not waits_for_work.contains(next)
+            var touched = List<String>()
+            add_what_it_locks_from_outside(next, touched)
+            fallback touched.is_empty
+            add_what_it_makes(next, "", waiting)
+            var called = callees[next]
+            if called.class == List<String> {
+                called.each(waiting.append)
+            }
+        }
+    }
+    return true
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func add_what_it_makes(key: String, made_already: String, waiting: List<String>) {
+    var made = makes[key]
+    fallback made.class == List<String>
+    var index = 0
+    while index < made.count {
+        var class_key = made[index]
+        if class_key != made_already {
+            waiting.append("{class_key}._attribute_defaults")
+            var known = constructors[class_key]
+            if known.class == List<String> {
+                known.each(waiting.append)
+            }
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func is_sharing(key: String): Boolean {
+    return sharing_functions.contains(key)
+}
+
+# ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
+func is_read_as_a_whole(class_key: String): Boolean {
+    var index = 0
+    while index < sharing_functions.count {
+        var key = sharing_functions[index]
+        if owner_of(key) == class_key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func shares_the_lock(class_key: String): Boolean {

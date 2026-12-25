@@ -1,0 +1,81 @@
+# ../../../compiler/documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var console = Console()
+var program = Program()
+
+var first = Loader()
+var second = Loader()
+var third = Loader()
+var fourth = Loader()
+var fifth = Loader()
+var sixth = Loader()
+var loaders = List<Loader>()
+var book = Book()
+var frames = 0
+
+var _frames_to_run = 200
+
+func CallsThatShareNothingOverlap() {
+    var made = 0
+    while made < 3 {
+        var loader = Loader()
+        loaders.append(loader)
+        made = made + 1
+    }
+    while frames < _frames_to_run {
+        frames = frames + 1
+        if frames == 1 {
+            first.fetch()
+            second.fetch()
+        }
+        if frames == 1 {
+            third.look_up(book)
+            fourth.look_up(book)
+        }
+        if frames == 1 {
+            var one = Book()
+            var other = Book()
+            fifth.write_in(one)
+            sixth.write_in(other)
+        }
+        if frames == 1 {
+            look_up_all()
+        }
+        rest()
+    }
+    var both_loaded = first.overlaps(second)
+    var both_read = third.overlaps(fourth)
+    var both_wrote = fifth.overlaps(sixth)
+    console.print("two objects of one class:", both_loaded)
+    console.print("both only read the book:", both_read)
+    console.print("each writes a book of its own:", both_wrote)
+    console.print("every one of a list:", overlapped_in_the_list)
+    console.print("loaded:", first.loaded, second.loaded, third.loaded, fourth.loaded)
+}
+
+func get_overlapped_in_the_list(): Integer {
+    var overlapped = 0
+    var index = 1
+    while index < loaders.count {
+        var before = loaders[index - 1]
+        crash before
+        if loaders[index].overlaps(before) {
+            overlapped = overlapped + 1
+        }
+        index = index + 1
+    }
+    return overlapped
+}
+
+func look_up_all() {
+    var index = 0
+    while index < loaders.count {
+        loaders[index].look_up(book)
+        index = index + 1
+    }
+}
+
+func rest() {
+    var pause = Duration(1, 'milliseconds')
+    program.sleep(pause)
+}

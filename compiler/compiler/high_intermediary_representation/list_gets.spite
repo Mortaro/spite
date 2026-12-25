@@ -6,15 +6,28 @@ func ListGets(starting_model: Model.ProgramModel) {
 }
 
 func is_a_plain_get(call: Values.Call): Boolean {
+    var element = element_of(call)
+    fallback element
+    return element.kind == 'scalar' or element.kind == 'object'
+}
+
+# ../../documentation/optimizations.md#a-proven-read-tests-only-its-bounds
+func is_read_in_place(call: Values.Call): Boolean {
+    var element = element_of(call)
+    fallback element
+    var is_one_of_several = element.kind == 'enumeration' or element.kind == 'union' or element.kind == 'shape'
+    return is_one_of_several or element.kind == 'function' or is_a_plain_get(call)
+}
+
+func element_of(call: Values.Call): Model.Type? {
     var language_names = Model.LanguageNames()
     fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
     fallback is_the_library_list(call.function, "list.spite")
     var owner = model.class_named(call.function.owner)
     fallback owner
     var element = owner.bound_types["$element_type"]
-    fallback element
-    fallback not element.is_nullable
-    return element.kind == 'scalar' or element.kind == 'object'
+    fallback element and not element.is_nullable
+    return element
 }
 
 func is_the_library_list(function: Model.FunctionModel, file_name: String): Boolean {

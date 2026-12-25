@@ -52,6 +52,7 @@ var kept_session_path = ""
 var functions_before_the_line = 0
 var kept_session_text = ""
 var added_functions = List<Model.FunctionModel>()
+var fresh_digests = Dictionary<String, String>()
 var fresh_typed_tree: AbstractSyntaxTree.Shapes.SourceFile? = null
 var kept_rewritten_texts = Dictionary<String, String>()
 var reads_more = false
@@ -182,9 +183,18 @@ func runs_in_the_program(key: String): Boolean {
 func keep_a_digest(written: String) {
     var path = written.replace("\\", "/")
     fallback built_texts.is_program_code(path) and not file_digests.contains(path)
-    var digest = digest_of(path)
+    var digest = digest_as_read(path, outputs.symbols.read_digests.digests)
     fallback digest != "missing"
     file_digests[path] = digest
+}
+
+# ../../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func digest_as_read(path: String, digests: Dictionary<String, String>): String {
+    var read = digests[path]
+    if read.class == String {
+        return read
+    }
+    return digest_of(path)
 }
 
 func digest_of(path: String): String {
@@ -530,6 +540,20 @@ func full(reason: String): List<String> {
     return only
 }
 
+# ../../../documentation/hot_reload.md#the-content-decides-whether-a-save-is-newer
+func meets_a_save(host: Model.ReloadHost): Boolean {
+    var index = 0
+    while index < host.file_paths.count {
+        var path = host.file_paths[index]
+        if not library.is_typed_code(path) and host.file_digests[path] != digest_of(path) {
+            mismatch = "{path} changed"
+            return true
+        }
+        index = index + 1
+    }
+    return adds_a_file_to(host.file_digests)
+}
+
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func runs_the_files_on_disk(): Boolean {
     command_line.read_the_reload_host()
@@ -539,6 +563,9 @@ func runs_the_files_on_disk(): Boolean {
         var path = command_line.reload_host.file_paths[index]
         var running = command_line.reload_host.file_digests[path]
         changed_on_disk = path
+        if library.is_typed_code(path) {
+            changed_on_disk = "a typed line"
+        }
         fallback running == digest_of(path)
         index = index + 1
     }
@@ -571,6 +598,10 @@ func runs_what_was_kept(host: Model.ReloadHost): Boolean {
 
 # ../../../documentation/hot_reload.md#a-save-that-brings-a-new-file-is-compiled-whole
 func adds_a_file(): Boolean {
+    return adds_a_file_to(file_digests)
+}
+
+func adds_a_file_to(digests: Dictionary<String, String>): Boolean {
     var mapping = Mapping(command_line.program_folder)
     var map = mapping.run()
     checks.forget_what_was_found()
@@ -584,7 +615,7 @@ func adds_a_file(): Boolean {
         while file_index < files.count {
             var class_file = files[file_index]
             var path = class_file.path.replace("\\", "/")
-            if built_texts.is_program_code(path) and not file_digests.contains(path) {
+            if built_texts.is_program_code(path) and not digests.contains(path) {
                 mismatch = "{path} is a new file"
                 return true
             }
@@ -603,8 +634,9 @@ func note_a_change(path: String) {
     changed_digests[path] = now
 }
 
+# ../../../documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
 func note_the_digest_now(path: String) {
-    changed_digests[path] = digest_of(path)
+    changed_digests[path] = digest_as_read(path, fresh_digests)
 }
 
 func keep_the_new_digest(path: String) {
@@ -635,6 +667,7 @@ func fresh_model(): Model.ProgramModel? {
     var constants = command_line.build_constants()
     var symbol_stage = Symbols(map, command_line.program_folder, constants, command_line.plan)
     var symbols = symbol_stage.run()
+    fresh_digests = symbols.read_digests.digests
     if symbol_stage.starts_over {
         fixes.start_over()
     }

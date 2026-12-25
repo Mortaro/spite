@@ -1,0 +1,42 @@
+var console = Console()
+var build = Build()
+
+var _many = 100000
+
+func APassThatMostlyAsksACacheRunsInOrder() {
+    var items = List<Item>()
+    var index = 0
+    while index < _many {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    items.each_ask()
+    show("only asking", items)
+    items.each_work_and_ask()
+    show("working and asking", items)
+    print_report()
+}
+
+func show(title: String, items: List<Item>) {
+    var answers = items.sum_answer()
+    console.print("{title}: {answers}")
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report.class == String
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" runs in order: ") and line.contains("each_") {
+            var parts = line.split("): an ")
+            crash parts.last.class == String
+            console.print(parts.last)
+        }
+        index = index + 1
+    }
+}

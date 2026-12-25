@@ -1,0 +1,60 @@
+# ../../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var seen = Dictionary<String, Boolean>()
+var waiting = List<HighIntermediaryRepresentation.HighFunction>()
+var may_reach_one = false
+var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func FallbackReach(starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>) {
+    built_by_key = starting_built
+}
+
+# ../../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
+func reaches(function: Model.FunctionModel): Boolean {
+    follow(function)
+    while not may_reach_one and not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next
+        var values = walk.values_in(next.body)
+        values.each(read_a_value)
+    }
+    return may_reach_one
+}
+
+func read_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        follow(value.function)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        follow(value.function)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        follow_a_making(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        may_reach_one = true
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        may_reach_one = true
+    }
+}
+
+func follow_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var defaults = built_by_key["{made.value_type.name}._attribute_defaults"]
+    if defaults {
+        follow(defaults.function)
+    }
+    fallback made.constructor
+    follow(made.constructor)
+}
+
+func follow(function: Model.FunctionModel) {
+    var library_members = Symbols.LibraryMembers()
+    var key = function.key
+    if key == "Spite.Asserts.{library_members.asserts_failed}" {
+        may_reach_one = true
+        return
+    }
+    fallback not seen.contains(key)
+    seen[key] = true
+    var built = built_by_key[key]
+    fallback built
+    waiting.append(built)
+}
