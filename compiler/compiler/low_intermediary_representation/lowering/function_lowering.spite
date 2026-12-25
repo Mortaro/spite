@@ -156,6 +156,7 @@ func note_the_lines_written_after_the_file(
 
 # ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
 func shown_line(line: Integer): Integer {
+    fallback state.function.place != state.call_frames.no_place
     if not state.generated_declaration {
         return line
     }
@@ -164,7 +165,6 @@ func shown_line(line: Integer): Integer {
 
 # ../../../../documentation/failure.md#a-report-names-what-is-written
 func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
-    var call_frames = LowIntermediaryRepresentation.CallFrames()
     var owner_model = state.layout.program.class_named(model.owner)
     var owner_shown = model.owner
     var written_name = model.written_name
@@ -174,12 +174,12 @@ func note_the_place(model: Model.FunctionModel, declared_line: Integer) {
         reported = made_functions.reported(model, owner_model.file)
     }
     if reported.is_empty or library.is_written_for_the_prompt(state.path) {
-        state.function.place = call_frames.no_place
+        state.function.place = state.call_frames.no_place
         return
     }
     state.function.place = "{state.path}:{declared_line}\t{owner_shown}\t{reported}"
     fallback made_functions.stands_beside_what_is_written(model, reported)
-    state.function.place = call_frames.marked_as_made(state.function.place)
+    state.function.place = state.call_frames.marked_as_made(state.function.place)
 }
 
 func dispatch_the_resumes(dispatch: Integer, body: Integer) {
