@@ -364,7 +364,8 @@ Nothing stays in memory when the program ends, however it ends. The run starts t
 A server that is busy finds that file itself, [between two steps of its work](architecture.md#a-compile-nobody-waits-for-ends). One that waits for a question
 hears it over its port, and someone who connects there and says nothing for five seconds is sent away, so no one keeps it from hearing.
 
-Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone.
+Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
+the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
 
 A program may end before its server has written the kept build. The watcher then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
