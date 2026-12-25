@@ -258,7 +258,6 @@ var undecided_guards = List<String>()
 var undecided_fallback = ""
 var undecided_guard_starts = List<Integer>()
 var getter_templates: Templates? = null
-var boolean_conversions: DefaultConversions? = null
 
 func Context(starting_program: Model.ProgramModel, starting_resolver: NameResolution.Resolver) {
     program = starting_program
@@ -286,7 +285,6 @@ func templates_for_getters(): Templates {
 func let_go_of_its_readers() {
     constants = null
     getter_templates = null
-    boolean_conversions = null
 }
 
 # ../../../documentation/proofs.md#unused-is-an-error
@@ -947,20 +945,51 @@ func can_count_as_false(of_type: Model.Type): Boolean {
     if cast {
         return true
     }
-    var conversions = truth_conversions()
-    return conversions.surely_converts(truth, of_type)
+    return meets_a_truth_shape(truth, of_type)
 }
 
 # ../../../../documentation/control_flow.md#a-condition-is-the-cast-to-boolean
-func truth_conversions(): DefaultConversions {
-    var held = boolean_conversions
-    if held {
-        return held
+func meets_a_truth_shape(truth: Model.ClassModel, of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'object' and has_a_class(of_type)
+    var found = class_of(of_type)
+    var index = 0
+    while index < truth.declared_functions.count {
+        var function = truth.declared_functions[index]
+        var shape = shape_a_conversion_takes(function)
+        if shape and has_every_member_of(found, shape) {
+            return true
+        }
+        index = index + 1
     }
-    var values = Values(this)
-    var made = DefaultConversions(this, values)
-    boolean_conversions = made
-    return made
+    return false
+}
+
+func shape_a_conversion_takes(function: Model.FunctionModel): Model.ShapeModel? {
+    fallback function.declared and function.declared.is_a_conversion
+    var taken = function.parameters[0]
+    fallback taken and function.parameters.count == 1
+    return program.shape_keyed(taken.parameter_type.name)
+}
+
+func has_every_member_of(found: Model.ClassModel, shape: Model.ShapeModel): Boolean {
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        fallback holds_the_member(found, member.name)
+        index = index + 1
+    }
+    return true
+}
+
+func holds_the_member(found: Model.ClassModel, name: String): Boolean {
+    if found.attribute_named(name) {
+        return true
+    }
+    if found.getter_of(name) {
+        return true
+    }
+    var function = found.function_named(name)
+    return function.class == Model.FunctionModel
 }
 
 # ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
