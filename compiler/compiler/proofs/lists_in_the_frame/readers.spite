@@ -44,6 +44,51 @@ func only_reads(function: Model.FunctionModel, place: Integer): Boolean {
     return not refused.contains(entry)
 }
 
+# ../../../documentation/optimizations.md#small-functions-are-inlined
+func stays_a_call(function: Model.FunctionModel, place: Integer, is_in_a_loop: Boolean): Boolean {
+    var entry = entry_of(function, place)
+    if hands_it_to_itself(entry) {
+        return true
+    }
+    fallback not is_in_a_loop
+    var body = bodies[function.key]
+    fallback body
+    var statements = uses.statements_in(body.body)
+    return statements.any(is_a_loop)
+}
+
+func is_a_loop(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.While
+}
+
+func hands_it_to_itself(entry: String): Boolean {
+    var reached = List<String>()
+    reached.append(entry)
+    var index = 0
+    while index < reached.count {
+        var current = reached[index]
+        var targets = handed_to[current]
+        crash targets
+        if targets.contains(entry) {
+            return true
+        }
+        reach_each(targets, reached)
+        index = index + 1
+    }
+    return false
+}
+
+func reach_each(targets: List<String>, reached: List<String>) {
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        if not reached.contains(target) {
+            reached.append(target)
+        }
+        index = index + 1
+    }
+}
+
 func entry_of(function: Model.FunctionModel, place: Integer): String {
     return "{function.key}#{place}"
 }

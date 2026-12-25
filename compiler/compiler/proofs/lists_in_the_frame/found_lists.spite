@@ -11,7 +11,13 @@ var declared = List<String>()
 var largest_room = 4096
 var most_counted_items = 32
 var places_what_is_counted: Boolean
+var is_in_a_loop = false
+var fits_a_buffer = List<String>()
+var worth_it = List<String>()
 var readers: Readers?
+
+# ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
+var _room_inside_a_buffer = 47
 
 func FoundLists(
     starting_program: Model.ProgramModel,
@@ -29,6 +35,9 @@ func found(high: HighIntermediaryRepresentation.HighFunction): Dictionary<String
     appended = Dictionary<String, Integer>()
     left_out = List<String>()
     declared = List<String>()
+    fits_a_buffer = List<String>()
+    worth_it = List<String>()
+    is_in_a_loop = false
     find_in_a_block(high.body)
     var kept = Dictionary<String, Integer>()
     if counts.is_empty {
@@ -57,8 +66,25 @@ func keep_if_whole(kept: Dictionary<String, Integer>, name: String) {
     crash count.class == Integer
     var filled = appended[name]
     fallback filled.class == Integer and filled == count
-    fallback not left_out.contains(name)
+    fallback not left_out.contains(name) and is_worth_it(name)
     kept[name] = count
+}
+
+# ../../../documentation/optimizations.md#a-local-list-of-known-size-lives-in-the-frame
+func is_worth_it(name: String): Boolean {
+    if not readers or not fits_a_buffer.contains(name) or worth_it.contains(name) {
+        return true
+    }
+    var alias_names = aliases.keys()
+    var index = 0
+    while index < alias_names.count {
+        var alias = alias_names[index]
+        if aliases[alias] == name and worth_it.contains(alias) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func keep_an_alias(kept: Dictionary<String, Integer>, alias: String) {
@@ -133,6 +159,9 @@ func note_a_literal(statements: List<Compiler.Statement>, at: Integer) {
     }
     fallback count > 0 and count * size <= largest_room and counted <= most_counted_items
     counts[statement.name] = count
+    if counted == 0 and count * size <= _room_inside_a_buffer and holds_numbers(statement.declared_type) {
+        fits_a_buffer.append(statement.name)
+    }
     var next = statements[index]
     fallback next
     note_an_alias(next, statement.name, statement.declared_type)
@@ -159,9 +188,8 @@ func appends_a_counted_item(statement: Compiler.Statement?): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     var appended = statement.value
     fallback appended.class == HighIntermediaryRepresentation.Values.Call
-    var item = appended.arguments.first
-    fallback item and item.class != HighIntermediaryRepresentation.Values.TextConstant
-    return meanings.may_point(item.value_type)
+    fallback appended.arguments.first and appended.arguments.first.class != HighIntermediaryRepresentation.Values.TextConstant
+    return meanings.may_point(appended.arguments.first.value_type)
 }
 
 func is_an_append_to(value: Compiler.Value?, name: String): Boolean {
@@ -191,6 +219,12 @@ func item_size_of(list_type: Model.Type): Integer {
     fallback not element.is_nullable
     fallback element.kind == 'scalar' or places_what_is_counted and is_a_counted_item(element)
     return meanings.item_size_of(element)
+}
+
+func holds_numbers(list_type: Model.Type): Boolean {
+    var owner = program.class_named(list_type.name)
+    fallback owner and owner.bound_types["$element_type"]
+    return owner.bound_types["$element_type"].kind == 'scalar'
 }
 
 func is_a_counted_item(element: Model.Type): Boolean {
@@ -321,15 +355,13 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
             return
         }
     }
+    var asked_readers = readers
     if evaluated.waited {
-        var found_readers = readers
         readers = null
-        walk_a_value(evaluated.value)
-        walk_a_value(evaluated.waited)
-        readers = found_readers
-        return
     }
     walk_a_value(evaluated.value)
+    walk_a_value(evaluated.waited)
+    readers = asked_readers
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
@@ -347,8 +379,11 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    var outer = is_in_a_loop
+    is_in_a_loop = true
     walk_a_value(loop.condition)
     walk_a_block(loop.body)
+    is_in_a_loop = outer
 }
 
 func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
@@ -454,7 +489,11 @@ func is_handed_to_a_reader(argument: Compiler.Value, function: Model.FunctionMod
     var listed = listed_receiver(argument)
     fallback not listed.is_empty
     fallback readers
-    return readers.only_reads(function, place)
+    fallback readers.only_reads(function, place)
+    if readers.stays_a_call(function, place, is_in_a_loop) {
+        worth_it.append(listed)
+    }
+    return true
 }
 
 func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
