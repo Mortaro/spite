@@ -3,6 +3,7 @@
 var chain: Chain
 var proving: Proofs.ChainsLeaveTheirList.Proof
 var waiting: Proofs.ChainsLeaveTheirList.WaitingMaps
+var shapes: HighIntermediaryRepresentation.WalkShapes
 
 func MapsApart(
     high: HighIntermediaryRepresentation.HighProgram,
@@ -12,6 +13,7 @@ func MapsApart(
     chain = starting_chain
     proving = starting_proving
     waiting = Proofs.ChainsLeaveTheirList.WaitingMaps(high)
+    shapes = HighIntermediaryRepresentation.WalkShapes(high)
 }
 
 # ../../../documentation/proofs.md#a-map-may-wait-for-the-steps-before-it
@@ -19,8 +21,7 @@ func may_run_apart(): Boolean {
     var last = chain.steps.last
     var mapping = chain.calls.last
     crash last and mapping
-    var loops = BandedLoops.MapLoops()
-    fallback loops.is_a_map_loop(last.function)
+    fallback shapes.is_a_map(last.function)
     var passed = mapping.arguments.first
     fallback passed.class == HighIntermediaryRepresentation.Values.Function.Value and chain.is_held(passed.receiver)
     fallback waiting.may_wait(passed.function)

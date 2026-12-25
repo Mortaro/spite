@@ -901,9 +901,8 @@ program could write itself by what the member does, and a name stays only where 
   faster.
 - **[A list's objects inside its storage](optimizations.md#a-lists-objects-sit-inside-its-storage)** names the five
   members whose handling of items no body can say.
-- **A chain of member templates** (`filter_<member>`, `sum_<member>`, ...) is fused from the templates' own
-  syntax, since a template is written out per member. Each step is known by its template's loop, not its name
-  (`fused_chains/list_loop.spite`).
+- **[A chain of loops over lists](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)** names the three members a
+  step's loop is made of: the count, the item read and the append. Each step is known by its loop, not its name.
 
 ### A getter with a wrapper is called
 
