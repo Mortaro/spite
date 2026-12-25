@@ -221,6 +221,34 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   its functions after the constructor are public, then private. Defaults are given in the order their reads need,
   so a public default may read a private attribute declared below it. A making works out its arguments, then the
   defaults run, then the constructor's body, which sees them.
+- **Settings are attributes that are already cast; never parse a flag, a variable or a command line yourself.** Chosen when the
+  program starts: `Environment`. Chosen when it is compiled: `Build`, and an `if` on it leaves one branch in the executable.
+
+  ```gdscript
+  # repo/spite/environment.spite      game.exe --worker-count=4, or WORKER_COUNT=4
+  var worker_count = 1
+
+  # repo/spite/build.spite            spite --serve=true, or SERVE=true
+  var serve = false
+
+  # repo/game/game.spite              the folder spite/ is beside game/, never inside it
+  var console = Console()
+  var environment = Environment()
+  var build = Build()
+
+  func Game() {
+      load "../spite"
+      if build.serve {
+          console.print("threads", environment.worker_count + 1)
+      }
+  }
+  ```
+
+  The default gives the type: no `Integer` cast, no `== "true"`, no `command_line().split(...)`. A variable
+  that is no setting of yours is a text to narrow, then cast: `var given = program.environment("PORT")`,
+  `fallback given.class == String`, `var port: Integer? = given`. A build answers only for itself: a client and a server
+  from one source are `if build.serve { } else { }`, each asks its own functions (`.reads`, `.writes`), and they tell
+  each other when they connect ([reference.md](reference.md), "Settings").
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:

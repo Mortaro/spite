@@ -1,0 +1,33 @@
+var console = Console()
+var program = Program()
+
+var _total = 0
+
+# ../../../compiler/documentation/optimizations.md#walks-over-classes-values-and-members-are-unrolled-while-compiling
+func AnObjectWalkedByReflectionIsNotOnTheHeap() {
+    var round = 0
+    while round < 1000 {
+        var stats = Stats(round, round % 7)
+        stats.attributes.each(add)
+        round = round + 1
+    }
+    console.print("total:", _total)
+    var low = _low_ir()
+    var is_apart = low.contains("class_key=AnObjectWalkedByReflectionIsNotOnTheHeap.Stats ")
+    console.print("the object has its own memory:", is_apart)
+}
+
+func add(attribute: Attribute<Integer>) {
+    _total = _total + attribute.value
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
