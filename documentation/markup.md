@@ -237,7 +237,8 @@ false
 
 - It can be any list that a brace can follow: an attribute, one of another object, as in `{store.items}`, what a function returns, or `children`.
 - An entry that is placed somewhere else leaves the place it had. One that is in the list twice stands where it comes first.
-- The entries have to fit where they are placed. Where `children` takes texts, a list of texts or numbers is shown as text.
+- The entries have to fit where they are placed. A number, a function or another list is no entry for a tree: a child is an object of a class that you
+  write. Where `children` takes texts, a list of texts or numbers is shown as text.
 
 ## Statements among the children
 

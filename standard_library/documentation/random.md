@@ -53,6 +53,28 @@ true 42 true
 | `dice.normal(170.0, 10.0)` | a number near the first, as people's heights are. The second says how far it usually is from there |
 | `dice.chance(0.25)` | `true` in a quarter of all cases |
 
+```gdscript title=tall_people/tall_people.spite entry
+var console = Console()
+
+var average = 170.0
+
+func TallPeople() {
+    var dice = Random(42)
+    var sum = 0.0
+    var index = 0
+    while index < 1000 {
+        sum = sum + dice.normal(average, 10.0)
+        index = index + 1
+    }
+    var measured = sum / 1000.0
+    var is_near = measured.distance_to(average) < 1.0
+    console.print("about", average, is_near)
+}
+```
+```output
+about 170 true
+```
+
 ## Out of a list
 
 | Write | You get |
@@ -62,6 +84,22 @@ true 42 true
 | `dice.order(count)` | the places from 0 to `count - 1` in a random order, to shuffle a list |
 | `dice.distinct_indices(3, count)` | three different ones of these places, to draw some without putting them back |
 
+```gdscript title=drawn_names/drawn_names.spite entry
+var console = Console()
+
+func DrawnNames() {
+    var dice = Random(5)
+    var names = ["Ada", "Grace", "Barbara"]
+    var drawn = dice.random_list_item(names)
+    var nobody = List<String>()
+    var missing = dice.random_list_item(nobody)
+    console.print(drawn, missing)
+}
+```
+```output
+Barbara null
+```
+
 ## Places and directions
 
 | Write | You get |
@@ -70,6 +108,30 @@ true 42 true
 | `dice.point_in_circle(5.0)`, `dice.point_in_sphere(5.0)` | a point at most that far from (0, 0), equally likely everywhere |
 | `dice.rotation()` | any [rotation](matrices.md#quaternion) |
 
+```gdscript title=scattered_trees/scattered_trees.spite entry
+var console = Console()
+
+func ScatteredTrees() {
+    var dice = Random(5)
+    var tree = dice.point_in_circle(5.0)
+    var star = dice.point_in_sphere(5.0)
+    console.print(tree.length < 5.0, star.length < 5.0)
+    var wind = dice.direction_2d()
+    var spark = dice.direction_3d()
+    var turn = dice.rotation()
+    var are_one = is_one(wind.length) and is_one(spark.length) and is_one(turn.length)
+    console.print("all of length 1:", are_one)
+}
+
+func is_one(length: Float): Boolean {
+    return length.distance_to(1.0) < 0.001
+}
+```
+```output
+true true
+all of length 1: true
+```
+
 ## Go back
 
 | Write | It does |
@@ -77,6 +139,22 @@ true 42 true
 | `dice.seed` | the number it started with. Setting it starts over |
 | `dice.state()` | where it is now, as 32 bytes. Save it with the game, and write it back with `dice.state = saved` to go on from there. Setting anything else than 32 bytes, or only zeros, **stops the program** |
 | `dice.child()` | makes a second one, so that one part of the game doesn't change the numbers of another |
+
+```gdscript title=same_dice/same_dice.spite entry
+var console = Console()
+
+func SameDice() {
+    var dice = Random(5)
+    var first = dice.integer_between(1, 6)
+    var second = dice.integer_between(1, 6)
+    dice.seed = 5
+    var again = dice.integer_between(1, 6)
+    console.print(first == again, first, second)
+}
+```
+```output
+true 6 1
+```
 
 # `Random.Bag`
 

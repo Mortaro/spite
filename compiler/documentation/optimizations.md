@@ -4895,8 +4895,8 @@ counts.
 
 When no reached function calls that `Observer`'s `subscribe`, no node can have a listener, so
 `HighIntermediaryRepresentation.UntoldObservers` lists the place's `_tell_the_move` beside the observer, and
-`unsubscribed_observers` leaves out each call of it. `unreached_functions` then leaves out the functions only it called, and the
-places lose the four observers: a move does nothing for a listener, not even a test. It is decided while
+`unsubscribed_observers` leaves out each call of it and the functions only it called. So nothing reads what a place keeps for a listener, and the
+places lose the four observers and both counts: a move does nothing for a listener, not even a test. It is decided while
 compiling. The calls stay when the program
 replaces a function of `Tree.Place`, which may do more than tell, and in a build a later save or a prompt can add a listener
 to (`--development`, `--hot-reload`, `--repl`).
@@ -7708,7 +7708,8 @@ call reached built. The high pass `high_optimization_passes/unreached_functions`
 else reaches (no call, no object made with it, no function value, no question asked about it, no call through a
 shape of its name, and no read through one that it answers as the getter), and then each function it called that is a
 template's copy, of the same class, or the same step of a written function in another class (the copy of a list calls
-the copy of its item), under the same test, so the executable carries only code the program can run. The pass runs a
+the copy of its item), under the same test, so the executable carries only code the program can run. A function is asked
+about again each time one that called it goes, since that one may have been its last caller. The pass runs a
 second time after [shared copies](#a-deep-copy-nothing-changes-is-the-original), for the calls that pass replaced.
 
 ```spite

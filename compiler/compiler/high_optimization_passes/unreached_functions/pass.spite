@@ -7,7 +7,7 @@ var counts = Dictionary<String, Integer>()
 var positions = Dictionary<String, Integer>()
 var dropped = List<Boolean>()
 var waiting = List<String>()
-var noted = List<String>()
+var is_waiting = Dictionary<String, Boolean>()
 var followed = 0
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
@@ -32,6 +32,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     while not waiting.is_empty {
         var key = waiting.remove_first()
         crash key.class == String
+        is_waiting[key] = false
         drop_when_unreached(key)
     }
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
@@ -51,7 +52,7 @@ func forget_the_last_run() {
     counts = Dictionary<String, Integer>()
     positions = Dictionary<String, Integer>()
     dropped = List<Boolean>()
-    noted = List<String>()
+    is_waiting = Dictionary<String, Boolean>()
 }
 
 func note_the_references() {
@@ -80,14 +81,14 @@ func count_a_reference(key: String) {
 
 func wait_for(function: Model.FunctionModel) {
     var key = function.key
-    fallback not noted.contains(key)
-    noted.append(key)
+    fallback is_waiting[key] != true
+    is_waiting[key] = true
     waiting.append(key)
 }
 
 func drop_when_unreached(key: String) {
     var position = positions[key]
-    fallback position.class == Integer
+    fallback position.class == Integer and dropped[position] != true
     var function = program.built_functions[position]
     crash function
     fallback is_droppable(function.function) and not is_reached(key, position)

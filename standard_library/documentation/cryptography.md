@@ -35,6 +35,24 @@ these run at once.
 least 8 for each lane, at most 2,000,000), how many lanes, and how many bytes you want, at least 4. Make the salt with
 `SecureRandom`, 16 bytes, and store it next to the result. The same input always gives the same bytes.
 
+```gdscript title=key_from_a_password/key_from_a_password.spite entry
+var console = Console()
+var argon = Cryptography.Argon2()
+
+func KeyFromAPassword() {
+    var password: Buffer = "correct horse"
+    var salt: Buffer = "sixteen letters!"
+    var key = argon.derive(password, salt, 1, 8, 1, 32)
+    var again = argon.derive(password, salt, 1, 8, 1, 32)
+    var other_salt: Buffer = "letters sixteen!"
+    var other = argon.derive(password, other_salt, 1, 8, 1, 32)
+    console.print(key.filled_bytes, key == again, key == other)
+}
+```
+```output
+32 true false
+```
+
 # `Cryptography.SecureRandom`
 
 Random bytes nobody can guess, from the system: for keys, salts, or the text in a password reset link.
@@ -106,3 +124,19 @@ A bare `hash` doesn't tell you who made it: whoever changes the bytes can also m
 much was right. `is_signed` above guards against that: it mixes both sides with a key made for this one question, and then the time tells nothing.
 
 **Never use `Sha256` for passwords.** It is fast, and so is guessing. That is what `Argon2` is for.
+
+```gdscript title=changed_file/changed_file.spite entry
+var console = Console()
+var sha256 = Cryptography.Sha256()
+
+func ChangedFile() {
+    var before: Buffer = "three goblins"
+    var after: Buffer = "four goblins"
+    var first = sha256.hash(before)
+    var second = sha256.hash(after)
+    console.print(first.filled_bytes, first == second)
+}
+```
+```output
+32 false
+```
