@@ -1715,8 +1715,8 @@ func reshape(shapes: List<Shape>) {
 }
 ```
 
-A `while` that steps a counter by one to a list's `count`, takes the item at that position first and steps the
-counter last runs in bands when every pass writes only its item, what it reaches through the item, and what it made,
+A `while` that steps a counter by one to a list's `count`, takes the item at that position first (a list of numbers
+needn't) and steps the counter last runs in bands when every pass writes only its item, what it reaches through the item, and what it made,
 and writes back only its own slot. It may read anything no pass writes, and call functions through function values it
 passes down (`seen.each(note)`); a pass that takes a `fallback` runs in order. The body moves into a function of its own that each band runs
 over its positions; the counter ends at the list's count, as the loop leaves it.

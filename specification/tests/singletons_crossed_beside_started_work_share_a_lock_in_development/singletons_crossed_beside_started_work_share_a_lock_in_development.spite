@@ -1,0 +1,32 @@
+# ../../../compiler/documentation/proofs.md#threads-that-wait-for-each-other-forever-stop-the-program
+
+var console = Console()
+
+var fixture = DynamicLibrary()
+var crossing = Crossing()
+
+var _threads = 2
+var _count = 2
+
+func SingletonsCrossedBesideStartedWorkShareALockInDevelopment() {
+    var opened = fixture.load_file("tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.so")
+    crash opened
+    fixture.declarations["sort_on_threads"] = DynamicLibrary.FunctionDeclaration(
+        "sort_on_threads",
+        [
+            DynamicLibrary.Argument("threads", Integer)
+            DynamicLibrary.Argument("count", Integer)
+            DynamicLibrary.Argument("compare", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Integer,
+    )
+    var comparing = ForeignCallback(crossing.compared, 'context_last')
+    var call = DynamicLibrary.Call(fixture.declarations["sort_on_threads"])
+    call.arguments["threads"] = _threads
+    call.arguments["count"] = _count
+    call.arguments["compare"] = comparing.address
+    call.arguments["context"] = comparing.context
+    var sorted: Integer = call.call()
+    console.print("nothing got stuck:", sorted)
+}

@@ -1,0 +1,63 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var _most_waits = 1200
+
+func Growing() {
+    var first = Table()
+    var second = Table()
+    say("before", first, second)
+    wait_for_the_server()
+    save_the_table()
+    var again = weight_once_it_grows(first)
+    console.print("the first grows:", again)
+    var third = Table()
+    say("after", first, second)
+    var fresh = third.weigh(0)
+    console.print("one made after the save:", fresh)
+}
+
+func say(name: String, first: Table, second: Table) {
+    var first_weight = first.weigh(0)
+    var second_weight = second.weigh(0)
+    console.print("{name}: {first_weight} {second_weight}")
+}
+
+func save_the_table() {
+    var from_path: Path? = "{build.program}/table_that_grows.txt"
+    crash from_path
+    var text = File(from_path).read_as_string()
+    crash text.class == String
+    var to_path: Path? = "{build.program}/table.spite"
+    crash to_path
+    crash File(to_path).write_string(text)
+}
+
+func weight_once_it_grows(table: Table): Integer {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var before = table.weigh(0)
+    var weight = before
+    var waited = 0
+    while weight == before and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        weight = table.weigh(0)
+        waited = waited + 1
+    }
+    return weight
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not server_port().exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func server_port(): File {
+    var file_path: Path? = "{build.program}/.spite/build/growing.compile_server"
+    crash file_path
+    return File(file_path)
+}

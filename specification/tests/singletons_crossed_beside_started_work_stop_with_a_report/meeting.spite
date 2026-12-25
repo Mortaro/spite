@@ -1,0 +1,20 @@
+var threads: Integer
+
+var _library = DynamicLibrary()
+
+func Meeting(starting_threads: Integer) {
+    threads = starting_threads
+    var opened = _library.load_file("tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.so")
+    crash opened
+    _library.declarations["meet"] = DynamicLibrary.FunctionDeclaration(
+        "meet",
+        [DynamicLibrary.Argument("threads", Integer)],
+        Nothing,
+    )
+}
+
+func meet() {
+    var call = DynamicLibrary.Call(_library.declarations["meet"])
+    call.arguments["threads"] = threads
+    call.call()
+}

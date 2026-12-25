@@ -92,12 +92,13 @@ call.
 Should two threads ever wait for each other, for example because one holds a singleton while it waits for the other, the program doesn't hang. It stops with a
 report that says which lock it was about, and exit code 1. A wait that only takes long is never mistaken for this.
 
-Singletons whose locks cross never get there: when a locked function of one can take the lock of another while it
+Singletons whose locks cross rarely get there: when a locked function of one can take the lock of another while it
 holds its own, and the other can take the first's, the compiler gives all of them one lock, so a thread that holds
 one holds them all and nothing waits in a circle
 ([proofs.md](../compiler/documentation/proofs.md#singletons-whose-locks-cross-share-one-lock)). A program whose
 callback thread enters `Second` and then calls `First`, while the main thread is in `First` and calls `Second`,
-runs to its end.
+runs to its end. Only a function that starts calls side by side and waits for them while it holds its lock keeps a lock
+of its own, so singletons that cross there end with the report.
 
 ### No lock to write
 

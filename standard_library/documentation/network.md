@@ -100,7 +100,8 @@ Only a `Tcp.Client` has these.
 | `client.connect(address, 8080)` | connects. `false` if nobody answers there. It ends the connection the client had before |
 | `client.connect_locally(8080)` | the same with this computer, `127.0.0.1` |
 
-A port is a number from 0 to 65535. For any other, connecting, listening, opening and sending answer `false`.
+A port is a number from 0 to 65535. For any other, connecting, listening, opening and sending answer `false`. On Linux only
+an administrator may listen on a port below 1024, unless the system is set up otherwise. For anybody else that is `false` too.
 
 ## Read and write
 
@@ -369,7 +370,8 @@ Once connected, both have what a [`Tcp.Connection`](#read-and-write) has, and it
 An end that somebody in between forced looks like any other end. So let the other side say when it is done, in a last line for
 example, if a cut-off answer would be bad.
 
-On Linux this needs OpenSSL 3 (`libssl.so.3`), which nearly every system has. Without it `connect` answers `false` and `refusal` says so.
+On Linux this needs OpenSSL 3 (`libssl.so.3`), which nearly every system has. Without it `connect` answers `false` and `refusal` says so, and there is no
+[certificate](#tlscertificate) either: reading one with a private key answers `null` and `make_self_signed` answers `false`.
 
 ```gdscript title=trusted_friend/host.spite
 var server = Tls.Server()
