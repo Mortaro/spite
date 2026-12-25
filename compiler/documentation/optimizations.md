@@ -1182,7 +1182,10 @@ What a user can observe: no allocation for `get_this()`, and the time.
 Letting go of an object whose class is not known while compiling calls `_release`, which counts down and, at
 zero, finds the object's free function from its class number by a binary search (a few compares, not one per
 class). Where the class is known (an attribute or a list's item whose declared type is a class of the program or
-the library), the count is taken down in place and the class's free function is called directly, with no search.
+the library), the count is taken down in place and the class's free function is called directly, with no search. The same holds
+for a local, a parameter and an answer nobody keeps: the release carries the class its type names
+(`Call.freed_class`, noted by `Counting.note_the_freed_class`), and [a release written in place](#letting-go-of-an-object-counts-down-in-place)
+calls that class's free function. A value two types were noted for is searched as before.
 A `Spite` class (`Spite.Function`, which holds a function value of another class) is let go through `_release`.
 
 ```
@@ -1264,7 +1267,8 @@ under `--hot-reload` no function is taken to answer only constants. What a user 
 
 A release of an object whose class is not known while compiling is written where it stands: the test for no
 object, the count taken down (one atomic subtraction in a program with threads) and, only when it reaches zero, a
-call of `_free_by_class`, which finds the free function from the class number. Before, every release was a call of
+call of `_free_by_class`, which finds the free function from the class number, or of
+[the class's own free function](#letting-go-of-an-object-of-a-known-class-is-direct) where the release names the class. Before, every release was a call of
 `_release`, which made the same steps behind a call. The passes before it still see one `_release` call, so it is
 written last, after every other pass (`low_optimization_passes/released_in_place`).
 
