@@ -156,17 +156,16 @@ func band_a_walk(
     answer_slot = null
     fallback banded
     passed_walks.keep_the_needed()
-    var placed = passed_walks.before.copy()
-    placed.append(banded)
-    crash placed.first
-    block.statements[index] = placed.first
-    var offset = 1
-    while offset < placed.count {
-        var moved = placed[offset]
-        block.statements.insert(index + offset, moved)
-        offset = offset + 1
+    var walk = HighIntermediaryRepresentation.Statements.Block(banded.line)
+    walk.statements = passed_walks.before.copy()
+    walk.statements.append(banded)
+    if passed_walks.answers_made {
+        block.statements[index] = passed_walks.answers_made
+        block.statements.insert(index + 1, walk)
+        return 1
     }
-    return placed.count - 1
+    block.statements[index] = walk
+    return 0
 }
 
 func band_inside(statement: Compiler.Statement) {

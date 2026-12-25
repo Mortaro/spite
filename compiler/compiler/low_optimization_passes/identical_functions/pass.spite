@@ -8,6 +8,10 @@ var first_of = Dictionary<String, String>()
 var folded_this_round = false
 var signatures = List<String>()
 var count_of_shape = Dictionary<String, Integer>()
+var joins_the_copies = false
+var candidates = Dictionary<String, Boolean>()
+
+var _copy_mark = "_typed_"
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -17,6 +21,9 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
 func transformed() {
     shows_places = program.place_table >= 0 or program.call_table >= 0
     note_the_pinned()
+    if joins_the_copies {
+        program.lowered_functions.each(note_a_copy)
+    }
     program.lowered_functions.each(count_its_shape)
     var written = program.lowered_functions.map(signature_of)
     signatures = written
@@ -51,6 +58,20 @@ func transformed() {
 func note_the_pinned() {
     pinned.append(program.entry)
     pinned.append(program.reload_check_point)
+    if joins_the_copies {
+        var named = program.keys_the_runtime_names()
+        named.each(pinned.append)
+    }
+}
+
+# ../../../documentation/optimizations.md#copies-per-type-that-are-the-same-are-joined-first
+func note_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
+    var at = function.key.index_of(_copy_mark)
+    fallback at.class == Integer and at > 0 and not function.key.starts_with("_")
+    var written = function.key.slice(0, at)
+    crash written.class == String
+    candidates[function.key] = true
+    candidates[written] = true
 }
 
 func note_a_pinned_signature(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
@@ -83,6 +104,8 @@ func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: In
 func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
     fallback is_foldable(function) and shares_its_shape(function)
     var text = FunctionText(folded, shows_places)
+    text.joins_the_copies = joins_the_copies
+    text.is_split = program.split_parameter_keys.contains(function.key)
     return text.written(function)
 }
 
@@ -91,7 +114,7 @@ func signature_after_a_round(function: LowIntermediaryRepresentation.LowFunction
     fallback not folded.is_folded(function.key)
     var signature = signatures[index]
     crash signature.class == String
-    if function.blocks.any(names_a_folded_one) {
+    if not signature.is_empty and function.blocks.any(names_a_folded_one) {
         return signature_of(function)
     }
     return signature
@@ -150,7 +173,14 @@ func is_foldable(function: LowIntermediaryRepresentation.LowFunction): Boolean {
     fallback not function.placed_objects
     fallback not function.proven_tests
     fallback not function.register_ranges
+    if joins_the_copies {
+        return candidates.contains(function.key) and not function.blocks.any(joins_values)
+    }
     return true
+}
+
+func joins_values(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return not block.joins.is_empty
 }
 
 func redirect_the_calls_of(function: LowIntermediaryRepresentation.LowFunction) {
