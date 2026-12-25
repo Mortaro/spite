@@ -2,6 +2,10 @@ var kernel = Windows.Kernel32()
 var _find_data_bytes = 592
 var _longest_path_characters = 260
 var _reparse_point = 1024
+var _lists_a_folder = 1
+var _shared_but_never_moved = 3
+var _is_there_already = 3
+var _a_folder_and_not_what_it_links_to = 35651584
 
 func _exists_on_the_disk(): Boolean {
     var wide_path = path._long_path()._to_wide()
@@ -19,6 +23,39 @@ func remove(): Boolean {
     var wide_path = path._long_path()._to_wide()
     var removed = _remove_directory(wide_path)
     return removed != 0
+}
+
+func _ends_with_a_separator(): Boolean {
+    var is_a_drive = path.ends_with(":/") or path.ends_with(":\\")
+    var ends_with_one = path.ends_with("/") or path.ends_with("\\")
+    return path.length > 1 and ends_with_one and not is_a_drive
+}
+
+func _hold(): Long? {
+    var wide_path = path._long_path()._to_wide()
+    var held = kernel.create_file(
+        wide_path,
+        _lists_a_folder,
+        _shared_but_never_moved,
+        0,
+        _is_there_already,
+        _a_folder_and_not_what_it_links_to,
+        0,
+    )
+    fallback held != -1
+    if _is_a_link() or not _exists_on_the_disk() {
+        _let_go(held)
+        return null
+    }
+    return held
+}
+
+func _path_while_held(_held: Long): String {
+    return path
+}
+
+func _let_go(held: Long) {
+    kernel.close_handle(held)
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#directory

@@ -11,6 +11,7 @@ var _starts_suspended = 4
 var _uses_standard_handles = 256
 var _inherits_handle = 1
 var _same_access = 2
+var _longest_classic_path = 260
 var _standard_input = -10
 var _standard_output = -11
 var _standard_error = -12
@@ -406,8 +407,25 @@ func _child_line(ending: String): String? {
         line = "{line} {escaped}"
         index = index + 1
     }
+    var shell = _shell()
+    fallback shell
     var shell_line = _shell_line("{line}{ending}")
-    return "cmd.exe /d /c {shell_line}"
+    return "{shell} /d /c {shell_line}"
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _shell(): String? {
+    var size = _longest_classic_path
+    var room = DynamicLibrary.CWideBuffer(size)
+    var answered = kernel._system_directory(room, size)
+    while answered >= size {
+        size = answered
+        room = DynamicLibrary.CWideBuffer(size)
+        answered = kernel._system_directory(room, size)
+    }
+    fallback answered != 0
+    var folder: String = room
+    return _quoted_text("{folder}\\cmd.exe")
 }
 
 func _direct_line(found: String): String? {

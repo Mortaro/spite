@@ -140,10 +140,11 @@ once between them:
 spite --cache-path=D:/caches/spite
 ```
 
-`CACHE_PATH` in the environment or in a `.env` file does the same. The folder may be used by many compiles at once and
-deleted. A cache inside the program, or one its `.env` names, is sealed with a key only your user on this machine holds, so
-a `.spite` folder copied to another person is made again there. To share a cache, name it with `--cache-path` (or `CACHE_PATH`
-in your environment) outside the program: that folder can be sent to somebody else and used there. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
+`CACHE_PATH` in the environment does the same, and in a `.env` file it names
+[a folder inside the program's](#a-place-the-programs-files-name). The folder may be used by many compiles at once and deleted. A cache
+inside the program is sealed with a key only your user on this machine holds, so a `.spite` folder copied to another person is made
+again there. To share a cache, name it with `--cache-path` or with `CACHE_PATH` in your environment, outside the program: that folder can
+be sent to somebody else and used there. The compiler cleans it up itself: it removes what a compiler unused for 30 days left, and the
 oldest entries when the folder passes 8 GB.
 
 ## Linux builds
@@ -203,6 +204,26 @@ var player_count = 4
 
 A default there is a number, a text or `true` or `false`, written out. In the built program every option is a constant, so
 `if build.debug_memory { }` costs nothing and leaves only one branch.
+
+### A place the program's files name
+
+`executable_path`, `final_classes` and `optimization_report` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
+place inside the program's folder. So compiling a program you got from somebody else never writes over a file of yours. What counts is
+where the place ends up: `..` and links are followed first.
+
+```text
+spite/build.spite:1: error: 'executable_path' names a place outside the program's folder: name it on the command line, with --executable-path=...
+```
+
+On the command line and in your own environment you may name any place.
+
+A link in `.spite`, or in a folder these settings name, may not lead outside either:
+
+```text
+.spite/cache: error: this link leads outside the program's folder, and compiling writes through it: remove the link
+```
+
+A source file that is a link to a place outside is read, but never rewritten: what the compiler would fix there is an error.
 
 ### Measure only a production build
 
@@ -426,8 +447,8 @@ The exit code is then 1. A mistake in a flag is told before anything is read:
 - `'--player_name' is written '--player-name'`: flags use hyphens.
 - An unknown flag lists the options there are, and says where a setting of your own goes: `spite/build.spite` for one that is
   decided when compiling, `spite/environment.spite` for one that is read when the program runs.
-- A value of the wrong type names the forms it takes: `'--volume=many' was given to the compiler, but 'Build.volume' is an
-  Integer: a whole number, like --volume=3`.
+- A value of the wrong type says what to write, in the words `Environment` uses: `the setting Build.volume was given 'many', which is not
+  an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file`.
 - A flag given twice, a value without its flag (`spite game`), and flags that contradict each other
   (`--release --repl`) are refused.
 

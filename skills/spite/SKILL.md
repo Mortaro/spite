@@ -85,10 +85,13 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
    in the environment or the program's `.env`) names another, and programs naming the same folder share it, so a
    library or engine another program already loaded is read again only when its files change; it never changes a
-   result, and deleting it only costs time. A cache inside the program or named by its `.env` is sealed with a key of
-   this user and machine, so a copied `.spite` folder is made again; a folder named by `--cache-path` or the
-   environment's `CACHE_PATH` outside the program can be copied to another machine (Windows or Linux, same compiler
-   version) and used there.
+   result, and deleting it only costs time. A cache inside the program is sealed with a key of this user and machine, so
+   a copied `.spite` folder is made again; a folder named by `--cache-path` or the environment's `CACHE_PATH` outside the
+   program can be copied to another machine (Windows or Linux, same compiler version) and used there.
+   A place the program's files name (`executable_path`, `final_classes`, `optimization_report` in `spite/build.spite`,
+   `CACHE_PATH` in `.env`) must end up inside the program's folder, `..` and links followed; the command line and the
+   environment may name any place. A link in `.spite` that leads outside is refused too, and a source file that is such a link
+   is read but never rewritten (its fixes are errors).
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).
@@ -407,6 +410,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
   narrowing, whatever the right side reads, calls or asks of the path.
 - `while tree.class == Branch and tree.inner { tree = tree.inner }` walks down a union: a class test narrows in a `while` too.
+- `not (not first or not second)` reads as `first and second` and narrows both, in every condition; `not (a and b)` narrows nothing
+  where it holds.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused
