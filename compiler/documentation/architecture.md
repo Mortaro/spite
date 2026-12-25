@@ -2006,7 +2006,7 @@ program's.
 
 ## A refusal names what the program wrote
 
-A crash report holds each call's answer in a hidden local (`___reported_1`, `reports.spite`: `held_answer_of`), so
+A crash report holds each call's answer in a hidden local (`reported 1`, `reports.spite`: `held_answer_of`), so
 the condition it builds names that local. `Context.reported_texts` keeps what each one holds as the program wrote it,
 and a refusal that prints a part of that condition prints it with `Context.written_text_of`, which shows the call
 instead of the local (`crash thing.pop().class == Thing`: "'thing.pop()' is a Thing here, ..."). Paths and keys
