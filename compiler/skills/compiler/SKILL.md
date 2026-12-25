@@ -28,8 +28,8 @@ is changed there too.
   `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
 - **Only the plan knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
   list in `build_plan/`, or hand the stage a setting or an implementation
-  ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). `scripts/no_mode_in_stages.sh`
-  must say 0.
+  ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
+  `compiler_stages_never_test_the_mode` lists the places that still do: never add one.
 
 ## How the code is laid out
 
@@ -46,6 +46,7 @@ is changed there too.
 | a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `build_plan/proof_list.spite` |
 | a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, registered in `build_plan/high_pass_list.spite` |
 | a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, registered in `build_plan/low_pass_list.spite` |
+| something done by hand with a finished compiler (compare two, time one) | a task of the [workbench](../../documentation/workbench.md), `compiler/workbench/`; never a shell or Python script (D5550) |
 | a text the compiler prints from its data | `printers/<name>/printer.spite`, class `Printer(input)` with `text()` |
 
 - **A class too big for one file** keeps its fields in one `...State` object, and each concern is a class of its own that takes
@@ -165,12 +166,12 @@ Windows.
 1. Build in `compiler/compiler/`: `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe` is the development
    build, for trying a change. Add `--release` for the optimised one.
 2. Run the tests your change touches: in `specification/`, `runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name>`.
-3. When everything for the landing is in, build to a fixed point with `scripts/bootstrap.sh`: the installed compiler builds the
-   source, and each result builds it again until two are the same bytes.
+3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
+   `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
 4. Run the whole suite once, and `--documentation`. Run again only what failed.
 
 A change to how a development build starts is also held to a big program:
-`scripts/development_start_against.sh`.
+the workbench's task [`compare_starts`](../../documentation/workbench.md#hold-a-start-to-an-older-compiler).
 
 Land many issues together with one build and one proof (D4651). If one issue breaks the proof or takes much longer, take it out
 and land the rest. Windows decides a landing; what Linux finds goes into the next one.

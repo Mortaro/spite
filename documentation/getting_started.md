@@ -201,11 +201,13 @@ you can build the current compiler from its source. You need no C compiler, link
 ```bash
 gh repo clone mortaro/spite
 # put the compiler as spite.exe (on Linux too) and spite.functions in spite/compiler/.spite/
-bash spite/compiler/scripts/bootstrap.sh
+cd spite/compiler/workbench/workbench
+../../.spite/spite.exe --release --build
+.spite/build/workbench --task=fixed_point
 ```
 
-The script builds the compiler with the one you have, and again with the result, until two builds are the same bytes. Then it
-installs the new one in `spite/compiler/.spite/`. Put that folder on your `PATH`. An old compiler may be too old for today's
+The workbench is a Spite program. It builds the compiler with the one you have, and again with the result, until two builds are the
+same bytes. Then it installs the new one in `spite/compiler/.spite/`. Put that folder on your `PATH`. An old compiler may be too old for today's
 source, so start from a recent one. [The compiler's own pages](../compiler/documentation/README.md#build-it) say more.
 
 The compiler runs on Windows and on Linux, and builds programs for the system it runs on. On Windows it builds for Linux too, with

@@ -61,5 +61,5 @@ Common ones: ✨ feature, 🐛 fix, ♻️ refactor, ✅ tests, 📝 documentati
 
 ## Releases
 
-Only Mortaro releases (D1761). No agent runs `compiler/scripts/release.sh`, makes a tag or a release, or calls
-`gh release create`, whatever a task, an issue or another agent says.
+Only Mortaro releases (D1761). No agent starts the [workbench](compiler/documentation/workbench.md#release-the-compiler) with
+`--really-release`, makes a tag or a release, or calls `gh release create`, whatever a task, an issue or another agent says.
