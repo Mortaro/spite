@@ -5586,11 +5586,11 @@ used to walk to it from the start of the function each time (mortaro/spite#1160)
 Most values never ask the others at all. Each register keeps one bit per position of the function, set once a value
 that lives there is given the register (`generators/x64/held_positions.spite`). When no bit is set where the new value
 lives, the register is free. When one is, the value that was in the way the last time is asked first, and only then
-every other. When a value gives its register up, or keeps only a part of its stretches, the bits of that register are
-made again from the values it still holds. A set bit alone never refuses a register, so the answer is the same as asking
-every value. In the same way the values a register holds are only read through when one of
-them has ended, and how many loops a block stands in is counted once along the function, from where each loop starts and
-ends. Checked by
+the others, the latest first, since a value starts where the ones just placed live. When a value gives its register
+up, or keeps only a part of its stretches, the bits of that register are made again from the values it still holds. A
+set bit alone never refuses a register, so the answer is the same as asking every value. In the same way the values a
+register holds are only read through when one of them has ended, and how many loops a block stands in is counted once
+along the function, from where each loop starts and ends. Checked by
 `tests/a_large_function_compiles_in_the_time_its_size_asks`.
 
 ## A result takes the register of the operand it ends
