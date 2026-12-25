@@ -680,7 +680,8 @@ The loop calls nothing: `values.count` is a load, and each read is a comparison 
 When it does not apply: a list of `T?` items still calls `get_at`, whose answer may be missing though the index is
 inside. Its bound test is left out where the loop's test already proved it, so what stays is the test the program wrote
 for a missing item. A `List` whose `get_at` or `count` a program replaces by reopening the class calls the replacement.
-Checked by: tests/items_of_every_kind_are_read_behind_one_test.
+Checked by: tests/items_of_every_kind_are_read_behind_one_test,
+tests/an_item_of_every_kind_is_held_while_its_list_is_emptied.
 What a user can observe: nothing but the time; the message of a read outside its list is the same.
 
 ## Text joined in one piece

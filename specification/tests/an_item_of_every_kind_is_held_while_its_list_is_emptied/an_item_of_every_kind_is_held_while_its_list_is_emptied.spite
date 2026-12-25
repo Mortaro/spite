@@ -1,0 +1,35 @@
+var console = Console()
+var census = Census()
+
+var shelf = Shelf()
+
+# ../../../compiler/documentation/optimizations.md#a-proven-read-tests-only-its-bounds
+func AnItemOfEveryKindIsHeldWhileItsListIsEmptied() {
+    var index = 0
+    while index < 8 {
+        shelf.fill(index)
+        index = index + 1
+    }
+    shelf.walk()
+    console.print("walked:", shelf.seen, "dropped:", census.dropped)
+    var kept = shelf.keep_all()
+    shelf.hand_on()
+    console.print("handed on:", shelf.seen, "dropped:", census.dropped)
+    var total = 0
+    index = 0
+    while index < kept.count {
+        var item = kept[index]
+        if item.class == Integer {
+            total = total + item
+        } else if item.class == Coin {
+            total = total + item.size * 100
+        }
+        index = index + 1
+    }
+    console.print("kept:", total)
+    kept.clear()
+    var worth = shelf.last_worth()
+    console.print("the last worth:", worth)
+    shelf.let_go()
+    console.print("dropped at the end:", census.dropped)
+}
