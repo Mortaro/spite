@@ -1,0 +1,61 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/names with spaces"
+var _exit_code = 7
+
+# ../../../standard_library/documentation/processes.md
+func AProgramAndABatchWithASpaceInTheirNamesStart() {
+    var folder_path: Path? = folder
+    crash folder_path
+    var made = Directory(folder_path)
+    if not made.exists() {
+        crash made.create()
+    }
+    copy_the_shell("{folder}/the shell.exe")
+    write_a_batch("{folder}/say it.bat")
+    var ending = ["/d", "/c", "exit {_exit_code}"]
+    tell("a program", "{folder}/the shell.exe", ending)
+    var echoing = ["/d", "/c", "echo", "salt & pepper"]
+    tell("a program given an and sign", "{folder}/the shell.exe", echoing)
+    tell("a batch", "{folder}/say it.bat", ["plain"])
+    tell("a batch given an and sign", "{folder}/say it.bat", ["salt & pepper"])
+    tell("a batch given one without a space", "{folder}/say it.bat", ["salt&echo"])
+    tell("a batch given a quote", "{folder}/say it.bat", ["a \"b\" & c"])
+    tell("the shell's own command given both", "echo", ["a \"b\" & c"])
+}
+
+func tell(what: String, command: String, arguments: List<String>) {
+    var started = Process(command, arguments)
+    started.with_errors = true
+    var code = started.run()
+    var printed = started.read_output_as_string()
+    if not printed {
+        console.print("{what}: {code}")
+        return
+    }
+    console.print("{what}: {code}", printed.trimmed)
+}
+
+func copy_the_shell(path: String) {
+    var root = program.environment("SystemRoot")
+    crash root
+    var shell_path: Path? = "{root}\\System32\\cmd.exe"
+    crash shell_path
+    var shell = File(shell_path)
+    var shell_bytes = shell.read_as_buffer()
+    crash shell_bytes
+    var copy_path: Path? = path
+    crash copy_path
+    var copied = File(copy_path)
+    if not copied.exists() {
+        crash copied.write_buffer(shell_bytes)
+    }
+}
+
+func write_a_batch(path: String) {
+    var batch_path: Path? = path
+    crash batch_path
+    var batch = File(batch_path)
+    crash batch.write_string("@echo the first is [%1]\r\n@exit /b 3\r\n")
+}

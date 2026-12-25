@@ -235,7 +235,7 @@ func note_a_receiver(receiver: Compiler.Value?) {
     fallback receiver
     if receiver.class == Values.AttributeRead {
         var attribute = receiver.attribute
-        add_once(called_attributes, "{attribute.owner}.{attribute.name}")
+        add_once(called_attributes, attribute.key)
     }
     note_calls_in(receiver)
 }
@@ -255,7 +255,7 @@ func stays_the_same(attribute: Model.AttributeModel): Boolean {
     }
     fallback attribute_type.kind == 'object' and not attribute_type.is_nullable
     if attribute_type.name == "String" {
-        return not called_attributes.contains("{attribute.owner}.{attribute.name}")
+        return not called_attributes.contains(attribute.key)
     }
     var held = high.model.class_named(attribute_type.name)
     fallback held

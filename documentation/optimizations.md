@@ -306,7 +306,8 @@ step of a state machine. What you can observe: nothing but time.
 `buckets[customer].append(order)`, after a `crash buckets[customer]` that proves the read, passes the bucket as it
 is in its slot, with no count taken, when nothing the call can run writes an item of a list of that class and the
 list itself is a path nothing assigns. The same holds for an item passed as an argument: `length_of(tracks[at])`,
-after `crash tracks[at]`. It does not apply to an item read without its `crash`, to a call that may write a list of
+after `crash tracks[at]`, and for what is reached through an item: `tracks[at].name == wanted` counts neither the
+track nor its name. It does not apply to an item read without its `crash`, to a call that may write a list of
 that class or reach a `drop()` that does, to a call through a function value, or in a function that waits.
 
 ### Storing an object into a list counts it only when it changes the slot
@@ -1230,11 +1231,11 @@ item. The same holds after an unsigned test that already passed, so `crash value
 index once.
 
 ```spite
-func add_up(values: List<Float>): Float {
+func add_up_doubled(values: List<Float>): Float {
     var total = 0.0
     var index = 0
     while index < values.count {
-        total = total + values[index]
+        total = total + values[index] * 2.0
         index = index + 1
     }
     return total

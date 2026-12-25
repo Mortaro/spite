@@ -1,0 +1,117 @@
+var numbered = {
+    "Tiny": "tiny"
+    "Short": "short_little_endian"
+    "UnsignedShort": "unsigned_short_little_endian"
+    "Integer": "integer_little_endian"
+    "UnsignedInteger": "unsigned_integer_little_endian"
+    "Long": "long_little_endian"
+    "UnsignedLong": "unsigned_long_little_endian"
+    "Float": "float_little_endian"
+    "Double": "double_little_endian"
+}
+var widths = {
+    "Tiny": 1
+    "Boolean": 1
+    "Byte": 1
+    "Short": 2
+    "UnsignedShort": 2
+    "Integer": 4
+    "UnsignedInteger": 4
+    "Float": 4
+    "Long": 8
+    "UnsignedLong": 8
+    "Double": 8
+}
+var held_whole = {"String": "text", "Buffer": "bytes", "Spite.Class": "class"}
+
+var _largest_byte: Long = 255
+var _largest_unsigned_short: Long = 65535
+
+# ../../../../documentation/json.md#the-binary-format
+func number_form_of(held: Model.Type): String {
+    var form = numbered[held.name]
+    if held.kind == 'scalar' and form.class == String {
+        return form
+    }
+    return ""
+}
+
+# ../../../../documentation/json.md#the-binary-format
+func whole_form_of(held: Model.Type): String {
+    var form = held_whole[held.name]
+    if held.kind == 'object' and form.class == String {
+        return form
+    }
+    return ""
+}
+
+func width_of(held: Model.Type): Integer {
+    var width = widths[held.name]
+    crash width.class == Integer
+    return width
+}
+
+# ../../../../documentation/json.md#an-enum-crosses-as-its-number
+func carrier_of(enumeration: Model.EnumModel): String {
+    var smallest: Long = 0
+    var largest: Long = 0
+    var index = 0
+    while index < enumeration.numbers.count {
+        var number = enumeration.numbers[index]
+        smallest = smallest.minimum(number)
+        largest = largest.maximum(number)
+        index = index + 1
+    }
+    if smallest < 0 or largest > _largest_unsigned_short {
+        return "Integer"
+    }
+    if largest > _largest_byte {
+        return "UnsignedShort"
+    }
+    return "Byte"
+}
+
+# ../../../documentation/high_representation.md#a-cast-to-json-or-bytes-is-an-ordinary-function
+func name_for(before: String, held: Model.Type): String {
+    var plain = held.name.replace(".", "_")
+    if held.is_nullable {
+        return "{before}_{plain}_or_null"
+    }
+    return "{before}_{plain}"
+}
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func has_bytes_of_its_own(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    if writes_its_own_bytes(context, held) {
+        return true
+    }
+    return reads_its_own_bytes(context, held)
+}
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func writes_its_own_bytes(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    fallback may_have_bytes_of_its_own(context, held)
+    var buffer = context.program.class_named("Buffer")
+    fallback buffer
+    var writer = buffer.conversion_from(held)
+    fallback writer
+    return writer.is_the_authors_own
+}
+
+# ../../../../documentation/json.md#a-class-that-writes-its-own-bytes
+func reads_its_own_bytes(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    fallback may_have_bytes_of_its_own(context, held)
+    var buffer = context.program.class_named("Buffer")
+    fallback buffer
+    var model = context.class_of(held)
+    var buffer_type = buffer.type_of_an_instance()
+    var reader = model.conversion_from(buffer_type)
+    fallback reader
+    return reader.is_the_authors_own
+}
+
+func may_have_bytes_of_its_own(context: HighIntermediaryRepresentation.Building.Context, held: Model.Type): Boolean {
+    var whole_form = whole_form_of(held)
+    fallback held.kind == 'object' and not held.is_nullable and whole_form.is_empty
+    return context.has_a_class(held)
+}
