@@ -12,17 +12,17 @@ func register(pass: HighOptimizationPass) {
     passes.append(pass)
 }
 
+# ../../documentation/architecture.md#passes
 func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepresentation.HighProgram {
     running = true
-    var index = 0
-    while index < passes.count {
-        var pass = passes[index]
+    while not passes.is_empty {
+        var pass = passes.remove_first()
+        crash pass
         var built_before = high.built_functions.count
         pass.optimized(high)
         if high.built_functions.count < built_before {
             forget_what_was_left_out(high)
         }
-        index = index + 1
     }
     return high
 }

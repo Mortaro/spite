@@ -7,7 +7,7 @@ var called = List<List<String>>()
 var resolved = List<List<Integer>>()
 var is_resolved = List<Boolean>()
 var writers = Dictionary<String, List<Integer>>()
-var reaches = Dictionary<Integer, List<Boolean>>()
+var reaches = Dictionary<Integer, Reached>()
 var taken_as_values = List<String>()
 var drops = List<String>()
 var callbacks = List<String>()
@@ -59,7 +59,6 @@ var held_drops = HeldDrops(no_program_model)
 var answer_makings = AnswerMakings()
 var call_reach = CallReach(no_program_model, untold_observers)
 var attribute_keys = AttributeKeys()
-var shared_reaches = SharedReaches()
 
 func Assignments(high: HighProgram) {
     var library_names = Symbols.LibraryNames()
@@ -77,7 +76,7 @@ func read_the_program(high: HighProgram) {
     resolved = List<List<Integer>>()
     is_resolved = List<Boolean>()
     writers = Dictionary<String, List<Integer>>()
-    reaches = Dictionary<Integer, List<Boolean>>()
+    reaches = Dictionary<Integer, Reached>()
     taken_as_values = List<String>()
     drops = List<String>()
     callbacks = List<String>()
@@ -168,13 +167,13 @@ func stays_apart(class_key: String): Boolean {
     return true
 }
 
-func stays_out_of(reached: List<Boolean>, key: String): Boolean {
+func stays_out_of(reached: Reached, key: String): Boolean {
     if not indices.contains(key) {
         return true
     }
     var at = indices[key]
     crash at.class == Integer
-    return reached[at] != true
+    return not reached.holds(at)
 }
 
 func forget_the_reaches() {
@@ -183,7 +182,7 @@ func forget_the_reaches() {
         is_resolved[index] = false
         index = index + 1
     }
-    reaches = Dictionary<Integer, List<Boolean>>()
+    reaches = Dictionary<Integer, Reached>()
     held_drops.forget_what_drops_run()
 }
 
@@ -495,7 +494,7 @@ func may_have_an_effect(key: String): Boolean {
     var reached = reach_of(key)
     var foreign = indices["$foreign"]
     crash foreign.class == Integer
-    if reached[foreign] == true {
+    if reached.holds(foreign) {
         return true
     }
     var written = writers.keys()
@@ -517,7 +516,7 @@ func attributes_read_by(key: String): List<Model.AttributeModel> {
     var reached = reach_of(key)
     var index = 0
     while index < keys.count {
-        if reached[index] == true {
+        if reached.holds(index) {
             var reached_key = keys[index]
             var read = reads_of[reached_key]
             if read.class == List<Compiler.Model.AttributeModel> {
@@ -750,11 +749,11 @@ func writer_reached_from(key: String, attribute_key: String, by_name: String): S
     return ""
 }
 
-func first_reached(reached: List<Boolean>, found: List<Integer>): Integer {
+func first_reached(reached: Reached, found: List<Integer>): Integer {
     var index = 0
     while index < found.count {
         var writer = found[index]
-        if reached[writer] == true {
+        if reached.holds(writer) {
             return writer
         }
         index = index + 1
@@ -775,13 +774,13 @@ func reaches_a_writer(key: String, attribute_key: String, by_name: String): Bool
     return any_written(reached, attribute_key) or any_written(reached, by_name) or any_written(reached, anything)
 }
 
-func any_written(reached: List<Boolean>, attribute_key: String): Boolean {
+func any_written(reached: Reached, attribute_key: String): Boolean {
     var found = writers[attribute_key]
     fallback found.class == List<Integer>
     var index = 0
     while index < found.count {
         var writer = found[index]
-        if reached[writer] == true {
+        if reached.holds(writer) {
             return true
         }
         index = index + 1
@@ -789,11 +788,11 @@ func any_written(reached: List<Boolean>, attribute_key: String): Boolean {
     return false
 }
 
-func reach_of(key: String): List<Boolean> {
+func reach_of(key: String): Reached {
     var start = indices[key]
     crash start.class == Integer
     var known = reaches[start]
-    if known.class == List<Boolean> {
+    if known {
         return known
     }
     var reached = reach_from(start)
@@ -802,21 +801,21 @@ func reach_of(key: String): List<Boolean> {
 }
 
 # ../../documentation/proofs.md#functions-that-reach-each-other-share-one-reach
-func reach_from(start: Integer): List<Boolean> {
-    var reached = shared_reaches.nothing_reached(keys.count)
+func reach_from(start: Integer): Reached {
+    var reached = Reached(keys.count)
     var pending = [start]
     while not pending.is_empty {
         var node = pending.remove_last()
         crash node.class == Integer
-        if reached[node] != true {
+        if not reached.holds(node) {
             var known = reaches[node]
-            if known.class == List<Boolean> and known.count == keys.count {
-                if known[start] == true {
+            if known and known.count == keys.count {
+                if known.holds(start) {
                     return known
                 }
-                shared_reaches.add(known, reached)
+                reached.add_all(known)
             } else {
-                reached[node] = true
+                reached.add(node)
                 var targets = targets_of(node)
                 targets.each(pending.append)
             }

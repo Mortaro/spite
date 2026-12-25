@@ -310,6 +310,8 @@ long chain still reads each left side once, as below. The building itself reads 
   each other and therefore the same functions, so the known list is the answer for both (`Assignments.reach_from`).
 - **Buys**: most of the compiler's own functions reach each other. One walk and one list serve them all, instead of a
   walk and a list as long as the program for each function asked about.
+  A reach is one bit for each function (`Reached`): as a list of `Boolean` the reaches filled 0.9 GB of the compiler's
+  own build.
 - **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
 
 ### A call keeps a proof it cannot change

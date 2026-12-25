@@ -1961,6 +1961,8 @@ function or class at a time; a program pass needs the whole program (tree shakin
 placement of objects that leave their function). Each optimisation and each proof is a pass of its own (D1086,
 D1087), and nothing that builds a representation also optimises it.
 
+A high pass is let go of as soon as it has run, with everything it gathered: what a later pass needs is on the program.
+
 ### A copy carries every field
 
 A pass that copies a statement, a value or an instruction calls its `copy()`, which carries every field, so a field added
