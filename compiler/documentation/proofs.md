@@ -1970,12 +1970,13 @@ every build.
   ([reflection.md](../../documentation/reflection.md#who-calls-whom)).
 - **How**: the study (`building/facts.spite`, with `follows_attributes`) lists each function's direct callees; a
   declaration's callees are those of the function and of its typed copies, and its callers every studied function
-  listing it, each mapped to the written function (`Facts.written_slot_of`). At each quiet point the builder settles
+  listing it, each mapped to the written function (`WrittenCalls.slot_of`). The callers of every function are listed
+  together, once per study. At each quiet point the builder settles
   them (`Wrappers.settle_the_calls`) and fills each list from those found, each guarded by a fact, by a function of
   its own on the list (`_calls_calls_<function>`, `_calls_called_by_<function>`); the proof answers every fact on the
   finished program and halts the compiler if a callee or caller it finds was not among those built.
 - **Falls back**: a listed declaration carries no lists of its own and halts when asked them.
-- **Lives in**: `building/facts.spite` (`written_callees`, `written_callers`), `building/wrappers.spite`
+- **Lives in**: `building/facts.spite` (`written_callees`, `written_callers`), `building/written_calls.spite`, `building/wrappers.spite`
   (`add_the_calls`, `settle_the_calls`), `proofs/compile_time_facts`.
 - **Checked by**: tests/function_calls_and_callers.
 

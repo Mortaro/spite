@@ -1,0 +1,149 @@
+# ../../../documentation/proofs.md#who-calls-whom
+
+var attribute_slots = AttributeSlots()
+var library = Mapping.LibraryFile()
+var program = Model.ProgramModel()
+var slots = Dictionary<String, String>()
+var copies = Dictionary<String, List<String>>()
+var copies_are_listed = false
+var callers = Dictionary<String, List<String>>()
+var callers_listed_among = -1
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func WrittenCalls(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    program = starting_program
+    bodies = starting_bodies
+}
+
+# ../../../documentation/proofs.md#who-calls-whom
+func slot_of(key: String): String {
+    var known = slots[key]
+    if known.class == String {
+        return known
+    }
+    var slot = written_slot_of(key)
+    slots[key] = slot
+    return slot
+}
+
+func written_slot_of(key: String): String {
+    var high = bodies[key]
+    fallback high
+    var function = high.function
+    fallback function.declaration and not function.is_synthetic and not function.is_written_by_the_compiler
+    var model = program.class_named(function.owner)
+    fallback model
+    fallback not model.file.path.is_empty and not library.holds(model.file.path)
+    var name = function.name
+    if function.typed_copy {
+        name = function.typed_copy.written_name
+    }
+    var written = model.function_named(name)
+    fallback written
+    return attribute_slots.slot_of(function.owner, name)
+}
+
+func copies_of(key: String): List<String> {
+    var found = List<String>()
+    found.append(key)
+    var high = bodies[key]
+    if not high {
+        return found
+    }
+    if not copies_are_listed {
+        list_the_copies()
+        copies_are_listed = true
+    }
+    var listed = copies["{high.function.owner}|{high.function.name}"]
+    if listed.class != List<String> {
+        return found
+    }
+    var index = 0
+    while index < listed.count {
+        var other_key = listed[index]
+        if other_key != key {
+            found.append(other_key)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func list_the_copies() {
+    var known = bodies.keys()
+    var index = 0
+    while index < known.count {
+        var key = known[index]
+        var high = bodies[key]
+        if high and high.function.typed_copy {
+            add_to(copies, "{high.function.owner}|{high.function.typed_copy.written_name}", key)
+        }
+        index = index + 1
+    }
+}
+
+func add_to(lists: Dictionary<String, List<String>>, name: String, value: String) {
+    var listed = lists[name]
+    if listed.class == List<String> {
+        listed.append(value)
+        return
+    }
+    lists[name] = [value]
+}
+
+func add_the_written(found: List<String>, called: List<String>) {
+    var index = 0
+    while index < called.count {
+        var slot = slot_of(called[index])
+        if not slot.is_empty and not found.contains(slot) {
+            found.append(slot)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#who-calls-whom
+func callers_of(slot: String, studied_callees: Dictionary<String, List<String>>): List<String> {
+    if callers_listed_among != studied_callees.count {
+        list_the_callers(studied_callees)
+        callers_listed_among = studied_callees.count
+    }
+    var found = callers[slot]
+    if found.class == List<String> {
+        return found
+    }
+    return List<String>()
+}
+
+func list_the_callers(studied_callees: Dictionary<String, List<String>>) {
+    callers.clear()
+    var keys = studied_callees.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var called = studied_callees[key]
+        var caller = slot_of(key)
+        if called.class == List<String> and not caller.is_empty {
+            var called_slots = List<String>()
+            add_the_written(called_slots, called)
+            add_a_caller(caller, called_slots)
+        }
+        index = index + 1
+    }
+}
+
+func add_a_caller(caller: String, called_slots: List<String>) {
+    var index = 0
+    while index < called_slots.count {
+        var slot = called_slots[index]
+        var listed = callers[slot]
+        var is_new = listed.class != List<String> or not listed.contains(caller)
+        if is_new {
+            add_to(callers, slot, caller)
+        }
+        index = index + 1
+    }
+}
