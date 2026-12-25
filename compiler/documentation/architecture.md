@@ -1244,7 +1244,9 @@ a program would run inside it. Three things prevent that, in every build:
   that new code needs in the same way.
 
 A library of the system that programs often bring themselves, such as `d3dcompiler_47.dll` or `vulkan-1.dll`, is not in the list, since nothing tells a brought one from a
-planted one. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until it does.
+planted one. `d3d11.dll`, `dxgi.dll` and `opengl32.dll` are in it, although some game tools put their own beside a game: a program that wants such a copy
+names its path. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until
+it does.
 
 ### What a target's folder holds
 
