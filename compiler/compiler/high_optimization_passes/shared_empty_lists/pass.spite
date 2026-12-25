@@ -8,6 +8,7 @@ var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var no_placing = HighIntermediaryRepresentation.Layout.Packed()
 var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
 var readers = Proofs.ListsInTheFrame.Readers(high)
+var kept_classes = KeptClasses(high)
 var candidates = Dictionary<String, String>()
 var defaults = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var zero_defaults = List<String>()
@@ -25,6 +26,8 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     crash starting_high.layout
     high = starting_high
     layout = starting_high.layout
+    kept_classes = KeptClasses(high)
+    kept_classes.find()
     high.built_functions.each(note_the_zeros_in)
     high.built_functions.each(note_the_defaults_in)
     high.trimmed_defaults.each(note_the_defaults_in)
@@ -69,7 +72,7 @@ func is_a_list(class_key: String): Boolean {
 func note_the_defaults_in(function: HighIntermediaryRepresentation.HighFunction) {
     var owner = function.function.owner
     fallback function.function.name == "_attribute_defaults" and high.is_an_ordinary_class(owner)
-    fallback not layout.is_in_a_family(owner) and not layout.columnar.contains(owner)
+    fallback kept_classes.are_many(owner) and not layout.is_in_a_family(owner)
     var index = 0
     while index < function.body.statements.count {
         var statement = function.body.statements[index]

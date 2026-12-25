@@ -1,0 +1,87 @@
+# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var uses = Proofs.FixpointLoops.ValueWalk()
+var kept = Dictionary<String, Boolean>()
+var held_in = Dictionary<String, List<String>>()
+var pending = List<String>()
+
+func KeptClasses(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func find() {
+    high.model.order.each(keep_its_items)
+    high.built_functions.each(read_a_function)
+    while not pending.is_empty {
+        var holder = pending.remove_last()
+        crash holder
+        keep_what_it_holds(holder)
+    }
+}
+
+func are_many(class_key: String): Boolean {
+    return kept.contains(class_key)
+}
+
+func keep_its_items(model: Model.ClassModel) {
+    var bound = model.bound_types.values()
+    bound.each(keep_a_type)
+}
+
+func keep_a_type(of_type: Model.Type) {
+    fallback of_type.kind == 'object' and not kept.contains(of_type.name)
+    kept[of_type.name] = true
+    pending.append(of_type.name)
+}
+
+func keep_what_it_holds(holder: String) {
+    fallback high.is_an_ordinary_class(holder)
+    var held = held_in[holder]
+    fallback held.class == List<String>
+    var index = 0
+    while index < held.count {
+        var name = held[index]
+        if not kept.contains(name) {
+            kept[name] = true
+            pending.append(name)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    var statements = uses.statements_in(function.body)
+    statements.each(read_a_statement)
+    var values = uses.values_in(function.body)
+    values.each(read_a_value)
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and statement.value {
+        note_a_held(statement.attribute.owner, statement.value.value_type)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape and statement.value {
+        keep_a_type(statement.value.value_type)
+    }
+}
+
+func read_a_value(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion and value.converted
+    if value.kind == 'into_union' or value.kind == 'into_shape' {
+        keep_a_type(value.converted.value_type)
+    }
+}
+
+func note_a_held(owner: String, held: Model.Type) {
+    fallback held.kind == 'object'
+    var known = held_in[owner]
+    if known.class == List<String> {
+        if not known.contains(held.name) {
+            known.append(held.name)
+        }
+        return
+    }
+    held_in[owner] = [held.name]
+}
