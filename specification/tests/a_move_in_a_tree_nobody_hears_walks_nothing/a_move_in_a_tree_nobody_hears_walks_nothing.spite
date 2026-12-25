@@ -22,6 +22,8 @@ func AMoveInATreeNobodyHearsWalksNothing() {
     console.print("the program moves children:", is_moved)
     console.print("a move looks for who hears it:", walks)
     console.print("a move tells anyone:", tells)
+    var keeps = functions.any(_keeps_who_hears)
+    console.print("a place has room for who hears it:", keeps)
 }
 
 func _show(crate: Crate) {
@@ -44,7 +46,16 @@ func _tells_a_move(written: String): Boolean {
 func _is_named(written: String, part: String): Boolean {
     var name = written.split("(").first
     crash name.class == String
-    return name.starts_with("TreeNode") and name.contains(part)
+    return _is_in_the_tree(name) and name.contains(part)
+}
+
+func _keeps_who_hears(written: String): Boolean {
+    fallback _is_in_the_tree(written)
+    return written.contains("_watchers") or written.contains("_watched_count") or written.contains("_beside_count")
+}
+
+func _is_in_the_tree(written: String): Boolean {
+    return written.starts_with("TreeNode") or written.starts_with("Spite.Tree.Place.")
 }
 
 func _high_ir(): String {

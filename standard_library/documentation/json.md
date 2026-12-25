@@ -79,7 +79,7 @@ func KeyNames() {
 
 func show(json: Json) {
     switch json.value {
-        Dictionary<String, Json>: show_the_keys(json.value)
+        Dictionary<String, Json>: show_keys(json.value)
         String: console.print("the text", json.value)
         List<Json>: console.print("a list of", json.value.count)
         Double: console.print("the number", json.value)
@@ -88,8 +88,8 @@ func show(json: Json) {
     }
 }
 
-func show_the_keys(held: Dictionary<String, Json>) {
-    var keys = held.keys()
+func show_keys(object: Dictionary<String, Json>) {
+    var keys = object.keys()
     console.print("an object with", keys)
 }
 ```
@@ -124,3 +124,31 @@ that holds one. Put into `json.value`, such a number becomes `null` too.
 
 The keys stay in the order in which you set them. Every number is a `Double`, so a whole number beyond 9,007,199,254,740,992 loses its last
 digits. Send such a number as a text.
+
+```gdscript title=written_json/written_json.spite entry
+var console = Console()
+
+func WrittenJson() {
+    var name = "Ada"
+    var json: Json = {"name": name, "tags": ["a", "b"], "age": 36}
+    console.print(json.text)
+    console.print(json.pretty_text)
+    var note = Json()
+    console.print(note.text)
+    note.value = "hello"
+    console.print(note.text)
+}
+```
+```output
+{"name":"Ada","tags":["a","b"],"age":36}
+{
+    "name": "Ada",
+    "tags": [
+        "a",
+        "b"
+    ],
+    "age": 36
+}
+null
+"hello"
+```

@@ -156,7 +156,9 @@ func refused_in_a_fetched_package(name: String, pin: String): Boolean {
     var joined = lines.join("\n")
     write_file("{shop}/shop.spite", joined)
     var errors = compile(shop)
-    return errors.contains("names a repository on this machine or a network share") or errors.contains("names a folder on another computer")
+    var is_told_for_this_computer = errors.contains("names a repository on this machine or a network share")
+    var is_told_for_another = errors.contains("names a folder on another computer, and compiling would contact it")
+    return is_told_for_this_computer or is_told_for_another or errors.contains("names an absolute path")
 }
 
 func make_engine(folder: String, said: String): String {

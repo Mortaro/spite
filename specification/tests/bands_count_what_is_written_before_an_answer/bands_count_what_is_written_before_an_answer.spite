@@ -1,0 +1,33 @@
+var console = Console()
+
+var _number_count = 400000
+var _round_count = 200
+var _step_limit = 1000003
+var _answered_count = 0
+
+# ../../../compiler/documentation/proofs.md#a-block-that-answers-before-its-crash-is-studied
+func BandsCountWhatIsWrittenBeforeAnAnswer() {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < _number_count {
+        numbers.append(index)
+        index = index + 1
+    }
+    var answers = numbers.map(counted_answer)
+    console.print("answers:", answers.count)
+    console.print("counted:", _answered_count)
+}
+
+func counted_answer(number: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < _round_count {
+        total = (total * 31 + index + number) % _step_limit
+        index = index + 1
+    }
+    if number >= 0 {
+        _answered_count = _answered_count + 1
+        return total
+    }
+    crash
+}

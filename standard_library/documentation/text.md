@@ -56,6 +56,32 @@ A text becomes a number the same way, but only into a `T?`, since it may not be 
 | `text == other` | whether both say the same |
 | `text < other`, `text > other` | which comes first, byte by byte: `"B"` before `"a"`, and `"é"` after `"z"` |
 
+```gdscript title=page_address/page_address.spite entry
+var console = Console()
+
+func PageAddress() {
+    var address = "http://example.com/books/ada.md"
+    console.print(address.length, address.is_empty)
+    var is_web = address.starts_with("http")
+    var is_page = address.ends_with(".md")
+    var has_books = address.contains("books")
+    console.print(is_web, is_page, has_books)
+    var first = address.index_of("/")
+    var last = address.last_index_of("/")
+    var nowhere = address.index_of("?")
+    console.print(first, last, nowhere)
+    var capital = "B"
+    var small = "a"
+    console.print(capital < small, capital == small)
+}
+```
+```output
+31 false
+true true true
+5 24 null
+true false
+```
+
 ## Take it apart
 
 | Write | You get |
@@ -71,6 +97,32 @@ A text becomes a number the same way, but only into a `T?`, since it may not be 
 **Places are counted in bytes.** Letters from A to Z, digits and usual signs are one byte each. `é` has two, `€` three and an emoji four.
 What `index_of` gives you always fits into `slice`, so you seldom have to think about it. To go letter by letter, use `runes()`.
 
+```gdscript title=poem_lines/poem_lines.spite entry
+var console = Console()
+
+func PoemLines() {
+    var poem = "roses\r\nviolets\n"
+    var lines = poem.lines()
+    console.print(lines.count, lines)
+    var flower = "café rose"
+    var word = flower.slice(6, 10)
+    var beyond = flower.slice(6, 40)
+    console.print(word, beyond)
+    var byte = flower.byte_at(0)
+    var letters = flower.runes().count
+    console.print(byte, letters, flower.length)
+    var inside = "in"
+    var characters = inside.split("")
+    console.print(characters)
+}
+```
+```output
+3 [roses, violets, ]
+rose null
+99 9 10
+[i, n]
+```
+
 ## Get it changed
 
 Each gives a new text.
@@ -80,6 +132,25 @@ Each gives a new text.
 | `text.replace("cat", "dog")` | with every `cat` replaced. An empty first text leaves it as it is |
 | `text + other` | both, one after the other |
 | `text.upper_case`, `text.lower_case` | in capitals, in small letters. Only A to Z change: `"é"` stays |
+
+```gdscript title=new_pet/new_pet.spite entry
+var console = Console()
+
+func NewPet() {
+    var story = "The cat sleeps. Good cat!"
+    var changed = story.replace("cat", "dog")
+    var both = "{story} {changed}"
+    console.print(changed)
+    console.print(both.length)
+    var name = "René"
+    console.print(name.upper_case, name.lower_case)
+}
+```
+```output
+The dog sleeps. Good dog!
+51
+RENé rené
+```
 
 ## Names in another form
 
@@ -122,6 +193,24 @@ func NameForms() {
 ```output
 total_count totalCount TotalCount
 ActiveQuests hoofs
+```
+
+```gdscript title=table_names/table_names.spite entry
+var console = Console()
+
+func TableNames() {
+    var class_name = "HTTPServer"
+    var file_name = class_name.snake_case
+    console.print(file_name)
+    var names = "map_names"
+    var feet = "feet"
+    var rice = "rice"
+    console.print(names.singular, feet.singular, rice.plural)
+}
+```
+```output
+http_server
+map_name foot rice
 ```
 
 ## Ask for an address

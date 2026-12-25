@@ -1,0 +1,47 @@
+var console = Console()
+var program = Program()
+
+var listener: Function<Long, Nothing>? = null
+
+func ALoadedPackageBringsNoWrapperNobodyCalls() {
+    load "paint"
+    var tint = Tint()
+    var described = tint.describe
+    console.print(described)
+    var listed = Class.instances.filter(is_of_paint)
+    listed.each(show_its_functions)
+    var size = size_after_telling(tint)
+    console.print("size", size)
+    var known = Call(Tint.functions["fade"], tint)
+    known.call()
+    tint.lose()
+    var after = size_after_telling(tint)
+    console.print(tint.name, after)
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var map_path: Path? = "{stem}.functions"
+    crash map_path
+    var map = File(map_path).read_as_string()
+    crash map.class == String
+    var keeps_a_wrapper = map.contains("_on\t") or map.contains("_on\n")
+    console.print("a wrapper is written:", keeps_a_wrapper)
+}
+
+func is_of_paint(kind: Class): Boolean {
+    return kind.name_with_outer_classes.starts_with("Paint")
+}
+
+func show_its_functions(kind: Class) {
+    var names = kind.functions.keys()
+    var joined = names.join(", ")
+    console.print("{kind.name}: {joined}")
+}
+
+func size_after_telling(tint: Tint): Integer {
+    fallback tint.lid
+    if listener {
+        listener(5)
+    }
+    return tint.lid.size
+}

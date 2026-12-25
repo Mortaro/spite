@@ -1,0 +1,94 @@
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var own_function = ""
+var site = "_live_site_"
+var piece: String
+var reader: AbstractSyntaxTree.Shapes.SourceFile
+var generated: AbstractSyntaxTree.Markup.GeneratedMembers
+
+# ../../../../documentation/markup.md#a-list-a-brace-reads
+func ListeningStart(
+    starting_piece: String,
+    starting_reader: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_generated: AbstractSyntaxTree.Markup.GeneratedMembers,
+) {
+    piece = starting_piece
+    reader = starting_reader
+    generated = starting_generated
+    own_function = body_text("_live_{piece}")
+}
+
+# ../../../../documentation/markup.md#a-list-a-brace-reads
+func add(body: AbstractSyntaxTree.Shapes.Statements.Block, call: String, line: Integer) {
+    fallback not generated.makes_the_call(body, call)
+    var called = generated.parsed_expression(call, line)
+    var statement = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
+    statement.line = line
+    var place = place_in(body)
+    body.statements.insert(place, statement)
+}
+
+# ../../../../documentation/markup.md#a-list-a-brace-reads
+func place_in(body: AbstractSyntaxTree.Shapes.Statements.Block): Integer {
+    var count = body.statements.count
+    var last = count
+    var stands = false
+    var index = 0
+    while index < count {
+        var statement = body.statements[index]
+        var shown = text_of(statement)
+        if makes_the_piece(shown) {
+            last = index
+            stands = true
+        }
+        index = index + 1
+    }
+    if not stands {
+        return count
+    }
+    if fills_the_object_itself(body.statements[last]) {
+        return last + 1
+    }
+    var placed = last
+    while placed < count {
+        var placing = body.statements[placed]
+        var shown = text_of(placing)
+        if shown.contains(".{tree_names.placing_a_child}(") {
+            return placed + 1
+        }
+        placed = placed + 1
+    }
+    return last + 1
+}
+
+func fills_the_object_itself(statement: Compiler.WrittenStatement?): Boolean {
+    fallback statement
+    var shown = text_of(statement)
+    return shown.starts_with("_live_in_{piece}(this")
+}
+
+func makes_the_piece(shown: String): Boolean {
+    if shown.contains("_live_in_{piece}(") {
+        return true
+    }
+    fallback shown.starts_with(site)
+    var name = shown.split(" ").first
+    return name.class == String and own_function.contains("{name}.")
+}
+
+func body_text(name: String): String {
+    var shown = List<String>()
+    var index = 0
+    while index < reader.declarations.count {
+        var declaration = reader.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name and declaration.body {
+            declaration.body.statements.map(text_of).each(shown.append)
+        }
+        index = index + 1
+    }
+    return shown.join("\n")
+}
+
+func text_of(statement: Compiler.WrittenStatement): String {
+    var printer = Printers.Spite.StatementPrinter(statement)
+    return printer.text()
+}
