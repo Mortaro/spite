@@ -1,5 +1,6 @@
 var console = Console()
 var program = Program()
+var machine = MachineSeal()
 
 var pins = Validators.Mapping.GitLoad.Validator()
 var record: CopyRecord? = null
@@ -12,6 +13,10 @@ var answered = ""
 var repository_place = ""
 var top_folder = ""
 var copy_folder = ""
+var source = ""
+var repository_name = ""
+var repository_is_ready = false
+var repositories = ""
 var copies = ".spite/git"
 var repository: String
 var commit: String
@@ -21,6 +26,7 @@ var _hash_modulus: Long = 1000000007
 var _lowercase_z_code = 122
 var _longest_question = 16000
 var _symbolic_link_mode = "120000 "
+var _reading_side = "GIT_ALLOW_PROTOCOL=none git-upload-pack"
 
 func PinnedCopy(starting_pins: Validators.Mapping.GitLoad.Validator, pinned: GitPath, starting_loading_folder: String) {
     pins = starting_pins
@@ -38,10 +44,8 @@ func ask_with(starting_pins: Validators.Mapping.GitLoad.Validator) {
     record.pins = pins
 }
 
+# ../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
 func fetch() {
-    var version = git_run("", ["--version"])
-    var pins_answer = pins.check_for_git(version)
-    pins_answer.tell()
     make_the_folders(copies)
     var held = taken_lock()
     if place.is_local {
@@ -50,13 +54,90 @@ func fetch() {
         repository_place = cloned_place()
     }
     copy_folder = "{repository_place}/{commit}"
-    var reading = CopyRecord(pins, copy_folder, full_commit)
+    var reading = CopyRecord(pins, copy_folder, "")
     record = reading
-    if not reading.is_read() {
-        start_afresh(reading)
+    if reading.is_read() {
+        full_commit = reading.full_commit
+    } else {
+        fetch_afresh()
         console.error("fetched {repository}@{commit} into {copy_folder}")
     }
     held.unlock()
+}
+
+func fetch_afresh() {
+    ready_the_repository()
+    var writing = CopyRecord(pins, copy_folder, full_commit)
+    record = writing
+    start_afresh(writing)
+}
+
+# ../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func ready_the_repository() {
+    fallback not repository_is_ready
+    var user = machine.user_folder()
+    var pins_answer = pins.check_a_user_folder(user)
+    pins_answer.tell()
+    crash user.class == String
+    repositories = "{user}/git"
+    var made = machine.made_the_folders(repositories)
+    var making = CommandLine.Attempt(repositories, made)
+    pins_answer = pins.check_a_written_copy(making)
+    pins_answer.tell()
+    var version = git_run(["--version"])
+    pins_answer = pins.check_for_git(version)
+    pins_answer.tell()
+    var lock_path: Path? = "{repositories}/fetching.lock"
+    crash lock_path
+    var fetching = File(lock_path)
+    var held = fetching.lock()
+    pins_answer = pins.check_the_lock(held, repositories)
+    pins_answer.tell()
+    crash held
+    git_folder = "{repositories}/{repository_name}/repository"
+    var bare_path: Path? = git_folder
+    crash bare_path
+    var bare = Directory(bare_path)
+    if not bare.exists() {
+        var cloning = ["clone", "--bare", "--no-local", "--quiet"]
+        add_how_it_is_read(cloning)
+        ["--", source, git_folder].each(cloning.append)
+        var cloned = git_run_with_errors(cloning)
+        check_a_fetch(cloned)
+    }
+    var known = commit_of_the_pin()
+    if known.class != String {
+        var heads = "+refs/heads/*:refs/heads/*"
+        var tags = "+refs/tags/*:refs/tags/*"
+        var checked_out = "+HEAD:refs/spite/head"
+        var updating = ["--git-dir={git_folder}", "fetch", "--quiet"]
+        add_how_it_is_read(updating)
+        ["--", source, heads, tags, checked_out].each(updating.append)
+        var updated = git_run_with_errors(updating)
+        check_a_fetch(updated)
+    }
+    resolve_the_commit()
+    held.unlock()
+    repository_is_ready = true
+}
+
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func add_how_it_is_read(arguments: List<String>) {
+    var written = source.lower_case
+    fallback place.is_local or written.starts_with("file:")
+    arguments.append("--upload-pack={_reading_side}")
+}
+
+func check_a_fetch(fetching: GitRun) {
+    var listing_path: Path? = "{copy_folder}.files"
+    crash listing_path
+    var listing_file = File(listing_path)
+    var is_listed = listing_file.exists()
+    var listing = CommandLine.Attempt(listing_path, is_listed)
+    var pins_answer = pins.check_an_unfetched_copy(fetching, source, listing, copy_folder)
+    pins_answer.tell()
+    pins_answer = pins.check_an_unclonable_url(fetching, source)
+    pins_answer.tell()
 }
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
@@ -67,9 +148,11 @@ func bring(inner: String) {
     var held = taken_lock()
     var earlier = record.brought.copy()
     if not record.is_read() {
-        start_afresh(record)
+        fetch_afresh()
+        crash record
         write_each(record, earlier)
     }
+    crash record
     write_each(record, [scope])
     held.unlock()
 }
@@ -134,7 +217,7 @@ func start_afresh(starting: CopyRecord) {
     crash folder_path
     var left_over = Directory(folder_path)
     if left_over.exists() {
-        var removed = left_over.remove_all()
+        var removed = left_over.remove() or left_over.remove_all()
         tell_unwritten(removed)
     }
     starting.forget()
@@ -156,6 +239,7 @@ func write_each(writing: CopyRecord, scopes: List<String>) {
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
 func write_what_is_under(writing: CopyRecord, scope: String) {
+    ready_the_repository()
     read_the_names()
     var link = link_on_the_way_to(scope)
     var pins_answer = pins.check_a_symbolic_link(link)
@@ -211,7 +295,7 @@ func names_under(scope: String): List<String> {
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
 func read_the_names() {
     fallback committed.is_empty
-    var listing = git("", ["--git-dir={git_folder}", "ls-tree", "-r", "-z", "--full-tree", full_commit])
+    var listing = git(["--git-dir={git_folder}", "ls-tree", "-r", "-z", "--full-tree", full_commit])
     var code = listing.run()
     var pins_answer = pins.check_a_step_of_the_copy(code, copy_folder)
     pins_answer.tell()
@@ -289,7 +373,7 @@ func check_out_the_asked(asked: List<String>) {
 
 func run_with_the_index(arguments: List<String>) {
     var absolute = absolute_copy()
-    var process = git("", arguments)
+    var process = git(arguments)
     process.environment_variables["GIT_INDEX_FILE"] = "{absolute}.index"
     var code = process.run()
     var pins_answer = pins.check_a_step_of_the_copy(code, copy_folder)
@@ -317,6 +401,7 @@ func tell_unwritten(is_done: Boolean) {
     pins_answer.tell()
 }
 
+# ../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
 func local_place(): String {
     var folder = "{loading_folder}/{repository}"
     var folder_path: Path? = folder
@@ -326,21 +411,25 @@ func local_place(): String {
     var finding = CommandLine.Attempt(folder, exists)
     var pins_answer = pins.check_a_missing_repository(finding)
     pins_answer.tell()
-    var prefix = git_run(folder, ["rev-parse", "--show-prefix"])
-    pins_answer = pins.check_a_folder_that_is_no_repository(prefix)
-    pins_answer.tell()
-    pins_answer = pins.check_a_folder_inside_a_repository(answered)
-    pins_answer.tell()
-    var top = git_run(folder, ["rev-parse", "--show-toplevel"])
-    pins_answer = pins.check_a_folder_that_is_no_repository(top)
-    pins_answer.tell()
-    var top_path = answered
+    var top_path = absolute_of(folder)
+    if not holds_a_repository(top_path) {
+        var outer = repository_above(top_path)
+        var nothing = GitRun(1, "")
+        if outer.is_empty {
+            pins_answer = pins.check_a_folder_that_is_no_repository(nothing)
+            pins_answer.tell()
+        }
+        var length = top_path.length
+        var start = outer.length + 1
+        var prefix = top_path.slice(start, length)
+        crash prefix.class == String
+        pins_answer = pins.check_a_folder_inside_a_repository(prefix)
+        pins_answer.tell()
+        pins_answer = pins.check_a_folder_that_is_no_repository(nothing)
+        pins_answer.tell()
+    }
     top_folder = top_path
-    var found_folder = git_run(folder, ["rev-parse", "--absolute-git-dir"])
-    pins_answer = pins.check_a_folder_that_is_no_repository(found_folder)
-    pins_answer.tell()
-    git_folder = answered
-    resolve_the_commit()
+    source = top_path
     var keyed = top_path
     var has_a_drive = top_path.length > 1 and top_path[1] == ":"
     if has_a_drive {
@@ -350,7 +439,59 @@ func local_place(): String {
     crash segments.last.class == String
     var label = label_of(segments.last)
     var number = number_of(keyed)
-    return "{copies}/{label}_{number}"
+    repository_name = "{label}_{number}"
+    return "{copies}/{repository_name}"
+}
+
+func holds_a_repository(folder: String): Boolean {
+    var entry_path: Path? = "{folder}/.git"
+    fallback entry_path
+    var entry_folder = Directory(entry_path)
+    var entry_file = File(entry_path)
+    return entry_folder.exists() or entry_file.exists()
+}
+
+func repository_above(folder: String): String {
+    var above = folder
+    var last = above.last_index_of("/")
+    while last.class == Integer and last > 0 {
+        var parent = above.slice(0, last)
+        crash parent.class == String
+        above = parent
+        if holds_a_repository(above) {
+            return above
+        }
+        last = above.last_index_of("/")
+    }
+    return ""
+}
+
+func absolute_of(folder: String): String {
+    var forward = folder.replace("\\", "/")
+    var is_absolute = forward.starts_with("/") or forward.length > 1 and forward[1] == ":"
+    if not is_absolute {
+        var working = program.working_directory()
+        crash working.class == String
+        var working_forward = working.replace("\\", "/")
+        forward = "{working_forward}/{forward}"
+    }
+    var kept = List<String>()
+    var segments = forward.split("/")
+    var index = 0
+    while index < segments.count {
+        var segment = segments[index]
+        if segment == ".." and kept.count > 1 {
+            kept.remove_at(kept.count - 1)
+        } else if segment != "." and (index == 0 or not segment.is_empty) {
+            kept.append(segment)
+        }
+        index = index + 1
+    }
+    var joined = kept.join("/")
+    if joined.is_empty {
+        return "/"
+    }
+    return joined
 }
 
 func cloned_place(): String {
@@ -376,27 +517,9 @@ func cloned_place(): String {
     }
     var label = label_of(name)
     var number = number_of(url)
-    var place = "{copies}/{label}_{number}"
-    git_folder = "{place}/repository"
-    var bare_path: Path? = git_folder
-    crash bare_path
-    var bare = Directory(bare_path)
-    if not bare.exists() {
-        make_the_folders(place)
-        var cloned = git_run_with_errors(["clone", "--bare", "--quiet", "--", url, git_folder])
-        var pins_answer = pins.check_an_unclonable_url(cloned, url)
-        pins_answer.tell()
-    }
-    var known = commit_of_the_pin()
-    if known.class != String {
-        var heads = "+refs/heads/*:refs/heads/*"
-        var tags = "+refs/tags/*:refs/tags/*"
-        var updated = git_run_with_errors(["--git-dir={git_folder}", "fetch", "--quiet", "--", url, heads, tags])
-        var pins_answer = pins.check_an_unclonable_url(updated, url)
-        pins_answer.tell()
-    }
-    resolve_the_commit()
-    return place
+    repository_name = "{label}_{number}"
+    source = url
+    return "{copies}/{repository_name}"
 }
 
 func resolve_the_commit() {
@@ -411,7 +534,7 @@ func resolve_the_commit() {
 
 func commit_of_the_pin(): String? {
     var asked = "{commit}^\{commit}"
-    var found = ran("", ["--git-dir={git_folder}", "rev-parse", "--quiet", "--verify", asked])
+    var found = ran(["--git-dir={git_folder}", "rev-parse", "--quiet", "--verify", asked])
     fallback found
     return answered
 }
@@ -442,8 +565,8 @@ func make_the_folders(path: String) {
     }
 }
 
-func ran(folder: String, arguments: List<String>): Boolean {
-    var process = git(folder, arguments)
+func ran(arguments: List<String>): Boolean {
+    var process = git(arguments)
     var code = process.run()
     var output = process.read_output_as_string()
     crash output.class == String
@@ -451,8 +574,8 @@ func ran(folder: String, arguments: List<String>): Boolean {
     return code == 0
 }
 
-func git_run(folder: String, arguments: List<String>): GitRun {
-    var process = git(folder, arguments)
+func git_run(arguments: List<String>): GitRun {
+    var process = git(arguments)
     var code = process.run()
     var output = process.read_output_as_string()
     crash output.class == String
@@ -461,7 +584,7 @@ func git_run(folder: String, arguments: List<String>): GitRun {
 }
 
 func git_run_with_errors(arguments: List<String>): GitRun {
-    var process = git("", arguments)
+    var process = git(arguments)
     process.with_errors = true
     var code = process.run()
     var output = process.read_output_as_string()
@@ -470,14 +593,13 @@ func git_run_with_errors(arguments: List<String>): GitRun {
     return GitRun(code, answered)
 }
 
-func git(folder: String, arguments: List<String>): Process {
-    var given = List<String>()
-    if not folder.is_empty {
-        given.append("-C")
-        given.append(folder)
-    }
-    arguments.each(given.append)
-    return Process("git", given)
+# ../../documentation/reading.md#the-copy-of-a-pinned-commit
+func git(arguments: List<String>): Process {
+    var process = Process("git", arguments)
+    var folder: Path? = repositories
+    crash folder
+    process.working_directory = folder
+    return process
 }
 
 func label_of(name: String): String {

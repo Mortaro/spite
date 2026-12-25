@@ -17,6 +17,7 @@ var raised = 0
 var told_places = List<String>()
 var told_notes = List<String>()
 var failed_checks = List<String>()
+var printed_later = List<String>()
 var running_check = ""
 var builds_on = false
 var goes_on = false
@@ -57,7 +58,7 @@ func add(problem: Problem) {
         problem.typed_line = typed.shown_at(problem.file_path, problem.line)
     }
     problems.append(problem)
-    fallback not fixes.has_fixed(problem.file_path, problem.line)
+    fallback not fixes.has_fixed(problem.file_path, problem.line) and not printed_later.contains(running_check)
     show(problem)
 }
 
@@ -172,6 +173,11 @@ func get_stops_the_running_check(): Boolean {
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func get_goes_on_past_a_mistake(): Boolean {
     return goes_on or stops_the_running_check
+}
+
+# ../../documentation/architecture.md#a-check-shows-each-mistake-as-it-is-found
+func print_the_rest_of_this_check_later() {
+    printed_later.append(running_check)
 }
 
 func has_failed(check: String): Boolean {

@@ -1,0 +1,90 @@
+# ../../../compiler/documentation/optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form
+
+var console = Console()
+var program = Program()
+var hits = Hits()
+var ledger = Ledger()
+
+var written = List<String>()
+
+var _atomic_update = " atomically"
+var _lock_owner = "this thread's number"
+
+func ACallbackSingletonsNumbersAreAtomic() {
+    var hearing = ForeignCallback(hits.hear, 'no_context')
+    var recording = ForeignCallback(ledger.hear, 'no_context')
+    crash hearing.address != 0 and recording.address != 0
+    var index = 0
+    while index < 10 {
+        hits.note(index)
+        ledger.record(index)
+        index = index + 1
+    }
+    console.print("counted", hits.total, "recorded", ledger.total, "notes", ledger.notes.count)
+    var hits_rests = hits_past(9)
+    var ledger_rests = ledger_past(9)
+    console.print("the same rests:", hits_rests == ledger_rests)
+    read_the_low_ir()
+    console.print("a number each function touches once:")
+    show("Hits.note", "total")
+    show("Hits.hear", "heard")
+    console.print("a number inside the lock:")
+    show("Ledger.record", "total")
+    console.print("a number read from another class:")
+    show("hits_past", "total")
+    show("ledger_past", "total")
+}
+
+func hits_past(start: Integer): Integer {
+    fallback start > 0
+    var rest = hits.total % start
+    return rest + hits_past(start - 1)
+}
+
+func ledger_past(start: Integer): Integer {
+    fallback start > 0
+    var rest = ledger.total % start
+    return rest + ledger_past(start - 1)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func show(function: String, attribute: String) {
+    var heading = "function ACallbackSingletonsNumbersAreAtomic.{function}:"
+    var plain_store = ".{attribute} |"
+    var inside = false
+    var was_found = false
+    var updates = 0
+    var locks = 0
+    var stores = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with(heading)
+            was_found = was_found or inside
+        } else if inside {
+            var trimmed = line.trimmed
+            if trimmed.contains(_lock_owner) {
+                locks = locks + 1
+            } else if trimmed.contains(_atomic_update) {
+                updates = updates + 1
+            } else if trimmed.starts_with("bits_32 at ") and trimmed.contains(plain_store) {
+                stores = stores + 1
+            }
+        }
+        index = index + 1
+    }
+    crash was_found
+    console.print("    {function}: atomic steps {updates}, locks {locks}, plain stores {stores}")
+}

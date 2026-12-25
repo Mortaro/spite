@@ -11,8 +11,8 @@ them as they are and lets nothing go when it returns. The caller holds what it p
 or a parameter), `this`, a singleton, or an object it has just made and lets go after the call.
 
 **When it applies:** to every parameter the function never assigns. A function that writes `parameter = other`
-counts that parameter, since the assignment lets go of what it held. A function that runs as a step of a
-`Concurrent` work (one that can wait) counts its parameters too, since its frame outlives the call that started it.
+counts that parameter, since the assignment lets go of what it held. A function that runs as a step of
+[frame work](architecture.md#what-the-compiler-writes-itself) (one that can wait) counts its parameters too, since its frame outlives the call that started it.
 
 **What the caller counts instead:** an argument or a receiver read from a place the call may assign (an attribute
 the callee, or anything it calls, writes; a list slot; a back reference; the answer of a wait) is counted by the
@@ -92,8 +92,8 @@ thread could empty the list while the item is in use.
 
 **When it does not apply:** when the name is assigned again anywhere in the function, when what it came from is
 itself a name that is assigned again, when anything after it in the block may write the slot (by the same rules as
-the [attribute passed to a call](#an-attribute-a-call-cannot-assign-is-passed-without-counting)), or in a step of a
-`Concurrent` work. Then the name counts what it holds.
+the [attribute passed to a call](#an-attribute-a-call-cannot-assign-is-passed-without-counting)), or in a step of
+frame work. Then the name counts what it holds.
 
 An `append` (to this list or any other list of its class) is not such a write: it fills the empty slot past the
 end, so it never replaces or lets go of an item a name holds. A loop that reads `var item = items[index]` and
@@ -513,7 +513,7 @@ themselves, are not singletons, and nothing in the whole program asks which obje
 or keys a `Dictionary` with it. An `==` through the `equals` a class is given asks only the attributes, which a shared
 copy answers like the original, so it does not stop the sharing. No code on another thread
 (a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
-nothing; the program makes no `Concurrent`, the function does not wait, and the build is not a `--repl`, `--repl-port`,
+nothing; the program has no frame work, the function does not wait, and the build is not a `--repl`, `--repl-port`,
 `--development` or `--hot-reload` one.
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
@@ -565,7 +565,7 @@ range for each operand (the proof `proofs/ranges`), the rule of
 func total(values: List<Integer>): Long {
     var sum: Long = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         sum = sum + values[index]
         index = index + 1
     }
@@ -659,7 +659,7 @@ the same report.
 
 ## A proven read tests only its bounds
 
-`values[index]` where a bound proves the read (`while index < values.count()`) is a call to the list's `get_at`, which
+`values[index]` where a bound proves the read (`while index < values.count`) is a call to the list's `get_at`, which
 answers a `T?`, and a test that halts when the answer is missing. For a library `List` whose items are not `T?`
 (numbers, `Boolean`, objects), the compiler writes the read in place instead: one unsigned comparison of the index
 with the list's length, which halts the same way when the index is below 0 or the list changed, one load of the
@@ -669,7 +669,7 @@ item, and for an object the count the call's answer would have taken. `count()` 
 func rises(values: List<Integer>, threshold: Integer): Integer {
     var count = 0
     var index = 1
-    while index < values.count() {
+    while index < values.count {
         if values[index] - values[index - 1] > threshold {
             count = count + 1
         }
@@ -679,7 +679,7 @@ func rises(values: List<Integer>, threshold: Integer): Integer {
 }
 ```
 
-The loop calls nothing: `values.count()` is a load, and each read is a comparison and a load.
+The loop calls nothing: `values.count` is a load, and each read is a comparison and a load.
 
 When it does not apply: a list of `T?` items, of unions or of function values still calls `get_at`; a `List` whose `get_at` or `count` a program replaces by reopening the class calls the
 replacement. What a user can observe: nothing but the time; the message of a read outside its list is the same.
@@ -912,7 +912,7 @@ it is its address: no allocation, no copy, nothing let go. Equal literals share 
 func tally(words: List<String>): Integer {
     var found = 0
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
         if word == "gold" {
             found = found + 1
@@ -964,9 +964,9 @@ var _sites = List<String>()
 var _counts = List<Integer>()
 
 func failed(site: String) {
-    var newest = _sites.last()
+    var newest = _sites.last
     if newest == site {
-        var at = _counts.count() - 1
+        var at = _counts.count - 1
         var count = _counts[at]
         crash count
         _counts[at] = count + 1
@@ -1063,7 +1063,7 @@ characters, still splits.
 func names_any(key: String, registers: List<Integer>): Boolean {
     var words = key.split(" ")
     var index = 0
-    while index < registers.count() {
+    while index < registers.count {
         var register = registers[index]
         if words.contains("r{register}") {
             return true
@@ -1103,7 +1103,7 @@ no text is made.
 func names_any(key: String, registers: List<Integer>): Boolean {
     var words = key.split(" ")
     var index = 0
-    while index < registers.count() {
+    while index < registers.count {
         var register = registers[index]
         if words.contains("r{register}") {
             return true
@@ -1227,7 +1227,7 @@ time.
 
 A local declared from a singleton (`var rules = Rules()`, or from a call answering one) and never assigned again
 is not counted either: it is the singleton, read as it is and let go of nothing when its block ends. A local of a
-union or a shape that holds a singleton, one assigned again, and one in a step of a `Concurrent` work count it as
+union or a shape that holds a singleton, one assigned again, and one in a step of frame work count it as
 before.
 
 ## A data constant is never counted
@@ -1544,7 +1544,7 @@ latest at the next drop point.
 ## Counts are atomic only in a program with threads
 
 Taking and letting go of a count is a plain addition and subtraction on the object's count, unless the program can
-run code on another thread: one that starts a `Parallel` (a banded loop included), makes work and calls a function
+run code on another thread: one that starts pool work (a banded loop included), makes work and calls a function
 that waits (a thread of the pool runs it), or makes a `ForeignCallback`, which C may call from a thread of its own. Only such a program takes a count with a locked
 addition (`lock inc`) and lets one go with a locked subtraction; the allocator's own lists take their lock only there
 too. Whether threads can enter is asked once, before anything is lowered
@@ -1555,12 +1555,12 @@ generator and the passes that write counts (`released_in_place`, the free functi
 func Counts() {
     var names = List<String>()
     names.append("ada")
-    console.print(names.count())
+    console.print(names.count)
 }
 ```
 
 Nothing here starts a thread, so the text's count is taken and let go with plain arithmetic. What a user can
-observe: the time. A program that makes a `Concurrent` and no `Parallel` runs its tasks on its own thread and counts
+observe: the time. A program with frame work and no pool work runs its tasks on its own thread and counts
 plainly, unless it calls a function that waits, which a thread of the pool may run for it.
 
 ## Whether threads can enter is asked before lowering
@@ -1568,10 +1568,10 @@ plainly, unless it calls a function that waits, which a thread of the pool may r
 A program's functions are lowered each alone, in parallel, before they are joined, so a mark one function's lowering
 left (a callback it writes, a thread it starts) would reach the others only after they were written. The answer is
 therefore asked of the built program before any function is lowered (`Waits.lets_threads_enter`): threads can enter
-when it starts a `Parallel` or a banded loop (`Waits.started_in_parallel`), reaches a `ForeignCallback`
+when it starts pool work or a banded loop (`Waits.started_in_parallel`), reaches a `ForeignCallback`
 (`Waits.has_callbacks`), or makes work and calls a function that waits, which a thread of the pool may then run for it
 (`helped`); a hot reload keeps the running program's answer (`threads_like_the_running`). A program whose only work
-is a `Concurrent` that calls nothing that waits runs on one thread and counts plainly. `Lowering.answer_whether_threads_enter`
+is frame work that calls nothing that waits runs on one thread and counts plainly. `Lowering.answer_whether_threads_enter`
 gives it to `LoweredProgram.answer_whether_threads_enter`, once, and every pass reads the same `uses_threads`; reading
 it before it is answered stops the compiler, and lowering a thread's start or a callback where the answer is no stops
 it too (`FunctionLoweringState.note_it_uses_threads`), so a missed way in is a compiler crash, never a plain count
@@ -1600,7 +1600,7 @@ func PlainCounts() {
         points.append(point)
         index = index + 1
     }
-    console.print(sum, points.count())
+    console.print(sum, points.count)
 }
 ```
 
@@ -1653,7 +1653,7 @@ walks each band on its own, and leaves out of its classes those made in the pass
 Code that only ends the program counts every class it names, since the proof does not follow it.
 
 **What a program can observe:** the time. Only a loop over positions that bands is covered; an `each_<member>()`
-walk in bands, a `Parallel` and overlapped calls count every class they name, as before. A class reached through
+walk in bands, pool work and overlapped calls count every class they name, as before. A class reached through
 an item stays locked: two items may share an object the passes only read, and the bands check only what they
 write is held once.
 
@@ -1669,7 +1669,7 @@ captured object.
 func gathered(shapes: List<Shape>): Integer {
     var even = List<Shape>()
     var index = 0
-    while index < shapes.count() {
+    while index < shapes.count {
         var shape = shapes[index]
         if shape.seed % 2 == 0 {
             even.append(shape)
@@ -1747,8 +1747,8 @@ to the rounding.
 - **Threads**: in a program with threads every thread keeps its own lists in a block of its own, found through a
   thread slot read straight from the thread's own block (`gs:[0x1480]`), so no allocation takes a lock. A block
   freed on another thread than its owner's is pushed with one compare-exchange onto the owner's returned list,
-  which the owner takes back whole, with one exchange, when its own list for a class runs dry. When a thread a
-  `Parallel` started finishes, its lists are kept for the next thread that starts, so starting threads again and
+  which the owner takes back whole, with one exchange, when its own list for a class runs dry. When a thread that
+  pool work started finishes, its lists are kept for the next thread that starts, so starting threads again and
   again does not grow the memory.
 - **Nothing is silent**: memory is cleared as `HeapAlloc` cleared it (a grown block's new bytes are 0), freeing
   memory twice stops with `the program freed the same memory twice`, freeing or resizing a pointer the allocator
@@ -1824,8 +1824,8 @@ them again before it asks the heap (`take_a_kept_large_block`, `keep_a_freed_lar
   that works in each frame keep theirs, and a program that went quiet has them back after a second. A thread wakes
   once for that and not again.
 
-A block the thread keeps is marked as let go of, so freeing it twice stops the program as before. When a thread a
-`Parallel` ran on ends, its lists go to the next thread with its small ones.
+A block the thread keeps is marked as let go of, so freeing it twice stops the program as before. When a thread that
+pool work ran on ends, its lists go to the next thread with its small ones.
 
 **When it does not apply:** blocks above 256 KiB, whose pages the system hands out already cleared and takes back at
 once; a thread that keeps 1 MiB already; a build that reloads code, whose large blocks are all on one list it walks.
@@ -2083,11 +2083,11 @@ generic $component_type
 func describe(): String {
     if $component_type.is_fixed_size {
         var packed = List<$component_type>()
-        var packed_count = packed.count()
+        var packed_count = packed.count
         return "inline, {packed_count} so far"
     }
     var listed = List<$component_type>()
-    var listed_count = listed.count()
+    var listed_count = listed.count
     return "as references, {listed_count} so far"
 }
 ```
@@ -2291,13 +2291,13 @@ var attack = 9
 var loot = List<String>()
 
 func describe(): String {
-    var carried = loot.count()
+    var carried = loot.count
     return "{name} {health} {attack} {carried}"
 }
 ```
 
 If nothing writes `name`, `attack` or `loot`, a monster holds only `health`: `attack` reads as the constant 9,
-`name` is built where `describe()` reads it, and `loot.count()` counts an empty list made in place.
+`name` is built where `describe()` reads it, and `loot.count` counts an empty list made in place.
 
 ## A list of constants nothing changes is made once
 
@@ -2463,7 +2463,7 @@ func register(step: Step) {
 func run(number: Integer): Integer {
     var current = number
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         var step = steps[index]
         current = step.applied(current)
         index = index + 1
@@ -2525,10 +2525,10 @@ before these passes run, and a value must be in the frame when the function resu
 
 ## A walk over known classes makes no reflection object
 
-`Monster.name`, `Part.nested_classes.count()`, `Part.nested_classes.map_names().contains("Alpha")` and a walk over
+`Monster.name`, `Part.nested_classes.count`, `Part.nested_classes.map_names().contains("Alpha")` and a walk over
 `Spite.Class.instances` are answered while the function is built (`building/folded/constants.spite`,
 [proofs.md](proofs.md#a-walk-over-known-classes-is-decided-while-compiling)), so no `Spite.Class` is made for
-them and no table is filled; `Part.nested_classes.first()`, `.last()`, `[0]` and `["Alpha"]` make only the item's object, never the list. A `crash` that holds there writes nothing, a `fallback` a walk copy folds false records no trace, and the local holding a
+them and no table is filled; `Part.nested_classes.first`, `.last`, `[0]` and `["Alpha"]` make only the item's object, never the list. A `crash` that holds there writes nothing, a `fallback` a walk copy folds false records no trace, and the local holding a
 known list is not declared. A walk over every class of the program, `Spite.Class.instances.each(bind)`, is one call per
 class of a copy of `bind` that binds it, so a `has_function("render")` test folds in each copy and a class it does not
 take leaves an empty copy; a class handed to a function (`window.register_classes(Theme)`) makes that
@@ -2701,7 +2701,7 @@ var held: LootRoll? = null      # nothing makes a LootRoll in this build
 func started(pieces: List<Piece>): Integer {
     var total = 0
     var index = 0
-    while index < pieces.count() {
+    while index < pieces.count {
         var piece = pieces[index]
         total = total + piece.start()    # no LootRoll.start in the executable
         index = index + 1
@@ -2752,7 +2752,8 @@ other: a report that shows `place * -1.0` stands apart too (`tests/decimal_steps
 
 is inlined into its caller as a compare, a branch to `checked_half$cold0(value)` and the division. The report reads
 the same: the cold function's calls carry no frame line of their own, and the call to it carries the guard's line,
-so `spite.frame` lines name the guard's function and its callers as before.
+so `spite.frame` lines name the guard's function and its callers as before. In the
+[function map](architecture.md#what-the-compiler-writes-itself) its row says `-`, as for all code the compiler wrote for itself.
 
 Every register the moved blocks write is renamed in one step, past the values passed in, so a call that answers a
 value and its presence (`Boolean?`) keeps the two apart: renamed one at a time, the value's new number was the
@@ -3196,7 +3197,7 @@ that keeps it.
 func largest(...values: List<Integer>): Integer {
     var biggest = 0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         if values[index] > biggest {
             biggest = values[index]
         }
@@ -3262,13 +3263,14 @@ func squares(count: Integer): List<Integer> {
 a written `0` makes no room. **What a program can observe:** nothing but the time and the room, which is at most
 twice the bytes held.
 
-### A room that cannot double grows to what is asked
+### A room that cannot double grows to the largest there is
 
 Twice a room past 1 GiB (1073741823) does not fit in an `Integer`, so `_reserve` doubles only a room at most that
-large and otherwise grows to exactly what is wanted. A text or a buffer filled piece by piece past 1 GiB then keeps
-growing instead of stopping at a doubling that does not fit (mortaro/spite#1324). A list doubles without asking: its
-`_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its own
-in the heap.
+large. A larger one grows once, to the 2147483647 bytes an `Integer` can count: at most twice what it held, as below
+1 GiB. A text or a buffer filled piece by piece past 1 GiB then keeps growing instead of stopping at a doubling that
+does not fit (mortaro/spite#1324), and copies its bytes once more, not at every append. A list doubles without asking:
+its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
+own in the heap. Checked by: tests/a_buffer_grows_past_one_gibibyte, tests/a_buffer_past_one_gibibyte_has_room_for_more.
 
 ## A buffer carries room inside only when it is made for a few bytes
 
@@ -3415,7 +3417,7 @@ change which list the receiver is; any other object appended is made, copied int
 func sum_points(): Long {
     var total: Long = 0
     var position = 0
-    while position < points.count() {
+    while position < points.count {
         var point = points[position]
         total = total + point.across + point.down
         position = position + 1
@@ -3466,7 +3468,7 @@ one array per attribute).
 func sum_points(): Long {
     var total: Long = 0
     var position = 0
-    while position < points.count() {
+    while position < points.count {
         var point = points[position]
         if point.down >= round {
             total = total + point.across + point.down
@@ -3575,7 +3577,7 @@ list's `index_of`:
 ```spite
 func flowing_index(key: String): Integer {
     var index = 0
-    while index < flowing_keys.count() {
+    while index < flowing_keys.count {
         var known = flowing_keys[index]
         if known == key {
             return index
@@ -3683,7 +3685,7 @@ walking every item and then moving every item behind it. The open list of a path
 func cheapest(open: List<Step>): Step {
     var chosen = 0
     var index = 1
-    while index < open.count() {
+    while index < open.count {
         var step = open[index]
         var best = open[chosen]
         crash best
@@ -3773,7 +3775,7 @@ func cheapest(): Integer {
     var best_cost = open[best]
     crash best_cost
     var index = 1
-    while index < nodes.count() {
+    while index < nodes.count {
         var node = nodes[index]
         var cost = open[node]
         crash cost
@@ -3846,7 +3848,7 @@ func largest_remainder(round: Integer): Integer {
     var weights = [4, 3, 2, 1]
     var biggest = 0
     var index = 0
-    while index < remainders.count() {
+    while index < remainders.count {
         crash weights[index]
         var weighted = remainders[index] * weights[index]
         if weighted > biggest {
@@ -3903,6 +3905,9 @@ It applies to `+`, `-` (operands below 2^62), `*` (below 2^31), `/` and `%` (by 
 not fit, the instruction is kept, so the program still halts at run time with the same report.
 
 A retain or a release of a register known to hold nothing (the 0 an attribute of a fresh object reads) is removed.
+
+An answer counts as a constant from the next instruction on, so a chain of 20,000 additions is folded in one round over
+the function. It took one round per addition before, and time that grew with the square of the chain (#1354).
 
 ## Walks over classes, values and members are unrolled while compiling
 
@@ -4061,7 +4066,7 @@ func Checkout() {
 func price(amount: Integer): Integer {
     var total = amount
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         if steps[index] == 'discount' {
             total = total - total / 10
         }
@@ -4128,14 +4133,14 @@ copies hold at most 1024 instructions. Each copy then knows the counter's value,
 fold: a walk over a list of three known items becomes three straight pieces of code, each with its item known.
 The count is found by following the loop pass by pass from its start; a pass must decide at least one of the
 loop's exits from known values, so a loop whose end only the run knows stops being counted at its first pass. A
-loop that ends early on a value only the run knows (`while all and index < headers.count()`) is still unrolled:
+loop that ends early on a value only the run knows (`while all and index < headers.count`) is still unrolled:
 each copy keeps that test.
 
 ```spite
 func match_into(entity: Integer, found: List<Integer>): Boolean {
     var index = 0
     var all = true
-    while all and index < headers.count() {
+    while all and index < headers.count {
         crash headers[index]
         var place = entity % headers[index]
         found[index] = place
@@ -4216,7 +4221,7 @@ attributes from parameters), nothing else in the program writes it, and it holds
 ```spite
 func measure(values: List<Integer>, plain: Meter, squared: Meter) {
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         var value = values[index]
         plain.add(value)
         squared.add(value)
@@ -4526,7 +4531,7 @@ compiler's 107.2 s (five runs each, alternating, on a loaded machine); its build
 ## A frame loop with nothing to start studies nothing
 
 Deciding whether a piece of frame work is started needs what every function of the program writes and returns
-(`FrameStarts.study_every_function`, a whole-program study). `FrameReach` first walks only what the frame loops
+(`Frame.Starts.study_every_function`, a whole-program study). `Frame.Reach` first walks only what the frame loops
 reach, with no study: it notes every call that could be a piece, every wait written in a function, and which
 functions wait in place once the pieces are started (`may_start_any`). The program is studied only when one piece
 would start. A sleep loop that only waits for a file or polls, the compile server's loop of mortaro/spite#737 at
@@ -4535,7 +4540,7 @@ compiler (54 s without the loop).
 
 ## Any call the frame reaches that waits is started
 
-D4941 (mortaro/spite#821). `FrameReach` walks the passes of every frame loop and every function they reach,
+D4941 (mortaro/spite#821). `Frame.Reach` walks the passes of every frame loop and every function they reach,
 through calls, shapes, constructors and function values. A call through a value reaches only the functions that
 can flow into it (`FunctionValueReach`, the flow the narrowing proof and the comparisons of function values use,
 built once per frame study and only when a value call is met: `Frame.ValueTargets`); a function value handed to a
@@ -4547,7 +4552,7 @@ lets them go when it ends (`Working.keep_the_arguments`), so a text the call sta
 or any constant in a development build) outlives the statement that made it, however late the step first runs.
 A **site** is a statement that calls a function answering nothing, on a class of the program (a singleton
 included), with any receiver and any arguments; a function of the frame loop's own class that sleeps, itself or
-through functions of that class, is the frame's pace and is no site (`FrameReach.settle_the_sleeps`: a sleep on
+through functions of that class, is the frame's pace and is no site (`Frame.Reach.settle_the_sleeps`: a sleep on
 another object, as in a piece that reads `waiter.read()`, does not make it the pace). The functions that **wait in place** are
 those that call a wait (`Program.sleep`, the blocking library calls, a join) or call such a function through anything
 but a site; a site is started when its function waits in place. So the innermost call around each wait is the
@@ -4580,7 +4585,7 @@ the last one ends, a call waits in place again. A program that starts nothing ha
 Whether a call waits also decides what a frame loop may start: a function that writes an attribute from a value it
 read before a wait holds the calls that could write it meanwhile
 ([a wait that carries a value](#a-wait-that-carries-a-value-holds-the-frame)). So the study of the waits follows
-function values the way `FrameReach` does (`Facts.follows_values`, on for a frame's study only):
+function values the way `Frame.Reach` does (`Facts.follows_values`, on for a frame's study only):
 
 - A function handed to a call counts at the call that hands it: `tests.each(before.append)` waits only when `append`
   does. That another part of the program hands `each` a function that waits changes nothing here.
@@ -4601,7 +4606,7 @@ across its wait was lost (tests/frame_waits_kept_through_a_function_value).
 ## A started call keeps the order of what follows it
 
 A site whose caller is not the frame loop's own code on another object is checked against what follows it
-(`FrameOrder`): the rest of its function, and the rest of every function of the same object that calls that
+(`Frame.Order`): the rest of its function, and the rest of every function of the same object that calls that
 function, up to the end of the frame's pass (a frame loop's next pass is not "what follows"). The piece's reach
 and what follows (with their reach) are summed as attributes read and written, named by their class
 (`Store.saved`), and whether they use files or the console. An attribute of `this` read or written in a constructor
@@ -4611,13 +4616,15 @@ loop starts (a loop's next pass may come after the local was handed on): its att
 called on it do to `this` (`room.append(byte)` writing `item_count`), count for neither, and so do the calls those
 functions make on `this`. A function that hands `this` on (as an argument, a value or an attribute's new value), or
 calls on `this` one that does, makes its object shared again: its effects, and those of the calls made on the
-object, then count (`FrameOrder.reached_from_an_access`). A crash's path (a block that ends in a stop) counts only the
+object, then count (`Frame.Order.reached_from_an_access`). A crash's path (a block that ends in a stop) counts only the
 attributes it reads itself, the values its report shows: the text it builds is its own, and every call into
 `Spite.Fault` runs after `Spite.Fault.crashed` has claimed the crash gate, when no other thread runs on
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). So a `crash` after a started call's
 answer is read, or one inside a library function the piece reaches, no longer holds it in place. The site waits in place when one side writes what the other reads or writes, when one side changes files (writes,
 appends, removes, moves, locks, or makes a folder: `LibraryNames.changes_files`) and the other uses files, or when both
-use the console. Two sides that only read files never hold each other. `Program.sleep` reaches nothing either side counts: it waits for a while and
+use the console. Two sides that only read files never hold each other. What Linux keeps
+in files and Windows in the system (the program's arguments and environment, the machine's name tables, the libraries it
+opens) is read by `Linux.Kernel._whole_file`, not through `File`, so it counts as no file on either system. `Program.sleep` reaches nothing either side counts: it waits for a while and
 touches only what it makes for the system, which on Linux is the two `Buffer`s it hands to `nanosleep`, so a frame's
 own sleep after a piece never holds it (mortaro/spite#962). The frame loop's own functions keep the rule from before D4941 for memory: what they do
 after a call on another object sees its changes once its waits end. Files are held by no object, so such a site is
@@ -4626,20 +4633,20 @@ function that changes them and the one that uses them (mortaro/spite#1306: a fra
 one object and checked it through another read the file before the mark was written). The console is not checked
 there: lines in another order are what the rule accepts, and a frozen frame is not. A held site uncuts the paths through it, so a
 site that waited only through it now waits in place: the hazards are checked again, with the waits settled anew,
-until no site is held (`FrameStarts.hold_the_hazards`), and a site is never started before its hazards are checked.
+until no site is held (`Frame.Starts.hold_the_hazards`), and a site is never started before its hazards are checked.
 
 ## A loop whose only wait is started keeps it
 
 A `while` that is neither a frame loop nor counted (its condition compares a counter below a bound and its last
 statement adds a whole number to that counter) must still wait in place after its sites start, or it would run
-again at once. `FrameReach.hold_what_a_loop_needs` holds every started site its pass reaches without crossing a
+again at once. `Frame.Reach.hold_what_a_loop_needs` holds every started site its pass reaches without crossing a
 started site when nothing else in the pass waits, and the waits are settled again until nothing changes.
 
 ## A wait the frame reads the answer of becomes a piece
 
 A statement of synchronous frame work (reached from a frame loop's pass without crossing a started site) that waits
 in place, that is not a site (it reads what it waited for, its call answers something nobody reads, or it calls into
-the standard library), and that is not the frame's pace, starts a piece the compiler writes (`FrameRests`): the rest of
+the standard library), and that is not the frame's pace, starts a piece the compiler writes (`Frame.Rests`): the rest of
 its block, up to the first statement that is the frame's pace, moves into a new function of the same class
 (`name$waitsN`, placed as the function it came from, so a crash names that function and line), whose parameters
 are the names the moved statements read and do not declare, with the types they were declared with. The block
@@ -4652,7 +4659,7 @@ not started.
 A frame loop starts no call while a function it reaches writes an attribute from a value it read before a wait,
 since a started call could write that attribute meanwhile. A value handed in as a parameter is followed to where
 it came from (mortaro/spite#879): a function that stores a handed value after a wait records which attributes it
-writes (`FrameStarts.parameter_writes`, settled by repeating the study until nothing grows), and the call is a
+writes (`Frame.Starts.parameter_writes`, settled by repeating the study until nothing grows), and the call is a
 hazard only where its caller hands it a value read from one of those attributes. Before, a parameter carried over a
 wait matched any attribute the callee wrote: on Linux, where turning a text into an `IpAddress` reads the hosts
 file (a wait), `Tcp.Client.connect(address, port)` from a frame loop held every started call of the class because
@@ -4675,15 +4682,15 @@ held the frame. The writes a call reaches are followed with the object they are 
 `called_on`): `this` of a function called on a made object is that object, and a constructor's `this` is always new.
 A made object counts as someone else's again when its function also stores it in an attribute, a list or a
 dictionary, hands it to a constructor, gives it a second name, starts a call with it or takes a function of it. Handed
-to a function, it is followed into the parameter (`FrameStarts.keeps`): one that stores the parameter, answers it or
+to a function, it is followed into the parameter (`Frame.Starts.keeps`): one that stores the parameter, answers it or
 hands it on to a function that does keeps the object, and so does a call through a `type` or a function value, which
-nobody follows. A function the compiler writes is read like any other (`FrameStarts.body_of`): it joins the program
+nobody follows. A function the compiler writes is read like any other (`Frame.Starts.body_of`): it joins the program
 after this study, and `Buffer._reserve`, called before each write of `filled_bytes`, taken for an unknown one made
 every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
 (tests/frame_starts_past_an_object_a_call_makes).
 
 A value read from an object only this function has is no value the frame could write meanwhile, whatever the call
-writes (`FrameStarts.shared_reads`). Such an object is made here, or answered by a function that made it and kept it
+writes (`Frame.Starts.shared_reads`). Such an object is made here, or answered by a function that made it and kept it
 nowhere (`answers_its_own`), nobody it is handed to keeps it, and it is no singleton. Without this a `Tls.Connection` that sends fills
 its own `Buffer` attributes, which counted against the size of the bytes a server had just read, and `Tls.Server`
 started from a frame loop held the frame (tests/library_calls_that_wait_let_the_frame_go_on, one piece of work for
@@ -5064,7 +5071,7 @@ never the one that reached zero.
 ```spite
 func ticks(positions: List<Position>, velocities: List<Velocity>) {
     var index = 0
-    while index < positions.count() {
+    while index < positions.count {
         crash velocities[index]
         var moving = {position: positions[index], velocity: velocities[index]}
         mover.advance(moving, 2)
@@ -5082,7 +5089,8 @@ A jump, or one side of a branch, that leads to a block which only computes a con
 straight to the side that block would take, when what the jumping block leaves is enough to decide it: a constant it
 wrote last (`missing = 0`), a copy of one, or, on a branch's side, the branch's own condition (false on the false
 side; true on the true side when the condition is a comparison). The block jumped over may compute constants,
-copies and comparisons that nothing outside it reads, and release a register that is known to be null there.
+copies and comparisons that nothing outside it reads, and release a register that is known to be null there. A register
+written once in the whole function, by a constant, is known in every block, wherever that constant stands.
 
 ```spite
 crash velocities[index]
@@ -5135,10 +5143,11 @@ It runs right after the first removal of unread values, and once more at the end
 
 ## A comparison tested against zero is the opposite comparison
 
-`t = a > b` followed at once by `u = t == 0`, where `t` is read nowhere else, is `u = a <= b` (and `u = t != 0` is
-`t` itself), so the branch on `u` is one compare and jump instead of a compare, a byte set, a test of it and a
+`t = a > b` followed by `u = t == 0`, with nothing but constants between them, where `t` is read nowhere else, is
+`u = a <= b` (and `u = t != 0` is `t` itself), so the branch on `u` is one compare and jump instead of a compare, a byte set, a test of it and a
 jump. A list's growth test (`if not count > capacity`) is written that way. Only whole numbers are inverted: a
-decimal comparison against a value that is not a number is false both ways.
+decimal comparison against a value that is not a number is false both ways. The opposite still says that it was turned, so a test
+for a missing value stays one, and what follows a missing value is written after the function.
 
 ## A register that only ever holds one constant is that constant
 
@@ -5213,7 +5222,7 @@ made, forgetting loads at every write of memory, and forgetting a computation wh
 written again), a repeat in that block copies the answer. A computation over a loop's counter (written before the
 loop and on every pass) is shared between two blocks of one pass, since nothing writes the counter between them.
 The following runs until it settles ([every loop after lowering settles](#every-loop-after-lowering-settles-with-no-round-limit)).
-`list.count()` read before a loop and again in the loop's bound test is one load when the loop writes nothing.
+`list.count` read before a loop and again in the loop's bound test is one load when the loop writes nothing.
 The sharing runs again after [what a loop does not change is computed before
 it](#what-a-loop-does-not-change-is-computed-before-it), so two loads of one singleton's slot moved out of a loop
 from two inlined calls are one register, not two.
@@ -5725,7 +5734,7 @@ for `!=` (a NaN equals nothing, itself included), then on the zero flag, so they
 func scaled_sum(values: List<Float>, shift: Float): Float {
     var total: Float = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + (values[index] + shift) * 1.5 + 0.25
         index = index + 1
     }
@@ -5806,7 +5815,7 @@ The proof is [in proofs.md](proofs.md#a-test-a-dominating-test-already-made-is-a
 
 A read or write of a list's item tests its index against the count unsigned (`index < count` with both read as
 unsigned, so a negative index fails too). When that test comes on the true side of a signed `index < count` of the
-same two values (the loop's own test, `while index < values.count()`), with nothing writing either value in between,
+same two values (the loop's own test, `while index < values.count`), with nothing writing either value in between,
 and the index is never negative, the test is always true and is left out: the read goes straight to the item. The
 index is never negative when every write of it is a constant of zero or more, a copy of such a value, or the sum of
 two such values that cannot wrap (checked, or proven not to overflow; the library's wrapping sums do not count). A
@@ -5816,17 +5825,17 @@ the false side of an unsigned `index >= count` (the test a `crash values[pick]` 
 whatever the sign of the index, so `crash values[pick]` then `values[pick]` tests the index once, also when the
 branch reads that test's answer compared with zero. A read `values[at + k]` is proven the same way by a test of
 `at + m` against the count, `k <= m`, with `at` never negative and not written in between: in
-`while at + 2 < values.count()`, `values[at]`, `values[at + 1]` and `values[at + 2]` are read with no test.
+`while at + 2 < values.count`, `values[at]`, `values[at + 1]` and `values[at + 2]` are read with no test.
 
 The tests are looked for twice in each round of cleaning: once early, and once more after the loop's invariant loads
 have moved out of it and equal loads have been merged, since a loop's count read in its test and again in the read
-(`bucket.count()` and `bucket[at]`) are two loads until then.
+(`bucket.count` and `bucket[at]`) are two loads until then.
 
 ```spite
 func add_up(values: List<Float>): Float {
     var total = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + values[index]
         index = index + 1
     }
@@ -5855,7 +5864,7 @@ loop that tests the object (`if holder != null`, a `crash` on it) keeps the load
 
 In a program with threads, a region of a class that work on another thread may touch keeps its load in the loop,
 whatever the loop writes: a loop waiting for another thread (`while station.pumped() < 1000`) must see each new
-value. Such a class is one with a function that a `Parallel` reaches by any chain of calls, or whose attribute such a
+value. Such a class is one with a function that pool work reaches by any chain of calls, or whose attribute such a
 function reads or writes; the passes of a loop that
 [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) do not count, since each band touches
 only its own elements.
@@ -5905,7 +5914,7 @@ is not taken while the program runs on.
     func round_total(values: List<Integer>, picks: List<Integer>, round: Integer): Long {
         var total: Long = 0
         var index = 0
-        while index < picks.count() {
+        while index < picks.count {
             var pick = picks[index] + round
             crash values[pick]
             total = total + values[pick]
@@ -6172,7 +6181,7 @@ func shares(amounts: List<Integer>, parts: Integer): Long {
     crash parts > 0
     var total: Long = 0
     var index = 0
-    while index < amounts.count() {
+    while index < amounts.count {
         var amount = amounts[index]
         total = total + amount / parts + amount % parts
         index = index + 1
@@ -6188,6 +6197,45 @@ A 32-bit `+` or `-` the compiler has proven cannot overflow (`index = index + 1`
 with no sign extension after it: a 32-bit number is held sign-extended (or zero-extended, unsigned), and the 64-bit
 sum of two such numbers whose true sum fits in 32 bits is already that same extended number, as is any bit operation
 of two sign-extended numbers. The library's wrapping sums (`_wrapping_sum`) are left alone, since they may wrap.
+
+**What a program can observe:** nothing but time.
+
+## An unchecked 32-bit operation is one instruction
+
+Every other 32-bit operation without a check (the wrapping sums and products, `&`, `|` and `^` of unsigned numbers, a
+shift by a constant below 32) works in 32 bits in its target's register. The processor clears the upper half of a
+register it writes 32 bits of, which is how an unsigned number is held, so nothing follows it. A signed one is
+sign-extended in place after it. Shifting a signed number right keeps the sign in 64 bits, and needs no extension.
+
+```spite
+func mixed(value: UnsignedInteger, other: UnsignedInteger): UnsignedInteger {
+    var sum = value.wrapping_sum(other)
+    return sum.bits_exclusive_or(value)
+}
+```
+
+is one `add` and one `xor`. It took ten instructions while each result was worked out in 64 bits in `rax`, cut down in
+`rdx` and moved home. A shift whose count is not a constant, or is 32 and more, is still written that way.
+
+**What a program can observe:** nothing but time (`tests/unsigned_operations_answer_alike_at_every_edge` pins the answers).
+
+## Two shifts that meet are a rotation
+
+`x` shifted right by `n`, joined by `|` or `^` with the same `x` shifted left by the rest of its width, is `x` rotated.
+The processor rotates in one instruction, so the pass `rotations` writes the join as one operation, and the two shifts
+are gone when nothing else reads them. It holds for unsigned numbers of 32 and 64 bits, when both counts are constants
+greater than 0 that add up to the width and both shifts stand in the join's block, which they do once
+[small functions are inlined](#small-functions-are-inlined).
+
+```spite
+func rotated(value: UnsignedInteger): UnsignedInteger {
+    var right = value.shifted_right(7)
+    var left = value.shifted_left(25)
+    return right.bits_or(left)
+}
+```
+
+is one `ror`. SHA-256 rotates nine times for every four bytes it reads.
 
 **What a program can observe:** nothing but time.
 
@@ -6215,7 +6263,7 @@ left over), and two keys are compared eight bytes at a time.
 func count_words(words: List<String>): Dictionary<String, Integer> {
     var counts = Dictionary<String, Integer>()
     var index = 0
-    while index < words.count() {
+    while index < words.count {
         var word = words[index]
         var seen = counts[word]
         if seen.class == Integer {
@@ -6315,7 +6363,7 @@ call.
 ## The scheduler is written only for a program that makes work
 
 The scheduler, the handle's functions and the table of calls in a row are low functions the compiler writes,
-only when the program makes a `Concurrent` or a `Parallel`; a program that makes neither carries none of them,
+only when the program has frame work or pool work; a program with neither carries none of them,
 not even an import. The table of calls a frame started and has not seen finish holds no fixed number: it starts
 empty, grows by doubling when a call is started and every slot holds an unfinished one, and each time a site is
 reached the finished calls are let go and the rest moved down in one pass, so a frame that starts a one-second
@@ -6329,28 +6377,28 @@ the lock that guards the list of loops.
 writes `_scheduler_start` and `_scheduler_wait_for` for this program, and `Spite.Work_of_Integer._settled` for the
 join; `--low-ir` shows them.
 
-## A `Parallel` runs on a thread the program keeps
+## Pool work runs on a thread the program keeps
 
-A `Parallel` (and each band of a banded loop, which the compiler starts with the same work node) hands its work to the program's thread pool, which the lowering writes as low functions
+Pool work (and each band of a banded loop, which the compiler starts with the same work node) is handed to the program's thread pool, which the lowering writes as low functions
 (`low_intermediary_representation/lowering/pool_writing.spite`): `_pool_submit` queues the work's block for a thread
 of the pool that waits for work and wakes it, or, when no thread waits, starts a new one with the block;
 `_pool_worker` is every pool thread's entry, which runs a block's work, marks it done, wakes the joiners, and then
 takes the next queued block or waits for one; `_pool_join` waits until a block is done. The pool is one zeroed
 block of the program's data (its lock, its two conditions, its five counts and the queue), so it is
-made by nothing: it is empty until the first `Parallel`, and a program that makes no `Parallel` (and no helper
+made by nothing: it is empty until the first pool work, and a program without pool work (and with no helper
 thread for a blocking call) carries none of it, imports no thread function and allocates nothing for one.
 
     var total = sum_of_squares()
 
 hands `sum_of_squares` to a waiting pool thread (or starts the first one), and joins it where `total` is read. The
-pool grows instead of being a fixed size, so work never waits for a thread to come free: a `Parallel` that joins
-another, or one that waits on a socket for good, cannot keep the rest from running. A pool thread keeps its
+pool grows instead of being a fixed size, so work never waits for a thread to come free: pool work that joins
+other work, or work that waits on a socket for good, cannot keep the rest from running. A pool thread keeps its
 small-block lists between works, so the blocks one work frees serve the next. Queued work holds a waiting thread
 for itself; a thread that finishes and finds it queued takes it and hands the hold back, so the waiting thread
 still counts as waiting and the pool never grows past the work that runs at once (bands started over and over
 once grew it past 1024 threads).
 
-**What a program can observe:** the time. A `Parallel` costs a lock, a queue entry and a wake when a pool thread is
+**What a program can observe:** the time. Pool work costs a lock, a queue entry and a wake when a pool thread is
 waiting, and the start of a thread only when none is; the threads the pool started wait until the program ends.
 A thread that cannot be started stops the program, naming `CreateThread`.
 
@@ -6540,9 +6588,9 @@ uses. Nothing else: making it did nothing a program sees, and it is never let go
 
 ## Thread safety for singletons, the cheapest safe form
 
-In a program that makes a `Parallel`, every singleton the work a `Parallel` runs can reach (following calls from
-each function a `Parallel` starts) is made safe for threads in the first of these forms that holds for what its
-functions do. A singleton no such work reaches gets none of them, and a program without `Parallel` gets none at all.
+In a program with pool work, every singleton that work can reach (following calls from
+each function it starts) is made safe for threads in the first of these forms that holds for what its
+functions do. A singleton no such work reaches gets none of them, and a program without pool work gets none at all.
 
 1. **Nothing, when it never changes after it is made.** No function of its own but its constructor (and the
    attribute defaults run while it is made) assigns its attributes, no other class assigns them, no shape write
@@ -6596,7 +6644,7 @@ func run(): Integer {
 
 With `Settings` only set in its constructor and `HitCounter.record` a single `hits = hits + amount`, `run` reads
 the step in place and adds with one compare-exchange, where every call took two locks before. Measured on
-`thread_safety_for_singletons_the_cheapest_safe_form` (four `Parallel`s running `run`).
+`thread_safety_for_singletons_the_cheapest_safe_form` (`run` as pool work four times at once).
 
 **Not built:** a call between two locked functions that change something going to the unlocked body, and the walk made again after tree shaking (form 1 decided over the
 whole program as written out).
@@ -6606,7 +6654,7 @@ Which singletons keep a lock, and in which form, is decided by the high pass
 
 ## A singleton only function values of another shape reach takes no lock
 
-Which singletons the work of a `Parallel` reaches is found by following calls from each function it starts. A call
+Which singletons pool work reaches is found by following calls from each function it starts. A call
 through a function value could call any function the program takes as a value, so it is followed into every such
 function that can flow into the value called ([proofs.md](proofs.md#a-call-through-a-function-value-reaches-what-flows-into-it)),
 so never into one of another shape: a function taken as a value only for another shape of call
@@ -6622,7 +6670,7 @@ var ledger = Ledger()
 func run(steps: List<func(): Integer>): Integer {
     var total = 0
     var index = 0
-    while index < steps.count() {
+    while index < steps.count {
         var step = steps[index]
         crash step
         total = total + step()
@@ -6630,7 +6678,7 @@ func run(steps: List<func(): Integer>): Integer {
     }
     var amounts = [4, 12, 30, 7]
     var large = amounts.filter(ledger.is_large)
-    return total + large.count()
+    return total + large.count
 }
 ```
 
@@ -6640,7 +6688,7 @@ to it.
 
 ## While no task runs, a singleton's lock is claimed with a plain store
 
-Every thread a `Parallel` (or a helper for a blocking call) starts is counted in one word from just before it
+Every thread that pool work (or a helper for a blocking call) starts is counted in one word from just before it
 starts until its work has returned and let go of what it held. A call that takes a singleton's lock and finds the
 lock free and that count zero claims the lock with a plain store instead of a compare-exchange: with no task in
 flight the program's own thread is the only one running program code, so nothing can claim the lock at the same
@@ -6670,7 +6718,7 @@ func add_many(count: Integer): Integer {
 }
 ```
 
-With `Worker.run` calling `tally.add` too, `Tally` takes a lock; once the `Parallel` has been waited for, each `tally.add` claims and frees `Tally`'s lock with plain loads and
+With `Worker.run` calling `tally.add` too, `Tally` takes a lock; once that pool work has been waited for, each `tally.add` claims and frees `Tally`'s lock with plain loads and
 stores (`while_no_task_runs_a_singletons_lock_is_skipped`).
 
 ## A counted loop of calls to one singleton takes its lock once
@@ -6689,7 +6737,7 @@ and has no `drop()`, and nothing in it but local `var`s and assignments of those
 attributes, `if`s, plain `crash`es and arithmetic. Letting go of such an object while the lock is held frees its
 memory and runs nothing of the program, so `var transform = transforms.at(row)` followed by
 `total = total + transform.across` holds `Transforms`' lock once for the loop, and the inlined `at$unguarded`
-reads the item with no count (`a_singletons_reading_functions_do_not_exclude_each_other`, eight `Parallel`s reading
+reads the item with no count (`a_singletons_reading_functions_do_not_exclude_each_other`, eight threads reading
 one `Transforms`: 136 ms before, 6.7 ms after). None of the singleton's functions it calls, nor anything
 they call, may wait, start work, call through a function value or take another singleton's lock. The lock is taken
 before the loop's first test and let go after its last, and each call inside goes to the function's body compiled
@@ -6715,13 +6763,13 @@ func count_up(): Integer {
 }
 ```
 
-Four `Parallel`s running `count_up` each take `Tally`'s lock once
+Four threads running `count_up` each take `Tally`'s lock once
 (`a_counted_loop_of_calls_to_one_singleton_takes_its_lock_once`).
 
 A call in the loop to a singleton that takes no lock (one that never changes after it is made, or that no thread
 reaches) does not count as a second singleton, so a loop may read settings from one singleton while it updates
 another. And a singleton that would be made safe with [atomics](#thread-safety-for-singletons-the-cheapest-safe-form)
-is given its lock instead when a counted loop in the work a `Parallel` runs would hold it: one lock taken per loop
+is given its lock instead when a counted loop in pool work would hold it: one lock taken per loop
 costs less than one compare-exchange per call. In `thread_safety_for_singletons_the_cheapest_safe_form` each of the
 four workers adds `settings.step_size()` into `counter.record()` a million times; `HitCounter` was updated with a
 compare-exchange on every call, four threads fighting over one cache line (144 ms); now each worker takes its lock
@@ -6756,7 +6804,7 @@ func run(): Integer {
 }
 ```
 
-Eight `Parallel`s running `run` read `Transforms` together; `insert`, called between ticks, waits for them
+Eight threads running `run` read `Transforms` together; `insert`, called between ticks, waits for them
 (`a_singletons_reading_functions_do_not_exclude_each_other`).
 
 **What a program can observe:** only the time: readers run in an order they could already run in, and nothing they
@@ -6869,7 +6917,7 @@ calls running in order makes (D2210, D2211). The first such call is every taken 
 
 ```spite
 func settle() {
-    var corner = corners.first()
+    var corner = corners.first
     fallback corner
     total = total + corner.weight
 }
@@ -6916,7 +6964,7 @@ would be lost (`Lowering.note_the_ring`).
 **Nested bands and the lock.** A replay made inside another band's chunk goes through the copy of the replay
 (`_deferred_replay$logged`) and is itself written to that chunk's log, so the order still holds. Since a band never runs the function, the walk of [which singletons another thread
 reaches](proofs.md#which-singletons-another-thread-reaches) stops at it from a band: a singleton only bands call
-this way keeps no lock at all. **When it does not apply:** a `Parallel` or overlapped work runs its calls as
+this way keeps no lock at all. **When it does not apply:** pool work that isn't a band runs its calls as
 written, so a singleton they reach keeps its lock for every caller. The compiler's own build is such a case: its
 overlapped work takes fallbacks, so `Spite.Asserts` keeps its lock there, taken only while another thread runs.
 
@@ -6974,7 +7022,7 @@ calls [wait for the join](#a-call-that-only-changes-a-singleton-waits-for-the-jo
 item is held once are the ones [below](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands).
 When the banding refuses the loop, no function is made and every call stays as written.
 
-**When it pays.** A band costs handing it to a thread of the [pool](#a-parallel-runs-on-a-thread-the-program-keeps)
+**When it pays.** A band costs handing it to a thread of the [pool](#pool-work-runs-on-a-thread-the-program-keeps)
 (the start of one the first time), so the compiler weighs the pass while compiling, on the high representation (`proofs/work_weights.spite`): each statement 1,
 a loop's body times its bound (the literal it is counted to, or the number a named constant nothing writes holds,
 `while round < _rounds`, or else 8), a call what its function weighs, through
@@ -7168,7 +7216,7 @@ when the memory it reads is damaged.
 **What it costs.** For each band four stores, two writes and one read of a thread slot, a few nanoseconds beside the
 microseconds of handing the band over. A program without bands has no slot.
 
-**When it does not apply:** a call that the compiler runs beside its caller, and a `Parallel`. The caller may have moved on, so the
+**When it does not apply:** a call that the compiler runs beside its caller. The caller may have moved on, so the
 list still ends at the place where it started, marked `started`. Which item stops first when several would is
 [open in bands](#the-first-crash-stops-every-thread).
 
@@ -7210,7 +7258,7 @@ band.
 ```spite
 func optimized(low: LoweredProgram) {
     var index = 0
-    while index < low.lowered_functions.count() {
+    while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         if low.is_selected(function.key) {
             var pass = Pass(function)
@@ -7420,7 +7468,7 @@ would crash, either may be the one reported. Not in `--hot-reload`, `--repl` or 
 Two or more declarations in a row, each `var name = receiver.function(arguments)`, where every call is proven quiet
 work (the proof [calls that share nothing written](proofs.md#calls-that-share-nothing-written)) and no argument
 reads a name an earlier one of them declares, run at once: every call but the last is started on the
-[pool](#a-parallel-runs-on-a-thread-the-program-keeps) with the IR's own work node (the `into_handle` conversion,
+[pool](#pool-work-runs-on-a-thread-the-program-keeps) with the IR's own work node (the `into_handle` conversion,
 as the bands start theirs), the last runs on the calling thread, and each started one is joined (the `join`
 conversion) right before the first statement that reads its name, or that holds a `return` or a `crash`, whichever
 comes first; a call that may halt is joined right after the run, so nothing the program does after it shows before
@@ -7644,7 +7692,7 @@ program can observe:** a smaller executable, and nothing else.
 
 `.functions` lists the `equals` a class is given ([reflection.md](../../documentation/reflection.md#a-class-and-an-instance-of-it)),
 and making that `equals` writes a function: its body compares every attribute, and the compiler compiles it. A folded
-`Folder.functions.count()`, `count_name_starts_with("check")` or list of the functions' names only needs to know the
+`Folder.functions.count`, `count_name_starts_with("check")` or list of the functions' names only needs to know the
 class is given one, so it counts it, or adds its name last, without making it. The function is made where a program
 reaches it: a call, `==`, a lookup by the name `equals` (`Point.functions["equals"]`), a walk over `.functions`, a
 pattern selection `equals` fits, and the tables a class keeps while running. A lookup by another name makes nothing.
@@ -7878,7 +7926,7 @@ address hands nothing over either, as the call through the address did
 ```spite
 func step() {
     var index = 0
-    while index < particles.count() {
+    while index < particles.count {
         var particle = particles[index]
         particle.left = particle.left + particle.speed
         particles[index] = particle
@@ -7956,7 +8004,7 @@ that has no such loop carries nothing of this, not even the `cpuid` test.
 ```spite
 func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     var index = 0
-    while index < from.count() {
+    while index < from.count {
         into[index] = from[index] * 1.5 + offset
         index = index + 1
     }
@@ -8099,7 +8147,7 @@ its holder or be shared. If a write into the room is ever given an object that i
 "'...' holds its object inside it, but a value written into it is held elsewhere too: this is a fault of the
 compiler".
 
-The vector loop runs while `index` is below both `from.count()` and `into.count()` (the bound of the write's check),
+The vector loop runs while `index` is below both `from.count` and `into.count` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
 
 ## A sum over a loop is kept in lanes
@@ -8217,7 +8265,7 @@ order: the loop still runs in lanes if it has no such total, and runs as written
 func scaled_sum(values: List<Float>, shift: Float): Float {
     var total: Float = 0.0
     var index = 0
-    while index < values.count() {
+    while index < values.count {
         total = total + (values[index] + shift) * 1.5 + 0.25
         index = index + 1
     }

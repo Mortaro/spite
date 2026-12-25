@@ -1,0 +1,84 @@
+var console = Console()
+var program = Program()
+
+var _value_count = 1000
+
+# ../../../compiler/documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func AProductOrDifferenceThatFitsIsPicked() {
+    var values = List<Integer>()
+    var index = 0
+    while index < _value_count {
+        values.append(index % 97)
+        index = index + 1
+    }
+    var product = last_product(values)
+    var difference = last_difference(values)
+    console.print("answers:", product, difference)
+    var product_steps = _function_named("AProductOrDifferenceThatFitsIsPicked.last_product")
+    var difference_steps = _function_named("AProductOrDifferenceThatFitsIsPicked.last_difference")
+    var picks_a_product = _picks(product_steps)
+    var picks_a_difference = _picks(difference_steps)
+    console.print("picks:", picks_a_product, picks_a_difference)
+    var checks_a_product = _checks(product_steps)
+    var checks_a_difference = _checks(difference_steps)
+    console.print("checks:", checks_a_product, checks_a_difference)
+}
+
+func last_product(values: List<Integer>): Integer {
+    var last = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index] % 100
+        if value > 50 {
+            last = value * 3
+        }
+        index = index + 1
+    }
+    return last
+}
+
+func last_difference(values: List<Integer>): Integer {
+    var last = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index] % 100
+        if value > 50 {
+            last = 100 - value
+        }
+        index = index + 1
+    }
+    return last
+}
+
+func _picks(steps: String): Boolean {
+    return steps.contains(" when_true=") and steps.contains(" else r")
+}
+
+func _checks(steps: String): Boolean {
+    return steps.contains("check that it fits")
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

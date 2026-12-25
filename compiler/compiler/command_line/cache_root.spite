@@ -3,14 +3,27 @@
 var environment = Environment()
 var settings_file = SettingsFile()
 
+var is_keyed = false
 var setting_name = "cache_path"
 
 # ../../documentation/cache.md#where-it-lives
 func folder(program_folder: String): String {
     var given = written
     if given.is_empty {
+        is_keyed = true
         return "{program_folder}/.spite/cache"
     }
+    var named = place_of(given, program_folder)
+    var paths = Outputs.RelativePaths(program_folder)
+    var link = paths.link(program_folder, named)
+    var link_path: Path? = link
+    var is_outside = link.starts_with("..") or link_path.class == Path and link_path.is_rooted
+    var in_the_file = settings_file.value_of_a_setting(setting_name)
+    is_keyed = not is_outside or in_the_file == given
+    return named
+}
+
+func place_of(given: String, program_folder: String): String {
     var forward = given.replace("\\", "/")
     var written_path: Path? = forward
     fallback written_path

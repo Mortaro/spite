@@ -165,6 +165,12 @@ a program in the documentation show a rule, and the rule holds in a function nob
 When the compiler corrects a test's source (`fixed:`), the runner compiles the corrected copy once more. That second compile
 must correct nothing and refuse nothing new, so a fix never writes code that the compiler then refuses.
 
+### A program that compiles is told no error
+
+When the compiler makes a program and still prints an `error:` line, the test fails, whatever the program answers. Whoever
+reads that line repairs something that is already right. This holds for every test, the documentation's programs, both builds of
+`--both` and the ones built for Linux, and also for an error that a later `void:` line takes back.
+
 ### The same answers in both builds
 
 [A development build answers like a release build](../compiler/documentation/development_builds.md#the-same-answers-as-a-release-build).

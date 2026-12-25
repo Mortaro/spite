@@ -36,6 +36,7 @@ var index_writing_names: List<String> = [language_names.contains_name, library_m
 var studying_names = List<String>()
 var studying_the_programs = List<String>()
 var library = Mapping.LibraryFile()
+var observers = HighIntermediaryRepresentation.LibraryObservers()
 var stored_changed = false
 var fresh = 1
 var item = 2
@@ -485,7 +486,7 @@ func supplied(
         }
         return checked(held, function.answer)
     }
-    var asks = name == "_item_size" or name == "_item_held_once$made" or name == "_is_held_once$made" or name == library_members.dictionary_key_bits
+    var asks = name == "_item_size" or name == "_item_held_once$made" or name == "_is_held_once$made" or name == library_members.dictionary_key_bits or name == library_members.observer_is_bound_to_a_freed_object
     var only_reads = name.starts_with("_read") or asks
     if only_reads {
         note_a_read(items_key, this_origin)
@@ -1046,6 +1047,11 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
         add_once(read_singletons, call.function.owner)
         return checked(shared, call.function.answer)
     }
+    fallback not tells_no_one(call, receiver_origin)
+    var subscribes = call.function.name == library_members.subscribe or call.function.name == library_members.observer_unsubscribe
+    if subscribes and is_an_observers(call.function) {
+        return given_up_origin("it calls `{call.function.name}` of an observer")
+    }
     var function_key = call.function.key
     var is_built = built_by_key.contains(function_key)
     fallback not is_plain_receiver(call.receiver) or is_built
@@ -1054,6 +1060,18 @@ func origin_of_a_call(current: Study, call: HighIntermediaryRepresentation.Value
     }
     var bindings = bindings_of(current, call.function, call.arguments)
     return study(call.function, receiver_origin, argument_origins, bindings)
+}
+
+# ../../../../documentation/proofs.md#an-observer-the-pass-made-tells-no-one
+func tells_no_one(call: HighIntermediaryRepresentation.Values.Call, receiver_origin: Integer): Boolean {
+    fallback receiver_origin == fresh and call.function.name == library_members.observer_notify
+    return is_an_observers(call.function)
+}
+
+func is_an_observers(function: Model.FunctionModel): Boolean {
+    var owner = high.model.class_named(function.owner)
+    fallback owner
+    return observers.is_one(owner)
 }
 
 func bindings_of(current: Study, function: Model.FunctionModel, arguments: List<Compiler.Value>): Bindings {
