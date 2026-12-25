@@ -1218,7 +1218,7 @@ its read is the error everywhere.
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
-  beside a class without its members (`lamp.tree_node.parent === holder.tree_node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
+  beside a class without its members (`lamp.tree_node.parent === holder.tree_node`: `parent` is an object that stands in the tree, and a `TreeNode` is none), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1417,7 +1417,7 @@ its read is the error everywhere.
   same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
   made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
-  runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary).
+  runs (both library classes; the compiler writes only the members that vary).
   A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
   so writing that object's attributes runs the piece, and nothing else does. A list held by a local, a parameter or
