@@ -27,7 +27,7 @@ waited, and the variable is null
 |---|---|
 | `program.environment("HOME")` | a variable of the environment, or `null` if it isn't set. On Linux it is `null` too if its bytes aren't text. For settings of your own, [`Environment`](#environment) is easier |
 | `program.working_directory()` | the folder it was started in, where a path such as `levels/forest.txt` begins |
-| `program.executable_path()` | the file it was started from |
+| `program.executable_path()` | the file it was started from. Windows may put `\\?\` before a long path; that is left out |
 | `program.command_line()` | everything it was started with, in one text. Again, [`Environment`](#environment) is easier |
 | `program.live_allocations()` | how many pieces of memory are in use |
 | `program.live_bytes()` | how many bytes those are |
