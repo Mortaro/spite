@@ -6826,7 +6826,37 @@ four workers adds `settings.step_size()` into `counter.record()` a million times
 compare-exchange on every call, four threads fighting over one cache line (144 ms); now each worker takes its lock
 once and adds with plain loads and stores (8.4 ms).
 
-**Not built:** a loop that is not counted testing the task count once before it starts.
+A loop that is not counted [asks once whether a task runs](#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs).
+
+## Any other loop of calls to one singleton asks once whether a task runs
+
+A `while` that calls one locked singleton as [a counted loop does](#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once),
+but counts to nothing the compiler can read, may never end, and holding the lock through it could keep another thread
+waiting forever: `while not mailbox.has_mail() { }` waits for exactly that thread. So the loop is written twice, and the
+[number of tasks in flight](#while-no-task-runs-a-singletons-lock-is-claimed-with-a-plain-store) is asked once before it
+(mortaro/spite#128):
+
+- none runs: the lock is taken once, and the calls go to the bodies compiled without it. No other thread runs program
+  code, and nothing in the loop can start one, so nobody can wait for the lock.
+- one runs: the loop as it is written, each call taking the lock for itself.
+
+```spite
+func add_many(count: Integer): Integer {
+    var index = 0
+    while index < count {
+        index = tally.add(index)
+    }
+    return index
+}
+```
+
+**When it does not apply:** to what rules out the counted loop, asked of the condition too: a second singleton, a call
+that may wait or start work, another loop inside, an attribute written. To a singleton a `ForeignCallback` can reach,
+whose callers are not counted. To a build that is reloaded or paused while it runs.
+
+**What a program can observe:** only the time. Lives in `coarse_loops.spite` (`singleton_held_while_alone`) and
+`lowering/statements.spite` (`lower_a_while_held_alone`).
+Checked by: tests/a_loop_with_no_count_takes_its_singletons_lock_once.
 
 ## A counted loop of reads shares its singleton's lock
 

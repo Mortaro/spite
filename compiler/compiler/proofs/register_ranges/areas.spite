@@ -1,0 +1,350 @@
+# ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var operands = LowOptimizationPasses.Operands()
+var edges = LowOptimizationPasses.BlockEdges()
+var dominance = LowOptimizationPasses.Dominance()
+var ranges = LowIntermediaryRepresentation.RegisterRanges(0, 0)
+var areas = List<Area>()
+var settled = List<Integer>()
+var offset: Long = 0
+var place_block = 0
+var place_at = 0
+var definitions: List<Integer>
+var defined_in: List<Integer>
+var defined_at: List<Integer>
+
+func Areas(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_ranges: LowIntermediaryRepresentation.RegisterRanges,
+    starting_definitions: List<Integer>,
+    starting_defined_in: List<Integer>,
+    starting_defined_at: List<Integer>,
+) {
+    function = starting_function
+    ranges = starting_ranges
+    definitions = starting_definitions
+    defined_in = starting_defined_in
+    defined_at = starting_defined_at
+}
+
+func settle_the_cells(flow: LowOptimizationPasses.Flow) {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        find_a_guard(flow, block_index)
+        block_index = block_index + 1
+    }
+    fallback not areas.is_empty
+    edges.successors = flow.successors
+    edges.predecessors = flow.predecessors
+    dominance.read_the_edges(flow.successors, flow.predecessors)
+    block_index = 0
+    while block_index < function.blocks.count {
+        settle_the_compares_of(block_index)
+        block_index = block_index + 1
+    }
+}
+
+func is_steady(register: Integer): Boolean {
+    fallback register >= 0 and register < definitions.count
+    if register < function.parameter_count {
+        return definitions[register] == 0
+    }
+    return definitions[register] == 1
+}
+
+func find_a_guard(flow: LowOptimizationPasses.Flow, block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var tested = block.instructions.last
+    fallback tested.class == LowIntermediaryRepresentation.Instructions.Branch
+    var compared = compare_named(tested.condition)
+    fallback compared and tested.when_true != tested.when_false
+    var entered = tested.when_false
+    if compared.comparison == 'less_or_equal' or compared.comparison == 'greater_or_equal' {
+        entered = tested.when_true
+    }
+    var product = compared.left
+    var count = compared.right
+    if compared.comparison == 'less' or compared.comparison == 'greater_or_equal' {
+        product = compared.right
+        count = compared.left
+    }
+    fallback compared.comparison != 'equal' and compared.comparison != 'not_equal' and compared.is_signed
+    var coming = flow.predecessors_of(entered)
+    fallback coming.count == 1 and coming[0] == block_index and is_steady(count)
+    var multiplied = exact_result(product, 'multiply')
+    fallback multiplied and is_steady(multiplied.left) and is_steady(multiplied.right)
+    note_an_area(entered, multiplied, count)
+}
+
+func note_an_area(entered: Integer, multiplied: LowIntermediaryRepresentation.Instructions.Arithmetic, count: Integer) {
+    var area = Area(entered, multiplied.target, multiplied.left, multiplied.right, count)
+    areas.append(area)
+    var turned = Area(entered, multiplied.target, multiplied.right, multiplied.left, count)
+    areas.append(turned)
+}
+
+func compare_named(register: Integer): LowIntermediaryRepresentation.Instructions.Compare? {
+    fallback register >= function.parameter_count and is_steady(register)
+    var made = instruction_making(register)
+    if made.class == LowIntermediaryRepresentation.Instructions.Compare {
+        return made
+    }
+    return null
+}
+
+func instruction_making(register: Integer): Compiler.Instruction? {
+    var made_in = defined_in[register]
+    var made_at = defined_at[register]
+    crash made_in.class == Integer
+    crash made_at.class == Integer
+    fallback made_in >= 0
+    var block = function.blocks[made_in]
+    crash block
+    return block.instructions[made_at]
+}
+
+func exact_result(
+    register: Integer,
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+): LowIntermediaryRepresentation.Instructions.Arithmetic? {
+    fallback register >= function.parameter_count and is_steady(register)
+    var made = instruction_making(register)
+    if made.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        fallback made.operator == operator and made.width == 'bits_32' and made.is_signed and not made.wraps
+        return made
+    }
+    return null
+}
+
+func settle_the_compares_of(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var at = 0
+    while at < block.instructions.count {
+        var instruction = block.instructions[at]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+            settle_a_compare(block_index, instruction)
+        }
+        at = at + 1
+    }
+}
+
+func settle_a_compare(block_index: Integer, compared: LowIntermediaryRepresentation.Instructions.Compare) {
+    fallback is_steady(compared.target)
+    if compared.comparison == 'less' {
+        settle_below(block_index, compared, compared.right, 1)
+        return
+    }
+    fallback compared.comparison == 'less_or_equal' and compared.is_signed
+    settle_below(block_index, compared, compared.right, 0)
+    var lowered = exact_result(compared.right, 'subtract')
+    fallback lowered and ranges.is_known(lowered.right)
+    var taken = ranges.low_of(lowered.right)
+    fallback taken >= 0 and ranges.high_of(lowered.right) == taken
+    settle_below(block_index, compared, lowered.left, taken)
+}
+
+func settle_below(
+    block_index: Integer,
+    compared: LowIntermediaryRepresentation.Instructions.Compare,
+    count: Integer,
+    width: Long,
+) {
+    var index = 0
+    while index < areas.count {
+        var area = areas[index]
+        settled = List<Integer>()
+        if area.count == count and dominance.dominates(area.entered, block_index) and is_a_cell(compared.left, area, width) {
+            ranges.settle(compared.target)
+            settled.each(ranges.settle)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
+func is_a_cell(cell: Integer, area: Area, width: Long): Boolean {
+    offset = width
+    var base = without_its_offsets(cell, area)
+    var row = exact_result(base, 'multiply')
+    if row {
+        return is_a_row(row, area) and is_a_number_at_least(area.stride, offset)
+    }
+    var summed = exact_result(base, 'add')
+    fallback summed and is_made_inside(base, area)
+    settled.append(base)
+    var is_first = is_a_column(summed.right, area) and is_the_row_named(summed.left, area)
+    if is_first {
+        return true
+    }
+    place_the_making_of(base)
+    return is_a_column(summed.left, area) and is_the_row_named(summed.right, area)
+}
+
+func without_its_offsets(cell: Integer, area: Area): Integer {
+    var base = cell
+    var passed = List<Integer>()
+    while not passed.contains(base) {
+        passed.append(base)
+        var summed = exact_result(base, 'add')
+        if not summed or not is_made_inside(base, area) {
+            return base
+        }
+        var added = summed.right
+        var other = summed.left
+        if not is_a_number_at_least(added, 0) {
+            added = summed.left
+            other = summed.right
+        }
+        if not is_a_number_at_least(added, 0) {
+            return base
+        }
+        settled.append(base)
+        offset = offset + ranges.low_of(added)
+        base = other
+    }
+    return base
+}
+
+func is_a_number_at_least(register: Integer, least: Long): Boolean {
+    fallback ranges.is_known(register) and is_steady(register)
+    var low = ranges.low_of(register)
+    return low == ranges.high_of(register) and low >= least
+}
+
+func is_made_inside(register: Integer, area: Area): Boolean {
+    place_the_making_of(register)
+    return dominance.dominates(area.entered, place_block)
+}
+
+func place_the_making_of(register: Integer) {
+    var made_in = defined_in[register]
+    var made_at = defined_at[register]
+    crash made_in.class == Integer
+    crash made_at.class == Integer
+    place_block = made_in
+    place_at = made_at
+}
+
+func is_the_row_named(register: Integer, area: Area): Boolean {
+    var row = exact_result(register, 'multiply')
+    fallback row
+    return is_a_row(row, area)
+}
+
+func is_a_row(row: LowIntermediaryRepresentation.Instructions.Arithmetic, area: Area): Boolean {
+    fallback is_made_inside(row.target, area)
+    var is_first = is_the_same(row.right, area.stride) and is_a_step_below(row.left, area.rows)
+    var is_second = is_the_same(row.left, area.stride) and is_a_step_below(row.right, area.rows)
+    fallback is_first or is_second
+    settled.append(row.target)
+    return true
+}
+
+func is_the_same(register: Integer, other: Integer): Boolean {
+    if register == other {
+        return true
+    }
+    fallback is_a_number_at_least(register, 0) and is_a_number_at_least(other, 0)
+    return ranges.low_of(register) == ranges.low_of(other)
+}
+
+func is_a_column(register: Integer, area: Area): Boolean {
+    if is_a_number_at_least(area.stride, 1) and ranges.is_never_negative_at(place_block, register) {
+        var room = ranges.low_of(area.stride) - offset
+        if ranges.high_at(place_block, register) <= room {
+            return true
+        }
+    }
+    return offset <= 1 and is_a_step_below(register, area.stride)
+}
+
+# ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
+func is_a_step_below(counter: Integer, bound: Integer): Boolean {
+    fallback ranges.is_never_negative_at(place_block, counter)
+    var current = place_block
+    var above = -1
+    while current != above {
+        if is_entered_below(current, counter, bound) {
+            return is_unwritten_since(current, counter)
+        }
+        above = current
+        var up = dominance.immediate[current]
+        crash up.class == Integer
+        current = up
+    }
+    return false
+}
+
+func is_entered_below(entered: Integer, counter: Integer, bound: Integer): Boolean {
+    var coming = edges.predecessors[entered]
+    crash coming.class == List<Integer>
+    fallback coming.count == 1
+    var before = coming[0]
+    crash before.class == Integer
+    var block = function.blocks[before]
+    crash block
+    var tested = block.instructions.last
+    fallback tested.class == LowIntermediaryRepresentation.Instructions.Branch and tested.when_true != tested.when_false
+    var compared = compare_named(tested.condition)
+    fallback compared and compared.is_signed and defined_in[tested.condition] == before
+    var made_at = defined_at[tested.condition]
+    crash made_at.class == Integer
+    fallback not is_written_in(before, made_at, block.instructions.count, counter)
+    var is_true = tested.when_true == entered
+    var is_in_order = compared.left == counter and is_the_same(compared.right, bound)
+    if is_in_order {
+        return compared.comparison == 'less' and is_true or compared.comparison == 'greater_or_equal' and not is_true
+    }
+    fallback compared.right == counter and is_the_same(compared.left, bound)
+    return compared.comparison == 'greater' and is_true or compared.comparison == 'less_or_equal' and not is_true
+}
+
+func is_unwritten_since(entered: Integer, counter: Integer): Boolean {
+    if is_steady(counter) {
+        return true
+    }
+    fallback not is_written_in(place_block, 0, place_at, counter)
+    var passed = List<Integer>()
+    var pending = List<Integer>()
+    if place_block != entered {
+        add_the_blocks_before(place_block, pending)
+    }
+    while not pending.is_empty {
+        var current = pending.remove_last()
+        crash current.class == Integer
+        if not passed.contains(current) {
+            passed.append(current)
+            var block = function.blocks[current]
+            crash block
+            fallback not is_written_in(current, 0, block.instructions.count, counter)
+            if current != entered {
+                add_the_blocks_before(current, pending)
+            }
+        }
+    }
+    return true
+}
+
+func add_the_blocks_before(block_index: Integer, pending: List<Integer>) {
+    var coming = edges.predecessors[block_index]
+    crash coming.class == List<Integer>
+    coming.each(pending.append)
+}
+
+func is_written_in(block_index: Integer, start: Integer, end: Integer, register: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    var index = start
+    while index < end and index < block.instructions.count {
+        var instruction = block.instructions[index]
+        operands.read(instruction)
+        if operands.defines.contains(register) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

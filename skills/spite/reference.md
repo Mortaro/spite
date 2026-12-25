@@ -1614,6 +1614,8 @@ by value (its count, then its bytes). Prove `_at` reads
 instead of narrowing each: `crash body + 13 <= bytes.count` proves every read inside those 13 bytes, a loop `while position + 15 <
 bytes.count` stepping `position = position + 16` reads each record with no test, and `crash height * stride <=
 pixels.count` proves `pixels[row * stride + column]` inside `while row < height` and `while column < stride`.
+`crash count * 16 <= bytes.count` proves `bytes.read_integer_little_endian_at(index * 16 + 4)` inside `while index <
+count`: the 16 is written as a number, and the read ends inside it.
 Memory a C library hands out (a mapped GPU buffer) is a `Buffer` over it, cast from a `DynamicLibrary.CMemory`
 (see Bindings below); otherwise a program never reads or writes bytes at an address: a `File`,
 a `Tcp.Connection` and a value's bytes are a `Buffer`.

@@ -401,6 +401,7 @@ couldn't, each with a link to the line and the reason:
 | Overflow checks kept | arithmetic whose result may not fit | a wider type, or a bound on the value where it is made |
 | Waits that hold the frame | waits that could not happen beside [the frame's other work](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) | read a value again after the wait |
 | Text literals made on each evaluation | texts written in the code that are made new every time, because something writes into them | write into a copy |
+| Loops whose room grows as they fill | loops that add to a list or a `Buffer` and could not [set the room aside once](optimizations.md#a-loop-that-fills-gets-its-room-once) | |
 | Loops run in order | big loops over a list that could not be [split over the processors](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands), with the first thing that stops it | |
 | Singletons other threads reach | which lock each one has, or why it needs none | |
 | Links to a parent | each attribute that names an object which keeps this one, as `Player.team` where `Team.players` holds the player, and whether [a held child keeps its parent](memory.md#a-held-child-keeps-its-parent) | hold the parent as well |

@@ -1255,6 +1255,28 @@ func clear(pixels: Buffer) {
 
 A loop that shrinks the buffer while it writes is still tested on every pass.
 
+### A loop that fills gets its room once
+
+A loop that adds to a list or a `Buffer` on every pass says before it starts how much it will add. The room for all of
+it is set aside once, so nothing is copied on the way and no room is left over:
+
+```spite
+func squares(count: Integer): List<Integer> {
+    var made = List<Integer>()
+    var index = 0
+    while index < count {
+        made.append(index * index)
+        index = index + 1
+    }
+    return made
+}
+```
+
+The same goes for `items.each(made.append)`. A loop that may leave early, adds only on some passes, or counts to
+something that changes on the way grows its room step by step, as before. So does a loop that may halt halfway, unless it
+counts to a written number or to the size of something already in memory: a size read from a file claims no room the loop
+never fills. `--optimization-report` names these loops, each with its reason.
+
 ### A proven divisor is not checked
 
 A division or remainder whose divisor's range holds neither 0 nor -1 (`crash parts > 0` before `amount / parts`) is
