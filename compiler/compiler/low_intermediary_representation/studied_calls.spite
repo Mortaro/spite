@@ -1,6 +1,7 @@
 # ../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 
 var followed_classes = Dictionary<String, Boolean>()
+var runs_beside = List<String>()
 var keys: List<String>
 var places: Dictionary<String, Integer>
 var calls: List<List<String>>
@@ -11,6 +12,7 @@ var lent_attributes: List<String>
 func StudiedCalls(
     assignments: HighIntermediaryRepresentation.Assignments,
     layout: HighIntermediaryRepresentation.Layout,
+    waits: HighIntermediaryRepresentation.Waits,
 ) {
     keys = assignments.keys
     places = assignments.indices
@@ -19,6 +21,23 @@ func StudiedCalls(
     writers = assignments.writers
     lent_attributes = layout.lent
     note_the_followed_classes(layout)
+    note_what_runs_beside(waits)
+}
+
+# ../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func note_what_runs_beside(waits: HighIntermediaryRepresentation.Waits) {
+    fallback waits.has_callbacks or not waits.started.is_empty
+    runs_beside = keys.filter(is_a_drop)
+    runs_beside.append("$foreign")
+    waits.started.each(runs_beside.append)
+    waits.callback_roots.each(runs_beside.append)
+    if waits.has_unknown_callbacks {
+        waits.taken_as_values.each(runs_beside.append)
+    }
+}
+
+func is_a_drop(key: String): Boolean {
+    return key == "$drop" or key.ends_with(".drop")
 }
 
 # ../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write

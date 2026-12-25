@@ -3550,11 +3550,34 @@ refuses nothing (D1781).
 - **Falls back**: the read stays in the loop. So does a read of an item of a list, of an attribute of an object laid out inside
   another object or a list, of a lent attribute and of the compiler's own `Spite` classes, whatever the calls write, and one
   through an object that may be missing: a getter may have tested it, and the loop would have stopped there with its
-  report. In a program with threads the class must also be one no other thread touches.
+  report. In a program with threads the attribute must also be one
+  [no other thread writes](#a-value-no-other-thread-writes-leaves-its-loop).
 - **Lives in**: `low_intermediary_representation/studied_calls.spite` (what lowering keeps of the study), the low proof
   `proofs/what_calls_write`, `low_intermediary_representation/written_by_calls.spite` (`may_write`), and the pass
   `loop_invariants` (`stays_through_the_calls`).
 - **Checked by**: tests/a_loop_reads_once_what_its_calls_cannot_write.
+
+### A value no other thread writes leaves its loop
+
+- **Status**: built (mortaro/spite#139).
+- **Rule**: only two kinds of work can change a value while a loop reads it: a function a foreign library may call back on a
+  thread of its own, and [started work](#a-helper-thread-counts-beside-started-work-only), which runs beside a helper thread.
+  The threads the compiler starts by itself can't: a band touches only its own items, and
+  [calls that share nothing written](#calls-that-share-nothing-written) hold numbers only. In a program with
+  neither kind a loop reads an attribute it can't change once, on whichever thread it runs, as in a program with one thread. In a
+  program with either, a loop outside that work reads an attribute once when none of that work, nor any `drop()`, may write
+  it. The study of [what calls write](#a-loop-keeps-what-its-calls-cannot-write) answers both questions: what that work
+  reaches, and what it writes.
+- **Buys**: a program whose two long calculations run at once no longer reads its own attributes again in every pass of its
+  other loops, and a program with a callback reads once what the callback does not write.
+- **Falls back**: the older rule, by class: an attribute of a class no such work touches. It decides for a loop that such
+  work may itself run, since the program goes on beside it, and for every loop when the work may call a function nobody knows.
+  A read of memory without a name, as in the loops a waiting thread runs, stays where it is.
+- **Lives in**: `low_intermediary_representation/studied_calls.spite` (`note_what_runs_beside`), `proofs/what_calls_write`
+  (`places_reached_from`), `written_by_calls.spite` (`stays_beside_threads`), `loop_invariants` (`no_other_thread_writes`).
+- **Checked by**: tests/a_program_that_calculates_at_once_reads_its_attributes_once,
+  tests/a_loop_reads_once_what_no_callback_writes,
+  tests/a_loop_reads_once_what_its_calls_cannot_write.
 
 ### A list held only in a slot of another list
 

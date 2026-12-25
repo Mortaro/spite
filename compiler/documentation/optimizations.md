@@ -6065,12 +6065,10 @@ loop's first block, when nothing in the loop tests the object it reads from: the
 and is valid, on every path into the loop, so reading it a pass early cannot fail where the loop would not have. A
 loop that tests the object (`if holder != null`, a `crash` on it) keeps the load where it is.
 
-In a program with threads, a region of a class that work on another thread may touch keeps its load in the loop,
-whatever the loop writes: a loop waiting for another thread (`while station.pumped() < 1000`) must see each new
-value. Such a class is one with a function that pool work reaches by any chain of calls, or whose attribute such a
-function reads or writes; the passes of a loop that
-[runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) do not count, since each band touches
-only its own elements.
+In a program with a foreign callback or with started work beside a helper thread, a region that such work may write
+keeps its load in the loop, whatever the loop writes: a loop waiting for another thread (`while meter.counted() < 1000`)
+must see each new value ([the proof](proofs.md#a-value-no-other-thread-writes-leaves-its-loop)). The threads the compiler
+starts by itself write nothing another thread reads, so they keep no load in a loop.
 
 **What a program can observe:** nothing but time.
 

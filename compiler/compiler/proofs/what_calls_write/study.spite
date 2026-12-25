@@ -4,8 +4,9 @@ var low = LowIntermediaryRepresentation.LoweredProgram()
 var places = Dictionary<String, Integer>()
 var regions = Dictionary<String, Integer>()
 var regions_named = Dictionary<String, List<Integer>>()
-var made_by_lowering = List<LowIntermediaryRepresentation.LowFunction>()
+var is_made_by_lowering = Dictionary<String, Boolean>()
 var callers = List<List<Integer>>()
+var callees = List<List<Integer>>()
 var waiting = List<Integer>()
 var is_waiting = List<Boolean>()
 var studied: LowIntermediaryRepresentation.StudiedCalls
@@ -13,6 +14,9 @@ var written: LowIntermediaryRepresentation.WrittenByCalls
 
 var _everything = "*"
 var _bytes = "Buffer.$bytes"
+var _beside = "$beside"
+var _unknown = "$unknown"
+var _pointed_at = "$pointed_at"
 
 func Study(
     starting_low: LowIntermediaryRepresentation.LoweredProgram,
@@ -27,18 +31,24 @@ func answered(): LowIntermediaryRepresentation.WrittenByCalls {
     low.lowered_functions.each(note_the_regions_of)
     studied.keys.each_with_index(note_a_place)
     low.lowered_functions.each(note_what_lowering_made)
+    places[_beside] = places.count
+    places[_pointed_at] = places.count
     written = LowIntermediaryRepresentation.WrittenByCalls(places, regions)
     while callers.count < places.count {
         var none_yet = List<Integer>()
         callers.append(none_yet)
+        var none_called = List<Integer>()
+        callees.append(none_called)
         is_waiting.append(false)
     }
     note_what_is_written()
     studied.calls.each_with_index(note_the_calls)
     studied.drops.each_with_index(note_the_calls)
-    made_by_lowering.each(note_what_it_does)
+    low.lowered_functions.each(note_what_it_does)
     var folded = low.folded_into.keys()
     folded.each(note_a_folded_one)
+    note_what_an_address_may_be()
+    note_what_runs_beside()
     tell_the_callers()
     return written
 }
@@ -78,10 +88,9 @@ func note_a_place(key: String, place: Integer) {
 }
 
 func note_what_lowering_made(function: LowIntermediaryRepresentation.LowFunction) {
-    var studied_place = written.place_of(function.key)
-    fallback studied_place.class != Integer
+    fallback not places.contains(function.key)
+    is_made_by_lowering[function.key] = true
     places[function.key] = places.count
-    made_by_lowering.append(function)
 }
 
 func note_what_is_written() {
@@ -176,38 +185,123 @@ func note_a_call(caller: Integer, callee: String) {
     var calling = callers[place]
     crash calling.class == List<Integer>
     calling.append(caller)
+    var called = callees[caller]
+    crash called.class == List<Integer>
+    called.append(place)
+}
+
+# ../../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func note_what_runs_beside() {
+    written.is_alone = studied.runs_beside.is_empty
+    fallback not written.is_alone
+    var beside = places[_beside]
+    crash beside.class == Integer
+    var index = 0
+    while index < studied.runs_beside.count {
+        note_a_call(beside, studied.runs_beside[index])
+        index = index + 1
+    }
+    var reached = places_reached_from(beside)
+    var unknown = places[_unknown]
+    fallback unknown.class == Integer and reached[unknown] == false
+    written.note_what_runs_beside(reached)
+}
+
+func places_reached_from(start: Integer): List<Boolean> {
+    var reached = List<Boolean>()
+    while reached.count < callees.count {
+        reached.append(false)
+    }
+    var following = [start]
+    while not following.is_empty {
+        var place = following.remove_last()
+        crash place.class == Integer
+        if reached[place] != true {
+            reached[place] = true
+            var called = callees[place]
+            crash called.class == List<Integer>
+            called.each(following.append)
+        }
+    }
+    return reached
 }
 
 # ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 func note_what_it_does(function: LowIntermediaryRepresentation.LowFunction) {
-    var place = places[function.key]
+    var place = written.place_of(function.key)
     crash place.class == Integer
+    var is_only_here = is_made_by_lowering[function.key] == true
+    var names = LowIntermediaryRepresentation.NamedFunctions(function)
+    note_the_addresses(place, names.pointed_at)
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
-        var index = 0
-        while index < block.instructions.count {
-            var instruction = block.instructions[index]
-            note_a_step(place, instruction)
-            index = index + 1
+        if not stops_the_program(block) {
+            note_the_steps(place, block, is_only_here)
         }
         block_index = block_index + 1
     }
 }
 
-func note_a_step(place: Integer, instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        note_a_call(place, instruction.function)
-        return
+# ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func note_the_addresses(place: Integer, keys: List<String>) {
+    var pointed_at = places[_pointed_at]
+    crash pointed_at.class == Integer
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        note_a_call(place, key)
+        note_a_call(pointed_at, key)
+        index = index + 1
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        var numbers = regions_written_as(instruction.region)
-        write_all_of(place, numbers)
-        return
+}
+
+func note_what_an_address_may_be() {
+    var pointed_at = places[_pointed_at]
+    crash pointed_at.class == Integer
+    var named = low.keys_the_runtime_names()
+    var called_by_address = named.filter(is_not_the_entry)
+    note_the_addresses(pointed_at, called_by_address)
+    note_a_call(pointed_at, "$foreign")
+}
+
+func is_not_the_entry(key: String): Boolean {
+    return key != low.entry
+}
+
+func stops_the_program(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var last = block.instructions.last
+    if last.class == LowIntermediaryRepresentation.Instructions.Stop {
+        return not last.continues
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.CallAt or instruction.class == LowIntermediaryRepresentation.Instructions.JoinThread {
-        write_everything_in(place)
+    return last.class == LowIntermediaryRepresentation.Instructions.Exit
+}
+
+func note_the_steps(place: Integer, block: LowIntermediaryRepresentation.LowBlock, is_only_here: Boolean) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+            if is_only_here or not lets_go(instruction.function) {
+                note_a_call(place, instruction.what_runs)
+            }
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+            var numbers = regions_written_as(instruction.region)
+            write_all_of(place, numbers)
+        } else if is_only_here and calls_anything(instruction) {
+            note_a_call(place, _pointed_at)
+        }
+        index = index + 1
     }
+}
+
+func lets_go(key: String): Boolean {
+    return key == "_release" or key.starts_with("_free_")
+}
+
+func calls_anything(instruction: Compiler.Instruction): Boolean {
+    var joins = instruction.class == LowIntermediaryRepresentation.Instructions.JoinThread
+    return joins or instruction.class == LowIntermediaryRepresentation.Instructions.CallAt
 }
 
 # ../../../documentation/optimizations.md#copies-per-type-that-are-the-same-are-joined-first

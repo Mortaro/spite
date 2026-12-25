@@ -1312,8 +1312,9 @@ func note_a_write(instruction: Compiler.Instruction) {
         return
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call and written_by_calls {
-        if not called_inside.contains(instruction.function) {
-            called_inside.append(instruction.function)
+        var key = instruction.what_runs
+        if not called_inside.contains(key) {
+            called_inside.append(key)
         }
         return
     }
@@ -1347,6 +1348,9 @@ func is_tested_inside(register: Integer): Boolean {
 
 func no_other_thread_writes(region: String): Boolean {
     if not uses_threads {
+        return true
+    }
+    if written_by_calls and written_by_calls.stays_beside_threads(function.key, region) {
         return true
     }
     var named = region

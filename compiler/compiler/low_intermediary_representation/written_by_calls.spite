@@ -1,10 +1,14 @@
 # ../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 
+var is_alone = false
+
 var _word_bits = 64
 var _none: UnsignedLong = 0
 var _one: UnsignedLong = 1
 var _all: UnsignedLong = 18446744073709551615
+var _beside = "$beside"
 var _words = List<UnsignedLong>()
+var _runs_beside = List<Boolean>()
 var _places: Dictionary<String, Integer>
 var _regions: Dictionary<String, Integer>
 var _words_per_place: Integer
@@ -58,10 +62,7 @@ func write_what_it_writes(caller: Integer, called: Integer): Boolean {
 # ../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 func may_write(function_key: String, region: String): Boolean {
     var place = place_of(function_key)
-    var asked = region
-    if region.ends_with("?") {
-        asked = region.replace("?", "")
-    }
+    var asked = plain(region)
     var number = _regions[asked]
     if place.class != Integer or number.class != Integer {
         return true
@@ -70,6 +71,28 @@ func may_write(function_key: String, region: String): Boolean {
     crash held.class == UnsignedLong
     var mask = _one.shifted_left(number % _word_bits)
     return held.bits_and(mask) != _none
+}
+
+# ../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func stays_beside_threads(function_key: String, region: String): Boolean {
+    if is_alone {
+        var asked = plain(region)
+        return _regions.contains(asked)
+    }
+    var place = place_of(function_key)
+    fallback place.class == Integer and _runs_beside[place] == false
+    return not may_write(_beside, region)
+}
+
+func plain(region: String): String {
+    if region.ends_with("?") {
+        return region.replace("?", "")
+    }
+    return region
+}
+
+func note_what_runs_beside(reached: List<Boolean>) {
+    _runs_beside = reached
 }
 
 func place_of(function_key: String): Integer? {
