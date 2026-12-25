@@ -4491,7 +4491,9 @@ everywhere, each for a reason:
   reaches the band only through another singleton's function),
   band_reading_a_held_singleton_from_outside_runs_in_order (a pass reads the held singleton's attribute from another
   class), band_in_a_fixer_names_who_holds_the_lock (the report names the
-  function whose loop runs its bands under the lock it holds), and each shape a band is made in, inside a locked
+  function whose loop runs its bands under the lock it holds), a_band_asks_the_getters_of_its_locked_singleton (a
+  getter, a getter that asks another, one with a failing `fallback`, and a function that fills a cache, which orders
+  its loop), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
   band_mapping_a_range_with_a_singletons_function_ends, band_over_positions_writing_its_items_in_a_singleton_ends,
   band_appending_in_a_singleton_ends, band_summing_in_a_singleton_ends.
@@ -4524,6 +4526,10 @@ everywhere, each for a reason:
   (and parameters) that nothing inside it assigns, and that has no `return`, `fallback` or `crash`, is endless too:
   when it also calls nothing it is refused on its own ("'while running' never ends: nothing inside it changes
   'running', ..."). A condition reading an attribute, a member or a call is not judged.
+  A getter of the singleton the pieces call straight (or a getter such a getter calls) runs under the starter's lock
+  too: the call goes to the getter's `$unguarded` body when nothing the getter reaches writes what the singleton
+  holds, it starts no wait, and the call isn't through a `type`. Any other call to a function of the singleton takes
+  the lock, and so orders the loop.
 - **Missing**: a call through a function value, a `type` or a union is not followed.
 - **Missing**: a loop on an attribute nothing in it changes is not read as endless, since another thread may set it.
 - **Falls back**: refused, "'while true' is decided while compiling and is always true here: ...".
@@ -4535,6 +4541,7 @@ everywhere, each for a reason:
 - **Status**: built.
 - **Rule**: a write to a local only this function holds, never read after it, is refused
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)). The local holds a constructor's result,
+- **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
   a copy, or the answer of a function (its own class's, `this`'s or another object's, through any number of calls) whose
   every `return` is such a result or a local made so that it only reads or writes through; the last whole
   assignment before the write (`made = Tally()`) says what it holds. A write inside a branch of an `if` or a

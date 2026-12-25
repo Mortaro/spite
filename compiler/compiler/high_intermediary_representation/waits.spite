@@ -62,6 +62,8 @@ var callback_roots = List<String>()
 var callbacks_are_followed = false
 var classes_callbacks_count = List<String>()
 var locks_over_bands: LocksOverBands? = null
+var called_through_shapes = Dictionary<String, List<String>>()
+var current_shape_calls = List<String>()
 var lock_owners = Dictionary<String, String>()
 var waits_for_work = List<String>()
 var is_joining = false
@@ -111,7 +113,7 @@ func Waits(high: HighProgram) {
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
     find_what_reads_first()
-    locks_over_bands = LocksOverBands(this)
+    locks_over_bands = LocksOverBands(this, high.assignments)
 }
 
 # ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
@@ -124,6 +126,25 @@ func holds_the_lock_over_bands(class_key: String): List<String> {
 func runs_under_its_starters_lock(key: String): Boolean {
     fallback locks_over_bands
     return locks_over_bands.runs_under_its_starters_lock(key)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func is_called_under_the_starters_lock(caller: String, key: String): Boolean {
+    fallback locks_over_bands
+    return locks_over_bands.is_called_under_the_starters_lock(caller, key)
+}
+
+# ../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func is_a_held_piece(key: String): Boolean {
+    fallback locks_over_bands
+    return locks_over_bands.is_a_held_piece(key)
+}
+
+# ../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func is_called_through_a_shape(caller: String, key: String): Boolean {
+    var called = called_through_shapes[caller]
+    fallback called.class == List<String>
+    return called.contains(key)
 }
 
 # ../../documentation/optimizations.md#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read
@@ -799,6 +820,7 @@ func read_a_function(function: HighFunction) {
     is_starting = false
     is_unplain = false
     current_own_calls = List<String>()
+    current_shape_calls = List<String>()
     current_written = List<String>()
     writes_through_a_shape = false
     loop_depth = 0
@@ -820,6 +842,9 @@ func read_a_function(function: HighFunction) {
     }
     if not current_own_calls.is_empty {
         own_call_sites[key] = current_own_calls
+    }
+    if not current_shape_calls.is_empty {
+        called_through_shapes[key] = current_shape_calls
     }
     written_by[key] = current_written
     if writes_through_a_shape {
@@ -1027,7 +1052,7 @@ func read_a_statement(statement: Compiler.Statement) {
 func read_a_shape_write(written: Statements.Assign.ThroughShape) {
     writes_through_a_shape = true
     var filling = model.setters_filling(written.shape.key, written.member)
-    filling.each(note_a_callee)
+    filling.each(note_a_shape_callee)
     read_both(written.object, written.value)
 }
 
@@ -1349,6 +1374,11 @@ func note_a_callee(key: String) {
     }
 }
 
+func note_a_shape_callee(key: String) {
+    current_shape_calls.append(key)
+    note_a_callee(key)
+}
+
 func read_a_call(call: Values.Call) {
     var key = call.function.key
     if is_a_wait(key) {
@@ -1410,7 +1440,7 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
 
 func read_a_shape_call(call: Values.ShapeCall) {
     var filling = model.functions_filling(call.shape.key, call.member.name)
-    filling.each(note_a_callee)
+    filling.each(note_a_shape_callee)
     read_a_value(call.receiver)
     call.arguments.each(read_a_present)
 }

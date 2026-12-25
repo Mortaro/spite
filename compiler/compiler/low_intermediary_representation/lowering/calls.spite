@@ -480,7 +480,7 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
         target = lowering.new_register()
     }
     var written_key = call.function.key
-    var function_key = unguarded_in_a_coarse_loop(written_key)
+    var function_key = unguarded_under_a_held_lock(written_key)
     var presence = -1
     if lowering.travels_as_two_words(call.value_type) {
         presence = lowering.new_register()
@@ -501,6 +501,20 @@ func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: 
         return counting.owned(target)
     }
     return lowering.single(target)
+}
+
+# ../../../documentation/proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs
+func unguarded_under_a_held_lock(key: String): String {
+    if not state.waits {
+        return key
+    }
+    var caller = state.lowering_key
+    var is_held = state.skips_the_lock or state.waits.is_a_held_piece(caller)
+    if is_held and state.waits.is_called_under_the_starters_lock(caller, key) {
+        state.note_an_unguarded_key(key)
+        return "{key}$unguarded"
+    }
+    return unguarded_in_a_coarse_loop(key)
 }
 
 func unguarded_in_a_coarse_loop(key: String): String {
