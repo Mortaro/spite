@@ -869,6 +869,45 @@ where they are, as it reads a heap text's, and `Buffer(from: text)` copies them 
 Holding short text inside a 16-byte `String` value, so that it allocates nothing when it is stored or passed on
 too, is the next step (mortaro/spite#394).
 
+## A short text a function answers is written into its caller's frame
+
+`from.trimmed`, `text.slice(...)` or a function that answers `"id{number}"` makes a text for its caller. When the caller only reads it and lets it
+go, the text needs no block of its own, but the function can't put it into its own frame, which is gone when it returns. So
+the caller lends it a room:
+
+```spite
+func label(number: Integer): String {
+    return "id{number}"
+}
+
+func width_of(number: Integer): Integer {
+    var text = label(number)
+    return text.length
+}
+```
+
+`label` gets a copy, `label$lent`, that takes the address of a room as one more parameter. A text of up to 47 bytes goes there and carries
+the mark of [a text in the frame](#a-short-text-that-never-leaves-its-function-lives-in-the-frame); a longer one is made on
+the heap as before. The caller lets go of either in the same way, since the text itself says where it lives.
+`Double(from: String)` trims its text first, so each number read from a text made one text; now a short one makes none.
+
+**When it applies** (`low_optimization_passes/lent_text_rooms`), after every function was cleaned and before releases are written in place:
+
+- in the function, to a text that never leaves it but by `return`, made at most one at a time. Another `return` may answer any other text;
+- at the call, to an answer that never leaves the caller by the same rules, made at most one at a time in a loop;
+- to a function that answers what such a function answered, up to three deep: it hands the room on;
+- to a function of at most 100 instructions, since its copy may stand beside it. When every call lends a room, the
+  function itself is [not written](#a-function-nothing-reaches-any-more-is-not-written).
+
+**What it costs.** 128 bytes of the caller's frame for each such call, 16 calls in a function at most. The room is written only by the function
+that uses it.
+
+**When it does not apply:** to a function called through a value or a `type`, a function that waits, and a function that has
+two such texts at the same time, such as one that lets a text grow in a loop and answers it. Nor does it apply to a name that
+holds the answer or a fixed text, whichever came last.
+
+**What a program can observe:** fewer allocations, and the time.
+
 ## A text copied for a foreign call lives in the frame
 
 C reads a text up to its ending zero, so a text handed to a foreign call is passed where its bytes are when a zero
