@@ -1,9 +1,15 @@
-What is left of the security and start bugs, in the repository `Mortaro/spite`. One session has this list: the one that did `bugs.md`. In this order; skip to the next one when an issue needs a decision or more than about two hours:
+# Five bugs, in a new pull request (2026-12-25 05:35)
 
-1. The two points of the newest review on your pull request: what the search for links costs at every start, measured, and close to nothing for an unchanged program; and a field of `Build` that may be null, given a right and a wrong value.
-2. #1286 its open half: the kept build in `.spite/build` that a start believes as it is. It gets the same seal as the cache, under the key of this user and machine. What lacks it is built again without a message. For this one you may change `kept_build.spite` and what reads and writes the kept build; the reload itself stays as it is. A quick digest is fine as a name, never as the seal. Try it in with a planted build that would write a marker file. The start of an unchanged program must not get slower: measure it.
-3. #1276 text in a `Process` argument. Most of it is on `next`. Go through its boxes one by one, prove each with a test, and finish the ones that are open, the names and references `git` could read as an option included.
-4. #1366 a program below a folder named `.spite` starts its old build after a change.
-5. Your finding about a development build for Linux with a Windows library behind an `if` on the target: give the smallest program. The page says that `load` in such an `if` is the way to write it, so a release build that accepts more than a development build may be the fault. Say which of the two is wrong and why, and repair it only if no decision is needed.
+mortaro/spite#1397 is read and lands with landing 11; leave its branch as it is. Start a new branch from `next` (landing 10), get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before, and `linux_failures_of_next.txt` names the tests that fail without your work.
 
-`compile_server/launch.spite` still starts `cmd.exe` and `powershell.exe` by their bare names. That file changes on another branch: leave it, the main session repairs it when both are joined.
+In this order. Read each issue whole, with its comments, and look for newer rows in `decisions/DECISIONS.md` that name it: the newest decision wins.
+
+1. **mortaro/spite#1449**: two types with the same written attributes are taken for one, though `Tone` is another enum in each class. The smallest repair names the attributes' types by their class before two types are compared or shared. Watch the number of copies in the compiler's own build: it must not grow for types that really are the same.
+2. **mortaro/spite#1283**: a write that fails has already emptied the file. Say in the pull request what your repair does when the program or the machine stops in the middle of a write. Replacing a file in one step under a new public name is the owner's question and isn't part of this.
+3. **mortaro/spite#1286**: a cache or build folder that came with a program is believed. The rest is about `.spite/build` and `.spite` beside the program: only what this machine's compiler wrote may be believed. A start from a kept build must stay as quick as now (measure ten starts before and after).
+4. **mortaro/spite#1288**: only the last box is left, the step that gets slow just below the nesting limit. mortaro/spite#1398 already made several steps of large functions quick, so merge its branch into a trial copy first and see whether the box still fails.
+5. **mortaro/spite#1262**: only the last box is left.
+
+Each bug gets a test that fails with the offered compiler and passes with yours. A repair that needs a new public name or changes how the language reads: stop, describe it in the pull request, take the next one. Test on Linux; what only Windows shows you write down as "to run on Windows", with the names of the tests.
+
+When all are done: the whole Linux suite once, results in the pull request, then take it out of draft.
