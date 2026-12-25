@@ -3820,6 +3820,23 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`may_be_a_singleton`).
 - **Checked by**: tests/a_pass_that_changes_a_singleton_its_item_holds_runs_in_order.
 
+### A pass that writes its own number reads no other slot of its list
+
+- **Status**: built (mortaro/spite#1346).
+- **Rule**: a pass that writes its own slot of a list of numbers (`numbers[index] = ...`) may read that slot and the
+  list's `count`, and nothing else of the list: in order, a pass reads what the earlier passes left in the other slots,
+  and in bands it would read whatever stands there. Another list of the same class may be the walked one under a second
+  name. When the loop can name it before it starts (`others`, `this.speeds`), the loop compares the two addresses
+  and runs in order when they are one list. A list only its object makes and never hands out is another list for
+  certain. A list the pass finds as it runs (`rows[index]`, an attribute read inside a function it calls, a
+  union that may hold one) orders the loop, and so does a singleton that remembers answers, since its function may read the list.
+- **Buys**: loops over columns of numbers run in bands, and give the numbers they give in order.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `position_loops.spite`
+  (`guard_the_slot_list`).
+- **Checked by**: tests/a_pass_that_writes_its_number_reads_no_other_slot,
+  tests/a_light_loop_over_numbers_runs_in_bands.
+
 ### A pass that writes only its item asks only for the item
 
 - **Status**: built (mortaro/spite#1120).
