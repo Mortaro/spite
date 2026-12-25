@@ -1019,7 +1019,10 @@ long chain still reads each left side once, as below. The building itself reads 
   path was narrowed in is compared with the loop's), since an assignment later in the loop would leave the next
   pass unproven. A narrowed local tested again is the presence test its attribute would be
   (`ConditionTests.narrowed_local_check_of`), never an object standing where a `Boolean` belongs: the check is fixed when it
-  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value. A folded
+  is redundant and runs when it is not. A narrowed `Boolean` is not refused when tested again, since an `if` on it tests its value, and
+  neither is any value of a class `Boolean` converts from (a number, a `String`, a list, a `Buffer`: `Context.can_count_as_false`),
+  in an `if`, a `while`, a `fallback`, a `crash` or one side of `and`, `or` and `not`: knowing its class says that it is there,
+  not that it isn't `0` or empty (mortaro/spite#1500). A folded
   `fallback` is one that asks a compile-time question (a call such as `has_function`); a presence
   check that folds is judged as a plain value or a proven read instead; any other folded condition that is not a
   bare name is refused too (D1746). The

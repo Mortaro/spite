@@ -760,8 +760,8 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     fallback state.context.scope.frame_of(fact_path) >= since
     var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
     fallback narrowed_type
-    var is_a_boolean = state.context.is_a_truth_value(narrowed_type)
-    fallback not narrowed_type.is_nullable and not is_a_boolean
+    var asks_its_truth = state.context.can_count_as_false(narrowed_type)
+    fallback not narrowed_type.is_nullable and not asks_its_truth
     var check = state.context.scope.check_of(fact_path)
     fallback check.class == String
     var site = CheckSite("proven check", state.context)
@@ -889,13 +889,18 @@ func note_a_proven_check(condition: Compiler.Expression?) {
     var printer = Printers.Spite.ExpressionPrinter(condition)
     var written = printer.text()
     var fact_path = path_of(condition, written)
+    var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
+    if narrowed_type and state.context.can_count_as_false(narrowed_type) {
+        state.context.rechecked_path = fact_path
+        state.context.rechecked_site = null
+        return
+    }
     var site = CheckSite("proven check", state.context)
     site.written = written
     site.check = state.context.scope.check_of(fact_path)
     state.context.note_a_check_site(site)
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = site
-    var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
     fallback narrowed_type
     var loop_tests = LoopTests(state.context)
     loop_tests.note(site, fact_path, narrowed_type)
