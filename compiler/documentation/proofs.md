@@ -1294,14 +1294,16 @@ long chain still reads each left side once, as below. The building itself reads 
   wrapping. Only a signed test proves it, since a count below zero would be above every index of an unsigned one. The
   subtraction then fits by itself (its count is at least 1), so it goes with its overflow check.
 - **Buys**: `while index < buffer.filled_bytes { total = total + buffer[index] ... }` costs a load per byte.
-- **Missing**: a width of more than one byte (`index <= count - 4`); in a loop that writes the buffer the test stays,
-  since the write could change the count; and where the subtraction is made in another block than the test, its
+- **Missing**: a width of more than one byte (`index <= count - 4`); and where the subtraction is made in another block than the test, its
   overflow check stays, once a round.
 - **Falls back**: the read keeps its test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests` (`decide_the_lowered_bound`), beside [a counted
   loop's](#a-counted-loop-reads-its-items-unchecked). The loop's count and the read's count become one register only
   after the last copies are merged, so the bounds are settled once more there (`LowPassList.register_the_settled_bounds`).
-- **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing.
+  A loop that writes the buffer is proven the same way, since [a byte written is no attribute's
+  memory](optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory).
+- **Checked by**: tests/a_buffer_read_in_a_counted_loop_tests_nothing,
+  tests/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A test a dominating test already made is answered
 

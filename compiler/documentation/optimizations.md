@@ -5243,6 +5243,37 @@ so the second read is the register the subtraction made.
 
 **What a program can observe:** only the time. Every store is still made.
 
+## The bytes of a buffer are no attribute's memory
+
+A byte or a number written into a `Buffer` or read from it carries a region of its own, `Buffer.[]`: those bytes lie in
+the buffer's storage, never in an object's slots. So writing them cannot change `filled_bytes`, `reserved_bytes` or where
+the storage is, and a loop that writes a buffer reads these three once, before it starts
+([an attribute a loop only reads](#an-attribute-a-loop-only-reads-is-read-before-it)). The test each write makes
+(`index <= filled_bytes - 1`) is then proven by the loop's own condition, as it is for a loop that reads
+([an index below a count](proofs.md#an-index-below-a-count-is-at-most-one-less)).
+
+```spite
+func fill(bytes: Buffer) {
+    var size = bytes.filled_bytes
+    var index = 0
+    while index < size {
+        bytes[index] = 7
+        index = index + 1
+    }
+}
+```
+
+Each pass is one store and the step of the counter.
+
+**When it does not apply:** the bytes may share memory with the items of a list (`List_of_Float.[]`), since a list keeps
+its items in a `Buffer` too: a write to one forgets what was read from the other, and neither is held in a register while
+a loop touches both. A loop that changes how long the buffer is (`truncate`, `clear`), or calls something that may, keeps
+the test. A width above one byte (`write_integer_little_endian_at`) keeps it too, unless the loop's condition names it.
+Which regions may share memory is asked in one place, `low_intermediary_representation/regions.spite`.
+
+**What a program can observe:** only the time (mortaro/spite#1358,
+tests/a_buffer_written_in_a_counted_loop_tests_nothing, tests/a_buffer_shrunk_while_it_is_written_is_tested).
+
 ## An attribute a loop updates lives in a register until the loop ends
 
 Every load and store of an attribute through an object whose class is known exactly where it is read (not a union,

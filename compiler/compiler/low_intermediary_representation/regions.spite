@@ -1,0 +1,19 @@
+# ../../documentation/optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory
+
+var bytes_of_a_buffer = "Buffer.[]"
+
+func is_one_owners_place(region: String): Boolean {
+    return not region.is_empty and region != bytes_of_a_buffer
+}
+
+func may_share_memory(first: String, second: String): Boolean {
+    if first.is_empty or second.is_empty or first == second {
+        return true
+    }
+    var is_a_buffers = first == bytes_of_a_buffer or second == bytes_of_a_buffer
+    return is_a_buffers and holds_items(first) and holds_items(second)
+}
+
+func holds_items(region: String): Boolean {
+    return region.ends_with(".[]")
+}

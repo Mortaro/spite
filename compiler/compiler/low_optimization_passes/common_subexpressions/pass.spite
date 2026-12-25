@@ -1,6 +1,7 @@
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
+var places = LowIntermediaryRepresentation.Regions()
 var keys = List<String>()
 var targets = List<Integer>()
 var lefts = List<Integer>()
@@ -404,15 +405,13 @@ func names_any(key: String, registers: List<Integer>): Boolean {
 func forget_the_flowing_loads_in(region: String) {
     var kept_keys = List<String>()
     var kept_targets = List<Integer>()
-    var same = " in {region} r"
     var index = 0
     while index < flowing_keys.count {
         var key = flowing_keys[index]
         var target = flowing_targets[index]
         crash target.class == Integer
         var is_a_load = key.starts_with("load ")
-        var touched = key.contains(same) or key.contains(" in  r")
-        if not is_a_load or not touched {
+        if not is_a_load or not may_read(key, region) {
             kept_keys.append(key)
             kept_targets.append(target)
         }
@@ -420,6 +419,16 @@ func forget_the_flowing_loads_in(region: String) {
     }
     flowing_keys = kept_keys
     flowing_targets = kept_targets
+}
+
+func may_read(key: String, region: String): Boolean {
+    if key.contains(" in {region} r") or key.contains(" in  r") {
+        return true
+    }
+    if region == places.bytes_of_a_buffer {
+        return key.contains(".[] r")
+    }
+    return places.holds_items(region) and key.contains(" in {places.bytes_of_a_buffer} r")
 }
 
 func stable_key_of(instruction: Compiler.Instruction, is_checked: Boolean): String {
@@ -589,7 +598,7 @@ func forget_the_loads_in(region: String) {
         var is_a_load = loaded[index] == true
         var other = regions[index]
         crash other.class == String
-        if is_a_load and (other.is_empty or other == region) {
+        if is_a_load and places.may_share_memory(other, region) {
             forget_at(index)
         }
         index = index - 1

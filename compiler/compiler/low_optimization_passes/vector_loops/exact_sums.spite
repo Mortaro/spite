@@ -19,6 +19,7 @@ var wild_doubles = Dictionary<String, Exact>()
 var holders = Holders(program)
 var fact_readers = FactReaders()
 var own_integers = OwnIntegers(program)
+var places = LowIntermediaryRepresentation.Regions()
 var unknown_fact = Exact()
 var region_doubles = Dictionary<String, Exact>()
 var killed = Dictionary<String, Boolean>()
@@ -886,7 +887,7 @@ func spread_one(instruction: Compiler.Instruction) {
 }
 
 func spread_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    if not stored.region.is_empty {
+    if places.is_one_owners_place(stored.region) {
         var changed_before = changed
         changed = false
         if stored.width == 'bits_32' {
@@ -936,7 +937,7 @@ func keyed_fact(
     loaded: LowIntermediaryRepresentation.Instructions.Load,
 ): Exact {
     var region = loaded.region
-    if not region.ends_with(".[]") or regions_unknown or killed.contains(region) {
+    if not region.ends_with(".[]") or not places.is_one_owners_place(region) or regions_unknown or killed.contains(region) {
         return region_fact(every, region)
     }
     var function = program.lowered_functions[current]
@@ -980,7 +981,7 @@ func join_into_region(regions: Dictionary<String, Exact>, region: String, adding
 }
 
 func region_fact(regions: Dictionary<String, Exact>, region: String): Exact {
-    if region.is_empty or regions_unknown or killed.contains(region) {
+    if not places.is_one_owners_place(region) or regions_unknown or killed.contains(region) {
         return unknown_fact
     }
     if not regions.contains(region) {
@@ -1309,7 +1310,7 @@ func kill_through(function: LowIntermediaryRepresentation.LowFunction, instructi
         return
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        if instruction.region.is_empty {
+        if not places.is_one_owners_place(instruction.region) {
             var address_passed = List<Integer>()
             var address = provenance(function, instruction.address, address_passed)
             kill_for(function, address)

@@ -16,6 +16,7 @@ var definition_lists = List<List<Compiler.Instruction>>()
 var defined_function = -1
 var links = Dictionary<String, List<String>>()
 var wild_regions = Dictionary<String, Boolean>()
+var places = LowIntermediaryRepresentation.Regions()
 
 func Holders(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -251,7 +252,7 @@ func hold_a_sum(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmeti
 
 func hold_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     var held = set_of(current, loaded.target)
-    if loaded.region.is_empty or loaded.width != 'bits_64' {
+    if not places.is_one_owners_place(loaded.region) or loaded.width != 'bits_64' {
         if loaded.width == 'bits_64' {
             add_unknown(held)
         }
@@ -284,7 +285,7 @@ func cell_of(key: String): List<Integer> {
 }
 
 func hold_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    if not (stored.width != 'bits_64' or stored.region.is_empty) {
+    if stored.width == 'bits_64' and places.is_one_owners_place(stored.region) {
         var objects = set_of(current, stored.address)
         var adding = set_of(current, stored.source)
         if is_unknown(objects) {

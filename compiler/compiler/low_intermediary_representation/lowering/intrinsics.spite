@@ -2,6 +2,7 @@ var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var addressed_list = -1
 var library_members = Symbols.LibraryMembers()
+var places = LowIntermediaryRepresentation.Regions()
 
 var _report_names: List<String> = [
     library_members.fault_find_the_module
@@ -946,6 +947,7 @@ func read_at(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var read = lowering.new_register()
     loaded.target = read
     loaded.address = address
+    loaded.region = places.bytes_of_a_buffer
     lowering.emit(loaded)
     if buffer.owned {
         lowering_counting.release(buffer.value)
@@ -1001,6 +1003,7 @@ func write_at(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     crash stored
     stored.address = address
     stored.source = value
+    stored.region = places.bytes_of_a_buffer
     lowering.emit(stored)
     if buffer.owned {
         lowering_counting.release(buffer.value)

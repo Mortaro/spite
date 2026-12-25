@@ -1,0 +1,23 @@
+var console = Console()
+
+# ../../../compiler/documentation/optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory
+func ABufferShrunkWhileItIsWrittenIsTested() {
+    var bytes: Buffer = "abcdefgh"
+    var size = bytes.filled_bytes
+    var index = 0
+    while index < bytes.filled_bytes {
+        bytes[index] = 65
+        bytes.truncate(size - index)
+        index = index + 1
+    }
+    console.print(index, bytes.read_as_string())
+    size = bytes.filled_bytes
+    index = 0
+    while index < size {
+        bytes[index] = 66
+        console.print(bytes.read_as_string())
+        bytes.truncate(size - index - 1)
+        index = index + 1
+    }
+    console.print("never printed")
+}
