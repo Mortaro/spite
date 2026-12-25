@@ -155,7 +155,7 @@ func is_built(key: String): Boolean {
     return false
 }
 
-func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
+func hashed_function_of(function: Model.FunctionModel, only_asks: Boolean): Model.FunctionModel {
     crash program.context
     context = program.context
     integer = context.scalar_type("Integer")
@@ -169,6 +169,9 @@ func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
     item = parameter.parameter_type
     give_an_index()
     var name = "{function.name}$set"
+    if only_asks {
+        name = "{function.name}$asked"
+    }
     var known = owner.function_named(name)
     if known {
         return known
@@ -182,12 +185,12 @@ func hashed_function_of(function: Model.FunctionModel): Model.FunctionModel {
     if function.name == library_members.list_index_of {
         var searching = list_function("index_of")
         var finding = dictionary_function("get_at")
-        return made_search(name, searching, finding)
+        return made_search(name, searching, finding, only_asks)
     }
     crash function.name == language_names.contains_name
     var containing = list_function("contains")
     var holding = dictionary_function("contains")
-    return made_search(name, containing, holding)
+    return made_search(name, containing, holding, only_asks)
 }
 
 func give_an_index() {
@@ -245,8 +248,12 @@ func dictionary_function(name: String): Model.FunctionModel {
     return found
 }
 
-func made_search(name: String, plain: Model.FunctionModel, hashed: Model.FunctionModel): Model.FunctionModel {
-    var paying = made_paid(plain)
+func made_search(
+    name: String,
+    plain: Model.FunctionModel,
+    hashed: Model.FunctionModel,
+    only_asks: Boolean,
+): Model.FunctionModel {
     var made = function_named(name, plain.answer)
     placed_like(made, plain)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -256,10 +263,15 @@ func made_search(name: String, plain: Model.FunctionModel, hashed: Model.Functio
     var plain_answer = call_on_the_list(plain, plain_answer_item)
     var answered_plainly = HighIntermediaryRepresentation.Statements.Return(plain_answer, 0)
     unpaid.statements.append(answered_plainly)
-    var paid = call_on_the_list(paying, null)
-    var not_paid = HighIntermediaryRepresentation.Values.Negation(paid)
-    var searching_plainly = HighIntermediaryRepresentation.Statements.If(not_paid, unpaid, null, 0, "")
-    unindexed.statements.append(searching_plainly)
+    if only_asks {
+        unindexed.statements.append(unpaid)
+    } else {
+        var paying = made_paid(plain)
+        var paid = call_on_the_list(paying, null)
+        var not_paid = HighIntermediaryRepresentation.Values.Negation(paid)
+        var searching_plainly = HighIntermediaryRepresentation.Statements.If(not_paid, unpaid, null, 0, "")
+        unindexed.statements.append(searching_plainly)
+    }
     var missing = no_index_yet()
     var plainly = HighIntermediaryRepresentation.Statements.If(missing, unindexed, null, 0, "")
     body.statements.append(plainly)
