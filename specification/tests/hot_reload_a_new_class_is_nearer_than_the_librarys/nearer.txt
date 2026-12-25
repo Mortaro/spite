@@ -1,0 +1,47 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var greeter = Game.Greeter()
+
+var _most_waits = 1200
+
+func Nearer() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var first = greeter.which(1)
+    console.print(first)
+    var waited = 0
+    while not the_server_listens() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    write_over("game/duration.spite", "duration_new.txt")
+    write_over("game/greeter.spite", "changed.txt")
+    waited = 0
+    var now = greeter.which(1)
+    while not now.contains("Game") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        now = greeter.which(1)
+        waited = waited + 1
+    }
+    console.print("which:", now)
+}
+
+func the_server_listens(): Boolean {
+    var server_path: Path? = "{build.program}/.spite/build/nearer.compile_server"
+    crash server_path
+    var server_file = File(server_path)
+    return server_file.exists()
+}
+
+func write_over(target: String, source: String) {
+    var source_path: Path? = "{build.program}/../../{source}"
+    crash source_path
+    var source_file = File(source_path)
+    var text = source_file.read_as_string()
+    crash text.class == String
+    var target_path: Path? = "{build.program}/{target}"
+    crash target_path
+    var target_file = File(target_path)
+    crash target_file.write_string(text)
+}

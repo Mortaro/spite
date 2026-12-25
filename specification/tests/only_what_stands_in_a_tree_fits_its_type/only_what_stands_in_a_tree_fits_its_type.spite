@@ -1,0 +1,57 @@
+type Piece {
+    tree_node: TreeNode<OnlyWhatStandsInATreeFitsItsType.Piece>
+    update: Function<Integer, Nothing>
+}
+
+var console = Console()
+var names = List<String>()
+var asked = ["Alone", "BroadPhase", "Gun", "Lamp", "Row", "Stage"]
+
+func OnlyWhatStandsInATreeFitsItsType() {
+    Class.instances.each(bind)
+    var known = known_names()
+    var fitting = known.join(", ")
+    console.print("fit:", fitting)
+    var stage = Stage()
+    var lamp = Lamp()
+    stage.tree_node.append_child(lamp)
+    var row = Row()
+    stage.rows.append(row)
+    var alone = Alone()
+    var is_alone = stands_alone(alone)
+    console.print("alone:", is_alone)
+    var broad_phase = Engine.BroadPhase()
+    broad_phase.update(1)
+    console.print("pairs:", broad_phase.pairs)
+    var pieces = stage.tree_node.find_all_children(Piece)
+    pieces.each(update)
+    var gun = stage.tree_node.find_first_child(Gun)
+    crash gun
+    console.print("updated:", gun.angle, lamp.brightness, row.height)
+}
+
+func known_names(): List<String> {
+    var known = List<String>()
+    var index = 0
+    while index < asked.count {
+        var name = asked[index]
+        if names.contains(name) {
+            known.append(name)
+        }
+        index = index + 1
+    }
+    return known
+}
+
+func bind(part: Class) {
+    fallback part.satisfies_type(Piece)
+    names.append(part.name)
+}
+
+func update(piece: Piece) {
+    piece.update(2)
+}
+
+func stands_alone(piece: Piece): Boolean {
+    return not piece.tree_node.parent
+}

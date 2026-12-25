@@ -730,6 +730,12 @@ save or a typed line that names an unread class reads it then (D4855, #926). `Ty
 names who declares an unknown name. `follow_the_root` parses a file that may hold a build condition (`if build.`, `if true`)
 as well, since judging one reads `Build` as it always did.
 
+### A tree's type is read with the class that names it
+
+A loaded folder's files are read as far as they are named, and a plain `Component` in `TreeNode<Component>` names no file: the class around that declares the type
+may not be read yet. Which tree a tag stands in is judged before the types are resolved, so `TreeDeclarers` first reads the classes around, from the inside out,
+until one declares it.
+
 ## Each file is read once
 
 Before a file is parsed as a class, three questions may be asked about it: whether it opens with `singleton`, whether it may write a `load`, and which
@@ -771,7 +777,8 @@ anything in a generic class, in a typed line, or in a build that reads every fil
 **What a program can observe:** the time. A program whose code, or the library code it reaches, asks for a class's
 `functions`, `instances`, `nested_classes`, `call_declarations` or a function by name, or that reopens `Class`, waits
 for nothing, so those lists stay the same. `class.spite` itself names them too, and doesn't count: its functions run
-only when other code asks.
+only when other code asks. A file every program reads, such as `buffer.spite`, must not name those lists: what needs them stands in a class of its own that is read
+when something asks for it (`Spite.Json.ClassReader`).
 
 ## A class of the library keeps its key
 
@@ -850,6 +857,22 @@ wrapper added here to '<function>' was found after code that may read or write i
 build that continues another asks this of every accessor, in a program that wrapped nothing before too, so a save that
 adds a wrapper ends the quick reload with that error, the reload answers `full`, and the whole program is built again
 with the wrapper.
+
+### Which classes stand in a tree
+
+A type that lists `tree_node` is met only by a class the program places in a tree (D5425). The classes the syntax tells are known before anything is built:
+those a tag names, those that hold tags and those that declare the variable (`TreeMembers`, `SourceFile.is_placed`). The others are found while building, each at
+its placement: a call that puts an object under a place (`TreePlaces.judge_a_placement`) or a value handed over where such a type is asked for
+(`TreePlaces.note_a_fit`). Both go to `ProgramModel.standing`.
+
+A question (`satisfies_type`, `x.class == Piece`, a typed copy) is answered while compiling, so it may come before the placement. `TreeStanding` remembers
+which classes it told apart. If one of them is placed later, the build starts again with what it learned, as it does for
+[a late wrapper](#a-getter-with-a-wrapper-is-called). What stands in a tree only grows, so this ends, and a program that asks nothing never starts again. A quick
+reload can't start again: its save goes `full`. Placements in functions nobody calls count only for those functions, so `--validate-unreached` changes no answer.
+
+A class nobody declared a place for gets one when something asks for it (`TreePlaces.grow`), in its file and in its model. `TreeStanding.grown` lists those files, so a
+checkpoint can take the place out again, with the comparison written before it and the defaults built before it (`Context.left_out`). `DefaultOrder` judges
+only the defaults built for the attributes the class has at the end.
 
 ### A note is told once a build
 

@@ -164,7 +164,7 @@ func class_test_in_place(tested: Compiler.Value, wanted: Model.Type): Compiler.V
 func fits_in_place(present: Model.Type, wanted: Model.Type): Boolean {
     var fitting = Fitting(context, values)
     if wanted.kind == 'shape' {
-        return fitting.has_the_shape_members(present, wanted)
+        return fitting.satisfies(present, wanted)
     }
     if wanted.kind == 'union' {
         return values.is_a_member_of(present, wanted)
@@ -186,7 +186,7 @@ func fill_with_what_fits(tested_type: Model.Type, wanted: Model.Type) {
         return
     }
     fallback present.kind == 'object' or present.kind == 'scalar'
-    fallback fitting.has_the_shape_members(present, wanted)
+    fallback fitting.satisfies(present, wanted)
     fitting.filled_shape(present, wanted)
 }
 
@@ -212,7 +212,7 @@ func members_fitting(union_type: Model.Type, wanted: Model.Type): List<Model.Typ
     var index = 0
     while index < united.members.count {
         var member = united.members[index]
-        if fitting.has_the_shape_members(member, wanted) {
+        if fitting.satisfies(member, wanted) {
             found.append(member)
         }
         index = index + 1
