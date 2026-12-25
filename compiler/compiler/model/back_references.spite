@@ -71,6 +71,7 @@ var folded_by_ends = Dictionary<String, List<BackReferenceStore>>()
 var stores_by_ends = Dictionary<String, List<BackReferenceStore>>()
 var left_out_holders = List<String>()
 var left_out_values = List<String>()
+var given_a_new_object = List<String>()
 var callers = Dictionary<String, List<String>>()
 var cycles: CallCycles? = null
 var waiting = Dictionary<String, Boolean>()
@@ -733,7 +734,18 @@ func read_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentS
     crash statement.target
     crash statement.value
     var key = key_of(statement.value)
+    var stored_before = stores.count
     assign_to(statement.target, key)
+    var makes_it_here = statement.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    if makes_it_here and key.starts_with("#") and stores.count > stored_before {
+        note_what_holds_a_new_object()
+    }
+}
+
+# ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
+func note_what_holds_a_new_object() {
+    crash stores.last
+    add_once(given_a_new_object, stores.last.slot)
 }
 
 func assign_to(target: Compiler.Expression, key: String) {
@@ -1061,6 +1073,7 @@ func is_owned_across(
     holder: ClassModel,
     owning: AttributeModel,
 ): Boolean {
+    fallback not is_a_slot_of(given_a_new_object, attribute)
     var is_itself = owning.owner == attribute.owner and owning.name == attribute.name
     fallback not is_itself and is_a_link_of(linked, attribute, owning)
     fallback holds_the_class(program, owning.attribute_type, holder.key)

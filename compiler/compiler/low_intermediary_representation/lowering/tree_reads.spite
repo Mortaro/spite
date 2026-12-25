@@ -1,0 +1,84 @@
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+
+var family: FamilyWriting
+var machine: MachineWriting
+var layout: HighIntermediaryRepresentation.Layout
+var threads: CycleThreads
+
+var _count = 8
+var _count_mask: Long = 2305843009213693951
+var _going: Long = 72057594037927936
+var _pending: Long = 288230376151711744
+
+func TreeReads(starting_family: FamilyWriting) {
+    family = starting_family
+    machine = starting_family.machine
+    layout = starting_family.layout
+    threads = CycleThreads(machine)
+}
+
+func root_each_tree(class_number: Integer) {
+    var index = 0
+    while index < layout.kept_trees.count {
+        var tree = layout.kept_trees[index]
+        var wanted = layout.class_id_of(tree)
+        var matches = machine.compared_to('equal', class_number, wanted)
+        var rooting = machine.opened_when(matches)
+        root_a_node(tree)
+        machine.closed(rooting)
+        index = index + 1
+    }
+}
+
+func tell_whether_each_tree_is_gone(class_number: Integer) {
+    var index = 0
+    while index < layout.kept_trees.count {
+        var tree = layout.kept_trees[index]
+        var wanted = layout.class_id_of(tree)
+        var matches = machine.compared_to('equal', class_number, wanted)
+        var testing = machine.opened_when(matches)
+        tell_whether_a_node_is_gone(tree)
+        machine.closed(testing)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
+func root_a_node(tree: String) {
+    var back = layout.back_offset_of(tree)
+    threads.locked()
+    var top = machine.loop_top()
+    var word = machine.loaded(0, _count)
+    var is_let_go = machine.is_zero(word)
+    var asking = machine.opened_when(is_let_go)
+    var is_going = family.has_the_bit(0, back, _going)
+    var waiting = machine.opened_unless(is_going)
+    machine.stored_number(0, _count, 2)
+    family.add_number(0, back, _pending)
+    threads.unlocked()
+    machine.answered(0)
+    machine.closed(waiting)
+    threads.unlocked()
+    family.answer_number(0)
+    machine.closed(asking)
+    var raised = machine.plus_number(word, 1)
+    var before = threads.exchanged(0, _count, word, raised)
+    var is_missed = machine.compared('not_equal', before, word)
+    var done = machine.loop_while(is_missed)
+    machine.loop_back(top, done)
+    threads.unlocked()
+    machine.answered(0)
+}
+
+func tell_whether_a_node_is_gone(tree: String) {
+    var back = layout.back_offset_of(tree)
+    threads.locked()
+    var word = machine.loaded(0, _count)
+    var mask = machine.constant_of(_count_mask)
+    var held = machine.both(word, mask)
+    var is_held = machine.compared_to('not_equal', held, 0)
+    var is_going = family.has_the_bit(0, back, _going)
+    threads.unlocked()
+    family.answer_when(is_held, 0)
+    machine.answered(is_going)
+}

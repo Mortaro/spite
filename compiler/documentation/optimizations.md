@@ -1515,6 +1515,8 @@ be null, a held-back function value) is freed by a count that knows it, written 
 - **The suspects.** A closing store calls `_cycle_suspect(holder)`: bit 63 of the holder's count marks it, and it goes
   into a hash set (on the process heap, never counted by `--debug-memory`). Every runtime cycle holds the holder of
   the store that closed it last, so every cycle holds a suspect. A suspect stays in the set while it lives.
+  A node that keeps its parent in a tree of one class carries the same bit, and its link is walked like an attribute
+  ([proofs.md](proofs.md#a-held-node-keeps-the-whole-way-up)).
 - **Letting go.** Every place that counts down (`_release`, its copies in place, a known class's direct release, the
   pending list) tests for zero as before; only on the path where the count stays above zero does a negative word (a
   suspect) call `_cycle_let_go`, which frees a suspect whose count reached zero (bit 63 alone). An object that is never a suspect pays one test there and nothing else. A count down the compiler writes in place for a value whose class can hold no cycle (`frees_no_suspect` on the release) leaves even that test out.
