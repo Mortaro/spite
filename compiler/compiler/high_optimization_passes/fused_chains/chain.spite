@@ -9,10 +9,12 @@ var building: HighOptimizationPasses.FunctionBuilding
 
 var _library = Mapping.LibraryFile()
 var _known_steps = Dictionary<String, Step>()
+var _starts: Proofs.ChainsLeaveTheirList.PureStarts
 
 func Chain(starting_model: Model.ProgramModel, starting_building: HighOptimizationPasses.FunctionBuilding) {
     model = starting_model
     building = starting_building
+    _starts = Proofs.ChainsLeaveTheirList.PureStarts(starting_building.program)
 }
 
 func get_first_list(): Compiler.Value {
@@ -30,7 +32,7 @@ func read_from(last: HighIntermediaryRepresentation.Values.Call) {
     steps = List<Step>()
     functions_opened = List<Model.FunctionModel>()
     is_waiting_for_a_body = false
-    fallback is_a_loop_of_a_list(last.function) or is_an_answer_of_a_list(last.function)
+    fallback is_a_function_of_a_list(last.function)
     fallback call_before(last)
     var step = step_of(last.function)
     if step {
@@ -68,7 +70,7 @@ func call_before(following: HighIntermediaryRepresentation.Values.Call): HighInt
 
 # ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
 func call_answered_by(call: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call? {
-    fallback call.arguments.is_empty and is_one_answer(call.function) and is_the_librarys(call.function)
+    fallback call.function.parameters.is_empty and is_written(call.function) and is_the_librarys(call.function)
     var step = step_of(call.function)
     fallback step and step.opened
     fallback step.opened.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
@@ -98,42 +100,32 @@ func step_of(function: Model.FunctionModel): Step? {
         return null
     }
     var made = Step(model, plain)
+    var started = made.worked_out_at_the_start()
+    made.takes_each_item = made.takes_each_item and _starts.are_pure(started)
     _known_steps[key] = made
     return made
 }
 
 func is_a_function_of_a_list(function: Model.FunctionModel): Boolean {
     var owner = model.class_named(function.owner)
-    fallback owner and function.declaration and function.declaration.body and not function.is_synthetic
+    fallback owner and is_written(function)
     return owner.file.namespace == "List" and _library.holds(owner.file.path)
 }
 
-func is_a_loop_of_a_list(function: Model.FunctionModel): Boolean {
-    return is_a_function_of_a_list(function) and loops_written_in(function) == 1
+func is_written(function: Model.FunctionModel): Boolean {
+    return function.has_a_body and function.declaration and not function.is_synthetic
 }
 
-func is_an_answer_of_a_list(function: Model.FunctionModel): Boolean {
-    return is_a_function_of_a_list(function) and is_one_answer(function)
+func is_a_loop_of_a_list(function: Model.FunctionModel): Boolean {
+    fallback is_a_function_of_a_list(function)
+    var step = step_of(function)
+    fallback step
+    return step.is_one_loop
 }
 
 func is_the_librarys(function: Model.FunctionModel): Boolean {
     fallback function.declaration
     return _library.holds(function.declaration.path)
-}
-
-func is_one_answer(function: Model.FunctionModel): Boolean {
-    fallback function.declaration and function.declaration.body and not function.is_synthetic
-    fallback function.parameters.is_empty and function.declaration.body.statements.count == 1
-    return function.declaration.body.statements[0].class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement
-}
-
-func loops_written_in(function: Model.FunctionModel): Integer {
-    fallback function.declaration and function.declaration.body
-    return function.declaration.body.statements.count_where(is_a_loop)
-}
-
-func is_a_loop(statement: Compiler.WrittenStatement): Boolean {
-    return statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement
 }
 
 func is_held(value: Compiler.Value?): Boolean {
@@ -152,7 +144,7 @@ func worked_out_first(index: Integer): List<Compiler.Statement> {
     var step = steps[index]
     crash step
     var found = arguments_worked_out(index)
-    step.worked_out_at_the_start().each(found.append)
+    step.worked_out_at_the_start().map(evaluated).each(found.append)
     return found
 }
 

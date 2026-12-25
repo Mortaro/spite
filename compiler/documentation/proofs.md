@@ -4284,6 +4284,22 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Checked by**: tests/fused_chain_changes_its_list, tests/a_chain_of_passed_functions_changes_its_list,
   tests/hot_reload_changes_a_fused_member.
 
+### What a step starts with has no effect
+
+- **Status**: built.
+- **Rule**: every step of a chain starts its locals before the one loop, so a value a step starts with may only answer.
+  Its calls, in the function as it is built, are getters, which another proof already keeps from doing anything
+  ([Whether an answer is already there](#whether-an-answer-is-already-there)), or functions this program's bodies show
+  to be [pure](#whether-a-function-is-pure). Writing the object it is called on counts, unless that is a new library
+  object made for the call, as the text of a hole is. A value call, a foreign call, a wait and an object of the
+  program's own are refused.
+- **Buys**: a function of `List` that begins with `var limit = least * 2`, `var width = other.width` or
+  `var shown = "{least}:"` joins a chain.
+- **Falls back**: the function is no step, and works on the list the steps before it made.
+- **Lives in**: `proofs/chains_leave_their_list` (`PureStarts`), asked once for each function a chain meets. The study
+  of the program's bodies is made only when a start calls something that is no getter.
+- **Checked by**: tests/every_step_of_a_chain_keeps_its_order, tests/a_step_starts_with_what_only_answers.
+
 ### What a later step is given is worked out first
 
 - **Status**: built.

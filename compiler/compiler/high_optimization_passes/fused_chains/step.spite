@@ -3,6 +3,7 @@
 var position = ""
 var gathered = ""
 var opened: HighIntermediaryRepresentation.Values.Call? = null
+var is_one_loop = false
 var walks_its_list = false
 var takes_each_item = false
 var only_counts = false
@@ -64,6 +65,7 @@ func read_the_parts() {
         takes_each_item = asks_nothing_else(loop)
         return
     }
+    fallback body.statements.count == 1 and function.parameters.is_empty
     only_counts = is_a_list_function and _loops == 0 and _length_reads > 0 and _own_reads == _length_reads and answers
 }
 
@@ -84,7 +86,9 @@ func split_around_the_loop() {
         var statement = body.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.While and not loop {
             loop = statement
+            is_one_loop = true
         } else if loop {
+            is_one_loop = is_one_loop and statement.class != HighIntermediaryRepresentation.Statements.While
             end.append(statement)
         } else {
             start.append(statement)
@@ -252,7 +256,7 @@ func get_type_of_the_items(): Model.Type? {
 }
 
 func asks_nothing_else(walk: HighIntermediaryRepresentation.Statements.While): Boolean {
-    fallback walks_its_list and answers and only_starts_locals()
+    fallback walks_its_list and answers and is_one_loop and start.all(only_starts)
     _own_reads = 0
     _item_reads = 0
     _reported_reads = 0
@@ -298,57 +302,27 @@ func is_a_count(value: Compiler.Value?): Boolean {
     return value.class == HighIntermediaryRepresentation.Values.LocalRead or is_a_constant(value)
 }
 
-func only_starts_locals(): Boolean {
-    fallback function.declaration and function.declaration.body
-    var written = function.declaration.body.statements
-    var index = 0
-    while index < written.count {
-        var statement = written[index]
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
-            return true
-        }
-        fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-        fallback calls_nothing(statement) or makes_an_object_of_the_library(statement)
-        index = index + 1
-    }
-    return false
-}
-
-func calls_nothing(statement: Compiler.WrittenStatement): Boolean {
-    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-    var walk = AbstractSyntaxTree.Walk(no_file)
-    walk.read_statement(statement)
-    return walk.called_names().is_empty
-}
-
-func makes_an_object_of_the_library(statement: Compiler.WrittenStatement): Boolean {
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    var index = 0
-    while index < start.count {
-        var declared = start[index]
-        if declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.name == statement.name {
-            return is_a_new_library_object(declared.value)
-        }
-        index = index + 1
-    }
-    return false
+func only_starts(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.Declare or not appends_to(statement).is_empty
 }
 
 # ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
-func worked_out_at_the_start(): List<Compiler.Statement> {
+func worked_out_at_the_start(): List<Compiler.Value> {
     fallback not only_counts
-    return start.filter(works_something_out)
-}
-
-func works_something_out(statement: Compiler.Statement): Boolean {
-    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        return is_worked_out(statement.value)
+    var found = List<Compiler.Value>()
+    var index = 0
+    while index < start.count {
+        var statement = start[index]
+        var value = item_appended(statement)
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            value = statement.value
+        }
+        if value and is_worked_out(value) {
+            found.append(value)
+        }
+        index = index + 1
     }
-    if appends_to(statement).is_empty {
-        return true
-    }
-    var item = item_appended(statement)
-    return is_worked_out(item)
+    return found
 }
 
 func is_worked_out(value: Compiler.Value?): Boolean {

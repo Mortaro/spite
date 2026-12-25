@@ -7909,7 +7909,7 @@ after names and types are resolved, and asks `Step` (`fused_chains/step.spite`) 
 
 | Question | It holds when |
 | --- | --- |
-| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, and calls nothing but getters and the making of new library objects |
+| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, from values that [have no effect](proofs.md#what-a-step-starts-with-has-no-effect) |
 | Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it. After the append, the rest of the pass only counts in locals, since the next step's body stands before it |
 
 A step in the middle answers yes to both, the first step too, and the last one only to the first. The functions are
@@ -7931,6 +7931,15 @@ or neither (`copy()`). How the parts are put together:
   merged function lists its steps with `__then__` between them, which no name a program writes can hold. So one name on
   one class is always the same functions in the same order, and a second chain of the same steps calls the same loop
   (`tests/chains_with_the_same_words_are_their_own`).
+
+Every one of these questions is asked of the function as it is built, never of the source's tree. The declaration is asked
+for two things that are no question about a shape: the file and line a crash names, and whether the library wrote the function.
+
+Four of `List`'s members are known by name, from `Symbols.LibraryMembers`: `_length` and `count`, which both say how many
+items there are, `_read_value` (or `get_at`), which reads one, and `append`, which adds one. They are the words a loop
+over a list is written in. A shape can't stand in for them: `_length` is a number like `_capacity`, `_read_value` has no
+body, since each generator writes it, and `append` writes past the end, counts and tells who listens, three things the
+merged loop leaves out as one because the function is `append`. No step is known by its name.
 
 `Step` reads a body no other pass has changed: `FunctionBuilding.need_a_plain_body` builds the function a second time and
 hands it to the pass alone, `BodyCopy` copies it, and the merged function goes the way of every new function (observers,
