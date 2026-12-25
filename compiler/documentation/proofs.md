@@ -5066,6 +5066,7 @@ everywhere, each for a reason:
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
   take are judged the same way: a band waits for it at most while another thread finishes a call that never waits
   for the band.
+- **Costs**: each function on these walks is read once for all bands (`LockStep`), and a walk goes from number to number.
 - **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
 - **Falls back**: the loop runs in order, listed under "Loops run in order".
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
