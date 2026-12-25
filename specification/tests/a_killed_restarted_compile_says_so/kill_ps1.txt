@@ -30,5 +30,5 @@ while (-not $first.HasExited -and -not $killed -and $waits -lt 1200) {
 $first.WaitForExit()
 if ($killed) { 'the restarted compile is killed' } else { 'no restarted compile was found' }
 if ($first.ExitCode -ne 0) { 'the first compile fails' } else { 'the first compile answers 0' }
-$last = @(Get-Content -LiteralPath $errors | ForEach-Object { $_.Trim() } | Where-Object { $_ }) | Select-Object -Last 1
-'its last line: ' + ($last -replace '^error: ', '' -replace ', answering .*$', '')
+$last = @(Get-Content -LiteralPath $errors | ForEach-Object { $_.Trim() } | Where-Object { $_ -like 'error: *' }) | Select-Object -Last 1
+'its last error: ' + ($last -replace '^error: ', '' -replace ', answering .*$', '')
