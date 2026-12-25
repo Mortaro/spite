@@ -8664,8 +8664,8 @@ none:
 **What it costs:** the code of both forms, and a comparison for each chain. A map whose weight is a guess makes the list in
 between from three items on, also when its first item then turns out to be light.
 
-**When it does not apply:** a step before the map that may be seen or may stop the program, such as a `filter` that prints or
-adds numbers no proof bounds; there the chain is one loop. So is a chain that isn't the value of a `var`, and every chain of a
+**When it does not apply:** a step before the map that may be seen, such as a `filter` that prints; there the chain is one
+loop. So is a chain that isn't the value of a `var`, and every chain of a
 build that swaps code. **What a program can observe:** the time. Checked by
 `tests/a_map_that_ends_a_chain_runs_in_bands_over_a_long_list` and `tests/a_map_waits_only_for_steps_nobody_sees`.
 

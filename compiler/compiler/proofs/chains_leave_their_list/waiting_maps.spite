@@ -4,8 +4,6 @@ var is_unseen = true
 var purity: HighIntermediaryRepresentation.Building.Purity? = null
 var high: HighIntermediaryRepresentation.HighProgram
 
-var _numbers = HighIntermediaryRepresentation.Building.MoreThanAnAnswer()
-
 func WaitingMaps(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
 }
@@ -42,8 +40,8 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 func is_an_unseen_value(value: Compiler.Value): Boolean {
     switch value {
         HighIntermediaryRepresentation.Values.Call: return only_answers(value.function)
-        HighIntermediaryRepresentation.Values.MachineOperation: return not _numbers.is_not_proven_to_fit(value)
-        HighIntermediaryRepresentation.Values.Conversion: return value.never_halts() or value.is_proven_to_fit
+        HighIntermediaryRepresentation.Values.MachineOperation: return true
+        HighIntermediaryRepresentation.Values.Conversion: return true
         HighIntermediaryRepresentation.Values.WholeNumber: return true
         HighIntermediaryRepresentation.Values.DecimalNumber: return true
         HighIntermediaryRepresentation.Values.TextConstant: return true
@@ -56,7 +54,7 @@ func is_an_unseen_value(value: Compiler.Value): Boolean {
         HighIntermediaryRepresentation.Values.Class.Membership: return true
         HighIntermediaryRepresentation.Values.Class.OfValue: return true
         HighIntermediaryRepresentation.Values.Class.Object: return true
-        HighIntermediaryRepresentation.Values.NumberRoom: return false
+        HighIntermediaryRepresentation.Values.NumberRoom: return true
         HighIntermediaryRepresentation.Values.MakeObject: return false
         HighIntermediaryRepresentation.Values.ForeignCall: return false
         HighIntermediaryRepresentation.Values.ShapeCall: return false
@@ -87,7 +85,7 @@ func study(): HighIntermediaryRepresentation.Building.Purity {
         crash high.context
         var no_exclusions = List<String>()
         var facts = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, no_exclusions)
-        facts.more.asks_what_fits = true
+        facts.more.lets_it_stop = true
         if high.context.plan.fallback_trace_streams == 0 {
             var library_members = Symbols.LibraryMembers()
             facts.more.quiet_note = "Spite.Asserts.{library_members.asserts_failed}"

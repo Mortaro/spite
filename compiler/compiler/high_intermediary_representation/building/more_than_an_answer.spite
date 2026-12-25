@@ -3,7 +3,7 @@
 var reaching = Reaching()
 var noting_a_fallback = Reaching()
 var quiet_note = ""
-var asks_what_fits = false
+var lets_it_stop = false
 var library = Mapping.LibraryFile()
 var language_names = Model.LanguageNames()
 
@@ -24,7 +24,7 @@ func passes_over(caller: String, key: String): Boolean {
 }
 
 func note_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop, key: String) {
-    fallback not stop.then
+    fallback not stop.then and not lets_it_stop
     note(key)
 }
 
@@ -33,13 +33,7 @@ func note_the_numbers(
     key: String,
     path: String,
 ) {
-    if asks_what_fits {
-        if operations.any(is_not_proven_to_fit) {
-            note(key)
-        }
-        return
-    }
-    fallback not library.holds(path)
+    fallback not library.holds(path) and not lets_it_stop
     if operations.any(may_not_fit) {
         note(key)
     }
@@ -50,24 +44,8 @@ func may_not_fit(operation: HighIntermediaryRepresentation.Values.MachineOperati
     return name != "Boolean" and name != "Float" and name != "Double"
 }
 
-# ../../../documentation/proofs.md#a-map-may-wait-for-the-steps-before-it
-func is_not_proven_to_fit(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
-    var operator = operation.operator
-    if operator == 'divide' or operator == 'remainder' {
-        return may_not_fit(operation) and not operation.is_divisor_proven
-    }
-    var counts = operator == 'add' or operator == 'subtract' or operator == 'multiply'
-    return counts and may_not_fit(operation) and not operation.is_proven_to_fit
-}
-
 func note_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion, key: String, path: String) {
-    if asks_what_fits {
-        if not conversion.never_halts() and not conversion.is_proven_to_fit {
-            note(key)
-        }
-        return
-    }
-    fallback not library.holds(path) and not conversion.never_halts()
+    fallback not library.holds(path) and not lets_it_stop and not conversion.never_halts()
     note(key)
 }
 
