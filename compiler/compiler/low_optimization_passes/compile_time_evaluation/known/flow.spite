@@ -1197,39 +1197,24 @@ func keep_answer(target: Integer, presence: Integer) {
 
 func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean {
     var known = is_simulable(called.function) and arguments_are_known(called.arguments)
-    var known_callee = known_program.by_key.contains(called.function)
-    var asks_for_a_copy = rewriting and known_callee and passes_a_known_closure(called.arguments)
-    if asks_for_a_copy {
-        note_a_candidate(called)
-    }
     if known and simulated(called.function, called.arguments) {
         var foldable = is_foldable_answer(called.target, called.presence)
         answer_the_call(called.target, called.presence)
-        var folds = rewriting and foldable
-        if folds {
+        if rewriting and foldable {
             keep_answer(called.target, called.presence)
         } else {
             keep(called)
         }
-        if asks_for_a_copy {
-            settle_the_candidate(folds)
-        }
         return false
+    }
+    var known_callee = known_program.by_key.contains(called.function)
+    if rewriting and known_callee and passes_a_known_closure(called.arguments) {
+        note_a_candidate(called)
     }
     keep(called)
     unknown_call(called.arguments)
     forget_both(called.target, called.presence)
     return false
-}
-
-# ../../../../documentation/optimizations.md#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee
-func settle_the_candidate(folds: Boolean) {
-    crash candidates.last
-    if folds {
-        crash candidates.remove_last()
-        return
-    }
-    candidates.last.is_worked_out = true
 }
 
 func passes_a_known_closure(arguments: List<Integer>): Boolean {
