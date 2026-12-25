@@ -129,7 +129,9 @@ func starts_a_walk(statements: List<Compiler.Statement>, place: Integer): Boolea
     fallback is_this_attribute(start.value, library_members.range_from)
     walks_a_range = true
     walked = start.name
-    fallback takes_the_index
+    if not takes_the_index {
+        return true
+    }
     var next_place = place + 1
     fallback statements.count > next_place
     var next = statements[next_place]
@@ -218,7 +220,9 @@ func calls_the_passed(value: Compiler.Value?, first: String): Boolean {
     }
     fallback value.arguments.count == wanted
     fallback is_local(value.arguments[0], first)
-    fallback takes_the_index
+    if not takes_the_index {
+        return true
+    }
     var index = position
     if walks_a_range {
         index = counted
@@ -240,7 +244,9 @@ func steps_on(inside: List<Compiler.Statement>, place: Integer): Boolean {
         return adds_one(inside[place], position)
     }
     fallback adds_the_step(inside[place])
-    fallback takes_the_index
+    if not takes_the_index {
+        return true
+    }
     var next = place + 1
     return adds_one(inside[next], counted)
 }
