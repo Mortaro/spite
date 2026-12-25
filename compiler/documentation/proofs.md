@@ -3073,7 +3073,8 @@ every build.
 - **From one node to its neighbour**: `current = current.next` and `current = current.grow()` let go of one node while its
   neighbour is held. Before a mark goes, `_tree_nearby_N` looks at the nodes directly below, and does so at each node on
   the way up, in a list from the place where it found the last one, to both sides. A step down, up or to the side
-  costs a few looks at single nodes; a jump over several levels costs a look at the family.
+  costs a few looks at single nodes. A variable or an attribute that takes another node never needs either look:
+  [the hold is followed](#a-hold-that-moves-is-followed).
 - **Why nothing is left over**: a mark is a count that an object holds, so a ring can run through it: two trees that hold
   each other's nodes. The count that knows a cycle therefore walks from a marked node to its parent as along any other
   attribute. A marked node is handed to it only where a ring is possible: where a member holds something outside the
@@ -3097,6 +3098,30 @@ every build.
   tests/a_held_node_lets_its_tree_go_at_once_after_a_jump, tests/trees_holding_each_others_nodes_are_freed,
   tests/held_nodes_keep_their_trees_beside_threads,
   tests/hot_reload_refuses_to_let_a_kept_root_go, tests/links_to_a_parent_are_reported.
+
+### A hold that moves is followed
+
+- **Status**: built (#1459, D5297).
+- **Rule**: where a local or an attribute that holds a node of [a tree of one class](#a-held-node-keeps-the-whole-way-up)
+  takes another node (`held = other`), the marks move from the old way up to the new one, and no node is looked for.
+- **How**: both nodes are known there, and the new one is counted already. `_tree_follow_N(old, new)` runs before the old
+  one is let go, and only does something when the old node is marked and this is its last hold from outside. It marks the
+  new node and every node above it, up to the first one marked already (`_tree_keep_N`). When the old node is on that way,
+  it keeps its mark and nothing more happens. Otherwise the marks go off the old way, up to the first node something else
+  holds, and the old node, now without a mark, is let go like any other.
+- **When the old tree goes**: when nothing would be left on its root (the new node is in another tree, or stands alone),
+  the old way keeps its marks and the ordinary letting go frees the tree.
+- **Threads**: all of it runs in the lock of the cycles. The last hold on a root can still go on another thread meanwhile;
+  the step that takes it to zero sees that and frees the tree.
+- **What it counts**: a node's places are read from the attributes of its parent; a node in none of them is taken to be
+  in one list or dictionary once. Where that may be wrong the node isn't marked, and a mark with a count that was too low
+  is taken off by the count that knows a cycle, which is handed every node marked here.
+- **Costs**: one test of the old node's mark; else the steps between the two nodes in the tree, not its size. A hold that
+  goes back and forth between the ends of one long line walks the line each time.
+- **Falls back**: a hold let go in a step of its own (`held.append(other)`, then `held.remove_at(0)`), and a store into a
+  list or into an attribute of the tree itself, aren't followed: there the look at the neighbours and at the family runs.
+- **Lives in**: `low_intermediary_representation/lowering/followed_holds.spite`, `Counting.follow_the_new_node`.
+- **Checked by**: tests/a_hold_that_moves_keeps_its_tree, tests/holds_that_move_beside_threads_keep_their_trees.
 
 ### Children that never outlive their owner point back without a count
 

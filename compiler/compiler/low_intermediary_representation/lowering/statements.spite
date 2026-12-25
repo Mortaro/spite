@@ -592,6 +592,7 @@ func lower_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
     lowering.emit(copied)
     if lowering.may_point(assigned_type) {
         counting.settle_before_letting_go(old, assigned_type)
+        counting.follow_the_new_node(old, value.value, assigned_type)
         counting.release_overwritten(old, assigned_type, "`{assign.name}`")
     }
     fallback presence.class == Integer
@@ -880,6 +881,9 @@ func store_an_attribute(object: Integer, attribute: Model.AttributeModel, value:
     families.after_a_place_is_stored(object, attribute, value.value)
     if lowering.may_point(attribute_type) {
         counting.settle_before_letting_go(old, attribute_type)
+        if not state.layout.kept_trees.contains(attribute.owner) {
+            counting.follow_the_new_node(old, value.value, attribute_type)
+        }
         counting.release_overwritten(old, attribute_type, "the attribute `{attribute.name}`")
     }
     fallback lowering.is_a_nullable_scalar(attribute_type)
@@ -1064,6 +1068,9 @@ func store_in_place(object: Integer, attribute: Model.AttributeModel, given: Low
     lowering.emit(stored)
     two_words.store_the_class_word(object, attribute, value, "")
     fallback lowering.may_point(value_type)
+    if not state.layout.kept_trees.contains(attribute.owner) {
+        counting.follow_the_new_node(old, value.value, value_type)
+    }
     counting.release_overwritten(old, value_type, "the attribute `{attribute.name}`")
 }
 
