@@ -97,7 +97,9 @@ func name_value(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpr
             var boxed = HighIntermediaryRepresentation.Values.LocalRead(declared_type, internal_name)
             return HighIntermediaryRepresentation.Values.Conversion(local_type, 'unbox', boxed, "")
         }
-        return HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
+        var local_read = HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
+        context.note_an_unproven_read(local_read, internal_name)
+        return local_read
     }
     var attribute = context.current_class.attribute_named(identifier.name)
     if attribute {
@@ -228,6 +230,7 @@ func getter_read(getter: Model.FunctionModel, target: Compiler.Value, path: Stri
         note_a_getter_read(read, path, narrowed_type)
         return values.proven_read(read, narrowed_type, path)
     }
+    context.note_an_unproven_read(read, path)
     return read
 }
 
@@ -449,6 +452,7 @@ func narrowed(value: Compiler.Value, path: String): Compiler.Value {
         }
         return HighIntermediaryRepresentation.Values.Conversion(narrowed_type, 'present', value, "")
     }
+    context.note_an_unproven_read(value, path)
     return value
 }
 
