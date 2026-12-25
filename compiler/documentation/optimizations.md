@@ -6950,8 +6950,8 @@ A writer is not starved: it claims the lock first and then waits for the readers
 steps back until the writer is done.
 
 **What a program can observe:** only the time (`tests/a_function_that_changes_nothing_shares_its_lock`). Eight threads on
-four cores that add up 200 balances by name, 20 000 times each with a payment every 50 times: 2.04 s before, 0.21 s after;
-512 numbers, 400 000 times each: 1.54 s before, 1.11 s after. A program without such threads has no such lock at all, and
+four cores that add up 200 balances by name, 20 000 times each with a payment every 50 times: 2.23 s before, 0.18 s after;
+512 numbers, 400 000 times each: 1.50 s before, 1.16 s after. A program without such threads has no such lock at all, and
 a development build shares nothing.
 
 ## A function that calls one function of its singleton takes no lock
