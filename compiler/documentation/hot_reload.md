@@ -167,6 +167,13 @@ change, `Layout.lay_out_to_move` keeps every attribute with the same name and ty
 memory, and every reference to it stays good. The reload compiles a function that sets the new defaults, and `_reload_settle` calls it on every
 object of the class. The value of a removed attribute is not released.
 
+### An object a save subscribes gets a back word
+
+An observer [holds the owner of a subscribed function back](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back): it counts no reference, and the
+owner has a back word that leads to the function values that point at it. In a program where no object of a class was ever subscribed, that class has no such
+word. When a save subscribes the first one, the back word takes a free place like a new attribute, and the class's free function is written again, since it empties
+what points at the object.
+
 ### A reload that changes the tags
 
 A constructor that [assembles tags](markup.md) is written as two functions in these builds: what comes before the first tag, and `_live_assemble()` with the
