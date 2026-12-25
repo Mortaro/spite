@@ -8918,3 +8918,28 @@ func write(stream: Integer, text: String, length: Integer) {
     call.call()
 }
 ```
+
+## A call built from what a walk hands over looks nothing up
+
+In a copy of a walker, the function it was handed is known, and so is a setter found by a known name
+(`Monster.functions["set_{attribute.name}"]`). A `Call` built from either becomes the plain call, with each argument a local.
+The `var` holding the setter, and the one holding one of its arguments (`setter.arguments[0]`), get no place in the program
+when every use of them is known while compiling. Those uses are: whether it is there, the argument's `name` and `class`, and the
+`Call` itself. An `if` the copy decides leaves its statements where the `if` stood, so a value it filled lives until the call
+after it.
+
+**When it applies:** the class whose functions or attributes are walked is named in the code, and the `var` is never assigned
+again. A walk over `.functions` still reads each function's object from the class's list to hand it over; a walk over
+`.attributes` reads nothing. **What a user can observe:** nothing (`tests/a_setter_known_in_a_walk_is_not_looked_up`).
+
+```spite
+func raise(attribute: AttributeDeclaration) {
+    var setter = Monster.functions["set_{attribute.name}"]
+    crash setter
+    var parameter = setter.arguments[0]
+    crash parameter
+    var call = Call(setter, troll)
+    call.arguments[parameter.name] = 3
+    call.call()
+}
+```
