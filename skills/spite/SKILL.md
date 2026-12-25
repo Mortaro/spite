@@ -115,8 +115,8 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
 3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
    attributes keep their values, new ones take their defaults. Adding, removing or moving tags in a
    constructor assembles its running components again: each tag takes back the object it made, with its state, by its
-   count among the tags of its class inside the tag around it (a `key` doesn't count here, and a tag wrapped in another one
-   is made anew), a new tag is made, a removed one leaves the tree; only a constructor doing
+   `key`, or without one by its count among the keyless tags of its class inside the tag around it (a tag wrapped in another
+   one, or taken out of one, keeps its object), a new tag is made, a removed one leaves the tree; only a constructor doing
    more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
    default reaches every object still holding the old default, while the other threads wait at their next check
    point or wait. An enum's values changed other

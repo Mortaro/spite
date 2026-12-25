@@ -51,13 +51,13 @@ One fact on each line, with tabs between the fields:
 | `function <key> <start> <slot> <digest> <class>` | each function: where it starts, its slot, the digest of its machine code and its class |
 | `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
 | `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
-| `answered <key>` | a function the [server wrote](#a-whole-compile-writes-again-what-an-answer-wrote) and no full compile since |
+| `standard <class>` | a class that only the library writes: [a save doesn't name it](#a-save-names-only-what-you-wrote) |
 | `made <key>` | a function the compiler made out of your code: a reload that drops one doesn't say `removed` |
 | `removed <key>` | a function a save took away and an answer named: later saves don't name it again, until one brings it back |
 | `state <name> <address>` | a singleton, a static object, a counter |
 | `import <name> <address>`, `library <name> <address>` | the system functions it can call |
 | `class <key> <id> <layout>`, `enum <key> <values>` | so that objects and values keep their meaning |
-| `default <attribute> <bits> <bytes>` | a default that is a literal |
+| `default <attribute> <bits> <bytes>` | a default that is a literal, or [how a setting of `Build` is written](#a-changed-setting-of-build-is-made-again) |
 | `held <type> <class>` | a class the `type` [was given](#a-type-keeps-every-class-the-running-program-gave-it) |
 | `unread <attribute>` | a default that is [never made](#a-reload-makes-a-default-it-reads-again) |
 | `quick <name> <kinds> <answer>` | a function that a line can [call without a compile](#a-line-that-only-calls-a-function) |
@@ -182,10 +182,32 @@ tags. It also gets a number that is worked out from its text.
 
 After a reload, `_live_reloaded` compares the number with the one that the component was assembled with. If they differ, it takes the children out and runs
 `_live_assemble()` again. Each tag asks `_live_again_<name>()` for its object, which answers the one that it made before. So a tag that is still there keeps its
-object and its state, a new tag makes one, and an object that no tag asks for stays out of the tree. Tags are named by their path, such as
+object and its state, a new tag makes one, and an object that no tag asks for stays out of the tree. Such an object still lives and hears the
+same reload, after the component if it was made later. A wrapper would take its children back then, though the save took them out of it. So the component marks what
+no longer stands under it (`Spite.Tree.Place.leave_out`), and a marked object leaves out its pieces on a reload, until something places it again. Tags are named by their path, such as
 `panel_tag_2_caption_1`, so that adding one somewhere else doesn't change the others.
 
 The children that a wrapper is handed are taken back in the same way, for the place under which they stood.
+
+### A tag that moved is found again
+
+A component holds each tag's object in an attribute, `_live_site_<name>`, and [a reload keeps an attribute by its name](#a-reload-moves-objects-to-new-attributes). So the
+name says which tag is which (`TagNames`):
+
+| Tag | Name |
+|---|---|
+| the second `Row` in the first `Panel` | `panel_tag_1_row_2` |
+| `<Row key="b" />` in it | `panel_tag_1_row_keyed_kb`. It isn't counted, so its place doesn't matter (mortaro/spite#1442) |
+
+The key is taken as it is written: its text, or the text of the expression. A sign that a name can't hold becomes its number, such as `x32x` for a space. The `k`
+before it tells it from the count of a class named `Keyed`.
+
+A tag that a save wraps in another one gets another path, and so another name. Before the class is laid out anew, `MovedTags` compares the tags that are gone with those
+that are new, and a new one takes the place of one that is gone, if the class is the same (mortaro/spite#1443). It looks first for the same key, then for two without
+a key, in the order they are written, and last for a tag that got its key with this save or lost it. Two different keys never fit. All this happens while compiling, in
+`Layout.running_places`, so whoever asks what a class held gets the same answer.
+
+Tags in an `if` or a `while` aren't named this way. They are matched [at every run](markup.md).
 
 This works only if everything after the first tag is tags. A constructor that does other work there would do it twice, so a change of its tags is refused.
 
@@ -424,9 +446,14 @@ text or a list of them: an object handed over as something printable makes the w
 ### A whole compile writes again what an answer wrote
 
 About a function it writes, the server knows less than a full compile: that nothing listens to a list, or that a number stays within its bounds. Its code is right and
-says more, so its digest differs from the one a full compile gives. The manifest marks a function that an answer wrote. A full compile writes it again in its better
-form and takes the mark away. It doesn't name the class as changed if that is a class of the library and no file of the program changed it
-(`tests/hot_reload_swaps_a_function`).
+says more, so its digest differs from the one a full compile gives. A full compile writes it again in its better form (`tests/hot_reload_swaps_a_function`).
+
+### A save names only what you wrote
+
+A save often writes functions of the library again, or drops some: a new tag is the first to use a part of `TreeNode`, a chain over your list is joined in another way. You
+didn't touch those classes, so the answer doesn't name them, neither as `rebuilt` nor as `removed` (mortaro/spite#1444). It names a class of the library only if a
+file of your program adds to that class and the save changed that file. The manifest keeps which classes are the library's own (`standard`), because a class that a save
+drops isn't in the new program any more.
 
 ### A reload keeps what the class releases
 
@@ -615,6 +642,12 @@ out only a default that the running program left out as well (`ReloadHost.makes_
 A default that [nothing ever reads](optimizations.md#a-default-only-left-out-defaults-read-is-never-made) isn't made at all, and its place holds null. When a save or a line
 starts to read it, `_reload_settle` first makes it in every object of the class. For that, a quick answer also lowers `_attribute_defaults` of the class
 (`lower_the_defaults_read_again`), though nothing in it changed.
+
+### A changed setting of Build is made again
+
+A field of `Build` can hold an object, such as a `Color` made from a text. There is no old value to compare with then, but none is needed: a program can't write a field of
+`Build`, so it always holds its default. The manifest therefore keeps how such a default is written (`default Build.paint made "#ffffff"`). If the text differs after a save,
+the default is made again, as for [one that is read again](#a-reload-makes-a-default-it-reads-again) (mortaro/spite#1446). Whoever took the old object keeps it.
 
 ## Lines
 
