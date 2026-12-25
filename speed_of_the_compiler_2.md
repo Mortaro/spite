@@ -1,0 +1,10 @@
+What the compiler still does twice or reads the slow way, in the repository `Mortaro/spite`. One session has this list: the one that did `speed_of_the_compiler.md`. In this order; skip to the next one when an issue needs a decision or more than about three hours:
+
+1. #107 a list item read only to look at something in it is not counted. Two forms are left: `tracks[at].name == wanted` still counts twice in a loop, and an inner list read out of a list of lists (`segment_starts[other]`, your own finding) counts up and down with locked instructions each time. The reading must stay safe when something in between may let the item go: a call that changes the list, another thread, an assignment to the place.
+2. #788 only one part: the second filling of the reflection. `RepeatedFills.is_out_of_date` already answers which fills would come out differently, but nothing calls it, so every fill is made again. First the proof the newest comment asks for (each fill it would keep is made again anyway and compared, over the whole suite), then use it and measure. The threads of the building phase and the rest of the issue are worked on elsewhere: leave them out.
+3. #994 a build that restarts after a fix: the first compiler still keeps its memory while it waits for the second. It should hand over what the second needs and let go of the rest, or end. The exit code, the output and Ctrl+C must stay as they are. Say in the pull request what Windows needs, since you can't run it.
+4. #1123 only its first two boxes: measure how often the processor waits for code (in the compiler and in two ordinary programs), then move what rarely runs out of the way of what runs often. If the measurement shows no gain worth having, write the numbers down and stop there.
+
+Leave #1370, #1160's box about the notebook and the hot reload box of #1287 to the main session.
+
+Each needs a measurement before and after: a small program of its own, plus the compiler building itself (time, processor time, peak memory, size). No program may get slower, answers stay the same, and memory is never saved by writing to the disk.
