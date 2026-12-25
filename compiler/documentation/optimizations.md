@@ -7162,10 +7162,11 @@ Before `Spite.Asserts.report` runs, `_trail_gather` hands the lines of every tra
 (`_left_out`), then each line, oldest first (`failed`), with its count at once (`_repeated`). The library then prints
 what it would have printed if it had kept them itself.
 
-**The order between threads.** The epoch is one number of the program that rises when pool work starts and when it
-ends, and a line keeps the one it was written in. So what a thread did before it started work comes before that
-work's lines, and what it does after waiting for it comes after them. Lines of threads that ran at the same time and
-have the same epoch come thread by thread. Under the lock they came in the order the threads happened to win it.
+**The order between threads.** The epoch is one number of the program, and a line keeps the one it was written in. It
+rises when a trail writes a line and another trail wrote the line before it, and a place that is taken again after
+another trail wrote is a new line. So what a thread did before it called C comes before the lines of the threads C
+started, and what it does after waiting for them comes after. A thread that alone takes fallbacks never raises it. Lines
+of threads that ran at the same time come in the order the trails took turns, as they did in the order the lock was won.
 
 **Lives in:** `lowering/fallback_trails.spite`, `high_optimization_passes/trail_readers`. **Checked by:**
 tests/fallback_lines_keep_their_order_across_threads, tests/fallback_ring_threads, tests/fallback_ring_earlier,

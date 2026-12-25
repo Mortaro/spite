@@ -61,6 +61,10 @@ func write_a_line(trail: Integer, site: Integer, times: Integer) {
     var last = machine.sum_of(trail, newest)
     var last_site = machine.loaded(last, _site)
     var is_the_same = machine.compared('equal', last_site, site)
+    if is_per_thread {
+        var is_the_writer = wrote_the_last_line(trail)
+        is_the_same = machine.both(is_the_same, is_the_writer)
+    }
     var counting = machine.opened_when(is_the_same)
     var before = machine.loaded(last, _times)
     var more_times = machine.sum_of(before, times)
@@ -73,8 +77,7 @@ func write_a_line(trail: Integer, site: Integer, times: Integer) {
     machine.stored(entry, _site, site)
     machine.stored(entry, _times, times)
     if is_per_thread {
-        var epoch_label = machine.data_at(lowering.state.program.trail_epoch)
-        var epoch = machine.loaded(epoch_label, 0)
+        var epoch = epoch_of_a_line(trail)
         machine.stored(entry, _epoch, epoch)
     }
     machine.stored(trail, _newest, offset)
@@ -82,6 +85,29 @@ func write_a_line(trail: Integer, site: Integer, times: Integer) {
     machine.stored(trail, _pushed, one_more)
     machine.answered_nothing()
     machine.finish()
+}
+
+func wrote_the_last_line(trail: Integer): Integer {
+    var place = machine.data_at(lowering.state.program.trail_writer)
+    var writer = machine.loaded(place, 0)
+    return machine.compared('equal', writer, trail)
+}
+
+# ../../../documentation/optimizations.md#a-crash-report-joins-the-trails
+func epoch_of_a_line(trail: Integer): Integer {
+    var label = machine.data_at(lowering.state.program.trail_epoch)
+    var now = machine.loaded(label, 0)
+    var epoch = machine.kept(now)
+    var is_the_writer = wrote_the_last_line(trail)
+    var turning = machine.opened_unless(is_the_writer)
+    var writer = machine.data_at(lowering.state.program.trail_writer)
+    machine.stored(writer, 0, trail)
+    var turned = machine.writing.new_register()
+    var counted = LowIntermediaryRepresentation.Instructions.AtomicAdd(turned, label, 0, 1)
+    machine.writing.emit(counted)
+    machine.copied(epoch, turned)
+    machine.closed(turning)
+    return epoch
 }
 
 func offset_of(line: Integer): Integer {
