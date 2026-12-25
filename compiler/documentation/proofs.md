@@ -218,7 +218,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: the whole left side is asked when the last answer was about another expression: a chain inside a
   right side leaves the outer chain's answer as it was, a side that folded forgets it, and what was found unknown is
   kept only until the next expression that is not the next link down is built.
-- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`), `statements.spite`
+- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`), `calls_in_conditions.spite`
   (`left_side_runs_a_call`, `remember_the_left_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
   `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
 - **Checked by**: tests/a_large_function_compiles_in_the_time_its_size_asks, tests/a_function_of_more_than_32768_blocks_is_built.
@@ -3476,7 +3476,7 @@ refuses nothing (D1781).
   gives `name` a new text, the old text is counted until the comparison is done.
 - **Falls back**: counted before the next value is read, and let go after the call.
 - **Lives in**: the lowering, `item_paths.spite` (`stays_until_the_call`),
-  `high_intermediary_representation/assignments.spite` (`values_leave_alone`).
+  `high_intermediary_representation/assignments.spite` (`leaves_alone`).
 - **Checked by**: tests/a_value_compared_with_an_answer_that_replaces_it.
 
 ### A list held only in a slot of another list

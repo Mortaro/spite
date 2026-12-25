@@ -61,7 +61,12 @@ func stays_until_the_call(given: Compiler.Value, values: List<Compiler.Value>, a
         return true
     }
     fallback lowering.state.assignments
-    return lowering.state.assignments.values_leave_alone(values, after, watched)
+    var between = values.map(evaluated)
+    return lowering.state.assignments.leaves_alone(between, after, watched)
+}
+
+func evaluated(value: Compiler.Value): Compiler.Statement {
+    return HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
 }
 
 func note_the_places(given: Compiler.Value?, watched: List<String>): Boolean {
