@@ -21,6 +21,8 @@ var standard_library_path = ""
 var cache_path = ""
 var reload_at = ""
 var compile_server = ""
+var keeps_the_compile_server = ""
+var watches_the_program = ""
 var writes_the_start = false
 var command = ""
 
@@ -75,6 +77,10 @@ var _left_out_of_a_start: List<String> = [
     Environment.attributes["reload_at"].name
     Environment.attributes["compile_server"].name
     Environment.attributes["writes_the_start"].name
+]
+var _server_helpers: List<String> = [
+    Environment.attributes["keeps_the_compile_server"].name
+    Environment.attributes["watches_the_program"].name
 ]
 
 # ../documentation/settings_and_plan.md#what-it-answers
@@ -176,12 +182,13 @@ func is_read_without_a_library(name: String): Boolean {
 }
 
 func is_left_out_of_a_reload(name: String): Boolean {
-    return is_output(name) or name == _reload_address or name == _compile_server or name == _writes_the_start
+    var helps_the_server = _server_helpers.contains(name)
+    return is_output(name) or name == _reload_address or name == _compile_server or name == _writes_the_start or helps_the_server
 }
 
 # ../documentation/development_builds.md#how-a-start-runs
 func is_left_out_of_a_start(name: String): Boolean {
-    return _left_out_of_a_start.contains(name)
+    return _left_out_of_a_start.contains(name) or _server_helpers.contains(name)
 }
 
 func _is_left_out(name: String): Boolean {

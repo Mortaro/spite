@@ -63,7 +63,7 @@ Ogre roars!
 
 A plain `spite` also listens for lines [from other programs](#remote---repl-port), such as your editor or a script. `--release` leaves all of this out.
 
-Both work on Windows. A [Linux build](compiler.md#linux-builds) has neither. A build that can do this runs slower, so
+Both work on Windows and on Linux. A [Linux build made on Windows](compiler.md#linux-builds) has neither. A build that can do this runs slower, so
 [measure speed only with a release build](compiler.md#measure-only-a-production-build).
 
 ## Typing Spite into a running program

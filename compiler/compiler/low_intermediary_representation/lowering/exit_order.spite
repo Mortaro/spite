@@ -1,5 +1,6 @@
 var model = Model.ProgramModel()
 var reads_by_class = Dictionary<String, List<String>>()
+var named_reads_by_class = Dictionary<String, List<String>>()
 var waits: HighIntermediaryRepresentation.Waits
 
 func ExitOrder(starting_model: Model.ProgramModel, starting_waits: HighIntermediaryRepresentation.Waits) {
@@ -13,16 +14,47 @@ func reads_of(class_key: String): List<String> {
     if known.class == List<String> {
         return known
     }
+    var named = named_reads_of(class_key)
+    var reads = named.copy()
+    var possible = reads_through(class_key, true)
+    var index = 0
+    while index < possible.count {
+        var read = possible[index]
+        if not reads.contains(read) and not reaches_by_name(read, class_key) {
+            reads.append(read)
+        }
+        index = index + 1
+    }
+    reads_by_class[class_key] = reads
+    return reads
+}
+
+# ../../../documentation/architecture.md#the-list-let-go-at-exit
+func named_reads_of(class_key: String): List<String> {
+    var known = named_reads_by_class[class_key]
+    if known.class == List<String> {
+        return known
+    }
+    var reads = reads_through(class_key, false)
+    named_reads_by_class[class_key] = reads
+    return reads
+}
+
+# ../../../documentation/architecture.md#the-list-let-go-at-exit
+func reads_through(class_key: String, function_values: Boolean): List<String> {
     var held = List<String>()
     var found = List<String>()
     hold(class_key, held, found)
+    var others = List<String>()
+    if not held.any(runs_a_drop) {
+        return others
+    }
     var index = 0
     while index < held.count {
         var holder = held[index]
-        read_the_drop_of(holder, found)
+        read_the_drop_of(holder, found, function_values)
         index = index + 1
     }
-    var others = List<String>()
     index = 0
     while index < found.count {
         var read = found[index]
@@ -31,7 +63,6 @@ func reads_of(class_key: String): List<String> {
         }
         index = index + 1
     }
-    reads_by_class[class_key] = others
     return others
 }
 
@@ -74,14 +105,24 @@ func hold_a_type(held_type: Model.Type, held: List<String>, found: List<String>)
     hold(held_type.name, held, found)
 }
 
-func read_the_drop_of(class_key: String, found: List<String>) {
+func runs_a_drop(class_key: String): Boolean {
+    var language_names = Model.LanguageNames()
+    var model_class = model.class_named(class_key)
+    fallback model_class
+    if model_class.function_named(language_names.drop_name) {
+        return true
+    }
+    return false
+}
+
+func read_the_drop_of(class_key: String, found: List<String>, function_values: Boolean) {
     var language_names = Model.LanguageNames()
     var model_class = model.class_named(class_key)
     fallback model_class
     var drop = model_class.function_named(language_names.drop_name)
     fallback drop
     var drop_key = drop.key
-    var reached = waits.singletons_reached_from(drop_key)
+    var reached = waits.singletons_reached_from(drop_key, function_values)
     var index = 0
     while index < reached.count {
         var read = reached[index]
@@ -114,6 +155,21 @@ func cycle_of(class_key: String): List<String> {
 func reaches(start: String, goal: String): Boolean {
     var reached = List<String>()
     reach_from(start, reached)
+    return reached.contains(goal)
+}
+
+func reaches_by_name(start: String, goal: String): Boolean {
+    var reached = List<String>()
+    var waiting = [start]
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next.class == String
+        if not reached.contains(next) {
+            reached.append(next)
+            var named = named_reads_of(next)
+            named.each(waiting.append)
+        }
+    }
     return reached.contains(goal)
 }
 

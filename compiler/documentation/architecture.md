@@ -1222,6 +1222,16 @@ What each takes and answers:
 - `rested_or_prompted(event, milliseconds)`: waits like rest until the time has passed or the event is prompted; answers 1 for a prompt, taking it, and 0 otherwise, which may come early, so the caller checks its own clock; any other answer means the system could not wait.
 - `thread_started(entry, value)`: a thread running entry(value); 0 when the system could not start one.
 - `thread_joined(thread)`: waits until the thread a StartThread made has ended. Never fails.
+- `own_image()`: where the program's own image starts in memory. Never fails.
+- `image_holding(address, at)`: writes at `at` where the image (the program or a library) holding the address starts; answers 1, or 0 when no image holds it.
+- `image_path(image, path, size)`: writes the file path of the image at path, at most size bytes ending in a 0; answers its length, 0 when the system tells none.
+- `file_mapped(path, size_at)`: the file whose path is the text ending in a 0 at path, mapped to be read, with its size written at size_at; 0 when it cannot be opened or mapped.
+- `context_captured(room)`: the calling thread's registers written into room, a context as `unwind_entry` and `caller_unwound` read it (the instruction at 248, the stack at 152, the frame at 160). Answers 0.
+- `unwind_entry(instruction, base_at)`: the unwind entry of the function holding the instruction, with where its image starts written at base_at; 0 when no function the program's unwind tables describe holds it.
+- `caller_unwound(context, entry, base)`: the context, stopped in the function the entry describes in the image starting at base, moves out to the function that called it. Never fails.
+- `first_fault_handler(function)`: every fault of every thread goes to the function first, before any handler a library set. Answers what the system answers, never read.
+- `report_stack_kept(size)`: the calling thread keeps size bytes of its stack for a report written after the stack ran out; answers 1, or 0 when the system could not keep them.
+- `unwind_finder(start, length, finder)`: the function finder answers the unwind entry of any code placed between start and start + length, code a reload swapped in; answers 1, or 0 when the system took no finder.
 - `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `large_blocks_given_back()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the plan
@@ -1331,7 +1341,7 @@ writes read only, a stack that never runs, and section headers for the tools). I
 above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
 function's arguments go the same way, with `al` the count of decimal registers
 ([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
-`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); some still name Windows' kernel functions (`the system's RtlVirtualUnwind` ...), and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
+`pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); none names a Windows function, and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
 every register but `rax`, reached through the same table of addresses a Windows build reads its imports from, so the
@@ -1409,11 +1419,10 @@ identity at `gs:0x48`, and call the `pause` primitive by its system's name (`Sle
 target's `fault_unblocking` bytes, which unblock `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` (`rt_sigprocmask`), before
 it goes on at the armed record's stack; the
 stack guard needs no rearming (`rearm_the_guard` answers 1: a thread's guard page stays). What a Linux build cannot
-do yet is refused by the target: a hot-reload or REPL build by `refusals.spite` (`check_the_swaps`,
-mortaro/spite#297), since every reload asks the compile server, which is started through `cmd.exe` and translates
-with the Windows generator.
-A crash report walks its callers through the frame pointers: `RtlCaptureContext`, `RtlLookupFunctionEntry` and
-`RtlVirtualUnwind` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
+do yet is refused by the target in `refusals.spite`: a foreign function it cannot open, or a system routine it does
+not carry.
+A crash report walks its callers through the frame pointers: `context_captured`, `unwind_entry` and
+`caller_unwound` are routines that read the `rbp` chain (every code address has an entry, a frame pointer of zero
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
@@ -1426,7 +1435,7 @@ the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` 
 record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
 as on Windows, instead of ending the program; a program it starts inherits that. `command_line` rebuilds the command line from the kernel's arguments with Windows'
 quoting (a `"` escaped, backslashes before a quote or the end doubled), so the settings read it as on Windows.
-`AddVectoredExceptionHandler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
+`first_fault_handler` keeps the program's `_fault_handler`, gives the thread a signal stack (`sigaltstack`)
 and listens for `SIGSEGV`, `SIGBUS`, `SIGFPE` and `SIGILL` with `SA_SIGINFO|SA_ONSTACK|SA_RESTORER`. The signal handler
 makes the Windows shapes the lowering reads on its signal stack: an exception record (the code the signal stands for,
 `0xc00000fd` when a `SIGSEGV`'s address is within 64 KiB below to 1 MiB above the stack pointer; the faulting
@@ -1564,14 +1573,14 @@ when it returns, so after a foreign call made from a callback the outer call's s
 reaches a Spite frame and any unwinding through one; `_unhandled_fault`, the unhandled-exception filter, reports one
 that reaches the bottom of a thread with no Spite frame on the way. All three call `_report_the_fault`
 (`fault_report_writing.spite`), which steps a copy of the faulting context out frame by frame with the same tables
-(`RtlLookupFunctionEntry`, `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
+(the primitives `unwind_entry` and `caller_unwound`, Windows' `RtlLookupFunctionEntry` and `RtlVirtualUnwind`) and hands the report a chain of the return addresses that land in a
 Spite function (an entry of the program's own image that names `_frame_handler`), since `rbp` in a resumable
 function is its heap frame. On Linux code a reload swapped in has no entries: an address inside a reload's place record
 (hot_reload.md, "Crash reports inside reloaded code") is a caller too, and the walk steps out of it through `rbp`
 when `rbp` points into the stack within 16 MiB (a resumable function swapped in ends the walk), so every build walks
 the same frames (mortaro/spite#874). A stop's
 `spite.frame` lines walk the same way: `_callers`, which `Spite.Fault.frames` reads, captures the current context
-(`RtlCaptureContext`) and steps it out into a chain of up to 257 callers in the report's room, so a walk deeper than the
+(`context_captured`) and steps it out into a chain of up to 257 callers in the report's room, so a walk deeper than the
 256 the library reads still says `more`. That room is taken from the system before the first line of the program runs
 (`set_the_report_room_aside`): `Spite.Fault` writes a report into it byte by byte and hands it to the error stream, and
 maps the `.functions` file to read it in place, so no report allocates
@@ -1592,7 +1601,7 @@ unwind record for the functions it copies: the address of the record before it, 
 many entries it holds, the executable's base, then the entries and what they point to, all counted from that base (the
 reload room lies less than 4 GiB above it). The last slot write puts the record at the head of the list, the state
 `table.unwind`. At its start the program names `_swapped_function_entry` to the system
-(`RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
+(the primitive `unwind_finder`, Windows' `RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
 room; the system asks it for an address no loaded file holds, and it walks the records and answers the entry, or
 nothing. A foreign fault then finds `_frame_handler` at a swapped function's frame as at any other
 (mortaro/spite#1178), and the walk of a report steps out of a swapped resumable function too.
@@ -1811,6 +1820,21 @@ the command ends there: a fix taken back is not tried again.
 
 Checked by tests/a_fix_the_compiler_refuses_is_taken_back.
 
+### A compile nobody waits for ends
+
+The compiler you start may be ended alone: by its process id, or because its terminal closes. What it started ends too,
+the same way on every system (`Diagnostics.Awaited`). No process has to look after another for it:
+
+- **The first compiler listens at a port of this machine** while a compile runs, and gives the compile its number in
+  `SPITE_WAITING_COMPILER`. Nobody ever connects there. A compile that can listen at that port itself knows that the first
+  one is gone, since the system lets go of a port with its program, and since a started program gets no socket of its starter.
+- **A compile server looks for its stop file**, which [the watcher](hot_reload.md#a-compile-server-ends-with-its-program)
+  writes, and so does the compile it runs for a full answer, which finds its path in `SPITE_STOP_FILE`. A server that builds a
+  start looks at the port too until the start is written: before that no program runs yet.
+
+Both look between two files read, two functions built, two proofs, two passes and two stretches of machine code, twice a
+second at most. A step that never ends is not found out this way.
+
 ### One compiler runs the restarts
 
 A fix written once a file is read is read back and fixed again in the same compile (`Fixes.fixed_again`): the next pass
@@ -1819,17 +1843,33 @@ the file yet. Every other fix starts the compile over, as a new process with not
 
 `Fixes.Restarts` keeps that to one compiler with a program in memory, however many restarts there are:
 
-- **The compiler that was started runs all of them**, one after another, so its exit code, its terminal and Ctrl+C stay
-  the caller's. A compiler it runs finds a file's path in `SPITE_RESTART_REQUEST`. When that compiler needs another
-  start it writes the file and ends; the first one removes the file and runs the next. The file and not an exit code
-  says so, since the program a compile runs may end with any number. A compiler that finds no path, or cannot write the
-  file, runs the others itself.
-- **It lets go of what it built first.** A fix told after reading the program (`Symbols.starts_over`), after building
-  with mistakes found, or after the proofs (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no
-  program, so everything on the way is freed before the next compiler starts (#994).
+- **The compiler that was started compiles nothing itself.** Once it knows the command is a compile, it runs the
+  compile as its child (`Restarts.compiles_in_a_child`) and every restart after it, one after another, so its exit
+  code, its terminal and Ctrl+C stay the caller's, and what it holds while it waits is only its command line, the same
+  on every system: nothing in the language unwinds a step, so a compiler that had compiled could not give that memory
+  back (mortaro/spite#684). Starting the child costs a small program's compile about a process start. A compiler it
+  runs finds a file's path in `SPITE_RESTART_REQUEST` and how many compiles came before it in `SPITE_FIX_RESTARTS`.
+  When that compiler needs another start it writes `again` in the file and ends; the first one removes the file and
+  runs the next. The file and not an exit code says so, since the program a compile runs may end with any number. A
+  compiler that finds no path, or cannot write the file, runs the others itself.
+- **What needs no compile is answered before the child starts**: a line that only
+  calls a function, an answer of the compile server, a kept build. The child doesn't look again, so why a kept build was
+  not taken stays as it was told.
+- **It says when a compiler it ran was ended from outside.** A compiler it runs that ends with a code of its own
+  (`Restarts.end_with`) writes `ended` in the same file. One that answers anything but 0 without either word was ended
+  before it finished (a kill, running out of memory, a crash), so the first one says that in one line and fails, the
+  same on every system (#1343).
+- **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
+  compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
+  runs, and the program is the child of the compiler you started.
+- **A compile server lets go of what it built first.** A server restarts itself, since it was handed an empty path. A
+  fix told after reading the program (`Symbols.starts_over`), after building with mistakes found, or after the proofs
+  (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no program, so everything on the way is freed
+  before the next compiler starts (#994).
 
-Two places start over from inside a step and hold what is built until the restarts end, since nothing in the language
-unwinds a step: a class read for the first time while building, and a file someone edited during the compile.
+Two places start over from inside a step: a class read for the first time while building, and a file someone edited
+during the compile. A compiler run by the first one just ends there; a compile server holds what it built until its
+restarts end.
 
 The program a compile runs is handed neither variable (`Restarts.leave_out_of`), and a compile server is handed
 an empty path, so a compiler it starts runs its own restarts.
@@ -2185,7 +2225,11 @@ rest of the list: a development build makes singletons of the library that a rel
 turns must not move the program's (mortaro/spite#1217). Both walks go newest first, but a singleton goes before every
 singleton it uses on its way out (`exit_order.spite`): the ones it holds, and the singletons the `drop()` of the singleton itself or of any class it
 holds reaches, through attribute types, generic arguments and union members, and through every function those
-`drop()`s call (`Waits.singletons_reached_from`). At its turn a slot is marked as going (state 4), and
+`drop()`s call (`Waits.singletons_reached_from`). A singleton that holds no class with a `drop()` runs nothing as it
+goes, so it uses none. A function value may be any function that flows into its place, so what is only reached through one
+is a guess: it gives way when the other singleton uses this one by name (`ExitOrder.reads_of`). What only a crash's report
+calls counts for nothing, since the program stops there. Without the three every program for Linux stood in a circle:
+every list may tell a function, closing a library changes a dictionary, and a dictionary may crash. At its turn a slot is marked as going (state 4), and
 `_let_go_before_<slot>` (`exit_turns.spite`) first walks the list from its newest slot and lets go of each made slot
 that uses it, the same way and before its own users, so their order is the order they were made in and never the order
 the compiler met them in; a walk starts again at the newest slot when a `drop()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that

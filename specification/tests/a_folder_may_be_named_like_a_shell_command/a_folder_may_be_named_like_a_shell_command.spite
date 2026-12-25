@@ -1,0 +1,104 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var library = ""
+var compiler = ""
+
+var _odd_name = "$(echo gone) `echo gone` %PATH% $HOME 'one' & two"
+
+# ../../../compiler/documentation/development_builds.md#how-a-start-runs
+func AFolderMayBeNamedLikeAShellCommand() {
+    var outside = "{build.program}/{_odd_name}"
+    var child = "{outside}/greeter"
+    remove_the_folder(outside)
+    make_a_folder(outside)
+    make_a_folder(child)
+    copy_a_text("greeter.txt", "{child}/greeter.spite")
+    copy_a_text("words.txt", "{child}/words.spite")
+    var here = program.working_directory()
+    crash here.class == String
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    library = "{here}/../standard_library"
+    var no_flags = List<String>()
+    run_the_child(child, "a first run", no_flags)
+    run_the_child(child, "a kept run", no_flags)
+    run_the_child(child, "a build for the REPL", ["--repl", "--build"])
+    copy_a_text("changed.txt", "{child}/words.spite")
+    copy_a_text("typed.txt", "{child}/typed.txt")
+    print_what_a_program_started_alone_says(child)
+}
+
+func run_the_child(child: String, title: String, flags: List<String>) {
+    var words = flags.copy()
+    words.append("--standard-library-path={library}")
+    var running = Process(compiler, words)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    console.print("{title} answers {code}")
+    print_the_output(running)
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
+func print_what_a_program_started_alone_says(child: String) {
+    var executable = "./.spite/build/greeter"
+    if build.target_operating_system == "windows" {
+        executable = ".spite\\build\\greeter.exe"
+    }
+    var no_arguments = List<String>()
+    var running = Process("\"{executable}\" <typed.txt", no_arguments)
+    running.working_directory = child
+    var code = running.run()
+    crash code.class == Integer
+    console.print("a program started alone answers {code}")
+    print_the_output(running)
+}
+
+func print_the_output(running: Process) {
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.contains("hello") or trimmed.contains("goodbye")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text.class == String
+    write_a_text(to, text)
+}
+
+func write_a_text(to: String, text: String) {
+    var to_path: Path? = to
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func remove_the_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}

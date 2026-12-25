@@ -144,7 +144,7 @@ address, and every run builds a new program. A test that needs every address run
 
 On Windows, a test whose `runs_on.txt` says `linux` passes when its executable is built. The suite on Linux runs it. A test that
 says `windows` is left out there. When something must be shown on both systems and can't be the same program, there are two
-tests, one for each.
+tests, one for each. A `conformance/` test is left out on the other system, since nothing of it is built.
 
 ## How a test is built
 

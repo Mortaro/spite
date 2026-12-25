@@ -73,9 +73,17 @@ func take_the_watching() {
     }
 }
 
+# ../../documentation/architecture.md#the-targets
+func generator_for(low: LowIntermediaryRepresentation.LoweredProgram): Outputs.Generator {
+    if environment.target_operating_system != "linux" {
+        return plan.windows_generator(low)
+    }
+    return plan.linux_generator(low)
+}
+
 # ../../../documentation/compiler.md#development-and-release-builds
 func choose_the_build() {
-    var develops_here = compiling_build.target_operating_system == "windows" and environment.target_operating_system == "windows"
+    var develops_here = compiling_build.target_operating_system == environment.target_operating_system
     if not environment.release and develops_here {
         if not is_decided("development") {
             environment.development = true

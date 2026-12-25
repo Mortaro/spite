@@ -281,7 +281,7 @@ calls for it. The compiler is real and compiles itself, but treat Spite as an ex
 
 **Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
 A Linux build is a static executable that runs files, sockets and processes on raw system calls and opens a
-self-contained shared object with Spite's own loader. Hot reload and the REPL work on Windows only
+self-contained shared object with Spite's own loader. A compiler built for Linux hot-reloads there and serves the REPL
 ([compiler.md](compiler.md#linux-builds)).
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite

@@ -50,7 +50,7 @@ About the development build:
 - **Without reloading.** `--hot-reload=false` makes a development build that neither reloads nor listens. Add `--repl` or
   `--repl-port` to type lines into it anyway.
 
-On Linux there is no development build. Every build there is the optimised one.
+A Linux program built on Windows is always the optimised one: a compiler for Windows can't run it or talk to it.
 
 A program can ask which build it is: `Build.development` and `Build.hot_reload` are true in a development build.
 
@@ -159,7 +159,7 @@ kernel for everything itself. It is already marked as executable.
 What works on Windows works there too: files, folders and watching them, processes, sockets, threads, time zones, crash
 reports. The exceptions:
 
-- **Hot reload and the REPL** run on Windows only.
+- **Hot reload and the REPL** need a compiler built for Linux. One for Windows can't run a Linux program or talk to it.
 - **Windows libraries.** Opening a `.dll` is refused while compiling. Shared objects (`.so`) can be opened, those that need the
   C library included ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
 - **Exit codes** keep only their lowest 8 bits, as Linux does.
