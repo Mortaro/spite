@@ -126,6 +126,7 @@ type LowProof {
     proved: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
 }
 
+var build = Build()
 var fixes = Fixes()
 var gathering = Diagnostics.Gathering()
 var cache = Cache()
@@ -135,6 +136,11 @@ var progress = Diagnostics.Progress()
 func Compiler() {
     preload "../../standard_library"
     load "../spite"
+    if build.target_operating_system == "windows" {
+        load "systems/windows"
+    } else {
+        load "systems/linux"
+    }
     var layout = FolderLayout()
     layout.check()
     var connecting = CommandLine.Connect()

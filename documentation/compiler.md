@@ -218,6 +218,14 @@ spite/build.spite:1: error: 'executable_path' names a place outside the program'
 
 On the command line and in your own environment you may name any place.
 
+A link in `.spite`, or in a folder these settings name, may not lead outside either:
+
+```text
+.spite/cache: error: this link leads outside the program's folder, and compiling writes through it: remove the link
+```
+
+A source file that is a link to a place outside is read, but never rewritten: what the compiler would fix there is an error.
+
 ### Measure only a production build
 
 Use `--release` for every benchmark, without `--debug-memory`. In a development build every function can be replaced while the

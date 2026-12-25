@@ -1,0 +1,62 @@
+var _nowhere = "//nowhere"
+var _asked_at_once = 1000
+var _marks_the_links = "number=0; for place do number=$((number+1)); [ -h \"$place\" ] && echo $number; done; exit 0"
+
+# ../../../../documentation/compiler.md#a-place-the-programs-files-name
+func followed(place: String): String? {
+    var found = said_by_readlink(["-f", "--", place])
+    if found {
+        return found
+    }
+    fallback said_by_readlink(["--", place])
+    return _nowhere
+}
+
+func said_by_readlink(arguments: List<String>): String? {
+    var asking = Process("readlink", arguments)
+    asking.keeps_errors_apart = true
+    var code = asking.run()
+    fallback code.class == Integer and code == 0
+    var said = asking.read_output_as_string()
+    fallback said
+    return said.slice(0, said.length - 1)
+}
+
+# ../../../../documentation/compiler.md#a-place-the-programs-files-name
+func among(places: List<String>): List<String> {
+    var found = List<String>()
+    var start = 0
+    while start < places.count {
+        var asked = List<String>()
+        var index = start
+        while index < places.count and asked.count < _asked_at_once {
+            asked.append(places[index])
+            index = index + 1
+        }
+        add_those_among(asked, found)
+        start = start + asked.count
+    }
+    return found
+}
+
+func add_those_among(asked: List<String>, found: List<String>) {
+    var arguments = ["-c", _marks_the_links, "sh"]
+    asked.each(arguments.append)
+    var asking = Process("sh", arguments)
+    asking.keeps_errors_apart = true
+    var code = asking.run()
+    fallback code.class == Integer and code == 0
+    var said = asking.read_output_as_string()
+    fallback said
+    var numbers = said.lines()
+    var index = 0
+    while index < numbers.count {
+        var number: Integer? = numbers[index]
+        if number {
+            var link = asked[number - 1]
+            crash link.class == String
+            found.append(link)
+        }
+        index = index + 1
+    }
+}

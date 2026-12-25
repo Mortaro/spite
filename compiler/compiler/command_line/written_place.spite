@@ -1,8 +1,8 @@
 var build = Build()
 
+var system_links = SystemLinks()
 var folder: String
 
-var _nowhere = "//nowhere"
 var _top: String? = null
 var _ends = List<String>()
 var _is_out_of_reach = false
@@ -78,7 +78,7 @@ func resolved(place: String): String? {
     }
     var missing = ""
     while there.contains("/") {
-        var found = followed(there)
+        var found = system_links.followed(there)
         if found {
             return normalized("{found}{missing}")
         }
@@ -107,27 +107,4 @@ func normalized(place: String): String {
         index = index + 1
     }
     return kept.join("/")
-}
-
-func followed(place: String): String? {
-    if build.target_operating_system == "windows" {
-        var links = LinksOnWindows()
-        return links.followed(place)
-    }
-    var found = said_by_readlink(["-f", "--", place])
-    if found {
-        return found
-    }
-    fallback said_by_readlink(["--", place])
-    return _nowhere
-}
-
-func said_by_readlink(arguments: List<String>): String? {
-    var asking = Process("readlink", arguments)
-    asking.keeps_errors_apart = true
-    var code = asking.run()
-    fallback code.class == Integer and code == 0
-    var said = asking.read_output_as_string()
-    fallback said
-    return said.slice(0, said.length - 1)
 }

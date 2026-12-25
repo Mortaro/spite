@@ -90,7 +90,8 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    program can be copied to another machine (Windows or Linux, same compiler version) and used there.
    A place the program's files name (`executable_path`, `final_classes`, `optimization_report` in `spite/build.spite`,
    `CACHE_PATH` in `.env`) must end up inside the program's folder, `..` and links followed; the command line and the
-   environment may name any place.
+   environment may name any place. A link in `.spite` that leads outside is refused too, and a source file that is such a link
+   is read but never rewritten (its fixes are errors).
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).

@@ -20,6 +20,9 @@ var reloads = false
 var reload_host: Model.ReloadHost? = null
 var plan = BuildPlan(build_values)
 
+var _deepest_kept_folder = 4
+var _deepest_final_class = 100
+
 func run() {
     var settings = Settings()
     folder = settings.folder
@@ -30,6 +33,7 @@ func run() {
     writes_low_ir = settings.writes_low_ir
     program_folder = resolved_folder(folder)
     program_name = entry_name_of(program_folder)
+    check_the_spite_folder()
     if not build_values.contains("program") {
         build_values["program"] = program_folder
     }
@@ -204,7 +208,14 @@ func take_the_library_as_the_program() {
     }
     program_folder = checking
     program_name = entry_name_of(program_folder)
+    check_the_spite_folder()
     build_values["program"] = program_folder
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func check_the_spite_folder() {
+    var linked = LinkedPlaces(program_folder)
+    linked.check_a_folder("{program_folder}/.spite", _deepest_kept_folder)
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
@@ -280,9 +291,22 @@ func take_an_option(build: Model.ClassModel, name: String) {
         var place_rule = Validators.CommandLine.OutsidePlace.Validator()
         var place_answer = place_rule.check(name, attribute.declaration.path, attribute.declaration.line, place)
         place_answer.tell()
+        var written_place = place.absolute(written)
+        check_what_is_written_there(name, written_place)
     }
     decided_by_the_program.append(name)
     environment.take_an_option(name, written)
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func check_what_is_written_there(name: String, place: String?) {
+    fallback place
+    var linked = LinkedPlaces(program_folder)
+    if name == "final_classes" {
+        linked.check_a_folder(place, _deepest_final_class)
+    } else if name == "executable_path" {
+        linked.check_beside(place)
+    }
 }
 
 func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration?): String {

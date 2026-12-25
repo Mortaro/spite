@@ -1,0 +1,92 @@
+var program = Program()
+
+var links = CommandLine.Links()
+var system_links = SystemLinks()
+
+var _program_folder = ""
+var _unasked = List<String>()
+var _outside = List<String>()
+
+# ../../documentation/reading.md#a-source-file-that-is-a-link
+func note_a_root(path: String) {
+    var whole_path = whole(path)
+    if _program_folder.is_empty {
+        _program_folder = whole_path
+        return
+    }
+    var shared = shared_with_the_program(whole_path)
+    var steps = whole_path.split("/")
+    while steps.count > shared.split("/").count {
+        var above = steps.join("/")
+        _unasked.append(above)
+        steps.remove_at(steps.count - 1)
+    }
+}
+
+# ../../documentation/reading.md#a-source-file-that-is-a-link
+func note(path: String) {
+    var whole_path = whole(path)
+    _unasked.append(whole_path)
+}
+
+# ../../documentation/reading.md#a-source-file-that-is-a-link
+func holds(path: String): Boolean {
+    ask()
+    fallback not _outside.is_empty
+    var whole_path = whole(path)
+    var index = 0
+    while index < _outside.count {
+        var link = _outside[index]
+        if whole_path == link or whole_path.starts_with("{link}/") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func ask() {
+    fallback not _unasked.is_empty
+    var found = system_links.among(_unasked)
+    _unasked = List<String>()
+    var index = 0
+    while index < found.count {
+        var link = found[index]
+        var folder = shared_with_the_program(link)
+        if not folder.is_empty {
+            links.leading_outside(folder, [link]).each(_outside.append)
+        }
+        index = index + 1
+    }
+}
+
+func shared_with_the_program(path: String): String {
+    var own_steps = _program_folder.split("/")
+    var steps = path.split("/")
+    var shared = List<String>()
+    var index = 0
+    while index < own_steps.count and index < steps.count {
+        var step = steps[index]
+        if step != own_steps[index] {
+            return shared.join("/")
+        }
+        shared.append(step)
+        index = index + 1
+    }
+    return shared.join("/")
+}
+
+func whole(path: String): String {
+    var written: Path? = path
+    if not written {
+        return path
+    }
+    if not written.is_rooted {
+        var working = program.working_directory()
+        crash working.class == String
+        written = "{working}/{path}"
+        crash written
+    }
+    var text: String = written
+    return text.replace("\\", "/")
+}
