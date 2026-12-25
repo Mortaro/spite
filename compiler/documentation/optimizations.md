@@ -4981,6 +4981,10 @@ calls whose bit is in its mask, from the first ticket of this pass up to its own
 frame, or for one that waits for it. A call started by a started call takes over the ticket and the object of its starter,
 so whoever waits for the starter waits for it too. Where a started call starts two of its own next to each other, the second
 asks with `before` 0: it waits only for calls with the ticket it has, and never for its starter, whose own ticket is that number.
+Of those it waits only for the ones started before it: every running call keeps the number it was handed itself (`_own_ticket`)
+beside the ticket it took over, and that number has to be smaller than the asker's. In a loop the places in the program name each
+other, since the second pass of one follows the first pass of the other, so without that order two such calls waited for each other
+and the program stopped (tests/calls_started_by_a_started_call_wait_in_order).
 More than 62 such places share bits, which only waits for too much.
 
 **What the earlier call only reads doesn't count.** `keeper.keep(letter)` and then `eraser.erase(letter)`: if `keep` reads the letter
