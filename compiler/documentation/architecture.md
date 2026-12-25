@@ -2133,7 +2133,11 @@ rest of the list: a development build makes singletons of the library that a rel
 turns must not move the program's (mortaro/spite#1217). Both walks go newest first, but a singleton goes before every
 singleton it uses on its way out (`exit_order.spite`): the ones it holds, and the singletons the `drop()` of the singleton itself or of any class it
 holds reaches, through attribute types, generic arguments and union members, and through every function those
-`drop()`s call (`Waits.singletons_reached_from`). At its turn a slot is marked as going (state 4), and
+`drop()`s call (`Waits.singletons_reached_from`). A singleton that holds no class with a `drop()` runs nothing as it
+goes, so it uses none. A function value may be any function that flows into its place, so what is only reached through one
+is a guess: it gives way when the other singleton uses this one by name (`ExitOrder.reads_of`). What only a crash's report
+calls counts for nothing, since the program stops there. Without the three every program for Linux stood in a circle:
+every list may tell a function, closing a library changes a dictionary, and a dictionary may crash. At its turn a slot is marked as going (state 4), and
 `_let_go_before_<slot>` (`exit_turns.spite`) first walks the list from its newest slot and lets go of each made slot
 that uses it, the same way and before its own users, so their order is the order they were made in and never the order
 the compiler met them in; a walk starts again at the newest slot when a `drop()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that

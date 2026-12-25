@@ -24,6 +24,8 @@ var constructors = Dictionary<String, List<String>>()
 var pending_keys = List<String>()
 var seen_keys = Dictionary<String, Boolean>()
 var found_singletons = List<String>()
+var follows_function_values = true
+var leaves_out_the_reports = false
 var steady_singletons = List<String>()
 var atomic_singletons = List<String>()
 var shared_singletons = List<String>()
@@ -1275,13 +1277,17 @@ func circle_text(parts: List<String>): String {
     return text
 }
 
-# ../../../documentation/classes_and_files.md#singletons
-func singletons_reached_from(key: String): List<String> {
+# ../../documentation/architecture.md#the-list-let-go-at-exit
+func singletons_reached_from(key: String, function_values: Boolean): List<String> {
     pending_keys = List<String>()
     seen_keys = Dictionary<String, Boolean>()
     found_singletons = List<String>()
+    follows_function_values = function_values
+    leaves_out_the_reports = true
     pending_keys.append(key)
     follow_the_pending()
+    follows_function_values = true
+    leaves_out_the_reports = false
     return found_singletons
 }
 
@@ -1316,11 +1322,12 @@ func add_a_pending_key(key: String) {
 }
 
 func follow_a_function(key: String) {
-    fallback not seen_keys.contains(key)
+    fallback not seen_keys.contains(key) and (follows_function_values or not key.starts_with("$value"))
     seen_keys[key] = true
-    var called = callees[key]
-    if called.class == List<String> {
-        called.each(add_a_pending_key)
+    if leaves_out_the_reports {
+        add_the_callees_beyond_reports(key, pending_keys)
+    } else {
+        add_the_callees(key, pending_keys)
     }
     var made_here = makes[key]
     fallback made_here.class == List<String>
