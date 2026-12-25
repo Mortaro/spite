@@ -1640,10 +1640,12 @@ has a line after them with the kept function's span and a fourth field, `folded 
 every function the program has. A function whose key [isn't what a report calls it](../../documentation/failure.md#a-report-names-what-is-written)
 has a fifth field with that name, or `-` when a report leaves it out, and a sixth, `made`, when it stands beside a function
 somebody wrote, so that its calls aren't counted. The fourth field is then empty unless the function was folded. The names come from the same table
-as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Nothing of the file is in the
+as those of a crash (`diagnostics/made_functions.spite`), through the place each function carries. Only the digest of the file is in the
 executable. When a native fault halts the program, the fault report reads that
 file and adds `spite.function\t<name>` for the function that faulted and one `spite.caller\t<name>` for each frame it
-walks up through the frame pointers; without the file it prints only the fault line.
+walks up through the frame pointers; without the file it prints only the fault line. The file's second line is `# build <digest>`, and
+[the executable holds the same digest](cache.md#an-executable-says-its-own-source): where they differ, the file is another build's, and the
+report prints a `spite.map` line saying so instead of names.
 
 ## The unwind tables
 
