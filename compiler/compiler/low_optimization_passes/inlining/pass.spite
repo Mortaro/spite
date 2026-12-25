@@ -25,6 +25,8 @@ var callee_key = ""
 var passed_arguments = List<Integer>()
 var inlined_frames = List<String>()
 var outer_frames = List<String>()
+var outer_making: LowIntermediaryRepresentation.MadeSite? = null
+var returned = List<Integer>()
 var outer_line = 0
 var callee_is_placeless = false
 var callee_block_place = ""
@@ -42,7 +44,6 @@ var is_late = false
 var caller_counts_alone = false
 var widened_on = false
 var only_in_loops = Dictionary<String, Boolean>()
-var register_totals = Dictionary<String, Integer>()
 var caller_size = 0
 var made_registers = Dictionary<Integer, Boolean>()
 var knows_the_made = false
@@ -325,16 +326,6 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     }
 }
 
-func registers_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
-    var known = register_totals[function.key]
-    if known.class == Integer {
-        return known
-    }
-    var total = operands.most_register_of(function)
-    register_totals[function.key] = total
-    return total
-}
-
 func size_of(function: LowIntermediaryRepresentation.LowFunction): Integer {
     var count = 0
     var block_index = 0
@@ -360,11 +351,6 @@ func inlined_in_block(function: LowIntermediaryRepresentation.LowFunction, block
         added = added + 1
     }
     knows_the_made = false
-    if function.blocks.count > blocks_before {
-        register_totals[function.key] = function.register_count
-    } else {
-        register_totals.remove_at(function.key)
-    }
     return true
 }
 
@@ -546,8 +532,8 @@ func guard_the_call(
 ) {
     var block = function.blocks[block_index]
     crash block
-    register_base = registers_of(function)
-    var callee_registers = registers_of(callee)
+    register_base = function.register_count
+    var callee_registers = callee.register_count
     function.register_count = register_base + callee_registers + 1
     var calling = LowIntermediaryRepresentation.LowBlock()
     calling.place = block.place
@@ -803,8 +789,8 @@ func inline_the_call(
 ) {
     var block = function.blocks[block_index]
     crash block
-    register_base = registers_of(function)
-    var callee_registers = registers_of(callee)
+    register_base = function.register_count
+    var callee_registers = callee.register_count
     held_register = callee_registers
     function.register_count = register_base + callee_registers + 1
     block_base = function.blocks.count
@@ -817,6 +803,12 @@ func inline_the_call(
     note_the_callee_places(callee)
     outer_line = call.line
     outer_frames = call.frames
+    outer_making = call.making
+    returned = List<Integer>()
+    if outer_making {
+        returned = registers_returned_by(callee)
+    }
+    callee.framed_sites.each(function.framed_sites.append)
     note_the_inlined_frames(function, block, call)
     var before = List<Compiler.Instruction>()
     var after = LowIntermediaryRepresentation.LowBlock()
@@ -1098,6 +1090,7 @@ func copy_retain(
 
 func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermediaryRepresentation.Instructions.Call) {
     var copied = call.copy()
+    copied.making = made_for_the_caller(call.target, call.making)
     copied.target = moved(call.target)
     copied.arguments = moved_every(call.arguments)
     copied.presence = moved(call.presence)
@@ -1185,6 +1178,54 @@ func copy_system_primitive(
     made.instructions.append(copied)
 }
 
+# ../../../documentation/architecture.md#a-made-object-carries-its-declaration
+func made_for_the_caller(
+    target: Integer,
+    making: LowIntermediaryRepresentation.MadeSite?,
+): LowIntermediaryRepresentation.MadeSite? {
+    if not outer_making or not returned.contains(target) {
+        return making
+    }
+    if making {
+        return making.answering(outer_making)
+    }
+    return outer_making
+}
+
+func registers_returned_by(callee: LowIntermediaryRepresentation.LowFunction): List<Integer> {
+    var found = List<Integer>()
+    var known = -1
+    while found.count > known {
+        known = found.count
+        var index = 0
+        while index < callee.blocks.count {
+            var block = callee.blocks[index]
+            note_what_is_returned(block, found)
+            index = index + 1
+        }
+    }
+    return found
+}
+
+func note_what_is_returned(block: LowIntermediaryRepresentation.LowBlock, found: List<Integer>) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Return {
+            note_a_returned(instruction.source, found)
+        }
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and found.contains(instruction.target) {
+            note_a_returned(instruction.source, found)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_returned(register: Integer, found: List<Integer>) {
+    fallback register >= 0 and not found.contains(register)
+    found.append(register)
+}
+
 func copy_allocate(
     made: LowIntermediaryRepresentation.LowBlock,
     allocate: LowIntermediaryRepresentation.Instructions.Allocate,
@@ -1192,6 +1233,7 @@ func copy_allocate(
     var copied = allocate.copy()
     copied.target = moved(allocate.target)
     copied.size = moved(allocate.size)
+    copied.making = made_for_the_caller(allocate.target, allocate.making)
     made.instructions.append(copied)
 }
 

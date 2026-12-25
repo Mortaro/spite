@@ -53,8 +53,31 @@ func _as_text(): String {
     return path
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#directory
 func remove_all(): Boolean {
-    var found = entries()
+    fallback not _is_on_a_volume()
+    if _ends_with_a_separator() {
+        var text = path.slice(0, path.length - 1)
+        crash text.class == String
+        var shorter: Path? = text
+        crash shorter
+        var named = Directory(shorter)
+        return named.remove_all()
+    }
+    var held = _hold()
+    if held.class != Long {
+        return _is_a_link() and remove()
+    }
+    var emptied = _remove_what_is_in(held)
+    _let_go(held)
+    return emptied and remove()
+}
+
+func _remove_what_is_in(held: Long): Boolean {
+    var held_path: Path? = _path_while_held(held)
+    crash held_path
+    var folder = Directory(held_path)
+    var found = folder.entries()
     fallback found.class == List<Directory.Entry>
     var index = 0
     while index < found.count {
@@ -63,8 +86,17 @@ func remove_all(): Boolean {
         fallback removed
         index = index + 1
     }
-    return remove()
+    return true
 }
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#directory
+func _ends_with_a_separator(): Boolean
+
+func _hold(): Long?
+
+func _path_while_held(held: Long): String
+
+func _let_go(held: Long)
 
 func entries(): List<Entry>? {
     var result = List<Entry>()
@@ -98,15 +130,8 @@ func entries(): List<Entry>? {
 func _remove_entry(entry: Entry): Boolean {
     switch entry {
         File: return entry.remove()
-        Directory: return entry._remove_folder()
+        Directory: return entry.remove_all()
     }
-}
-
-func _remove_folder(): Boolean {
-    if _is_a_link() {
-        return remove()
-    }
-    return remove_all()
 }
 
 func _inside(name: String): String {

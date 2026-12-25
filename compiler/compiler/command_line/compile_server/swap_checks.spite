@@ -1,6 +1,5 @@
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 
-var clock = Clock()
 var gathering = Diagnostics.Gathering()
 
 var command_line = CommandLine()
@@ -21,33 +20,19 @@ func checked_after_the_swap(high: HighIntermediaryRepresentation.HighProgram): S
     high.narrowing_sites = List<HighIntermediaryRepresentation.NarrowingSite>()
     gathering.goes_on = true
     var proofs = command_line.plan.proofs_after_a_swap()
-    proofs.running = true
+    var checking = proofs.run_after_a_swap(high)
     checks_were_stopped = false
-    var slowest: Long = 0
-    var slowest_name = ""
     var asked_path = command_line.beside_the_executable("compile_server_asks")
-    var index = 0
-    while index < proofs.proofs.count and not checks_were_stopped {
-        var proof = proofs.proofs[index]
-        var started = clock.now()
-        proof.check(high)
-        var finished = clock.now()
-        var spent_on_it = finished - started
-        var took = spent_on_it.total('milliseconds')
-        if took > slowest {
-            slowest = took
-            slowest_name = "{index + 1} of {proofs.proofs.count}"
-        }
+    while not checking.is_finished and not checks_were_stopped {
+        checking.check_the_next()
         checks_were_stopped = is_asked_again(asked_path)
-        index = index + 1
     }
     if not checks_were_stopped {
-        var unread_judge = Proofs.EveryAttributeIsRead.Proof()
-        unread_judge.judge_the_session(high)
+        checking.judge_the_session()
     }
     gathering.goes_on = false
     high.numbers_nothing_writes = kept_numbers
-    checks_spent = "the slowest check, {slowest_name}, {slowest} ms"
+    checks_spent = checking.spent
     if checks_were_stopped {
         forget_what_was_found()
         return ""
@@ -88,10 +73,8 @@ func checked_the_line(high: HighIntermediaryRepresentation.HighProgram, typed_pa
     context.recorded_sites = new_sites
     high.narrowed_reads = new_reads
     gathering.goes_on = true
-    var recorded = Proofs.RecordedSites.Proof()
-    recorded.check(high)
-    var kept_narrowings = Proofs.NarrowingsKeptAcrossCalls.Proof()
-    kept_narrowings.check(high)
+    var proofs = command_line.plan.proofs_after_a_swap()
+    proofs.run_for_a_typed_line(high)
     check_the_typed_walk(high, typed_path)
     gathering.goes_on = false
     context.recorded_sites = every_site

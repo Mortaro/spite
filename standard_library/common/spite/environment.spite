@@ -53,31 +53,42 @@ func _read_setting(attribute: AttributeDeclaration) {
         var said = _setting(name, flag, written)
         fallback said.class == String
         if said != "true" and said != "false" {
-            _stop_on_malformed(name, said, "a Boolean, 'true' or 'false'", "true")
+            _stop_on_malformed(name, said, "is not a Boolean, 'true' or 'false'", "true")
         }
         attributes[attribute].value = said == "true"
         return
     }
-    var form = "a {attribute.class.name}"
-    var example = "value"
+    var named = "a {attribute.class.name}"
     if current.class == Integer {
-        form = "an Integer, a whole number"
+        named = "an Integer"
+    }
+    var wrong = "is not {named}"
+    var example = "value"
+    var is_an_integer = current.class == Integer or current.class == Long or current.class == Short
+    var is_unsigned = current.class == UnsignedInteger or current.class == UnsignedLong or current.class == UnsignedShort
+    var is_whole = is_an_integer or is_unsigned or current.class == Tiny or current.class == Byte
+    if is_whole {
+        wrong = "{wrong}, a whole number"
         example = "4"
     }
+    if current.class == Float or current.class == Double {
+        wrong = "{wrong}, a number"
+        example = "1.5"
+    }
     if current.class == String {
-        form = "a String, a text after '='"
+        wrong = "is not a String, a text after '='"
     }
     if current.class == Enum {
         var described = current.class
         if described.class == Enum {
             var names = described.values.keys()
             var joined = names.join(", ")
-            form = "one of its values: {joined}"
+            wrong = "is not one of its values: {joined}"
             example = current
         }
     }
     if is_bare {
-        _stop_on_malformed(name, "--{flag}", form, example)
+        _stop_on_malformed(name, "--{flag}", wrong, example)
     }
     var given = _setting(name, flag, written)
     fallback given.class == String
@@ -86,7 +97,11 @@ func _read_setting(attribute: AttributeDeclaration) {
         attributes[attribute].value = read
         return
     }
-    _stop_on_malformed(name, given, form, example)
+    var whole: Long? = given
+    if is_whole and whole.class == Long {
+        wrong = "does not fit in {named}"
+    }
+    _stop_on_malformed(name, given, wrong, example)
 }
 
 func _name_of(argument: String): String {
@@ -218,10 +233,10 @@ func _setting(name: String, flag: String, written: String?): String? {
     return _loaded[variable]
 }
 
-func _stop_on_malformed(name: String, given: String, form: String, example: String) {
+func _stop_on_malformed(name: String, given: String, wrong: String, example: String) {
     var flag = name.replace("_", "-")
     var variable = name.upper_case
-    var first = "error: the setting Environment.{name} was given '{given}', which is not {form}"
+    var first = "error: the setting Environment.{name} was given '{given}', which {wrong}"
     var second = "write --{flag}={example} on the command line, or {variable}={example} in the environment or a .env file"
     _console.error("{first}: {second}")
     _program.exit(1)

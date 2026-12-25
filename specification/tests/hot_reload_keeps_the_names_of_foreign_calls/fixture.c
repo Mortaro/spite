@@ -1,4 +1,5 @@
-/* The foreign library conformance/stage6/native_fault_foreign calls: check.sh builds it next to the program. */
+/* The foreign library conformance/stage6/native_fault_foreign calls: check.sh builds it next to the program.
+   The shared object: gcc -shared -fPIC -O1 -nostdlib -s -o fixture.so fixture.c */
 #include <stdint.h>
 #ifdef _WIN32
 #define EXPORTED __declspec(dllexport)

@@ -4,6 +4,8 @@ type HighOptimizationPass {
     optimized: Function<HighIntermediaryRepresentation.HighProgram, Nothing>
 }
 
+var awaited = Diagnostics.Awaited()
+
 var passes = List<HighOptimizationPass>()
 var running = false
 
@@ -20,6 +22,7 @@ func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepr
         crash pass
         var built_before = high.built_functions.count
         pass.optimized(high)
+        awaited.look()
         if high.built_functions.count < built_before {
             forget_what_was_left_out(high)
         }

@@ -119,6 +119,38 @@ func get_statement_asking(): Compiler.WrittenStatement? {
     return null
 }
 
+# ../../../documentation/proofs.md#a-value-that-is-always-there-is-taken-out-of-a-condition
+func get_keyword_asking(): String {
+    var whole = site.test
+    var outer = operation_holding(whole)
+    while outer {
+        whole = outer
+        outer = operation_holding(whole)
+    }
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if condition_of(found.statement) === whole {
+            return keyword_of(found.statement)
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func keyword_of(statement: Compiler.WrittenStatement?): String {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        return "if"
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+        return "while"
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        return "crash"
+    }
+    return "fallback"
+}
+
 func condition_of(statement: Compiler.WrittenStatement?): Compiler.Expression? {
     if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
         return statement.condition

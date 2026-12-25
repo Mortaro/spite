@@ -3,6 +3,7 @@ var scalars = Model.Scalars()
 var fixes = Fixes()
 var gathering = Diagnostics.Gathering()
 var program = Program()
+var awaited = Diagnostics.Awaited()
 
 var wraps_functions = false
 var namesakes = List<String>()
@@ -208,6 +209,7 @@ func parsed_once(
     class_file: Mapping.ClassFile,
     is_generated: Boolean,
 ): AbstractSyntaxTree.Shapes.SourceFile {
+    awaited.look()
     var asked = trees_asked_about[class_file.path]
     var asked_tokens = tokens_asked_about[class_file.path]
     var is_kept_as_written = not may_rewrite(class_file.path, is_generated) and keeps_the_comments(class_file.path, is_generated)
@@ -255,7 +257,8 @@ func holds_markup(path: String): Boolean {
 
 # ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func may_move(path: String): Boolean {
-    return not generated_texts.contains(path) and not typed_texts.contains(path)
+    var is_made = generated_texts.contains(path) or typed_texts.contains(path)
+    return not is_made and not map.linked_sources.holds(path)
 }
 
 # ../../../documentation/style.md#comments-are-links
@@ -1144,7 +1147,7 @@ func check_the_reopenings(class_files: List<Mapping.ClassFile>) {
     var index = 0
     while index < merged_declarations.count {
         var declaration = merged_declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.source == "written" {
             function_names.append(declaration.name)
         }
         index = index + 1

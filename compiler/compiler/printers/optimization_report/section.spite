@@ -5,6 +5,7 @@ var held = Dictionary<String, Boolean>()
 var by_path = Dictionary<String, List<Integer>>()
 var path_order = List<String>()
 var is_in_order = true
+var order = Compiler.TextOrder()
 var title: String
 
 func Section(starting_title: String) {
@@ -36,7 +37,7 @@ func add(path: String, line: Integer, text: String) {
 func put_in_order() {
     fallback not is_in_order
     is_in_order = true
-    var sorted_paths = sorted_texts(path_order)
+    var sorted_paths = order.sorted(path_order)
     var ordered_paths = List<String>()
     var ordered_lines = List<Integer>()
     var ordered_texts = List<String>()
@@ -84,59 +85,4 @@ func line_at(place: Integer): Integer {
     var line = lines[place]
     crash line.class == Integer
     return line
-}
-
-# ../../../documentation/architecture.md#the-optimisation-report-sorts-each-section-once
-func sorted_texts(unsorted: List<String>): List<String> {
-    var sorted = unsorted.copy()
-    var spare = unsorted.copy()
-    var width = 1
-    while width < sorted.count {
-        var start = 0
-        while start < sorted.count {
-            merge_runs(sorted, spare, start, width)
-            start = start + width * 2
-        }
-        var swapped = sorted
-        sorted = spare
-        spare = swapped
-        width = width * 2
-    }
-    return sorted
-}
-
-func merge_runs(from: List<String>, into: List<String>, start: Integer, width: Integer) {
-    var middle = start + width
-    var end = start + width * 2
-    if middle > from.count {
-        middle = from.count
-    }
-    if end > from.count {
-        end = from.count
-    }
-    var left = start
-    var right = middle
-    var place = start
-    while place < end {
-        var takes_left = left < middle
-        if takes_left and right < end {
-            var left_text = from[left]
-            var right_text = from[right]
-            crash left_text.class == String
-            crash right_text.class == String
-            takes_left = not right_text < left_text
-        }
-        if takes_left {
-            var taken_left = from[left]
-            crash taken_left.class == String
-            into[place] = taken_left
-            left = left + 1
-        } else {
-            var taken_right = from[right]
-            crash taken_right.class == String
-            into[place] = taken_right
-            right = right + 1
-        }
-        place = place + 1
-    }
 }

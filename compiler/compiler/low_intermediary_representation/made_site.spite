@@ -1,0 +1,39 @@
+# ../../documentation/architecture.md#a-made-object-carries-its-declaration
+
+var answers_to: MadeSite? = null
+var is_made_by_a_call = false
+var owner: String
+var line: Integer
+var name: String
+var class_key: String
+
+func MadeSite(starting_owner: String, starting_line: Integer, starting_name: String, starting_class_key: String) {
+    owner = starting_owner
+    line = starting_line
+    name = starting_name
+    class_key = starting_class_key
+}
+
+func get_key(): String {
+    return "{owner}|{line}|{name}"
+}
+
+func answering(outer: MadeSite): MadeSite {
+    if is_known(outer.key) {
+        return this
+    }
+    var made = copy()
+    made.answers_to = outer
+    if answers_to {
+        made.answers_to = answers_to.answering(outer)
+    }
+    return made
+}
+
+func is_known(wanted: String): Boolean {
+    if key == wanted {
+        return true
+    }
+    fallback answers_to
+    return answers_to.is_known(wanted)
+}

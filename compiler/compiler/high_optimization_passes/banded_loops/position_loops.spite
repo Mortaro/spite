@@ -35,6 +35,8 @@ var is_in_rounds = false
 var rounds_name = "band$rounds"
 var walk_shown = ""
 var program_mentions = Dictionary<String, Owned.Mentions>()
+var mentioning: Owned.MentioningFunctions? = null
+var walked_function: HighIntermediaryRepresentation.HighFunction? = null
 var mentioned_functions = 0
 var answer_slot: Compiler.Value? = null
 var copies: OwnCopies? = null
@@ -102,7 +104,10 @@ func walk_the_loops(function: HighIntermediaryRepresentation.HighFunction) {
     owner = found
     enclosing = function.function
     enclosing_body = function.body
+    walked_function = function
     band_in_block(function.body)
+    fallback mentioning
+    mentioning.note_a_change(function)
 }
 
 func band_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -398,7 +403,20 @@ func leave_where_it_stopped(block: HighIntermediaryRepresentation.Statements.Blo
     block.statements.append(choosing)
 }
 
+func functions_by_class(): Owned.MentioningFunctions {
+    if mentioning {
+        return mentioning
+    }
+    var made = Owned.MentioningFunctions(program)
+    mentioning = made
+    return made
+}
+
 func forget_the_mentions_of_another_program() {
+    var functions = functions_by_class()
+    if walked_function {
+        functions.note_a_change(walked_function)
+    }
     if mentioned_functions != program.built_functions.count {
         mentioned_functions = program.built_functions.count
         program_mentions = Dictionary<String, Owned.Mentions>()
@@ -410,6 +428,7 @@ func proof_of(parted: PartedLists, holds_only_the_item: Boolean): Owned.Writes {
     var proof = Owned.Writes(program, built_by_key)
     forget_the_mentions_of_another_program()
     proof.program_mentions = program_mentions
+    proof.mentioning = mentioning
     proof.answer_slot = answer_slot
     proof.guards_made_singletons = true
     proof.holds_only_the_item = holds_only_the_item

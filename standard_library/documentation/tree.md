@@ -18,7 +18,8 @@ func CarParts() {
     door.tree_node.remove_from_parent()
     var above = handle.tree_node.parent
     if above.class == Part {
-        console.print(car.tree_node.children().is_empty, above.name)
+        var below = car.tree_node.children()
+        console.print(below.is_empty, above.name)
     }
 }
 ```

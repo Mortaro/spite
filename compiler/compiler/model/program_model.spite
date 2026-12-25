@@ -55,6 +55,18 @@ func get_null_class(): ClassModel? {
     return classes[names.null_class]
 }
 
+func enum_of(enum_type: Type): EnumModel? {
+    fallback enum_type.kind == 'enumeration'
+    var parts = enum_type.name.split(".")
+    var simple = parts.last
+    fallback simple.class == String
+    crash parts.remove_last().class == String
+    var owner_key = parts.join(".")
+    var owner = class_named(owner_key)
+    fallback owner
+    return owner.enum_named(simple)
+}
+
 func shape_keyed(key: String): ShapeModel? {
     return shapes[key]
 }

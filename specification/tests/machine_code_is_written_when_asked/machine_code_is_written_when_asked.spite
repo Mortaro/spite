@@ -1,0 +1,149 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/executable.md#how-the-machine-code-is-printed
+func MachineCodeIsWrittenWhenAsked() {
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var total = tripled_sum(1000, depth)
+    console.print("total:", total)
+    var printed = function_named("MachineCodeIsWrittenWhenAsked.tripled_sum")
+    var lines = printed.lines()
+    var bytes = List<String>()
+    var ends_meet = true
+    var instructions = 0
+    var known = 0
+    var low = beside_the_executable("low_ir.txt")
+    var index = 1
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("    ") {
+            var place = first_place(lines) + bytes.count
+            ends_meet = ends_meet and place == place_of(line)
+            var written = after(line, " | ")
+            var is_an_instruction = written != "before the first block" and written != "after the last block"
+            if is_an_instruction {
+                instructions = instructions + 1
+                if low.contains(written) {
+                    known = known + 1
+                }
+            }
+            add_the_bytes(line, bytes)
+        }
+        index = index + 1
+    }
+    var heading = lines[0]
+    crash heading.class == String
+    var counted = after(heading, ".tripled_sum: ")
+    var is_all_there = counted.starts_with("{bytes.count} bytes at ")
+    var is_in_the_executable = executable_holds(path, bytes)
+    console.print("the bytes are all there:", is_all_there)
+    console.print("each line starts where the last one ends:", ends_meet)
+    console.print("has instructions:", instructions > 5)
+    console.print("each is one of the low representation:", known == instructions)
+    console.print("the executable holds these bytes:", is_in_the_executable)
+}
+
+func tripled_sum(rounds: Integer, depth: Integer): Integer {
+    if depth > 0 {
+        return tripled_sum(rounds, depth - 1)
+    }
+    var total = 0
+    var round = 0
+    while round < rounds {
+        total = total + round * 3
+        round = round + 1
+    }
+    return total
+}
+
+func first_place(lines: List<String>): Integer {
+    var line = lines[1]
+    crash line.class == String
+    return place_of(line)
+}
+
+func place_of(line: String): Integer {
+    var digits = "0123456789abcdef"
+    var place = 0
+    var index = 4
+    while index < 12 {
+        var digit = digits.index_of("{line[index]}")
+        crash digit.class == Integer
+        place = place * 16 + digit
+        index = index + 1
+    }
+    return place
+}
+
+func add_the_bytes(line: String, bytes: List<String>) {
+    var shown = line.split(" | ").first
+    crash shown.class == String
+    var written = after(shown, ": ")
+    var each_byte = written.split(" ")
+    each_byte.each(bytes.append)
+}
+
+func executable_holds(path: String, bytes: List<String>): Boolean {
+    var executable_path: Path? = path
+    crash executable_path
+    var code = File(executable_path).read_as_buffer()
+    crash code.class == Buffer
+    var wanted = bytes.map(number_of)
+    var start = 0
+    while start + wanted.count <= code.filled_bytes {
+        var same = 0
+        while same < wanted.count and wanted[same] == code[start + same] {
+            same = same + 1
+        }
+        if same == wanted.count {
+            return true
+        }
+        start = start + 1
+    }
+    return false
+}
+
+func number_of(shown: String): Integer {
+    var digits = "0123456789abcdef"
+    var high = digits.index_of("{shown[0]}")
+    var low = digits.index_of("{shown[1]}")
+    crash high.class == Integer and low.class == Integer
+    return high * 16 + low
+}
+
+func after(text: String, mark: String): String {
+    var at = text.index_of(mark)
+    crash at.class == Integer
+    var length = text.length
+    var rest = text.slice(at + mark.length, length)
+    crash rest.class == String
+    return rest
+}
+
+func function_named(name: String): String {
+    var text = beside_the_executable("machine_code.txt")
+    var functions = text.split("function ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func beside_the_executable(ending: String): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.{ending}"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

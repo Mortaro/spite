@@ -1,0 +1,36 @@
+# ../../documentation/architecture.md#the-programs-classes-are-one-listing
+
+var library = Mapping.LibraryFile()
+
+func of(program: ProgramModel): List<ClassModel> {
+    return program.order.filter(holds)
+}
+
+func holds(model: ClassModel): Boolean {
+    return wrote(model.file.path)
+}
+
+func wrote(path: String): Boolean {
+    return not library.holds(path)
+}
+
+func path_of(model: ClassModel, attribute: AttributeModel): String {
+    if attribute.declaration and not attribute.declaration.path.is_empty {
+        return attribute.declaration.path
+    }
+    return model.file.path
+}
+
+func attributes_of(model: ClassModel): List<AttributeModel> {
+    var written = List<AttributeModel>()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var path = path_of(model, attribute)
+        if not path.is_empty and wrote(path) {
+            written.append(attribute)
+        }
+        index = index + 1
+    }
+    return written
+}
