@@ -47,21 +47,20 @@ func note_one_of_the_program(built: HighIntermediaryRepresentation.HighFunction)
 
 # ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
 func note_what_threads_run() {
-    var waits = high.waits
-    if not waits or waits.has_unknown_callbacks {
+    if not high.waits or high.waits.has_unknown_callbacks {
         _any_may_run_there = true
         return
     }
-    var pending = waits.callback_roots.copy()
-    waits.started_in_parallel.each(pending.append)
-    waits.started.each(pending.append)
-    waits.resumable.each(pending.append)
+    var pending = high.waits.callback_roots.copy()
+    high.waits.started_in_parallel.each(pending.append)
+    high.waits.started.each(pending.append)
+    high.waits.resumable.each(pending.append)
     while not pending.is_empty {
         var key = pending.remove_last()
         crash key.class == String
         if not _run_by_threads.contains(key) {
             _run_by_threads[key] = true
-            waits.add_the_callees(key, pending)
+            high.waits.add_the_callees(key, pending)
         }
     }
 }
