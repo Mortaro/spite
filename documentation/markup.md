@@ -831,7 +831,7 @@ A tag stands on one line if it fits, otherwise with one prop on each line. One w
 
 ## Generated names
 
-Crash reports and `--final-classes` show names that the compiler made. `view_3` is the `View` tag on line 3.
+Crash reports and `--final-classes` show names that the compiler made. `view_3` is the `View` tag on line 3. No rule about names judges them.
 
 ## Positions
 
