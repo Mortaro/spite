@@ -1,0 +1,60 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 2400
+
+func Named() {
+    console.print(greeter.greeting)
+    wait_for_the_server()
+    write_the_greeter("var _secret = 4\n\nfunc get_greeting(): String \{\n    return \"hello again\"\n}\n")
+    wait_until_checked(1)
+    console.print("the save went in: {greeter.greeting}")
+    write_the_greeter("var _secret = 4\n\nfunc get_greeting(): String \{\n    return \"hello \{_secret}\"\n}\n")
+    wait_until_checked(2)
+    console.print("the next save reads it: {greeter.greeting}")
+}
+
+func wait_for_the_server() {
+    var waited = 0
+    while not file_beside("compile_server").exists() and waited < _most_waits {
+        wait_a_little()
+        waited = waited + 1
+    }
+}
+
+func wait_until_checked(times: Integer) {
+    var waited = 0
+    while checks_told() < times and waited < _most_waits {
+        wait_a_little()
+        waited = waited + 1
+    }
+}
+
+func checks_told(): Integer {
+    var log = file_beside("compile_server.log")
+    fallback log.exists()
+    var text = log.read_as_string()
+    fallback text.class == String
+    return text.split("checked after the swap in").count - 1
+}
+
+func wait_a_little() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    program.sleep(fifty_milliseconds)
+}
+
+func file_beside(extension: String): File {
+    var file_path: Path? = "{build.program}/.spite/build/named.{extension}"
+    crash file_path
+    return File(file_path)
+}
+
+func write_the_greeter(text: String) {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
