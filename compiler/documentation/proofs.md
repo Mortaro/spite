@@ -4351,8 +4351,8 @@ everywhere, each for a reason:
 
 - **Status**: built for calls from bands (mortaro/spite#441, D2210, D2211).
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a singleton
-  made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most two)
-  is a text written in the source, a whole number, a `Boolean` or an enum, and everything the function writes, through
+  made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most
+  eight) is a text, a whole number, a `Boolean`, an enum or [an object](#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was), and everything the function writes, through
   what it calls, is the singleton's own attributes or a list or dictionary of numbers, enums or texts that the singleton
   alone holds: every write of that attribute makes a new one in the singleton's own functions, and every read of it
   there calls a function on it that answers no object but a text (D4907). Such a function is studied as a pass on a
@@ -4377,8 +4377,8 @@ everywhere, each for a reason:
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
   is walked whole.
-- **Missing**: calls from overlapped work and `Parallel` (they keep the lock); arguments other than numbers and
-  texts written in the source; a singleton split into one per group of attributes its callers use apart (D2210).
+- **Missing**: calls from overlapped work and `Parallel` (they keep the lock); arguments that are decimal numbers,
+  lists, dictionaries, values that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_deferred_call`,
   `give_up_on_a_singleton_a_call_changes`, `give_up_on_a_write_a_call_reads`), `owned/deferred_confinement.spite`,
@@ -4387,6 +4387,24 @@ everywhere, each for a reason:
   (`reach_from_a_band`), the lowering (`band_copies.spite`, `deferred_writing.spite`).
 - **Checked by**: tests/band_fallbacks_replayed, tests/band_fallbacks_traced, tests/band_singleton_calls_replayed,
   tests/band_deferred_singleton_read_back_runs_in_order, tests/a_held_back_call_reads_what_earlier_passes_left.
+
+### What a call that waits for the join is handed stays as it was
+
+- **Status**: built (mortaro/spite#1298).
+- **Rule**: the log keeps a count of each text and object it is handed until the call is made after the join, so nothing
+  it holds is let go of early. A text never changes: appending to one that something else holds makes a new one. An
+  object may change between the call and the join, so the loop runs in order when the function reads an attribute,
+  or the items of a list class, that a pass writes: on what the pass owns, or on an object the pass made, after it was made. What
+  a constructor and the defaults give their own object is not such a write, and an object is not handed on while it is
+  being made. An object is a plain one of the program's own classes, whose end runs no `drop`.
+  A function of the library itself, which is written down whatever it reaches, takes only the plain forms: at most two arguments,
+  no object and no text but one written in the source. So `console.print("sold {name}")` in a pass keeps the loop in
+  order, and what it prints is there when a later pass crashes.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
+  `give_up_on_a_write_a_call_reads`), `lowering/deferred_writing.spite` (`keep_what_the_log_holds`).
+- **Checked by**: tests/a_held_back_call_takes_texts_objects_and_more_arguments,
+  tests/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/a_pass_that_prints_what_it_made_prints_it_before_a_crash.
 
 ### A call that meets the passes does not wait for the join
 
@@ -4506,6 +4524,10 @@ everywhere, each for a reason:
   holds it until the join, so every other thread still waits. The pieces may read any attribute, a list or an object
   included: the band proof refuses a pass that writes into an object it does not own, and the functions that fill a
   cache under the lock are calls, which take it and so make the loop run in order.
+  A getter of the singleton the pieces call straight (or a getter such a getter calls) runs under the starter's lock
+  too: the call goes to the getter's `$unguarded` body when nothing the getter reaches writes what the singleton
+  holds, it starts no wait, and the call isn't through a `type`. Any other call to a function of the singleton takes
+  the lock, and so orders the loop.
   Any other band whose passes reach a function taking a lock that may be held while the band runs runs in order
   (a function of the locked singleton, or one of another class that uses an attribute of it something assigns after
   it is made, which [takes the lock for that use](#no-attribute-is-read-past-the-lock)):
@@ -4517,6 +4539,7 @@ everywhere, each for a reason:
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
   take are judged the same way: a band waits for it at most while another thread finishes a call that never waits
   for the band.
+- **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
 - **Falls back**: the loop runs in order, listed under "Loops run in order".
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
@@ -4564,10 +4587,6 @@ everywhere, each for a reason:
   (and parameters) that nothing inside it assigns, and that has no `return`, `fallback` or `crash`, is endless too:
   when it also calls nothing it is refused on its own ("'while running' never ends: nothing inside it changes
   'running', ..."). A condition reading an attribute, a member or a call is not judged.
-  A getter of the singleton the pieces call straight (or a getter such a getter calls) runs under the starter's lock
-  too: the call goes to the getter's `$unguarded` body when nothing the getter reaches writes what the singleton
-  holds, it starts no wait, and the call isn't through a `type`. Any other call to a function of the singleton takes
-  the lock, and so orders the loop.
 - **Missing**: a call through a function value, a `type` or a union is not followed.
 - **Missing**: a loop on an attribute nothing in it changes is not read as endless, since another thread may set it.
 - **Falls back**: refused, "'while true' is decided while compiling and is always true here: ...".
@@ -4579,7 +4598,6 @@ everywhere, each for a reason:
 - **Status**: built.
 - **Rule**: a write to a local only this function holds, never read after it, is refused
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)). The local holds a constructor's result,
-- **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
   a copy, or the answer of a function (its own class's, `this`'s or another object's, through any number of calls) whose
   every `return` is such a result or a local made so that it only reads or writes through; the last whole
   assignment before the write (`made = Tally()`) says what it holds. A write inside a branch of an `if` or a

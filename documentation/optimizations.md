@@ -1786,8 +1786,8 @@ func settle() {
 }
 ```
 
-A band never makes a call that only changes a singleton (one that answers nothing, given at most two numbers,
-`Boolean`s, enums or texts written in the source): it writes the call down, and after the loop the program's own
+A band never makes a call that only changes a singleton (one that answers nothing, given at most eight numbers,
+`Boolean`s, enums, texts or plain objects of the program): it writes the call down, and after the loop the program's own
 thread makes every band's calls in the order of the list's positions. Every taken `fallback` is such a call: it
 notes its site in the ring of the last 32 fallbacks a crash report prints. So `shapes.each_settle()` runs in bands
 although `settle` may fall back, and `Journal` and the ring end exactly as running in order leaves them. A

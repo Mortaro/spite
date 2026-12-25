@@ -1,0 +1,72 @@
+var journal = Journal()
+
+var price = 0
+var note = ""
+var tag = Tag("none", 0)
+var seed: Integer
+
+var _rounds = 400
+var _modulus = 1009
+
+func Sale(starting_seed: Integer) {
+    seed = starting_seed
+}
+
+func work() {
+    var round = 0
+    while round < _rounds {
+        price = (price * 31 + seed + round) % _modulus
+        round = round + 1
+    }
+}
+
+func grow_a_local() {
+    work()
+    var text = "sold {price}"
+    journal.add(text)
+    var step = 0
+    while step < price % 9 {
+        text = "{text}x"
+        journal.add(text)
+        step = step + 1
+    }
+    text = "{text} done"
+    price = price + text.length
+}
+
+func grow_an_attribute() {
+    work()
+    note = "sold {price}"
+    var step = 0
+    while step < price % 9 {
+        journal.add(note)
+        note = "{note}yy"
+        step = step + 1
+    }
+}
+
+func grow_a_joined_list() {
+    work()
+    var parts = List<String>()
+    var step = 0
+    while step < price % 9 {
+        parts.append("p{step}")
+        var joined = parts.join(",")
+        journal.add(joined)
+        step = step + 1
+    }
+}
+
+func hand_a_tag() {
+    work()
+    var made = Tag("tag {price}", price)
+    journal.add_a_tag(made)
+}
+
+func hand_a_kept_tag() {
+    work()
+    tag = Tag("kept {price}", price)
+    journal.add_a_tag(tag)
+    tag = Tag("other", price + 1)
+    journal.add_a_tag(tag)
+}
