@@ -58,7 +58,7 @@ These places are a habit, not a rule. A program can hold its tests itself, and t
 [`spite` folder](packages.md#the-spite-folder-beside-the-program) is only there when you change the library.
 
 - **The constructor of the program runs first.** There it loads what it tests, and prepares what all tests need. It runs again for each test, since
-  [every test has a process of its own](#each-test-runs-on-its-own).
+  [every test has a process of its own](#each-test-runs-on-its-own). A program that only has tests needs none.
 - **The tests are the functions named `test`, or `test_` and something**, in every class of the program. A test has no parameters.
 - **The tests of a loaded program run only when you [name them](#run-some-of-the-tests).** `load "../shop"` doesn't start the shop's entry class either.
 - **The command ends after one run**, with status 1 if a test failed and with 0 if none did. If the program has no test, it says so and ends with

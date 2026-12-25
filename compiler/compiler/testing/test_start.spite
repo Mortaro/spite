@@ -81,19 +81,22 @@ func source(entry: Model.ClassModel, loaded: Loaded, named: NamedTests): String 
     var tester = "Spite.{Test.name}"
     var beginning = named.notes()
     var notes_text = beginning.join("\\n")
-    var classes = named.loaded_classes().map(as_a_class)
-    var class_list = classes.join(", ")
+    var appended = named.loaded_classes().map(as_an_append)
+    var also_run = appended.join("\n")
     var lines = [
         "func TestRun() \{"
         "    var tester = {tester}({written})"
         "    tester.{library_members.test_take_the_notes}(\"{notes_text}\")"
+        "    var loaded = List<Spite.Class>()"
+        also_run
         "    var started = {written}()"
-        "    tester.{library_members.test_run_a_program}(started, [{class_list}], \"{without_tests}\")"
+        "    tester.{library_members.test_run_a_program}(started, loaded, \"{without_tests}\")"
         "}"
     ]
     return lines.join("\n")
 }
 
-func as_a_class(model: Model.ClassModel): String {
-    return root_keys.named_in_the_library(model.key, model.shown)
+func as_an_append(model: Model.ClassModel): String {
+    var written = root_keys.named_in_the_library(model.key, model.shown)
+    return "    loaded.append({written})"
 }
