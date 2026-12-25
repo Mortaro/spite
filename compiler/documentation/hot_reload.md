@@ -281,8 +281,8 @@ back the manifest of its build, `<program>.build_host`.
 ### A full answer is compiled by the server
 
 The server starts the ordinary compiler with the build's flags and `--reload-at`. That one compiles the program, compares every function with the manifest and
-writes the library. If it fails, the program shows its error and the server keeps listening. If it succeeds, the server ends and a new one starts, which builds
-what the program runs now.
+writes the library. If it fails, the program shows its error and the server keeps listening. It says so before it answers: a program started alone starts a server when it
+finds none, and its next question may come at once. If it succeeds, the server ends and a new one starts, which builds what the program runs now.
 
 The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
 server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.

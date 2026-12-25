@@ -474,10 +474,12 @@ func answered_in_full(connection: Tcp.Connection, address: String, reason: Strin
         log_path,
         "answered full in {took} ms at {address} for the program, compiled by the server's own compiler ({reason}): status {status}",
     )
+    var goes_on = status != 0
+    if goes_on {
+        launch.write_the_port(listening_port_now, id)
+    }
     write_every_line(connection, told)
-    fallback status != 0
-    launch.write_the_port(listening_port_now, id)
-    return true
+    return goes_on
 }
 
 # ../../../documentation/hot_reload.md#a-web-page-cannot-ask
