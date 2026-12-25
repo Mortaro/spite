@@ -4508,7 +4508,9 @@ everywhere, each for a reason:
 - **Rule**: the program is whole, so every class that fills a shape is known (`ProgramModel.fillers_of`, the list the
   lowering dispatches over). A call through a shape is studied as a call of that member on each filling class, with
   the receiver's and the arguments' origins, and its answer joins theirs; a class that fills the member with an
-  attribute is a read of that attribute on the receiver. It is refused when no class fills the shape, a class fills it
+  attribute is a read of that attribute on the receiver. When the pass made the receiver, only the classes the pass
+  itself turns into a shape can stand there, so no other class is studied (`owned/shaped_classes.spite`,
+  mortaro/spite#1314). An own attribute counts too: a pass that may read it before writing it is refused. It is refused when no class fills the shape, a class fills it
   with a function the compiler supplies, or an attribute fills a member that is handed arguments. Turning an object the pass made
   into a shape keeps it the pass's own (`into_shape` of a fresh object is fresh), and so does turning a number, a
   Boolean or an enum value into one, as a text does with a value that may be null: nothing else holds it. An object the
@@ -4519,7 +4521,24 @@ everywhere, each for a reason:
 - **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
-- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing.
+- **Checked by**: tests/band_passes_call_through_a_shape, tests/bands_show_numbers_that_may_be_missing,
+  tests/bands_hold_beside_another_class_that_fills_their_shape.
+
+### Calls a proof follows only because a class exists
+
+Asked in mortaro/spite#1314. A call by name is followed because the pass makes it. These are followed because some class of the program could stand there:
+
+| Where | What it follows | With one more class in the program |
+|---|---|---|
+| a `notify` of an object the pass made | [nothing](#an-observer-the-pass-made-tells-no-one) | the loop keeps its bands |
+| a call through a shape the pass made | [the classes the pass turns into a shape](#a-shape-is-a-call-to-each-class-that-fills-it) | the loop keeps its bands |
+| a call through a shape the pass was handed | every class that fills the shape | it runs in order if one of them prints or writes what is shared |
+| a call through a shape in what waits for the join | nothing: the loop runs in order, whichever classes there are | nothing changes |
+
+The third is left. Its smallest program is a `Scorer` with `var weighing: Weighing = Halved()`, whose loop appends
+`weighing.weight(number)` to a list of its own, beside a class `Loud` that prints in `weight` and is held as a `Weighing` somewhere
+else. To repair it, a proof has to note which classes each attribute of a shape is given. A loop that writes its items runs
+in order there without `Loud` as well, since the shape could be another pass's item.
 
 ### An observer the pass made tells no one
 
