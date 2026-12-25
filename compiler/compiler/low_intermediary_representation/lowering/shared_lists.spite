@@ -64,7 +64,7 @@ func its_own(object: Integer, attribute: Model.AttributeModel, held: Integer, re
     lowering.switch_to(making)
     var made = values.list_with_the_shared_room(list_key)
     var kept = made
-    if another_thread_may_make_it(attribute) {
+    if not lowering.state.counts_alone {
         kept = kept_by_the_first(object, attribute, shared, made)
     }
     var offset = lowering.state.layout.offset_of(attribute)
@@ -75,12 +75,6 @@ func its_own(object: Integer, attribute: Model.AttributeModel, held: Integer, re
     lowering.jump_to(done)
     lowering.switch_to(done)
     return own
-}
-
-# ../../../documentation/proofs.md#no-other-thread-counts-a-class
-func another_thread_may_make_it(attribute: Model.AttributeModel): Boolean {
-    var program = lowering.state.program
-    return program.counts_every_class_atomically or program.thread_counted_classes.contains(attribute.attribute_type.name)
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
