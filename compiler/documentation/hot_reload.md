@@ -405,7 +405,8 @@ singleton. Otherwise that study is made again for the whole program.
 
 A function that becomes a function value is asked the same questions: what a call of any function value may write stays as it was
 (`StudiedWrites.first_newly_written`), and no started work reaches it (`StudiedWrites.first_started`). Attributes that are new, or belong to a class the program never
-had, don't count, since no running code reads them. What the studies answer differently is named by `Differences`.
+had, don't count, since no running code reads them, and neither do writes that [no running function can hold](#a-write-no-running-function-can-hold-changes-nothing).
+What the studies answer differently is named by `Differences`.
 
 Lowering a save asks two more questions about the whole program. Which singletons nothing writes after they are made is answered from the writes that the first save
 read: a later one adds those of its functions, and a write that went away stays counted, which only leaves an optimisation out. Which stores
@@ -414,6 +415,16 @@ calls an object that can sit in a cycle. The server's log says how many function
 
 Which classes [show as text](../../documentation/values_and_types.md#values-in-text) is asked again only when a class, an attribute or a function came since, and the texts of
 a default are settled again only in a class with a default that changed.
+
+### A write no running function can hold changes nothing
+
+A changed function may write an attribute that it didn't write before: the first `numbers.subscribe(...)` of a program makes the list's observer and fills it.
+That matters only to a running function that holds what the attribute gave while it calls the changed one. `HeldWrites` looks for such a function once a new write
+is found, and the save compiles everything only when there is one:
+
+- A write to an object that the function has just made counts for nothing. No running function has that object.
+- A running function can hold what an attribute gave if it reads the attribute itself, or calls a function that reads it and answers something. It is asked whether it
+  reaches the changed function.
 
 ### A reload asks again which chains are one loop
 
