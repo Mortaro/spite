@@ -1259,8 +1259,9 @@ a program would run inside it. Three things prevent that, in every build:
   that new code needs in the same way.
 
 A library of the system that programs often bring themselves, such as `d3dcompiler_47.dll` or `vulkan-1.dll`, is not in the list, since nothing tells a brought one from a
-planted one. `d3d11.dll`, `dxgi.dll` and `opengl32.dll` are in it, although some game tools put their own beside a game: a program that wants such a copy
-names its path. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until
+planted one. `d3d9.dll`, `d3d11.dll`, `dxgi.dll`, `dinput8.dll` and `opengl32.dll` are in it, although some game tools put their own beside a game: a program that wants
+such a copy names its path. The list holds only names that every Windows 10 and 11 has. It is written down, not read from the system's folder: that one also holds
+what installers put there, such as the C++ runtime, so the same program would load another file on another machine. When the standard library opens another one, its name goes into the list, and the test `a_planted_system_library_is_never_loaded` fails until
 it does.
 
 ### What a target's folder holds
