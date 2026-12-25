@@ -4079,7 +4079,9 @@ constants are folded and its jumps threaded. Each block is followed from its sta
 only the objects the block itself allocates exist, and the model carries on into the next block when that block is
 entered only from this one: through a jump, or through a branch whose condition the model knows, which is then
 written as a jump (so a text literal, whose room is chosen by a branch on its length, is known whole). A register is known when it holds a
-constant (a register written once, by a constant, anywhere in the function) or what a known instruction computed;
+constant (a register written once, by a constant, anywhere in the function), the address of a text or other constant
+data (written once too, and read again in each block that needs it; a register written once as a copy of it holds the
+same text) or what a known instruction computed;
 an object stays known as long as everything that touches it is known. A call whose arguments are all known runs in
 the compiler's interpreter of the low representation (`machine.spite`), instruction by instruction, with the
 machine's own semantics: the same wrapping and the same checks for whole numbers, the same IEEE operations for
