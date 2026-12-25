@@ -2802,7 +2802,8 @@ every build.
 - **What a program can observe**: the time and the memory of a deep copy.
 - **Lives in**: `high_intermediary_representation/building/copying.spite` (`answer_unless_held_once`,
   `is_looked_up_at_the_end`).
-- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold and the deep copy tests above.
+- **Checked by**: tests/a_deep_copy_asks_the_table_only_for_what_two_hold,
+  tests/a_deep_copied_list_keeps_what_others_hold_and_name, the same one in development, and the deep copy tests above.
 
 ### A deep copy is written when every class is known
 
@@ -2822,7 +2823,8 @@ every build.
   and an object the program still held was freed.
 - **Lives in**: `high_intermediary_representation/builder.spite`, `building/late_copy.spite`, `building/copying.spite`,
   `model/program_model.spite` (`renew_the_study`).
-- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early.
+- **Checked by**: tests/a_deep_copy_elsewhere_frees_nothing_early, and for a class a save adds
+  tests/hot_reload_a_class_a_save_adds_keeps_its_parent.
 
 ### A link is known by its class and its attribute
 
@@ -3551,8 +3553,8 @@ refuses nothing (D1781).
 - **Rule**: every list value has a place: a name or a parameter of a function, a function's answer, an attribute of a
   class, or the items of the lists and dictionaries of a place. Assigning, passing, answering, putting a list into
   another list or a dictionary and reading it back join two places into one family, and the items of joined lists
-  are joined too. A family is used only as a set when it is searched (`contains`, `index_of`, or a
-  [search loop](optimizations.md#a-search-loop-over-such-a-list-is-one-lookup)), when no call writes it but `append`
+  are joined too. A family is used only as a set when code that no other code runs beside searches it (`contains`,
+  `index_of`, or a [search loop](optimizations.md#a-search-loop-over-such-a-list-is-one-lookup)), when no call writes it but `append`
   and `truncate` (any other function of `List` that writes, and any the proof does not name, marks the family written; `==`, the
   `equals` a list or a dictionary is given, only reads both), when none
   of its lists reaches code the proof does not follow (a foreign call, a function value, a call through a `type` that
@@ -3565,9 +3567,12 @@ refuses nothing (D1781).
   `Outputs.Generator`, filled by both generators, hands the reload its declared keys this way). The functions of `List` and `Dictionary` themselves are not walked: a call of one is judged by its
   name. Where a list was made does not matter: a list made elsewhere holds no index yet and is searched item by item
   until its searches index it.
-  A family is never a set when code that may run at once with other code searches it, appends to it or walks it
-  in a search loop, since `contains$set` writes the list's count of items read and builds and stores its index:
-  code that may run at once is every function the compiler starts on the pool (a band of a banded
+  A search that may run at once with other code only asks (`Call.only_asks_the_index`, `While.only_asks_the_index`):
+  `contains$set` writes the list's count of items read and builds and stores its index, which two threads searching
+  one list would do at the same time, while `contains$asked` reads the index the list has, or its items. Code that
+  runs beside nothing builds the index, so no thread reads one while it is built, and an `append` or a `truncate`
+  writes the index with the list: what lets it write the list at once (a list of its own, a lock, a wait) covers
+  both. Code that may run at once is every function the compiler starts on the pool (a band of a banded
   loop, a call of overlapped work) and the frame work of a frame loop, what its starter does from the start to
   the join that answers it in the same block (the whole starter when that join is anywhere else), and everything
   that code reaches: every function it calls, every filler's member of a shape it calls through, every
@@ -3579,7 +3584,7 @@ refuses nothing (D1781).
   it, which they reach themselves, so `list.each(f)` run at once reaches `f` and not every function the program
   hands to `each` elsewhere (D2290). The passes that start work run before this proof and leave each start in the
   IR (`Conversion` of kind `into_handle`), so the proof reads them there; nothing else records them.
-  A search or an `append` in a band of a loop over a list's positions does not count when the band's own proof
+  A search or an `append` in a band of a loop over a list's positions counts and builds like code that runs alone when the band's own proof
   ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)) saw its list, in
   every study of it, only as a list the pass made (made in the pass, or read from an attribute of something the pass
   made into which the pass stored only lists it made), and the function holding it runs at once only in such bands,
@@ -3588,16 +3593,14 @@ refuses nothing (D1781).
   [gathers into a list by chunks](#a-list-the-function-made-is-appended-to-by-chunks) is one of them: each chunk
   appends to a list its band made, handing that list to the chunks' table only keeps it until the join, asking before
   the loop whether two lists are the same object only reads their addresses, and the appends after the join stand in
-  the function around the loop, which counts them when it runs at once itself. So a loop that gathers in bands takes
-  the index from no list of its family (such a family is never a
-  [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another order). Everything
-  else that runs at once still counts: overlapped
+  the function around the loop, which counts them when it runs at once itself. A family a loop gathers into
+  in bands is never a [priority queue](#a-list-used-only-as-a-priority-queue), whose lists keep their items in another
+  order. Everything else that runs at once only asks: overlapped
   work, a frame loop, a band of `list.each_f()`, a starter until its join, a `drop`, a function value, and what a
   band reaches only through a block that ends the program, which its proof does not study.
 - **Buys**: [a list used as a set keeps a hash index](optimizations.md#a-list-used-as-a-set-keeps-a-hash-index): it
   marks each `contains`, `index_of`, `append` and `truncate` of the family (`Call.is_on_a_set`) and each search loop
-  over it (`While.searches_a_set`). A `truncate` writes the index like a search does, so code run at once that
-  truncates the family keeps it plain too (D4271).
+  over it (`While.searches_a_set`). A `truncate` drops the index (D4271).
 - **Falls back**: the list as written, searched item by item; nothing is refused.
 - **Lives in**: the proof `proofs/set_lists`, registered among the high passes through `HighOptimizationPasses.Proving`
   right before `indexed_lists`, which acts on its marks; a search loop's shape is
@@ -3612,11 +3615,13 @@ refuses nothing (D1781).
   and a list that stops being a set keeps its answers), tests/a_list_handed_through_a_type_keeps_its_index (a list handed
   through a `type` two classes fill is searched as fast as one handed straight to a class),
   tests/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
-  the same after the truncate), tests/set_searched_in_bands (a set every band searches
-  keeps its plain `contains` and answers the same every run), tests/set_filtered_in_bands_keeps_its_index (a set
+  the same after the truncate), tests/set_searched_in_bands (a set only bands search
+  keeps its plain `contains` and answers the same every run), tests/set_indexed_alone_is_asked_in_bands (a set
+  searched alone and by every band, with an index and with none yet, answers the same, and the bands' search builds
+  nothing), tests/set_filtered_in_bands_keeps_its_index (a set
   another function filters in bands keeps its index), tests/set_private_to_a_band (a set each pass of a
   band makes keeps its index, read from the high representation), tests/set_shared_between_bands (a set made
-  before the loop and searched by every band keeps its plain `contains`).
+  before the loop and searched by every band is only asked there).
 
 ### A list used only as a queue
 
@@ -3965,6 +3970,35 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   `is_a_found_copy`, `origin_of_the_settling`).
 - **Checked by**: tests/a_deep_copy_in_a_pass_runs_in_bands, tests/a_pass_that_copies_what_another_writes_runs_in_order,
   tests/a_copied_part_that_answers_itself_keeps_the_loop_in_order.
+
+### A singleton a pass reaches is shared
+
+- **Status**: built.
+- **Rule**: a singleton read from an attribute or an item of an object belongs to every pass, whoever owns the object.
+  So a pass that changes one runs in order (`number = counter.next()`, where `counter` is an attribute of the walked
+  item), unless the call [waits for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join) or
+  [the singleton only remembers answers](#a-singleton-that-remembers-answers-is-read-under-its-lock). The check at run
+  time that an object is held once can't tell: nothing counts who holds a singleton.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`may_be_a_singleton`).
+- **Checked by**: tests/a_pass_that_changes_a_singleton_its_item_holds_runs_in_order.
+
+### A pass that writes its own number reads no other slot of its list
+
+- **Status**: built (mortaro/spite#1346).
+- **Rule**: a pass that writes its own slot of a list of numbers (`numbers[index] = ...`) may read that slot and the
+  list's `count`, and nothing else of the list: in order, a pass reads what the earlier passes left in the other slots,
+  and in bands it would read whatever stands there. Another list of the same class may be the walked one under a second
+  name. When the loop can name it before it starts (`others`, `this.speeds`), the loop compares the two addresses
+  and runs in order when they are one list. A list only its object makes and never hands out is another list for
+  certain. A list the pass finds as it runs (`rows[index]`, an attribute read inside a function it calls, a
+  union that may hold one) orders the loop, and so does a singleton that remembers answers, since its function may read the list.
+- **Buys**: loops over columns of numbers run in bands, and give the numbers they give in order.
+- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `position_loops.spite`
+  (`guard_the_slot_list`).
+- **Checked by**: tests/a_pass_that_writes_its_number_reads_no_other_slot,
+  tests/a_light_loop_over_numbers_runs_in_bands.
 
 ### A pass that writes only its item asks only for the item
 
@@ -4470,7 +4504,9 @@ everywhere, each for a reason:
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
   (`is_a_memo_call`), `owned/own_copy_life.spite`.
-- **Checked by**: tests/band_passes_ask_a_memo_and_read_files.
+- **Checked by**: tests/band_passes_ask_a_memo_and_read_files,
+  tests/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
+  `fallback` down for the join take the same lock the function takes).
 
 ### A remembered answer depends on its key alone
 
@@ -4599,7 +4635,9 @@ everywhere, each for a reason:
 ### Threads that wait for each other forever stop the program
 
 - **Status**: built (#1130) for circles that hold at least one singleton's lock: a thread waits for a lock whose
-  holder waits for another lock or for work that a thread of the circle runs. A circle of joins alone is not watched.
+  holder waits for another lock or for work that a thread of the circle runs. A circle of joins alone can't be
+  written: a thread joins only work it started itself, and work that is started always gets a thread, one that is idle
+  or a new one, so joins alone make a tree.
 - **Proves**: a program whose threads can never go on ends with a crash report instead of hanging, and a wait that
   does end is never taken for one.
 - **Rule**: every wait is written down when it starts: a thread that has spun for a lock 65,536 times notes the
@@ -4610,17 +4648,21 @@ everywhere, each for a reason:
   stops the program: no thread on it moved in between, since any that left its wait and came back has a new number,
   and one that left it has no wait noted. A chain that reaches a free lock, finished work, work not yet taken or a
   thread that is running ends the check, so a long wait that ends is never a circle.
-- **Falls back**: past 256 threads that ever waited, a thread notes nothing and is not watched.
+  A thread gives its place among the noted waits back when its wait ends, so the places are for the threads that wait
+  at one moment, however many waited before.
+- **Falls back**: while 256 threads wait, a further one notes nothing. It asks for a place again at its next check when
+  it waits for a lock; at a join it is not watched.
 - **Lives in**: `low_intermediary_representation/lowering/wait_watch_writing.spite` (`_waits_lock`,
   `_waits_work`, `_waits_left`), `singletons.spite` (`watch_the_wait`), `pool_writing.spite` (the worker's note,
   the join).
 - **Missing**: a wait inside C is not seen: a thread that holds a singleton while a C call waits for a thread C
   started, which wants that singleton, waits forever unreported, since the watch counts a thread inside C as running.
 - **Checked by**: tests/a_long_wait_for_a_singleton_that_ends_is_no_hang (a wait of many checks that ends, and the one store per
-  piece of work). The report itself was checked by hand, once: no circle of singleton locks and joins can be written any more that the compiler does
-  not prevent ([below](#singletons-whose-locks-cross-share-one-lock)); the crossed singletons of
-  tests/singletons_crossed_by_another_thread_share_a_lock stopped with the report in a build that did not share
-  their lock yet.
+  piece of work), tests/singletons_crossed_beside_started_work_stop_with_a_report (two singletons whose locks cross, one of
+  which starts work while it holds its lock, so that [they can't share one](#singletons-whose-locks-cross-share-one-lock)),
+  tests/singletons_crossed_beside_started_work_share_a_lock_in_development (the same program in a development build, which
+  starts no such work: they share a lock and nothing waits forever),
+  tests/a_circle_is_found_after_many_threads_waited (300 threads waited before the two that cross).
 
 ### Singletons whose locks cross share one lock
 

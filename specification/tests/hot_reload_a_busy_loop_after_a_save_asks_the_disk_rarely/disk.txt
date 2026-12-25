@@ -1,0 +1,35 @@
+singleton
+
+var _library = DynamicLibrary()
+
+func Disk() {
+    var opened = _library.load_file("kernel32.dll")
+    crash opened
+    _library.declarations["counters_of"] = DynamicLibrary.FunctionDeclaration(
+        "GetProcessIoCounters",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("counters", DynamicLibrary.CBuffer)
+        ],
+        DynamicLibrary.CInt,
+    )
+}
+
+func questions(): Long {
+    var this_process: Long = -1
+    var counters = DynamicLibrary.CBuffer(48)
+    var call = DynamicLibrary.Call(_library.declarations["counters_of"])
+    call.arguments["process"] = this_process
+    call.arguments["counters"] = counters
+    crash call.call() != 0
+    counters.count = 48
+    var bytes: Buffer? = counters
+    crash bytes
+    var reads = bytes.read_long_little_endian_at(0)
+    var writes = bytes.read_long_little_endian_at(8)
+    var others = bytes.read_long_little_endian_at(16)
+    crash reads.class == Long
+    crash writes.class == Long
+    crash others.class == Long
+    return reads + writes + others
+}
