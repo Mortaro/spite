@@ -7,31 +7,34 @@ var _steps = 300
 
 # ../../../compiler/documentation/architecture.md#a-compile-nobody-waits-for-ends
 func ACompileEndsWithTheCompilerThatWaitsForIt() {
-    var outside = "{build.program}/killed_compiler"
-    var child = "{outside}/large"
+    var outside: Path? = "{build.program}/killed_compiler"
+    crash outside
+    var child = outside.joined("large")
     remove_the_folder(outside)
     make_a_folder(outside)
     make_a_folder(child)
     write_the_parts(child)
     var large = large_text("Large", "uses console = Console()\n", "    console.print(sum)\n")
-    write_a_text("{child}/large.spite", large)
+    var large_path = child.joined("large.spite")
+    write_a_text(large_path, large)
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var library = "{here}/../standard_library"
     var running = killing(outside, compiler, library, child)
     var code = running.run()
-    crash code.class == Integer
+    crash code != null
     var printed = running.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
 }
 
-func killing(outside: String, compiler: String, library: String, child: String): Process {
+func killing(outside: Path, compiler: String, library: String, child: String): Process {
     if build.target_operating_system != "windows" {
-        copy_a_text("kill_sh.txt", "{outside}/kill.sh")
+        var sh_path = outside.joined("kill.sh")
+        copy_a_text("kill_sh.txt", sh_path)
         return Process("sh", ["{outside}/kill.sh", compiler, library, child])
     }
     copy_a_text("kill_ps1.txt", "{outside}/kill.ps1")
@@ -51,7 +54,7 @@ func killing(outside: String, compiler: String, library: String, child: String):
     return Process("powershell.exe", arguments)
 }
 
-func write_the_parts(child: String) {
+func write_the_parts(child: Path) {
     var part = 0
     while part < _parts {
         var functions = List<String>()
@@ -68,7 +71,9 @@ func write_the_parts(child: String) {
             step = step + 1
         }
         var text = functions.join("\n")
-        write_a_text("{child}/part{part}.spite", text)
+        var part_path: Path? = "{child}/part{part}.spite"
+        crash part_path
+        write_a_text(part_path, text)
         part = part + 1
     }
 }
@@ -93,34 +98,28 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: String) {
+func copy_a_text(name: String, to: Path) {
     var from_path: Path? = "{build.program}/{name}"
     crash from_path
     var from_file = File(from_path)
     var text = from_file.read_as_string()
-    crash text.class == String
+    crash text != null
     write_a_text(to, text)
 }
 
-func write_a_text(to: String, text: String) {
-    var to_path: Path? = to
-    crash to_path
-    var to_file = File(to_path)
+func write_a_text(to: Path, text: String) {
+    var to_file = File(to)
     crash to_file.write_string(text)
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
     fallback not folder.exists()
     crash folder.create()
 }
 
-func remove_the_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    var folder = Directory(folder_path)
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
     fallback folder.exists()
     crash folder.remove_all()
 }

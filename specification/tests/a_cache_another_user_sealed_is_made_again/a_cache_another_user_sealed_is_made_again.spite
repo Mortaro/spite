@@ -2,30 +2,32 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
-var folder = ".spite/twice_sealed_program"
-var store = ".spite/twice_sealed_store"
+var folder: Path = ".spite/twice_sealed_program"
+var store: Path = ".spite/twice_sealed_store"
 var source_of_the_move = ""
 
 # ../../../compiler/documentation/cache.md#many-sessions-at-once
 func ACacheAnotherUserSealedIsMadeAgain() {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     remove_the_folder(store)
     remove_the_folder(folder)
     remove_the_folder(".spite/first_user")
     remove_the_folder(".spite/second_user")
     make_the_folder(".spite")
     make_the_folder(folder)
+    var twice_sealed_program_path: Path? = folder.joined("twice_sealed_program.spite")
     write_a_file(
-        "{folder}/twice_sealed_program.spite",
+        twice_sealed_program_path,
         "uses console = Console()\n\nfunc TwiceSealedProgram() \{\n    var helper = Helper()\n    console.print(helper.greeting)\n}\n",
     )
-    write_a_file("{folder}/helper.spite", "func get_greeting(): String \{\n    return \"hello\"\n}\n")
+    var helper_path = folder.joined("helper.spite")
+    write_a_file(helper_path, "func get_greeting(): String \{\n    return \"hello\"\n}\n")
     var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
+    crash compiler != null
     var first_user = "{here}/.spite/first_user"
     var second_user = "{here}/.spite/second_user"
-    var inside = "{folder}/.spite/cache"
+    var inside = folder.joined(".spite/cache")
     var first = checked(compiler, first_user)
     var written = bytes_of_every_entry(inside)
     var again = checked(compiler, first_user)
@@ -37,7 +39,7 @@ func ACacheAnotherUserSealedIsMadeAgain() {
     console.print("the same user reads them back unchanged", again == first, unchanged)
     var all_changed = changed_in_all(written, remade)
     console.print("another user makes them again", other == first, all_changed)
-    var key = ".spite/second_user/spite/seal.key"
+    var key: Path = ".spite/second_user/spite/seal.key"
     var key_bytes = byte_count_of(key)
     console.print("the key holds 32 bytes:", key_bytes == 32)
     write_a_file(key, "")
@@ -64,9 +66,9 @@ func ACacheAnotherUserSealedIsMadeAgain() {
     )
     if build.target_operating_system == "linux" {
         var asking = Process("stat", ["-c", "%a", key])
-        crash asking.run().class == Integer
+        crash asking.run() != null
         var mode = asking.read_output_as_string()
-        crash mode.class == String
+        crash mode != null
         console.print("the key is readable by its user only:", mode.trimmed == "600")
     }
 }
@@ -83,41 +85,39 @@ func checked_in(compiler: String, user: String, cache_path: String): String {
     checking.environment_variables["LOCALAPPDATA"] = user
     checking.environment_variables["XDG_CACHE_HOME"] = user
     var code = checking.run()
-    crash code.class == Integer
+    crash code != null
     var output = checking.read_output_as_string()
-    crash output.class == String
+    crash output != null
     return "{code}:{output}"
 }
 
-func move_one_entry_onto_another(path: String): String {
+func move_one_entry_onto_another(path: Path): String {
     var files = files_in(path)
     crash files.count > 1
     var from = files[0]
     var onto = files[1]
     var bytes = from.read_as_buffer()
-    crash bytes.class == Buffer
+    crash bytes != null
     crash onto.write_buffer(bytes)
     source_of_the_move = from.path
     return onto.path
 }
 
-func byte_count_of(path: String): Long {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func byte_count_of(path: Path): Long {
+    var file = File(path)
     var count = file.byte_count()
-    crash count.class == Long
+    crash count != null
     return count
 }
 
-func bytes_of_every_entry(path: String): Dictionary<String, Buffer> {
+func bytes_of_every_entry(path: Path): Dictionary<String, Buffer> {
     var files = files_in(path)
     var held = Dictionary<String, Buffer>()
     var index = 0
     while index < files.count {
         var file = files[index]
         var bytes = file.read_as_buffer()
-        crash bytes.class == Buffer
+        crash bytes != null
         held[file.path] = bytes
         index = index + 1
     }
@@ -131,8 +131,8 @@ func changed_in_all(before: Dictionary<String, Buffer>, after: Dictionary<String
         var path = paths[index]
         var old = before[path]
         var new = after[path]
-        crash old.class == Buffer
-        fallback new.class == Buffer and new != old
+        crash old != null
+        fallback new != null and new != old
         index = index + 1
     }
     return true
@@ -145,8 +145,8 @@ func same_in_all(before: Dictionary<String, Buffer>, after: Dictionary<String, B
         var path = paths[index]
         var old = before[path]
         var new = after[path]
-        crash old.class == Buffer
-        fallback new.class == Buffer and new == old
+        crash old != null
+        fallback new != null and new == old
         index = index + 1
     }
     return after.count == before.count
@@ -157,21 +157,21 @@ func entries_in(path: String): Integer {
     return files.count
 }
 
-func files_in(path: String): List<File> {
+func files_in(path: Path): List<File> {
     var found = List<File>()
-    var folder_path: Path? = path
-    crash folder_path
-    var holder = Directory(folder_path)
+    var holder = Directory(path)
     if not holder.exists() {
         return found
     }
     var inside = holder.entries()
-    crash inside.class == List<Directory.Entry>
+    crash inside != null
     var index = 0
     while index < inside.count {
         var entry = inside[index]
         if entry.class == Directory {
-            var deeper = files_in(entry.path)
+            var second_path: Path? = entry.path
+            crash second_path
+            var deeper = files_in(second_path)
             deeper.each(found.append)
         }
         if entry.class == File and entry.path.contains("/objects/") {
@@ -182,27 +182,19 @@ func files_in(path: String): List<File> {
     return found
 }
 
-func make_the_folder(path: String) {
-    var made_path: Path? = path
-    crash made_path
-    var made = Directory(made_path)
-    if not made.exists() {
-        crash made.create()
-    }
+func make_the_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
-func remove_the_folder(path: String) {
-    var removed_path: Path? = path
-    crash removed_path
-    var removed = Directory(removed_path)
-    if removed.exists() {
-        crash removed.remove_all()
-    }
+func remove_the_folder(path: Path) {
+    var removed = Directory(path)
+    fallback removed.exists()
+    crash removed.remove_all()
 }
 
-func write_a_file(path: String, text: String) {
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
     crash file.write_string(text)
 }

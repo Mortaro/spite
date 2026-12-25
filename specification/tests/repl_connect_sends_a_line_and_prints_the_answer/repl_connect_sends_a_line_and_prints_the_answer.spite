@@ -4,7 +4,7 @@ uses build = Build()
 
 var compiler = ""
 var library = ""
-var served = ""
+var served: Path? = null
 
 var _port = 47398
 var _most_tries = 600
@@ -13,13 +13,15 @@ var _tenth_of_a_second = 100
 # ../../../documentation/repl.md#remote---repl-port
 func ReplConnectSendsALineAndPrintsTheAnswer() {
     var named = program.environment("SPITE_COMPILER")
-    crash named.class == String
+    crash named != null
     compiler = named
     library = "{build.program}/../../../standard_library"
     served = "{build.program}/served"
+    crash served
     make_a_folder(served)
     copy_the_program()
-    var port_file = file_of("{served}/.spite/build/served.repl_port")
+    var port_path = served.joined(".spite/build/served.repl_port")
+    var port_file = File(port_path)
     if port_file.exists() {
         crash port_file.remove()
     }
@@ -34,20 +36,21 @@ func ReplConnectSendsALineAndPrintsTheAnswer() {
     say("after the mistake", ["--connect", "--command=lives"])
     var ending = compiling(["--connect", "--command=Program().exit(0)"])
     var ended = ending.run()
-    crash ended.class == Integer
+    crash ended != null
 }
 
 func say(name: String, given: List<String>) {
     var asking = compiling(given)
     var code = asking.run()
     var printed = asking.read_output_as_string()
-    crash printed.class == String
+    crash printed != null
     console.print("{name}: {printed.trimmed} {code}")
 }
 
 func compiling(given: List<String>): Process {
     var made = Process(compiler, given)
-    made.working_directory = path_of(served)
+    crash served
+    made.working_directory = served
     made.with_errors = true
     return made
 }
@@ -63,25 +66,16 @@ func wait_for(file: File) {
 }
 
 func copy_the_program() {
-    var text = file_of("{build.program}/served.txt").read_as_string()
-    crash text.class == String
-    crash file_of("{served}/served.spite").write_string(text)
+    var from: Path? = "{build.program}/served.txt"
+    crash from and served
+    var text = File(from).read_as_string()
+    crash text != null
+    var to = served.joined("served.spite")
+    crash File(to).write_string(text)
 }
 
-func make_a_folder(place: String) {
-    var folder_path = path_of(place)
-    var folder = Directory(folder_path)
+func make_a_folder(place: Path) {
+    var folder = Directory(place)
     fallback not folder.exists()
     crash folder.create()
-}
-
-func file_of(place: String): File {
-    var place_path = path_of(place)
-    return File(place_path)
-}
-
-func path_of(place: String): Path {
-    var place_path: Path? = place
-    crash place_path
-    return place_path
 }

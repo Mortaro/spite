@@ -2,14 +2,14 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
-var root = ".spite/links_out"
+var root: Path = ".spite/links_out"
 var refusal = ": error: this link leads outside the program's folder, and compiling writes through it: remove the link"
 var kept_text = "var size = 3\n\nfunc Helper() \{\n    var unread = 4   \n}\n"
 var using_text = "uses console = Console()\nvar helper = Helpers.Helper()\n\nfunc Shop() \{\n    console.print( helper.size )\n}\n"
 
 # ../../../documentation/compiler.md#a-place-the-programs-files-name
 func ALinkOutOfTheProgramIsNeverWrittenThrough() {
-    show_a_linked_folder("", ".spite")
+    show_a_linked_folder(null, ".spite")
     show_a_linked_folder(".spite", ".spite/cache")
     show_a_linked_folder(".spite", ".spite/build")
     show_a_linked_folder(".spite", ".spite/git")
@@ -21,10 +21,12 @@ func ALinkOutOfTheProgramIsNeverWrittenThrough() {
     show_a_linked_page()
 }
 
-func show_a_linked_folder(made: String, place: String) {
+func show_a_linked_folder(made: Path?, place: Path) {
     start_again()
-    if not made.is_empty {
-        make("shop/{made}")
+    if made {
+        var shop: Path = "shop"
+        var parent = shop.joined(made)
+        make(parent)
     }
     link_to("shop/{place}", "outside")
     show_an_answer(place)
@@ -36,10 +38,11 @@ func show_a_link_deep_in_the_cache() {
     console.print("a first compile:", first)
     var cache = folder("shop/.spite/cache")
     var entries = cache.entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var tree = entries.filter_directories().map_folder_names().first
-    crash tree.class == String
-    var objects = "shop/.spite/cache/{tree}/objects"
+    crash tree != null
+    var objects: Path? = "shop/.spite/cache/{tree}/objects"
+    crash objects
     crash folder(objects).remove_all()
     link_to(objects, "outside")
     show_an_answer("a folder deep in the cache")
@@ -65,7 +68,7 @@ func show_a_link_that_stays_inside() {
     link_to("shop/.spite/cache", "shop/.kept")
     show_an_answer("a link that stays inside")
     var kept = folder("shop/.kept").entries()
-    crash kept.class == List<Directory.Entry>
+    crash kept != null
     console.print("it is used:", not kept.is_empty)
 }
 
@@ -121,7 +124,7 @@ func show_an_answer(said: String) {
 
 func show_what_is_outside() {
     var entries = folder("outside").entries()
-    crash entries.class == List<Directory.Entry>
+    crash entries != null
     var is_as_it_was = text_of("outside/helper.spite") == kept_text
     console.print("outside is as it was:", entries.count == 1 and is_as_it_was)
 }
@@ -132,12 +135,12 @@ func answer_of(flags: List<String>): String {
     var arguments = ["--build", "--release"]
     flags.each(arguments.append)
     var process = Process(compiler, arguments)
-    process.working_directory = "{root}/shop"
+    process.working_directory = root.joined("shop")
     process.with_errors = true
     process.environment_variables["CACHE_PATH"] = ""
     var code = process.run()
     var output = process.read_output_as_string()
-    crash output.class == String
+    crash output != null
     if output.contains(refusal) {
         return "refused"
     }
@@ -154,14 +157,14 @@ func is_an_error(line: String): Boolean {
 
 func place_of(line: String): String {
     var place = line.split(": error: ").first
-    crash place.class == String
+    crash place != null
     var name = place.split("/").last
-    crash name.class == String
+    crash name != null
     return name
 }
 
 func start_again() {
-    var before = folder("")
+    var before = Directory(root)
     if before.exists() {
         crash before.remove_all()
     }
@@ -171,9 +174,10 @@ func start_again() {
     write("shop/shop.spite", "uses console = Console()\n\nfunc Shop() \{\n    console.print(\"open\")\n}\n")
 }
 
-func make(place: String) {
+func make(place: Path) {
     var made = "."
-    var names = "{root}/{place}".split("/")
+    var whole: String = root.joined(place)
+    var names = whole.split("/")
     var index = 0
     while index < names.count {
         made = "{made}/{names[index]}"
@@ -184,25 +188,23 @@ func make(place: String) {
     }
 }
 
-func write(place: String, text: String) {
+func write(place: Path, text: String) {
     crash file(place).write_string(text)
 }
 
-func text_of(place: String): String {
+func text_of(place: Path): String {
     var text = file(place).read_as_string()
-    crash text.class == String
+    crash text != null
     return text
 }
 
-func folder(place: String): Directory {
-    var folder_path: Path? = "{root}/{place}"
-    crash folder_path
+func folder(place: Path): Directory {
+    var folder_path = root.joined(place)
     return Directory(folder_path)
 }
 
-func file(place: String): File {
-    var file_path: Path? = "{root}/{place}"
-    crash file_path
+func file(place: Path): File {
+    var file_path = root.joined(place)
     return File(file_path)
 }
 

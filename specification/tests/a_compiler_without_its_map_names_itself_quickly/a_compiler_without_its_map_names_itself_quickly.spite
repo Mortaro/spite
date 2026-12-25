@@ -7,41 +7,47 @@ var _most_extra = Duration(2, 'seconds')
 
 # ../../../compiler/documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func ACompilerWithoutItsMapNamesItselfQuickly() {
-    var outside = "{build.program}/named"
-    var child = "{outside}/small"
+    var outside: Path? = "{build.program}/named"
+    crash outside
+    var child = outside.joined("small")
     make_a_folder(outside)
     make_a_folder(child)
-    write_a_text("{child}/small.spite", "func Small() \{\n}\n")
-    var compiler = program.environment("SPITE_COMPILER")
-    crash compiler.class == String
-    var alone = "{outside}/alone.exe"
+    var source = child.joined("small.spite")
+    write_a_text(source, "func Small() \{\n}\n")
+    var named = program.environment("SPITE_COMPILER")
+    crash named != null
+    var compiler: Path? = named
+    crash compiler
+    var alone = outside.joined("alone.exe")
+    var first_cache = outside.joined("first_cache")
+    var second_cache = outside.joined("second_cache")
     copy_the_compiler(compiler, alone)
-    var with_its_map = time_of_a_check(compiler, child, "{outside}/first_cache")
-    var without = time_of_a_check(alone, child, "{outside}/second_cache")
+    var with_its_map = time_of_a_check(compiler, child, first_cache)
+    var without = time_of_a_check(alone, child, second_cache)
     var extra = without - with_its_map
     console.print("naming itself takes no seconds:", extra < _most_extra)
     if extra >= _most_extra {
         console.print(extra)
     }
-    var first = entries_in("{outside}/second_cache")
-    check(alone, child, "{outside}/second_cache")
-    var same = entries_in("{outside}/second_cache")
+    var first = entries_in(second_cache)
+    check(alone, child, second_cache)
+    var same = entries_in(second_cache)
     console.print("the same compiler makes no new tree:", first == same)
     change_a_byte(alone)
-    check(alone, child, "{outside}/second_cache")
-    var changed = entries_in("{outside}/second_cache")
+    check(alone, child, second_cache)
+    var changed = entries_in(second_cache)
     console.print("new trees once a byte of it changed:", changed - same)
 }
 
-func time_of_a_check(compiler: String, folder: String, cache: String): Duration {
+func time_of_a_check(compiler: Path, folder: Path, cache: Path): Duration {
     var before = clock.elapsed()
     check(compiler, folder, cache)
     return clock.elapsed() - before
 }
 
-func check(compiler: String, folder: String, cache: String) {
+func check(compiler: Path, folder: Path, cache: Path) {
     var here = program.working_directory()
-    crash here.class == String
+    crash here != null
     var arguments = [
         "--validate-unreached"
         "--cache-path={cache}"
@@ -54,47 +60,35 @@ func check(compiler: String, folder: String, cache: String) {
     crash code == 0
 }
 
-func copy_the_compiler(from: String, to: String) {
-    var from_path: Path? = from
-    crash from_path
-    var bytes = File(from_path).read_as_buffer()
-    crash bytes.class == Buffer
+func copy_the_compiler(from: Path, to: Path) {
+    var bytes = File(from).read_as_buffer()
+    crash bytes != null
     write_the_bytes(to, bytes)
 }
 
-func change_a_byte(compiler: String) {
-    var compiler_path: Path? = compiler
-    crash compiler_path
-    var bytes = File(compiler_path).read_as_buffer()
-    crash bytes.class == Buffer
+func change_a_byte(compiler: Path) {
+    var bytes = File(compiler).read_as_buffer()
+    crash bytes != null
     bytes[bytes.filled_bytes - 1] = 1
     write_the_bytes(compiler, bytes)
 }
 
-func write_the_bytes(to: String, bytes: Buffer) {
-    var to_path: Path? = to
-    crash to_path
-    var file = File(to_path)
+func write_the_bytes(to: Path, bytes: Buffer) {
+    var file = File(to)
     crash file.write_buffer(bytes)
     file.is_executable = true
 }
 
-func entries_in(cache: String): Integer {
-    var cache_path: Path? = cache
-    crash cache_path
-    var inside = Directory(cache_path).entries()
-    crash inside.class == List<Directory.Entry>
+func entries_in(cache: Path): Integer {
+    var inside = Directory(cache).entries()
+    crash inside != null
     return inside.count
 }
 
-func make_a_folder(path: String) {
-    var folder_path: Path? = path
-    crash folder_path
-    crash Directory(folder_path).create()
+func make_a_folder(path: Path) {
+    crash Directory(path).create()
 }
 
-func write_a_text(path: String, text: String) {
-    var text_path: Path? = path
-    crash text_path
-    crash File(text_path).write_string(text)
+func write_a_text(path: Path, text: String) {
+    crash File(path).write_string(text)
 }
