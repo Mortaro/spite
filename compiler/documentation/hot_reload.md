@@ -421,6 +421,13 @@ A program may end before its server has written the kept build. The watcher then
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
 not used.
 
+### A start whose folder is taken away ends
+
+`.spite` may be deleted or moved while a start is still being written. The files that would say how it went never come then, so nobody waits for them alone: the run
+that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
+stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
+folder again first, or the server would never be told (`tests/a_watcher_ends_when_its_folder_is_taken_away`, `tests/a_start_goes_on_when_its_folder_is_taken_away`).
+
 ## What a quick reload compiles
 
 ### A function built the same is not lowered again
