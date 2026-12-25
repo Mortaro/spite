@@ -1211,10 +1211,10 @@ product by 1, and a sum, difference, or, exclusive or or shift by 0, are the oth
 ### A proven read tests only its bounds
 
 `values[index]` where a bound proves the read (`while index < values.count`) is written in place for a list whose
-items are not nullable: one unsigned comparison of the index with the list's length, which halts the same way when
+items are not nullable, whether numbers, enums, objects, unions or functions: one unsigned comparison of the index with the list's length, which halts the same way when
 the index is below 0 or the list changed, and one load of the item. `count` of a list, and
-`length` of a `String`, is one load. A list of `T?` items, of unions or of function values still calls `get_at`,
-and so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
+`length` of a `String`, is one load. A list of `T?` items calls `get_at`, since an item inside may be missing too, and
+so does a list whose `get_at` or `count` a program replaces by reopening the class. What you can observe:
 nothing but time; the message of a read outside its list is the same.
 
 ### A bound a signed test already proved is not tested again
@@ -1239,6 +1239,21 @@ func add_up(values: List<Float>): Float {
 
 `values[index]` is the load alone: the loop's test already proved the index is inside the list. An index the tests
 cannot prove is still tested and still halts with the same report.
+
+One check before the loop proves the records of a buffer as well. Each pass of this loop only loads and adds:
+
+```spite
+func total_of(bytes: Buffer, count: Integer): Long {
+    crash count * 16 <= bytes.filled_bytes
+    var total: Long = 0
+    var index = 0
+    while index < count {
+        total = total + bytes.read_integer_little_endian_at(index * 16 + 4)
+        index = index + 1
+    }
+    return total
+}
+```
 
 Writing the bytes of a `Buffer` works the same way. Writing a byte changes no attribute, so the size and the place of
 the bytes are read once before the loop, and each pass only writes:
@@ -2212,6 +2227,10 @@ func count_up(): Integer {
 atomics takes its lock instead when such a loop would hold it: one lock taken per loop costs less than one
 atomic step per call. What you can observe: other threads calling the singleton wait for the whole loop instead of
 for each call, which is one of the orders they could already run in.
+
+A `while` that counts to nothing, such as `while place < most { place = place + tally.add(place) }`, might never end, so it
+holds the lock only when no other work runs at the moment it starts. Beside other work each call takes the lock for
+itself, as written.
 
 ### A counted loop of reads shares its singleton's lock
 

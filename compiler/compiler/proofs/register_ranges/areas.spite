@@ -40,7 +40,7 @@ func settle_the_cells(flow: LowOptimizationPasses.Flow) {
     dominance.read_the_edges(flow.successors, flow.predecessors)
     block_index = 0
     while block_index < function.blocks.count {
-        settle_the_compares_of(block_index)
+        settle_the_places_of(block_index)
         block_index = block_index + 1
     }
 }
@@ -79,9 +79,9 @@ func find_a_guard(flow: LowOptimizationPasses.Flow, block_index: Integer) {
 }
 
 func note_an_area(entered: Integer, multiplied: LowIntermediaryRepresentation.Instructions.Arithmetic, count: Integer) {
-    var area = Area(entered, multiplied.target, multiplied.left, multiplied.right, count)
+    var area = Area(entered, multiplied.left, multiplied.right, count)
     areas.append(area)
-    var turned = Area(entered, multiplied.target, multiplied.right, multiplied.left, count)
+    var turned = Area(entered, multiplied.right, multiplied.left, count)
     areas.append(turned)
 }
 
@@ -118,7 +118,7 @@ func exact_result(
     return null
 }
 
-func settle_the_compares_of(block_index: Integer) {
+func settle_the_places_of(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
     var at = 0
@@ -126,6 +126,9 @@ func settle_the_compares_of(block_index: Integer) {
         var instruction = block.instructions[at]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
             settle_a_compare(block_index, instruction)
+        }
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+            settle_a_sum(block_index, instruction)
         }
         at = at + 1
     }
@@ -137,6 +140,10 @@ func settle_a_compare(block_index: Integer, compared: LowIntermediaryRepresentat
         settle_below(block_index, compared, compared.right, 1)
         return
     }
+    if compared.comparison == 'greater_or_equal' and is_a_number(compared.right, 0) {
+        settle_a_place(block_index, compared.left, compared.target)
+        return
+    }
     fallback compared.comparison == 'less_or_equal' and compared.is_signed
     settle_below(block_index, compared, compared.right, 0)
     var lowered = exact_result(compared.right, 'subtract')
@@ -144,6 +151,25 @@ func settle_a_compare(block_index: Integer, compared: LowIntermediaryRepresentat
     var taken = ranges.low_of(lowered.right)
     fallback taken >= 0 and ranges.high_of(lowered.right) == taken
     settle_below(block_index, compared, lowered.left, taken)
+}
+
+# ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
+func settle_a_sum(block_index: Integer, made: LowIntermediaryRepresentation.Instructions.Arithmetic) {
+    fallback made.operator == 'add' or made.operator == 'multiply'
+    settle_a_place(block_index, made.target, made.target)
+}
+
+func settle_a_place(block_index: Integer, cell: Integer, known: Integer) {
+    var index = 0
+    while index < areas.count {
+        var area = areas[index]
+        settled = List<Integer>()
+        if dominance.dominates(area.entered, block_index) and is_a_cell(cell, area, 0) {
+            ranges.settle(known)
+            settled.each(ranges.settle)
+        }
+        index = index + 1
+    }
 }
 
 func settle_below(
@@ -212,6 +238,11 @@ func is_a_number_at_least(register: Integer, least: Long): Boolean {
     fallback ranges.is_known(register) and is_steady(register)
     var low = ranges.low_of(register)
     return low == ranges.high_of(register) and low >= least
+}
+
+func is_a_number(register: Integer, number: Long): Boolean {
+    fallback is_a_number_at_least(register, number)
+    return ranges.low_of(register) == number
 }
 
 func is_made_inside(register: Integer, area: Area): Boolean {
@@ -283,7 +314,6 @@ func is_entered_below(entered: Integer, counter: Integer, bound: Integer): Boole
     crash coming.class == List<Integer>
     fallback coming.count == 1
     var before = coming[0]
-    crash before.class == Integer
     var block = function.blocks[before]
     crash block
     var tested = block.instructions.last

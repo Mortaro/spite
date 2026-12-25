@@ -655,9 +655,11 @@ the same report.
 
 `values[index]` where a bound proves the read (`while index < values.count`) is a call to the list's `get_at`, which
 answers a `T?`, and a test that halts when the answer is missing. For a library `List` whose items are not `T?`
-(numbers, `Boolean`, objects), the compiler writes the read in place instead: one unsigned comparison of the index
-with the list's length, which halts the same way when the index is below 0 or the list changed, one load of the
-item, and for an object the count the call's answer would have taken. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
+(numbers, `Boolean`, enums, objects, unions, types and function values), the compiler writes the read in place instead:
+one unsigned comparison of the index with the list's length, which halts the same way when the index is below 0 or the
+list changed, one load of the item (two for a union that holds numbers, whose second word names its class), and for an
+item that is counted the count the call's answer would have taken. In a loop whose own test proves the index, the
+comparison goes too, and nothing is tested. `count()` of a library `List`, and `length()` of a `String`, is one load of its length.
 
 ```
 func rises(values: List<Integer>, threshold: Integer): Integer {
@@ -675,8 +677,11 @@ func rises(values: List<Integer>, threshold: Integer): Integer {
 
 The loop calls nothing: `values.count` is a load, and each read is a comparison and a load.
 
-When it does not apply: a list of `T?` items, of unions or of function values still calls `get_at`; a `List` whose `get_at` or `count` a program replaces by reopening the class calls the
-replacement. What a user can observe: nothing but the time; the message of a read outside its list is the same.
+When it does not apply: a list of `T?` items still calls `get_at`, whose answer may be missing though the index is
+inside. Its bound test is left out where the loop's test already proved it, so what stays is the test the program wrote
+for a missing item. A `List` whose `get_at` or `count` a program replaces by reopening the class calls the replacement.
+Checked by: tests/items_of_every_kind_are_read_behind_one_test.
+What a user can observe: nothing but the time; the message of a read outside its list is the same.
 
 ## Text joined in one piece
 

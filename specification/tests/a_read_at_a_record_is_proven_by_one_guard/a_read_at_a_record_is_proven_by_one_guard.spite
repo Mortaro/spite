@@ -3,6 +3,8 @@ var program = Program()
 
 var records = Records()
 
+var _header_length = 80
+
 # ../../../compiler/documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
 func AReadAtARecordIsProvenByOneGuard() {
     var bytes = Buffer()
@@ -13,26 +15,34 @@ func AReadAtARecordIsProvenByOneGuard() {
         cells.append(index)
         index = index + 1
     }
-    var some = records.total_of(bytes, 9)
-    var every = records.total_of(bytes, 15)
-    console.print("one number of each record:", some, every)
-    var some_numbers = records.numbers_of(bytes, 9)
-    var every_number = records.numbers_of(bytes, 15)
-    console.print("two numbers of each record:", some_numbers, every_number)
+    var count = bytes.filled_bytes / 16
+    var some = records.total_of(bytes, count - 6)
+    var every = records.total_of(bytes, count)
+    var few = records.total_of(bytes, count - 13)
+    console.print("one number of each record:", some, every, few)
+    var some_numbers = records.numbers_of(bytes, count - 6)
+    var every_number = records.numbers_of(bytes, count)
+    var few_numbers = records.numbers_of(bytes, count - 13)
+    console.print("two numbers of each record:", some_numbers, every_number, few_numbers)
     var some_corners = records.corners_of(cells, 7)
     var every_corner = records.corners_of(cells, 20)
     var too_many = records.corners_of(cells, 21)
     console.print("two items of each three:", some_corners, every_corner, too_many)
     var some_cells = records.area_of(cells, 4, 5)
     var every_cell = records.area_of(cells, 6, 10)
-    console.print("every cell of an area:", some_cells, every_cell)
+    var few_cells = records.area_of(cells, 2, 3)
+    console.print("every cell of an area:", some_cells, every_cell, few_cells)
     var functions = _low_ir().split("\nfunction ")
     var reading = functions.filter(_is_of_the_records)
     reading.each(_show_what_is_tested)
+    var checks = _low_ir().split("\n").count(_checks_the_place)
+    console.print("checks of a place in the whole program: {checks}")
 }
 
 func _is_of_the_records(function: String): Boolean {
-    return function.contains("AReadAtARecordIsProvenByOneGuard.Records.") and not function.contains("$cold")
+    var header = function.slice(0, _header_length)
+    crash header.class == String
+    return header.contains("Records.") and not header.contains("$cold")
 }
 
 func _show_what_is_tested(function: String) {
@@ -40,13 +50,16 @@ func _show_what_is_tested(function: String) {
     crash name_end.class == Integer
     var name = function.slice(0, name_end)
     crash name.class == String
-    var lines = function.split("\n")
-    var tests = lines.count(_is_a_bound_test)
+    var tests = function.split("\n").count(_is_a_bound_test)
     console.print("{name}: {tests} tests of a bound")
 }
 
 func _is_a_bound_test(line: String): Boolean {
     return line.contains(" less_or_equal ") or line.contains(" greater ") or line.contains(", signed false") and line.contains(" less ")
+}
+
+func _checks_the_place(line: String): Boolean {
+    return line.contains(" shown=index * ") or line.contains(" shown=row * ")
 }
 
 func _low_ir(): String {

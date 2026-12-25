@@ -1259,7 +1259,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `high_intermediary_representation/building/windows.spite` (`note_an_area`, `read_the_areas`,
   `read_an_area_cell`, `area_holding`), beside the window it extends: the outer loop's condition marks its counter in the
   scope of its body, and the inner loop's condition proves the cell where that mark still holds. The tests go in
-  `proofs/register_ranges/areas.spite`, after the ranges are known: a compare is settled where the guard's way in
+  `proofs/register_ranges/areas.spite`, after the ranges are known: a compare or a sum is settled where the guard's way in
   dominates it, the row was tested below the rows since its last write and is never negative, and the offset or the
   column ends inside the stride. It reads registers and not names, so a program that narrows the read itself gains the
   same. `low_optimization_passes/checked_ranges` then takes the tests out.

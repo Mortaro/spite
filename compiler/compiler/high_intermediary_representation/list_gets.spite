@@ -14,7 +14,14 @@ func is_a_plain_get(call: Values.Call): Boolean {
     var element = owner.bound_types["$element_type"]
     fallback element
     fallback not element.is_nullable
-    return element.kind == 'scalar' or element.kind == 'object'
+    return holds_what_it_shows(element)
+}
+
+# ../../documentation/optimizations.md#a-proven-read-tests-only-its-bounds
+func holds_what_it_shows(element: Model.Type): Boolean {
+    var is_a_plain_value = element.kind == 'scalar' or element.kind == 'enumeration'
+    var is_one_of_several = element.kind == 'union' or element.kind == 'shape'
+    return is_a_plain_value or is_one_of_several or element.kind == 'object' or element.kind == 'function'
 }
 
 func is_the_library_list(function: Model.FunctionModel, file_name: String): Boolean {
