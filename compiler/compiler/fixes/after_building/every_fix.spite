@@ -275,6 +275,10 @@ func fixed_a_walk_where_it_may(
     table: Symbols.SymbolTable,
 ): AbstractSyntaxTree.Walk {
     var path = walk.file.path
+    if table.may_write_a_later_fix(path) {
+        var uses = SingletonUse.Fix()
+        uses.fixed(walk, class_name, table)
+    }
     if table.may_fix_later(path) {
         return fixed_a_walk(walk, class_name, replacing, table)
     }

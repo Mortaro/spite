@@ -1,4 +1,5 @@
 var declarations = List<Compiler.Declaration>()
+var uses = List<Declarations.AttributeDeclaration>()
 var comments = List<Comment>()
 var heading = List<String>()
 var misplaced_comments = List<Comment>()
@@ -72,6 +73,33 @@ func move_declaration_to(moved: Compiler.Declaration, place: Integer) {
     }
 }
 
+# ../../../../documentation/classes_and_files.md#singletons
+func put_the_uses_back() {
+    fallback not uses.is_empty
+    var place = 0
+    while place < declarations.count and declarations[place].class == Declarations.GenericDeclaration {
+        place = place + 1
+    }
+    var shifted = List<Integer>()
+    var index = 0
+    while index < blank_before.count {
+        var kept = blank_before[index]
+        if kept >= place {
+            kept = kept + uses.count
+        }
+        shifted.append(kept)
+        index = index + 1
+    }
+    blank_before = shifted
+    index = 0
+    while index < uses.count {
+        var use = uses[index]
+        declarations.insert(place + index, use)
+        index = index + 1
+    }
+    uses = List<Declarations.AttributeDeclaration>()
+}
+
 # ../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func remove_declaration_at(place: Integer) {
     declarations.remove_at(place)
@@ -139,7 +167,10 @@ func rank_of_attribute(attribute: Declarations.AttributeDeclaration): Integer {
     }
     var group = group_of_attribute(attribute)
     var rank = 5 + group * 2
-    if not attribute.value or attribute.value_is_given {
+    if attribute.is_a_use {
+        return rank
+    }
+    if attribute.holds_a_singleton or not attribute.value or attribute.value_is_given {
         rank = rank + 1
     }
     return rank
@@ -177,6 +208,7 @@ func get_keeps_its_declared_layout(): Boolean {
 
 # ../../../../documentation/style.md#a-file-is-ordered
 func take_the_singleton_marks(marked: SourceFile) {
+    put_the_uses_back()
     var index = 0
     while index < declarations.count {
         var declaration = declarations[index]
@@ -200,6 +232,10 @@ func forget_the_singleton_marks() {
 }
 
 func holds_a_singleton_named(name: String): Boolean {
+    var use = uses.find_by_name(name)
+    if use {
+        return use.holds_a_singleton
+    }
     var index = 0
     while index < declarations.count {
         var declaration = declarations[index]

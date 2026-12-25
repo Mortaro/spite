@@ -431,10 +431,17 @@ func shown_alone(file: AbstractSyntaxTree.Shapes.SourceFile, declaration: Compil
 
 # ../../../documentation/self_healing.md#a-saved-file-holds-what-its-author-wrote
 func text_to_save(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var declarations = tree.declarations.copy()
+    var uses = tree.uses
+    var blank_before = tree.blank_before
+    tree.put_the_uses_back()
     var printer = Printers.Spite.Printer(tree)
     replacements.writes_what_was_written = true
     var text = printer.text()
     replacements.writes_what_was_written = false
+    tree.declarations = declarations
+    tree.uses = uses
+    tree.blank_before = blank_before
     return text
 }
 

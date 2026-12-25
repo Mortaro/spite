@@ -1,0 +1,22 @@
+var writer = Fixes()
+
+var value_classes = AbstractSyntaxTree.Names.ValueClasses()
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func read_again(file: AbstractSyntaxTree.Shapes.SourceFile) {
+    fallback value_classes.holds(file.namespace)
+    fallback file.declarations.any(is_a_use)
+    var text = writer.text_to_save(file)
+    var lexer = AbstractSyntaxTree.Lexer(text, 1)
+    var tokens = lexer.tokens_of()
+    var parser = AbstractSyntaxTree.Parser(file.path, file.namespace, tokens)
+    var again = parser.parse_file()
+    file.declarations = again.declarations
+    file.uses = again.uses
+    file.blank_before = again.blank_before
+}
+
+func is_a_use(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    return declaration.is_a_use
+}

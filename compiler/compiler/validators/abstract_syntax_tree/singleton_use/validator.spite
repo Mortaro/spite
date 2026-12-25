@@ -1,0 +1,211 @@
+var accessors = Model.AccessorNames()
+var value_classes = AbstractSyntaxTree.Names.ValueClasses()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var class_name = ""
+var gathered = Validators.Answer()
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func check(
+    starting_walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    questions: Symbols.FileQuestions,
+): Validators.Answer {
+    gathered = Validators.Answer()
+    walk = starting_walk
+    class_name = starting_class_name
+    var index = 0
+    while index < walk.attribute_declarations.count {
+        var use = walk.attribute_declarations[index]
+        if use.is_a_use {
+            check_a_use(use, questions)
+        }
+        index = index + 1
+    }
+    walk.file.uses.each(check_it_is_used)
+    return gathered
+}
+
+func check_a_use(use: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration, questions: Symbols.FileQuestions) {
+    if use.declared_type {
+        var types = Printers.Spite.TypePrinter(use.declared_type)
+        var said = types.text()
+        var made = "{said}()".replace("?", "")
+        if use.value {
+            made = text_of(use.value)
+        }
+        refuse(use.line, "", "'uses' says no type, since the class says it: write 'uses {use.name} = {made}'")
+        return
+    }
+    check_a_class(use, questions)
+    check_the_accessors(use)
+    check_the_writes(use)
+}
+
+func check_a_class(use: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration, questions: Symbols.FileQuestions) {
+    fallback not use.holds_a_singleton
+    var value = use.value
+    var made = ""
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        made = class_made_by(value.callee)
+    }
+    if not made.is_empty {
+        var found = questions.find(made, walk.file.namespace)
+        fallback found
+    }
+    var written = text_of(value)
+    var what = "'{written}'"
+    if not made.is_empty {
+        what = "'{made}'"
+    }
+    refuse(use.line, "", "'uses' names a singleton, and {what} is none: write 'var {use.name} = {written}'")
+}
+
+func class_made_by(callee: Compiler.Expression?): String {
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and callee.is_a_class_name {
+        return callee.name
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.is_a_class_name {
+        return text_of(callee)
+    }
+    return ""
+}
+
+func check_the_accessors(use: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    var taken = [accessors.getter_of(use.name), accessors.setter_of(use.name)]
+    var index = 0
+    while index < walk.function_declarations.count {
+        var function = walk.function_declarations[index]
+        if function.source == "written" and taken.contains(function.name) {
+            var bound = text_of(use.value)
+            refuse(
+                function.line,
+                function.name,
+                "'{use.name}' is bound by 'uses', which has no '{function.name}': write 'var {use.name} = {bound}', or give the function another name",
+            )
+        }
+        index = index + 1
+    }
+}
+
+func check_the_writes(use: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if writes_to(found, use.name) {
+            crash found.statement
+            var text = written_text(use)
+            refuse(found.statement.line, found.function_name, text)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func written_text(use: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): String {
+    var bound = text_of(use.value)
+    return "'{use.name}' is bound by 'uses', so it can't be assigned: write 'var {use.name} = {bound}'"
+}
+
+func writes_to(found: AbstractSyntaxTree.Walk.Found.Statement, name: String): Boolean {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+        var target = statement.target
+        if target.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and target.bound_as == name {
+            return true
+        }
+    }
+    fallback walk.is_an_assignment_to(statement, name)
+    return not walk.names_a_local(found.function_name, name)
+}
+
+# ../../../../../documentation/style.md#nothing-unused
+func check_it_is_used(use: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        var expression = found.expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+            fallback expression.bound_as != use.name
+        }
+        index = index + 1
+    }
+    refuse(use.line, "", "the singleton '{use.name}' is never used: remove the line")
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_variable(
+    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    namespace: String,
+    walks: List<AbstractSyntaxTree.Walk>,
+): Validators.Answer {
+    fallback attribute.holds_a_singleton and not attribute.is_a_use
+    fallback attribute.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback says_nothing_more(attribute)
+    var taken = [accessors.getter_of(attribute.name), accessors.setter_of(attribute.name)]
+    var index = 0
+    while index < walks.count {
+        var other = walks[index]
+        fallback not other.assigns_a_member(attribute.name)
+        if other.file.namespace == namespace {
+            fallback not other.assigns(attribute.name)
+            fallback not declares_one_of(other, taken)
+        }
+        index = index + 1
+    }
+    return fixable(attribute)
+}
+
+func declares_one_of(other: AbstractSyntaxTree.Walk, taken: List<String>): Boolean {
+    var index = 0
+    while index < other.function_declarations.count {
+        var function = other.function_declarations[index]
+        if function.source == "written" and taken.contains(function.name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_variable_beside_a_value(
+    attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    namespace: String,
+): Validators.Answer {
+    fallback attribute.holds_a_singleton and not attribute.is_a_use
+    fallback attribute.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback value_classes.holds(namespace) and says_nothing_more(attribute)
+    return fixable(attribute)
+}
+
+func fixable(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Validators.Answer {
+    var bound = text_of(attribute.value)
+    var answer = Validators.Answer()
+    answer.fix = "write 'uses {attribute.name} = {bound}'"
+    return answer
+}
+
+func says_nothing_more(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Boolean {
+    if attribute.declared_type {
+        var types = Printers.Spite.TypePrinter(attribute.declared_type)
+        var said = types.text()
+        var made = text_of(attribute.value)
+        return made.starts_with("{said}(")
+    }
+    return true
+}
+
+func text_of(expression: Compiler.Expression?): String {
+    crash expression
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    return printer.text()
+}
+
+func refuse(line: Integer, function_name: String, text: String) {
+    var problem = Diagnostics.Problem(walk.file.path, line, text)
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_among_the_attributes = function_name.is_empty
+    gathered.mistakes.append(problem)
+}

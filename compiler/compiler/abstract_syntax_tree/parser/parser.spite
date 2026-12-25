@@ -6,6 +6,7 @@ var literal = ""
 var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
 var names = Mapping.Names()
 var null_tests = NullTest()
+var use_line = UseLine()
 var no_path = List<String>()
 var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
 var no_values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
@@ -50,7 +51,9 @@ func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
         var written = declaration()
         name_the_constructor(file, written)
         place_the_comments(file, written, previous_line, first.line)
-        file.declarations.append(written)
+        if not use_line.keeps_beside_the_value(file, written) {
+            file.declarations.append(written)
+        }
         end_of_statement()
         if lost {
             read_on_after(first_index, false)
@@ -213,7 +216,7 @@ func declaration(): Compiler.Declaration {
         'keyword_variable': return attribute_declaration()
         'keyword_function': return function_declaration()
         'end_of_file': return not_a_declaration()
-        'name': return not_a_declaration()
+        'name': return use_or_nothing()
         'class_name': return not_a_declaration()
         'generic_name': return not_a_declaration()
         'integer_literal': return not_a_declaration()
@@ -503,6 +506,17 @@ func attribute_declaration(): AbstractSyntaxTree.Shapes.Declarations.AttributeDe
     return written
 }
 
+# ../../../../documentation/classes_and_files.md#singletons
+func use_or_nothing(): Compiler.Declaration {
+    var next = tokens[position + 1]
+    if not next or not use_line.is_opened_by(current, next) {
+        return not_a_declaration()
+    }
+    var written = attribute_declaration()
+    written.is_a_use = true
+    return written
+}
+
 # ../../../../documentation/classes_and_files.md#an-attribute-the-constructor-fills-has-no-default
 func attribute_value(): Compiler.Expression {
     if not check('equals') {
@@ -523,6 +537,7 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     } else {
         keep_unfit('function_parameters')
     }
+    use_line.start_a_function(parameters)
     var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
@@ -720,6 +735,7 @@ func variable_statement(): Compiler.WrittenStatement {
         return built
     }
     var value = expression()
+    use_line.hide(name)
     var written = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, declared, value)
     written.line = start.line
     return written
@@ -1594,6 +1610,10 @@ func literal_after(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression 
 
 func name_after(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression {
     step()
+    var bound = use_line.value_of(token)
+    if bound {
+        return bound
+    }
     var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(token.text)
     if token.kind == 'class_name' {
         identifier.is_a_class_name = true
@@ -1910,6 +1930,7 @@ func hole_between(inner: String): Compiler.Expression? {
     var hole_tokens = hole_lexer.tokens_of()
     var hole_parser = Parser(path, namespace, hole_tokens)
     hole_parser.depth = depth
+    hole_parser.use_line = use_line
     var value = hole_parser.expression_of_a_hole()
     var hole = Hole(hole_tokens, hole_lexer.unread, hole_parser.unfit)
     holes.append(hole)

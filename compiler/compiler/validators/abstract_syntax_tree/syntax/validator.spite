@@ -248,6 +248,9 @@ func text_of(
     found: AbstractSyntaxTree.Tokens.Token,
 ): String {
     var written = found.lexeme
+    if opens_a_use(tokens, piece) {
+        return "a singleton is bound as in 'uses console = Console()', and '{written}' doesn't fit there"
+    }
     switch piece.place {
         'declaration': return declaration_text(found)
         'statement': return "this 'else' follows no 'if': an 'else' comes right after the brace closing the branch it answers"
@@ -288,6 +291,14 @@ func text_of(
         'markup_closing_tag': return "this tag is never closed: close it with '/>', or with a closing tag naming it, as in '<View>' ... '</View>'"
         'nesting': return "this nests more than 256 levels deep, the limit for everything that nests (parentheses, brackets, braces, blocks, tags, types and text holes): give an inner part a name of its own"
     }
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func opens_a_use(tokens: List<AbstractSyntaxTree.Tokens.Token>, piece: AbstractSyntaxTree.Shapes.Unfit): Boolean {
+    fallback piece.place == 'variable_name' or piece.place == 'attribute_equals'
+    var start = tokens[piece.start]
+    crash start
+    return start.text == "uses"
 }
 
 func declaration_text(found: AbstractSyntaxTree.Tokens.Token): String {
