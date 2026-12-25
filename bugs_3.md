@@ -13,3 +13,5 @@ Read each issue whole, with its comments, and look for newer rows in `decisions/
 mortaro/spite#1414 (language) and mortaro/spite#1408 (lifetimes) are open beside you: change as little as you can in the fixer's unread rules and in the lowering of calls.
 
 Each bug gets a test that fails with the offered compiler and passes with yours. When all are done: the whole Linux suite once.
+
+**Added 16:30.** mortaro/spite#1496 (the fixer deletes checks on build settings) is close to your first issue, but another branch repairs it: leave `proven_check` alone. A newer compiler is coming (landings 14 and 15). When `how_to_work.md` names it, push your work, merge `next` into your branch this one time, and take the new compiler.
