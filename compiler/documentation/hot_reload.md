@@ -660,7 +660,7 @@ A new file is a new class, and it can be nearer than the one that a name meant u
 A constructor doesn't make a default that it
 [replaces anyway](optimizations.md#defaults-the-constructor-replaces-are-never-made). Development builds do this too, although it is an optimisation, because
 without it the compiler's own objects would each make a whole resolver for nothing. Which defaults are left out depends on other classes, so the server asks
-again after every save. If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
+again after every save, each constructor from all of the defaults it started with (`HighFunction.whole_defaults`). If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
 since only new code makes objects with it (`QuickReload.keys_the_running_code_makes_with`). Neither does one whose
 left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
 files without the lines typed before. `tests/repl_line_describes_a_class_for_the_first_time`.

@@ -167,9 +167,7 @@ func note_a_default(function: HighIntermediaryRepresentation.HighFunction) {
         var constructor_key = function.function.key
         constructors[constructor_key] = function
         note_a_constructor_that_reads_too_soon(function)
-        if not function.defaults_left_out.is_empty {
-            skipped_attributes[constructor_key] = function.defaults_left_out.copy()
-        }
+        start_from_the_whole_defaults(function)
     }
     if function.runs_only_its_defaults {
         defaults[function.function.owner] = function
@@ -215,6 +213,19 @@ func trim_for_a_constructor(constructor: HighIntermediaryRepresentation.HighFunc
     var key = constructor.function.key
     skipped_attributes[key] = constructor.defaults_left_out.copy()
     left_out_more = true
+}
+
+# ../../../documentation/hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out
+func start_from_the_whole_defaults(constructor: HighIntermediaryRepresentation.HighFunction) {
+    var leading = constructor.defaults
+    fallback leading and not constructor.runs_only_its_defaults
+    var whole = constructor.whole_defaults
+    if not whole {
+        constructor.whole_defaults = leading.statements.copy()
+        return
+    }
+    leading.statements = whole.copy()
+    constructor.defaults_left_out = List<String>()
 }
 
 func note_a_constructor_that_reads_too_soon(function: HighIntermediaryRepresentation.HighFunction) {
