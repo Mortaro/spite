@@ -1370,8 +1370,30 @@ go of an object starts a list of its own, so what it frees is freed before it re
 branches, a tree whose first child holds the next level, and a list whose items hold lists all free in the stack of one
 free, and nothing limits the depth but memory.
 
-**When it does not apply:** a `FunctionValue`, a `Work` and a box are freed as before: a structure deep through what a
-function value holds still takes a frame per level. The pending list costs a heap block per freed structure that has a
+A function value holds one thing, the object its function is called on, and lets go of it last, after its own memory is
+given back, so a chain held through function values is freed by jumps like any other
+([Freeing a chain takes no stack per link](#freeing-a-chain-takes-no-stack-per-link)). In a program with a class freed onto
+a pending list, a function value found on that list puts the object on it too (`_free_onto_Spite.FunctionValue`), in place
+of starting a second list inside the first. A chain of a million `Link`s, each holding `reach` of the one before, is let go
+in the stack of one free (`tests/free_a_long_chain_of_function_values`); it overflowed the stack before.
+
+```spite
+var held: Function<Integer>?
+
+func Link(given: Function<Integer>?) {
+    held = given
+}
+
+func reach(): Integer {
+    if held {
+        return 1
+    }
+    return 0
+}
+```
+
+**When it does not apply:** a `Work` and a box are freed as before: a structure deep through what a waiting function
+holds still takes a frame per level. The pending list costs a heap block per freed structure that has a
 link, and a call per link.
 
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
