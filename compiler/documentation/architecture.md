@@ -1940,6 +1940,15 @@ its place wants (`expected`):
 
 A function built in several copies keeps the strictest answer (mortaro/spite#1412).
 
+### A piece reads nothing before its tag stands
+
+The setter of an attribute that a tag reads writes the value and then calls the pieces that show it (`_live_1()`). A piece
+starts by asking whether its tag stands, or whether its block ever ran, and returns if not. So a write that the constructor
+does before its tag runs no piece, and the tag itself is a read that `ConstructorPaths` sees in the constructor, in order.
+`ConstructorPaths` therefore passes over the functions a tag made while it follows a setter, and follows everything the
+author wrote. An attribute without a default can be given by the constructor and shown by a tag further down
+(mortaro/spite#1387).
+
 ## Printers
 
 `printers/<what>/printer.spite` holds a class `Printer(input)` answering `text(): String`. A printer never writes
