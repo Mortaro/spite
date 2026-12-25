@@ -52,8 +52,19 @@ func may_hold_an_object(held: Model.Type): Boolean {
 func note_a_value(value: Compiler.Value) {
     fallback value.class != Values.LocalRead and value.class != Values.ThisRead and value.class != Values.AttributeRead
     touch(value.value_type)
-    fallback value !== kept_value
+    if value === kept_value {
+        keep_what_it_carries(value)
+        return
+    }
     note(value.value_type)
+}
+
+# ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
+func keep_what_it_carries(value: Compiler.Value) {
+    fallback value.class == Values.Conversion
+    var carries_presence = value.kind == 'nullable' or value.kind == 'present' or value.kind == 'proven'
+    fallback carries_presence or value.kind == 'into_union' or value.kind == 'out_of_union'
+    kept_value = value.converted
 }
 
 func hold_nothing_yet() {

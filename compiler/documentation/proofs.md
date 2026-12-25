@@ -597,7 +597,7 @@ long chain still reads each left side once, as below. The building itself reads 
   lets go of no item: `count`, `last` and `shelves[index]` run no `drop()` of what the list holds.
   An object that is just being made held nothing yet, so a default, and a constructor's first write to an attribute
   without one, overwrite nothing. What a function stores in an attribute or returns lives on there: whoever lets go of
-  that object, or is answered it, counts it. What it
+  that object, or is answered it, counts it, also where it is stored or returned as a `T?` or a union. What it
   only reads (a local, a parameter, `this`, an attribute) is borrowed: such an object goes only when its holder lets
   go of it, and that is one of the above, wherever it runs. At the read's own line, the value that a declaration or an
   assignment keeps goes on living, so `var made = Marker("one")` lets go of nothing: what it overwrites and the end of
