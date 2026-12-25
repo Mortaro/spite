@@ -308,6 +308,23 @@ func declaration_text(found: AbstractSyntaxTree.Tokens.Token): String {
     return "a file holds declarations and nothing else, so a statement cannot stand here"
 }
 
+func line_of_a_use(tokens: List<AbstractSyntaxTree.Tokens.Token>, start: Integer): String {
+    var first = tokens[start]
+    crash first
+    var line = "uses "
+    var index = start + 1
+    while index < tokens.count and tokens[index].line == first.line {
+        var token = tokens[index]
+        if token.kind == 'equals' {
+            line = "{line} = "
+        } else {
+            line = "{line}{token.lexeme}"
+        }
+        index = index + 1
+    }
+    return line
+}
+
 func statement_end_text(
     tokens: List<AbstractSyntaxTree.Tokens.Token>,
     piece: AbstractSyntaxTree.Shapes.Unfit,
@@ -317,6 +334,10 @@ func statement_end_text(
     crash last
     var start = tokens[piece.start]
     crash start
+    if start.text == "uses" and found.kind == 'name' {
+        var line = line_of_a_use(tokens, piece.start)
+        return "a singleton is bound at the top of the file, and not in a function: write '{line}' there"
+    }
     if last.kind == 'close_brace' {
         return "'{found.lexeme}' is left over after the '}' that closes this statement: a statement ends with its line, so remove it, or put it on a line of its own"
     }

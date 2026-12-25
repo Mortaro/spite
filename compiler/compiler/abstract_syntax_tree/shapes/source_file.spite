@@ -74,8 +74,26 @@ func move_declaration_to(moved: Compiler.Declaration, place: Integer) {
 }
 
 # ../../../../documentation/classes_and_files.md#singletons
+func with_the_uses(): SourceFile {
+    if uses.is_empty {
+        return this
+    }
+    var shown = SourceFile(path, namespace)
+    shown.declarations = declarations.copy()
+    shown.uses = uses
+    shown.heading = heading
+    shown.comments = comments
+    shown.misplaced_comments = misplaced_comments
+    shown.misplaced_places = misplaced_places
+    shown.blank_before = blank_before
+    shown.merged_paths = merged_paths
+    shown.tree_tags = tree_tags
+    shown.is_placed = is_placed
+    shown.put_the_uses_back()
+    return shown
+}
+
 func put_the_uses_back() {
-    fallback not uses.is_empty
     var place = 0
     while place < declarations.count and declarations[place].class == Declarations.GenericDeclaration {
         place = place + 1
@@ -208,8 +226,13 @@ func get_keeps_its_declared_layout(): Boolean {
 
 # ../../../../documentation/style.md#a-file-is-ordered
 func take_the_singleton_marks(marked: SourceFile) {
-    put_the_uses_back()
     var index = 0
+    while index < uses.count {
+        var use = uses[index]
+        use.holds_a_singleton = marked.holds_a_singleton_named(use.name)
+        index = index + 1
+    }
+    index = 0
     while index < declarations.count {
         var declaration = declarations[index]
         if declaration.class == Declarations.AttributeDeclaration {
@@ -221,6 +244,7 @@ func take_the_singleton_marks(marked: SourceFile) {
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites
 func forget_the_singleton_marks() {
+    uses.each(forget_a_mark)
     var index = 0
     while index < declarations.count {
         var declaration = declarations[index]
@@ -229,6 +253,10 @@ func forget_the_singleton_marks() {
         }
         index = index + 1
     }
+}
+
+func forget_a_mark(use: Declarations.AttributeDeclaration) {
+    use.holds_a_singleton = false
 }
 
 func holds_a_singleton_named(name: String): Boolean {
