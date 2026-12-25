@@ -113,9 +113,10 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
      `String`, numbers and `Boolean` for what you drive often.
    - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
 3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
-   attributes keep their values, new ones take their defaults. Adding, removing, moving or wrapping tags in a
-   constructor assembles its running components again: each tag takes back the object it made (by its place among
-   the tags of its name, with its state), a new tag is made, a removed one leaves the tree; only a constructor doing
+   attributes keep their values, new ones take their defaults. Adding, removing or moving tags in a
+   constructor assembles its running components again: each tag takes back the object it made, with its state, by its
+   count among the tags of its class inside the tag around it (a `key` doesn't count here, and a tag wrapped in another one
+   is made anew), a new tag is made, a removed one leaves the tree; only a constructor doing
    more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
    default reaches every object still holding the old default, while the other threads wait at their next check
    point or wait. An enum's values changed other
@@ -458,7 +459,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   is no object of a class you write (a number, a function, a list) is an error where no `children` takes text. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. Everything a tag places has a place in a tree, `child.tree_node` from outside.
+  a tag runs again when what it reads is written: every attribute is a signal, so write no `signal`, `state` or dependency list; `render()` is an ordinary function and there is no fragment. Everything a tag places has a place in a tree, `child.tree_node` from outside.
   A class that looks around itself declares `var tree_node: TreeNode<Stage.Piece>` with no value (the compiler gives it; the
   type is what the tree holds), and one that does not declares nothing. `tree_node.parent`, `tree_node.children()` (what stands
   directly under it, not what it was given), `tree_node.find_first_parent(Kind)`,
@@ -466,7 +467,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, through a wrapper's `{children}` too. The
   objects a tag passes are made once and held by `children`, so a brace that goes and comes back places the same ones. A live
   `if`/`while` matches its tags by `key` or position. While a brace or live block runs, a tag it makes, even in a
-  function it calls (`{rows()}`), takes back the object that tag made on its last run (by `key`, else position), so
+  function it calls (`{badge()}`), takes back the object that tag made on its last run (by `key`, else position), so
   rows keep their state. Where tags are placed, an `if`/`else` may sit directly inside a
   branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }
   else { <Plain /> }`); anywhere else, and for an inner choice that only picks a value, that nesting is an error:
