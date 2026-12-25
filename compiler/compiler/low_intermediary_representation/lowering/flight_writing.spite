@@ -199,6 +199,7 @@ func write_flight_to_wait_for() {
 func work_to_wait_for(table: Integer): Integer {
     var nothing = machine.none_listed()
     var stepping = machine.called("_scheduler_stepping_now", nothing)
+    var asker_ticket = own_ticket_of_the_asker(table)
     var found = machine.variable(0)
     var count = machine.loaded(table, 16)
     var entries = machine.loaded(table, 32)
@@ -207,7 +208,7 @@ func work_to_wait_for(table: Integer): Integer {
     var in_range = machine.compared('less', position, count)
     var walked = machine.loop_while(in_range)
     var entry = entry_at(entries, position)
-    var matches = is_waited_for(entry, stepping)
+    var matches = is_waited_for(entry, stepping, asker_ticket)
     var matched = machine.opened_when(matches)
     var work = machine.loaded(entry, 0)
     var running = machine.loaded(work, 16)
@@ -221,7 +222,21 @@ func work_to_wait_for(table: Integer): Integer {
     return found
 }
 
-func is_waited_for(entry: Integer, stepping: Integer): Integer {
+# ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func own_ticket_of_the_asker(table: Integer): Integer {
+    var asker_ticket = machine.variable(0)
+    var next = machine.loaded(table, _next_ticket)
+    machine.copied(asker_ticket, next)
+    var asker = entry_of_the_stepping(table)
+    var is_listed = machine.compared_to('not_equal', asker, 0)
+    var listed = machine.opened_when(is_listed)
+    var own_ticket = machine.loaded(asker, _own_ticket)
+    machine.copied(asker_ticket, own_ticket)
+    machine.closed(listed)
+    return asker_ticket
+}
+
+func is_waited_for(entry: Integer, stepping: Integer, asker_ticket: Integer): Integer {
     var site = machine.loaded(entry, _site)
     var receiver = machine.loaded(entry, _receiver)
     var always = machine.both(site, 1)
@@ -239,7 +254,7 @@ func is_waited_for(entry: Integer, stepping: Integer): Integer {
     var is_from_then_on = machine.compared('greater_or_equal', ticket, 4)
     var is_before = machine.compared('less', ticket, 5)
     var is_earlier = machine.both(is_from_then_on, is_before)
-    var is_its_own_start = is_beside_the_asker(entry, ticket)
+    var is_its_own_start = is_beside_the_asker(entry, ticket, asker_ticket)
     var is_in_time = machine.either(is_earlier, is_its_own_start)
     var work = machine.loaded(entry, 0)
     var running = machine.loaded(work, 16)
@@ -249,13 +264,15 @@ func is_waited_for(entry: Integer, stepping: Integer): Integer {
 }
 
 # ../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
-func is_beside_the_asker(entry: Integer, ticket: Integer): Integer {
+func is_beside_the_asker(entry: Integer, ticket: Integer, asker_ticket: Integer): Integer {
     var asks_its_own = machine.is_zero(5)
     var has_the_ticket = machine.compared('equal', ticket, 4)
     var own_ticket = machine.loaded(entry, _own_ticket)
     var is_not_the_starter = machine.compared('not_equal', own_ticket, ticket)
     var is_started_with_it = machine.both(asks_its_own, has_the_ticket)
-    return machine.both(is_started_with_it, is_not_the_starter)
+    var is_beside_it = machine.both(is_started_with_it, is_not_the_starter)
+    var is_started_earlier = machine.compared('less', own_ticket, asker_ticket)
+    return machine.both(is_beside_it, is_started_earlier)
 }
 
 func write_next_ticket() {
