@@ -1,6 +1,6 @@
 # The compiler finds names and settles its studies with less work (2026-12-25 07:25)
 
-mortaro/spite#1438 is read and lands with landing 12 or 13; leave its branch as it is. Start a new branch from `next`, get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before, and `linux_failures_of_next.txt` names the tests that fail on Linux without you.
+mortaro/spite#1438 is read and lands with landing 12 or 13; go on on the same branch: merge `next` into it, get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before, and `linux_failures_of_next.txt` names the tests that fail on Linux without you.
 
 In this order. Read each issue whole, with its comments, and look for newer rows in `decisions/DECISIONS.md` that name it: the newest decision wins.
 

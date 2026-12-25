@@ -1,6 +1,6 @@
 # Five bugs, in a new pull request (2026-12-25 05:35)
 
-mortaro/spite#1397 is read and lands with landing 11; leave its branch as it is. Start a new branch from `next` (landing 10), get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before, and `linux_failures_of_next.txt` names the tests that fail without your work.
+mortaro/spite#1397 is read and lands with landing 11; go on on the same branch: merge `next` into it, get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before, and `linux_failures_of_next.txt` names the tests that fail without your work.
 
 In this order. Read each issue whole, with its comments, and look for newer rows in `decisions/DECISIONS.md` that name it: the newest decision wins.
 

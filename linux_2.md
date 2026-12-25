@@ -1,6 +1,6 @@
 # The last failing tests on Linux, and hot reload there (2026-12-25 08:55)
 
-mortaro/spite#1382 is read and lands with landing 12; leave its branch as it is. Start a new branch from `next` (a64c16723, landing 11), get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before.
+mortaro/spite#1382 is read and lands with landing 12; go on on the same branch: merge `next` into it, get the offered compiler again, and open a draft pull request with your first push. `how_to_work.md` holds as before.
 
 Landing 10's whole run on Linux: 7 of 4,811 fail (57 with landing 9), and all of `conformance/` passes. One of the seven is mortaro/spite#1272 and repaired elsewhere. The other six are yours:
 
