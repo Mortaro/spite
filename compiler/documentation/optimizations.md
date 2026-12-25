@@ -6004,8 +6004,22 @@ A decimal comparison is answered by the same comparison of the same two decimals
 Only `==` and `!=` are each other's opposite for decimals: a `NaN` makes `<` and `>=` both false, so the false side
 of `x < y` says nothing of a later `x >= y`.
 
-It does not apply to a register written twice (a loop's counter: its value at the later test may be another pass's),
-or to a function of more than 2000 blocks.
+A register written more than once, such as a loop's counter, counts too when the earlier comparison is made in the
+block of its own branch and nothing writes the register on any way from there to the later comparison. So a function
+copied into a loop does not repeat the loop's own test:
+
+```spite
+while index < limit {
+    total = total + weight_below(index, limit)
+    index = index + 1
+}
+```
+
+where `weight_below` begins with `if index >= limit`. That test is made once a pass, and what stood behind it is gone
+from the program. A loop that raises `index` before the call keeps both. The two tests often name the same registers
+only after the last copies are merged, so the question is asked once more there.
+
+It does not apply to a function of more than 2000 blocks.
 
 **What a program can observe:** only the time; the crash the first test makes is the same.
 

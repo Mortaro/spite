@@ -1420,14 +1420,20 @@ long chain still reads each left side once, as below. The building itself reads 
   made in the branch's block, and the branch itself is decided when it is made in another. A decimal comparison is
   answered by the same comparison of the same decimals; only `==` and `!=` count as opposites (a `NaN` makes `<`
   and `>=` both false).
+- **A register written more than once** (a loop's counter) is compared again with the same answer when the earlier comparison
+  stands in its branch's own block, the later one too, and no block on a way from the entered block to the later comparison
+  writes the register, nor what follows the one or comes before the other in its block (`still_holds`). Every such way starts
+  at the entered block, since it dominates the later one, and coming round the loop makes the earlier test again.
 - **Buys**: a second bound test of an index already tested (`crash values[at]` then `values[at]`) and any repeated
   test of the same values are not made; the branch becomes a jump.
-- **Missing**: a register written twice (a loop's counter), a function of more than 2000 blocks.
+- **Missing**: a function of more than 2000 blocks.
 - **Falls back**: the test is made again.
-- **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning after the signed-test proof, which
+- **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning and when the bounds are settled
+  (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
   adds its answers to the same record on each function; the pass `low_optimization_passes/proven_bounds` writes
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
-- **Checked by**: tests/dominated_tests.
+- **Checked by**: tests/dominated_tests,
+  tests/a_test_made_before_a_copied_function_is_not_made_again.
 
 ### A proven divisor is not checked
 
