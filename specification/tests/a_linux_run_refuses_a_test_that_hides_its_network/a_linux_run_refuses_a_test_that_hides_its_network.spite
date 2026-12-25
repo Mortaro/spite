@@ -1,0 +1,71 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+# ../../README.md#a-test-on-the-whole-network-says-so
+func ALinuxRunRefusesATestThatHidesItsNetwork() {
+    var root = "{build.program}/.spite/checkout"
+    var tests = "{root}/specification/tests"
+    var here = program.working_directory()
+    crash here.class == String
+    run_a_command("mkdir -p \"{tests}\" && ln -sfn \"{here}/runner\" \"{root}/specification/runner\"")
+    run_a_command("ln -sfn \"{here}/../standard_library\" \"{root}/standard_library\"")
+    run_a_command("ln -sfn \"{here}/.suite_cache\" \"{root}/specification/.suite_cache\"")
+    copy_a_test(tests, "is_marked", "IsMarked", "prints_text.txt")
+    write("{tests}/is_marked/listens_on_the_network.txt", "it stands for a server\n")
+    copy_a_test(tests, "hides_it", "HidesIt", "listens_everywhere.txt")
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var suite = "env -u RUN_ON_LINUX_ONE sh runner/suite_on_linux.sh \"{compiler}\" tests/is_marked tests/hides_it"
+    var no_arguments = List<String>()
+    var running = Process("cd \"{root}/specification\" && {suite}", no_arguments)
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.split("\n")
+    var told = lines.filter(is_a_failure)
+    told.each(show)
+    console.print("exit {code}")
+}
+
+func is_a_failure(line: String): Boolean {
+    return line.starts_with("FAIL ")
+}
+
+func show(line: String) {
+    console.print(line)
+}
+
+func run_a_command(command: String) {
+    var no_arguments = List<String>()
+    var running = Process(command, no_arguments)
+    var code = running.run()
+    crash code == 0
+}
+
+func copy_a_test(tests: String, name: String, class_name: String, from: String) {
+    var folder = "{tests}/{name}"
+    run_a_command("mkdir -p \"{folder}\"")
+    var program_text = text_of(from)
+    var named_text = program_text.replace("ProgramName", class_name)
+    write("{folder}/{name}.spite", named_text)
+    write("{folder}/expected_exit_code.txt", "0\n")
+    write("{folder}/expected_output.txt", "said\n")
+}
+
+func text_of(name: String): String {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write(to: String, text: String) {
+    var path: Path? = to
+    crash path
+    var file = File(path)
+    crash file.write_string(text)
+}

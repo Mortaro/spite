@@ -151,7 +151,36 @@ An unused singleton is an error too, though making it may do something, such as 
 the singleton if you do.
 
 **Attributes** follow the same rule. Something reads an attribute when it takes its value: by its name, through a walk over
-`attributes`, or because the object is turned into text or JSON. Asking only for the name or the class of an attribute doesn't read it:
+`attributes`, or because the object is turned into text or JSON.
+
+A list of a class's attributes reads them too, even when it asks only for a name or a class, since the program would answer differently without them. That holds for a walk
+(`Monster.attributes.each(show)`), for `Monster.attributes.keys()`, for `Monster.attributes.count` and for a list you keep. What a walk leaves out isn't read by it: an
+attribute whose class the walk's function doesn't take (`Attribute<Integer>`), or one that a `fallback` or an `if` on its name or class skips. Here `title` is removed and
+`health` stays:
+
+```gdscript title=walk_that_skips/monster.spite
+var health = 10
+var title = "troll"
+```
+```gdscript title=walk_that_skips/walk_that_skips.spite entry
+var console = Console()
+
+func WalkThatSkips() {
+    Monster.attributes.each(show_a_number)
+}
+
+func show_a_number(attribute: AttributeDeclaration) {
+    fallback attribute.class == Integer
+    console.print(attribute.name)
+}
+```
+```diagnostic
+fixed: the attribute 'title' was never read, and making it does nothing; removed it
+```
+
+`filter` runs with the program, so a list you filter reads every attribute.
+
+A line that only binds a singleton [is in no such list](reflection.md#a-line-that-only-binds-a-singleton-is-not-an-attribute), so a walk doesn't read it:
 
 ```gdscript title=unused_marker/world.spite
 singleton

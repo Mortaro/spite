@@ -28,6 +28,7 @@ var table = Symbols.SymbolTable(folders)
 var fixing = Fixes.AfterBuilding.EveryFix()
 var in_a_session = false
 var starts_a_session = false
+var lists_any_class = false
 
 # ../../../documentation/proofs.md#unused-is-an-error
 func check(high: HighIntermediaryRepresentation.HighProgram) {
@@ -167,7 +168,11 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
     unread_attributes = List<Unread>()
     filled_members = List<String>()
     var function_reads = sets.function_reads.values()
+    lists_any_class = false
     function_reads.each(take_the_function_reads)
+    if lists_any_class {
+        context.filled.each(note_a_described_class)
+    }
     var name_reads = sets.name_reads.values()
     name_reads.each(take_the_name_reads)
     var shapes = context.program.shapes.values()
@@ -187,6 +192,23 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
     unread_attributes.each(tell_an_unread)
 }
 
+# ../../../documentation/proofs.md#a-listed-attribute-is-read
+func note_a_described_class(described: String) {
+    var parts = described.split(":")
+    var key = parts[1]
+    fallback key.class == String
+    var model = program.class_named(key)
+    fallback model
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if attribute.is_listed {
+            typed_reads["{model.file.namespace}|{attribute.name}"] = [model.file.path]
+        }
+        index = index + 1
+    }
+}
+
 func take_the_function_reads(reads: FunctionReads) {
     var index = 0
     while index < reads.compiled.count {
@@ -197,6 +219,7 @@ func take_the_function_reads(reads: FunctionReads) {
     if not reads.folded.is_empty {
         folded[reads.folded] = true
     }
+    lists_any_class = lists_any_class or reads.lists_any_class
     index = 0
     while index < reads.places.count {
         var place = reads.places[index]
@@ -289,6 +312,11 @@ func reads_of(function: HighIntermediaryRepresentation.HighFunction): FunctionRe
     var path = path_of(function.function)
     gathered = FunctionReads(path)
     note_what_is_compiled(function)
+    var listing = ListedReads(program)
+    var used = listing.attribute_a_copy_uses(function)
+    if used {
+        note_a_typed_read(used)
+    }
     walk_a_block(function.body)
     function.dropped_reads.each(walk_a_present)
     return gathered
@@ -398,7 +426,7 @@ func walk_a_value(value: Compiler.Value?) {
     fallback value
     switch value {
         HighIntermediaryRepresentation.Values.AttributeRead: walk_an_attribute_read(value)
-        HighIntermediaryRepresentation.Values.Call: walk_a_call(value.receiver, value.arguments)
+        HighIntermediaryRepresentation.Values.Call: walk_a_plain_call(value)
         HighIntermediaryRepresentation.Values.ShapeCall: walk_a_call(value.receiver, value.arguments)
         HighIntermediaryRepresentation.Values.Function.Value: walk_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_a_call(value.called, value.arguments)
@@ -448,6 +476,37 @@ func walk_a_value_left_link_of(
     var left = operation.left
     fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
     return left
+}
+
+# ../../../documentation/proofs.md#a-listed-attribute-is-read
+func walk_a_plain_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var listing = ListedReads(program)
+    var named = listing.attribute_named_in(call)
+    if named {
+        note_a_typed_read(named)
+        return
+    }
+    if listing.lists_the_attributes(call) {
+        note_a_listing(call, listing)
+    }
+    walk_a_call(call.receiver, call.arguments)
+}
+
+# ../../../documentation/proofs.md#a-listed-attribute-is-read
+func note_a_listing(call: HighIntermediaryRepresentation.Values.Call, listing: ListedReads) {
+    if not listing.is_of_a_named_class(call) {
+        gathered.lists_any_class = true
+        return
+    }
+    var listed = listing.class_listed_by(call)
+    fallback listed
+    listed.declared_attributes.each(note_a_listed_attribute)
+}
+
+func note_a_listed_attribute(attribute: Model.AttributeModel) {
+    if attribute.is_listed {
+        note_a_typed_read(attribute)
+    }
 }
 
 func walk_a_call(receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
@@ -547,6 +606,43 @@ func count_a_read(namespace: String, expression: Compiler.Expression?, is_called
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and not is_called {
         note_a_member_read(expression, step)
     }
+    note_a_written_listing(namespace, expression)
+}
+
+# ../../../documentation/proofs.md#a-listed-attribute-is-read
+func note_a_written_listing(namespace: String, expression: Compiler.Expression?) {
+    fallback not reading_the_library
+    if lists_the_attributes(expression) {
+        note_a_listed_namespace(namespace, expression, 1)
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    fallback expression.index and lists_the_attributes(expression.target)
+    var name = written_name_of(expression.index)
+    if not name.is_empty {
+        note_a_listed_namespace(namespace, expression.target, -1)
+    }
+}
+
+func note_a_listed_namespace(namespace: String, listed: Compiler.Expression?, step: Integer) {
+    if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        note_a_path_read("listed", namespace, step)
+        return
+    }
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var walked = namespace_of_the_receiver(listed)
+    if not walked {
+        walked = namespace_of_the_class(listed.target)
+    }
+    fallback walked.class == String
+    note_a_path_read("listed", walked, step)
+}
+
+func namespace_of_the_class(written: Compiler.Expression?): String? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return namespace_by_name[written.name]
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return namespace_by_name[written.name]
 }
 
 # ../../../documentation/proofs.md#unused-is-an-error
@@ -790,6 +886,9 @@ func is_read(owner: String, attribute: Model.AttributeModel, folder: String): Bo
     var place = "{owner}|{name}"
     var typed = typed_reads[place]
     if typed.class == List<String> and read_in(typed, folder) {
+        return true
+    }
+    if attribute.is_listed and counted_in("listed|{owner}", folder) {
         return true
     }
     var any_place = "*|{name}"

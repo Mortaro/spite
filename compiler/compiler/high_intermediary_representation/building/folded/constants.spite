@@ -838,6 +838,7 @@ func known_answer_of(
         }
         var asked = known_of(callee.target)
         fallback asked
+        note_the_counted_attributes(asked, callee.target)
         return known_answer_without_arguments(asked, name)
     }
     if name == "slice" {
@@ -866,8 +867,25 @@ func known_answer_of(
     fallback given and given.kind == 'text'
     var answer = known_answer_with_a_text(target, name, given.text)
     fallback answer
+    note_the_counted_attributes(target, callee.target)
     answer.is_reflected = target.is_reflected or given.is_reflected
     return answer
+}
+
+# ../../../../documentation/proofs.md#a-listed-attribute-is-read
+func note_the_counted_attributes(counted: Model.KnownValue, listed: Compiler.Expression?) {
+    fallback counted.kind == 'list' and counted.text == "Spite.AttributeDeclaration"
+    fallback listed.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var described = known_described(listed.target)
+    fallback described and described.kind == 'class'
+    var model = context.program.class_named(described.text)
+    fallback model
+    var index = 0
+    while index < counted.items.count {
+        var item = counted.items[index]
+        context.numbered_attributes["{model.file.namespace}|{item.text}"] = true
+        index = index + 1
+    }
 }
 
 # ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling

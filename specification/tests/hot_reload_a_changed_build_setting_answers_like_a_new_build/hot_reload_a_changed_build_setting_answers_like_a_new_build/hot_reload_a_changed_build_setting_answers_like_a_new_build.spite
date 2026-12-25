@@ -1,0 +1,88 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+
+var settings = ShownSettings()
+
+var _most_waits = 600
+
+# ../../../../documentation/programs.md#compile-time-settings-build
+func HotReloadAChangedBuildSettingAnswersLikeANewBuild() {
+    load "../spite"
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var before = settings.in_words()
+    before.each(show)
+    var changed = text_of("../build_after.txt")
+    write("{build.program}/../spite/build.spite", changed)
+    var waited = 0
+    while reload.generation() == 0 and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var after = settings.in_words()
+    after.each(show)
+    var reloaded = after.join("\n")
+    var built = answer_of_a_new_build(changed)
+    console.print("a new build answers the same", built.trimmed == reloaded)
+}
+
+func answer_of_a_new_build(settings_text: String): String {
+    var root = "{build.program}/.spite/new_build_of_changed_settings"
+    make_a_folder(root)
+    make_a_folder("{root}/spite")
+    make_a_folder("{root}/new_build")
+    write("{root}/spite/build.spite", settings_text)
+    var entry = text_of("../new_build.txt")
+    write("{root}/new_build/new_build.spite", entry)
+    var shown = text_of("shown_settings.spite")
+    write("{root}/new_build/shown_settings.spite", shown)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var compiling = Process(
+        compiler,
+        ["--development", "--hot-reload=false", "--kept=given", "--kept-mood=angry", "--build"],
+    )
+    compiling.working_directory = "{root}/new_build"
+    compiling.with_errors = true
+    var code = compiling.run()
+    crash code == 0
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var no_arguments = List<String>()
+    var running = Process("{root}/new_build/.spite/build/new_build{ending}", no_arguments)
+    crash running.run() == 0
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    return printed
+}
+
+func text_of(name: String): String {
+    var path: Path? = "{build.program}/{name}"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func write(to: String, text: String) {
+    var path: Path? = to
+    crash path
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func make_a_folder(to: String) {
+    var path: Path? = to
+    crash path
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func show(line: String) {
+    console.print(line)
+}
