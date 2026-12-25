@@ -101,7 +101,7 @@ func lower_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead):
     if takes_the_lock {
         singletons.lock_a_singleton(owner_key)
     }
-    var loaded = load_attribute_in(object.value, read.attribute, region)
+    var loaded = loaded_for(read, object.value, region)
     if takes_the_lock {
         singletons.count_inside_the_lock(loaded, read.attribute)
         singletons.unlock_a_singleton(owner_key)
@@ -161,11 +161,34 @@ func region_of(object_type: Model.Type, attribute: Model.AttributeModel): String
     return "{attribute.owner}.{attribute.name}"
 }
 
+# ../../../documentation/optimizations.md#an-empty-list-an-object-holds-is-not-made
+func loaded_for(
+    read: HighIntermediaryRepresentation.Values.AttributeRead,
+    object: Integer,
+    region: String,
+): Lowered {
+    if read.only_looks {
+        return look_in_the_slot(object, read.attribute, region)
+    }
+    return load_attribute_in(object, read.attribute, region)
+}
+
 func load_attribute(object_register: Integer, attribute: Model.AttributeModel): Lowered {
     return load_attribute_in(object_register, attribute, "")
 }
 
 func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel, region: String): Lowered {
+    var loaded = look_in_the_slot(object_register, attribute, region)
+    if not state.layout.starts_with_the_shared_list(attribute) {
+        return loaded
+    }
+    var lowering = FunctionLowering(state)
+    var shared_lists = SharedLists(lowering)
+    var own = shared_lists.its_own(object_register, attribute, loaded.value, region)
+    return lowering.single(own)
+}
+
+func look_in_the_slot(object_register: Integer, attribute: Model.AttributeModel, region: String): Lowered {
     var lowering = FunctionLowering(state)
     var rebuilder = state.layout.rebuilder_of(attribute)
     if rebuilder {
@@ -315,6 +338,11 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var singletons = Singletons(state)
+    if made.is_the_shared_empty_list {
+        var shared_lists = SharedLists(lowering)
+        var shared = shared_lists.shared_list(made.value_type.name)
+        return lowering.single(shared)
+    }
     if made.lives_in_data {
         var data_lists = DataLists(state)
         return data_lists.lowered(made)
@@ -346,6 +374,14 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func shared_empty_room(): Integer {
     var lowering = FunctionLowering(state)
+    var room_label = empty_room_label()
+    var room = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(room, room_label)
+    lowering.emit(addressed)
+    return room
+}
+
+func empty_room_label(): Integer {
     var room_label = state.known_empty_room
     if room_label < 0 {
         var layout = state.layout
@@ -359,17 +395,14 @@ func shared_empty_room(): Integer {
         var class_id: Long = state.class_number("Buffer")
         bytes.write_long_little_endian_at(0, class_id)
         bytes.write_long_little_endian_at(8, layout.immortal_count)
-        var label = lowering.state.data_label(bytes)
+        var label = state.data_label(bytes)
         state.note_a_class_word(label, 0, "Buffer")
         var room_at = layout.inline_offset
         state.note_a_pointer(label, layout.storage_offset, room_at)
         state.keep_the_empty_room(label)
         room_label = label
     }
-    var room = lowering.new_register()
-    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(room, room_label)
-    lowering.emit(addressed)
-    return room
+    return room_label
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
