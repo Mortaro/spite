@@ -581,6 +581,10 @@ func make_object_sized(class_key: String, defaults_key: String, size: Integer): 
     var zeroed_bytes = state.layout.size_of(class_key)
     var allocated = LowIntermediaryRepresentation.Instructions.Allocate(object, size_register, class_id, zeroed_bytes)
     allocated.class_key = class_key
+    if state.making and not state.making.is_made_by_a_call and state.making.class_key == class_key {
+        allocated.making = state.making
+        state.making = null
+    }
     lowering.emit(allocated)
     if state.layout.has_a_class_word(class_key) {
         var id_register = lowering.class_id_constant(class_key)

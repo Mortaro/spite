@@ -1,10 +1,10 @@
 # ../../documentation/cache.md#keys
 
-var hashing = Cryptography.Sha256()
-
 var path: String
 
 var _source_heading = "# source "
+var _heading_bytes = 256
+var _piece_bytes = 1048576
 
 func CompilerDigest(starting_path: String) {
     path = starting_path
@@ -16,14 +16,26 @@ func of_the_compiler(): String {
     if not source.is_empty {
         return source
     }
+    return digest_of_the_bytes()
+}
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func digest_of_the_bytes(): String {
     var file_path: Path? = path
     fallback file_path
     var file = File(file_path)
-    var bytes = file.read_as_buffer()
-    fallback bytes.class == Buffer
-    var hashed = hashing.hash(bytes)
-    var hexadecimal = Hexadecimal()
-    return hexadecimal.of(hashed)
+    fallback file.exists()
+    var quick = QuickDigest()
+    var position: Long = 0
+    var goes_on = true
+    while goes_on {
+        var piece = file.read_buffer_at(position, _piece_bytes)
+        fallback piece.class == Buffer
+        quick.add(piece)
+        position = position + piece.filled_bytes
+        goes_on = piece.filled_bytes == _piece_bytes
+    }
+    return quick.text
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
@@ -33,7 +45,9 @@ func source_of_the_compiler(): String {
     fallback map_path
     var map = File(map_path)
     fallback map.exists()
-    var text = map.read_as_string()
+    var opening = map.read_buffer_at(0, _heading_bytes)
+    fallback opening.class == Buffer
+    var text = opening.read_as_string()
     fallback text.class == String
     var end = text.index_of("\n")
     fallback end.class == Integer

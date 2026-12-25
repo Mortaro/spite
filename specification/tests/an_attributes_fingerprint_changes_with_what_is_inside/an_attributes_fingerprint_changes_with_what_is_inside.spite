@@ -1,0 +1,104 @@
+var console = Console()
+var program = Program()
+var compiled_for = Build()
+
+var folder = ".spite/sent"
+var compiler = ""
+
+# ../../../documentation/reflection.md#a-second-number-changes-with-the-attributes
+func AnAttributesFingerprintChangesWithWhatIsInside() {
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    tell("a release build", "", "", "--release")
+    tell("a development build", "", "", "--development")
+    tell("a function and a private attribute deep inside", "var turns = 0\n", quiet_screw(), "--development")
+    tell("a value added to the enum", "    'said'\n", "    'said'\n    'left'\n", "--development")
+    tell("the values of the enum moved", "    'moved'\n    'said'\n", "    'said'\n    'moved'\n", "--development")
+    tell("the values of the enum given other numbers", "    'moved'\n    'said'\n", "    'moved' = 1\n    'said' = 2\n", "--development")
+    tell("a class added to the union", "    Dog\n", "    Dog\n    Screw\n", "--development")
+    tell("a member added to the type", "    name: String\n", "    name: String\n    legs: Integer\n", "--development")
+    tell("an attribute two classes deep", "var turns = 0\n", "var turns = 0\nvar length = 0\n", "--development")
+    tell("another type two classes deep", "var turns = 0\n", "var turns: Long = 0\n", "--development")
+}
+
+func quiet_screw(): String {
+    return "var turns = 7\n\nvar _worn = 1\n\nfunc is_worn(): Boolean \{\n    return _worn > turns\n}\n"
+}
+
+func tell(change: String, before: String, after: String, build: String) {
+    remove_the_folder()
+    make_a_folder(".spite")
+    make_a_folder(folder)
+    var kind = "enum Kind \{\n    'moved'\n    'said'\n}\n"
+    var pet = "union Pet \{\n    Cat\n    Dog\n}\n"
+    var named = "type Named \{\n    name: String\n}\n"
+    var start = "var console = Console()\n\nfunc Sent() \{\n    var message = Message()\n    crash message.part.screw.turns < 9\n"
+    var end = "    console.print(Message.attributes_fingerprint)\n}\n"
+    var entry = "{kind}\n{pet}\n{named}\n{start}{end}"
+    write_changed("sent", entry, before, after)
+    var message = "var kind: Sent.Kind = 'moved'\nvar pet: Sent.Pet? = null\nvar named: Sent.Named? = null\nvar part = Part()\n"
+    write_changed("message", message, before, after)
+    write_changed("part", "var screw = Screw()\n", before, after)
+    write_changed("screw", "var turns = 0\n", before, after)
+    write_changed("cat", "var name = \"cat\"\nvar legs = 4\n", before, after)
+    write_changed("dog", "var name = \"dog\"\nvar legs = 4\n", before, after)
+    var number = number_of_a_build(build)
+    console.print("{change}: {number}")
+}
+
+func write_changed(name: String, text: String, before: String, after: String) {
+    var written = text
+    if not before.is_empty {
+        written = text.replace(before, after)
+    }
+    var file_path: Path? = "{folder}/{name}.spite"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(written)
+}
+
+func number_of_a_build(build: String): String {
+    var here = program.working_directory()
+    crash here.class == String
+    var building = Process(compiler, [build, "--build", "--cache-path={here}/.spite/sent_cache"])
+    building.working_directory = folder
+    building.with_errors = true
+    var code = building.run()
+    var said = building.read_output_as_string()
+    crash said.class == String
+    if code != 0 {
+        return said
+    }
+    var running = Process("{here}/{folder}/.spite/build/sent{executable_ending()}", List<String>())
+    running.working_directory = folder
+    crash running.run() == 0
+    var answer = running.read_output_as_string()
+    crash answer.class == String
+    return answer.trimmed
+}
+
+func executable_ending(): String {
+    if compiled_for.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
+}
+
+func make_a_folder(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder() {
+    var removed_path: Path? = folder
+    crash removed_path
+    var removed = Directory(removed_path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}

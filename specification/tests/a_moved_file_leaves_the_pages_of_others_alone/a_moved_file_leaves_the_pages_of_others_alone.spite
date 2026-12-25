@@ -1,0 +1,97 @@
+var console = Console()
+var program = Program()
+
+var root = ".spite/pages_of_others"
+
+# ../../../compiler/documentation/fixes.md#what-a-moved-file-names-follows-it
+func AMovedFileLeavesThePagesOfOthersAlone() {
+    reset()
+    make_a_folder("{root}/.git")
+    write("{root}/.gitignore", "# made by the build\noutput\nkept/\n/made/\nprivate.md\n!kept/\n")
+    write_a_page("page.md", "")
+    write_a_page("private.md", "")
+    write_a_page("made/page.md", "../")
+    write_a_page("notes/made/page.md", "../../")
+    write_a_page("output/page.md", "../")
+    write_a_page("notes/output/page.md", "../../")
+    write_a_page("kept/page.md", "../")
+    make_a_folder("{root}/package/.git")
+    write_a_page("package/pages/page.md", "../../")
+    write("{root}/module/.git", "gitdir: ../.git/modules/module\n")
+    write_a_page("module/page.md", "../")
+    write("{root}/shop/Greeting.spite", "func get_text(): String \{\n    return \"moved\"\n}\n")
+    write(
+        "{root}/shop/shop.spite",
+        "var console = Console()\n\nfunc Shop() \{\n    var greeting = Greeting()\n    console.print(greeting.text)\n}\n",
+    )
+    compile("{root}/shop")
+    show("the page beside the program follows:", "page.md")
+    show("a page the list keeps after all follows:", "kept/page.md")
+    show("a folder ignored only at the top follows below it:", "notes/made/page.md")
+    show("an ignored page follows:", "private.md")
+    show("a folder ignored at the top follows:", "made/page.md")
+    show("an ignored folder at the top follows:", "output/page.md")
+    show("an ignored folder below follows:", "notes/output/page.md")
+    show("a repository inside follows:", "package/pages/page.md")
+    show("a module of another repository follows:", "module/page.md")
+}
+
+func write_a_page(place: String, up: String) {
+    write("{root}/{place}", "[the greeting]({up}shop/Greeting.spite)\n")
+}
+
+func show(said: String, place: String) {
+    var page_path: Path? = "{root}/{place}"
+    crash page_path
+    var page = File(page_path)
+    var text = page.read_as_string()
+    crash text.class == String
+    var follows = text.contains("shop/greeting.spite")
+    console.print(said, follows)
+}
+
+func compile(folder: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var compiling = Process(compiler, ["--build"])
+    compiling.working_directory = folder
+    compiling.keeps_errors_apart = true
+    var code = compiling.run()
+    crash code.class == Integer
+    console.print("it compiles:", code == 0)
+}
+
+func write(place: String, text: String) {
+    var file_path: Path? = place
+    crash file_path
+    var holder = file_path.parent()
+    make_a_folder(holder.written)
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func make_a_folder(place: String) {
+    var made = ""
+    var names = place.split("/")
+    var index = 0
+    while index < names.count {
+        if index > 0 {
+            made = "{made}/"
+        }
+        made = "{made}{names[index]}"
+        var folder_path: Path? = made
+        crash folder_path
+        var folder = Directory(folder_path)
+        crash folder.exists() or folder.create()
+        index = index + 1
+    }
+}
+
+func reset() {
+    var root_path: Path? = root
+    crash root_path
+    var folder = Directory(root_path)
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+}

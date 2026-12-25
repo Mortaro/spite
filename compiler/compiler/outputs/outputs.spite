@@ -4,6 +4,8 @@
 type Generator {
     low: LowIntermediaryRepresentation.LoweredProgram
     function_map: String
+    code_marks: Generators.X64.CodeMarks?
+    code: Buffer
     reload_host: Model.ReloadHost
     reload_answer: List<String>
     reload_bytes: Buffer
@@ -134,13 +136,14 @@ func run_the_program() {
 
 # ../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
+    var restarts = Fixes.Restarts()
+    fallback not restarts.hands_over_the_run(serving.started_id)
     var passed = List<String>()
     var path = command_line.executable_path()
     var runner = Process(path, passed)
     if not serving.started_id.is_empty {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
     }
-    var restarts = Fixes.Restarts()
     restarts.leave_out_of(runner)
     var answered = runner.run_attached()
     serving.stop()
@@ -148,21 +151,12 @@ func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
     var runnable_answer = runnable.check(path, answered)
     runnable_answer.tell()
     crash answered.class == Integer
-    program.exit(answered)
+    restarts.end_with(answered)
 }
 
 func write_the_crash_map(sites: List<String>) {
-    var sorted = List<String>()
-    var index = 0
-    while index < sites.count {
-        var site = sites[index]
-        var place = sorted.count
-        while place > 0 and comes_after(sorted, place - 1, site) {
-            place = place - 1
-        }
-        sorted.insert(place, site)
-        index = index + 1
-    }
+    var order = Compiler.TextOrder()
+    var sorted = order.sorted(sites)
     var body = sorted.join("\n")
     var build_hash = hash_of(body)
     var lines = List<String>()
@@ -171,12 +165,6 @@ func write_the_crash_map(sites: List<String>) {
     lines.append("")
     var text = lines.join("\n")
     write_text(text, "crashes")
-}
-
-func comes_after(sorted: List<String>, place: Integer, site: String): Boolean {
-    var earlier = sorted[place]
-    crash earlier.class == String
-    return site < earlier
 }
 
 func hash_of(text: String): String {
@@ -226,6 +214,7 @@ func write_the_executable(generator: Generator) {
     file.is_executable = true
     var function_map = with_the_source(generator.function_map)
     write_beside(path, function_map, "functions")
+    write_the_machine_code(generator)
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
@@ -409,6 +398,22 @@ func write_low_ir(low: LowIntermediaryRepresentation.LoweredProgram) {
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         var printer = Printers.LowIntermediaryRepresentation.Printer(function)
+        var text = printer.text()
+        pieces.add(text)
+        index = index + 1
+    }
+    tell_the_pieces(pieces)
+}
+
+# ../../documentation/executable.md#how-the-machine-code-is-printed
+func write_the_machine_code(generator: Generator) {
+    var marks = generator.code_marks
+    fallback marks
+    var path = build_path_of("machine_code.txt")
+    var pieces = WrittenInPieces(path)
+    var index = 0
+    while index < marks.lowered.count {
+        var printer = Printers.MachineCode.Printer(marks, generator.code, index)
         var text = printer.text()
         pieces.add(text)
         index = index + 1

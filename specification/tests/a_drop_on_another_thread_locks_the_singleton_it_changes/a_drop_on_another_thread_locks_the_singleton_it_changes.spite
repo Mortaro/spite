@@ -1,0 +1,19 @@
+# ../../../compiler/documentation/proofs.md#a-drop-runs-on-the-thread-that-lets-go
+
+var console = Console()
+var tally = Tally()
+
+var kernel = Kernel()
+
+func ADropOnAnotherThreadLocksTheSingletonItChanges() {
+    var worker = Worker()
+    var working = ForeignCallback(worker.work, 'context_first')
+    kernel.start(working.address, working.context)
+    var here = Worker()
+    var answered = here.work()
+    while worker.done == 0 {
+        kernel.sleep(1)
+    }
+    crash answered == 0
+    console.print("noted by drops on two threads:", tally.total)
+}

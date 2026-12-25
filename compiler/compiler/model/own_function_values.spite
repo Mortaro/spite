@@ -4,6 +4,7 @@ var program_walk: AbstractSyntaxTree.Walk? = null
 var held_back = Dictionary<String, FunctionModel>()
 var owners = List<String>()
 var library = Mapping.LibraryFile()
+var own_classes = ProgramClasses()
 var told_classes = ["List<", "Dictionary<", "Observer<"]
 var handed_names = List<String>()
 var stored_held: List<String>? = null
@@ -41,10 +42,10 @@ func learn(program: ProgramModel) {
     var candidates = List<AttributeModel>()
     var functions = Dictionary<String, FunctionModel>()
     var index = 0
-    while index < program.order.count {
-        var model = program.order[index]
-        var is_the_programs = not library.holds(model.file.path)
-        if is_the_programs and not model.is_singleton and model.bound_types.count == 0 {
+    var models = own_classes.of(program)
+    while index < models.count {
+        var model = models[index]
+        if not model.is_singleton and model.bound_types.count == 0 {
             add_the_candidates_of(model, candidates, functions)
         }
         index = index + 1
@@ -76,8 +77,9 @@ func learned_stored(program: ProgramModel): List<String> {
     stored_held = held
     var stored = List<AttributeModel>()
     var index = 0
-    while index < program.order.count {
-        var model = program.order[index]
+    var models = own_classes.of(program)
+    while index < models.count {
+        var model = models[index]
         if not model.is_singleton and model.bound_types.count == 0 {
             add_the_stored_candidates_of(program, model, stored)
         }
@@ -102,7 +104,7 @@ func learned_stored(program: ProgramModel): List<String> {
 # ../../documentation/optimizations.md#an-observer-finds-an-equal-subscriber-by-its-hash
 func is_set_only_while_made(program: ProgramModel, attribute: AttributeModel): Boolean {
     var owner = program.class_named(attribute.owner)
-    fallback owner and not library.holds(owner.file.path)
+    fallback owner and own_classes.holds(owner)
     var walk = walked(program)
     fallback not is_read_without_its_name(walk, attribute, false)
     var places = statements_naming(walk, attribute.name)
@@ -129,7 +131,7 @@ func walked(program: ProgramModel): AbstractSyntaxTree.Walk {
         var model = program.order[index]
         var first = walk.expressions.count
         var first_statement = walk.statements.count
-        var is_the_librarys = library.holds(model.file.path)
+        var is_the_librarys = not own_classes.holds(model)
         templates.note_the_templates_of(model, is_the_librarys)
         if not is_the_librarys {
             walk_the_class(walk, model)
@@ -168,7 +170,6 @@ func add_a_stored_candidate(
     attribute: AttributeModel,
     stored: List<AttributeModel>,
 ) {
-    fallback not library.holds(model.file.path)
     fallback not own_function_named_by_the_default(model, attribute)
     var held = attribute.attribute_type
     fallback held.kind == 'function' or is_a_list_of_functions(program, held)

@@ -148,7 +148,7 @@ that teach each part of the language say why.
 | A crash message written in prose | a crash that names the line and shows the values | [failure.md](failure.md#why-a-crash-carries-no-message) |
 | `async` and `await` colouring every caller | no colour: the compiler decides what runs at once | [concurrency.md](concurrency.md#why-one-model-and-no-runtime-to-bring) |
 | A runtime you bring, chosen by each library | one concurrency model in the language, no outside driver | [concurrency.md](concurrency.md#why-one-model-and-no-runtime-to-bring) |
-| Markup with a grammar of its own, a runtime and settings for what it becomes | tags (JSX) the compiler turns into ordinary statements, with the code around them in a constructor running again when what it reads is written, or ordinary calls with variadic children; either way no runtime and no setting | [markup.md](markup.md), [metaprogramming.md](metaprogramming.md#markup-is-metaprogramming-too) |
+| Markup with a grammar of its own, a runtime and settings for what it becomes | tags (JSX) the compiler turns into ordinary statements. Every attribute is a signal, so a brace runs again when what it reads is written, with no runtime and no setting | [markup.md](markup.md), [metaprogramming.md](metaprogramming.md#markup-is-metaprogramming-too) |
 | JSON between programs that compile from the same source | compile-time-derived binary; JSON only for foreign systems | [json.md](json.md) |
 | `static` functions | a function of the class object, overridden by the class file | [classes_and_files.md](classes_and_files.md#there-is-no-static) |
 | Lifetime annotations and borrow-checking noise | reference counting, `T?` and narrowing | [memory.md](memory.md#no-lifetimes-and-no-value-classes) |
@@ -229,14 +229,14 @@ the compiler decides which one of the cycle holds no count, and decides what run
 
 The compiler is written in Spite and builds itself. It writes machine code directly (Windows and Linux on x64 today), so a
 program needs no C compiler, linker or toolchain beside it, and a build is one program doing one job from source to
-executable. Compilation speed and live reload matter more than anything else in the toolchain: `--validate-unreached` lists
-the errors without building, and `--hot-reload` swaps changed functions into a running program.
+executable. Compilation speed and live reload matter more than anything else in the toolchain: a plain `spite` swaps what you
+save into the running program, and `--validate-unreached` lists the errors without building.
 [compiler.md](compiler.md)
 
 ## A running program that answers questions
 
-Run a program with `--hot-reload --repl-port=4000` and it keeps running while you work. Save a file and the
-functions whose code changed are swapped in, and every object keeps its state. Ask it anything in Spite
+Start a program with `spite` and it keeps running while you work. Save a file and the
+functions whose code changed are swapped in, and every object keeps its state ([try it](getting_started.md#change-it-while-it-runs)). Ask it anything in Spite
 (`World().player.health`, `Monster.attributes`), as a line compiled into the running program. Every answer is one
 line of JSON, so a script or a model can drive it as easily as a person
 ([repl.md](repl.md)).
@@ -279,10 +279,9 @@ keeps running while you work and compiles only what a save changed. [compiler.md
 **Is it production-ready?** No. There is no release, the language changes daily, and syntax still changes when a decision
 calls for it. The compiler is real and compiles itself, but treat Spite as an experiment.
 
-**Which platforms?** The compiler runs on Windows on x64 and builds programs for Windows and for Linux on x64.
-A Linux build is a static executable that runs files, sockets and processes on raw system calls and opens a
-self-contained shared object with Spite's own loader. Hot reload and the REPL work on Windows only
-([compiler.md](compiler.md#linux-builds)).
+**Which platforms?** Windows and Linux on x64, for the compiler and for the programs it builds. Hot reload and the REPL work on both.
+A Linux program is one file that needs no C library, and Windows can build it too ([compiler.md](compiler.md#linux-builds)). What differs per
+system is one small folder of the compiler, so [another system or processor](../CONTRIBUTING.md#add-a-system-or-a-processor) is easy to add.
 
 **How do I install it and run hello world?** Spite needs no C toolchain: the compiler is a program written in Spite
 that writes the executable itself. [getting_started.md](getting_started.md)

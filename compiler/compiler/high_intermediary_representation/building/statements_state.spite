@@ -35,8 +35,18 @@ var last_check = ""
 var last_check_at = -1
 var last_check_line = 0
 var last_check_block = ""
+var last_guard_ran_something = false
 
 func start_from(starting_context: Context) {
     context = starting_context
     values = Values(starting_context)
+}
+
+# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func get_runs_something(): Boolean {
+    return last_guard_ran_something or context.pending.any(is_an_evaluation)
+}
+
+func is_an_evaluation(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.Evaluate
 }

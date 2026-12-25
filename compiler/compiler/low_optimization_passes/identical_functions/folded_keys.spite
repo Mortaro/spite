@@ -1,0 +1,26 @@
+# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
+
+var kept_for = Dictionary<String, String>()
+
+func get_is_empty(): Boolean {
+    return kept_for.is_empty
+}
+
+func folds(key: String, kept: String) {
+    kept_for[key] = kept
+}
+
+func is_folded(key: String): Boolean {
+    return kept_for.contains(key)
+}
+
+# ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
+func kept_key(key: String): String {
+    var current = key
+    while kept_for.contains(current) {
+        var next = kept_for[current]
+        crash next.class == String
+        current = next
+    }
+    return current
+}

@@ -1,0 +1,50 @@
+singleton
+
+var kernel = Linux.Kernel()
+
+var _nowhere = "//nowhere"
+var _no_mode = 0
+var _only_the_place = 2621440
+var _first_size = 4096
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func followed(place: String): String? {
+    var opened = kernel.open(place, _only_the_place, _no_mode)
+    if opened < 0 {
+        fallback is_a_link(place)
+        return _nowhere
+    }
+    var end = text_of_the_link("/proc/self/fd/{opened}")
+    kernel.close(opened)
+    if end {
+        return end
+    }
+    return _nowhere
+}
+
+# ../../../documentation/compiler.md#a-place-the-programs-files-name
+func among(places: List<String>): List<String> {
+    return places.filter(is_a_link)
+}
+
+func is_a_link(place: String): Boolean {
+    var room = DynamicLibrary.CBuffer(1)
+    return kernel.read_link_into(place, room, 1) >= 0
+}
+
+func text_of_the_link(link: String): String? {
+    var size = _first_size
+    var room = DynamicLibrary.CBuffer(size)
+    var filled = kernel.read_link_into(link, room, size)
+    while filled == size {
+        size = size * 2
+        room = DynamicLibrary.CBuffer(size)
+        filled = kernel.read_link_into(link, room, size)
+    }
+    var counted: Integer? = filled
+    fallback counted.class == Integer and counted > 0
+    room.count = counted
+    var bytes: Buffer? = room
+    fallback bytes
+    return bytes
+}

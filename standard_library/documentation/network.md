@@ -38,6 +38,25 @@ Asking for a name asks the network, and your thread stands still until the answe
 If the name or address comes from a stranger, look at the address and not at the text before you connect. Any name can lead to your
 own computer or to one in your own network.
 
+```gdscript title=two_kinds/two_kinds.spite entry
+var console = Console()
+
+func TwoKinds() {
+    var old: IpAddress = "127.0.0.1"
+    var new: IpAddress = "2001:db8::7"
+    console.print(new, old.is_ipv4, new.is_ipv4, new.is_ipv6)
+    var nowhere = IpAddress()
+    console.print(nowhere, old == nowhere)
+    var addresses = "127.0.0.1".resolve_ip_addresses()
+    console.print(addresses.count, addresses.first == old)
+}
+```
+```output
+2001:db8::7 true false true
+0.0.0.0 false
+1 true
+```
+
 # `Tcp.Client`, `Tcp.Connection`
 
 A connection to another program, on this computer or far away. Both ends can write and read, and everything arrives once and in
@@ -81,7 +100,8 @@ Only a `Tcp.Client` has these.
 | `client.connect(address, 8080)` | connects. `false` if nobody answers there. It ends the connection the client had before |
 | `client.connect_locally(8080)` | the same with this computer, `127.0.0.1` |
 
-A port is a number from 0 to 65535. For any other, connecting, listening, opening and sending answer `false`.
+A port is a number from 0 to 65535. For any other, connecting, listening, opening and sending answer `false`. On Linux only
+an administrator may listen on a port below 1024, unless the system is set up otherwise. For anybody else that is `false` too.
 
 ## Read and write
 
@@ -130,6 +150,35 @@ be silent for minutes, like a chat. An `Http.Server` sets its own.
 
 Both stay after the connection ended.
 
+```gdscript title=who_calls/who_calls.spite entry
+var console = Console()
+
+var _port = 47442
+
+func WhoCalls() {
+    var server = Tcp.Server()
+    crash server.listen_locally(_port)
+    var here: IpAddress = "127.0.0.1"
+    var client = Tcp.Client()
+    crash client.connect(here, _port)
+    var caller = server.accept()
+    crash caller
+    console.print(caller.remote_address, client.remote_port == _port)
+    var bytes: Buffer = "one "
+    crash client.write_buffer(bytes)
+    crash client.write_string("two\n")
+    var line = caller.read_line()
+    console.print(line)
+    client.close()
+    caller.close()
+    server.close()
+}
+```
+```output
+127.0.0.1 true
+one two
+```
+
 # `Tcp.Server`
 
 Waits for others to connect. The example is [above](#tcpclient-tcpconnection).
@@ -144,6 +193,25 @@ Waits for others to connect. The example is [above](#tcpclient-tcpconnection).
 | `server.closed` | answers whether it doesn't listen |
 
 Nothing on a plain TCP connection is secret, and nobody proves who they are. For that there is [TLS](#tlsclient-tlsconnection).
+
+```gdscript title=open_doors/open_doors.spite entry
+var console = Console()
+
+var _port = 47443
+
+func OpenDoors() {
+    var here: IpAddress = "127.0.0.1"
+    var server = Tcp.Server()
+    var is_open = server.listen_at(here, _port)
+    server.close()
+    var is_open_again = server.listen_everywhere(_port)
+    console.print(is_open, is_open_again)
+    server.close()
+}
+```
+```output
+true true
+```
 
 # `Udp.Client`, `Udp.Server`
 
@@ -194,6 +262,36 @@ Each answers `false` if it can't, usually because another program has the port. 
 
 Keep a datagram under about 1200 bytes. Larger ones get lost more often, and more than 65507 bytes can't be sent at all.
 
+```gdscript title=any_port/any_port.spite entry
+var console = Console()
+
+var _port = 47444
+
+func AnyPort() {
+    var here: IpAddress = "127.0.0.1"
+    var server = Udp.Server()
+    crash server.open_at(here, _port)
+    var client = Udp.Client()
+    crash client.open()
+    console.print(server.port, client.port > 0)
+    var bytes: Buffer = "hello"
+    crash client.send_to(here, _port, bytes)
+    var datagram = server.receive()
+    crash datagram
+    var text = datagram.read_as_string()
+    console.print(text)
+    server.close()
+    var is_open = server.open_everywhere(_port)
+    console.print(is_open)
+    server.close()
+}
+```
+```output
+47444 true
+hello
+true
+```
+
 # `Udp.Datagram`
 
 One packet that came in.
@@ -208,6 +306,23 @@ Anybody can write a false sender into a datagram. Never take it as proof of who 
 questions, or others will use you to flood somebody.
 
 `Udp.Datagram(bytes, address, 8080)` makes one yourself, for example in a test.
+
+```gdscript title=made_datagram/made_datagram.spite entry
+var console = Console()
+
+var _port = 47441
+
+func MadeDatagram() {
+    var bytes: Buffer = "x 12"
+    var sender: IpAddress = "192.168.1.20"
+    var datagram = Udp.Datagram(bytes, sender, _port)
+    var read = datagram.read_as_buffer()
+    console.print(read.filled_bytes, datagram.sender_address, datagram.sender_port)
+}
+```
+```output
+4 192.168.1.20 47441
+```
 
 # `Tls.Client`, `Tls.Connection`
 
@@ -255,7 +370,74 @@ Once connected, both have what a [`Tcp.Connection`](#read-and-write) has, and it
 An end that somebody in between forced looks like any other end. So let the other side say when it is done, in a last line for
 example, if a cut-off answer would be bad.
 
-On Linux this needs OpenSSL 3 (`libssl.so.3`), which nearly every system has. Without it `connect` answers `false` and `refusal` says so.
+On Linux this needs OpenSSL 3 (`libssl.so.3`), which nearly every system has. Without it `connect` answers `false` and `refusal` says so, and there is no
+[certificate](#tlscertificate) either: reading one with a private key answers `null` and `make_self_signed` answers `false`.
+
+```gdscript title=trusted_friend/host.spite
+var server = Tls.Server()
+
+func answer_one() {
+    var visitor = server.accept()
+    crash visitor
+    visitor.idle_limit = Duration(5, 'seconds')
+    var question = visitor.read_line()
+    crash visitor.write_line("you asked: {question}")
+    visitor.close()
+}
+```
+```gdscript title=trusted_friend/visitor.spite
+var heard = List<String>()
+var is_done = false
+
+func ask(certificate: Tls.Certificate, port: Integer) {
+    var client = Tls.Client()
+    client.trust(certificate)
+    crash client.connect_locally(port)
+    var bytes: Buffer = "how are "
+    crash client.write_buffer(bytes)
+    crash client.write_string("you?\n")
+    var answer = client.read_line()
+    heard.append("{answer}")
+    heard.append("{client.remote_address} {client.refusal.is_empty}")
+    client.close()
+    is_done = true
+}
+```
+```gdscript title=trusted_friend/trusted_friend.spite entry
+var console = Console()
+var program = Program()
+
+var _port = 47445
+
+func TrustedFriend() {
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    var host = Host()
+    host.server.certificate = certificate
+    crash host.server.listen_locally(_port)
+    var visitor = Visitor()
+    var a_moment = Duration(1, 'milliseconds')
+    var has_started = false
+    while not visitor.is_done {
+        if not has_started {
+            has_started = true
+            host.answer_one()
+            visitor.ask(certificate, _port)
+        }
+        program.sleep(a_moment)
+    }
+    visitor.heard.each(show)
+    host.server.close()
+}
+
+func show(line: String) {
+    console.print(line)
+}
+```
+```output
+you asked: how are you?
+127.0.0.1 true
+```
 
 # `Tls.Server`
 
@@ -269,6 +451,29 @@ Give it a certificate, and it works like a [`Tcp.Server`](#tcpserver).
 | `server.close()` | stops listening |
 
 The server doesn't know who the client is. Let people log in if that matters.
+
+```gdscript title=no_certificate/no_certificate.spite entry
+var console = Console()
+
+var _port = 47446
+
+func NoCertificate() {
+    var server = Tls.Server()
+    var without = server.listen_locally(_port)
+    var certificate = Tls.Certificate()
+    crash certificate.make_self_signed("localhost")
+    server.certificate = certificate
+    var here: IpAddress = "127.0.0.1"
+    var with_one = server.listen_at(here, _port)
+    server.close()
+    var everywhere = server.listen_everywhere(_port)
+    console.print(without, with_one, everywhere)
+    server.close()
+}
+```
+```output
+false true true
+```
 
 # `Tls.Certificate`
 

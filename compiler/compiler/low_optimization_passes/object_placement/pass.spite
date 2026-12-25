@@ -12,6 +12,7 @@ var placing = Dictionary<Integer, Long>()
 var placed = List<Compiler.Instruction>()
 var placing_block = 0
 var text_flags = List<Integer>()
+var making = Dictionary<Integer, LowIntermediaryRepresentation.MadeSite>()
 
 var _tag_room = 8
 var _in_the_frame = 2
@@ -392,6 +393,7 @@ func place_a_return(returning: LowIntermediaryRepresentation.Instructions.Return
         class_id = 0
     }
     var allocate = LowIntermediaryRepresentation.Instructions.Allocate(made, size_register, class_id, size)
+    allocate.making = making[root]
     placed.append(allocate)
     var fields = facts.fields_of(root)
     var index = 0
@@ -438,10 +440,14 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
         placed.append(allocate)
         return false
     }
-    if mode == 5 {
+    if mode == facts.a_text_in_the_frame {
         return place_a_text(allocate)
     }
     var root = facts.root_of(allocate.target)
+    if allocate.making {
+        function.framed_sites.append(allocate.making)
+        making[root] = allocate.making
+    }
     if mode == 3 or mode == 4 {
         var size = facts.allocation_sizes[root]
         crash size.class == Integer
@@ -631,7 +637,7 @@ func place_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
 
 func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var mode = facts.mode_of(stored.address)
-    if mode == 5 and stored.offset == facts.text_flag and stored.width == 'bits_8' {
+    if mode == facts.a_text_in_the_frame and stored.offset == facts.text_flag and stored.width == 'bits_8' {
         var flag = text_flag_of(stored.address)
         var flagged = LowIntermediaryRepresentation.Instructions.Store(
             stored.address,

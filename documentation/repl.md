@@ -63,7 +63,7 @@ Ogre roars!
 
 A plain `spite` also listens for lines [from other programs](#remote---repl-port), such as your editor or a script. `--release` leaves all of this out.
 
-Both work on Windows. A [Linux build](compiler.md#linux-builds) has neither. A build that can do this runs slower, so
+Both work on Windows and on Linux. A [Linux build made on Windows](compiler.md#linux-builds) has neither. A build that can do this runs slower, so
 [measure speed only with a release build](compiler.md#measure-only-a-production-build).
 
 ## Typing Spite into a running program
@@ -110,6 +110,13 @@ answers at once.
 
 A line runs between two steps of the program: when it waits, for example in `program.sleep`, or at the end of a pass of a loop. It never runs in the middle
 of a step.
+
+The program doesn't stop for a line that is still being compiled. That takes a moment, or several seconds while a save is compiled in full. The program goes on
+meanwhile, and the line runs once its code is there. If a save comes first, the program prints:
+
+```text
+spite: the line waits for the save before it, and runs with the new code
+```
 
 While the constructor is still running, some attributes have no value yet. A line that reads one waits until it is set. If the constructor ends without
 setting it, the line answers with an error:

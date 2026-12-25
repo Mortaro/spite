@@ -40,15 +40,15 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     if not edges.is_regular {
         return function
     }
-    register_total = operands.most_register_of(function)
+    register_total = function.register_count
     drop_the_narrow_masks()
     if shapes_the_blocks {
-        invert_the_tests()
         fold_the_steady_constants()
         merge_the_straight_blocks()
+        invert_the_tests()
     }
     edges.read_the_function(function)
-    register_total = operands.most_register_of(function)
+    register_total = function.register_count
     count_the_definitions()
     number_the_copies()
     if copy_targets.is_empty {
@@ -127,17 +127,32 @@ func invert_the_tests() {
         var block = function.blocks[block_index]
         var position = 1
         while position < block.instructions.count {
-            var earlier = block.instructions[position - 1]
             var instruction = block.instructions[position]
-            crash earlier
-            var inverted = inverted_test(earlier, instruction)
-            if inverted {
-                block.instructions[position] = inverted
+            var earlier = last_that_works(block, position)
+            if earlier {
+                var inverted = inverted_test(earlier, instruction)
+                if inverted {
+                    block.instructions[position] = inverted
+                }
             }
             position = position + 1
         }
         block_index = block_index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-comparison-tested-against-zero-is-the-opposite-comparison
+func last_that_works(block: LowIntermediaryRepresentation.LowBlock, position: Integer): Compiler.Instruction? {
+    var before = position - 1
+    while before >= 0 {
+        var instruction = block.instructions[before]
+        crash instruction
+        if instruction.class != LowIntermediaryRepresentation.Instructions.Constant or definition_counts[instruction.target] != 1 {
+            return instruction
+        }
+        before = before - 1
+    }
+    return null
 }
 
 func inverted_test(earlier: Compiler.Instruction, instruction: Compiler.Instruction): Compiler.Instruction? {
@@ -163,6 +178,7 @@ func inverted_compare(
     var made = earlier.copy()
     made.target = test.target
     made.comparison = opposite
+    made.is_turned = not earlier.is_turned
     return made
 }
 

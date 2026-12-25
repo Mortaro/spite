@@ -3,6 +3,7 @@ var scalars = Model.Scalars()
 var fixes = Fixes()
 var gathering = Diagnostics.Gathering()
 var program = Program()
+var awaited = Diagnostics.Awaited()
 
 var wraps_functions = false
 var namesakes = List<String>()
@@ -61,6 +62,7 @@ var live_followed = Dictionary<String, String>()
 var trees_asked_about = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var tokens_asked_about = Dictionary<String, List<AbstractSyntaxTree.Tokens.Token>>()
 var singleton_files = SingletonFiles()
+var load_word = LoadWord()
 var source_texts = SourceTexts()
 var merged_classes = MergedClasses()
 var declared_unions = Dictionary<String, String>()
@@ -72,6 +74,7 @@ var waiting_scans = List<Mapping.ClassFile>()
 var file_reading = Cache.FileReading()
 var read_digests = ReadDigests()
 var conversions = WaitingConversions()
+var quiet_conversions = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 
 func SymbolTable(starting_map: Mapping.FolderMap) {
     map = starting_map
@@ -206,6 +209,7 @@ func parsed_once(
     class_file: Mapping.ClassFile,
     is_generated: Boolean,
 ): AbstractSyntaxTree.Shapes.SourceFile {
+    awaited.look()
     var asked = trees_asked_about[class_file.path]
     var asked_tokens = tokens_asked_about[class_file.path]
     var is_kept_as_written = not may_rewrite(class_file.path, is_generated) and keeps_the_comments(class_file.path, is_generated)
@@ -253,7 +257,8 @@ func holds_markup(path: String): Boolean {
 
 # ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
 func may_move(path: String): Boolean {
-    return not generated_texts.contains(path) and not typed_texts.contains(path)
+    var is_made = generated_texts.contains(path) or typed_texts.contains(path)
+    return not is_made and not map.linked_sources.holds(path)
 }
 
 # ../../../documentation/style.md#comments-are-links
@@ -660,7 +665,10 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
     load_lines.append(loaded.line)
     load_texts.append(written)
     judges_the_loads = judges_the_loads or class_file.path == entry_path and place.class != GitPath and not libraries.holds("{folder}/")
-    follow_the_root(folder, from_the_library)
+    if from_the_library and not library_folders.contains(folder) {
+        library_folders.append(folder)
+    }
+    follow_the_root(folder)
 }
 
 # ../../../documentation/programs.md#preloaded-files
@@ -779,23 +787,8 @@ func volume_name_of(written: String, folder: Path): String {
 func read_the_standard_library() {
     var folder = standard_library.system_folder
     map.add_root(folder, entry_path, 0)
-    follow_the_root(folder, true)
-}
-
-# ../../../documentation/compiler.md#checking-the-standard-library
-func read_the_whole_library() {
-    fallback standard_library.is_the_program
-    var library = Mapping.LibraryFile()
-    var every = map.every_class()
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var is_unread = not files[class_file.path] and not class_file.is_implicit and not is_unchosen(class_file.path)
-        if is_unread and library.holds(class_file.path) {
-            read_every_part(class_file.namespace)
-        }
-        index = index + 1
-    }
+    library_folders.append(folder)
+    follow_the_root(folder)
 }
 
 # ../../../documentation/programs.md#the-standard-library-needs-no-load
@@ -874,13 +867,21 @@ func origin_folder(
     pins: Validators.Mapping.GitLoad.Validator,
 ): String {
     var package = package_of(path)
-    if package.is_empty or not pinned.is_local {
+    if package.is_empty {
         return loading_folder
     }
     var origin = pinned_copies.origin_of(package)
     crash origin.class == String
+    var written = pinned.repository.lower_case
+    var reaches_this_machine = pinned.is_local or written.starts_with("file:")
+    if not reaches_this_machine {
+        return loading_folder
+    }
     var pins_answer = pins.check_a_path_in_a_fetched_copy(origin)
     pins_answer.tell()
+    if not pinned.is_local {
+        return loading_folder
+    }
     var at = loading_folder.index_of(package)
     crash at.class == Integer
     var length = loading_folder.length
@@ -914,27 +915,19 @@ func beside(folder: String, written: String): String {
     return "{joined}/{rest}"
 }
 
-func follow_the_root(folder: String, from_the_library: Boolean) {
+func follow_the_root(folder: String) {
     var root = map.root_at(folder)
     fallback root
-    fallback not followed_roots.contains(root.path)
-    followed_roots.append(root.path)
-    if from_the_library {
-        library_folders.append(folder)
-    }
-    follow_the_files_of(root, from_the_library)
+    var sources = Sources(this)
+    sources.follow(root)
 }
 
-# ../../../documentation/compiler.md#every-function-is-checked
-func follow_the_files_of(root: Mapping.MappedFolder, from_the_library: Boolean) {
-    var program_reading = plan.program_reading()
-    var followed = program_reading.files_to_follow(this, root, from_the_library)
-    followed.each(follow_a_files_loads)
+func is_unread(class_file: Mapping.ClassFile): Boolean {
+    return not files[class_file.path] and not is_unchosen(class_file.path)
 }
 
 func follow_a_files_loads(class_file: Mapping.ClassFile) {
-    fallback not files[class_file.path] and not class_file.is_implicit and not is_unchosen(class_file.path)
-    fallback may_load(class_file)
+    fallback is_unread(class_file) and not class_file.is_implicit and may_load(class_file)
     var tree = tree_to_ask_about(class_file)
     fallback tree
     read_the_loads(class_file, tree)
@@ -945,7 +938,7 @@ func may_load(class_file: Mapping.ClassFile): Boolean {
     var reading_check = gathering.reading_check_of(class_file.path)
     fallback not gathering.has_failed(reading_check)
     var text = source_texts.text_of(class_file.path)
-    fallback text.class == String and text.contains("load")
+    fallback text.class == String and load_word.may_be_written_in(text)
     var first_line = 1
     var lexer = AbstractSyntaxTree.Lexer(text, first_line)
     var tokens = lexer.tokens_of()
@@ -1154,7 +1147,7 @@ func check_the_reopenings(class_files: List<Mapping.ClassFile>) {
     var index = 0
     while index < merged_declarations.count {
         var declaration = merged_declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.source == "written" {
             function_names.append(declaration.name)
         }
         index = index + 1
@@ -1493,25 +1486,6 @@ func namespace_folders(): List<Mapping.MappedFolder> {
     return found
 }
 
-# ../../../documentation/compiler.md#every-function-is-checked
-func read_the_program() {
-    var every = map.every_class()
-    var root = map.roots.first
-    fallback root
-    var program_reading = plan.program_reading()
-    program_reading.start_from(this, root)
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var is_the_programs = is_inside_the_root(class_file.path, root.path)
-        var is_left_out = is_unchosen(class_file.path)
-        if is_the_programs and not is_left_out and not files[class_file.path] {
-            program_reading.read_or_note(this, class_file)
-        }
-        index = index + 1
-    }
-}
-
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func reopens_a_class_from_outside(class_file: Mapping.ClassFile, root: Mapping.MappedFolder): Boolean {
     var found = map.class_files_of(class_file.namespace)
@@ -1680,26 +1654,6 @@ func merge_a_reopening(class_file: Mapping.ClassFile) {
     merge_the_class(found)
 }
 
-# ../../../documentation/packages.md#a-loaded-package-is-read-as-far-as-it-is-used
-func read_the_packages() {
-    var library = Mapping.LibraryFile()
-    var every = map.every_class()
-    var root = map.roots.first
-    fallback root
-    var program_reading = plan.program_reading()
-    var index = 0
-    while index < every.count {
-        var class_file = every[index]
-        var is_the_programs = is_inside_the_root(class_file.path, root.path)
-        var is_the_librarys = library.holds(class_file.path)
-        var is_left_out = is_unchosen(class_file.path)
-        if not is_the_programs and not is_the_librarys and not is_left_out and not files[class_file.path] {
-            program_reading.read_or_note(this, class_file)
-        }
-        index = index + 1
-    }
-}
-
 # ../../../documentation/programs.md#run-time-settings-environment
 func read_the_settings() {
     fallback map.loads_the_library
@@ -1765,9 +1719,22 @@ func converts_a_value(class_file: Mapping.ClassFile): Boolean {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.is_a_conversion {
             var makes_the_class = declaration.name == class_file.simple_name
-            if makes_the_class {
+            if makes_the_class and not only_works_out_its_answer(declaration) {
                 return true
             }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
+func only_works_out_its_answer(conversion: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var index = 0
+    while index < quiet_conversions.count {
+        var quiet = quiet_conversions[index]
+        if quiet === conversion {
+            return true
         }
         index = index + 1
     }

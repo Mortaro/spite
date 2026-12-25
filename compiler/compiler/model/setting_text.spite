@@ -1,0 +1,158 @@
+# ../../../documentation/programs.md#compile-time-settings-build
+
+var scalars = Scalars()
+
+var attribute: AttributeModel
+var given: String
+var enumeration: EnumModel?
+
+func SettingText(program: ProgramModel, starting_attribute: AttributeModel, starting_given: String) {
+    attribute = starting_attribute
+    given = starting_given
+    enumeration = program.enum_of(starting_attribute.attribute_type)
+}
+
+func get_type_name(): String {
+    return attribute.attribute_type.name
+}
+
+func scalar(): Scalar? {
+    fallback attribute.attribute_type.kind == 'scalar'
+    return scalars.of(type_name)
+}
+
+func get_is_a_boolean(): Boolean {
+    return attribute.attribute_type.kind == 'scalar' and type_name == "Boolean"
+}
+
+func get_is_a_text(): Boolean {
+    return attribute.attribute_type.kind == 'object' and type_name == "String"
+}
+
+# ../../../documentation/programs.md#compile-time-settings-build
+func whole_number(): Long? {
+    if enumeration {
+        var place = enumeration.values.index_of(given)
+        fallback place.class == Integer
+        return enumeration.numbers[place]
+    }
+    if is_a_boolean {
+        return number_of_a_boolean
+    }
+    var number_class = scalar()
+    fallback number_class and not number_class.is_decimal
+    return bits_of_a_whole(number_class)
+}
+
+func get_number_of_a_boolean(): Long? {
+    if given == "true" {
+        return 1
+    }
+    fallback given == "false"
+    return 0
+}
+
+func bits_of_a_whole(number_class: Scalar): Long? {
+    var widest = 8
+    if not number_class.is_signed and number_class.size == widest {
+        var unsigned: UnsignedLong? = given
+        fallback unsigned.class == UnsignedLong
+        return unsigned.bits_as_signed
+    }
+    var number: Long? = given
+    fallback number.class == Long
+    var written: String = number
+    fallback not scalars.is_below(written, number_class.smallest)
+    fallback not scalars.is_below(number_class.largest, written)
+    return number
+}
+
+func is_a_decimal(): Boolean {
+    var number_class = scalar()
+    fallback number_class
+    return number_class.is_decimal
+}
+
+func fits_a_decimal(): Boolean {
+    var number_class = scalar()
+    fallback number_class and number_class.is_decimal
+    var single = 4
+    if number_class.size == single {
+        var narrow: Float? = given
+        return narrow.class == Float
+    }
+    var wide: Double? = given
+    return wide.class == Double
+}
+
+# ../../../documentation/programs.md#compile-time-settings-build
+func converts(): Boolean {
+    if is_a_decimal() {
+        return fits_a_decimal()
+    }
+    if enumeration or scalar() or is_a_boolean {
+        var found_whole_number = whole_number()
+        return found_whole_number.class != Null and found_whole_number.class == Long
+    }
+    return true
+}
+
+# ../../../documentation/programs.md#compile-time-settings-build
+func what_is_wrong(): String {
+    if is_a_boolean {
+        return "is not a Boolean, 'true' or 'false'"
+    }
+    if is_a_text {
+        return "is not a String, a text after '='"
+    }
+    if enumeration {
+        var joined = enumeration.values.join(", ")
+        return "is not one of its values: {joined}"
+    }
+    var article = "a"
+    if type_name == "Integer" {
+        article = "an"
+    }
+    var number_class = scalar()
+    if not number_class {
+        var segments = type_name.split(".")
+        crash segments.last.class == String
+        return "is not a {segments.last}"
+    }
+    if number_class.is_decimal {
+        return "is not {article} {type_name}, a number"
+    }
+    var number: Long? = given
+    if number.class == Long {
+        return "does not fit in {article} {type_name}"
+    }
+    return "is not {article} {type_name}, a whole number"
+}
+
+func example(): String {
+    if is_a_boolean {
+        return "true"
+    }
+    if enumeration {
+        return enum_example(enumeration)
+    }
+    var number_class = scalar()
+    if not number_class {
+        return "value"
+    }
+    if number_class.is_decimal {
+        return "1.5"
+    }
+    return "4"
+}
+
+func enum_example(values: EnumModel): String {
+    if attribute.declaration {
+        var written = attribute.declaration.value
+        if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and values.values.contains(written.text) {
+            return written.text
+        }
+    }
+    crash values.values.first.class == String
+    return values.values.first
+}

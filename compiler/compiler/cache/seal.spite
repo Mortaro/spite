@@ -1,23 +1,42 @@
 # ../../documentation/cache.md#many-sessions-at-once
 
-var _trailer_bytes = 16
+var machine = Mapping.MachineSeal()
+var hashing = Cryptography.Sha256()
+
+var is_keyed = false
+var summing: SipSum? = null
+
 var _word_bytes = 8
+var _summed_trailer_bytes = 16
+var _keyed_trailer_bytes = 24
+var _sum_bytes = 16
+var _key_purpose = "spite cache entries"
 var _start: UnsignedLong = 14695981039346656037
 var _prime: UnsignedLong = 1099511628211
 
 # ../../documentation/cache.md#many-sessions-at-once
-func sealed(bytes: Buffer): Buffer {
+func sealed(bytes: Buffer, name: String): Buffer? {
     var count = bytes.filled_bytes
-    var digest = digest_of(bytes, count)
     var length: Long = count
+    if is_keyed {
+        var sum = keyed_sum_of(bytes, name)
+        fallback sum
+        bytes.append_long_little_endian(length)
+        bytes.append_buffer(sum, 0, _sum_bytes)
+        return bytes
+    }
+    var digest = digest_of(bytes, count)
     bytes.append_long_little_endian(length)
     bytes.append_unsigned_long_little_endian(digest)
     return bytes
 }
 
 # ../../documentation/cache.md#many-sessions-at-once
-func opened(bytes: Buffer): Buffer? {
-    var count = bytes.filled_bytes - _trailer_bytes
+func opened(bytes: Buffer, name: String): Buffer? {
+    if is_keyed {
+        return opened_with_the_key(bytes, name)
+    }
+    var count = bytes.filled_bytes - _summed_trailer_bytes
     fallback count >= 0
     var length = bytes.read_long_little_endian_at(count)
     fallback length.class == Long and length == count
@@ -25,6 +44,47 @@ func opened(bytes: Buffer): Buffer? {
     fallback digest.class == UnsignedLong and digest == digest_of(bytes, count)
     bytes.truncate(count)
     return bytes
+}
+
+# ../../documentation/cache.md#sealed-by-this-machine
+func opened_with_the_key(bytes: Buffer, name: String): Buffer? {
+    var count = bytes.filled_bytes - _keyed_trailer_bytes
+    fallback count >= 0
+    var length = bytes.read_long_little_endian_at(count)
+    fallback length.class == Long and length == count
+    var given = bytes.read_buffer_at(count + _word_bytes, _sum_bytes)
+    fallback given.class == Buffer
+    bytes.truncate(count)
+    var wanted = keyed_sum_of(bytes, name)
+    fallback wanted.class == Buffer and given == wanted
+    return bytes
+}
+
+# ../../documentation/cache.md#sealed-by-this-machine
+func keyed_sum_of(bytes: Buffer, name: String): Buffer? {
+    var count = bytes.filled_bytes
+    var sum = sum_with_the_key()
+    fallback sum
+    var name_bytes: Buffer = name
+    var name_length: Long = name_bytes.filled_bytes
+    bytes.append_buffer(name_bytes, 0, name_bytes.filled_bytes)
+    bytes.append_long_little_endian(name_length)
+    var summed = sum.of(bytes)
+    bytes.truncate(count)
+    return summed
+}
+
+func sum_with_the_key(): SipSum? {
+    if summing.class == SipSum {
+        return summing
+    }
+    var key = machine.machine_key()
+    fallback key
+    var purpose: Buffer = _key_purpose
+    var derived = hashing.hmac(key, purpose)
+    var made = SipSum(derived)
+    summing = made
+    return made
 }
 
 func digest_of(bytes: Buffer, count: Integer): UnsignedLong {

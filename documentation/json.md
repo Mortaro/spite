@@ -371,7 +371,6 @@ The same `Order` is 23 bytes here and about 100 as JSON: `id` and `total` (a `Fl
 one, `"Ada"` a length byte and three, the empty `note` one, and there are no keys, quotes or commas at all.
 [The binary format](#the-binary-format) says exactly what each type becomes.
 
-- A value that may be empty is narrowed before it becomes bytes.
 - A text alone becomes its UTF-8 bytes and nothing else, and a number alone the bytes of the number; `var text: String? =
   bytes` and `var count: Integer? = bytes` read them back. The text is `null` when the bytes are not UTF-8. Inside a
   class or a list a text is written with its length before it, so the next value is found.
@@ -612,6 +611,33 @@ object a number of its own and writes the number.
 | a `type` of attributes | refused | the attributes the `type` asks for, in its order ([above](#a-type-crosses-as-its-attributes)) |
 | `Json` | what it holds | refused: hold its `text` |
 | `Buffer` | refused: hold a text made of its bytes | its byte count as a count, then its bytes |
+
+The row of `T?` is about a value inside something else: an attribute, or an item of a list. A `T?` alone becomes neither JSON nor bytes, because
+`var read: Route? = bytes` answers `null` for bytes that don't fit, and nobody could tell a `null` that was sent from a broken message. So narrow the
+value first, or send an object that has it as an attribute:
+
+```gdscript title=json_alone/route.spite
+var target: Vector3<Float>? = null
+```
+```gdscript title=json_alone/json_alone.spite entry
+var console = Console()
+
+func JsonAlone() {
+    var route = Route()
+    var bytes: Buffer = route
+    var read: Route? = bytes
+    crash read
+    if read.target {
+        var json: Json = read.target
+        console.print("go to", json.text)
+    } else {
+        console.print("nowhere to go")
+    }
+}
+```
+```output
+nowhere to go
+```
 
 A **count** is an unsigned LEB128 varint: seven bits per byte, low bits first, the top bit set on every byte but
 the last, so a count below 128 is one byte.

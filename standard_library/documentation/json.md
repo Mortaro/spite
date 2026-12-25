@@ -47,17 +47,8 @@ two-part character such as `"\ud800"`. No text from outside can stop the program
 A look-up always answers a `Json`, also when there is nothing: then it holds `null`. So you can go as deep as you like and check once, at the
 end.
 
-To use what you found, put it where its type is wanted:
-
-| Write | You get |
-|---|---|
-| `var name: String? = json["name"]` | the text, or a number as a text |
-| `var age: Integer? = json["age"]` | the number, also from a text such as `"12"`. `null` for 3.7, since that isn't whole |
-| `var alive: Boolean? = json["alive"]` | only a real `true` or `false` |
-| `var tags: List<String>? = json["tags"]` | a list, or `null` if one of its items doesn't fit |
-| `var player: Player? = json["player"]` | an object of your class |
-
-Whatever doesn't fit is `null`.
+To use what you found, put it where its type is wanted: `var age: Integer? = json["age"]`. It is `null` if it doesn't fit. What each type takes, a class
+of yours too, is in [json.md](../../documentation/json.md#a-class-converts-from-a-json-value) of the language.
 
 ## Ask what it holds
 
@@ -79,13 +70,18 @@ func KeyNames() {
 
 func show(json: Json) {
     switch json.value {
-        Dictionary<String, Json>: console.print("an object with", json.value.keys())
+        Dictionary<String, Json>: show_keys(json.value)
         String: console.print("the text", json.value)
         List<Json>: console.print("a list of", json.value.count)
         Double: console.print("the number", json.value)
         Boolean: console.print("it is", json.value)
         Null: console.print("nothing")
     }
+}
+
+func show_keys(object: Dictionary<String, Json>) {
+    var keys = object.keys()
+    console.print("an object with", keys)
 }
 ```
 ```output
@@ -104,11 +100,10 @@ A key or a place in `[ ]` is a `Json.Place`: a `String` or an `Integer`.
 | `Json()` | one that holds `null` |
 | `json.value = "Ada"` | lets it hold something else |
 
-**A text in a literal stays that text.** `{"name": name}` is right whatever somebody typed as their name. But `var json: Json? = name` reads the
-name as JSON.
+A text in a literal [stays that text](../../documentation/json.md#a-literal-in-a-json-place-is-that-json), but `var json: Json? = name` reads the name as JSON.
 
-JSON has no infinity. A `Float` or `Double` becomes a `Json?`, which is `null` for infinity and for what isn't a number, and so does everything
-that holds one. Put into `json.value`, such a number becomes `null` too.
+JSON has no infinity. [What holds one](../../documentation/json.md#a-class-converts-to-json) becomes a `Json?` that is `null`. Put into `json.value`, such a number
+becomes `null` too.
 
 ## Write it as a text
 
@@ -119,3 +114,31 @@ that holds one. Put into `json.value`, such a number becomes `null` too.
 
 The keys stay in the order in which you set them. Every number is a `Double`, so a whole number beyond 9,007,199,254,740,992 loses its last
 digits. Send such a number as a text.
+
+```gdscript title=written_json/written_json.spite entry
+var console = Console()
+
+func WrittenJson() {
+    var name = "Ada"
+    var json: Json = {"name": name, "tags": ["a", "b"], "age": 36}
+    console.print(json.text)
+    console.print(json.pretty_text)
+    var note = Json()
+    console.print(note.text)
+    note.value = "hello"
+    console.print(note.text)
+}
+```
+```output
+{"name":"Ada","tags":["a","b"],"age":36}
+{
+    "name": "Ada",
+    "tags": [
+        "a",
+        "b"
+    ],
+    "age": 36
+}
+null
+"hello"
+```

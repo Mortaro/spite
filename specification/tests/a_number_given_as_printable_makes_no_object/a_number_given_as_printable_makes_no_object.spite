@@ -1,0 +1,57 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
+func ANumberGivenAsPrintableMakesNoObject() {
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var total = lengths_of_numbers(1000, depth)
+    console.print("letters:", total)
+    var steps = _function_named("ANumberGivenAsPrintableMakesNoObject.lengths_of_numbers")
+    var asks_for_memory = steps.contains(" = allocate ")
+    console.print("asks for memory:", asks_for_memory)
+}
+
+func lengths_of_numbers(rounds: Integer, depth: Integer): Integer {
+    if depth > 0 {
+        return lengths_of_numbers(rounds, depth - 1)
+    }
+    var total = 0
+    var round = 0
+    while round < rounds {
+        total = total + shown_length(round)
+        round = round + 1
+    }
+    return total
+}
+
+func shown_length(value: Console.Printable): Integer {
+    var text: String = value
+    return text.length
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

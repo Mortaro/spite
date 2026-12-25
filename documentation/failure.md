@@ -205,6 +205,9 @@ func forget() {
 this value may be null (it is a CallUndoesProofError.Monster?), so 'name' cannot be read from it yet
 ```
 
+After an `if` that proves a value on one way only, the error also names the way that doesn't: "it is a Monster?, which line 12
+leaves unproven", or "which the 'if' on line 9 leaves unproven when it is false".
+
 If it can't, nothing more is needed:
 
 ```gdscript title=call_keeps_proof/monster.spite

@@ -1,0 +1,43 @@
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+
+var evaluates = List<HighIntermediaryRepresentation.Statements.Evaluate>()
+var reasons = List<String>()
+
+func note(reach: Reach) {
+    evaluates.clear()
+    reasons.clear()
+    var index = 0
+    while index < reach.sites.count {
+        var site = reach.sites[index]
+        if not site.held.is_empty {
+            evaluates.append(site.evaluate)
+            reasons.append(site.held)
+        }
+        index = index + 1
+    }
+}
+
+func apply(reach: Reach) {
+    var index = 0
+    while index < reach.sites.count {
+        var site = reach.sites[index]
+        var reason = reason_of(site.evaluate)
+        if not reason.is_empty {
+            site.hold(reason)
+        }
+        index = index + 1
+    }
+}
+
+func reason_of(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): String {
+    var index = 0
+    while index < evaluates.count {
+        if evaluates[index] === evaluated {
+            var reason = reasons[index]
+            crash reason.class == String
+            return reason
+        }
+        index = index + 1
+    }
+    return ""
+}

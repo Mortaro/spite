@@ -1,6 +1,7 @@
 # ../../../documentation/architecture.md#the-targets
 
 var names = SystemNames()
+var thread_slots = ThreadSlots()
 var emitter_state = Generators.X64.EmitterState()
 var system_libraries = List<String>()
 var system_imports = List<List<String>>()
@@ -40,6 +41,22 @@ var _milliseconds_into_rcx = "8B 4C 24 30"
 var _answer_one = "B8 01 00 00 00"
 var _entry_and_value_into_r8_and_r9 = "49 89 C8 49 89 D1 31 C9 31 D2 48 C7 44 24 20 00 00 00 00 48 C7 44 24 28 00 00 00 00"
 var _answer_zero = "31 C0"
+var _no_name = "31 C9"
+var _found_without_holding = "49 89 D0 48 89 CA B9 06 00 00 00"
+var _no_history = "45 31 C0"
+var _file_words = 9
+var _file_opened_to_read = "48 89 54 24 38 BA 00 00 00 80 41 B8 01 00 00 00 45 31 C9 48 C7 44 24 20 03 00 00 00 48 C7 44 24 28 00 00 00 00 48 C7 44 24 30 00 00 00 00"
+var _file_kept_and_measured = "48 89 44 24 40 48 89 C1 31 D2"
+var _size_written_and_kept = "48 8B 4C 24 38 48 89 01 48 89 44 24 38"
+var _mapping_asked = "48 8B 4C 24 40 31 D2 41 B8 02 00 00 00 45 31 C9 48 C7 44 24 20 00 00 00 00 48 C7 44 24 28 00 00 00 00"
+var _view_asked = "48 89 C1 BA 04 00 00 00 45 31 C0 45 31 C9 48 8B 44 24 38 48 89 44 24 20"
+var _unwind_words = 10
+var _first_of_all = "48 89 CA B9 01 00 00 00"
+var _guarantee_words = 5
+var _guarantee_pointed_at = "48 89 4C 24 20 48 8D 4C 24 20"
+var _finder_words = 6
+var _finder_arguments = "4D 89 C1 49 89 D0 48 89 CA 48 8D 49 03 48 C7 44 24 20 00 00 00 00 48 C7 44 24 28 00 00 00 00"
+var _unwind_arguments = "48 89 4C 24 20 49 89 D1 4C 89 C2 4C 8B 81 F8 00 00 00 31 C9 48 8D 44 24 40 48 89 44 24 28 48 8D 44 24 48 48 89 44 24 30 48 C7 44 24 38 00 00 00 00"
 
 func WindowsEmitting(starting_state: Generators.X64.EmitterState) {
     emitter_state = starting_state
@@ -53,7 +70,9 @@ func reload_library_of(from_the_library: Boolean): String {
     return names.reload_kernel_library
 }
 
-func emit_the_start(_state: Generators.X64.EmitterState) { }
+func emit_the_start(state: Generators.X64.EmitterState) {
+    thread_slots.emit_the_routines(state)
+}
 
 func emit_the_system_routines(_state: Generators.X64.EmitterState) { }
 
@@ -128,12 +147,39 @@ func call_a_primitive(name: String) {
         fixups.call_import("CreateEventA")
     } else if name == "prompt_woken" {
         fixups.call_import("SetEvent")
+    } else if name == "thread_slot_read" {
+        fixups.call_routine(thread_slots.reading_routine)
+    } else if name == "thread_slot_written" {
+        fixups.call_routine(thread_slots.writing_routine)
     } else if name == "thread_started" {
         routine_code.code(_entry_and_value_into_r8_and_r9)
         fixups.call_import("CreateThread")
     } else if name == "thread_joined" {
         emitter_state.encoder.move_small_immediate(emitter_state.encoder.rdx, _wait_forever)
         fixups.call_import("WaitForSingleObject")
+    } else if name == "own_image" {
+        routine_code.code(_no_name)
+        fixups.call_import("GetModuleHandleA")
+    } else if name == "image_holding" {
+        routine_code.code(_found_without_holding)
+        fixups.call_import("GetModuleHandleExA")
+    } else if name == "unwind_entry" {
+        routine_code.code(_no_history)
+        fixups.call_import("RtlLookupFunctionEntry")
+    } else if name == "caller_unwound" {
+        routine_code.code(_unwind_arguments)
+        fixups.call_import("RtlVirtualUnwind")
+    } else if name == "file_mapped" {
+        emit_a_file_mapped()
+    } else if name == "first_fault_handler" {
+        routine_code.code(_first_of_all)
+        fixups.call_import("AddVectoredExceptionHandler")
+    } else if name == "report_stack_kept" {
+        routine_code.code(_guarantee_pointed_at)
+        fixups.call_import("SetThreadStackGuarantee")
+    } else if name == "unwind_finder" {
+        routine_code.code(_finder_arguments)
+        fixups.call_import("RtlInstallFunctionTableCallback")
     } else {
         var windows_name = names.windows_name(name)
         fixups.call_import(windows_name)
@@ -151,7 +197,34 @@ func words_of_a_primitive(name: String, count: Integer): Integer {
     if name == "rest" or name == "rested_or_prompted" {
         return _timer_words
     }
+    if name == "file_mapped" {
+        return _file_words
+    }
+    if name == "caller_unwound" {
+        return _unwind_words
+    }
+    if name == "report_stack_kept" {
+        return _guarantee_words
+    }
+    if name == "unwind_finder" {
+        return _finder_words
+    }
     return count
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func emit_a_file_mapped() {
+    var routine_code = Generators.X64.RoutineCode(emitter_state.encoder, emitter_state.data_fixups)
+    var fixups = Generators.X64.Fixups(emitter_state)
+    routine_code.code(_file_opened_to_read)
+    fixups.call_import("CreateFileA")
+    routine_code.code(_file_kept_and_measured)
+    fixups.call_import("GetFileSize")
+    routine_code.code(_size_written_and_kept)
+    routine_code.code(_mapping_asked)
+    fixups.call_import("CreateFileMappingA")
+    routine_code.code(_view_asked)
+    fixups.call_import("MapViewOfFile")
 }
 
 # ../../../documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives

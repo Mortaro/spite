@@ -1,0 +1,33 @@
+var console = Console()
+var build = Build()
+
+# ../../../documentation/programs.md#the-operating-system-operating_system-and-target_operating_system
+func ADevelopmentBuildLeavesOutTheOtherSystemsLibrary() {
+    var answered: Long = 1
+    if build.target_operating_system == "windows" {
+        answered = ticks_of_windows()
+    } else {
+        answered = number_of_this_process()
+    }
+    console.print("this system answers its own call:", answered > 0)
+    if build.target_operating_system != "windows" {
+        answered = number_of_this_process()
+    }
+    console.print("and after a second question:", answered > 0)
+}
+
+func ticks_of_windows(): Long {
+    var windows = DynamicLibrary()
+    crash windows.load_file("kernel32.dll")
+    windows.declarations["ticks"] = DynamicLibrary.FunctionDeclaration("GetTickCount64", [], DynamicLibrary.CPointer)
+    var call = DynamicLibrary.Call(windows.declarations["ticks"])
+    return call.call()
+}
+
+func number_of_this_process(): Long {
+    var linux = DynamicLibrary()
+    crash linux.load_file("libc.so.6")
+    linux.declarations["process"] = DynamicLibrary.FunctionDeclaration("getpid", [], DynamicLibrary.CPointer)
+    var call = DynamicLibrary.Call(linux.declarations["process"])
+    return call.call()
+}

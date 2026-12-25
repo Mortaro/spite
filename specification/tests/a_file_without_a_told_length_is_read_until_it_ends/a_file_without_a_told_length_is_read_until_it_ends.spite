@@ -1,0 +1,70 @@
+var console = Console()
+
+var _wanted_count = 200
+var _zeros_wanted = 100000
+
+func AFileWithoutAToldLengthIsReadUntilItEnds() {
+    show("the system refuses to tell", "/proc/self/statm")
+    show("the system says 0", "/proc/sys/vm/max_map_count")
+    show("the system says too much", "/sys/devices/system/cpu/online")
+    show_a_part_further_on()
+    show_an_empty_file()
+    show_a_long_file()
+    show_a_file_that_never_ends()
+}
+
+func show(kind: String, path: Path) {
+    var file = File(path)
+    var part = file.read_buffer_at(0, _wanted_count)
+    var bytes = file.read_as_buffer()
+    var text = file.read_as_string()
+    crash part.class == Buffer
+    crash bytes.class == Buffer
+    crash text.class == String
+    var part_ends = ends_its_line(part)
+    var bytes_end = ends_its_line(bytes)
+    var text_ends = text.ends_with("\n")
+    console.print(kind, part_ends, bytes_end, text_ends)
+}
+
+func ends_its_line(bytes: Buffer): Boolean {
+    var last = bytes[bytes.filled_bytes - 1]
+    fallback last
+    return last == 10
+}
+
+func show_a_part_further_on() {
+    var file = File("/proc/sys/kernel/ostype")
+    var part = file.read_buffer_at(2, 3)
+    crash part.class == Buffer
+    var text = part.read_as_string()
+    var behind = file.read_buffer_at(_wanted_count, 3)
+    crash behind.class == Buffer
+    console.print("from byte 2 on:", text, "behind the end:", behind.filled_bytes)
+}
+
+func show_an_empty_file() {
+    var file = File(".spite/without_a_told_length.txt")
+    crash file.write_string("")
+    var bytes = file.read_as_buffer()
+    var part = file.read_buffer_at(5, _wanted_count)
+    crash bytes.class == Buffer
+    crash part.class == Buffer
+    console.print("an empty file:", bytes.filled_bytes, part.filled_bytes)
+}
+
+func show_a_long_file() {
+    var symbols = File("/proc/kallsyms").read_as_buffer()
+    crash symbols.class == Buffer
+    var is_whole = ends_its_line(symbols)
+    console.print("more than one part:", symbols.filled_bytes > _zeros_wanted, is_whole)
+}
+
+func show_a_file_that_never_ends() {
+    var endless = File("/dev/zero")
+    var part = endless.read_buffer_at(0, _zeros_wanted)
+    crash part.class == Buffer
+    console.print("a part of a file that never ends:", part.filled_bytes == _zeros_wanted)
+    var whole = endless.read_as_buffer()
+    console.print("all of it:", whole.class == Null)
+}

@@ -1,0 +1,34 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$compiler = (Resolve-Path -LiteralPath $compiler).Path
+Remove-Item -Recurse -Force (Join-Path $folder '.spite') -ErrorAction SilentlyContinue
+$errors = Join-Path $folder 'errors.txt'
+$output = Join-Path $folder 'output.txt'
+$arguments = @('--release', '--build', "`"--standard-library-path=$library`"")
+$first = Start-Process -FilePath $compiler -ArgumentList $arguments -WorkingDirectory $folder -NoNewWindow -PassThru -RedirectStandardError $errors -RedirectStandardOutput $output
+$handle = $first.Handle
+$before = @()
+$killed = $null
+$waits = 0
+while (-not $first.HasExited -and -not $killed -and $waits -lt 1200) {
+  $all = @(Get-CimInstance Win32_Process)
+  $compilers = @()
+  $queue = @($first.Id)
+  foreach ($round in 1..3) {
+    $next = @(); foreach ($id in $queue) { $next += @($all | Where-Object { $_.ParentProcessId -eq $id }) }
+    $compilers += @($next | Where-Object { $_.ExecutablePath -eq $compiler } | ForEach-Object { $_.ProcessId })
+    $queue = @($next | ForEach-Object { $_.ProcessId })
+  }
+  $fixed = (Test-Path $errors) -and (Select-String -LiteralPath $errors -Pattern 'fixed:' -Quiet)
+  if ($fixed) {
+    foreach ($one in $compilers) { if (-not $killed -and $before -notcontains $one) { Stop-Process -Id $one -Force; $killed = $one } }
+  } else {
+    $before += $compilers
+  }
+  Start-Sleep -Milliseconds 50
+  $waits++
+}
+$first.WaitForExit()
+if ($killed) { 'the restarted compile is killed' } else { 'no restarted compile was found' }
+if ($first.ExitCode -ne 0) { 'the first compile fails' } else { 'the first compile answers 0' }
+$last = @(Get-Content -LiteralPath $errors | ForEach-Object { $_.Trim() } | Where-Object { $_ -like 'error: *' }) | Select-Object -Last 1
+'its last error: ' + ($last -replace '^error: ', '' -replace ', answering .*$', '')

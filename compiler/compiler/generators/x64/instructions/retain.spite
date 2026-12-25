@@ -4,8 +4,6 @@ var fixups = Generators.X64.Fixups(state)
 var frames = Generators.X64.Frames(state)
 var opcodes = Generators.X64.Opcodes()
 
-var _lock_prefix = 240
-
 func Retain(starting_state: Generators.X64.EmitterState) {
     state = starting_state
     encoder = starting_state.encoder
@@ -20,7 +18,8 @@ func emit(retain: LowIntermediaryRepresentation.Instructions.Retain) {
     var zero = opcodes.jump_if_equal_code
     var skip = encoder.jump_if(zero)
     if state.program.uses_threads and retain.is_atomic and not state.counts_alone_here {
-        encoder.byte(_lock_prefix)
+        var locks = Generators.X64.CountLocks(state)
+        locks.lock_the_next_count()
     }
     encoder.increment_memory(object, 8)
     fixups.patch_here(skip)

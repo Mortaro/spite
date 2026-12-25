@@ -546,7 +546,8 @@ value.
 
 Any value can stand in the braces, one in each pair: anything after it is an error that names what is left over, since the
 brace was most likely meant as text. A text that would be nothing but one value is the value itself: `clicks`, without quotes and braces.
-If the value may be `null`, the braces stay, and `null` is shown as a text. With a call in it, the text can't be an argument, since a call never stands
+If the value may be `null`, the braces stay, and `null` is shown as a text. They stay as well where the place takes something else than a text:
+`var path: Path? = "{clicks}"`. With a call in it, the text can't be an argument, since a call never stands
 inside another:
 
 ```gdscript title=lone_hole_error/lone_hole_error.spite entry error

@@ -6,11 +6,14 @@ var gauge = Gauge()
 func HotReloadTakesAnEnumValueAddedLast() {
     var said = gauge.describe
     console.print(said)
-    var folder = build.program.replace("/", "\\")
-    var no_arguments = List<String>()
-    var copying = Process("copy /y {folder}\\changed.txt {folder}\\gauge.spite", no_arguments)
-    var copied = copying.run()
-    if copied != 0 {
+    var changed_path: Path? = "{build.program}/changed.txt"
+    var saved_path: Path? = "{build.program}/gauge.spite"
+    crash changed_path and saved_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text.class == String
+    var saved = File(saved_path)
+    if not saved.write_string(text) {
         console.print("gauge.spite could not be written")
     }
 }

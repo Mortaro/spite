@@ -4,7 +4,6 @@ var assignments: HighIntermediaryRepresentation.Assignments? = null
 var quiet: HighIntermediaryRepresentation.QuietValues? = null
 var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var gets = HighIntermediaryRepresentation.ListGets(model)
-var library = Mapping.LibraryFile()
 var candidates = Dictionary<String, String>()
 var lists_of = Dictionary<String, String>()
 var list_classes_of = Dictionary<String, String>()
@@ -31,6 +30,7 @@ var reading_intrinsics: List<String> = [
     "_processor_count$made"
     "_ticks_now$made"
     "_bands_that_pay$made"
+    "_bands_a_chunk_pays$made"
     "_resize_the_shared_room"
 ]
 
@@ -50,7 +50,9 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func found(): List<String> {
     var none_found = List<String>()
-    model.order.each(note_the_candidates_of)
+    var own_classes = Model.ProgramClasses()
+    var holders = own_classes.of(model)
+    holders.each(note_the_candidates_of)
     if candidates.is_empty {
         return none_found
     }
@@ -70,7 +72,7 @@ func found(): List<String> {
 
 func note_the_candidates_of(holder: Model.ClassModel) {
     fallback holder.is_singleton and holder.bound_types.is_empty
-    fallback not holder.key.starts_with("Spite.") and not library.holds(holder.file.path)
+    fallback not holder.key.starts_with("Spite.")
     fallback not high.entry or high.entry.owner != holder.key
     fallback not high.another_thread_counts(holder.key)
     crash taken

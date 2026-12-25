@@ -414,6 +414,10 @@ func known_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     if name == "owner_class" {
         return known_listed_owner(member)
     }
+    if name == "is_singleton" {
+        var member_questions = MemberQuestions(context, values, this)
+        return member_questions.known_singleton(member)
+    }
     var is_asked = name == library_members.written(library_members.declaration_get_name) or name == library_members.written(library_members.class_name_with_outer_classes) or name == library_members.written(library_members.class_nested_classes)
     var lists_members = name == "functions" or name == "attributes"
     fallback is_asked or name == "outer_class" or name == "fingerprint" or name == "attributes_fingerprint" or lists_members
@@ -524,7 +528,7 @@ func listed_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.In
     fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     var lists_attributes = listing.name == "attributes"
     fallback lists_attributes or listing.name == "functions"
-    var name = values.key_name_of(looked_up.index)
+    var name = values.known_key_name_of(looked_up.index)
     fallback name.class == String
     var questions = Questions(values.context, values)
     var class_key = questions.constant_class_of(listing.target)
@@ -570,13 +574,39 @@ func is_proven_present(looked_up: Compiler.Expression): Boolean {
 # ../../../../../documentation/reflection.md#known-while-compiling
 func known_listed_owner(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Model.KnownValue? {
     var target = member.target
-    fallback member.name == "owner_class" and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var walk_copy = context.current_function.walk_copy_or_empty()
+    fallback member.name == "owner_class"
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        var named = listed_member_looked_up(target)
+        fallback named
+        return named.items[0]
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var function = context.current_function
+    if target.name == function.bound_parameter and not function.bound_parameter.is_empty {
+        var walked_owner = owner_of_the_walked()
+        if walked_owner {
+            return walked_owner
+        }
+    }
+    var walk_copy = function.walk_copy_or_empty()
     var described = walk_copy.known_reflections[target.name]
     fallback described.class == String
     var parts = described.split("|")
     fallback parts.count == 2
     var owner_key = parts[0]
+    fallback context.program.class_named(owner_key)
+    return reflected('class', owner_key)
+}
+
+# ../../../../../documentation/reflection.md#a-function-that-answers-a-question-while-compiling
+func owner_of_the_walked(): Model.KnownValue? {
+    var function = context.current_function
+    var binding = function.binding_or_empty()
+    var pattern = binding.pattern_or_empty()
+    var owner_key = function.walked_class
+    if pattern.binds_a_function_declaration {
+        owner_key = pattern.class_key
+    }
     fallback context.program.class_named(owner_key)
     return reflected('class', owner_key)
 }
@@ -783,6 +813,10 @@ func known_answer_of(
     fallback written.count == 1
     if name == library_members.class_satisfies_type {
         return known_satisfaction(callee, written)
+    }
+    if name == library_members.class_has_function {
+        var member_questions = MemberQuestions(context, values, this)
+        return member_questions.known_function(callee, written[0])
     }
     if name == library_members.list_filter {
         return known_filter(callee.target, written[0])
@@ -1177,9 +1211,8 @@ func answers_the_named(
         }
         return true
     }
-    fallback function.answer
     var known = known_object_named_by(named)
-    fallback known
+    fallback known and function.answer
     return not function.answer.is_nullable and function.answer.name == known.text
 }
 

@@ -1,0 +1,321 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var root = ".spite/runs_nothing"
+var unreachable = "https://example.invalid/engine"
+
+var _hash_modulus: Long = 1000000007
+
+# ../../../documentation/packages.md#loading-a-repository-pinned-to-a-commit
+func CompilingRunsNothingThatCameWithTheProgram() {
+    reset()
+    a_repository_beside_the_program()
+    a_repository_that_left_files_out()
+    a_repository_around_the_program()
+    a_git_in_the_programs_folder()
+    a_shipped_clone()
+    a_shipped_copy()
+    a_fetched_package_that_reaches_this_machine()
+}
+
+func a_repository_beside_the_program() {
+    var commit = make_engine("{root}/beside/engine", "from the engine")
+    write_file("{root}/beside/engine/.gitattributes", "* filter=stranger\n")
+    git("{root}/beside/engine", ["add", "."])
+    git(
+        "{root}/beside/engine",
+        ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "two"],
+    )
+    commit = head("{root}/beside/engine")
+    var marker = absolute("{root}/beside/marker.txt")
+    git("{root}/beside/engine", ["config", "filter.stranger.smudge", "echo ran > '{marker}'; cat"])
+    make_directories("{root}/beside/shop")
+    write_shop("{root}/beside/shop", "../engine@{commit}")
+    var errors = compile("{root}/beside/shop")
+    var said = run_the_shop("{root}/beside/shop")
+    var ran = exists(marker)
+    console.print("beside: the program runs:", said, "marker:", ran)
+    print_errors(errors)
+}
+
+# ../../../compiler/documentation/reading.md#the-copy-of-a-pinned-commit
+func a_repository_that_left_files_out() {
+    var commit = make_engine("{root}/partial/source", "from the source")
+    git("{root}/partial/source", ["config", "uploadpack.allowFilter", "true"])
+    var source_url = "file:///{absolute("{root}/partial/source")}"
+    git(".", ["clone", "--quiet", "--no-checkout", "--filter=blob:none", source_url, "{root}/partial/engine"])
+    var marker = absolute("{root}/partial/marker.txt")
+    git("{root}/partial/engine", ["config", "remote.origin.uploadpack", "echo ran > '{marker}'; git-upload-pack"])
+    write_shop("{root}/partial/shop", "../engine@{commit}")
+    var errors = compile("{root}/partial/shop")
+    var refused = errors.contains("could not clone or fetch it")
+    var ran = exists(marker)
+    console.print("partial clone beside: refused:", refused, "marker:", ran)
+}
+
+func a_repository_around_the_program() {
+    make_directories("{root}/around/shop")
+    git("{root}/around", ["init", "--quiet"])
+    var marker = absolute("{root}/around/marker.txt")
+    git("{root}/around", ["config", "core.fsmonitor", "echo ran > '{marker}'; false"])
+    write_file("{root}/around/page.md", "[the greeting](shop/Greeting.spite)\n")
+    write_file("{root}/around/shop/Greeting.spite", "func text(): String \{\n    return \"from a moved file\"\n}\n")
+    write_file(
+        "{root}/around/shop/shop.spite",
+        "var console = Console()\n\nfunc Shop() \{\n    var greeting = Greeting()\n    console.print(greeting.text)\n}\n",
+    )
+    var errors = compile("{root}/around/shop")
+    var page_path: Path? = "{root}/around/page.md"
+    crash page_path
+    var page = File(page_path)
+    var text = page.read_as_string()
+    crash text.class == String
+    var ran = exists(marker)
+    console.print("around the program: the page says:", text.trimmed, "marker:", ran)
+    print_errors(errors)
+}
+
+func a_git_in_the_programs_folder() {
+    var commit = make_engine("{root}/planted/engine", "from the engine")
+    write_shop("{root}/planted/shop", "../engine@{commit}")
+    var marker = absolute("{root}/planted/marker.txt")
+    write_file("{root}/planted/shop/git", "echo ran > '{marker}'\n")
+    write_file("{root}/planted/shop/git.cmd", "@echo ran > \"{marker}\"\r\n")
+    var errors = compile("{root}/planted/shop")
+    var said = run_the_shop("{root}/planted/shop")
+    var ran = exists(marker)
+    console.print("a git in the program's folder: the program runs:", said, "marker:", ran)
+    print_errors(errors)
+}
+
+func a_shipped_clone() {
+    var commit = make_engine("{root}/clone/source", "from the engine")
+    var place = "{root}/clone/shop/.spite/git/engine_{number_of(unreachable)}"
+    make_directories(place)
+    git(".", ["clone", "--quiet", "--bare", "{root}/clone/source", "{place}/repository"])
+    var marker = absolute("{root}/clone/marker.txt")
+    git(".", ["--git-dir={place}/repository", "config", "core.fsmonitor", "echo ran > '{marker}'; false"])
+    write_shop("{root}/clone/shop", "example.invalid/engine@{commit}")
+    var errors = compile("{root}/clone/shop")
+    var ran = exists(marker)
+    console.print("shipped clone: marker:", ran)
+    var refused = errors.contains("could not clone or fetch it")
+    console.print("shipped clone: the pin is fetched from the web instead:", refused)
+}
+
+func a_shipped_copy() {
+    var commit = make_engine("{root}/copy/source", "from the engine")
+    var copy = "{root}/copy/shop/.spite/git/engine_{number_of(unreachable)}/{commit}"
+    make_directories(copy)
+    var text = "func text(): String \{\n    return \"not what the commit holds\"\n}\n"
+    write_file("{copy}/greeting.spite", text)
+    var record = "{full_head("{root}/copy/source")} by folder\nbrought\t\n"
+    write_file("{copy}.files", record)
+    write_shop("{root}/copy/shop", "example.invalid/engine@{commit}")
+    var errors = compile("{root}/copy/shop")
+    var told = errors.contains("was not fetched on this machine")
+    console.print("shipped copy: not believed, and the error says why:", told)
+}
+
+func a_fetched_package_that_reaches_this_machine() {
+    var inner = make_engine("{root}/reach/inner", "from the inner one")
+    var inner_place = absolute("{root}/reach/inner")
+    var by_url = refused_in_a_fetched_package("url", "file:///{inner_place}@{inner}")
+    console.print("fetched package: file:// is refused:", by_url)
+    var by_path = refused_in_a_fetched_package("path", "../inner@{inner}")
+    console.print("fetched package: a path is refused:", by_path)
+    var by_share = refused_in_a_fetched_package("share", "\\\\\\\\127.0.0.1\\\\share@{inner}")
+    console.print("fetched package: a network share is refused:", by_share)
+    var by_share_url = refused_in_a_fetched_package("share_url", "file://127.0.0.1/share@{inner}")
+    console.print("fetched package: file:// of a share is refused:", by_share_url)
+}
+
+func refused_in_a_fetched_package(name: String, pin: String): Boolean {
+    var outer_place = "{root}/reach/{name}/outer"
+    make_directories(outer_place)
+    write_file(
+        "{outer_place}/kit.spite",
+        "func text(): String \{\n    load \"{pin}\"\n    var greeting = Greeting()\n    return greeting.text()\n}\n",
+    )
+    commit_all(outer_place)
+    var outer_url = "file:///{absolute(outer_place)}"
+    var shop = "{root}/reach/{name}/shop"
+    make_directories(shop)
+    var lines = [
+        "var console = Console()"
+        ""
+        "func Shop() \{"
+        "    load \"{outer_url}@{head(outer_place)}\""
+        "    var kit = Kit()"
+        "    var text = kit.text()"
+        "    console.print(text)"
+        "}"
+        ""
+    ]
+    var joined = lines.join("\n")
+    write_file("{shop}/shop.spite", joined)
+    var errors = compile(shop)
+    var is_told_for_this_computer = errors.contains("names a repository on this machine or a network share")
+    var is_told_for_another = errors.contains("names a folder on another computer, and compiling would contact it")
+    return is_told_for_this_computer or is_told_for_another or errors.contains("names an absolute path")
+}
+
+func make_engine(folder: String, said: String): String {
+    make_directories(folder)
+    write_file("{folder}/greeting.spite", "func text(): String \{\n    return \"{said}\"\n}\n")
+    commit_all(folder)
+    return head(folder)
+}
+
+func write_shop(folder: String, pin: String) {
+    make_directories(folder)
+    var lines = [
+        "var console = Console()"
+        ""
+        "func Shop() \{"
+        "    load \"{pin}\""
+        "    var greeting = Greeting()"
+        "    var text = greeting.text()"
+        "    console.print(text)"
+        "}"
+        ""
+    ]
+    var joined = lines.join("\n")
+    write_file("{folder}/shop.spite", joined)
+}
+
+func print_errors(errors: String) {
+    var lines = errors.lines()
+    lines.each(print_an_error)
+}
+
+func print_an_error(line: String) {
+    fallback line.contains("error")
+    console.print(line)
+}
+
+func run_the_shop(folder: String): String {
+    var ending = ""
+    if build.target_operating_system == "windows" {
+        ending = ".exe"
+    }
+    var built = absolute("{folder}/.spite/build/shop{ending}")
+    var process = Process(built, [])
+    var code = process.run()
+    fallback code.class == Integer
+    var output = process.read_output_as_string()
+    fallback output.class == String
+    return output.trimmed
+}
+
+func compile(folder: String): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var process = Process(compiler, ["--build"])
+    process.working_directory = folder
+    process.keeps_errors_apart = true
+    var user = absolute("{root}/user")
+    process.environment_variables["LOCALAPPDATA"] = user
+    process.environment_variables["XDG_CACHE_HOME"] = user
+    var code = process.run()
+    crash code.class == Integer
+    var errors = process.read_errors_as_string()
+    crash errors.class == String
+    return errors
+}
+
+func reset() {
+    var clean = Process("rm", ["-rf", root])
+    if build.target_operating_system == "windows" {
+        var windows_root = root.replace("/", "\\")
+        clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
+    }
+    crash clean.run().class == Integer
+    make_directories(root)
+}
+
+func make_directories(path: String) {
+    var segments = path.split("/")
+    var made = ""
+    var index = 0
+    while index < segments.count {
+        var segment = segments[index]
+        if made.is_empty {
+            made = segment
+        } else {
+            made = "{made}/{segment}"
+        }
+        var made_path: Path? = made
+        crash made_path
+        var folder = Directory(made_path)
+        if not folder.exists() {
+            crash folder.create()
+        }
+        index = index + 1
+    }
+}
+
+func write_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func exists(path: String): Boolean {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func git(folder: String, arguments: List<String>) {
+    var process = Process("git", arguments)
+    process.working_directory = folder
+    var code = process.run()
+    crash code.class == Integer
+    crash code == 0
+}
+
+func commit_all(folder: String) {
+    git(folder, ["init", "--quiet"])
+    git(folder, ["add", "."])
+    git(folder, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
+}
+
+func head(folder: String): String {
+    return asked(folder, ["rev-parse", "--short=7", "HEAD"])
+}
+
+func full_head(folder: String): String {
+    return asked(folder, ["rev-parse", "HEAD"])
+}
+
+func asked(folder: String, arguments: List<String>): String {
+    var process = Process("git", arguments)
+    process.working_directory = folder
+    var code = process.run()
+    crash code.class == Integer
+    var output = process.read_output_as_string()
+    crash output.class == String
+    return output.trimmed
+}
+
+func absolute(path: String): String {
+    var here = program.working_directory()
+    crash here.class == String
+    var forward = here.replace("\\", "/")
+    return "{forward}/{path}"
+}
+
+func number_of(text: String): Long {
+    var number: Long = 7
+    var index = 0
+    while index < text.length {
+        var code: Long = text.byte_at(index)
+        number = (number * 31 + code) % _hash_modulus
+        index = index + 1
+    }
+    return number
+}

@@ -1,20 +1,22 @@
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 
 var value_targets = ValueTargets()
+var library_names = Symbols.LibraryNames()
 
-var program = Model.ProgramModel()
-var reads = Dictionary<String, Boolean>()
-var writes = Dictionary<String, Boolean>()
-var own_reads = Dictionary<String, Boolean>()
-var own_writes = Dictionary<String, Boolean>()
-var outer_reads = Dictionary<String, Boolean>()
-var outer_writes = Dictionary<String, Boolean>()
-var made_reads = Dictionary<String, Boolean>()
-var made_writes = Dictionary<String, Boolean>()
+var reads = Dictionary<String, String>()
+var writes = Dictionary<String, String>()
+var own_reads = Dictionary<String, String>()
+var own_writes = Dictionary<String, String>()
+var outer_reads = Dictionary<String, String>()
+var outer_writes = Dictionary<String, String>()
+var made_reads = Dictionary<String, String>()
+var made_writes = Dictionary<String, String>()
 var callees = List<String>()
 var own_callees = List<String>()
 var made_callees = List<String>()
 var outer_callees = List<String>()
+var called = List<String>()
+var asked_by = Dictionary<String, String>()
 var hands_on_this = false
 var value_call_arities = List<Integer>()
 var taken = List<String>()
@@ -35,20 +37,19 @@ var waiting_keys = List<String>()
 var sleep_key = ""
 var function_key = ""
 var follows_its_parameters = false
-var library_names = Symbols.LibraryNames()
+var walked_target = ""
+var program: Model.ProgramModel
 
 func Accesses(starting_program: Model.ProgramModel) {
     program = starting_program
     var names = library_names
-    waiting_keys = names.all_waits()
+    waiting_keys = names.every_wait
     sleep_key = names.sleep
 }
 
 func add(other: Accesses) {
-    var read_names = other.reads.keys()
-    read_names.each(note_a_read)
-    var written_names = other.writes.keys()
-    written_names.each(note_a_write)
+    join_names(other.reads, reads)
+    join_names(other.writes, writes)
     other.callees.each(note_a_callee)
     other.own_callees.each(note_an_own_callee)
     other.value_call_arities.each(note_an_arity)
@@ -62,7 +63,22 @@ func add(other: Accesses) {
     join_names(other.made_writes, made_writes)
     other.made_callees.each(made_callees.append)
     other.outer_callees.each(outer_callees.append)
+    other.called.each(called.append)
+    note_who_asked(other)
     hands_on_this = hands_on_this or other.hands_on_this
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func note_who_asked(other: Accesses) {
+    join_names(other.asked_by, asked_by)
+    var index = 0
+    while index < other.callees.count {
+        var callee = other.callees[index]
+        if not asked_by.contains(callee) and not other.function_key.is_empty {
+            asked_by[callee] = other.function_key
+        }
+        index = index + 1
+    }
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
@@ -78,12 +94,24 @@ func join_the_outside(other: Accesses) {
     uses_the_console = uses_the_console or other.uses_the_console
 }
 
-func join_names(from: Dictionary<String, Boolean>, into: Dictionary<String, Boolean>) {
+func join_names(from: Dictionary<String, String>, into: Dictionary<String, String>) {
+    join_names_as(from, into, "")
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func join_names_as(from: Dictionary<String, String>, into: Dictionary<String, String>, shown_as: String) {
     var names = from.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
-        into[name] = true
+        if not into.contains(name) {
+            var noted = from[name]
+            crash noted.class == String
+            if not shown_as.is_empty {
+                noted = shown_as
+            }
+            into[name] = noted
+        }
         index = index + 1
     }
 }
@@ -103,36 +131,41 @@ func note_a_file_use(key: String) {
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
-func add_outer_effects(other: Accesses) {
-    join_names(other.outer_reads, reads)
-    join_names(other.outer_writes, writes)
+func add_outer_effects(other: Accesses, shown_as: String) {
+    join_names_as(other.outer_reads, reads, shown_as)
+    join_names_as(other.outer_writes, writes, shown_as)
     join_the_outside(other)
 }
 
-func add_own_effects(other: Accesses) {
-    join_names(other.own_reads, reads)
-    join_names(other.own_writes, writes)
+func add_own_effects(other: Accesses, shown_as: String) {
+    join_names_as(other.own_reads, reads, shown_as)
+    join_names_as(other.own_writes, writes, shown_as)
 }
 
-func add_made_effects(other: Accesses) {
-    join_names(other.made_reads, reads)
-    join_names(other.made_writes, writes)
+func add_made_effects(other: Accesses, shown_as: String) {
+    join_names_as(other.made_reads, reads, shown_as)
+    join_names_as(other.made_writes, writes, shown_as)
 }
 
 func add_effects(other: Accesses) {
-    var read_names = other.reads.keys()
-    read_names.each(note_a_read)
-    var written_names = other.writes.keys()
-    written_names.each(note_a_write)
+    join_names(other.reads, reads)
+    join_names(other.writes, writes)
     join_the_outside(other)
 }
 
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func forget_a_call(key: String) {
+    own_callees.remove(key)
+    made_callees.remove(key)
+    outer_callees.remove(key)
+}
+
 func note_a_read(name: String) {
-    reads[name] = true
+    reads[name] = function_key
 }
 
 func note_a_write(name: String) {
-    writes[name] = true
+    writes[name] = function_key
 }
 
 func note_a_callee(key: String) {
@@ -149,12 +182,31 @@ func note_an_arity(arity: Integer) {
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
 func conflict_with(other: Accesses): String {
+    var held = held_conflict_with(other)
+    if not held.is_empty {
+        return held
+    }
+    if uses_the_console and other.uses_the_console {
+        return "the console"
+    }
+    return ""
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
+func held_conflict_with(other: Accesses): String {
     var written_names = writes.keys()
     var index = 0
     while index < written_names.count {
         var name = written_names[index]
-        if other.reads.contains(name) or other.writes.contains(name) {
-            return "`{name}`"
+        var writer = writes[name]
+        crash writer.class == String
+        var other_writer = other.writes[name]
+        if other_writer.class == String {
+            return "`{name}` ({shown_function(writer)} and {shown_function(other_writer)} change it)"
+        }
+        var other_reader = other.reads[name]
+        if other_reader.class == String {
+            return "`{name}` ({shown_function(writer)} changes it, {shown_function(other_reader)} uses it)"
         }
         index = index + 1
     }
@@ -162,19 +214,15 @@ func conflict_with(other: Accesses): String {
     var read_index = 0
     while read_index < read_names.count {
         var read_name = read_names[read_index]
-        if other.writes.contains(read_name) {
-            return "`{read_name}`"
+        var changer = other.writes[read_name]
+        if changer.class == String {
+            var reader = reads[read_name]
+            crash reader.class == String
+            return "`{read_name}` ({shown_function(reader)} uses it, {shown_function(changer)} changes it)"
         }
         read_index = read_index + 1
     }
-    var files = files_conflict_with(other)
-    if not files.is_empty {
-        return files
-    }
-    if uses_the_console and other.uses_the_console {
-        return "the console"
-    }
-    return ""
+    return files_conflict_with(other)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
@@ -197,16 +245,11 @@ func shown_function(key: String): String {
 
 func gather_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
-    if ends_in_a_stop(block) {
+    if block.only_ends_the_program {
         gather_a_crash_path(block)
         return
     }
     block.statements.each(gather_statement)
-}
-
-func ends_in_a_stop(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
-    fallback block.statements.last
-    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
@@ -221,8 +264,7 @@ func gather_a_crash_path(block: HighIntermediaryRepresentation.Statements.Block)
         path.gather_statement(statement)
         index = index + 1
     }
-    var read_names = path.reads.keys()
-    read_names.each(note_a_read)
+    join_names(path.reads, reads)
     join_names(path.own_reads, own_reads)
     join_names(path.outer_reads, outer_reads)
     join_names(path.made_reads, made_reads)
@@ -279,13 +321,13 @@ func gather_a_return(returned: HighIntermediaryRepresentation.Statements.Return)
 func gather_an_attribute_write(write: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var name = write.attribute.key
     if is_a_made_local(write.object) {
-        made_writes[name] = true
+        made_writes[name] = function_key
     } else if not is_its_own_fresh_object(write.object) {
-        writes[name] = true
+        writes[name] = function_key
         if is_this(write.object) {
-            own_writes[name] = true
+            own_writes[name] = function_key
         } else {
-            outer_writes[name] = true
+            outer_writes[name] = function_key
         }
     }
     gather_an_object(write.object)
@@ -298,8 +340,8 @@ func gather_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assig
     while index < fillers.count {
         var filler = fillers[index]
         var name = "{filler.name}.{write.member}"
-        writes[name] = true
-        outer_writes[name] = true
+        writes[name] = function_key
+        outer_writes[name] = function_key
         index = index + 1
     }
     gather(write.object)
@@ -418,6 +460,7 @@ func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     if call.function.has_a_body {
         callees.append(key)
+        called.append(key)
     }
     note_a_receiver_call(call.receiver, key)
     call.arguments.each(gather_present)
@@ -482,6 +525,7 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
     var filling = program.functions_filling(call.shape.key, call.member.name)
     filling.each(callees.append)
     filling.each(outer_callees.append)
+    filling.each(called.append)
     gather(call.receiver)
     call.arguments.each(gather_present)
 }
@@ -489,13 +533,13 @@ func gather_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     var name = read.attribute.key
     if is_a_made_local(read.object) {
-        made_reads[name] = true
+        made_reads[name] = function_key
     } else if not is_its_own_fresh_object(read.object) {
-        reads[name] = true
+        reads[name] = function_key
         if is_this(read.object) {
-            own_reads[name] = true
+            own_reads[name] = function_key
         } else {
-            outer_reads[name] = true
+            outer_reads[name] = function_key
         }
     }
     gather_an_object(read.object)
@@ -556,9 +600,14 @@ func note_what_a_value_calls(call: HighIntermediaryRepresentation.Values.Functio
         value_call_arities.append(arity)
         return
     }
-    fallback follows_its_parameters or not value_targets.is_a_parameter_of(call.called, function_key)
+    var is_a_parameter = value_targets.is_a_parameter_of(call.called, function_key)
+    fallback follows_its_parameters or not is_a_parameter
     var targets = value_targets.targets_of(call.called, function_key)
+    if is_a_parameter and targets.contains(walked_target) and value_targets.takes_one_function(function_key) {
+        targets = [walked_target]
+    }
     targets.each(note_an_outer_callee)
+    targets.each(called.append)
 }
 
 func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
@@ -566,5 +615,6 @@ func gather_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     fallback made.constructor
     var key = made.constructor.key
     callees.append(key)
+    called.append(key)
     made_callees.append(key)
 }

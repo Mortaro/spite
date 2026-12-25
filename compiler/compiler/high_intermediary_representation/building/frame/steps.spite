@@ -1,0 +1,127 @@
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+var rises = Dictionary<String, Boolean>()
+var is_studied = false
+var walked_key = ""
+var program: Model.ProgramModel
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var reach: Reach
+
+func Steps(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_reach: Reach,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    reach = starting_reach
+}
+
+func only_rises(name: String): Boolean {
+    study()
+    return rises[name] == true
+}
+
+func study() {
+    fallback not is_studied
+    is_studied = true
+    var index = 0
+    while index < reach.loop_holders.count {
+        var holder = reach.loop_holders[index]
+        walked_key = holder
+        if not reach.is_reached.contains(holder) {
+            study_block(reach.loop_bodies[index])
+        }
+        index = index + 1
+    }
+    var keys = reach.reached
+    index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var high = bodies[key]
+        if high {
+            walked_key = key
+            study_block(high.body)
+        }
+        index = index + 1
+    }
+}
+
+func study_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(study_statement)
+}
+
+func study_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        note("{walked_key}|{statement.name}", false)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        var is_a_step = is_a_local_step(statement)
+        note("{walked_key}|{statement.name}", is_a_step)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        var is_a_step = is_an_attribute_step(statement)
+        note("{statement.attribute.owner}.{statement.attribute.name}", is_a_step)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
+        note_a_shape_write(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        study_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        study_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        study_block(statement)
+    }
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func study_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        study_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            study_block(current.else_branch)
+        }
+    }
+}
+
+func note_a_shape_write(write: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    var fillers = program.fillers_of(write.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        note("{filler.name}.{write.member}", false)
+        index = index + 1
+    }
+}
+
+func note(name: String, is_a_step: Boolean) {
+    if not is_a_step {
+        rises[name] = false
+    } else if not rises.contains(name) {
+        rises[name] = true
+    }
+}
+
+func is_a_local_step(assignment: HighIntermediaryRepresentation.Statements.Assign): Boolean {
+    var sum = assignment.value
+    fallback sum.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback sum.left.class == HighIntermediaryRepresentation.Values.LocalRead
+    return sum.left.name == assignment.name and adds_a_number(sum)
+}
+
+func is_an_attribute_step(write: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    var sum = write.value
+    fallback sum.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback sum.left.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var read = sum.left.attribute
+    fallback sum.left.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback write.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return read.owner == write.attribute.owner and read.name == write.attribute.name and adds_a_number(sum)
+}
+
+func adds_a_number(sum: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    fallback sum.operator == 'add'
+    fallback sum.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return sum.right.number > 0
+}

@@ -69,6 +69,7 @@ var function_entry_label = -1
 var fault_handler_label = -1
 var resumable_table_label = -1
 var heap_state_label = -1
+var pieces_state_label = -1
 var heap_room_routine = -1
 var heap_page_routine = -1
 var heap_going_routine = -1
@@ -120,11 +121,16 @@ var _map_anonymous_pages = "31 FF BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF F
 var _is_a_failed_call = "48 3D 00 F0 FF FF"
 var _answer_one = "B8 01 00 00 00"
 var _answer_zero = "31 C0"
+var _file_opened = "52 48 89 CF 31 F6 31 D2 B8 02 00 00 00 0F 05 48 85 C0 78 48"
+var _file_measured = "50 48 89 C7 31 F6 BA 02 00 00 00 B8 08 00 00 00 0F 05 48 8B 4C 24 08 48 89 01"
+var _file_mapped_to_read = "48 89 C6 4C 8B 04 24 31 FF BA 01 00 00 00 41 BA 02 00 00 00 45 31 C9 B8 09 00 00 00 0F 05 48 83 C4 10 48 3D 00 F0 FF FF 76 02 31 C0 EB 03 5A 31 C0"
 var _past_the_last_slot_is_none_left = "3D 50 01 00 00 72 05 B8 FF FF FF FF"
 var _closed_pipes_ignored = "6A 00 6A 00 6A 00 6A 01 BF 0D 00 00 00 48 89 E6 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05 48 83 C4 20"
 var _interrupted_sleep_resumed = "48 89 E7 48 89 E6 B8 23 00 00 00 0F 05 48 83 F8 FC 74 ED"
 var _rcx_into_r8 = "49 89 C8"
-var _heap_state_size = 432
+var _heap_state_size = 456
+var _pieces_state_size = 40
+var _heap_lock_let_go = "48 C7 07 00 00 00 00"
 
 func SystemRoutines(starting_state: Generators.X64.EmitterState) {
     state = starting_state
@@ -418,12 +424,12 @@ func written_routines(): List<String> {
         "heap_block_grown"
         "zeroed_heap_block_grown"
         "pages"
+        "pages_given_back"
         "thread_slot"
-        "lstrlenA"
         "command_line"
-        "RtlLookupFunctionEntry"
-        "RtlVirtualUnwind"
-        "AddVectoredExceptionHandler"
+        "unwind_entry"
+        "caller_unwound"
+        "first_fault_handler"
         "last_fault_handler"
         "thread_started"
         "thread_joined"
@@ -467,19 +473,19 @@ func emit_the_body(name: String) {
         emit_the_heap_resizing()
     } else if name == "pages" {
         emit_the_page_reserving()
+    } else if name == "pages_given_back" {
+        emit_the_page_returning()
     } else if name == "prompt_event" {
         emit_the_prompt_event()
     } else if name == "thread_slot" {
         emit_the_slot_counting()
-    } else if name == "lstrlenA" {
-        emit_the_text_length()
     } else if name == "command_line" {
         emit_the_command_line()
-    } else if name == "RtlLookupFunctionEntry" {
+    } else if name == "unwind_entry" {
         emit_the_function_entry()
-    } else if name == "RtlVirtualUnwind" {
+    } else if name == "caller_unwound" {
         emit_the_unwinding()
-    } else if name == "AddVectoredExceptionHandler" {
+    } else if name == "first_fault_handler" {
         emit_the_fault_listening()
     } else if name == "last_fault_handler" {
         emit_the_filter_keeping()
@@ -545,30 +551,23 @@ func simple_bodies(): Dictionary<String, String> {
     bodies["program_ended"] = "89 CF B8 E7 00 00 00 0F 05"
     bodies["standard_stream"] = "48 89 C8"
     bodies["pages_emptied"] = "48 89 CF 48 89 D6 BA 04 00 00 00 B8 1C 00 00 00 0F 05 {_answer_one}"
-    bodies["pages_given_back"] = "48 89 CF 48 89 D6 B8 0B 00 00 00 0F 05 {_answer_one}"
     bodies["library_closed"] = _answer_one
     bodies["thread_slot_given_back"] = _answer_one
-    bodies["SetThreadStackGuarantee"] = _answer_one
-    bodies["RtlInstallFunctionTableCallback"] = _answer_one
+    bodies["report_stack_kept"] = _answer_one
+    bodies["unwind_finder"] = _answer_one
     bodies["rearm_the_guard"] = _answer_one
-    bodies["last_error"] = _answer_zero
-    bodies["last_error_restored"] = _answer_zero
-    bodies["RtlCaptureContext"] = "48 8B 44 24 40 48 89 81 F8 00 00 00 48 8D 44 24 48 48 89 81 98 00 00 00 48 89 A9 A0 00 00 00 {_answer_zero}"
+    bodies["context_captured"] = "48 8B 44 24 40 48 89 81 F8 00 00 00 48 8D 44 24 48 48 89 81 98 00 00 00 48 89 A9 A0 00 00 00 {_answer_zero}"
     bodies["rest"] = "89 C8 31 D2 41 B8 E8 03 00 00 41 F7 F0 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 {_interrupted_sleep_resumed} 48 83 C4 10 {_answer_one}"
     bodies["prompt_woken"] = "C7 01 01 00 00 00 48 89 CF BE 81 00 00 00 BA 01 00 00 00 B8 CA 00 00 00 0F 05 {_answer_one}"
     bodies["rested_or_prompted"] = "49 89 C8 89 D0 31 D2 41 B9 E8 03 00 00 41 F7 F1 48 69 D2 40 42 0F 00 48 83 EC 10 48 89 04 24 48 89 54 24 08 4C 89 C7 BE 80 00 00 00 31 D2 49 89 E2 B8 CA 00 00 00 0F 05 48 83 C4 10 31 C0 41 87 00"
-    bodies["GetCurrentThreadId"] = "65 8B 04 25 48 00 00 00"
     bodies["thread_slot_read"] = "65 48 8B 04 CD 80 14 00 00"
     bodies["thread_slot_written"] = "65 48 89 14 CD 80 14 00 00 {_answer_one}"
     bodies["clock_frequency"] = "48 C7 01 00 CA 9A 3B {_answer_one}"
     bodies["clock_ticks"] = "49 89 C8 48 83 EC 10 BF 01 00 00 00 48 89 E6 B8 E4 00 00 00 0F 05 48 8B 04 24 48 69 C0 00 CA 9A 3B 48 03 44 24 08 48 83 C4 10 49 89 00 {_answer_one}"
-    bodies["GetModuleHandleA"] = "48 B8 00 00 40 00 00 00 00 00"
-    bodies["GetModuleHandleExA"] = "48 8D 82 00 00 C0 FF 48 C1 E8 1F 75 0E 49 C7 00 00 00 40 00 {_answer_one} EB 02 {_answer_zero}"
-    bodies["GetModuleFileNameA"] = "48 B8 6C 66 2F 65 78 65 00 00 50 48 B8 2F 70 72 6F 63 2F 73 65 50 48 89 E7 48 89 D6 44 89 C2 B8 59 00 00 00 0F 05 48 83 C4 10 48 85 C0 79 02 {_answer_zero}"
-    bodies["CreateFileA"] = "48 89 CF 31 F6 31 D2 B8 02 00 00 00 0F 05 48 85 C0 79 04 48 83 C8 FF"
-    bodies["GetFileSize"] = "48 89 CF 31 F6 BA 02 00 00 00 B8 08 00 00 00 0F 05"
-    bodies["CreateFileMappingA"] = "48 89 C8"
-    bodies["MapViewOfFile"] = "48 8B 74 24 68 49 89 C8 31 FF BA 01 00 00 00 41 BA 02 00 00 00 45 31 C9 B8 09 00 00 00 0F 05 48 3D 00 F0 FF FF 76 02 {_answer_zero}"
+    bodies["own_image"] = "48 B8 00 00 40 00 00 00 00 00"
+    bodies["image_holding"] = "49 89 D0 48 89 CA 48 8D 82 00 00 C0 FF 48 C1 E8 1F 75 0E 49 C7 00 00 00 40 00 {_answer_one} EB 02 {_answer_zero}"
+    bodies["image_path"] = "48 B8 6C 66 2F 65 78 65 00 00 50 48 B8 2F 70 72 6F 63 2F 73 65 50 48 89 E7 48 89 D6 44 89 C2 B8 59 00 00 00 0F 05 48 83 C4 10 48 85 C0 79 02 {_answer_zero}"
+    bodies["file_mapped"] = "{_file_opened} {_file_measured} {_file_mapped_to_read}"
     return bodies
 }
 
@@ -592,7 +591,7 @@ func emit_the_thread_start() {
     code("4C 89 C8")
     var started = encoder.jump()
     land(child)
-    code("BF 01 10 00 00 4C 89 CE B8 9E 00 00 00 0F 05 B8 BA 00 00 00 0F 05 65 48 89 04 25 48 00 00 00")
+    code("BF 01 10 00 00 4C 89 CE B8 9E 00 00 00 0F 05 B8 BA 00 00 00 0F 05 65 48 89 04 25 48 00 00 00 31 ED")
     code("48 83 EC 20 49 8D 81 00 00 FC FF 48 89 04 24 48 C7 44 24 08 00 00 00 00 48 C7 44 24 10 {_signal_stack_size}")
     code("48 89 E7 31 F6 B8 83 00 00 00 0F 05 48 83 C4 20")
     code("48 8B 04 24 48 8B 7C 24 08 FF D0 89 C3")
@@ -771,7 +770,7 @@ func c_thread_labels() {
 func emit_the_fault_listening() {
     fault_handler_label = zeroed_label(8)
     state.program.name_state(fault_handler_label, "fault.handler")
-    at_label("48 89 15", fault_handler_label)
+    at_label("48 89 0D", fault_handler_label)
     code(
         "31 FF BE {_signal_stack_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
     )
@@ -946,11 +945,20 @@ func map_a_heap_chunk() {
     land(ends_there)
     code("48 8B 7C 24 18 48 8D 83 00 00 40 00 48 89 47 10 48 8D 83 00 20 00 00 48 89 47 08 48 81 47 18 00 00 40")
     code("00")
+    count_a_chunk_fetched_again()
     var made = encoder.jump()
     land(no_more)
     code("48 8B 7C 24 18 48 C7 47 08 00 00 00 00 48 C7 47 10 00 00 00 00 31 C0")
     land(made)
     code("41 5A 41 59 5A 5F 5D 5B C3")
+}
+
+# ../../../documentation/architecture.md#the-heap-of-a-linux-build
+func count_a_chunk_fetched_again() {
+    code("48 8B 8F C0 01 00 00 48 81 E9 00 00 40 00")
+    var none_was_given_back = encoder.jump_if(_jump_if_less)
+    code("48 89 8F C0 01 00 00 48 81 87 B8 01 00 00 00 00 40 00")
+    land(none_was_given_back)
 }
 
 # ../../../documentation/architecture.md#the-heap-of-a-linux-build
@@ -1044,6 +1052,7 @@ func give_back_the_free_pages_and_chunks() {
     code("4C 8B AB 08 10 00 00 48 C7 83 08 10 00 00 00 00 00 00 48 81 BB 00 10 00 00 00 E0 3F 00")
     var give_its_pages = encoder.jump_if(_jump_if_not_equal)
     code("48 89 DF BE 00 00 40 00 B8 0B 00 00 00 0F 05 49 81 6C 24 18 00 00 40 00")
+    code("49 81 84 24 C0 01 00 00 00 00 40 00")
     var next_chunk = encoder.jump()
     land(give_its_pages)
     code("BD 02 00 00 00")
@@ -1062,7 +1071,8 @@ func give_back_the_free_pages_and_chunks() {
     code("66 81 3C 6B 00 10")
     encoder.jump_if_to(_jump_if_equal, each_page_of_the_run)
     land(run_ends)
-    code("44 89 F7 48 C1 E7 0C 48 01 DF 89 EE 44 29 F6 48 C1 E6 0C BA 04 00 00 00 B8 1C 00 00 00 0F 05")
+    code("44 89 F7 48 C1 E7 0C 48 01 DF 89 EE 44 29 F6 48 C1 E6 0C 49 01 B4 24 C0 01 00 00")
+    code("BA 04 00 00 00 B8 1C 00 00 00 0F 05")
     encoder.jump_to(find_a_run)
     land(next_chunk)
     land(next_chunk_too)
@@ -1110,14 +1120,17 @@ func give_a_heap_block_back() {
     var alone = encoder.jump_if(_jump_if_above_or_equal)
     code("49 89 C1")
     take_the_heap_lock()
-    code("48 8B 54 F7 30 49 89 11 4C 89 4C F7 30 89 F1 C1 E9 02 83 C1 04 83 E6 03 67 8D 56 05 48 D3 E2 48 03 57")
-    code("20 48 89 57 20 48 81 FA 00 00 00 01")
+    code("48 8B 54 F7 30 49 89 11 4C 89 4C F7 30 89 F1 C1 E9 02 83 C1 04 83 E6 03 67 8D 56 05 48 D3 E2")
+    code("48 01 97 B0 01 00 00 48 03 57 20 48 89 57 20 48 81 FA 00 00 00 01")
     var no_sweep = encoder.jump_if(_jump_if_less)
     code("48 C1 E2 03 48 3B 57 18")
     var no_sweep_too = encoder.jump_if(_jump_if_less)
+    code("48 8B 97 B8 01 00 00 48 C1 E2 04 48 3B 97 B0 01 00 00")
+    var much_was_fetched_again = encoder.jump_if(_jump_if_above)
     call_at(heap_sweeping_routine)
     land(no_sweep)
     land(no_sweep_too)
+    land(much_was_fetched_again)
     code("48 C7 07 00 00 00 00 C3")
     land(alone)
     code("48 89 C7 B8 0B 00 00 00 0F 05 C3")
@@ -1165,8 +1178,49 @@ func heap_label(): Integer {
     return heap_state_label
 }
 
-# ../../../documentation/architecture.md#the-linux-target
+func pieces_label(): Integer {
+    if pieces_state_label < 0 {
+        pieces_state_label = zeroed_label(_pieces_state_size)
+        state.program.name_state(pieces_state_label, "pages.pieces")
+    }
+    return pieces_state_label
+}
+
+# ../../../documentation/architecture.md#the-pages-of-a-linux-build
 func emit_the_page_reserving() {
+    code("48 81 F9 00 00 01 00")
+    var is_no_piece = encoder.jump_if(_jump_if_not_equal)
+    var pieces = pieces_label()
+    at_label("48 8D 3D", pieces)
+    take_the_heap_lock()
+    code("48 8B 57 20 48 85 D2")
+    var none_given_back = encoder.jump_if(_jump_if_equal)
+    code("48 FF CA 48 89 57 20 48 8B 77 18 48 8B 04 D6")
+    var taken = encoder.jump()
+    land(none_given_back)
+    code("48 8B 47 08 48 8D 90 00 00 01 00 48 3B 57 10")
+    var fits = encoder.jump_if(_jump_if_below_or_equal)
+    code("57 BE 00 00 00 01")
+    code(_map_anonymous_pages)
+    code("5F")
+    code(_is_a_failed_call)
+    var no_region = encoder.jump_if(_jump_if_above)
+    code("48 8D 90 00 00 00 01 48 89 57 10 48 05 FF FF 00 00 66 31 C0 48 8D 90 00 00 01 00")
+    land(fits)
+    code("48 89 57 08")
+    land(taken)
+    code(_heap_lock_let_go)
+    var done = encoder.jump()
+    land(no_region)
+    code(_heap_lock_let_go)
+    code("B9 00 00 01 00")
+    land(is_no_piece)
+    map_pages_alone()
+    land(done)
+}
+
+# ../../../documentation/architecture.md#the-pages-of-a-linux-build
+func map_pages_alone() {
     code("48 89 CA")
     code("52 48 8D B2 00 00 01 00")
     code(_map_anonymous_pages)
@@ -1188,6 +1242,41 @@ func emit_the_page_reserving() {
     land(done)
 }
 
+# ../../../documentation/architecture.md#the-pages-of-a-linux-build
+func emit_the_page_returning() {
+    code("48 89 CF 48 89 D6 48 81 FA 00 00 01 00")
+    var is_no_piece = encoder.jump_if(_jump_if_not_equal)
+    code("BA 04 00 00 00 B8 1C 00 00 00 0F 05 85 C0")
+    var stays_filled = encoder.jump_if(_jump_if_not_equal)
+    code("49 89 F8")
+    var pieces = pieces_label()
+    at_label("48 8D 3D", pieces)
+    take_the_heap_lock()
+    code("48 8B 77 18 48 85 F6")
+    var has_room = encoder.jump_if(_jump_if_not_equal)
+    code("57 41 50 BE 00 00 80 00")
+    code(_map_anonymous_pages)
+    code("41 58 5F")
+    code(_is_a_failed_call)
+    var no_room = encoder.jump_if(_jump_if_above)
+    code("48 89 47 18 48 89 C6")
+    land(has_room)
+    code("48 8B 57 20 48 81 FA 00 00 10 00")
+    var is_full = encoder.jump_if(_jump_if_above_or_equal)
+    code("4C 89 04 D6 48 FF C2 48 89 57 20")
+    code(_heap_lock_let_go)
+    var given = encoder.jump()
+    land(no_room)
+    land(is_full)
+    code(_heap_lock_let_go)
+    code("4C 89 C7 BE 00 00 01 00")
+    land(is_no_piece)
+    land(stays_filled)
+    code("B8 0B 00 00 00 0F 05")
+    land(given)
+    code(_answer_one)
+}
+
 # ../../../documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
 func emit_the_prompt_event() {
     prompt_event_label = zeroed_label(8)
@@ -1201,16 +1290,6 @@ func emit_the_slot_counting() {
     code(_answer_one)
     at_label("F0 0F C1 05", thread_slot_count_label)
     code(_past_the_last_slot_is_none_left)
-}
-
-func emit_the_text_length() {
-    code(_answer_zero)
-    var counting = encoder.position
-    code("80 3C 01 00")
-    var ended = encoder.jump_if(_jump_if_equal)
-    code("48 FF C0")
-    encoder.jump_to(counting)
-    land(ended)
 }
 
 func emit_the_command_line() {
@@ -1299,13 +1378,15 @@ func emit_the_unwinding() {
     if resumable_table_label < 0 {
         resumable_table_label = resumable_table()
     }
-    code("48 8B 4C 24 68 48 8B 81 F8 00 00 00 48 2D 00 10 40 00")
+    code("48 8B 81 F8 00 00 00 48 2D 00 10 40 00")
     at_label("48 8D 35", resumable_table_label)
     code("48 8B 16 48 83 C6 08 48 85 D2 74 44 8B 3E 48 39 F8 72 34 8B 7E 04 48 39 F8 73 2C 8B 7E 08")
     code("48 03 B9 98 00 00 00 48 8B 07 48 89 81 A0 00 00 00 48 8B 47 08 48 89 81 F8 00 00 00")
-    code("48 83 C7 10 48 89 B9 98 00 00 00 EB 42 48 83 C6 0C 48 FF CA EB B7")
-    code("48 8B 81 A0 00 00 00 48 85 C0 74 22 48 8B 50 08 48 89 91 F8 00 00 00 48 8D 50 10 48 89 91 98 00 00 00")
-    code("48 8B 10 48 89 91 A0 00 00 00 EB 0B 48 C7 81 F8 00 00 00 00 00 00 00 {_answer_zero}")
+    code("48 83 C7 10 48 89 B9 98 00 00 00 EB 35 48 83 C6 0C 48 FF CA EB B7")
+    code("48 8B 81 A0 00 00 00 48 85 C0 74 2C 48 8B 50 08 48 89 91 F8 00 00 00 48 8D 50 10 48 89 91 98 00 00 00")
+    code(
+        "48 8B 10 48 89 91 A0 00 00 00 48 8B 91 A0 00 00 00 48 85 D2 75 0B 48 C7 81 F8 00 00 00 00 00 00 00 {_answer_zero}",
+    )
 }
 
 # ../../../documentation/architecture.md#the-linux-target

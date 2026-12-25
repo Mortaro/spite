@@ -62,8 +62,23 @@ more, it is lost and the program goes on.
 
 | Write | You get |
 |---|---|
-| `console.read_line()` | the next line that is typed, without its end. It waits for it. `null` when the input is over, and for a line that isn't text |
-| `console.is_a_terminal('output')` | whether that stream goes to a person's terminal. `false` for a file and for another program |
+| `console.read_line()` | the next line that is typed, without its end. It waits for it. `null` when the input is over, and for a line that isn't text. On Windows a file or another program's output is also over at a byte 26 (Ctrl+Z), and Linux reads on |
+| `console.is_a_terminal('output')` | whether that stream goes to a person's terminal. `false` for a file and for another program. Windows says `true` for `nul`, which throws everything away, and Linux `false` for `/dev/null` |
+
+```gdscript title=no_terminal/no_terminal.spite entry
+var console = Console()
+
+func NoTerminal() {
+    if not console.is_a_terminal('output') {
+        console.print("this goes to a file or another program")
+    }
+    console.error("and this to the stream for errors")
+}
+```
+```output
+this goes to a file or another program
+and this to the stream for errors
+```
 
 # `Console.Styled`
 
@@ -88,6 +103,23 @@ Only a terminal gets the look. A file or another program gets the plain text, as
 
 `styled.value` is the value and `styled.look` its look. The value can be a `Styled` too. It then keeps the look around it and changes only
 what its own look sets.
+
+```gdscript title=nested_look/nested_look.spite entry
+var console = Console()
+
+func NestedLook() {
+    var underlined = Console.Look()
+    underlined.underline = true
+    var red = Console.Look()
+    red.background = "red"
+    var inner = Console.Styled("very", underlined)
+    var outer = Console.Styled(inner, red)
+    console.print(outer, inner.value, outer.look.bold, inner.look.underline)
+}
+```
+```output
+very very false true
+```
 
 # `Console.Look`
 
