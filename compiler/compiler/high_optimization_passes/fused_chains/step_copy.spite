@@ -4,17 +4,20 @@ var taken_item = "$taken_item"
 var item_name = ""
 var next: StepCopy? = null
 var step: Step
+var owner: Model.ClassModel
 var number: Integer
 var line: Integer
 var keeps_its_lines: Boolean
 
 func StepCopy(
     starting_step: Step,
+    starting_owner: Model.ClassModel,
     starting_number: Integer,
     starting_line: Integer,
     starting_keeps_its_lines: Boolean,
 ) {
     step = starting_step
+    owner = starting_owner
     number = starting_number
     line = starting_line
     keeps_its_lines = starting_keeps_its_lines
@@ -45,6 +48,7 @@ func parameters(): List<Model.ParameterModel> {
 func parameter_in_the_copy(parameter: Model.ParameterModel): Model.ParameterModel {
     var made = parameter.copy()
     made.name = name_in_the_copy(parameter.name)
+    made.is_variadic = false
     return made
 }
 
@@ -164,8 +168,21 @@ func rewritten(value: Compiler.Value): Compiler.Value {
     if number > 0 and step.reads_the_item(value) {
         return item_read_as(value)
     }
+    if number > 0 and step.is_read_of_the_list(value) {
+        return read_of_the_first_list(value)
+    }
     var copy = HighOptimizationPasses.BodyCopy(this)
     return copy.own_node(value)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func read_of_the_first_list(read: Compiler.Value): Compiler.Value {
+    crash read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var attribute = owner.attribute_named(read.attribute.name)
+    crash attribute
+    var first_type = owner.type_of_an_instance()
+    var first_list = HighIntermediaryRepresentation.Values.ThisRead(first_type)
+    return HighIntermediaryRepresentation.Values.AttributeRead(first_list, attribute)
 }
 
 func item_read_as(read: Compiler.Value): Compiler.Value {

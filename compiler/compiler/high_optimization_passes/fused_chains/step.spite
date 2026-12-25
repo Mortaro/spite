@@ -31,7 +31,9 @@ var _own_reads = 0
 var _item_reads = 0
 var _length_reads = 0
 var _appends = 0
+var _reported_reads = 0
 var _has_given = false
+var _is_in_a_report = false
 
 func Step(starting_model: Model.ProgramModel, plain: HighIntermediaryRepresentation.HighFunction) {
     model = starting_model
@@ -53,7 +55,7 @@ func read_the_parts() {
     item_type = type_of_the_items
     split_around_the_loop()
     count_in(body.statements)
-    fallback _waits == 0 and _facts == 0 and not function.parameters.any(is_variadic)
+    fallback _waits == 0 and _facts == 0
     start.each(note_a_made_list)
     opened = call_it_answers
     if loop {
@@ -63,10 +65,6 @@ func read_the_parts() {
         return
     }
     only_counts = is_a_list_function and _loops == 0 and _length_reads > 0 and _own_reads == _length_reads and answers
-}
-
-func is_variadic(parameter: Model.ParameterModel): Boolean {
-    return parameter.is_variadic
 }
 
 func get_answers(): Boolean {
@@ -254,16 +252,18 @@ func get_type_of_the_items(): Model.Type? {
 }
 
 func asks_nothing_else(walk: HighIntermediaryRepresentation.Statements.While): Boolean {
-    fallback walks_its_list and answers and start.all(only_starts)
+    fallback walks_its_list and answers and start.all(only_starts) and starts_without_a_call()
     _own_reads = 0
     _item_reads = 0
+    _reported_reads = 0
     count_in(walk.body.statements)
-    fallback _own_reads == _item_reads
-    var in_the_loop = _own_reads
+    fallback _own_reads == _item_reads + _reported_reads
+    var in_the_loop = _item_reads
     _own_reads = 0
+    _reported_reads = 0
     count_in(start)
     count_in(end)
-    fallback _own_reads == 0
+    fallback _own_reads == _reported_reads
     var in_the_steps = 2 * _uses.many + 1
     var asked = _uses.in_block(body, position)
     keeps_the_position = asked != in_the_steps + in_the_loop
@@ -299,8 +299,56 @@ func is_a_count(value: Compiler.Value?): Boolean {
 }
 
 func only_starts(statement: Compiler.Statement): Boolean {
-    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
-    return is_a_new_library_object(statement.value) or is_a_constant(statement.value)
+    return statement.class == HighIntermediaryRepresentation.Statements.Declare
+}
+
+func starts_without_a_call(): Boolean {
+    fallback function.declaration and function.declaration.body
+    var written = function.declaration.body.statements
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+            return true
+        }
+        fallback calls_nothing(statement) or makes_an_object_of_the_library(statement)
+        index = index + 1
+    }
+    return false
+}
+
+func calls_nothing(statement: Compiler.WrittenStatement): Boolean {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_statement(statement)
+    return walk.called_names().is_empty
+}
+
+func makes_an_object_of_the_library(statement: Compiler.WrittenStatement): Boolean {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    var index = 0
+    while index < start.count {
+        var declared = start[index]
+        if declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.name == statement.name {
+            return is_a_new_library_object(declared.value)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+func values_read_at_the_start(): List<Compiler.Value> {
+    var found = List<Compiler.Value>()
+    var index = 0
+    while index < start.count {
+        var declared = start[index]
+        if declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.value and (not is_a_constant(declared.value) and not is_a_new_library_object(declared.value)) {
+            found.append(declared.value)
+        }
+        index = index + 1
+    }
+    return found
 }
 
 func is_a_constant(value: Compiler.Value?): Boolean {
@@ -335,15 +383,36 @@ func count_a_statement(statement: Compiler.Statement) {
         _returns = _returns + 1
     } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited {
         _waits = _waits + 1
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        count_a_report(statement.then_branch)
     }
     inner_blocks_of(statement).each(count_statements)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func count_a_report(branch: HighIntermediaryRepresentation.Statements.Block) {
+    fallback branch.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+    _is_in_a_report = true
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(branch)
+    _is_in_a_report = false
 }
 
 func count_statements(statements: List<Compiler.Statement>) {
     statements.each(count_a_statement)
 }
 
+func is_read_of_the_list(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_this(value.object)
+}
+
 func rewritten(value: Compiler.Value): Compiler.Value {
+    if _is_in_a_report {
+        if is_read_of_the_list(value) {
+            _reported_reads = _reported_reads + 1
+        }
+        return value
+    }
     if is_this(value) {
         _own_reads = _own_reads + 1
     } else if is_the_length(value) {

@@ -7733,7 +7733,7 @@ after names and types are resolved, and asks `Step` (`fused_chains/step.spite`) 
 
 | Question | It holds when |
 | --- | --- |
-| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position. Before the loop it only names constants and new library objects |
+| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, and calls nothing but getters and the making of new library objects |
 | Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it. After the append, the rest of the pass only counts in locals, since the next step's body stands before it |
 
 A step in the middle answers yes to both, the first step too, and the last one only to the first. The functions are
@@ -7746,6 +7746,8 @@ or neither (`copy()`). How the parts are put together:
 - **The position.** A step that names its position elsewhere (`map_with_index`, `find_index_by_`) keeps a counter of its
   own, which counts the items that reach it.
 - **A step with no loop** that only reads its list's count (`filter(f).count`) is a counter as well.
+- **The words of a crash.** A report shows what the function can see, the list's `_length` among it. A later step has no
+  list of its own any more, so its report shows the first list's (`tests/a_merged_step_reports_its_list`).
 - **`values()` and `keys()`** of a `Dictionary` answer a copy of a list the object holds. A library function that is one
   such answer is opened where it is called, so the copy is the chain's first step and the loop walks the held list. A
   program's own function of that form is not opened: a reload swaps it alone, and its callers would keep the old body.
@@ -7782,8 +7784,9 @@ loop never goes past the count the list had when it started
 
 **Where a chain ends:**
 
-- The arguments of a later step are evaluated before the first loop. Nobody can tell when each is a constant, a local,
-  an attribute no step writes, or a function by its name. A call or a sum as an argument ends the chain there.
+- The arguments of a later step, and what its function starts with, are worked out before the loop. A chain stays apart
+  when a step before it may write what they read
+  ([proofs.md](proofs.md#what-a-later-step-is-given-is-worked-out-first)).
 - A walk that answers nothing, `each(f)`, `each_` or one of the program's own, runs on the list the steps before it made,
   so what it writes changes no answer of theirs, and it may run in bands
   (`tests/a_walk_without_an_answer_waits_for_the_chain`).

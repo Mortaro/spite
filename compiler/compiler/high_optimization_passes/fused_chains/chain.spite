@@ -56,7 +56,7 @@ func add_before(call: HighIntermediaryRepresentation.Values.Call): Boolean {
 }
 
 func call_before(following: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call? {
-    fallback following.index_path.is_empty and following.arguments.all(is_plain)
+    fallback following.index_path.is_empty
     fallback following.receiver.class == HighIntermediaryRepresentation.Values.Call
     var before = following.receiver
     fallback before.value_type.name == following.function.owner and not before.value_type.is_nullable
@@ -72,7 +72,7 @@ func call_answered_by(call: HighIntermediaryRepresentation.Values.Call): HighInt
     var step = step_of(call.function)
     fallback step and step.opened
     fallback step.opened.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
-    fallback call.receiver and is_plain(call.receiver)
+    fallback is_held(call.receiver)
     functions_opened.append(call.function)
     var read = step.opened.receiver.copy()
     read.object = call.receiver
@@ -136,77 +136,34 @@ func is_a_loop(statement: Compiler.WrittenStatement): Boolean {
     return statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement
 }
 
-# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
-func is_plain(value: Compiler.Value): Boolean {
-    switch value {
-        HighIntermediaryRepresentation.Values.WholeNumber: return true
-        HighIntermediaryRepresentation.Values.DecimalNumber: return true
-        HighIntermediaryRepresentation.Values.TextConstant: return true
-        HighIntermediaryRepresentation.Values.NullConstant: return true
-        HighIntermediaryRepresentation.Values.LocalRead: return true
-        HighIntermediaryRepresentation.Values.ThisRead: return true
-        HighIntermediaryRepresentation.Values.Class.Object: return true
-        HighIntermediaryRepresentation.Values.AttributeRead: return is_a_plain_part(value.object)
-        HighIntermediaryRepresentation.Values.Conversion: return value.never_halts() and is_a_plain_part(value.converted)
-        HighIntermediaryRepresentation.Values.Function.Value: return not value.receiver or is_a_plain_part(value.receiver)
-        HighIntermediaryRepresentation.Values.Negation: return false
-        HighIntermediaryRepresentation.Values.MachineOperation: return is_a_plain_operation(value)
-        HighIntermediaryRepresentation.Values.PresenceTest: return is_a_plain_part(value.tested)
-        HighIntermediaryRepresentation.Values.Call: return false
-        HighIntermediaryRepresentation.Values.MakeObject: return false
-        HighIntermediaryRepresentation.Values.ForeignCall: return false
-        HighIntermediaryRepresentation.Values.Class.Membership: return false
-        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
-        HighIntermediaryRepresentation.Values.NumberRoom: return false
-        HighIntermediaryRepresentation.Values.ShapeCall: return false
-        HighIntermediaryRepresentation.Values.Class.OfValue: return false
-        HighIntermediaryRepresentation.Values.Function.Fact: return false
-    }
-}
-
-func is_a_plain_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
-    var operator = operation.operator
-    fallback operator != 'divide' and operator != 'remainder'
-    var counts = operator == 'add' or operator == 'subtract' or operator == 'multiply'
-    fallback not counts or operation.is_proven_to_fit
-    return is_a_plain_part(operation.left) and is_a_plain_part(operation.right)
-}
-
-func is_a_plain_part(value: Compiler.Value?): Boolean {
-    fallback value
-    return is_plain(value)
-}
-
-func attributes_read_by(value: Compiler.Value?, found: List<String>) {
-    fallback value
+func is_held(value: Compiler.Value?): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        found.append("{value.attribute.owner}.{value.attribute.name}")
-        attributes_read_by(value.object, found)
-    } else if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        attributes_read_by(value.converted, found)
-    } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
-        attributes_read_by(value.tested, found)
-    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
-        attributes_read_by(value.receiver, found)
-    } else if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
-        attributes_read_by(value.left, found)
-        attributes_read_by(value.right, found)
+        return is_held(value.object)
     }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.never_halts() and is_held(value.converted)
+    }
+    return is_a_name(value)
+}
+
+func is_a_name(value: Compiler.Value?): Boolean {
+    var is_a_local = value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return is_a_local or value.class == HighIntermediaryRepresentation.Values.ThisRead
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func attributes_read_after_the_first(): List<String> {
-    var found = List<String>()
-    var index = 1
-    while index < calls.count {
-        var call = calls[index]
-        var argument_index = 0
-        while argument_index < call.arguments.count {
-            var argument = call.arguments[argument_index]
-            attributes_read_by(argument, found)
-            argument_index = argument_index + 1
-        }
-        index = index + 1
+func values_worked_out_first(index: Integer): List<Compiler.Value> {
+    var call = calls[index]
+    var step = steps[index]
+    crash call and step
+    var found = call.arguments.filter(is_worked_out)
+    if not step.only_counts {
+        step.values_read_at_the_start().filter(is_worked_out).each(found.append)
     }
     return found
+}
+
+func is_worked_out(value: Compiler.Value): Boolean {
+    crash steps.first
+    return not is_a_name(value) and not steps.first.is_a_constant(value)
 }

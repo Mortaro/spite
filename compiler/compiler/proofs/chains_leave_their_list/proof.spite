@@ -1,8 +1,14 @@
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
 
 var no_program = Model.ProgramModel()
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var assignments: HighIntermediaryRepresentation.Assignments? = null
+var past_new_objects: HighIntermediaryRepresentation.Assignments? = null
+
+var _library_members = Symbols.LibraryMembers()
+var _found_reads = List<String>()
+var _reads_of = Dictionary<String, List<String>>()
 
 func Proof(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -13,17 +19,21 @@ func read_from(kept: HighIntermediaryRepresentation.Assignments?) {
     assignments = kept
 }
 
-# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func leaves(
-    asked: List<Compiler.Statement>,
-    called: List<Model.FunctionModel>,
-    list_class: Model.ClassModel,
-    read: List<String>,
-): Boolean {
+func study(): HighIntermediaryRepresentation.Assignments {
     if not assignments {
         assignments = HighIntermediaryRepresentation.Assignments(high)
     }
     crash assignments
+    return assignments
+}
+
+# ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
+func leaves_the_list(
+    asked: List<Compiler.Statement>,
+    called: List<Model.FunctionModel>,
+    list_class: Model.ClassModel,
+): Boolean {
+    var studied = study()
     fallback called.all(is_known)
     var watched = ["[]{list_class.key}", "[+]{list_class.key}"]
     var index = 0
@@ -32,12 +42,100 @@ func leaves(
         watched.append("{attribute.owner}.{attribute.name}")
         index = index + 1
     }
-    read.each(watched.append)
-    return assignments.leaves_alone(asked, 0, watched)
+    return studied.leaves_alone(asked, 0, watched)
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
 func is_known(function: Model.FunctionModel): Boolean {
     crash assignments
     return not function.has_a_body or assignments.indices.contains(function.key)
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func leaves(asked: List<Compiler.Statement>, read: List<String>): Boolean {
+    var studied = study()
+    if read.is_empty or studied.leaves_alone(asked, 0, read) {
+        return true
+    }
+    if not past_new_objects {
+        past_new_objects = HighIntermediaryRepresentation.Assignments(no_high)
+        crash past_new_objects
+        past_new_objects.read_for_narrowings(high)
+    }
+    return past_new_objects.leaves_alone(asked, 0, read)
+}
+
+# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func read_by(asked: List<Compiler.Statement>): List<String> {
+    var studied = study()
+    var called = studied.calls_made_in(asked)
+    var found = reads_in(asked)
+    var index = 0
+    while index < studied.keys.count {
+        var key = studied.keys[index]
+        if is_reached(called, index) {
+            var read = reads_of_a_function(key)
+            read.each(found.append)
+        }
+        index = index + 1
+    }
+    var kept = List<String>()
+    var found_index = 0
+    while found_index < found.count {
+        var read_key = found[found_index]
+        var alone = [read_key]
+        if not kept.contains(read_key) and studied.leaves_alone(asked, 0, alone) {
+            kept.append(read_key)
+        }
+        found_index = found_index + 1
+    }
+    return kept
+}
+
+func is_reached(called: List<String>, wanted: Integer): Boolean {
+    var studied = study()
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        if studied.indices.contains(key) {
+            var reached = studied.reach_of(key)
+            if reached[wanted] == true {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func reads_of_a_function(key: String): List<String> {
+    var known = _reads_of[key]
+    if known {
+        return known
+    }
+    var studied = study()
+    var built = studied.bodies[key]
+    var found = List<String>()
+    if built {
+        found = reads_in(built.body.statements)
+    }
+    _reads_of[key] = found
+    return found
+}
+
+func reads_in(statements: List<Compiler.Statement>): List<String> {
+    _found_reads = List<String>()
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    statements.each(rewriting.rewrite_statement)
+    return _found_reads
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        _found_reads.append("{value.attribute.owner}.{value.attribute.name}")
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == _library_members.list_read_value {
+        _found_reads.append("[]{value.function.owner}")
+        _found_reads.append("[+]{value.function.owner}")
+    }
+    return value
 }

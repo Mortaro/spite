@@ -1503,14 +1503,15 @@ var rows = book.values().filter(is_open).map_owners().count_where(is_adult)
 
 The first line calls `is_lit` then `brightness` on the first lamp, then on the second. Neither line makes a list. What
 you can observe: the order, and that order is the rule. Each element's members and functions run before the next
-element's, whether or not they print or write, so one that prints shows it.
+element's, whether or not they print or write, so one that prints shows it. What you pass to a later step
+(`.find_by_size(limit * 2)`) is worked out before the first element, so when that stops the program, no member has run.
 
 These steps run after each other, each on its own list:
 
 - a step that asks more of its list than each item in turn, such as `sort_by` or a `sum()` that starts from the first
   item. The steps before it are still one loop
-- a step given an argument that has to be worked out first, such as `names.filter(is_short).find_by_text(asked())`:
-  write `var text = asked()` before the chain and it is one loop
+- a step given something an earlier step may change, such as `lamps.filter_and_count().find_by_size(counted)` where
+  `and_count` writes `counted`
 - a walk that answers nothing, `each(f)` and `each_`
 - your own function of `List` that calls something or reads an attribute in the same pass after it appended an item
 - a chain in which a step may change the list it walks.

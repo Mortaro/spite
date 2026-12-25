@@ -4212,8 +4212,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Status**: built.
 - **Rule**: nothing a chain's steps do for an item (the code in their loops, the members it calls and the functions
   passed at this call) reaches, through everything it calls and every `drop()` it may run, a write of the chained list's class: its slots
-  (`_write_value`, `_forget_value`), its growth or any of its attributes (`_length` among them), nor a write of an
-  attribute that an argument of a later step reads. The writes are those `HighIntermediaryRepresentation.Assignments`
+  (`_write_value`, `_forget_value`), its growth or any of its attributes (`_length` among them). The writes are those `HighIntermediaryRepresentation.Assignments`
   gathers, keyed by class, so a member that writes any list of that class counts. An append to a list the step made
   itself does not count, since no step can hold the first list under that name. A passed function that is only known
   while running may be any function the program passes. A step that only reads attributes writes
@@ -4229,6 +4228,23 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
 - **Checked by**: tests/fused_chain_changes_its_list, tests/a_chain_of_passed_functions_changes_its_list,
   tests/hot_reload_changes_a_fused_member.
+
+### What a later step is given is worked out first
+
+- **Status**: built.
+- **Rule**: the arguments of a later step, and the values its function starts with, are worked out before the chain's
+  loop. That is sound when nothing the steps before it do for an item reaches a write of what those values read: an
+  attribute, or the items of a list, read by the value itself or by a getter it calls. What a value both reads and
+  writes itself, as a text being built does, does not count. A write to an object the step has just made does not count
+  either, since the value cannot read that object. Working the values out must leave the first list alone as well.
+- **A halt does not count**: `limit * 1000` may stop the program, and then it stops before the first element's members
+  run, in every build. No question here asks what a range proof found, since that may differ between builds (D5324).
+- **Buys**: `lamps.filter_is_lit().find_by_size(limit * 2)` is one loop.
+- **Falls back**: each step on its own copy, and the optimisation report names the step that may change what a later one
+  is given.
+- **Lives in**: `proofs/chains_leave_their_list` (`read_by`, `leaves`). A write is asked after twice: of the assignments
+  the first question read, and only when those say yes, of a study that skips what goes into new objects.
+- **Checked by**: tests/every_step_of_a_chain_keeps_its_order, tests/a_chain_of_passed_functions_changes_its_list.
 
 ### What still switches an optimisation off for the whole program
 

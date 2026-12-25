@@ -431,13 +431,16 @@ func leaves_alone(statements: List<Compiler.Statement>, from: Integer, watched: 
         index = index + 1
     }
     note_the_drops_reached(drops)
-    var watched_index = 0
-    while watched_index < watched.count {
-        var attribute_key = watched[watched_index]
-        fallback not is_touched(attribute_key)
-        watched_index = watched_index + 1
-    }
-    return true
+    return not watched.any(is_touched)
+}
+
+# ../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func calls_made_in(statements: List<Compiler.Statement>): List<String> {
+    current_calls = List<String>()
+    current_writes = List<String>()
+    held_drops.hold_nothing_yet()
+    statements.each(read_a_statement)
+    return current_calls.copy()
 }
 
 func is_touched(attribute_key: String): Boolean {
