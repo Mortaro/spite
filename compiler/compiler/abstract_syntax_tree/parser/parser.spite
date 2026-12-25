@@ -5,6 +5,7 @@ var cursor = 0
 var literal = ""
 var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
 var names = Mapping.Names()
+var null_tests = NullTest()
 var no_path = List<String>()
 var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
 var no_values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
@@ -1024,6 +1025,9 @@ func binary_of(
     operator: AbstractSyntaxTree.Tokens.Token.Kind,
     right: Compiler.Expression,
 ): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    if null_tests.is_one(left, operator, right) {
+        return null_tests.of(left, operator, right)
+    }
     var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(left, operator, right)
     made.line = left.line
     made.column = left.column

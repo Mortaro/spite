@@ -754,7 +754,7 @@ func is_the_made_class(
 
 func bound_is(bound: Model.Type, written: String): Boolean {
     var names = Model.LanguageNames()
-    if written == names.null_class {
+    if written == names.null_class or written == "{names.owner}.{names.null_class}" {
         return bound.is_nullable
     } else if written == "List" {
         return bound.name.starts_with("List_of_") and not bound.is_nullable
@@ -1421,15 +1421,17 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     var tested = class_tested_value(binary)
     var member = values.class_test_type_of(binary)
     var names = Model.LanguageNames()
-    if names.is_the_null_class(member) and tested.value_type.is_nullable {
-        var there = HighIntermediaryRepresentation.Values.PresenceTest(tested)
-        if binary.operator == 'equal_equal' {
-            return HighIntermediaryRepresentation.Values.Negation(there)
+    var null_tests = NullTests(context, values)
+    if names.is_the_null_class(member) {
+        var asked = null_tests.answer_of(binary, tested)
+        if asked {
+            null_tests.note_the_form(binary, tested, member)
+            return asked
         }
-        return there
     }
     var present = TypeTests(context, values).presence_asked_by(binary, tested, member)
     if present {
+        null_tests.note_the_form(binary, tested, member)
         return present
     }
     check_a_tested_class(binary, member)
@@ -1625,11 +1627,14 @@ func class_tested_of_a_test(binary: AbstractSyntaxTree.Shapes.Expressions.Binary
 }
 
 func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
-    var asked = class_asked_of(binary.left)
+    var left = binary.left
+    if binary.compares_with_null and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return values.value_of(left.target, null)
+    }
+    var asked = class_asked_of(left)
     if asked {
         return asked
     }
-    var left = binary.left
     if reads_the_class_of_its_value(binary) and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         return values.value_of(left.target, null)
     }
@@ -1660,6 +1665,9 @@ func reads_the_class_of_its_value(binary: AbstractSyntaxTree.Shapes.Expressions.
     fallback binary.is_a_type_test
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    if binary.compares_with_null {
+        return true
+    }
     var target = left.target
     var target_type = Written.Getters().written_type_of(context, target)
     if target.class != AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target_type.class == Null {
@@ -1756,6 +1764,8 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     var work_before = context.pending.count
     var left = side_condition_of(binary.left)
     var left_ran_nothing = context.pending.count == work_before
+    var null_tests = NullTests(context, values)
+    null_tests.note_a_flag_asked_twice(binary, left)
     if left.class == HighIntermediaryRepresentation.Values.WholeNumber {
         var decides_an_and = binary.operator == 'and' and left.number == 0
         var decides_an_or = binary.operator == 'or' and left.number != 0
@@ -1918,6 +1928,7 @@ func condition_of(expression: Compiler.Expression?): Compiler.Value {
     if looked_up {
         return looked_up
     }
+    context.asked_condition = expression
     var written_value = values.value_of(expression, null)
     var is_a_maybe_handle = written_value.value_type.kind == 'handle' and written_value.value_type.is_nullable
     if is_a_maybe_handle {

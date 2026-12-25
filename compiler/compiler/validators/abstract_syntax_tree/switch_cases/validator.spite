@@ -182,11 +182,7 @@ func check_a_single_case(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
     var name = case_names[0]
     var body = case_bodies[0]
     crash body.class == String
-    var compared = "{subject} == {name}"
-    var first = name.slice(0, 1)
-    if first.class == String and first != first.lower_case {
-        compared = "{subject}.class == {name}"
-    }
+    var compared = comparison_with(name)
     var asks_true = body == "return true" and rest_body == "return false"
     if asks_true {
         refuse(statement.line, "this switch only asks what '{subject}' is: write 'return {compared}'")
@@ -197,6 +193,18 @@ func check_a_single_case(statement: AbstractSyntaxTree.Shapes.Statements.SwitchS
         statement.line,
         "a switch with one case and '_:' is an if: write 'if {compared} \{ ... }', returning early, and then what '_:' does",
     )
+}
+
+# ../../../../../documentation/control_flow.md#switch-over-a-union
+func comparison_with(name: String): String {
+    if name == "Null" {
+        return "{subject} == null"
+    }
+    var first = name.slice(0, 1)
+    if first.class == String and first != first.lower_case {
+        return "{subject}.class == {name}"
+    }
+    return "{subject} == {name}"
 }
 
 func quoted(name: String): String {
@@ -326,11 +334,7 @@ func exception_text(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatem
     var exception_body = case_bodies[exception_index]
     var shared = case_bodies[shared_at]
     crash exception.class == String and exception_body.class == String and shared.class == String
-    var compared = "{subject} == {exception}"
-    var first = exception.slice(0, 1)
-    if first.class == String and first != first.lower_case {
-        compared = "{subject}.class == {exception}"
-    }
+    var compared = comparison_with(exception)
     var shown = quoted(exception)
     return "every case of this switch but {shown} does the same thing, and the cases name every value: write 'if {compared} \{ {exception_body} } else \{ {shared} }'"
 }

@@ -163,7 +163,8 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
         next = left_link_of(lowest)
     }
     var lowest_rank = rank_of(lowest.operator)
-    var lowest_left = expression_text(lowest.left, lowest_rank)
+    var compared = compared_in(lowest)
+    var lowest_left = expression_text(compared, lowest_rank)
     var openings = List<String>()
     var parts = [lowest_left]
     var index = links.count - 1
@@ -173,7 +174,7 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
         crash link
         crash link_outer.class == Integer
         var own = rank_of(link.operator)
-        var right = expression_text(link.right, own + 1)
+        var right = right_text(link, own + 1)
         var operator = operator_text(link.operator)
         parts.append(" {operator} {right}")
         if own < link_outer {
@@ -185,6 +186,22 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     var opened = openings.join("")
     var written = parts.join("")
     return "{opened}{written}"
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
+func compared_in(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = binary.left
+    if binary.compares_with_null and left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return left.target
+    }
+    return left
+}
+
+func right_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, outer: Integer): String {
+    if binary.compares_with_null {
+        return "null"
+    }
+    return expression_text(binary.right, outer)
 }
 
 func left_link_of(
