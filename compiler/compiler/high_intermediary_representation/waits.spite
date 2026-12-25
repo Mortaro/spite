@@ -1559,11 +1559,12 @@ func locks_only_itself(key: String): Boolean {
 # ../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock
 func find_the_sharing_functions(high: HighProgram, assignments: Assignments) {
     fallback has_callbacks and not has_unknown_callbacks
+    var long_loops = LongLoops()
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
         var key = function.function.key
-        if shares_as_a_whole(function, assignments) {
+        if shares_as_a_whole(function, assignments) and long_loops.are_in(function) {
             sharing_functions.append(key)
             var owner_key = function.function.owner
             if not shared_singletons.contains(owner_key) {

@@ -94,6 +94,49 @@ func held_item(conversion: HighIntermediaryRepresentation.Values.Conversion): Lo
     return lowering.lower_value(conversion)
 }
 
+func holds_its_items_inside(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var list_key = call.function.owner
+    return lowering.state.layout.inline_stride_of(list_key) > 0 or lowering.state.layout.columnar.contains(list_key)
+}
+
+# ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
+func held_item_or_null(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var lowering_counting = Counting(lowering.state)
+    var outer = lowering.state.pending_releases
+    lowering.state.pending_releases = List<Integer>()
+    var list = lowering.lower_value(call.receiver)
+    crash call.receiver
+    lowering_counting.release_later(list, call.receiver.value_type)
+    var position = call.arguments[0]
+    crash position
+    var at = lowering.lower_value(position)
+    var owner = lowering.state.layout.program.class_named(call.function.owner)
+    crash owner
+    var element = owner.bound_types["$element_type"]
+    crash element
+    var length = length_of(owner, call.receiver, list.value)
+    var held = lowering.new_register()
+    var nothing = LowIntermediaryRepresentation.Instructions.Constant(held, 0)
+    lowering.emit(nothing)
+    var inside = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(inside, 'less', at.value, length, false)
+    lowering.emit(compared)
+    var reading = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(inside, reading, after)
+    lowering.emit(test)
+    lowering.switch_to(reading)
+    var address = address_of_item(owner, call.receiver, list.value, at.value, element)
+    var region = lowering.items_region_of(owner.key, element)
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(held, address, 0, 'bits_64', true, region, false)
+    lowering.emit(loaded)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    lowering_counting.release_the_pending()
+    lowering.state.pending_releases = outer
+    return lowering.single(held)
+}
+
 func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: String, counts: Boolean): Lowered {
     var lowering_counting = Counting(lowering.state)
     var lowering_conversions = Conversions(lowering.state)
