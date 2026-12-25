@@ -423,7 +423,8 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
     }
     forget_what_the_call_writes(statement.value)
     forget_what_a_receiver_call_shrinks(value)
-    note_a_counted_list(name, statement.value)
+    var counted_lists = CountedLists(state.values)
+    counted_lists.note(name, statement.value)
     var known_walks = KnownWalks(state.context, state.values)
     known_walks.note_a_function_list(name, statement.name, statement.value)
     note_a_function_local(name, statement.name, value)
@@ -924,58 +925,6 @@ func note_a_terminal_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
     }
     site.proves_something = state.facts_paths.count > 0
     state.context.note_a_guard_site(site)
-}
-
-func note_a_counted_list(name: String, written: Compiler.Expression?) {
-    if Written.Reads().is_a_read(written) {
-        crash written
-        note_a_count_call(name, written)
-    }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
-        note_a_literal_list(name, written)
-    }
-    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    note_a_lowered_count(name, written)
-}
-
-func note_a_lowered_count(name: String, lowered: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var right = lowered.right
-    var takes_a_literal = right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
-    fallback lowered.operator == 'minus' and takes_a_literal
-    if Written.Reads().is_a_read(lowered.left) {
-        crash lowered.left
-        note_a_count_call(name, lowered.left)
-    }
-}
-
-func note_a_literal_list(name: String, literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral) {
-    var internal_name = state.context.scope.internal_name_of(name)
-    crash internal_name.class == String
-    var listed_type = state.context.scope.type_of(internal_name)
-    crash listed_type
-    var collections = Collections(state.values.context, state.values)
-    fallback collections.is_filled_by_items(listed_type) and not listed_type.is_nullable
-    var listing = state.context.class_of(listed_type)
-    var element = listing.bound_types["$element_type"]
-    fallback element
-    fallback not element.is_nullable
-    var index = 0
-    while index < literal.entries.count {
-        state.context.scope.narrow("{name}[{index}]", element)
-        index = index + 1
-    }
-}
-
-func note_a_count_call(name: String, counted: Compiler.Expression) {
-    var callee = Written.Reads().read_named(counted, "count")
-    fallback callee
-    note_a_count_member(name, callee)
-}
-
-func note_a_count_member(name: String, callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
-    crash callee.target
-    state.context.counted_lists[name] = callee.target
-    state.context.counted_starts[name] = state.context.logged_calls.count
 }
 
 func hand_the_evaluation_to_its_rules(
