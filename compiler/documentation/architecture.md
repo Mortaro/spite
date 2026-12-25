@@ -791,6 +791,13 @@ The first time, the name is looked for in the folder, then in each folder around
 A file that's added, removed or moved to another name can change any of these answers. `Mapping.FolderMap` counts its changes (`note_a_change`), and
 `FoundFiles` starts over when the count has moved. The folders are mapped before most names are asked for, so that happens a few times in a build.
 A save that brings, removes or moves a file maps the folders again, so it begins with a new map and no answers.
+So a class that's removed while the program runs uncovers the library's class of the same name, also when no other file changed (`tests/hot_reload_a_removed_class_uncovers_the_librarys`).
+
+### A class's members are found by walking its list
+
+`ClassModel.function_named` and `attribute_named` walk the class's list. A table for each class was measured and left out (mortaro/spite#1356): in a check of the
+compiler itself the walks take 1.2% of the time, and finding class files 0.2%. About 90 places add a function to a class while it's built, and a build that is put back takes some away again. A table would
+have to follow all of them. A table filled at the first question would write to the class while passes read it on several threads.
 
 ## A cast constructor waits for the class it takes
 
