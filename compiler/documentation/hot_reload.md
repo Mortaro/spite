@@ -204,7 +204,8 @@ for an armed record of this thread, puts the registers back and goes on there.
   is also kept for the answer.
 - **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the old
   addresses of the slots and the old manifest. If the new code crashes before the loop comes round again or its function returns, the old addresses are
-  written back, and the program goes on with the old code. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
+  written back, and the program goes on with the old code. A function called for the first time in between, such as one the crash report needs, is taken
+  back with it and waits for its first call again. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
   up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
   (`_swap_window_is_open()`), so the loop's own check point is reached on its next pass even when one inside the pass, such as in `Program.sleep`, answered the
   flag first. A crash many passes later in the same function therefore keeps the save.

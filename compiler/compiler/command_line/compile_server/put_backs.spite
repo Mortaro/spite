@@ -4,7 +4,7 @@ var command_line = CommandLine()
 var before_digests = Dictionary<String, String>()
 var library_paths = Dictionary<String, String>()
 var skipping_libraries = Dictionary<String, String>()
-var last_address = ""
+var addresses = List<String>()
 
 var _library_prefix = "library "
 var _header_size = 16
@@ -19,29 +19,52 @@ func note_a_library(address: String, written: List<String>) {
     crash path.class == String
     library_paths[address] = path
     before_digests[address] = digest_of_the_host()
-    last_address = address
+    if not addresses.contains(address) {
+        addresses.append(address)
+    }
 }
 
 # ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
 func notice() {
-    fallback not last_address.is_empty
-    fallback not skipping_libraries.contains(last_address)
+    var newest = addresses.last
+    fallback newest and not skipping_libraries.contains(newest)
     var launch = Launch(command_line)
     var before_path = command_line.beside_the_executable("reload_before")
     fallback not launch.is_a_file(before_path)
-    var before = before_digests[last_address]
-    crash before.class == String
     var now = digest_of_the_host()
-    fallback now == before
-    var path = library_paths[last_address]
+    var first = addresses.count
+    var index = 0
+    while index < addresses.count {
+        var address = addresses[index]
+        if before_digests[address] == now and not skipping_libraries.contains(address) {
+            first = index
+        }
+        index = index + 1
+    }
+    skip_from(first)
+}
+
+# ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
+func skip_from(first: Integer) {
+    var index = first
+    while index < addresses.count {
+        var address = addresses[index]
+        skip(address)
+        index = index + 1
+    }
+}
+
+func skip(address: String) {
+    var launch = Launch(command_line)
+    var path = library_paths[address]
     crash path.class == String
     var skipping = written_without_slots(path)
     fallback not skipping.is_empty
-    skipping_libraries[last_address] = skipping
+    skipping_libraries[address] = skipping
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(
         log_path,
-        "the library at {last_address} was put back after a crash: another process takes it with no slot written",
+        "the library at {address} was put back after a crash: another process takes it with no slot written",
     )
 }
 
