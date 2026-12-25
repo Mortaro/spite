@@ -147,7 +147,8 @@ counted and isn't stopped until it has let the lock go.
 A [reflection](../../documentation/reflection.md) object is made when the program first asks for it, by a function that fills it. If a save changes that
 function, `_reload_settle` fills the same object again. So a program that holds `Monster.functions` sees the new ones. It runs the fill on whichever thread reaches
 the check point, so in a build that swaps code every fill and what it calls count atomically, whoever else calls them (`AloneCounts.settle_with`): the count a
-function keeps is part of its digest, and it is settled before the fills are compared.
+function keeps is part of its digest, and it is settled before the fills are compared. The two steps around a wait, which let a reload stop the other threads, are
+part of the digest too, so a fill gets them first (`WaitBrackets.bracket_a_function`).
 
 ### A line may describe a class for the first time
 
@@ -166,6 +167,13 @@ In a build that swaps code, every object is made with spare room: as much again 
 change, `Layout.lay_out_to_move` keeps every attribute with the same name and type where it is and puts new ones into the free places. So no object moves in
 memory, and every reference to it stays good. The reload compiles a function that sets the new defaults, and `_reload_settle` calls it on every
 object of the class. The value of a removed attribute is not released.
+
+### An object a save subscribes gets a back word
+
+An observer [holds the owner of a subscribed function back](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back): it counts no reference, and the
+owner has a back word that leads to the function values that point at it. In a program where no object of a class was ever subscribed, that class has no such
+word. When a save subscribes the first one, the back word takes a free place like a new attribute, and the class's free function is written again, since it empties
+what points at the object.
 
 ### A reload that changes the tags
 
@@ -197,7 +205,8 @@ for an armed record of this thread, puts the registers back and goes on there.
   is also kept for the answer.
 - **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the old
   addresses of the slots and the old manifest. If the new code crashes before the loop comes round again or its function returns, the old addresses are
-  written back, and the program goes on with the old code. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
+  written back, and the program goes on with the old code. A function called for the first time in between, such as one the crash report needs, is taken
+  back with it and waits for its first call again. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
   up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
   (`_swap_window_is_open()`), so the loop's own check point is reached on its next pass even when one inside the pass, such as in `Program.sleep`, answered the
   flag first. A crash many passes later in the same function therefore keeps the save.
@@ -281,8 +290,8 @@ back the manifest of its build, `<program>.build_host`.
 ### A full answer is compiled by the server
 
 The server starts the ordinary compiler with the build's flags and `--reload-at`. That one compiles the program, compares every function with the manifest and
-writes the library. If it fails, the program shows its error and the server keeps listening. If it succeeds, the server ends and a new one starts, which builds
-what the program runs now.
+writes the library. If it fails, the program shows its error and the server keeps listening. It says so before it answers: a program started alone starts a server when it
+finds none, and its next question may come at once. If it succeeds, the server ends and a new one starts, which builds what the program runs now.
 
 The program takes the new code at its next reload point, and only then does the new manifest (`reload_pending`) become the running program's (`reload_host`). So the new
 server waits up to five seconds for that before it compares the files with the manifest. If the program takes longer, the server compares again at the next question.
@@ -331,6 +340,7 @@ Beside the executable, a build keeps what it was made from:
 | `<program>.build_key` | which compiler built it, with which flags |
 | `<program>.build_folders` | what each folder held, since a new folder is a new class |
 | `<program>.build_library` | the files of a library given with `--standard-library-path` |
+| `<program>.build_seal` | that this user's compiler wrote all of this on this machine |
 
 If all of it is still the same at the next run, the run starts the executable at once, with a new server beside it. That server reads the program while it already runs, and listens
 once it is done. Until then, a function that still [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) waits for the server, and so does a typed line.
@@ -342,12 +352,31 @@ advice to start the program again.
 `<program>.build_kept` says what happened: `started the kept build`, or `built again:` and why. A run that asks for something only a compile writes, such as
 `--low-ir`, always builds.
 
+### The kept build is sealed
+
+A `.spite/build` that came with somebody's program may hold any executable, with files beside it that fit the sources. So a run starts only what this user's
+compiler wrote on this machine. `<program>.build_seal` holds a sum of the executable's bytes, its path and the files above, made with the same key as the
+[cache's](cache.md#sealed-by-this-machine). Where it's missing or doesn't fit, the program is built again, and only `build_kept` says why. A machine without a key builds at
+every start.
+
+The seal is checked before any path in those files is read, since a planted list could name a file on somebody's server.
+
 ### A compile server ends with its program
 
-Nothing stays in memory when the program ends, however it ends. A small script, `<program>.compile_server_watch.ps1`, waits for the program's process. When it is
-gone, the script stops the server, the loop that restarts it, and itself.
+Nothing stays in memory when the program ends, however it ends. The run starts the compiler twice more beside the program, in the same way on every system:
 
-A program may end before its server has written the kept build. The script then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
+- the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again three seconds after each time it ends;
+- the **watcher** (`--watches-the-program=<id>`) waits for the program. The program holds the lock of `<program>.running_<id>.lock` while it runs, and the system
+  lets go of it when the program ends, killed included. The watcher then writes `<program>.compile_server_stop_<id>` and tells the server to stop, so the keeper
+  starts no other. A program that starts itself again hands the run's id on: the second one finds the run marked (`<program>.running_<id>`) and neither marks it nor
+  waits for the lock.
+
+A server that is busy finds that file itself, [between two steps of its work](architecture.md#a-compile-nobody-waits-for-ends). One that waits for a question
+hears it over its port, and someone who connects there and says nothing for five seconds is sent away, so no one keeps it from hearing.
+
+Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone.
+
+A program may end before its server has written the kept build. The watcher then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
 most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
 not used.
 
@@ -367,7 +396,11 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name (two
 states that both start as zeroes differ only there), a constant that points nowhere but into itself (a text) by its bytes, and any other data by its number as well
 as its bytes (`UnchangedFunctions.data_said`). A function the compiler writes for a piece of data is named after what the data is too (`_let_go_before_<slot>`),
-never after its number.
+never after its number. What a call knows of its arguments (`Call.known_arguments`) isn't in it: the passes before have used that up, and the machine code
+doesn't show it.
+
+The digests are worked out in bands, one function each, which is most of what a typed line needs after it is lowered. A value printed there may only be a number, a
+text or a list of them: an object handed over as something printable makes the whole loop run in order.
 
 ### A whole compile writes again what an answer wrote
 
@@ -405,7 +438,8 @@ singleton. Otherwise that study is made again for the whole program.
 
 A function that becomes a function value is asked the same questions: what a call of any function value may write stays as it was
 (`StudiedWrites.first_newly_written`), and no started work reaches it (`StudiedWrites.first_started`). Attributes that are new, or belong to a class the program never
-had, don't count, since no running code reads them. What the studies answer differently is named by `Differences`.
+had, don't count, since no running code reads them, and neither do writes that [no running function can hold](#a-write-no-running-function-can-hold-changes-nothing).
+What the studies answer differently is named by `Differences`.
 
 Lowering a save asks two more questions about the whole program. Which singletons nothing writes after they are made is answered from the writes that the first save
 read: a later one adds those of its functions, and a write that went away stays counted, which only leaves an optimisation out. Which stores
@@ -414,6 +448,16 @@ calls an object that can sit in a cycle. The server's log says how many function
 
 Which classes [show as text](../../documentation/values_and_types.md#values-in-text) is asked again only when a class, an attribute or a function came since, and the texts of
 a default are settled again only in a class with a default that changed.
+
+### A write no running function can hold changes nothing
+
+A changed function may write an attribute that it didn't write before: the first `numbers.subscribe(...)` of a program makes the list's observer and fills it.
+That matters only to a running function that holds what the attribute gave while it calls the changed one. `HeldWrites` looks for such a function once a new write
+is found, and the save compiles everything only when there is one:
+
+- A write to an object that the function has just made counts for nothing. No running function has that object.
+- A running function can hold what an attribute gave if it reads the attribute itself, or calls a function that reads it and answers something. It is asked whether it
+  reaches the changed function.
 
 ### A reload asks again which chains are one loop
 

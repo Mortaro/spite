@@ -366,6 +366,7 @@ func start_a_statement(statement: Compiler.WrittenStatement) {
     state.context.rechecked_path = ""
     state.context.rechecked_paths = List<String>()
     state.context.line = statement.line
+    state.last_guard_ran_something = false
 }
 
 func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
@@ -422,7 +423,8 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
     }
     forget_what_the_call_writes(statement.value)
     forget_what_a_receiver_call_shrinks(value)
-    note_a_counted_list(name, statement.value)
+    var counted_lists = CountedLists(state.values)
+    counted_lists.note(name, statement.value)
     var known_walks = KnownWalks(state.context, state.values)
     known_walks.note_a_function_list(name, statement.name, statement.value)
     note_a_function_local(name, statement.name, value)
@@ -632,6 +634,7 @@ func folded_unheld_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashSt
     var operators = Operators(state.values.context, state.values)
     var pending_before = state.context.pending.count
     var unheld = operators.condition_of(statement.condition)
+    state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     while state.context.pending.count > pending_before {
         crash state.context.pending.remove_last()
     }
@@ -764,8 +767,13 @@ func note_a_proven_condition(condition: Compiler.Expression?) {
     var site = CheckSite("proven check", state.context)
     site.written = written
     site.check = check
+    site.test = tested
+    site.holds = true
+    site.reads_quietly = true
     state.context.note_a_check_site(site)
     state.context.rechecked_site = site
+    var loop_tests = LoopTests(state.context)
+    loop_tests.note(site, fact_path, narrowed_type)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
@@ -865,6 +873,7 @@ func note_a_check_that_always_holds(condition: Compiler.Value, keyword: String, 
     var site = CheckSite("always holds", state.context)
     site.written = written_text
     site.keyword = keyword
+    site.runs_something = state.runs_something
     state.context.note_a_check_site(site)
 }
 
@@ -880,6 +889,10 @@ func note_a_proven_check(condition: Compiler.Expression?) {
     state.context.note_a_check_site(site)
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = site
+    var narrowed_type = state.context.scope.narrowed_type_of(fact_path)
+    fallback narrowed_type
+    var loop_tests = LoopTests(state.context)
+    loop_tests.note(site, fact_path, narrowed_type)
 }
 
 func note_the_checks(keyword: String, condition: Compiler.Expression?, line: Integer) {
@@ -912,58 +925,6 @@ func note_a_terminal_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatem
     }
     site.proves_something = state.facts_paths.count > 0
     state.context.note_a_guard_site(site)
-}
-
-func note_a_counted_list(name: String, written: Compiler.Expression?) {
-    if Written.Reads().is_a_read(written) {
-        crash written
-        note_a_count_call(name, written)
-    }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
-        note_a_literal_list(name, written)
-    }
-    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    note_a_lowered_count(name, written)
-}
-
-func note_a_lowered_count(name: String, lowered: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var right = lowered.right
-    var takes_a_literal = right.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
-    fallback lowered.operator == 'minus' and takes_a_literal
-    if Written.Reads().is_a_read(lowered.left) {
-        crash lowered.left
-        note_a_count_call(name, lowered.left)
-    }
-}
-
-func note_a_literal_list(name: String, literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral) {
-    var internal_name = state.context.scope.internal_name_of(name)
-    crash internal_name.class == String
-    var listed_type = state.context.scope.type_of(internal_name)
-    crash listed_type
-    var collections = Collections(state.values.context, state.values)
-    fallback collections.is_filled_by_items(listed_type) and not listed_type.is_nullable
-    var listing = state.context.class_of(listed_type)
-    var element = listing.bound_types["$element_type"]
-    fallback element
-    fallback not element.is_nullable
-    var index = 0
-    while index < literal.entries.count {
-        state.context.scope.narrow("{name}[{index}]", element)
-        index = index + 1
-    }
-}
-
-func note_a_count_call(name: String, counted: Compiler.Expression) {
-    var callee = Written.Reads().read_named(counted, "count")
-    fallback callee
-    note_a_count_member(name, callee)
-}
-
-func note_a_count_member(name: String, callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
-    crash callee.target
-    state.context.counted_lists[name] = callee.target
-    state.context.counted_starts[name] = state.context.logged_calls.count
 }
 
 func hand_the_evaluation_to_its_rules(
@@ -1184,6 +1145,7 @@ func built_up_to_its_else_if(
     if not statement.else_branch and state.endings.always_leaves(then_branch) {
         go_on_with_the_opposite(
             statement.condition,
+            statement.line,
             "the 'if {written_condition}' on line {statement.line}, which leaves",
         )
     }
@@ -1191,7 +1153,8 @@ func built_up_to_its_else_if(
 }
 
 # ../../../documentation/proofs.md#an-if-that-leaves-proves-the-rest
-func go_on_with_the_opposite(condition: Compiler.Expression?, check: String) {
+func go_on_with_the_opposite(condition: Compiler.Expression?, line: Integer, check: String) {
+    state.context.line = line
     read_what_is_denied(condition)
     narrow_all(state.facts_paths, state.facts_types)
     stamp_the_facts_before_a_call()
@@ -1478,10 +1441,15 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var written_condition = statement.condition
     statement.condition = condition_links.with_its_links(statement.condition)
     var build_reads_before = state.context.folded_build_reads
-    var notes_the_orders = crashes.started_noting_the_orders(statement, is_whole)
+    var notes_the_orders = crashes.started_noting_the_orders(written_condition, is_whole)
     var condition = operators.condition_of(statement.condition)
+    state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     if notes_the_orders {
-        crashes.judge_a_negated_order(statement, condition)
+        crash written_condition
+        var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(written_condition)
+        guard.line = statement.line
+        guard.column = statement.column
+        crashes.judge_a_negated_order(guard, condition)
     }
     if is_whole {
         note_a_check_that_always_holds(condition, "fallback", written_condition)
@@ -1640,7 +1608,7 @@ func read_a_fact(condition: Compiler.Expression?) {
         return
     }
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
-        read_a_not_empty(condition)
+        read_what_a_not_proves(condition)
         return
     }
     if condition.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -1659,7 +1627,9 @@ func read_a_fact(condition: Compiler.Expression?) {
     var fact_path = path_of(condition, path)
     var is_rechecked = state.context.rechecked_paths.contains(fact_path)
     var loops = Loops(state)
-    var written_value = loops.fact_value_of(condition, fact_path, is_rechecked)
+    var loop_tests = LoopTests(state.context)
+    var is_asked = is_rechecked or loop_tests.is_asked_in_a_loop(condition, fact_path)
+    var written_value = loops.fact_value_of(condition, fact_path, is_asked)
     var value = state.values.result_of_handle(written_value)
     fallback value.value_type.is_nullable or is_rechecked
     var present = value.value_type.present()
@@ -1669,7 +1639,6 @@ func read_a_fact(condition: Compiler.Expression?) {
 }
 
 func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var operators = Operators(state.values.context, state.values)
     var loops = Loops(state)
     fallback not loops.read_a_present_class_test(binary)
     if binary.operator == 'and' {
@@ -1695,6 +1664,14 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         read_a_count_fact(binary, binary.left)
         return
     }
+    var loop_tests = LoopTests(state.context)
+    var outer_path = loop_tests.start_asking(binary)
+    read_a_class_fact(binary)
+    loop_tests.stop_asking(outer_path)
+}
+
+func read_a_class_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var operators = Operators(state.values.context, state.values)
     fallback binary.operator == 'equal_equal'
     var codegen_path = operators.codegen_path_of(binary.left)
     fallback codegen_path.is_empty
@@ -1747,12 +1724,10 @@ func class_tested_expression(written: Compiler.Expression?): Compiler.Expression
     return written
 }
 
-func read_a_not_empty(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
+# ../../../documentation/proofs.md#a-not-in-front-of-brackets-is-its-plain-form
+func read_what_a_not_proves(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
     fallback unary.operator == 'not'
-    if Written.Reads().is_a_read(unary.operand) {
-        crash unary.operand
-        read_an_empty_question(unary.operand)
-    }
+    read_a_negated_fact(unary.operand)
 }
 
 func read_an_empty_question(asked: Compiler.Expression) {

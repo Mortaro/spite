@@ -1,0 +1,128 @@
+# ../../../documentation/optimizations.md#two-shifts-that-meet-are-a-rotation
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var operands = LowOptimizationPasses.Operands()
+var checks = LowIntermediaryRepresentation.Checks()
+var definitions = List<Integer>()
+var constant_known = List<Boolean>()
+var constant_values = List<Long>()
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func transformed(): LowIntermediaryRepresentation.LowFunction {
+    if function.is_resumable or not holds_a_left_shift {
+        return function
+    }
+    read_the_constants()
+    function.blocks.each(rotate_in_block)
+    return function
+}
+
+func get_holds_a_left_shift(): Boolean {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and instruction.operator == 'shift_left' {
+                return true
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func read_the_constants() {
+    var register_total = operands.most_register_of(function)
+    var index = 0
+    while index < register_total {
+        definitions.append(0)
+        constant_known.append(false)
+        constant_values.append(0)
+        index = index + 1
+    }
+    index = 0
+    while index < function.parameter_count and index < register_total {
+        definitions[index] = 1
+        index = index + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_a_definition)
+        block_index = block_index + 1
+    }
+}
+
+func note_a_definition(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        var count = definitions[register]
+        crash count.class == Integer
+        definitions[register] = count + 1
+        index = index + 1
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    constant_known[instruction.target] = true
+    constant_values[instruction.target] = instruction.number
+}
+
+func rotate_in_block(block: LowIntermediaryRepresentation.LowBlock) {
+    var shifts = Dictionary<Integer, LowIntermediaryRepresentation.Instructions.Arithmetic>()
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+            join_the_shifts(shifts, instruction)
+            if is_a_shift(instruction) and not checks.is_checked_at(block.instructions, index) {
+                shifts[instruction.target] = instruction
+            }
+        }
+        index = index + 1
+    }
+}
+
+func is_a_shift(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
+    fallback arithmetic.operator == 'shift_left' or arithmetic.operator == 'shift_right'
+    fallback not arithmetic.is_signed and arithmetic.target >= 0 and arithmetic.left >= 0
+    fallback arithmetic.width == 'bits_32' or arithmetic.width == 'bits_64'
+    fallback definitions[arithmetic.target] == 1 and definitions[arithmetic.left] == 1
+    return definitions[arithmetic.right] == 1 and constant_known[arithmetic.right] == true
+}
+
+# ../../../documentation/optimizations.md#two-shifts-that-meet-are-a-rotation
+func join_the_shifts(
+    shifts: Dictionary<Integer, LowIntermediaryRepresentation.Instructions.Arithmetic>,
+    joining: LowIntermediaryRepresentation.Instructions.Arithmetic,
+) {
+    var joins = joining.operator == 'bits_or' or joining.operator == 'bits_xor'
+    fallback joins and not joining.is_signed
+    var first = shifts[joining.left]
+    var second = shifts[joining.right]
+    fallback first and second
+    fallback first.width == joining.width and second.width == joining.width
+    fallback first.left == second.left and first.operator != second.operator
+    var first_count = constant_values[first.right]
+    var second_count = constant_values[second.right]
+    crash first_count.class == Long
+    crash second_count.class == Long
+    var bits: Long = 32
+    if joining.width == 'bits_64' {
+        bits = 64
+    }
+    fallback first_count > 0 and second_count > 0 and first_count + second_count == bits
+    joining.operator = 'rotate_right'
+    joining.left = first.left
+    if first.operator == 'shift_right' {
+        joining.right = first.right
+    } else {
+        joining.right = second.right
+    }
+}

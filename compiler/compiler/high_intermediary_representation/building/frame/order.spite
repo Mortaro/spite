@@ -83,6 +83,15 @@ func near_to(direct: Accesses): Accesses {
     return near
 }
 
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func written_by_itself(direct: Accesses): Accesses {
+    var itself = Accesses(program)
+    keep_the_names(direct, itself, false)
+    var touched = touched_from(direct)
+    keep_names_in(touched.writes, itself.writes, true)
+    return itself
+}
+
 func keep_the_names(from: Accesses, into: Accesses, of_the_library: Boolean) {
     keep_names_in(from.reads, into.reads, of_the_library)
     keep_names_in(from.writes, into.writes, of_the_library)

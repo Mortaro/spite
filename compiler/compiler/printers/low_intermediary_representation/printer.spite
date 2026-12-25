@@ -117,8 +117,9 @@ func fields_text(instruction: Compiler.Instruction): String {
     return shown_fields.join(" ")
 }
 
+# ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func note_field(field: Attribute<Console.Shown?>) {
-    fallback field.name != "dropping"
+    fallback field.name != "dropping" and field.name != "known_arguments" and field.name != "making"
     fallback not hides_data_labels or field.name != "label" and field.name != "labels"
     if field.class == List {
         var listed = field.value.join(",")
@@ -289,10 +290,6 @@ func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.S
         return "this thread's value in the slot r{listed[0]} = r{listed[1]}"
     } else if calling.primitive == "thread_slot_given_back" {
         return "give the thread slot r{listed[0]} back"
-    } else if calling.primitive == "last_error" {
-        return "r{calling.target} = the system's last error"
-    } else if calling.primitive == "last_error_restored" {
-        return "the system's last error = r{listed[0]}"
     } else if calling.primitive == "command_line" {
         return "r{calling.target} = the command line"
     } else if calling.primitive == "library_closed" {
@@ -307,6 +304,33 @@ func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.S
         return "prompt the event r{listed[0]}"
     } else if calling.primitive == "rested_or_prompted" {
         return "r{calling.target} = rest r{listed[1]} milliseconds or until the event r{listed[0]} is prompted"
+    }
+    return fault_walk_text(calling)
+}
+
+# ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
+func fault_walk_text(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): String {
+    var listed = calling.arguments
+    if calling.primitive == "own_image" {
+        return "r{calling.target} = where the program's own image starts"
+    } else if calling.primitive == "image_holding" {
+        return "where the image holding r{listed[0]} starts into r{listed[1]}"
+    } else if calling.primitive == "image_path" {
+        return "r{calling.target} = the path of the image r{listed[0]} into r{listed[1]}, at most r{listed[2]} bytes"
+    } else if calling.primitive == "file_mapped" {
+        return "r{calling.target} = the file r{listed[0]} mapped to be read, its size into r{listed[1]}"
+    } else if calling.primitive == "context_captured" {
+        return "this thread's registers into the context r{listed[0]}"
+    } else if calling.primitive == "unwind_entry" {
+        return "r{calling.target} = the unwind entry of the function holding r{listed[0]}, its image's start into r{listed[1]}"
+    } else if calling.primitive == "caller_unwound" {
+        return "the context r{listed[0]} out of the function the entry r{listed[1]} describes, in the image at r{listed[2]}"
+    } else if calling.primitive == "first_fault_handler" {
+        return "every fault goes first to r{listed[0]}"
+    } else if calling.primitive == "report_stack_kept" {
+        return "this thread keeps r{listed[0]} bytes of stack for a report"
+    } else if calling.primitive == "unwind_finder" {
+        return "the function r{listed[2]} finds the unwind entries between r{listed[0]} and r{listed[0]} + r{listed[1]}"
     }
     crash
 }

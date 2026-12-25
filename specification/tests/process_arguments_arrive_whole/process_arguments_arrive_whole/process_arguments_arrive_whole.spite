@@ -22,6 +22,10 @@ func ProcessArgumentsArriveWhole() {
         console.print("odd name [{odd_value}]")
         return
     }
+    if environment.role == "folder" {
+        console.print("it runs in [{folder_it_runs_in()}]")
+        return
+    }
     if environment.role == "started" {
         write_the_lines()
         return
@@ -40,6 +44,8 @@ func ProcessArgumentsArriveWhole() {
     through_a_batch_file()
     refused_variables()
     a_missing_folder()
+    odd_folders()
+    an_empty_command()
     var marker = file_of("{folder}/marker")
     var injected = marker.exists()
     console.print("a second command ran:", injected)
@@ -172,6 +178,10 @@ func through_a_batch_file() {
     crash output.class == String
     var trimmed = output.trimmed
     console.print("a batch file reads:", trimmed)
+    var split = file_of("{folder}/count.cmd")
+    crash split.write_string("@echo [%1] [%2]\r\n")
+    var separated = ["a,b", "a;b", "a=b", "--name=a b"]
+    separated.each(read_by_the_counting_batch_file)
     var percent = Process("{folder}/show.cmd", ["%PATH%"])
     var percent_code = percent.run()
     var percent_started = percent_code.class == Integer
@@ -200,6 +210,60 @@ func a_missing_folder() {
     console.print("a child in a folder that does not exist starts:", started)
 }
 
+func read_by_the_counting_batch_file(argument: String) {
+    var counting = Process("{folder}/count.cmd", [argument, "last"])
+    var code = counting.run()
+    crash code.class == Integer
+    var output = counting.read_output_as_string()
+    crash output.class == String
+    console.print("a batch file counts:", output.trimmed)
+}
+
+func folder_it_runs_in(): String {
+    var folder_path = program.working_directory()
+    crash folder_path.class == String
+    var steps = folder_path.replace("\\", "/").split("/")
+    crash steps.last.class == String
+    return steps.last
+}
+
+func odd_folders() {
+    runs_in("a&b; 'c' %PATH% ^!d!")
+    runs_in("$(touch marker)`touch marker`")
+    runs_in("-")
+    runs_in("--")
+}
+
+func runs_in(name: String) {
+    var place = path_of(name)
+    var made = Directory(place)
+    if not made.exists() {
+        crash made.create()
+    }
+    var path = program.executable_path()
+    crash path.class == String
+    var inside = Process(path, ["--role=folder"])
+    inside.working_directory = place
+    var code = inside.run()
+    crash code.class == Integer
+    var output = inside.read_output_as_string()
+    crash output.class == String
+    console.print(output.trimmed)
+    crash made.remove_all()
+}
+
+func an_empty_command() {
+    var path = program.executable_path()
+    crash path.class == String
+    var empty = Process("", [path, "--role=folder"])
+    var code = empty.run()
+    var started = code.class == Integer
+    console.print("an argument becomes the program of an empty command:", started)
+    var blank = Process(" ", [path, "--role=folder"])
+    var blank_started = blank.start()
+    console.print("or of a blank one:", blank_started)
+}
+
 func refused_variables() {
     var path = program.executable_path()
     crash path.class == String
@@ -218,12 +282,11 @@ func refused_variables() {
     var odd_code = odd.run()
     var odd_started = odd_code.class == Integer
     console.print("a name with shell characters starts:", odd_started)
-    if odd_code.class == Integer {
-        var odd_output = odd.read_output_as_string()
-        crash odd_output.class == String
-        var odd_line = odd_output.trimmed
-        console.print(odd_line)
-    }
+    fallback odd_code.class == Integer
+    var odd_output = odd.read_output_as_string()
+    crash odd_output.class == String
+    var odd_line = odd_output.trimmed
+    console.print(odd_line)
 }
 
 func child_lines(): List<String> {

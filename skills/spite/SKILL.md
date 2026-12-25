@@ -85,8 +85,13 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    Each build keeps a cache of what it read in the program's `.spite/cache`; `--cache-path=<folder>` (or `CACHE_PATH`
    in the environment or the program's `.env`) names another, and programs naming the same folder share it, so a
    library or engine another program already loaded is read again only when its files change; it never changes a
-   result, and deleting it only costs time. The folder can be copied to another machine (Windows or Linux, same
-   compiler version) and named by `--cache-path`.
+   result, and deleting it only costs time. A cache inside the program is sealed with a key of this user and machine, so
+   a copied `.spite` folder is made again; a folder named by `--cache-path` or the environment's `CACHE_PATH` outside the
+   program can be copied to another machine (Windows or Linux, same compiler version) and used there.
+   A place the program's files name (`executable_path`, `final_classes`, `optimization_report` in `spite/build.spite`,
+   `CACHE_PATH` in `.env`) must end up inside the program's folder, `..` and links followed; the command line and the
+   environment may name any place. A link in `.spite` that leads outside is refused too, and a source file that is such a link
+   is read but never rewritten (its fixes are errors).
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).
@@ -108,9 +113,10 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
      `String`, numbers and `Boolean` for what you drive often.
    - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
 3. **Attribute changes reload too.** A new, removed or retyped attribute moves every live object in place: kept
-   attributes keep their values, new ones take their defaults. Adding, removing, moving or wrapping tags in a
-   constructor assembles its running components again: each tag takes back the object it made (by its place among
-   the tags of its name, with its state), a new tag is made, a removed one leaves the tree; only a constructor doing
+   attributes keep their values, new ones take their defaults. Adding, removing or moving tags in a
+   constructor assembles its running components again: each tag takes back the object it made, with its state, by its
+   count among the tags of its class inside the tag around it (a `key` doesn't count here, and a tag wrapped in another one
+   is made anew), a new tag is made, a removed one leaves the tree; only a constructor doing
    more than tags after its first tag still refuses it. A changed literal number, `Boolean`, enum value or text
    default reaches every object still holding the old default, while the other threads wait at their next check
    point or wait. An enum's values changed other
@@ -260,7 +266,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   and a root `environment.spite` or `build.spite` are moved to `../spite/` with a `fixed:` line, and the `load` added
   (refused when `../spite/` already holds that name, or when the program's folder is its repository's top: then move
   the source down, `repo/game/game/` beside `repo/game/spite/`); a file in `spite/` that names no library class is refused, and
-  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable`, `Prompt`, `PromptPath` and `Settings`
+  `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable` and `Settings`
   are never named or reopened. Every loaded folder is a root class
   named after it (`weather/forecast.spite` is `Weather.Forecast`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
@@ -285,7 +291,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `enum Component` beside `framework/component.spite` is an error.
 - Full words only: `message`, never `msg`; `Integer`, never `Int`. `snake_case` values and functions, `PascalCase`
   types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
-  class of yours may be called `Items`, `Lock` or `Color`.
+  class of yours may be called `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
   `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. Presence
@@ -405,6 +411,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - In `a and b`, `b` treats `a` as proven: `if stall and stall.animal and stall.animal.class == Dog { }` needs no other
   narrowing, whatever the right side reads, calls or asks of the path.
 - `while tree.class == Branch and tree.inner { tree = tree.inner }` walks down a union: a class test narrows in a `while` too.
+- `not (not first or not second)` reads as `first and second` and narrows both, in every condition; `not (a and b)` narrows nothing
+  where it holds.
 - `while given and turns < 2` narrows `given` in the body like an `if`, and each pass tests it again, so the body may
   write it. An `or` narrows nothing inside, except an `or` of class tests of one value: `if value.class == String or
   value.class == Integer { }` compiles the block once per class, each copy narrowed to its class, and a use is refused
@@ -447,10 +455,11 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   never uses them, is an error. An `if`/`while`/`switch`/`var` line among a tag's children is a statement whose tags are
   passed to that tag. Each tag is a construction with no arguments, and each attribute an assignment; a lowercase tag calls the function of its own name with its
   attributes as the parameters, by name (`<weapon grade={1} />` is `weapon(1)`), and takes no children. A list in a brace,
-  `{items}`, places each entry and is followed: `append`, `insert` and `remove_at` change the tree at once. A tag names a class as
+  `{items}`, places each entry and is followed: `append`, `insert` and `remove_at` change the tree at once, and an entry that
+  is no object of a class you write (a number, a function, a list) is an error where no `children` takes text. A tag names a class as
   code does: `<ClassPicker />` inside `sidebar/`, never `<Sidebar.ClassPicker />` (rewritten with a `fixed:` line). A component
   is built from its constructor, with a plain `while` for repeated children, and the code there whose result reaches
-  a tag runs again when what it reads is written; `render()` is an ordinary function and there is no fragment. Everything a tag places has a place in a tree, `child.tree_node` from outside.
+  a tag runs again when what it reads is written: every attribute is a signal, so write no `signal`, `state` or dependency list; `render()` is an ordinary function and there is no fragment. Everything a tag places has a place in a tree, `child.tree_node` from outside.
   A class that looks around itself declares `var tree_node: TreeNode<Stage.Piece>` with no value (the compiler gives it; the
   type is what the tree holds), and one that does not declares nothing. `tree_node.parent`, `tree_node.children()` (what stands
   directly under it, not what it was given), `tree_node.find_first_parent(Kind)`,
@@ -458,7 +467,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   placing the class has `Kind` above it, `find_first_parent(Kind)` is proven present, through a wrapper's `{children}` too. The
   objects a tag passes are made once and held by `children`, so a brace that goes and comes back places the same ones. A live
   `if`/`while` matches its tags by `key` or position. While a brace or live block runs, a tag it makes, even in a
-  function it calls (`{rows()}`), takes back the object that tag made on its last run (by `key`, else position), so
+  function it calls (`{badge()}`), takes back the object that tag made on its last run (by `key`, else position), so
   rows keep their state. Where tags are placed, an `if`/`else` may sit directly inside a
   branch of another `if`/`else` when its branches place tags (`if themed { if disabled { <Grey /> } else { <Lit /> } }
   else { <Plain /> }`); anywhere else, and for an inner choice that only picks a value, that nesting is an error:

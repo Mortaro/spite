@@ -1,0 +1,48 @@
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+
+var _word_bytes = 8
+var _half_a_word = 32
+var _first: UnsignedLong = 14695981039346656037
+var _second: UnsignedLong = 7046029254386353131
+var _first_prime: UnsignedLong = 1099511628211
+var _second_prime: UnsignedLong = 11400714785074694791
+
+# ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
+func add(bytes: Buffer) {
+    var count = bytes.filled_bytes
+    var first = _first
+    var second = _second
+    var at = 0
+    while at + _word_bytes <= count {
+        var word = bytes.read_unsigned_long_little_endian_at(at)
+        crash word.class == UnsignedLong
+        first = mixed(first, word, _first_prime)
+        second = mixed(second, word, _second_prime)
+        at = at + _word_bytes
+    }
+    while at < count {
+        var read = bytes[at]
+        first = mixed(first, read, _first_prime)
+        second = mixed(second, read, _second_prime)
+        at = at + 1
+    }
+    var length: UnsignedLong? = count
+    crash length.class == UnsignedLong
+    _first = mixed(first, length, _first_prime)
+    _second = mixed(second, length, _second_prime)
+}
+
+func mixed(held: UnsignedLong, word: UnsignedLong, prime: UnsignedLong): UnsignedLong {
+    var joined = held.bits_exclusive_or(word)
+    var spread = joined.wrapping_multiply(prime)
+    var high = spread.shifted_right(_half_a_word)
+    return spread.bits_exclusive_or(high)
+}
+
+func get_text(): String {
+    var words = Buffer()
+    words.append_unsigned_long_little_endian(_first)
+    words.append_unsigned_long_little_endian(_second)
+    var hexadecimal = Hexadecimal()
+    return hexadecimal.of(words)
+}

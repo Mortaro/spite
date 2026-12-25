@@ -213,6 +213,8 @@ What to know about it:
   before all have finished.
 - **A flag you set after the wait still works.** With `if not started { step() }` and `started = true` at the end of `step()`, the frame waits for the
   call, so it's started once. Set the flag before the wait, and the frames go on.
+- **A pass that counts itself is one pass.** `while rounds < 3` with `rounds = rounds + 1` after a wait whose answer the pass reads calls three times:
+  the frame waits there, so the loop doesn't ask again before the pass is counted.
 - **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so a call waits where it stands: a file loaded before the
   loop is there on the next line.
 - **What stands after the loop sees what the loop started.** A line that needs what a call changes waits until that call is done. Every other line runs at once.

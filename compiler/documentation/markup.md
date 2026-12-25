@@ -26,6 +26,7 @@ watch it:
 | File | Its work |
 |---|---|
 | `watches.spite` | the observers of the classes that are read, and the functions that watch them |
+| `listening_start.spite` | where a constructor begins to listen for a piece: right after the piece stands, so a change further down in it is heard |
 | `watch.spite`, `chain_path.spite` | one object at the end of a chain, with every step that may be missing |
 | `holds.spite`, `holder.spite` | what a local holds, compared place by place with the last run; items are remembered in a `List<Item?>`, so no change to it can undo a proof about a `List<Item>` of the program |
 | `reads.spite` | what a function of another object reads, and whether it does more than that |
@@ -92,8 +93,11 @@ with the object, before the constructor runs, and it already knows the place abo
 place, so a class that declares no `tree_node` pays for no `TreeNode`.
 
 Children written inside another component's tag are made by the class that writes them and gathered in a list, `panel_6_children`, which is assigned to the
-tag's `children` once. `{children}` is a brace that reads a list like any other: when it runs, the entries that stand at its start and end in the same order
-as before stay, and only those between are taken out and put in.
+tag's `children` once. `{children}` is a brace that reads a list like any other: when it runs, `Spite.Tree.Gathering.put()` keeps
+the longest run of entries that already stand in the new order, and only the others are taken out and put in.
+
+What a list holds stands in the tree too: `note_what_the_list_holds` gives its class a place as a tag would, and for a union or a `type` each class it can
+be. `validators/high_intermediary_representation/tree_placement` refuses what is no object of a class of the program.
 
 That each such lookup as `find_first_parent(Camera)` finds something is proven in `compiler/compiler/proofs/placed_lookups`
 ([proofs.md](proofs.md)).

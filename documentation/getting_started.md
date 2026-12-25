@@ -28,7 +28,7 @@ spite
 A file is a class, named by its file name: `hello_world.spite` is the class `HelloWorld`. There is no `main`. The program
 runs by making one `HelloWorld`, so its constructor, the function named like the class, is the whole program.
 
-`spite` builds and runs in one step. The executable is `hello_world/.spite/build/hello_world.exe`, so you can also run it
+`spite` builds and runs in one step. The executable is `hello_world/.spite/build/hello_world.exe` (without `.exe` on Linux), so you can also run it
 without the compiler. It holds only what the program uses, and nothing else has to be installed beside it.
 
 ## A second class
@@ -80,20 +80,99 @@ Nobody wrote a loop here. `each(introduce)` calls a function of yours for every 
 a loop, look for a function with the attribute's name in it. The compiler writes both out as plain loops, so they cost what
 the loop would.
 
-## Leave it running
+## Change it while it runs
 
-A plain `spite` starts quickly and listens. For a program that stays open, such as a game or a server, start it once and leave
-it running:
+This is how you work in Spite: start the program once, leave it open beside your editor, and don't stop it to see a change. There is
+nothing to set up. Try it with a program that takes its time. Put these two files in a folder `arena`:
 
-- **Save a file**, and the changed functions are swapped into the running program. Its objects stay as they are.
-- **Ask it something** from another terminal in the same folder. The line of Spite runs inside the program, and the answer
-  also says whether your last save compiled:
+```gdscript
+# arena/hero.spite
+var health = 500
+var gold = 0
 
-```bash
-spite --connect --command="1 + 2"
+func fight() {
+    health = health - 5
+    gold = gold + 1
+}
+```
+```gdscript
+# arena/arena.spite
+var console = Console()
+var program = Program()
+
+var hero = Hero()
+
+var _one_second = Duration(1, 'seconds')
+
+func Arena() {
+    while hero.health > 0 {
+        hero.fight()
+        console.print("health", hero.health, "gold", hero.gold)
+        program.sleep(_one_second)
+    }
+    console.print("The hero is dead")
+}
 ```
 
-`spite --repl-port=4000` keeps a short program open for such lines as well. [repl.md](repl.md) has the details.
+Start it with `spite`, and leave it running for all five steps:
+
+```text
+health 495 gold 1
+health 490 gold 2
+```
+
+**1. Save a change.** Let a fight cost 1 health instead of 5, and save the file:
+
+```text
+health 485 gold 3
+spite: rebuilt Arena.Hero
+health 484 gold 4
+```
+
+It's the same hero with the same gold, and only the rule is new. The function you changed was replaced in the running program. Its objects stay
+as they are.
+
+**2. Reach into it.** Open another terminal in the same folder and send the program a line of Spite:
+
+```bash
+spite --connect --command="hero.health = 1000"
+spite --connect --command="hero.gold"
+```
+```text
+{"ok":true,"value":"","type":""}
+{"ok":true,"value":"7","type":"Integer"}
+```
+
+The line runs inside the program, so it can read, change and call whatever the program has. `spite --connect` alone opens a prompt.
+
+**3. Make a mistake.** Write `golt` instead of `gold`, and save:
+
+```text
+hero.spite:6: error: 'golt' is not a local, an attribute or a function of 'Arena.Hero' (in Arena.Hero.fight)
+1 error
+health 993 gold 11
+```
+
+The fight goes on with the code it had. Correct the word, save again, and you read `no errors`.
+
+**4. Give it something new.** Add an attribute and use it:
+
+```gdscript
+var armor = 4
+
+func fight() {
+    health = health - 5 + armor
+    gold = gold + 1
+}
+```
+
+The hero who is already fighting now has armor, and keeps its health and its gold.
+
+**5. Ship it.** `spite --release` builds the fast program that you give to others. None of the above is in it.
+
+An agent works with the same five steps. It saves, sends a line, and reads one line of JSON, which also says whether the last save compiled.
+[repl.md](repl.md) tells what a save can change and everything you can ask. An interface made of [tags](markup.md) changes in the same way, while you look
+at it.
 
 ## The commands you need first
 
@@ -116,12 +195,12 @@ abbreviated name, a result nobody reads, a call written inside another call. The
 
 ## Install the compiler
 
-There is no public release yet. If you have a `spite.exe` and the `spite.functions` that belongs to it, for Windows on x64,
+There is no public release yet. If you have a compiler for Windows or Linux on x64, and the `spite.functions` that belongs to it,
 you can build the current compiler from its source. You need no C compiler, linker or other tool.
 
 ```bash
 gh repo clone mortaro/spite
-# put spite.exe and spite.functions in spite/compiler/.spite/
+# put the compiler as spite.exe (on Linux too) and spite.functions in spite/compiler/.spite/
 bash spite/compiler/scripts/bootstrap.sh
 ```
 
@@ -129,7 +208,7 @@ The script builds the compiler with the one you have, and again with the result,
 installs the new one in `spite/compiler/.spite/`. Put that folder on your `PATH`. An old compiler may be too old for today's
 source, so start from a recent one. [The compiler's own pages](../compiler/documentation/README.md#build-it) say more.
 
-The compiler runs on Windows. The programs it builds run on Windows, or on Linux with
+The compiler runs on Windows and on Linux, and builds programs for the system it runs on. On Windows it builds for Linux too, with
 `--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
 
 ---

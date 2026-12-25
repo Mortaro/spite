@@ -1,0 +1,65 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/a_long_sum_builds_in_time"
+
+var _links = 80000
+
+func ALongSumBuildsInTime() {
+    write_the_sum()
+    var sum_code = built("sums")
+    console.print("the sum", sum_code)
+}
+
+func built(name: String): Integer {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var building = Process(compiler, ["--build"])
+    building.working_directory = "{folder}/{name}"
+    var code = building.run()
+    crash code.class == Integer
+    return code
+}
+
+func write_the_sum() {
+    var chain = repeated(" + one", _links)
+    var lines = List<String>()
+    lines.append("var console = Console()")
+    lines.append("")
+    lines.append("var one = 1")
+    lines.append("")
+    lines.append("func Sums() \{")
+    lines.append("    var total = one{chain}")
+    lines.append("    console.print(total)")
+    lines.append("}")
+    write_lines("sums", lines)
+}
+
+func repeated(link: String, count: Integer): String {
+    var links = List<String>()
+    var index = 0
+    while index < count {
+        links.append(link)
+        index = index + 1
+    }
+    return links.join("")
+}
+
+func write_lines(name: String, lines: List<String>) {
+    make(folder)
+    make("{folder}/{name}")
+    var file_path: Path? = "{folder}/{name}/{name}.spite"
+    crash file_path
+    var file = File(file_path)
+    var joined = lines.join("\n")
+    crash file.write_string("{joined}\n")
+}
+
+func make(path: String) {
+    var made_path: Path? = path
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}

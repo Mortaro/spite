@@ -29,6 +29,7 @@ func build_each_part(
     var statements = Statements(state)
     var build_reads_before = state.context.folded_build_reads
     var every_part_holds = true
+    var ran_something = false
     var index = 0
     while index < parts.count and not state.rest_is_folded_away {
         var part = parts[index]
@@ -38,25 +39,28 @@ func build_each_part(
         if part.line == statement.line {
             guard.column = part.column
         }
+        state.context.rechecked_path = ""
+        state.context.rechecked_site = null
+        statements.note_a_proven_condition(part)
         var holds = statements.build_a_guard(guard, false)
         every_part_holds = every_part_holds and holds
+        ran_something = ran_something or state.last_guard_ran_something
         index = index + 1
     }
+    state.context.rechecked_path = ""
+    state.context.rechecked_site = null
     fallback every_part_holds and not state.rest_is_folded_away
     var boolean = state.context.boolean()
     var held = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
+    state.last_guard_ran_something = ran_something
     statements.note_a_check_that_always_holds(held, "fallback", statement.condition)
     var decided_conditions = DecidedConditions(state)
     decided_conditions.note_a_decided_condition(held, "fallback", statement.condition, build_reads_before)
 }
 
 # ../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback
-func started_noting_the_orders(
-    statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
-    is_whole: Boolean,
-): Boolean {
+func started_noting_the_orders(condition: Compiler.Expression?, is_whole: Boolean): Boolean {
     fallback is_whole and not state.context.orders.is_noting
-    var condition = statement.condition
     fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression
     fallback condition.operator == 'not'
     var opposite = AbstractSyntaxTree.DefaultGuard.Opposite()
@@ -324,7 +328,10 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     statements.note_a_check_of_a_proven_value(written, condition, "crash")
     statements.flush_the_pending()
     var failed = HighIntermediaryRepresentation.Statements.Block(0)
+    var loop_tests = LoopTests(state.context)
+    var outer_path = loop_tests.start_asking(written)
     failed.statements = reports.report_of(message, written, mentioned, statement.line)
+    loop_tests.stop_asking(outer_path)
     var operands = state.report_types.join(" ")
     note_a_crash_site(identity, line, statement.column, "crash", written, operands)
     var negated = HighIntermediaryRepresentation.Values.Negation(condition)

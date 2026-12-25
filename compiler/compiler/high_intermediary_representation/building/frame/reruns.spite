@@ -52,8 +52,28 @@ func reason_for(
     var routes = Routes(program, reach, order, work, steps, high)
     var found = routes.to_a_block(block, first)
     var decided = decided_along(found, key, no_numbers)
-    fallback decided.class == String
-    return shown_reason(decided)
+    if decided.class == String and not decided.is_empty {
+        return shown_reason(decided)
+    }
+    return reason_of_the_loop(found, kept)
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func reason_of_the_loop(routes: List<Route>, kept: Accesses): String {
+    var rounds = written
+    written = order.written_by_itself(kept)
+    var decided = ""
+    var index = 0
+    while index < routes.count and decided.is_empty {
+        var route = routes[index]
+        var is_once = route.is_closed_by(route.settled) or route.runs_in_one_frame(rounds)
+        if route.asked_by_the_loop and not is_once {
+            decided = changed_in(route.asked_by_the_loop)
+        }
+        index = index + 1
+    }
+    fallback not decided.is_empty
+    return "a line after its wait changes {decided}, which the frame loop counts its passes by"
 }
 
 func writes_something(kept: Accesses): Boolean {
@@ -276,12 +296,16 @@ func routes_between(caller: String, callee: String): List<Route> {
 
 func changed_and_asked(route: Route): String {
     crash route.asked
+    return changed_in(route.asked)
+}
+
+func changed_in(asked: Accesses): String {
     var names = written.writes.keys()
     var index = 0
     while index < names.count {
         var name = names[index]
-        if route.asked.reads.contains(name) {
-            var shown = shown_change(name, route.asked)
+        if asked.reads.contains(name) {
+            var shown = shown_change(name, asked)
             if not shown.is_empty {
                 return "`{shown}`"
             }

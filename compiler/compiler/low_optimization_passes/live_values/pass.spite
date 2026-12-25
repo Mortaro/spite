@@ -4,8 +4,12 @@ var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
 var edges = LowOptimizationPasses.BlockEdges()
-var register_total = 0
+var numbers = List<Integer>()
+var made_in = List<Integer>()
+var crosses = List<Boolean>()
+var nowhere = -1
 var word_count = 0
+var crossing_words = 0
 var entering = List<Long>()
 var current = List<Long>()
 var read_first = List<Long>()
@@ -27,9 +31,8 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     if not edges.is_regular {
         return function
     }
-    register_total = operands.most_register_of(function)
-    word_count = register_total / 64 + 1
-    if word_count * function.blocks.count > largest_cells {
+    number_the_registers()
+    if crossing_words * function.blocks.count > largest_cells {
         return function
     }
     read_every_block()
@@ -41,8 +44,80 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     return function
 }
 
+# ../../../documentation/optimizations.md#a-register-that-stays-inside-one-block-is-looked-at-there-alone
+func number_the_registers() {
+    find_what_crosses()
+    var crossing = 0
+    var register = 0
+    while register < function.register_count {
+        if crosses[register] == true {
+            numbers[register] = crossing
+            crossing = crossing + 1
+        }
+        register = register + 1
+    }
+    crossing_words = (crossing + 63) / 64
+    var number = crossing_words * 64
+    register = 0
+    while register < function.register_count {
+        if crosses[register] == false {
+            numbers[register] = number
+            number = number + 1
+        }
+        register = register + 1
+    }
+    word_count = (number + 63) / 64
+}
+
+func find_what_crosses() {
+    var register = 0
+    while register < function.register_count {
+        made_in.append(nowhere)
+        crosses.append(false)
+        numbers.append(0)
+        register = register + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            operands.read(instruction)
+            note_the_uses(block_index)
+            note_the_defines(block_index)
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func note_the_uses(block_index: Integer) {
+    var index = 0
+    while index < operands.uses.count {
+        var register = operands.uses[index]
+        if made_in[register] != block_index {
+            crosses[register] = true
+        }
+        index = index + 1
+    }
+}
+
+func note_the_defines(block_index: Integer) {
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        if made_in[register] != nowhere and made_in[register] != block_index {
+            crosses[register] = true
+        }
+        made_in[register] = block_index
+        index = index + 1
+    }
+}
+
 func read_every_block() {
-    var total = word_count * function.blocks.count
+    var total = crossing_words * function.blocks.count
+    current = zeros(word_count)
     read_first = zeros(total)
     written = zeros(total)
     leaving_before = zeros(total)
@@ -69,31 +144,44 @@ func zeros(count: Integer): List<Long> {
 func read_the_block(block_index: Integer) {
     var block = function.blocks[block_index]
     crash block
-    current = zeros(word_count)
+    forget_what_crosses()
     var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
         crash instruction
         operands.read(instruction)
-        operands.defines.each(clear_live)
-        operands.uses.each(set_live)
+        operands.defines.each(unmark_live)
+        operands.uses.each(mark_live)
         index = index - 1
     }
-    var base = block_index * word_count
+    var base = block_index * crossing_words
     keep_the_current_in(read_first, base)
-    current = zeros(word_count)
+    forget_what_crosses()
     block.instructions.each(note_the_writes)
     keep_the_current_in(written, base)
 }
 
 func note_the_writes(instruction: Compiler.Instruction) {
     operands.read(instruction)
-    operands.defines.each(set_live)
+    operands.defines.each(note_a_crossing_write)
+}
+
+func note_a_crossing_write(register: Integer) {
+    fallback crosses[register] == true
+    mark_live(register)
+}
+
+func forget_what_crosses() {
+    var word = 0
+    while word < crossing_words {
+        current[word] = 0
+        word = word + 1
+    }
 }
 
 func keep_the_current_in(words: List<Long>, base: Integer) {
     var word = 0
-    while word < word_count {
+    while word < crossing_words {
         var held = current[word]
         crash held.class == Long
         words[base + word] = held
@@ -103,7 +191,7 @@ func keep_the_current_in(words: List<Long>, base: Integer) {
 
 func is_the_current_in(words: List<Long>, base: Integer): Boolean {
     var word = 0
-    while word < word_count {
+    while word < crossing_words {
         fallback words[base + word] == current[word]
         word = word + 1
     }
@@ -111,8 +199,7 @@ func is_the_current_in(words: List<Long>, base: Integer): Boolean {
 }
 
 func find_the_lives() {
-    entering = zeros(word_count * function.blocks.count)
-    current = zeros(word_count)
+    entering = zeros(crossing_words * function.blocks.count)
     waiting = List<Boolean>()
     var index = 0
     while index < function.blocks.count {
@@ -144,19 +231,15 @@ func look_again_at(block_index: Integer) {
 }
 
 func gather_the_leaving(block_index: Integer) {
-    var word = 0
-    while word < word_count {
-        current[word] = 0
-        word = word + 1
-    }
+    forget_what_crosses()
     var leaving = edges.successors[block_index]
     crash leaving.class == List<Integer>
     var index = 0
     while index < leaving.count {
         var successor = leaving[index]
-        var base = successor * word_count
-        word = 0
-        while word < word_count {
+        var base = successor * crossing_words
+        var word = 0
+        while word < crossing_words {
             var mine = current[word]
             var theirs = entering[base + word]
             crash mine.class == Long
@@ -170,7 +253,7 @@ func gather_the_leaving(block_index: Integer) {
 
 func removes_from(block_index: Integer): Boolean {
     gather_the_leaving(block_index)
-    var base = block_index * word_count
+    var base = block_index * crossing_words
     fallback not (lost_nothing[block_index] == true and is_the_current_in(leaving_before, base))
     keep_the_current_in(leaving_before, base)
     var block = function.blocks[block_index]
@@ -187,8 +270,8 @@ func removes_from(block_index: Integer): Boolean {
             dropped = true
         } else {
             kept.append(instruction)
-            operands.defines.each(clear_live)
-            operands.uses.each(set_live)
+            operands.defines.each(unmark_live)
+            operands.uses.each(mark_live)
         }
         index = index - 1
     }
@@ -202,10 +285,10 @@ func removes_from(block_index: Integer): Boolean {
 }
 
 func store_the_entering(block_index: Integer): Boolean {
-    var base = block_index * word_count
+    var base = block_index * crossing_words
     var changed = false
     var word = 0
-    while word < word_count {
+    while word < crossing_words {
         var leaving = current[word]
         var overwritten = written[base + word]
         var needed = read_first[base + word]
@@ -256,32 +339,36 @@ func none_live(registers: List<Integer>): Boolean {
 }
 
 func is_live(register: Integer): Boolean {
-    var word = register / 64
-    var bit = register - word * 64
-    var value = current[word]
+    var number = numbers[register]
+    crash number.class == Integer
+    var value = current[number / 64]
     crash value.class == Long
-    var mask: Long = 1
-    mask = mask.shifted_left(bit)
+    var mask = bit_of(number)
     return value.bits_and(mask) != 0
 }
 
-func set_live(register: Integer) {
-    var word = register / 64
-    var bit = register - word * 64
+func mark_live(register: Integer) {
+    var number = numbers[register]
+    crash number.class == Integer
+    var word = number / 64
     var value = current[word]
     crash value.class == Long
-    var mask: Long = 1
-    mask = mask.shifted_left(bit)
+    var mask = bit_of(number)
     current[word] = value.bits_or(mask)
 }
 
-func clear_live(register: Integer) {
-    var word = register / 64
-    var bit = register - word * 64
+func unmark_live(register: Integer) {
+    var number = numbers[register]
+    crash number.class == Integer
+    var word = number / 64
     var value = current[word]
     crash value.class == Long
+    var mask = bit_of(number)
+    var others = mask.bits_inverted
+    current[word] = value.bits_and(others)
+}
+
+func bit_of(number: Integer): Long {
     var mask: Long = 1
-    mask = mask.shifted_left(bit)
-    var inverted = mask.bits_inverted
-    current[word] = value.bits_and(inverted)
+    return mask.shifted_left(number % 64)
 }

@@ -1,0 +1,27 @@
+# ../../../documentation/optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks
+
+var state = EmitterState()
+var encoder = Encoder()
+
+var _lock_prefix = 240
+
+func CountLocks(starting_state: EmitterState) {
+    state = starting_state
+    encoder = starting_state.encoder
+}
+
+func lock_the_next_count() {
+    if state.asks_for_work_here {
+        jump_over_the_lock_while_no_work_runs()
+    }
+    encoder.byte(_lock_prefix)
+}
+
+func jump_over_the_lock_while_no_work_runs() {
+    var routine_code = RoutineCode(encoder, state.data_fixups)
+    routine_code.code("83 3D")
+    var at = encoder.position
+    encoder.dword(0)
+    state.work_tests.append(at)
+    routine_code.code("00 74 01")
+}

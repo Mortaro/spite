@@ -14,10 +14,17 @@ func read_in_a_tree(target: Compiler.Value, name: String): Compiler.Value? {
         return children_place_of(target)
     }
     fallback name == tree_names.place or name == tree_names.variable
-    if name == tree_names.place {
-        return place_of(target)
+    if name == tree_names.variable {
+        return node_of(target)
     }
-    return node_of(target)
+    var place = place_of(target)
+    var rule = Validators.HighIntermediaryRepresentation.TreePlacement.Validator()
+    var answer = rule.check(context, target.value_type, place)
+    context.tell(answer)
+    if answer.is_a_mistake {
+        return values.unbuilt()
+    }
+    return place
 }
 
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
@@ -376,8 +383,18 @@ func note_what_is_handed_over(argument: Compiler.Value?) {
 func object_in(place: Compiler.Value?): Compiler.Value? {
     fallback place.class == HighIntermediaryRepresentation.Values.Conversion and place.converted
     var read = place.converted
+    if read.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        return member_of_a_union_in(read.receiver)
+    }
     fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
     return read.object
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func member_of_a_union_in(receiver: Compiler.Value?): Compiler.Value? {
+    fallback receiver.class == HighIntermediaryRepresentation.Values.Conversion and receiver.converted
+    fallback receiver.converted.value_type.kind == 'union'
+    return receiver.converted
 }
 
 # ../../../documentation/architecture.md#which-classes-stand-in-a-tree
@@ -424,7 +441,8 @@ func judge_a_placement(call: HighIntermediaryRepresentation.Values.Call) {
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func judge_the_fit(place: Compiler.Value?, named: String) {
     var placed = object_in(place)
-    fallback placed and placed.value_type.kind == 'object'
+    fallback placed
+    fallback placed.value_type.kind == 'object' or placed.value_type.kind == 'union'
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(context.current_class.file)
     var made = generated.parsed_expression("{tree_names.node_class}<{named}>()", context.line)
     crash made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
@@ -437,7 +455,8 @@ func judge_the_fit(place: Compiler.Value?, named: String) {
     var fitting = Fitting(context, values)
     fallback not fitting.fits_the_needed_type(placed.value_type, wanted)
     if wanted.kind == 'shape' {
-        fitting.filled_shape(placed.value_type, wanted)
+        var placed_type = placed.value_type.present()
+        fitting.filled_shape(placed_type, wanted)
         return
     }
     var mismatch = Validators.HighIntermediaryRepresentation.TypeMismatch.Validator()

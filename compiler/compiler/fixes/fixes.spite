@@ -6,11 +6,11 @@ type FixedFiles {
     fixes: Function<String, Boolean>
 }
 
-var console = Console()
 var gathering = Diagnostics.Gathering()
 var generated = Diagnostics.GeneratedLines()
 var program = Program()
 var replacements = Printers.Spite.Replacements()
+var error_lines = Diagnostics.ErrorLines()
 
 var most_restarts = 8
 var most_fix_passes = 8
@@ -126,7 +126,7 @@ func rewritten(
     }
     read_again_if_left(path)
     if problems.is_empty {
-        console.error("formatted {path}")
+        error_lines.tell("formatted {path}")
     } else {
         tell(problems)
     }
@@ -1255,7 +1255,7 @@ func tell(problems: List<Diagnostics.Problem>) {
     fallback not report.problems.is_empty
     var shown = Printers.Diagnostics.Printer(report)
     var notes = shown.text()
-    console.error(notes)
+    error_lines.tell(notes)
 }
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -1263,7 +1263,7 @@ func restart_the_compile(cause: String) {
     var restarts = Restarts()
     var keeps_coming_back = restarts.so_far() >= most_restarts
     if keeps_coming_back {
-        console.error("a fix came back after {most_restarts} restarts of the compile: {cause}")
+        error_lines.tell("a fix came back after {most_restarts} restarts of the compile: {cause}")
     }
     crash not keeps_coming_back
     restarts.start_over()

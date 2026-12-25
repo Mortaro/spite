@@ -1,0 +1,38 @@
+script=$0
+compiler=$1
+library=$2
+folder=$3
+build="$folder/.spite/build"
+own() {
+  for process in /proc/[0-9]*; do
+    line=$({ tr '\0' ' ' < "$process/cmdline"; } 2> /dev/null)
+    case "$line" in *"$script"*) continue ;; esac
+    case "$line" in *"script -q"*) continue ;; esac
+    case "$line" in *"$folder"*) echo "${process#/proc/}" ;; esac
+  done
+}
+wait_until() {
+  waited=0
+  while [ "$waited" -lt "$1" ]; do
+    if $2; then return 0; fi
+    sleep 0.25
+    waited=$((waited + 1))
+  done
+  return 1
+}
+listens() { [ -f "$build/lasting.compile_server" ]; }
+nothing_is_left() { [ -z "$(own)" ]; }
+rm -f "$build/lasting.compile_server"
+# script(1) gives the compiler a terminal, and Ctrl+C is the byte 3 typed there
+type_ctrl_c() {
+  wait_until 1200 listens && echo 'the compile server listens' >&2
+  printf '\003'
+  wait_until 40 nothing_is_left && echo 'nothing is left within 10 seconds' >&2
+}
+cd "$folder" || exit 1
+type_ctrl_c 2> "$folder/said.txt" | script -qec "'$compiler' --hot-reload '--standard-library-path=$library'" /dev/null > /dev/null
+cat "$folder/said.txt"
+for process in $(own); do
+  echo "left: $(tr '\0' ' ' < "/proc/$process/cmdline")"
+  kill -9 "$process" 2> /dev/null
+done

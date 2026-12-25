@@ -49,10 +49,11 @@ Asked for with a flag ([compiler.md](../../documentation/compiler.md#choose-the-
 |---|---|---|
 | `--high-ir` | `<name>.high_ir.txt` | [the high representation](high_representation.md) after its passes |
 | `--low-ir` | `<name>.low_ir.txt` | [the low representation](low_representation.md) after its passes |
+| `--machine-code` | `<name>.machine_code.txt` | [the bytes of every function](#how-the-machine-code-is-printed) beside the low instructions they were made from |
 | `--optimization-report` | the file you name | what could not be made faster, and why |
 | `--final-classes` | the folder you name | every class as compiled, all its files merged, as Spite you can build |
 
-They are written before the generator runs, so they are there to read when the generator refuses the program.
+All but the machine code are written before the generator runs, so they are there to read when the generator refuses the program.
 
 ### How a text is made
 
@@ -64,6 +65,23 @@ your code in an error.
 The two representations are printed for people. Nothing reads them back, so their form may change at any time. A line
 ends with ` | ` and every field of what it shows, found by a walk over its attributes, so a field that a pass forgot to
 copy can be seen.
+
+### How the machine code is printed
+
+`--machine-code` shows what the generator made of each low instruction. While the emitter writes a function it notes the place in
+the code where the function, each block and each instruction starts (`generators/x64/code_marks.spite`). Without the flag there
+are no marks and nothing is noted. `printers/machine_code` then prints each function with the bytes between two marks:
+
+- The place, in hexadecimal, is counted from the start of the code.
+- Behind ` | ` stands the low instruction the bytes came from, written as `--low-ir` writes it. An instruction that needed no
+  bytes is left out.
+- What stands before the first block (making room for the frame) and after the last one (where a check that fails stops the
+  program) has its own line.
+
+What several functions share, such as the slow half of an allocation, stands after them in the code and is not printed.
+
+It prints the bytes after the addresses are filled in, so they are the bytes of the executable. It prints no names of machine
+instructions: a disassembler does that, and the places tell it where to look.
 
 ## Where to look
 

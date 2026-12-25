@@ -46,6 +46,44 @@ call opens the file again.
 Ask for the size before you read a file that came from somebody else. `read_as_string` and `read_as_buffer` take all of it into
 memory.
 
+```gdscript title=look_at_a_file/look_at_a_file.spite entry
+var console = Console()
+
+func LookAtAFile() {
+    var file = File(".spite/documentation_letters.txt")
+    crash file.write_string("abcdef")
+    var is_there = file.exists()
+    var size = file.byte_count()
+    console.print(file.file_name, is_there, size)
+    var bytes = file.read_as_buffer()
+    crash bytes
+    var part = file.read_buffer_at(4, 100)
+    crash part
+    var rest = part.read_as_string()
+    console.print(bytes.filled_bytes, rest)
+    var written = file.last_written()
+    console.print(written.class == Instant)
+    crash file.remove()
+    var gone = file.read_as_string()
+    console.print(file, gone)
+}
+```
+```output
+documentation_letters.txt true 6
+6 ef
+true
+.spite/documentation_letters.txt null
+```
+
+### Files the system makes while you read them
+
+Linux has files that aren't on a disk, such as those in `/proc` and `/sys`. The system writes their content while you read it, so it
+can't tell their length before, and `byte_count()` answers `null`, 0 or a number that is too big. Reading works all the same: it goes on
+until the file ends.
+
+Some of them never end, such as `/dev/zero`. `read_as_string` and `read_as_buffer` answer `null` for a file without a
+known length once they have read 256 MB, so take what you need with `read_buffer_at(0, 100)` instead.
+
 ## Write it
 
 | Write | It does |
@@ -56,6 +94,28 @@ memory.
 | `file.append_buffer(bytes)` | the same with bytes. Answers the place in the file where they start, or `null` if that failed |
 
 The folder has to be there already: [`Directory.create()`](#directory) makes one.
+
+```gdscript title=write_some_bytes/write_some_bytes.spite entry
+var console = Console()
+
+func WriteSomeBytes() {
+    var file = File(".spite/documentation_bytes.txt")
+    var first: Buffer = "one "
+    var second: Buffer = "two"
+    crash file.write_buffer(first)
+    var place = file.append_buffer(second)
+    var text = file.read_as_string()
+    console.print(place, text)
+    crash file.remove()
+    var nowhere = File(".spite/no_such_folder/letter.txt")
+    var is_written = nowhere.write_string("hello")
+    console.print(is_written)
+}
+```
+```output
+4 one two
+false
+```
 
 ### A write that is refused changes nothing
 
@@ -74,6 +134,38 @@ its name.
 | `file.is_executable` | Linux: whether it may be run as a program. Write `file.is_executable = true` to allow it. Windows goes by the ending of the name: it is always `false` there, and writing it does nothing |
 
 On Windows a file can be moved to another drive. On Linux `move_to` answers `false` for another disk.
+
+```gdscript title=rename_a_file/rename_a_file.spite entry
+var console = Console()
+
+func RenameAFile() {
+    var file = File(".spite/documentation_draft.txt")
+    crash file.write_string("a letter")
+    var is_moved = file.move_to(".spite/documentation_letter.txt")
+    var text = file.read_as_string()
+    console.print(is_moved, file, text)
+    var is_removed = file.remove()
+    var again = file.remove()
+    console.print(is_removed, again)
+}
+```
+```output
+true .spite/documentation_letter.txt a letter
+true false
+```
+
+```gdscript title=file_and_folder/file_and_folder.spite entry
+var console = Console()
+
+func FileAndFolder() {
+    var folder = Directory("levels/forest")
+    var file = File("levels/forest/first.txt")
+    console.print(folder.path, file.path, file.is_executable)
+}
+```
+```output
+levels/forest levels/forest/first.txt false
+```
 
 # `Path`
 
@@ -114,6 +206,26 @@ whether these are the same. That is about text only: on Windows `Levels` and `le
 followed.
 
 You can use paths longer than 260 letters on Windows too.
+
+```gdscript title=typed_paths/typed_paths.spite entry
+var console = Console()
+
+func TypedPaths() {
+    var typed = "/games/./levels/../first.txt"
+    var level: Path? = typed
+    crash level
+    console.print(level, level.written)
+    console.print(level.is_rooted, level.is_on_a_volume)
+    var nothing = ""
+    var missing: Path? = nothing
+    console.print(missing)
+}
+```
+```output
+/games/first.txt /games/./levels/../first.txt
+true false
+null
+```
 
 ## File names from other people
 
@@ -214,8 +326,33 @@ folder. Folders come first, then files, both by name. If you only want one kind,
 | `folder.remove()` | deletes it if it is empty |
 | `folder.remove_all()` | deletes it **with everything inside**. `false` if something couldn't be deleted, and then part of it may be gone |
 
-`remove_all` doesn't follow links: a link to another folder is deleted, and that folder keeps what it has. When you walk through
-folders yourself, `entries()` does show such a link as a folder.
+`remove_all` doesn't follow links, also not when `folder` itself is one: a link to another folder is deleted, and that folder keeps what
+it has. When you walk through folders yourself, `entries()` does show such a link as a folder.
+
+```gdscript title=move_a_folder/move_a_folder.spite entry
+var console = Console()
+
+func MoveAFolder() {
+    var folder = Directory(".spite/documentation_drafts")
+    crash folder.create()
+    crash File(".spite/documentation_drafts/letter.txt").write_string("hello")
+    var is_moved = folder.move_to(".spite/documentation_sent")
+    var entries = folder.entries()
+    crash entries
+    var files = entries.filter_files()
+    var folders = entries.filter_directories()
+    console.print(is_moved, folder.folder_name, files, folders.count)
+    var on_disk = folder.name_on_disk()
+    var is_removed = folder.remove()
+    var is_there = folder.exists()
+    console.print(on_disk, is_removed, is_there)
+    crash folder.remove_all()
+}
+```
+```output
+true documentation_sent [.spite/documentation_sent/letter.txt] 0
+documentation_sent false true
+```
 
 # `LockedFile`
 
@@ -282,6 +419,24 @@ What you can watch, a `Directory` or a `File`, is a `FileSystemWatcher.Target`.
 Programs often save in several steps. So a change is only reported when nothing has changed for a tenth of a second. A folder is
 reported when it is made, removed or renamed. When very much changes at once the system may lose count: you then get the path
 of what you watch, which means "look at everything again".
+
+```gdscript title=quiet_folder/quiet_folder.spite entry
+var console = Console()
+
+func QuietFolder() {
+    var folder = Directory(".spite/documentation_quiet")
+    crash folder.create()
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(folder)
+    var before = watcher.changes()
+    crash File(".spite/documentation_quiet/note.txt").write_string("hello")
+    var after = watcher.settled_changes()
+    console.print(before, after)
+}
+```
+```output
+[] [.spite/documentation_quiet/note.txt]
+```
 
 # `Volume`
 
@@ -351,3 +506,18 @@ If you want to tell somebody what is wrong with their text, start with an empty 
 |---|---|
 | `engine.read(text)` | takes the text apart without judging it |
 | `engine.has_a_repository`, `engine.has_a_commit`, `engine.stays_inside` | answers whether that part is right |
+
+```gdscript title=judged_text/judged_text.spite entry
+var console = Console()
+
+func JudgedText() {
+    var engine = GitPath()
+    engine.read("https://example.com/engine@main/../secret")
+    console.print(engine.has_a_repository, engine.has_a_commit, engine.stays_inside)
+    console.print(engine.is_a_url, engine.is_local, engine.is_remote)
+}
+```
+```output
+true false false
+true false true
+```

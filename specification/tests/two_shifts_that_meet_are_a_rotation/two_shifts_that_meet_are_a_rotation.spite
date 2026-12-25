@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+
+var turning = Turning()
+
+var _numbers: List<UnsignedInteger> = [0, 1, 2147483648, 4294967295, 305419896]
+var _wide_numbers: List<UnsignedLong> = [0, 1, 305419896, 81985529216486895]
+
+# ../../../compiler/documentation/optimizations.md#two-shifts-that-meet-are-a-rotation
+func TwoShiftsThatMeetAreARotation() {
+    var index = 0
+    while index < _numbers.count {
+        var number = _numbers[index]
+        var right = turning.turned_right(number)
+        var left = turning.turned_left(number)
+        var mixed = turning.mixed(number)
+        var short = turning.one_bit_short(number)
+        var ends = turning.two_ends(number, index + 1)
+        console.print(number, right, left, mixed, short, ends)
+        index = index + 1
+    }
+    index = 0
+    while index < _wide_numbers.count {
+        var wide = _wide_numbers[index]
+        var turned = turning.turned_wide(wide)
+        console.print(wide, turned)
+        index = index + 1
+    }
+    var lines = _low_ir().split("\n")
+    var rotations = _rotations_in(lines)
+    console.print("rotations written:", rotations)
+}
+
+func _rotations_in(lines: List<String>): Integer {
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("operator=rotate_right") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}

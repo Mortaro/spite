@@ -1,0 +1,156 @@
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+
+var environment = Environment()
+var program = Program()
+
+var command_line = CommandLine()
+
+var _most_starts = 1000
+var _restart_pause_milliseconds = 3000
+var _look_pause_milliseconds = 200
+var _program_patience = 25
+var _writing_patience = 600
+
+func Keeper(starting_command_line: CommandLine) {
+    command_line = starting_command_line
+}
+
+func get_asks(): Boolean {
+    return not environment.keeps_the_compile_server.is_empty or not environment.watches_the_program.is_empty
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func run() {
+    if not environment.watches_the_program.is_empty {
+        watch(environment.watches_the_program)
+        return
+    }
+    keep(environment.keeps_the_compile_server)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func keep(id: String) {
+    var launch = Launch(command_line)
+    if environment.writes_the_start {
+        run_the_start(id, launch)
+        var ended_path = command_line.beside_the_executable("development_start_ended")
+        launch.write_a_file(ended_path, "ended")
+        var ready_path = command_line.beside_the_executable("development_start")
+        fallback launch.is_a_file(ready_path)
+    }
+    var pause = Duration(_restart_pause_milliseconds, 'milliseconds')
+    var starts = 0
+    while starts < _most_starts and not launch.is_stopped(id) {
+        serve_once(id, launch)
+        starts = starts + 1
+        program.sleep(pause)
+    }
+}
+
+# ../../../documentation/development_builds.md#how-a-start-runs
+func run_the_start(id: String, launch: Launch) {
+    var compiler = launch.compiler_path()
+    var executable = launch.executable_text()
+    var words = launch.words_for(true)
+    words.append("--executable-path={executable}")
+    words.append("--compile-server={id}")
+    words.append("--writes-the-start")
+    var starting = Process(compiler, words)
+    starting.working_directory = launch.folder()
+    var started = starting.run_attached()
+    crash started.class == Integer
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func serve_once(id: String, launch: Launch) {
+    var words = launch.argument_words()
+    var executable = launch.executable_text()
+    words.append("--executable-path={executable}")
+    words.append("--compile-server={id}")
+    var compiler = launch.compiler_path()
+    var serving = Process(compiler, words)
+    serving.working_directory = launch.folder()
+    var served = serving.run_attached()
+    crash served.class == Integer
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func watch(id: String) {
+    var launch = Launch(command_line)
+    var watching_path = command_line.beside_the_executable("compile_server_watch")
+    launch.write_a_file(watching_path, id)
+    var waits_for_the_start = environment.writes_the_start
+    if waits_for_the_start and not waited_for_the_start(launch) {
+        stop_the_server(id, launch)
+        return
+    }
+    if waited_for_the_program(id, launch) {
+        wait_while_the_program_runs(id, launch)
+    }
+    if waits_for_the_start {
+        wait_for_the_kept_build(launch)
+    }
+    stop_the_server(id, launch)
+}
+
+# ../../../documentation/development_builds.md#how-a-start-runs
+func waited_for_the_start(launch: Launch): Boolean {
+    var ready_path = command_line.beside_the_executable("development_start")
+    var ended_path = command_line.beside_the_executable("development_start_ended")
+    var pause = Duration(_look_pause_milliseconds, 'milliseconds')
+    while not launch.is_a_file(ready_path) and not launch.is_a_file(ended_path) {
+        program.sleep(pause)
+    }
+    return launch.is_a_file(ready_path)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func waited_for_the_program(id: String, launch: Launch): Boolean {
+    var running_path = launch.running_path_of(id)
+    var pause = Duration(_look_pause_milliseconds, 'milliseconds')
+    var tries = 0
+    while tries < _program_patience and not launch.is_a_file(running_path) {
+        program.sleep(pause)
+        tries = tries + 1
+    }
+    return launch.is_a_file(running_path)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func wait_while_the_program_runs(id: String, launch: Launch) {
+    var lock_path: Path? = launch.lock_path_of(id)
+    crash lock_path
+    var lock_file = File(lock_path)
+    var held = lock_file.lock()
+    if held {
+        held.unlock()
+    }
+    var running_path = launch.running_path_of(id)
+    launch.remove_a_file(running_path)
+    var lock_written = launch.lock_path_of(id)
+    launch.remove_a_file(lock_written)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func wait_for_the_kept_build(launch: Launch) {
+    var kept_path = command_line.beside_the_executable("development_start_kept")
+    var ended_path = command_line.beside_the_executable("development_start_ended")
+    var pause = Duration(_look_pause_milliseconds, 'milliseconds')
+    var tries = 0
+    while tries < _writing_patience and not launch.is_a_file(kept_path) and not launch.is_a_file(ended_path) {
+        program.sleep(pause)
+        tries = tries + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func stop_the_server(id: String, launch: Launch) {
+    var stop_path = launch.stop_path_of(id)
+    launch.write_a_file(stop_path, id)
+    launch.stop_the_server_of(id)
+    var watching_path = command_line.beside_the_executable("compile_server_watch")
+    var watched = launch.text_of(watching_path)
+    if watched == id {
+        launch.remove_a_file(watching_path)
+    }
+}
