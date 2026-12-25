@@ -145,6 +145,21 @@ the syntax tree that need the built program run as the proof `proofs/rules_after
   conformance/links_of_a_while_end_with_a_write, conformance/links_of_a_while_prove_nothing_after_the_loop,
   conformance/a_denied_is_empty_behind_a_link_proves_no_item, conformance/a_link_before_a_test_for_null_is_still_asked.
 
+### A `not` in front of brackets is its plain form
+
+- **Status**: built (mortaro/spite#1399).
+- **Rule**: before anything is proven, a `not` in front of an `and` or an `or` goes into the brackets: `not (A or B)` is read
+  as `not A and not B`, `not (A and B)` as `not A or not B`, at every depth, and a side that is `not A` becomes `A`. A side that
+  compares keeps its `not`, since a decimal that is NaN fails both `a < b` and `a >= b`. What a `not` in front of a single
+  question proves is what the question [proves where it is false](#an-else-starts-with-the-opposite-of-its-condition).
+- **Buys**: `if not (not first or not second) { }` proves what `if first and second { }` does, in an `if`, an `else if`, a
+  `while`, a `fallback` and a `crash`.
+- **Falls back**: `not (A and B)` proves nothing where it holds, since either side may be the false one, and a read of it is
+  refused.
+- **Lives in**: `condition_links.spite` (`plain_with_its_links`, before the links are written out; the file and every message keep
+  what was written), `statements.spite` (`read_what_a_not_proves`).
+- **Checked by**: tests/a_not_in_front_of_brackets_is_the_plain_form; conformance/a_not_in_front_of_an_and_proves_nothing.
+
 ### Every side of an `and` narrows
 
 - **Status**: built, wider than the old rule.
