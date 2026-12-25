@@ -7933,7 +7933,8 @@ or neither (`copy()`). How the parts are put together:
   (`tests/chains_with_the_same_words_are_their_own`).
 
 Every one of these questions is asked of the function as it is built, never of the source's tree. The declaration is asked
-for two things that are no question about a shape: the file and line a crash names, and whether the library wrote the function.
+for three things that are no question about a shape: whether there is a body to build at all, the file and line a crash
+names, and whether the library wrote the function.
 
 Four of `List`'s members are known by name, from `Symbols.LibraryMembers`: `_length` and `count`, which both say how many
 items there are, `_read_value` (or `get_at`), which reads one, and `append`, which adds one. They are the words a loop
