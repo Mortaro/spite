@@ -1,0 +1,45 @@
+# ../../../documentation/hot_reload.md#a-default-of-another-type-is-compiled-in-full
+func keep_their_types(
+    high: HighIntermediaryRepresentation.HighProgram,
+    owner: Model.ClassModel,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+): Boolean {
+    crash high.context
+    var reading = NameResolution.Reading(high.context.resolver.state)
+    var outer = reading.state.context
+    reading.state.context = owner
+    var keeps_every_type = true
+    var index = 0
+    while keeps_every_type and index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+            keeps_every_type = keeps_its_type(reading, owner, declaration)
+        }
+        index = index + 1
+    }
+    reading.state.context = outer
+    return keeps_every_type
+}
+
+func keeps_its_type(
+    reading: NameResolution.Reading,
+    owner: Model.ClassModel,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+): Boolean {
+    var kept = owner.attribute_named(declaration.name)
+    if declaration.declared_type or not kept {
+        return true
+    }
+    if kept.declaration and written(kept.declaration.value) == written(declaration.value) {
+        return true
+    }
+    var now = reading.defaults.type_of_the_default(declaration)
+    fallback now
+    return now.is_the_same_as(kept.attribute_type)
+}
+
+func written(value: Compiler.Expression?): String {
+    fallback value
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    return printer.text()
+}

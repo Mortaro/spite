@@ -715,6 +715,15 @@ since only new code makes objects with it (`QuickReload.keys_the_running_code_ma
 left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
 files without the lines typed before. `tests/repl_line_describes_a_class_for_the_first_time`.
 
+### A default of another type is compiled in full
+
+`var count = 3` writes no type: the attribute takes it from its default. Saving `4.5` there changes the type of the attribute, and with it the layout of the class and every
+body that reads it, while the line looks as if only a value changed. So the server works out the type of each new default before it takes a save
+(`RetypedDefaults.keep_their_types`) and leaves the save to a whole compile if the type is another one. A new value of the same type stays quick.
+The objects already made get the new default whatever they held, since their old value has no meaning in the new type
+([a reload moves objects](#a-reload-moves-objects-to-new-attributes)); comparing it with the old default is only for an attribute that kept its type.
+`tests/hot_reload_a_default_of_another_type_is_taken`.
+
 ### A brace that reads more is compiled in full
 
 A setter tells the pieces of [markup](markup.md) that read its attribute, and it is written in the class of the attribute. So when a brace starts to read something new, or a function that it

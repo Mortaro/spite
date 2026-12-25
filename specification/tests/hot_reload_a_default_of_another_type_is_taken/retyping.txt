@@ -1,0 +1,61 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var kept = Piece()
+
+var _most_rounds = 1200
+var _rounds_between = 5
+var _pause = 50
+var _saves = ["var count = 4.5", "var count = \"three\"", "var count = 8", "Float", "var count = 9"]
+
+func Retyping() {
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    var since = 0
+    var saved = 0
+    var told = ""
+    while rounds < _most_rounds and (saved < _saves.count or since < _rounds_between) {
+        var piece = Piece()
+        var now = "{piece.shown}, the first one: {kept.shown}"
+        if now != told {
+            console.print("a new piece: {now}")
+            told = now
+            since = 0
+        }
+        since = since + 1
+        if since == _rounds_between and saved < _saves.count {
+            save(_saves[saved])
+            saved = saved + 1
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    var log = text_of(".spite/build/retyping.compile_server.log")
+    var whole = log.split("compiled by the server's own compiler").count - 1
+    console.print("whole builds: {whole}")
+}
+
+func save(change: String) {
+    var text = text_of("piece.spite")
+    var changed = text.replace("): Integer \{", "): Float \{").replace("return 6", "return 6.5").replace("return 7", "return 7.5")
+    if change != "Float" {
+        var lines = text.split("\n")
+        lines[0] = change
+        changed = lines.join("\n")
+    }
+    var saved_path: Path? = "{build.program}/piece.spite"
+    crash saved_path
+    var file = File(saved_path)
+    if not file.write_string(changed) {
+        console.print("piece could not be written")
+    }
+}
+
+func text_of(name: String): String {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    fallback text
+    return text
+}

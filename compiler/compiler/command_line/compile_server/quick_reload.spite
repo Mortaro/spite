@@ -68,6 +68,7 @@ var class_skeletons = ClassSkeletons()
 var line_reach = LineReach()
 var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
+var default_types = RetypedDefaults()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -1559,6 +1560,7 @@ func pairs_the_changed_trees(): Boolean {
         var now_shape = file_shapes.shape_of(tree)
         tree_pairs.removed_lines = class_skeletons.removed_private_functions(kept_shape, now_shape)
         fallback tree_pairs.removed_lines.is_empty or removed_functions.reflects_none_of(owner)
+        fallback default_types.keep_their_types(high, owner, tree)
         fallback tree_pairs.pairs_a_tree(owner, path, tree, false)
         index = index + 1
     }
