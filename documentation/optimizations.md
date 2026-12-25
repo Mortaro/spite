@@ -1789,7 +1789,8 @@ func settle() {
 A band never makes a call that only changes a singleton (one that answers nothing, given at most eight numbers,
 `Boolean`s, enums, texts or plain objects of the program): it writes the call down, and after the loop the program's own
 thread makes every band's calls in the order of the list's positions. Every taken `fallback` is such a call: it
-notes its site in the ring of the last 32 fallbacks a crash report prints. So `shapes.each_settle()` runs in bands
+notes its site in the ring of the last 32 fallbacks a crash report prints. A call with more than two arguments, an
+object or a text made in the pass waits only if its function takes no `fallback` itself; otherwise the loop runs in order. So `shapes.each_settle()` runs in bands
 although `settle` may fall back, and `Journal` and the ring end exactly as running in order leaves them. A
 singleton only bands call this way takes no lock at all. The bands run copies of the functions they reach that
 write such calls down, so the same functions called anywhere else run as written, with nothing tested.

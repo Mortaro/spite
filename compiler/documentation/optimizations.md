@@ -6847,6 +6847,12 @@ Before, two places taking turns in a loop's passes held 40 bytes for each time u
 which prints them all, and where another call that waits may itself reach a `fallback`, whose place among the others
 would be lost (`Lowering.note_the_ring`).
 
+So that this stays rare, a call with a text made at run time, an object or more than two arguments is held back only
+when its function reaches no `fallback`, and calls no function value and nothing through a `type`, which could
+(`owned/fallback_reach.spite`). A loop with such a call runs in order. Otherwise one such call anywhere would make every loop
+of the program keep all its unmet fallbacks: the compiler building itself then held 7.9 GB instead of 6.1
+(tests/a_held_back_call_with_a_fallback_leaves_the_log_short).
+
 **Nested bands and the lock.** A replay made inside another band's chunk goes through the copy of the replay
 (`_deferred_replay$logged`) and is itself written to that chunk's log, so the order still holds. Since a band never runs the function, the walk of [which singletons another thread
 reaches](proofs.md#which-singletons-another-thread-reaches) stops at it from a band: a singleton only bands call

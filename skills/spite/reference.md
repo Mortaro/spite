@@ -1646,7 +1646,8 @@ holding a function), and `map` still answers in order (a map is known by its loo
 the same loop bands too); a pass may take `fallback`s and call a singleton's
 function that answers nothing with at most eight numbers, enums, texts or plain objects of the program (a band writes
 those calls down and they run after the loop, in the list's order, so a pass that also reads such a singleton runs in
-order, and so does one that changes such an object or prints a text it made); a `while` pass may also write attributes of the
+order, and so does one that changes such an object, prints a text it made, or hands more than two arguments, an object
+or a made text to a function that may take a `fallback`); a `while` pass may also write attributes of the
 object that holds the loop when it writes each before reading it (each band works on a copy, and the band with the
 last position writes them back; one a pass may skip must be read only by the passes); a pass may read the other
 items when no pass changes one, read a singleton it names (bands run only when that singleton is already made as
