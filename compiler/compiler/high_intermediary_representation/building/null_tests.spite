@@ -48,27 +48,14 @@ func note_the_form(
     var left = binary.left
     fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.target
     fallback not binary.is_a_maybe_comparison
-    var names = Model.LanguageNames()
-    var asks_for_null = names.is_the_null_class(member)
-    var is_present = asks_for_null == (binary.operator == 'not_equal')
-    var is_a_condition = context.asked_condition === binary
-    if is_a_condition and not is_present {
-        is_a_condition = every_link_is_proven(left.target)
-    }
     var rule = Validators.HighIntermediaryRepresentation.PresenceTest.Validator()
-    var answer = rule.check(context, binary, tested, member, is_a_condition)
+    var answer = rule.check(context, values, binary, tested, member)
     fallback answer.is_fixable
+    var is_present = rule.asks_for_presence(binary, member)
+    var is_a_condition = rule.stands_as_a_condition(context, values, binary, member)
     var form = PresenceForm(context)
     var written_anew = form.of(left.target, tested.value_type, is_present, is_a_condition)
-    fixing.fixed_a_presence_test(context, binary, written_anew)
-}
-
-# ../../../documentation/proofs.md#a-condition-proves-the-links-before-what-it-asks
-func every_link_is_proven(asked: Compiler.Expression): Boolean {
-    var condition_links = ConditionLinks(context, values)
-    var links = condition_links.target_of_a_path(asked)
-    var unproven = condition_links.unproven_links_before(links)
-    return unproven.is_empty
+    fixing.fixed_a_presence_test(context, binary, written_anew, answer)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
@@ -85,7 +72,7 @@ func note_a_flag_asked_twice(binary: AbstractSyntaxTree.Shapes.Expressions.Binar
         operator = 'not_equal'
     }
     var written_anew = null_tests.of(asked, operator, nothing)
-    fixing.fixed_a_presence_test(context, binary, written_anew)
+    fixing.fixed_a_presence_test(context, binary, written_anew, answer)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-the-class
