@@ -1,0 +1,69 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+
+var board = Board()
+
+var _most_waits = 1200
+
+# ../../../documentation/markup.md#a-reload-that-changes-the-tags
+func HotReloadKeepsTheObjectOfAKeyedTag() {
+    var rows = board.tree_node.find_all_children(Row)
+    var first = rows[0]
+    crash first
+    first.count = 5
+    var second = rows[1]
+    crash second
+    second.count = 9
+    show("as it starts")
+    write_the_tags("board.spite", ["func Board() \{", "    <Row key=\"b\" />", "    <Row key=\"a\" />", "}", ""])
+    wait_for(1)
+    show("swapped")
+    var with_a_new_one = [
+        "func Board() \{"
+        "    <Row key=\"new one\" />"
+        "    <Row key=\"b\" />"
+        "    <Row key=\"a\" />"
+        "}"
+        ""
+    ]
+    write_the_tags("board.spite", with_a_new_one)
+    wait_for(2)
+    show("a new one above")
+    var with_one_without = [
+        "func Board() \{"
+        "    <Row />"
+        "    <Row key=\"a\" />"
+        "    <Row key=\"new one\" />"
+        "}"
+        ""
+    ]
+    write_the_tags("board.spite", with_one_without)
+    wait_for(3)
+    show("one lost its key")
+}
+
+func show(step: String) {
+    var rows = board.tree_node.find_all_children(Row)
+    var texts = rows.map_showns()
+    var line = texts.join(" | ")
+    console.print("{step}: {line}")
+}
+
+func wait_for(generation: Integer) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reload.generation() < generation and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func write_the_tags(name: String, lines: List<String>) {
+    var text = lines.join("\n")
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

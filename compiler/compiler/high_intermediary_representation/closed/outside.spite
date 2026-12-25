@@ -14,7 +14,6 @@ var _written_after_the_default = Dictionary<String, Boolean>()
 var _written_after_making = Dictionary<String, Boolean>()
 var _members_written_through_shapes = Dictionary<String, Boolean>()
 var _owner = ""
-var _gives_the_defaults = false
 var _makes = false
 var _has_looked = false
 
@@ -76,20 +75,24 @@ func look_at_every_write() {
 
 func look_at_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     _owner = function.function.owner
-    _gives_the_defaults = function.function.name == "_attribute_defaults"
-    _makes = _gives_the_defaults or function.function.is_a_constructor
-    var index = 0
-    while index < function.body.statements.count {
-        var statement = function.body.statements[index]
-        if not is_a_default(statement) {
-            look_at_a_statement(statement)
-        }
-        index = index + 1
+    _makes = function.function.is_a_constructor
+    if function.defaults {
+        _makes = true
+        function.defaults.statements.each(look_at_a_default)
+    }
+    var rest = function.rest_after_the_defaults()
+    rest.statements.each(look_at_a_statement)
+}
+
+# ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func look_at_a_default(statement: Compiler.Statement) {
+    if not is_a_default(statement) {
+        look_at_a_statement(statement)
     }
 }
 
 func is_a_default(statement: Compiler.Statement): Boolean {
-    fallback _gives_the_defaults and statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback writes_its_own(statement) and statement.value
     var key = "{_owner}.{statement.attribute.name}"
     fallback not _defaults.contains(key)

@@ -75,7 +75,7 @@ func proves_a_memo(function: Model.FunctionModel): Boolean {
 }
 
 func is_a_cache(attribute: Model.AttributeModel): Boolean {
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     var known = high.memo_caches[key]
     if known.class == Boolean {
         return known
@@ -108,7 +108,7 @@ func is_only_read_by_a_key(attribute: Model.AttributeModel): Boolean {
         high.counted_attribute_reads = true
         high.built_functions.each(count_the_attribute_reads)
     }
-    var key = "{attribute.owner}.{attribute.name}"
+    var key = attribute.key
     return high.attribute_reads[key] == high.keyed_attribute_reads[key]
 }
 
@@ -134,7 +134,7 @@ func count_a_keyed_use(call: HighIntermediaryRepresentation.Values.Call, functio
 }
 
 func count_a_read(counts: Dictionary<String, Integer>, read: HighIntermediaryRepresentation.Values.AttributeRead) {
-    var key = "{read.attribute.owner}.{read.attribute.name}"
+    var key = read.attribute.key
     var known = counts[key]
     if known.class == Integer {
         counts[key] = known + 1

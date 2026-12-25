@@ -1,0 +1,41 @@
+var program = Program()
+var tally = Tally()
+var sorting = Sorting()
+
+var asked = 0
+
+var _most_looks = 10000
+
+func sort_here() {
+    var items = DynamicLibrary.CBuffer(16)
+    var call = DynamicLibrary.Call(sorting.library.declarations["qsort"])
+    call.arguments["items"] = items
+    call.arguments["count"] = 2
+    call.arguments["size"] = 8
+    call.arguments["comparing"] = compared
+    call.call()
+}
+
+func sort_there() {
+    var items = DynamicLibrary.CBuffer(32)
+    var call = DynamicLibrary.Call(sorting.library.declarations["qsort"])
+    call.arguments["items"] = items
+    call.arguments["count"] = 2
+    call.arguments["size"] = 16
+    call.arguments["comparing"] = compared
+    call.call()
+}
+
+func compared(left: Long, right: Long): Integer {
+    asked = asked + 1
+    tally.arrive()
+    var pause = Duration(1, 'milliseconds')
+    var looks = 0
+    while tally.arrived < 2 and looks < _most_looks {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    tally.leave()
+    fallback left != right
+    return -1
+}

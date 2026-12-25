@@ -31,7 +31,9 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < starting_high.built_functions.count {
         var function = starting_high.built_functions[index]
-        study_the_writes(function.body, function.function.key)
+        study_the_writes(function.defaults, true)
+        var rest = function.rest_after_the_defaults()
+        study_the_writes(rest, false)
         rewriting.rewrite_block(function.body)
         index = index + 1
     }
@@ -94,8 +96,7 @@ func is_told_by_its_items(attribute: Model.AttributeModel): Boolean {
 
 func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
     var made = function.function
-    var in_the_defaults = made.name == "_attribute_defaults"
-    fallback in_the_defaults or made.is_a_constructor
+    fallback function.defaults or made.is_a_constructor
     if made.is_a_constructor {
         constructors[made.key] = true
     }
@@ -105,11 +106,14 @@ func study_the_filling(function: HighIntermediaryRepresentation.HighFunction) {
     while index < keys.count {
         var key = keys[index]
         if key.starts_with(start) and is_of(key, made.owner) {
-            var filling = Filling(function, key)
-            if in_the_defaults {
-                var keeps_both = filling.keeps_this_and_the_list_to_itself()
+            if function.defaults {
+                var defaults = Filling(function.defaults, key)
+                var keeps_both = defaults.keeps_this_and_the_list_to_itself()
                 leave_out_unless(key, keeps_both)
-            } else {
+            }
+            if made.is_a_constructor {
+                var rest = function.rest_after_the_defaults()
+                var filling = Filling(rest, key)
                 note_a_constructor(filling, key)
             }
         }
@@ -147,42 +151,41 @@ func leave_out_unless(key: String, holds: Boolean) {
     }
 }
 
-func study_the_writes(block: HighIntermediaryRepresentation.Statements.Block?, function_key: String) {
+func study_the_writes(block: HighIntermediaryRepresentation.Statements.Block?, in_the_defaults: Boolean) {
     fallback block
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
-            study_a_write(statement, function_key)
+            study_a_write(statement, in_the_defaults)
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
-            study_the_writes_of_an_if(statement, function_key)
+            study_the_writes_of_an_if(statement, in_the_defaults)
         } else if statement.class == HighIntermediaryRepresentation.Statements.While {
-            study_the_writes(statement.body, function_key)
+            study_the_writes(statement.body, in_the_defaults)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
-            study_the_writes(statement, function_key)
+            study_the_writes(statement, in_the_defaults)
         }
         index = index + 1
     }
 }
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
-func study_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.If, function_key: String) {
+func study_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.If, in_the_defaults: Boolean) {
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
-        study_the_writes(current.then_branch, function_key)
+        study_the_writes(current.then_branch, in_the_defaults)
         link = current.else_if
         if not link {
-            study_the_writes(current.else_branch, function_key)
+            study_the_writes(current.else_branch, in_the_defaults)
         }
     }
 }
 
-func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute, function_key: String) {
+func study_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute, in_the_defaults: Boolean) {
     var key = key_of(written.attribute)
     fallback counts.contains(key)
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var in_the_defaults = function_key == "{written.attribute.owner}._attribute_defaults"
     var starts_empty = is_an_empty_list(written.value)
     leave_out_unless(key, on_this and in_the_defaults and starts_empty)
 }

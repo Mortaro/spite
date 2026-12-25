@@ -1,0 +1,30 @@
+var console = Console()
+var tally = Tally()
+
+var _parcels = 3000
+
+# ../../../compiler/documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
+func AListWalkedOnThreadsIsLetGoAfterTheWalk() {
+    var shelf = Shelf()
+    shelf.fill(_parcels)
+    shelf.parcels.each(measure)
+    var first = shelf.parcels[0]
+    crash first
+    console.print("widest:", first.widest)
+    shelf.fill(1)
+    console.print("let go after a walk:", tally.let_go)
+    shelf.fill(_parcels)
+    var widths = shelf.parcels.map(width_of)
+    shelf.fill(1)
+    console.print("let go after a map:", tally.let_go, widths.count)
+}
+
+func measure(parcel: Parcel) {
+    var ruler = Ruler()
+    parcel.widest = ruler.widest_of(parcel)
+}
+
+func width_of(parcel: Parcel): Integer {
+    var ruler = Ruler()
+    return ruler.widest_of(parcel)
+}

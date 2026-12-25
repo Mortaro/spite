@@ -19,6 +19,8 @@ var boolean = Model.Type('scalar', "Boolean")
 var walked_count = 0
 var shown = ""
 var answer_slot: Compiler.Value? = null
+var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
+var answers_made: HighIntermediaryRepresentation.Statements.Declare? = null
 
 func PassedWalks(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -30,6 +32,7 @@ func PassedWalks(
     context = starting_program.context
     values = starting_values
     building = starting_building
+    shapes = HighIntermediaryRepresentation.WalkShapes(starting_program)
     integer = context.scalar_type("Integer")
     boolean = context.boolean()
 }
@@ -42,6 +45,7 @@ func written_walk(statement: Compiler.Statement): HighIntermediaryRepresentation
     made_readers = List<HighIntermediaryRepresentation.HighFunction>()
     shown = ""
     answer_slot = null
+    answers_made = null
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
         return walk_of_an_evaluation(statement)
     }
@@ -60,12 +64,11 @@ func keep_the_needed() {
 func walk_of_an_evaluation(
     evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
 ): HighIntermediaryRepresentation.Statements.While? {
-    var library_members = Symbols.LibraryMembers()
     fallback not evaluated.waited
     fallback evaluated.value and evaluated.value.class == HighIntermediaryRepresentation.Values.Call
     var name = evaluated.value.function.name
-    var with_index = name == library_members.list_each_with_index
-    fallback name == library_members.list_each or with_index
+    fallback shapes.is_an_each(evaluated.value.function)
+    var with_index = shapes.takes_the_index
     var walked = walked_class_of(evaluated.value.function.owner)
     fallback walked
     var element = element_of(walked)
@@ -81,7 +84,7 @@ func walk_of_an_evaluation(
     var index_name = "walk$index{walked_count}"
     var start = number(0)
     declare(before, index_name, start, line)
-    shown = "an `{name}` over a `{walked.shown}`"
+    shown = "{article_of(name)} `{name}` over a `{walked.shown}`"
     var body = HighIntermediaryRepresentation.Statements.Block(line)
     var item_name = "walk$item{walked_count}"
     var position = read(index_name, integer)
@@ -101,9 +104,8 @@ func walk_of_a_declaration(
     var language_names = Model.LanguageNames()
     var library_members = Symbols.LibraryMembers()
     fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.Call
-    var loops = MapLoops()
-    fallback loops.is_a_map_loop(declared.value.function)
-    var with_index = loops.takes_the_index
+    fallback shapes.is_a_map(declared.value.function)
+    var with_index = shapes.takes_the_index
     var walked = walked_class_of(declared.value.function.owner)
     fallback walked
     var element = element_of(walked)
@@ -134,17 +136,19 @@ func walk_of_a_declaration(
         line,
         declared.hides,
     )
-    before.append(answers_declared)
+    answers_made = answers_declared
     var answers = read(declared.name, declared.declared_type)
     answer_slot = answers
     var index_name = "walk$index{walked_count}"
     var start = number(0)
     declare(before, index_name, start, line)
-    var form = "map"
-    if with_index {
+    var form = declared.value.function.name
+    if form.starts_with("_") and with_index {
         form = "map_with_index"
+    } else if form.starts_with("_") {
+        form = "map"
     }
-    shown = "a `{form}` over a `{walked.shown}`"
+    shown = "{article_of(form)} `{form}` over a `{walked.shown}`"
     needed.append(appending)
     needed.append(setting)
     var first = FirstAnswer(named, receiver, element, with_index)
@@ -237,6 +241,16 @@ func filled_with_the_first(
     var skipped = HighIntermediaryRepresentation.Statements.Assign(index_name, past_the_first, line)
     filling.statements.append(skipped)
     return HighIntermediaryRepresentation.Statements.If(any, filling, null, line, "")
+}
+
+func article_of(name: String): String {
+    var first = name.slice(0, 1)
+    crash first.class == String
+    var vowels = ["a", "e", "i", "o", "u"]
+    if vowels.contains(first) {
+        return "an"
+    }
+    return "a"
 }
 
 func walk_loop(

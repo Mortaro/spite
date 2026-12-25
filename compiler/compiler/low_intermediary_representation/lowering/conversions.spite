@@ -178,7 +178,7 @@ func lowered_receiver(receiver: Compiler.Value?): Lowered {
 func stop_if_a_back_reference_is_gone(value: Compiler.Value?, read: Lowered) {
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback state.layout.is_back(value.attribute)
-    stop_if_gone(read, "{value.attribute.owner}.{value.attribute.name}")
+    stop_if_gone(read, value.attribute.key)
 }
 
 func stop_if_gone(read: Lowered, shown: String) {
@@ -510,7 +510,7 @@ func lower_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Lo
     var filled = filled_members(call)
     var receiver = lowered_receiver(call.receiver)
     crash call.receiver
-    calls.passed_on(receiver, call.receiver, filled)
+    calls.passed_on(receiver, call.receiver, filled, call.arguments, 0)
     var arguments = List<Integer>()
     calls.add_arguments(arguments, call.arguments, filled)
     var target = -1

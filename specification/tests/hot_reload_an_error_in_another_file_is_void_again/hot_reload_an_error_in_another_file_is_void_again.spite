@@ -1,0 +1,46 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var desk = Desk()
+
+var _most_waits = 2400
+
+# ../../../documentation/repl.md#which-errors-still-count
+func HotReloadAnErrorInAnotherFileIsVoidAgain() {
+    var width = desk.width
+    console.print("the desk is {width} wide")
+    save_the_shelf("shelf_with_a_text.txt", "status 1")
+    save_the_shelf("shelf.txt", "answered unchanged")
+    var now = desk.width
+    console.print("the desk is {now} wide")
+}
+
+func save_the_shelf(name: String, answered: String) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var text = File(from_path).read_as_string()
+    crash text.class == String
+    var to_path: Path? = "{build.program}/shelf.spite"
+    crash to_path
+    crash File(to_path).write_string(text)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not server_log().contains(answered) and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var second = Duration(1, 'seconds')
+    program.sleep(second)
+}
+
+func server_log(): String {
+    var executable = program.executable_path()
+    crash executable.class == String
+    var stem = executable.replace(".exe", "")
+    var file_path: Path? = "{stem}.compile_server.log"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    fallback text.class == String
+    return text
+}

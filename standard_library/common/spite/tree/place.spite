@@ -9,6 +9,7 @@ var _beside_watchers: Observer<Spite.Tree.Place>? = null
 var _branch_watchers: Observer<Spite.Tree.Place>? = null
 var _watched_count = 0
 var _beside_count = 0
+var _left_out_spot = -1
 var owner: Spite.Tree.Placed
 var parent: Spite.Tree.Place?
 
@@ -68,6 +69,23 @@ func remove_children(start: Integer, count: Integer) {
         child.remove_from_parent()
         removed = removed + 1
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-reload-that-changes-the-tags
+func leave_out(places: List<Spite.Tree.Place>) {
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        if not is_above(place) {
+            place.spot = _left_out_spot
+        }
+        index = index + 1
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-reload-that-changes-the-tags
+func is_left_out(): Boolean {
+    return spot == _left_out_spot
 }
 
 func owners(): List<Spite.Tree.Placed> {

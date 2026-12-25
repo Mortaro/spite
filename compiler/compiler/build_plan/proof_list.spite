@@ -25,6 +25,7 @@ func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Bo
     if judges_the_attributes {
         var read_attributes = Proofs.EveryAttributeIsRead.Proof()
         read_attributes.in_a_session = in_a_session
+        read_attributes.starts_a_session = plan.writes_the_start
         listed.register(read_attributes)
     }
     var read_preloads = Proofs.EveryPreloadIsRead.Proof()
@@ -35,6 +36,8 @@ func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Bo
     listed.register(ranges)
     var narrowings_fit = Proofs.NarrowingsFit.Proof()
     listed.register(narrowings_fit)
+    var fitted_checks = Proofs.FittedChecks.Proof()
+    listed.register(fitted_checks)
     if whole {
         var setup_lists = Proofs.SetupLists.Proof()
         listed.register(setup_lists)
@@ -55,4 +58,8 @@ func ProofList(plan: BuildPlan, judges_the_attributes: Boolean, in_a_session: Bo
     }
     var calls_that_never_end = Proofs.CallsThatNeverEnd.Proof()
     listed.register(calls_that_never_end)
+    var loops_that_never_end = Proofs.LoopsThatNeverEnd.Proof()
+    loops_that_never_end.others_write_attributes = in_a_session or plan.takes_lines_while_running
+    loops_that_never_end.calls_that_come_back = plan.calls_that_come_back()
+    listed.register(loops_that_never_end)
 }

@@ -1,0 +1,67 @@
+# ../../../compiler/documentation/optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level
+
+var console = Console()
+
+var _links = 1000000
+var _depth = 200000
+
+func FreeALongChainOfFunctionValues() {
+    chain_let_go()
+    console.print("the chain is freed")
+    forks_let_go()
+    console.print("the forks are freed")
+    listed_let_go()
+    console.print("the listed ones are freed")
+    told_let_go()
+    console.print("the told ones are freed")
+}
+
+func chain_let_go() {
+    var top = Link(null)
+    var count = 1
+    while count < _links {
+        var next = Link(top.reach)
+        top = next
+        count = count + 1
+    }
+    var reached = top.reach()
+    console.print("made", count, "links", reached)
+}
+
+func forks_let_go() {
+    var end = Link(null)
+    var root = Fork(end.reach, end.reach)
+    var count = 1
+    while count < _depth {
+        var leaf = Link(null)
+        var next = Fork(root.reach, leaf.reach)
+        root = next
+        count = count + 1
+    }
+    var reached = root.reach()
+    console.print("made", count, "forks", reached)
+}
+
+func listed_let_go() {
+    var root = Listed()
+    var count = 1
+    while count < _depth {
+        var next = Listed()
+        var leaf = Link(null)
+        next.reached.append(root.reach)
+        next.reached.append(leaf.reach)
+        root = next
+        count = count + 1
+    }
+    var reached = root.reach()
+    console.print("made", count, "lists", reached)
+}
+
+func told_let_go() {
+    var end = Told("the end", null, null)
+    var left = Told("left", end.reach, null)
+    var right = Told("right", end.reach, null)
+    var top = Told("top", left.reach, right.reach)
+    var reached = top.reach()
+    console.print("made the told ones", reached)
+}

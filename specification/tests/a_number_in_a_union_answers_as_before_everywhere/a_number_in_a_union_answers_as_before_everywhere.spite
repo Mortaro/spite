@@ -1,0 +1,72 @@
+var console = Console()
+
+func ANumberInAUnionAnswersAsBeforeEverywhere() {
+    var thing = Thing()
+    thing.spare = 2.5
+    thing.amounts.append(1)
+    thing.amounts.append(true)
+    copied(thing)
+    read_by_reflection(thing)
+    written_as_json(thing)
+    switched(thing)
+    compared(thing)
+}
+
+func copied(thing: Thing) {
+    var copy = thing.deep_copy()
+    copy.amount = 8
+    copy.amounts.append(5)
+    console.print(
+        "a copy keeps its own numbers:",
+        thing.amount,
+        copy.amount,
+        copy.spare,
+        thing.amounts.count,
+        copy.amounts.count,
+    )
+    var first = copy.amounts[0]
+    var second = copy.amounts[1]
+    console.print("and its items:", first, second)
+}
+
+func read_by_reflection(thing: Thing) {
+    thing.attributes.each(show)
+}
+
+func show(attribute: Attribute<Console.Printable>) {
+    console.print("reflection:", attribute.name, attribute.value)
+}
+
+func written_as_json(thing: Thing) {
+    var written: Json? = thing
+    crash written.class == Json
+    var text = written.text
+    console.print("json:", text)
+}
+
+func switched(thing: Thing) {
+    var index = 0
+    while index < thing.amounts.count {
+        var amount = thing.amounts[index]
+        var words = words_of(amount)
+        console.print("switch:", words)
+        index = index + 1
+    }
+}
+
+func words_of(amount: Thing.Amount): String {
+    switch amount {
+        Integer: return "the Integer {amount}"
+        Float: return "the Float {amount}"
+        Boolean: return "the Boolean {amount}"
+    }
+}
+
+func compared(thing: Thing) {
+    var same = thing.amount == 7
+    var other = thing.amount == 8
+    var first = thing.amounts[0]
+    crash first
+    var against = first == thing.amount
+    console.print("compared:", same, other, against)
+}

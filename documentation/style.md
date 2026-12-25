@@ -424,6 +424,8 @@ Here that is `var total = first + second` and then `total.maximum(5)`.
 | a switch whose cases are all the same but one | an `if` and `else` | [control_flow.md](control_flow.md#switch-over-a-union) |
 | three `if`s that compare one enum value | a `switch` | [control_flow.md](control_flow.md#switch-over-values) |
 | `if a { if b { ... } }` | `if a and b { ... }` | [control_flow.md](control_flow.md#if) |
+| a `while` that adds up `prices[index]` | `var total: Integer = prices.sum()` | [`List`](../standard_library/documentation/list.md#add-up-and-sort) |
+| a `while` that can only run once | an `if` | [control_flow.md](control_flow.md#while-is-the-only-loop) |
 | a `while` that adds up `items[index].price` | `items.sum_price()` | [collections.md](collections.md#member-templates-loops-you-do-not-write) |
 | `"hello " + name` | `"hello {name}"` | [values_and_types.md](values_and_types.md#string) |
 | `"{count}"` where text is wanted | `count` | [values_and_types.md](values_and_types.md#string) |

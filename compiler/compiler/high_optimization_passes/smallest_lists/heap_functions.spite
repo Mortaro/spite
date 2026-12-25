@@ -139,15 +139,19 @@ func finds_what_it_needs(list_key: String, smallest_by: String): Boolean {
 }
 
 func made_buffer_in(list_key: String): Boolean {
-    var defaults = defaults_of(list_key)
-    fallback defaults
-    var index = 0
-    while index < defaults.body.statements.count {
-        var statement = defaults.body.statements[index]
-        if is_the_buffer_made(statement) {
-            return true
+    var every_defaults = program.defaults_blocks_of(list_key)
+    var block_index = 0
+    while block_index < every_defaults.count {
+        var defaults = every_defaults[block_index]
+        var index = 0
+        while index < defaults.statements.count {
+            var statement = defaults.statements[index]
+            if is_the_buffer_made(statement) {
+                return true
+            }
+            index = index + 1
         }
-        index = index + 1
+        block_index = block_index + 1
     }
     return false
 }
@@ -161,17 +165,11 @@ func is_the_buffer_made(statement: Compiler.Statement): Boolean {
     return true
 }
 
-func defaults_of(list_key: String): HighIntermediaryRepresentation.HighFunction? {
-    var wanted = "{list_key}._attribute_defaults"
-    var index = 0
-    while index < program.built_functions.count {
-        var function = program.built_functions[index]
-        if function.function.key == wanted {
-            return function
-        }
-        index = index + 1
-    }
-    return null
+# ../../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func defaults_of(list_key: String): List<HighIntermediaryRepresentation.Statements.Block> {
+    var every_defaults = program.defaults_blocks_of(list_key)
+    crash not every_defaults.is_empty
+    return every_defaults
 }
 
 # ../../../documentation/optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
@@ -293,11 +291,14 @@ func give_the_unordered_count() {
     }
     unordered_attribute = Model.AttributeModel(unordered_name, owner.key, integer, null, false)
     owner.declared_attributes.append(unordered_attribute)
-    var defaults = defaults_of(owner.key)
-    crash defaults
+    var every_defaults = defaults_of(owner.key)
+    every_defaults.each(start_the_unordered_count)
+}
+
+func start_the_unordered_count(defaults: HighIntermediaryRepresentation.Statements.Block) {
     var no_count = number(0)
     var starting = attribute_write(unordered_attribute, no_count)
-    defaults.body.statements.append(starting)
+    defaults.statements.append(starting)
 }
 
 func give_the_orders() {
@@ -344,8 +345,19 @@ func give_the_slots_of_the_entries() {
     crash made_buffer
     slot_of_attribute = Model.AttributeModel(slot_of_name, owner.key, made_buffer.value_type, null, false)
     owner.declared_attributes.append(slot_of_attribute)
-    var defaults = defaults_of(owner.key)
-    crash defaults
+    var every_defaults = defaults_of(owner.key)
+    every_defaults.each(make_the_slots_of_the_entries)
+    building_needs("append_integer_little_endian", buffer_owner)
+    entry_slots = EntrySlots(slot_of_attribute, slots_attribute, slot_count_attribute, buffer_owner, integer, owner)
+}
+
+func start_the_orders() {
+    var every_defaults = defaults_of(owner.key)
+    every_defaults.each(start_the_orders_in)
+}
+
+func make_the_slots_of_the_entries(defaults: HighIntermediaryRepresentation.Statements.Block) {
+    crash made_buffer
     var no_room = number(0)
     var arguments = List<Compiler.Value>()
     arguments.append(no_room)
@@ -357,14 +369,11 @@ func give_the_slots_of_the_entries() {
         false,
     )
     var making = attribute_write(slot_of_attribute, made)
-    defaults.body.statements.append(making)
-    building_needs("append_integer_little_endian", buffer_owner)
-    entry_slots = EntrySlots(slot_of_attribute, slots_attribute, slot_count_attribute, buffer_owner, integer, owner)
+    defaults.statements.append(making)
 }
 
-func start_the_orders() {
-    var defaults = defaults_of(owner.key)
-    crash defaults and made_buffer
+func start_the_orders_in(defaults: HighIntermediaryRepresentation.Statements.Block) {
+    crash made_buffer
     var no_room = number(0)
     var arguments = List<Compiler.Value>()
     arguments.append(no_room)
@@ -376,10 +385,10 @@ func start_the_orders() {
         false,
     )
     var making = attribute_write(orders_attribute, made)
-    defaults.body.statements.append(making)
+    defaults.statements.append(making)
     var first = long_number(0)
     var starting = attribute_write(next_attribute, first)
-    defaults.body.statements.append(starting)
+    defaults.statements.append(starting)
 }
 
 func building_needs(name: String, model: Model.ClassModel) {
