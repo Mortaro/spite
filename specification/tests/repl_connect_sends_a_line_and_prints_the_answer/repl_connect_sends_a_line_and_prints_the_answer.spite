@@ -1,0 +1,87 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var compiler = ""
+var library = ""
+var served = ""
+
+var _port = 47398
+var _most_tries = 600
+var _tenth_of_a_second = 100
+
+# ../../../documentation/repl.md#remote---repl-port
+func ReplConnectSendsALineAndPrintsTheAnswer() {
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    library = "{build.program}/../../../standard_library"
+    served = "{build.program}/served"
+    make_a_folder(served)
+    copy_the_program()
+    var port_file = file_of("{served}/.spite/build/served.repl_port")
+    if port_file.exists() {
+        crash port_file.remove()
+    }
+    var running = compiling(["--repl-port={_port}", "--hot-reload=false", "--standard-library-path={library}"])
+    crash running.start()
+    wait_for(port_file)
+    say("found by the folder", ["--connect", "--command=player_name"])
+    say("given the port", ["--connect={_port}", "--command=player_name = \"Aria\""])
+    say("the line before it ran in the program", ["--connect={_port}", "--command=player_name"])
+    say("a number", ["--connect={_port}", "--command=lives + 1"])
+    say("a mistake", ["--connect={_port}", "--command=livs"])
+    say("after the mistake", ["--connect", "--command=lives"])
+    var ending = compiling(["--connect", "--command=Program().exit(0)"])
+    var ended = ending.run()
+    crash ended.class == Integer
+}
+
+func say(name: String, given: List<String>) {
+    var asking = compiling(given)
+    var code = asking.run()
+    var printed = asking.read_output_as_string()
+    crash printed.class == String
+    console.print("{name}: {printed.trimmed} {code}")
+}
+
+func compiling(given: List<String>): Process {
+    var made = Process(compiler, given)
+    made.working_directory = path_of(served)
+    made.with_errors = true
+    return made
+}
+
+func wait_for(file: File) {
+    var pause = Duration(_tenth_of_a_second, 'milliseconds')
+    var tries = 0
+    while not file.exists() {
+        crash tries < _most_tries
+        program.sleep(pause)
+        tries = tries + 1
+    }
+}
+
+func copy_the_program() {
+    var text = file_of("{build.program}/served.txt").read_as_string()
+    crash text.class == String
+    crash file_of("{served}/served.spite").write_string(text)
+}
+
+func make_a_folder(place: String) {
+    var folder_path = path_of(place)
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func file_of(place: String): File {
+    var place_path = path_of(place)
+    return File(place_path)
+}
+
+func path_of(place: String): Path {
+    var place_path: Path? = place
+    crash place_path
+    return place_path
+}
