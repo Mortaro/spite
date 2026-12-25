@@ -4,22 +4,22 @@ uses compiled_for = Build()
 
 var source: Path = "tests/a_live_block_in_a_passed_tag_runs"
 var name = "a_live_block_in_a_passed_tag_runs"
-var printed_parent = ".spite/final_live_printed"
+var printed_parent: Path = ".spite/final_live_printed"
 
 func FinalClassesOfALiveProgramRunAsTheProgram() {
     var here = program.working_directory()
     crash here != null
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var printed = "{here}/{printed_parent}/{name}"
+    var printed: Path? = "{here}/{printed_parent}/{name}"
+    crash printed
     var printing_arguments = ["--validate-unreached", "--final-classes={printed}", "--release"]
     var printing = Process(compiler, printing_arguments)
     printing.working_directory = source
     printing.keeps_errors_apart = true
     var printed_code = printing.run()
     crash printed_code != null
-    var second_shelf_path: Path? = "{printed}/shelf.spite"
-    crash second_shelf_path
+    var second_shelf_path = printed.joined("shelf.spite")
     var shelf_before = text_at(second_shelf_path)
     var building_arguments = ["--build", "--release"]
     var building = Process(compiler, building_arguments)
@@ -29,8 +29,7 @@ func FinalClassesOfALiveProgramRunAsTheProgram() {
     crash built_code != null
     var said_while_building = building.read_errors_as_string()
     crash said_while_building != null
-    var shelf_path: Path? = "{printed}/shelf.spite"
-    crash shelf_path
+    var shelf_path = printed.joined("shelf.spite")
     var shelf_after = text_at(shelf_path)
     var executable = "{printed}/.spite/build/{name}{executable_ending}"
     var no_arguments = List<String>()
