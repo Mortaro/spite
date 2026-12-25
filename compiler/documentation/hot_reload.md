@@ -51,7 +51,7 @@ One fact on each line, with tabs between the fields:
 | `function <key> <start> <slot> <digest> <class>` | each function: where it starts, its slot, the digest of its machine code and its class |
 | `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
 | `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
-| `answered <key>` | a function the [server wrote](#a-whole-compile-writes-again-what-an-answer-wrote) and no full compile since |
+| `standard <class>` | a class that only the library writes: [a save doesn't name it](#a-save-names-only-what-you-wrote) |
 | `made <key>` | a function the compiler made out of your code: a reload that drops one doesn't say `removed` |
 | `removed <key>` | a function a save took away and an answer named: later saves don't name it again, until one brings it back |
 | `state <name> <address>` | a singleton, a static object, a counter |
@@ -405,9 +405,14 @@ text or a list of them: an object handed over as something printable makes the w
 ### A whole compile writes again what an answer wrote
 
 About a function it writes, the server knows less than a full compile: that nothing listens to a list, or that a number stays within its bounds. Its code is right and
-says more, so its digest differs from the one a full compile gives. The manifest marks a function that an answer wrote. A full compile writes it again in its better
-form and takes the mark away. It doesn't name the class as changed if that is a class of the library and no file of the program changed it
-(`tests/hot_reload_swaps_a_function`).
+says more, so its digest differs from the one a full compile gives. A full compile writes it again in its better form (`tests/hot_reload_swaps_a_function`).
+
+### A save names only what you wrote
+
+A save often writes functions of the library again, or drops some: a new tag is the first to use a part of `TreeNode`, a chain over your list is joined in another way. You
+didn't touch those classes, so the answer doesn't name them, neither as `rebuilt` nor as `removed` (mortaro/spite#1444). It names a class of the library only if a
+file of your program adds to that class and the save changed that file. The manifest keeps which classes are the library's own (`standard`), because a class that a save
+drops isn't in the new program any more.
 
 ### A reload keeps what the class releases
 
