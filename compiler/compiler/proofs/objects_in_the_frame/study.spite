@@ -23,6 +23,8 @@ var derived_from = List<Integer>()
 var derivations = List<LowIntermediaryRepresentation.Instructions.Arithmetic>()
 var freeing_calls = List<LowIntermediaryRepresentation.Instructions.Call>()
 var holds_the_room = List<Boolean>()
+var makers = Dictionary<String, List<Boolean>>()
+var answered_text = List<Boolean>()
 var largest_room = 4096
 var largest_field_count = 32
 
@@ -36,10 +38,30 @@ func Study(
     keeping = starting_keeping
 }
 
+# ../../../documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
+func takes_as_made(found_makers: Dictionary<String, List<Boolean>>) {
+    makers = found_makers
+    flow.makers = found_makers
+}
+
 func placed(): LowIntermediaryRepresentation.PlacedObjects {
-    if function.is_resumable or not function.allocates_anything {
+    if function.is_resumable or makers.is_empty and not function.allocates_anything {
         return LowIntermediaryRepresentation.PlacedObjects()
     }
+    study_the_function()
+    if any_mode {
+        return facts
+    }
+    return LowIntermediaryRepresentation.PlacedObjects()
+}
+
+# ../../../documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
+func text_it_answers(): List<Boolean> {
+    study_the_function()
+    return answered_text
+}
+
+func study_the_function() {
     facts.register_total = function.register_count
     fill_the_registers()
     read_the_definitions()
@@ -58,10 +80,6 @@ func placed(): LowIntermediaryRepresentation.PlacedObjects {
         index = index + 1
     }
     choose_the_modes()
-    if any_mode {
-        return facts
-    }
-    return LowIntermediaryRepresentation.PlacedObjects()
 }
 
 func fill_the_registers() {
@@ -257,6 +275,10 @@ func note_the_allocated_classes() {
 }
 
 func note_an_allocated_class(instruction: Compiler.Instruction) {
+    if is_an_answered_text(instruction) and instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        note_the_text_class(instruction.target)
+        return
+    }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
     var root = facts.root_of(instruction.target)
     made[root] = true
@@ -282,6 +304,26 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
     class_ids[root] = class_number
 }
 
+func is_an_answered_text(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return instruction.target >= 0 and instruction.presence < 0 and makers.contains(instruction.function)
+}
+
+func note_the_text_class(register: Integer) {
+    var root = facts.root_of(register)
+    made[root] = true
+    allocated[root] = true
+    texts[root] = true
+    var known = class_ids[root]
+    crash known.class == Long
+    var class_number: Long = program.text_class_id
+    if known != -1 and known != class_number {
+        class_ids[root] = -2
+        return
+    }
+    class_ids[root] = class_number
+}
+
 func mark_escaped(register: Integer) {
     if register >= 0 and register < facts.register_total {
         var root = facts.root_of(register)
@@ -300,7 +342,8 @@ func study_the_uses() {
 
 func study_an_instruction(instruction: Compiler.Instruction) {
     operands.read(instruction)
-    var is_made = instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
+    var is_allocated = instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
+    var is_made = is_allocated or is_an_answered_text(instruction)
     var is_copied = instruction.class == LowIntermediaryRepresentation.Instructions.Copy
     if is_the_shared_room(instruction) {
         operands.defines.each(mark_holding_the_room)
@@ -591,13 +634,20 @@ func choose_a_room_for_a_text(root: Integer) {
     var class_id = class_ids[root]
     crash class_id.class == Long
     var text_class: Long = program.text_class_id
-    fallback returned[root] != true and class_id == text_class
+    fallback class_id == text_class
     fallback marks_its_place_bytewise(root) and keeping.keeps_no_text_buffer
     var members = members_of(root)
-    if flow.holds_one_at_a_time(function, members) or not flow.allocates_in_a_loop(function, members) {
+    var is_one_at_a_time = flow.holds_one_at_a_time(function, members)
+    if returned[root] == true {
+        if is_one_at_a_time and answered_text.is_empty {
+            answered_text = members
+        }
+        return
+    }
+    if is_one_at_a_time or not flow.allocates_in_a_loop(function, members) {
         facts.text_flag = program.text_flag
         facts.short_text_block = program.short_text_block
-        facts.modes[root] = 5
+        facts.modes[root] = facts.a_text_in_the_frame
     }
 }
 

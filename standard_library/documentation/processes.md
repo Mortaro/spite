@@ -35,7 +35,7 @@ folder. Another `cmd.exe`, in the folder your program was started in or the one 
 | Write | It does |
 |---|---|
 | `process.run()` | runs it, waits until it is done and answers its exit code. 0 usually means that all went well. `null` if it couldn't be started or took too long |
-| `process.run_attached()` | the same, but it uses your terminal: people see what it prints and can type into it. There is nothing to read afterwards |
+| `process.run_attached()` | the same, but it uses your terminal: people see what it prints and can type into it. There is nothing to read afterwards. `null` only if it couldn't be started |
 | `process.start()` | starts it and goes on at once. You never hear from it again, and it keeps running when your program ends. `false` if it couldn't be started |
 
 It also couldn't be started if:
@@ -54,6 +54,26 @@ once your program ends, also while the other one still runs.
 
 `run` and `run_attached` hold up the whole thread. In a game or a server nothing else happens until the program is done.
 
+```gdscript title=shared_terminal/shared_terminal.spite entry
+var console = Console()
+
+func SharedTerminal() {
+    var attached = Process("echo", ["ready"])
+    var code = attached.run_attached()
+    console.print("it ended with", code)
+    var lost = Process("echo", ["never seen"])
+    lost.working_directory = ".spite/no_such_folder"
+    var is_started = lost.start()
+    var missing = lost.run()
+    console.print(is_started, missing)
+}
+```
+```output
+ready
+it ended with 0
+false null
+```
+
 ## Say how
 
 Set these before you run it.
@@ -69,6 +89,50 @@ Set these before you run it.
 `run_attached` and `start` don't look at `time_limit`. If you set neither of the last two, errors go to where your own program's
 errors go. `process.command` and `process.arguments` are what you made it with, and you may change them.
 
+```gdscript title=told_process/told_process.spite entry
+var console = Console()
+
+func ToldProcess() {
+    var process = Process("echo", ["one"])
+    process.arguments.append("two")
+    process.working_directory = "."
+    process.environment_variables["LOG"] = "1"
+    process.time_limit = Duration(30, 'seconds')
+    process.keeps_errors_apart = true
+    var code = process.run()
+    var output = process.read_output_as_string()
+    var errors = process.read_errors_as_string()
+    crash output.class == String
+    console.print(process.command, code, output.trimmed, process.was_stopped)
+    crash errors.class == String
+    console.print("errors:", errors.length)
+}
+```
+```output
+echo 0 one two false
+errors: 0
+```
+
+```gdscript title=told_as_errors/told_as_errors.spite entry
+var console = Console()
+
+func ToldAsErrors() {
+    var process = Process("echo one two 1>&2", [])
+    process.keeps_errors_apart = true
+    crash process.run() == 0
+    var errors = process.read_errors_as_buffer()
+    crash errors.class == Buffer
+    var text = errors.read_as_string()
+    crash text.class == String
+    var output = process.read_output_as_string()
+    crash output.class == String
+    console.print("errors:", text.trimmed, "output:", output.length)
+}
+```
+```output
+errors: one two output: 0
+```
+
 ## Read what it printed
 
 | Write | You get |
@@ -80,3 +144,22 @@ errors go. `process.command` and `process.arguments` are what you made it with, 
 
 The text ends as the program ended it, usually with a new line: `output.trimmed` takes that away. On Windows a line ends with two
 characters, `\r\n`. All of the output is kept in memory, with no limit.
+
+```gdscript title=not_run_yet/not_run_yet.spite entry
+var console = Console()
+
+func NotRunYet() {
+    var process = Process("echo", ["hello"])
+    var before = process.read_output_as_string()
+    console.print(before)
+    crash process.run() == 0
+    var bytes = process.read_output_as_buffer()
+    crash bytes
+    var errors = process.read_errors_as_string()
+    console.print(bytes[0], errors)
+}
+```
+```output
+null
+104 null
+```

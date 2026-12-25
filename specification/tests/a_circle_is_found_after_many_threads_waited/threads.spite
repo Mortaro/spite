@@ -1,0 +1,36 @@
+var fixture = DynamicLibrary()
+
+func Threads() {
+    var opened = fixture.load_file("tests/a_linux_build_calls_the_c_library_from_threads_at_once/fixture.so")
+    crash opened
+    fixture.declarations["sort_on_threads"] = DynamicLibrary.FunctionDeclaration(
+        "sort_on_threads",
+        [
+            DynamicLibrary.Argument("threads", Integer)
+            DynamicLibrary.Argument("count", Integer)
+            DynamicLibrary.Argument("compare", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Integer,
+    )
+    fixture.declarations["meet"] = DynamicLibrary.FunctionDeclaration(
+        "meet",
+        [DynamicLibrary.Argument("threads", Integer)],
+        Nothing,
+    )
+}
+
+func run(threads: Integer, compare: Long, context: Long): Integer {
+    var call = DynamicLibrary.Call(fixture.declarations["sort_on_threads"])
+    call.arguments["threads"] = threads
+    call.arguments["count"] = 2
+    call.arguments["compare"] = compare
+    call.arguments["context"] = context
+    return call.call()
+}
+
+func meet(count: Integer) {
+    var call = DynamicLibrary.Call(fixture.declarations["meet"])
+    call.arguments["threads"] = count
+    call.call()
+}

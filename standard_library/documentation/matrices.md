@@ -50,6 +50,53 @@ multiply two matrices.
 
 The two projections are made for Vulkan: y points down, and the depth goes from 0 at `near` to 1 at `far`. A camera looks along its -z.
 
+```gdscript title=set_matrices/set_matrices.spite entry
+var console = Console()
+
+var corner = Vector3(1.0, 0.0, 0.0)
+
+func SetMatrices() {
+    var matrix = Matrix4<Float>()
+    var factor = Vector3(3.0, 3.0, 3.0)
+    matrix.scale = factor
+    show("three times as large", matrix)
+    var turn = Quaternion<Float>()
+    turn.set_single_axis(2, 1.0)
+    matrix.rotation = turn
+    show("turned a little", matrix)
+    matrix.reset_to_identity()
+    matrix.set_at(3, 1, 5.0)
+    show("five up", matrix)
+    look_from_behind()
+}
+
+func look_from_behind() {
+    var camera = Matrix4<Float>()
+    var eye = Vector3(0.0, 0.0, 5.0)
+    var target = Vector3(0.0, 0.0, 0.0)
+    var up = Vector3(0.0, 1.0, 0.0)
+    camera.set_look_at(eye, target, up)
+    show("seen by a camera", camera)
+    var projection = Matrix4<Float>()
+    projection.set_perspective(1.0, 1.0, 1.0, 11.0)
+    var at_the_end = Vector3(0.0, 0.0, -11.0)
+    var projected = projection.project_point(at_the_end)
+    console.print("as far as it sees:", projected)
+}
+
+func show(what: String, matrix: Matrix4<Float>) {
+    var placed = matrix.transform_point(corner)
+    console.print("{what}: {placed}")
+}
+```
+```output
+three times as large: (3, 0, 0)
+turned a little: (0.5403023, 0.841471, 0)
+five up: (1, 5, 0)
+seen by a camera: (1, 0, -5)
+as far as it sees: (0, 0, 1)
+```
+
 ## Use it
 
 | Write | You get |
@@ -65,6 +112,42 @@ The two projections are made for Vulkan: y points down, and the depth goes from 
 | `matrix.normal_matrix()` | the `Matrix3` that turns the directions in which surfaces face, or `null` if there is none |
 | `matrix.translation_part()`, `matrix.rotation_part()`, `matrix.scale_part()` | what `set_transform` was given |
 | `a == b` | whether all numbers are the same |
+
+```gdscript title=used_matrices/used_matrices.spite entry
+var console = Console()
+
+func UsedMatrices() {
+    var moving = Matrix4<Float>()
+    var offset = Vector3(1.0, 2.0, 3.0)
+    moving.translation = offset
+    var growing = Matrix4<Float>()
+    var factor = Vector3(2.0, 2.0, 2.0)
+    growing.scale = factor
+    var both = moving * growing
+    var corner = Vector4(1.0, 1.0, 1.0, 1.0)
+    var placed = both.transform(corner)
+    console.print(placed, both == growing * moving)
+    var flipped = both.transposed()
+    console.print(both.column_3_row_0, flipped.column_0_row_3)
+    var facing = both.normal_matrix()
+    crash facing
+    var rotation = both.rotation_part()
+    console.print(facing.column_0_row_0, rotation)
+    var flat = Matrix4<Float>()
+    var nothing = Vector3(1.0, 1.0, 0.0)
+    flat.scale = nothing
+    var undone = flat.inverse()
+    if not undone {
+        console.print("a flat world can't be undone")
+    }
+}
+```
+```output
+(3, 4, 5, 1) false
+1 1
+0.5 (0, 0, 0, 1)
+a flat world can't be undone
+```
 
 ## The numbers in it
 
@@ -120,6 +203,33 @@ face ([`normal_matrix()`](#use-it)).
 | row 1 | `column_0_row_1` | `column_1_row_1` | `column_2_row_1` |
 | row 2 | `column_0_row_2` | `column_1_row_2` | `column_2_row_2` |
 
+```gdscript title=turned_surface/turned_surface.spite entry
+var console = Console()
+
+func TurnedSurface() {
+    var turn = Quaternion<Float>()
+    var pi = Float.Pi()
+    turn.set_single_axis(2, pi)
+    var matrix = Matrix3<Float>()
+    matrix.rotation = turn
+    var facing = Vector3(0.0, 0.0, 1.0)
+    var turned = matrix.transform(facing)
+    var twice = matrix * matrix
+    console.print(turned, matrix.determinant, twice.determinant)
+    var back = matrix.inverse()
+    crash back
+    var flipped = matrix.transposed()
+    console.print(back == flipped)
+    matrix.reset_to_identity()
+    console.print(matrix.column_0_row_0, matrix.column_1_row_0)
+}
+```
+```output
+(0, 0, 1) 1 1
+true
+1 0
+```
+
 # `Quaternion`
 
 A quaternion is a rotation in space. It doesn't suffer from the odd cases of three angles, and you can go smoothly from one to another. A new
@@ -174,3 +284,53 @@ The orders, the values of `Quaternion.RotationOrder`, are `'xyz'`, `'xzy'`, `'yx
 | `a == b` | whether these are the same |
 
 Matrices and quaternions hold `Float` or `Double` and nothing else.
+
+```gdscript title=turned_ship/turned_ship.spite entry
+var console = Console()
+
+func TurnedShip() {
+    var turn = Quaternion<Float>()
+    var pi = Float.Pi()
+    var angles = Vector3(0.0, 0.0, pi)
+    turn.set_euler(angles, 'xyz')
+    var bow = Vector3(1.0, 0.0, 0.0)
+    show("half a turn", turn, bow)
+    var back = turn.conjugate()
+    show("and back", back * turn, bow)
+    var matrix = turn.to_matrix()
+    var by_matrix = matrix.transform_direction(bow)
+    console.print("the matrix turns it to", by_matrix.x)
+    var copied = Quaternion<Float>()
+    copied.set_rotation_columns(-1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 1.0)
+    show("from nine numbers", copied, bow)
+    turn.set_parts(0.0, 0.0, 0.0, 2.0)
+    var proper = turn.normalized()
+    var likeness = turn.dot(proper)
+    console.print(turn.length, proper.length, proper.z, proper.w, likeness)
+    halfway()
+}
+
+func halfway() {
+    var still = Quaternion<Float>()
+    var turn = Quaternion<Float>()
+    turn.set_single_axis(1, 1.0)
+    var middle = still.normalized_interpolate(turn, 0.5)
+    var exact = still.spherical_interpolate(turn, 0.5)
+    var is_near = middle.dot(exact) > 0.999
+    turn.reset_to_identity()
+    console.print(is_near, turn == still)
+}
+
+func show(what: String, turn: Quaternion<Float>, bow: Vector3<Float>) {
+    var turned = turn.rotate(bow)
+    console.print("{what}: {turned.x.rounded}")
+}
+```
+```output
+half a turn: -1
+and back: 1
+the matrix turns it to -1
+from nine numbers: -1
+2 1 0 1 2
+true true
+```

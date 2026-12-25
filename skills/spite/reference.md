@@ -1217,7 +1217,7 @@ its read is the error everywhere.
   stops the compiler sharing a copy with its original. `===` on a number, `Boolean`, `String` or enum
   is the error `'===' asks whether two names hold the very same object, and a 'Integer' is a value, not
   an object: compare it with '=='`; two classes that are never one object are refused too, and so is a `type`
-  beside a class without its members (`lamp.tree_node.parent === holder.tree_node`: a `TreeNode` is never a `Spite.Tree.Placed`), and
+  beside a class without its members (`lamp.tree_node.parent === holder.tree_node`: `parent` is an object that stands in the tree, and a `TreeNode` is none), and
   `a.is_same_instance(b)` written is rewritten to `a === b` for you (`fixed: 'a.is_same_instance(b)' is what '===' calls; wrote 'a === b'`). `a == b` is `a.equals(b)`: the right side casts to what `equals` takes (the class itself when it has no
   `equals`) like any argument, so `price == "10"` needs `func Price(from: String): Price?` and without it is the error
   `a String cannot be used where a Price is needed: ... Price declares no 'Price(from: String)'`, never a silent
@@ -1412,11 +1412,11 @@ its read is the error everywhere.
   calls a function that writes an attribute), that one runs right after it, once per change. A brace among the
   children (`{rows()}`, a call returning a tag or a `List` of tags) is live the same way, replaced as a whole; the
   tags it returns keep their own live braces. While a brace or live block runs, every tag it makes, in the block or in
-  a function it calls at any depth (`names.map(row_of)` with `return <Row key={name} />`), takes back the object the
+  a function it calls at any depth (`{badge()}` with `return <Badge text={title} />`), takes back the object the
   same tag made on that piece's last run, by `key` or else by position and depth, so a row keeps its state and is not
   made again; called where no piece runs, the function makes new objects. The compiler keeps them in a private
   `_taken_<tag>` (`Spite.Taken<Row>`) of the object whose function holds the tag, and asks `Spite.Taking` which piece
-  runs (both library classes, like the tree type `Spite.Tree.Placed`; the compiler writes only the members that vary).
+  runs (both library classes; the compiler writes only the members that vary).
   A local that is not a chain of attributes, and a parameter or local of a function the piece calls
   (`var found = items[index]`, `var held = hero.belonging_at(slot)`), is followed by the object it holds on each run,
   so writing that object's attributes runs the piece, and nothing else does. A list held by a local, a parameter or
@@ -1504,13 +1504,13 @@ its read is the error everywhere.
   the tag naming the function and parameter.
 - Generated locals are `<tag in snake case>_<line>` (`view_3`), so crash reports and `locals` read like the code.
   The formatter rewrites tags into one style (`<Ui.Image />` with one space before `/>`, `<Ui.Text>` with none before `>`); a fix found after building is written in a file holding tags too, inside a function that holds tags as well when its statement holds no tag (a statement holding a tag, and a guarding `if` that would move tags, keep the error); a loop a member template replaces, and the local it then only returns, is written even there, into the file as it is written, tags and all.
-- Markup by ordinary calls still works.
-- A component is built from its constructor: there is no kept render, no retained tree and no fragment, and a
-  function named `render` is an ordinary one, a tag it returns an ordinary value. Children repeat with a plain
+- A component is built from its constructor, once: there is no `render()` that runs again, no second tree to compare with and
+  no fragment, and a function named `render` is an ordinary one. Children repeat with a plain
   `while` among the children, a live block matched by `key` or position. In a
   `--hot-reload` or `--repl` build every attribute, brace and block a constructor's tags hold is live, and a reload
   runs them all again on the running components, so a saved `width={60}` resizes them in place; a saved tag added,
-  removed or wrapped assembles the running components again, each tag taking back the object it made, and a reload
+  or removed assembles the running components again, each tag taking back the object it made by its count among the tags of
+  its class inside the tag around it (never by `key`; a tag wrapped in another one is made anew), and a reload
   that runs a wrapper's brace again (the writer's save, the wrapper's save or its assembly) has each passed tag take
   back the object it made, so passed children keep their state too; every followed public attribute has
   its setter there, read or not, so a body that stops reading one still reloads as a body. Never write a `jsx_`, `_live_` or

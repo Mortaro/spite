@@ -108,6 +108,40 @@ Room for C to write into. `CWideBuffer` is for texts of Windows and only exists 
 | `room.count = written` | only on `CBuffer`: says how many bytes C has written |
 | `var bytes: Buffer? = room`, `var text: String? = room` | what C wrote. From a `CBuffer`, `null` if `room.count` can't be right |
 
+```gdscript title=room_for_a_text/room_for_a_text.spite entry
+var console = Console()
+var build = Build()
+
+var c_runtime = DynamicLibrary()
+
+func RoomForAText() {
+    var file_name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        file_name = "ucrtbase.dll"
+    }
+    crash c_runtime.load_file(file_name)
+    c_runtime.declarations["copy"] = DynamicLibrary.FunctionDeclaration(
+        "strcpy",
+        [
+            DynamicLibrary.Argument("target", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+        ],
+        Nothing,
+    )
+    var room = DynamicLibrary.CBuffer(16)
+    var call = DynamicLibrary.Call(c_runtime.declarations["copy"])
+    call.arguments["target"] = room
+    call.arguments["text"] = "spite"
+    call.call()
+    room.count = 5
+    var text: String? = room
+    console.print(room.size, text)
+}
+```
+```output
+16 spite
+```
+
 # `DynamicLibrary.CMemory`
 
 Memory that belongs to C, such as that of a graphics card.
@@ -139,3 +173,73 @@ That place is a `ForeignCallback.ContextPlace`:
 
 **Keep the object as long as C may call.** A call after that stops the program. More about it in
 [foreign_libraries.md](../../documentation/foreign_libraries.md#calling-back-into-spite).
+
+```gdscript title=sorted_by_c/reading.spite
+singleton
+
+func smaller_first(left: Long, right: Long): Integer {
+    return number_at(left) - number_at(right)
+}
+
+func number_at(address: Long): Integer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = 4
+    var bytes: Buffer? = memory
+    crash bytes.class == Buffer
+    var number = bytes.read_integer_little_endian_at(0)
+    crash number.class == Integer
+    return number
+}
+```
+```gdscript title=sorted_by_c/sorted_by_c.spite entry
+var console = Console()
+var build = Build()
+var reading = Reading()
+
+var c_runtime = DynamicLibrary()
+
+func SortedByC() {
+    var file_name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        file_name = "ucrtbase.dll"
+    }
+    crash c_runtime.load_file(file_name)
+    c_runtime.declarations["sort"] = DynamicLibrary.FunctionDeclaration(
+        "qsort",
+        [
+            DynamicLibrary.Argument("numbers", Buffer)
+            DynamicLibrary.Argument("count", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("compare", Long)
+        ],
+        Nothing,
+    )
+    var sorting = c_runtime.exports().find_by_name("qsort")
+    crash sorting
+    console.print(c_runtime.file_name == file_name, sorting.name, sorting.address != 0)
+    var numbers = Buffer()
+    numbers.append_integer_little_endian(30)
+    numbers.append_integer_little_endian(10)
+    numbers.append_integer_little_endian(20)
+    sort(numbers, 3)
+    var first = numbers.read_integer_little_endian_at(0)
+    var last = numbers.read_integer_little_endian_at(8)
+    console.print(first, last)
+}
+
+func sort(numbers: Buffer, count: Long) {
+    var size: Long = 4
+    var comparing = ForeignCallback(reading.smaller_first, 'no_context')
+    var call = DynamicLibrary.Call(c_runtime.declarations["sort"])
+    call.arguments["numbers"] = numbers
+    call.arguments["count"] = count
+    call.arguments["size"] = size
+    call.arguments["compare"] = comparing.address
+    call.call()
+}
+```
+```output
+true qsort true
+10 30
+```

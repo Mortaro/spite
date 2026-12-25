@@ -22,11 +22,11 @@ func PlainCountsAlone() {
     console.print("locked retains in Driver.gathered:", alone_counts)
     var shared_counts = atomic_counts_in("function PlainCountsAlone.Driver.reshape$band1", "is_atomic=true")
     console.print("the bands of Driver.reshape keep locked retains:", shared_counts > 0)
-    var copied = has_a_copy("_free_by_class")
-    console.print("the release of any class has a copy for the code run alone:", copied)
+    var times = times_written("_free_by_class")
+    console.print("the release of any class is written once:", times == 1)
 }
 
-func has_a_copy(key: String): Boolean {
+func times_written(key: String): Integer {
     var path = program.executable_path()
     crash path.class == String
     var stem = path.replace(".exe", "")
@@ -35,7 +35,8 @@ func has_a_copy(key: String): Boolean {
     crash written_path
     var written = File(written_path).read_as_string()
     crash written.class == String
-    return written.contains("\t{key}$alone")
+    var pieces = written.split("\t{key}")
+    return pieces.count - 1
 }
 
 func atomic_counts_in(heading: String, mark: String): Integer {

@@ -1,0 +1,92 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var digits = "0123456789abcdef"
+var largest_check = 1024
+
+func AFunctionWithOneCallIsCopiedOnce() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var map_path: Path? = "{stem}.functions"
+    crash map_path
+    var map = File(map_path).read_as_string()
+    crash map.class == String
+    var lines = map.lines()
+    var checking = bytes_of(lines, "Spite.Settings.check")
+    var is_small = checking > 0 and checking <= largest_check
+    console.print("the check only calls:", is_small)
+    var early = shouted(["one", "two"])
+    var late = shouted(["three"])
+    console.print(early, late)
+    var first = bytes_of(lines, "AFunctionWithOneCallIsCopiedOnce.with_a_shout")
+    var is_called = first > 0
+    console.print("written once, and called:", is_called)
+}
+
+func shouted(names: List<String>): String {
+    var text = ""
+    var index = 0
+    while index < names.count {
+        text = with_a_shout(text, names[index])
+        index = index + 1
+    }
+    return text
+}
+
+func with_a_shout(text: String, name: String?): String {
+    crash name.class == String
+    var started = clock.elapsed()
+    var spoken = "{name} {text.length}"
+    if name.starts_with("t") {
+        spoken = "{spoken}, {name.upper_case}"
+    }
+    if name.ends_with("e") {
+        spoken = "{spoken}; {name.replace("e", "3")}"
+    }
+    if name.contains("w") {
+        spoken = "{spoken}: {name.replace("w", "vv")}"
+    }
+    var ended = clock.elapsed()
+    var taken = ended - started
+    if taken.total('milliseconds') < 0 {
+        spoken = "{spoken} before it began"
+    }
+    return "{text}[{spoken}]"
+}
+
+func bytes_of(lines: List<String>, name: String): Integer {
+    var wanted = "\t{name}"
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.ends_with(wanted) {
+            return size_written(line)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func size_written(line: String): Integer {
+    var fields = line.split("\t")
+    var start = fields[0]
+    var end = fields[1]
+    crash start.class == String and end.class == String
+    return number_in(end) - number_in(start)
+}
+
+func number_in(text: String): Integer {
+    var total = 0
+    var index = 0
+    while index < text.length {
+        var letter: String? = text.slice(index, index + 1)
+        crash letter.class == String
+        var digit = digits.index_of(letter)
+        crash digit.class == Integer
+        total = total * 16 + digit
+        index = index + 1
+    }
+    return total
+}

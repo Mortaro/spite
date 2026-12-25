@@ -25,7 +25,8 @@ func put() {
     while after < count - same and after < _gathered.count - same and _stand_alike(start + count - 1 - after, _gathered.count - 1 - after) {
         after = after + 1
     }
-    _held.remove_children(start + same, count - same - after)
+    var kept = _kept_between(start, count, same, after)
+    _take_out(start + same, count - same - after, kept)
     var place = start + same
     var index = same
     while index < _gathered.count - after {
@@ -34,8 +35,103 @@ func put() {
             _held.insert_child(child, place)
             child.spot = _spot
             place = place + 1
+        } else if kept.contains(child) {
+            kept.remove_at(child)
+            place = place + 1
         }
         index = index + 1
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed
+func _kept_between(start: Integer, count: Integer, same: Integer, after: Integer): Dictionary<Spite.Tree.Place, Boolean> {
+    var stood = Dictionary<Spite.Tree.Place, Integer>()
+    var moves_some = same < count - after and same < _gathered.count - after
+    var index = start + same
+    while moves_some and index < start + count - after {
+        var child = _held.children[index]
+        crash child
+        stood[child] = index
+        index = index + 1
+    }
+    var chosen = List<Spite.Tree.Place>()
+    var places = List<Integer>()
+    index = same
+    while moves_some and index < _gathered.count - after {
+        var child = _gathered[index]
+        var place = stood[child]
+        if place.class == Integer and place >= 0 {
+            stood[child] = -1
+            chosen.append(child)
+            places.append(place)
+        }
+        index = index + 1
+    }
+    return _longest_in_order(chosen, places)
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed
+func _longest_in_order(chosen: List<Spite.Tree.Place>, places: List<Integer>): Dictionary<Spite.Tree.Place, Boolean> {
+    var ends = List<Integer>()
+    var before = List<Integer>()
+    var index = 0
+    while index < places.count {
+        var length = _length_ending_below(places, ends, places[index])
+        var earlier = -1
+        if length > 0 {
+            earlier = ends[length - 1]
+        }
+        before.append(earlier)
+        if length == ends.count {
+            ends.append(index)
+        } else {
+            ends[length] = index
+        }
+        index = index + 1
+    }
+    var kept = Dictionary<Spite.Tree.Place, Boolean>()
+    var next = -1
+    if ends.last.class == Integer {
+        next = ends.last
+    }
+    while next >= 0 {
+        var child = chosen[next]
+        crash child
+        kept[child] = true
+        next = before[next]
+    }
+    return kept
+}
+
+func _length_ending_below(places: List<Integer>, ends: List<Integer>, place: Integer): Integer {
+    var low = 0
+    var high = ends.count
+    while low < high {
+        var middle = (low + high) / 2
+        var end = ends[middle]
+        crash end.class == Integer
+        var held_place = places[end]
+        crash held_place.class == Integer
+        if held_place < place {
+            low = middle + 1
+        } else {
+            high = middle
+        }
+    }
+    return low
+}
+
+func _take_out(start: Integer, count: Integer, kept: Dictionary<Spite.Tree.Place, Boolean>) {
+    var place = start
+    var seen = 0
+    while seen < count and place < _held.children.count {
+        var child = _held.children[place]
+        if kept.contains(child) {
+            place = place + 1
+        } else {
+            child.remove_from_parent()
+        }
+        seen = seen + 1
     }
 }
 

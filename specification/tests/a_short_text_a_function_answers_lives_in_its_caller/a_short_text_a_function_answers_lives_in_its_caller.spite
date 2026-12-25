@@ -1,0 +1,152 @@
+var console = Console()
+var program = Program()
+
+var kept = List<String>()
+var padding = "a text longer than the forty-seven bytes of a room"
+
+var _reads = 500
+var _last_label = 999
+var _large_number = 4000
+
+func AShortTextAFunctionAnswersLivesInItsCaller() {
+    numbers_read()
+    labels_measured()
+    long_ones()
+    carried_along()
+    kept_ones()
+    answered_again()
+}
+
+func numbers_read() {
+    var written: List<String> = [" 3.25", "-17.5e3 ", "0.1", "123456789.125", " 7 "]
+    var total: Double = 0.0
+    var most: Long = 0
+    var letters = 0
+    var index = 0
+    while index < _reads {
+        var text = written[index % written.count]
+        crash text
+        var before = program.live_allocations()
+        var trimmed_text = text.trimmed
+        var after = program.live_allocations()
+        letters = letters + trimmed_text.length
+        if after - before > most {
+            most = after - before
+        }
+        var read: Double? = text
+        crash read
+        total = total + read
+        index = index + 1
+    }
+    console.print("numbers:", total, "letters:", letters, "texts made for one:", most)
+}
+
+func labels_measured() {
+    var total = 0
+    var most: Long = 0
+    var index = 0
+    while index < 1000 {
+        var before = program.live_allocations()
+        var first = short_label(index)
+        var second = handed_on(index + 1)
+        var after = program.live_allocations()
+        if first < second {
+            total = total + first.length
+        } else {
+            total = total + second.length * 2
+        }
+        if after - before > most {
+            most = after - before
+        }
+        index = index + 1
+    }
+    console.print("labels:", total, "made at once:", most)
+}
+
+func short_label(number: Integer): String {
+    return "id{number}"
+}
+
+func handed_on(number: Integer): String {
+    return short_label(number)
+}
+
+func label(number: Integer): String {
+    var text = "id"
+    var left = number
+    while left > 0 {
+        var digit = left % 7
+        text = "{text}{digit}"
+        left = left / 7
+    }
+    if text.length > 4 {
+        text = "{text}!"
+    }
+    return text
+}
+
+func long_ones() {
+    var short = padded(5)
+    var long = padded(50)
+    console.print("short and long:", short, long)
+}
+
+func padded(length: Integer): String {
+    var text = ""
+    var index = 0
+    while index < length {
+        var letter = padding.slice(index, index + 1)
+        crash letter
+        text = "{text}{letter}"
+        index = index + 1
+    }
+    return text
+}
+
+func carried_along() {
+    var text = "abcdefghijklmnopqrstuvwxyz"
+    var steps = 0
+    while text.length > 3 {
+        text = shorter(text)
+        steps = steps + 1
+    }
+    console.print("carried along:", text, steps)
+}
+
+func shorter(text: String): String {
+    var index = 0
+    var half = ""
+    while index < text.length {
+        var letter = text.slice(index, index + 1)
+        crash letter
+        half = "{half}{letter}"
+        index = index + 2
+    }
+    return half
+}
+
+func kept_ones() {
+    var index = 0
+    while index < 4 {
+        var text = label(index * 100)
+        kept.append(text)
+        index = index + 1
+    }
+    var other = label(_last_label)
+    var listed = kept.join(" ")
+    console.print("kept:", listed, other)
+}
+
+func answered_again() {
+    var first = passed_on(3)
+    var second = passed_on(_large_number)
+    var third = passed_on(5)
+    console.print("answered again:", first, second, third)
+}
+
+func passed_on(number: Integer): String {
+    if number > 1000 {
+        return "many"
+    }
+    return label(number)
+}

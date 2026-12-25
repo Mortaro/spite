@@ -25,6 +25,7 @@ var _state_allocations = 1104
 var _state_frees = 1112
 var _state_bytes = 1120
 var _first_items_of_a_list = 4
+var _most_bands = 64
 
 func Intrinsics(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -498,6 +499,19 @@ func bands_that_pay(call: HighIntermediaryRepresentation.Values.Call): Lowered {
         var in_order = lowering.constant(1)
         return lowering.single(in_order)
     }
+    return asked_of_the_pool(call)
+}
+
+# ../../../documentation/optimizations.md#a-light-pass-is-measured-on-its-first-chunk
+func bands_a_chunk_pays(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    if lowering.state.program.counts_memory {
+        var as_many_as_wanted = lowering.constant(_most_bands)
+        return lowering.single(as_many_as_wanted)
+    }
+    return asked_of_the_pool(call)
+}
+
+func asked_of_the_pool(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var started = argument(call, 0)
     var left = argument(call, 1)
     var arguments = [started, left]
@@ -859,6 +873,8 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return ticks_now()
     } else if call.function.name == "_bands_that_pay$made" {
         return bands_that_pay(call)
+    } else if call.function.name == "_bands_a_chunk_pays$made" {
+        return bands_a_chunk_pays(call)
     } else if call.function.name == "_claim_room$made" {
         return claim_room()
     } else if call.function.name == "_singleton_is_made$made" {

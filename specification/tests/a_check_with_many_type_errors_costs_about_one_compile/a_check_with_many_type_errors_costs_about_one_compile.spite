@@ -1,0 +1,117 @@
+var console = Console()
+var program = Program()
+var clock = Clock()
+
+var _words = [
+    "ash"
+    "birch"
+    "cedar"
+    "elm"
+    "fir"
+    "hazel"
+    "holly"
+    "juniper"
+    "larch"
+    "lime"
+    "maple"
+    "oak"
+    "pine"
+    "plane"
+    "poplar"
+    "rowan"
+    "spruce"
+    "sycamore"
+    "walnut"
+    "willow"
+    "yew"
+    "alder"
+    "beech"
+    "cherry"
+]
+var _slowest_times = 3.0
+var _allowed_milliseconds = 2000.0
+
+# ../../../documentation/compiler.md#how-many-errors-are-listed
+func ACheckWithManyTypeErrorsCostsAboutOneCompile() {
+    var clean_started = clock.elapsed()
+    var clean_code = checked("clean_trees", "CleanTrees", "console.print(count)")
+    var clean_ended = clock.elapsed()
+    var broken_code = checked("broken_trees", "BrokenTrees", "count.glimmer_twice()")
+    var broken_ended = clock.elapsed()
+    var clean_taken = clean_ended - clean_started
+    var broken_taken = broken_ended - clean_ended
+    var clean_milliseconds = clean_taken.total('milliseconds')
+    var broken_milliseconds = broken_taken.total('milliseconds')
+    var allowed = _slowest_times * clean_milliseconds + _allowed_milliseconds
+    var costs_about_one = broken_milliseconds <= allowed
+    console.print("clean", clean_code, "broken", broken_code, "about one compile", costs_about_one)
+}
+
+func checked(name: String, entry: String, line: String): Integer {
+    var here = program.working_directory()
+    crash here.class == String
+    var folder = "{here}/.spite/{name}"
+    make_the_folder(folder)
+    var text = program_text(entry, line)
+    write_a_file("{folder}/{name}.spite", text)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var arguments = ["--build", "--release", "--standard-library-path={here}/../standard_library"]
+    var checking = Process(compiler, arguments)
+    checking.working_directory = folder
+    checking.with_errors = true
+    var checked_code = checking.run()
+    crash checked_code.class == Integer
+    var printed = checking.read_output_as_string()
+    crash printed.class == String
+    show_the_errors(printed)
+    return checked_code
+}
+
+func show_the_errors(printed: String) {
+    var lines = printed.split("\n")
+    var errors = lines.count(is_an_error)
+    var fixes = lines.count(is_a_fix)
+    var is_count_told = printed.contains("24 errors")
+    console.print("errors", errors, "fixes", fixes, "count told", is_count_told)
+}
+
+func is_an_error(line: String): Boolean {
+    return line.contains(": error: an Integer has no attribute or function 'glimmer_twice'")
+}
+
+func is_a_fix(line: String): Boolean {
+    return line.contains(": fixed: ")
+}
+
+func program_text(entry: String, line: String): String {
+    var calls = ""
+    var functions = ""
+    var index = 0
+    while index < _words.count {
+        var word = _words[index]
+        calls = "{calls}    {word}_tree(1)\n"
+        functions = "{functions}\nfunc {word}_tree(count: Integer) \{\n    {line}\n}\n"
+        index = index + 1
+    }
+    return "var console = Console()\n\nfunc {entry}() \{\n{calls}}\n{functions}"
+}
+
+func make_the_folder(folder: String) {
+    var made_path: Path? = folder
+    crash made_path
+    var made = Directory(made_path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func write_a_file(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    if file.exists() {
+        crash file.remove()
+    }
+    crash file.write_string(text)
+}
