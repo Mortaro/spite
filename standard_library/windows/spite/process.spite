@@ -350,20 +350,33 @@ func _shell_line(line: String): String {
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func _launched(ending: String, inherits_handles: Integer, flags: Integer, startup: Buffer, information: Buffer): Boolean {
-    var line = _child_line(ending)
+    var found = _found_command()
+    var line = _child_line(ending, found)
     fallback line
+    var application = _application_of(found)
+    fallback application
     var directory = _child_directory()
     fallback directory and not _holds_a_zero(directory)
+    var wide_application = application._to_wide()
     var wide_line = line._to_wide()
     var wide_directory = directory._to_wide()
     if environment_variables.is_empty {
-        var made = kernel._create_process_in(wide_line, inherits_handles, flags, wide_directory, startup, information)
+        var made = kernel._create_process_in(
+            wide_application,
+            wide_line,
+            inherits_handles,
+            flags,
+            wide_directory,
+            startup,
+            information,
+        )
         return made != 0
     }
     var block = _environment_block()
     fallback block
     var unicode_flags = flags + _creates_a_unicode_environment
     var made_with_a_block = kernel._create_process_with_a_block(
+        wide_application,
         wide_line,
         inherits_handles,
         unicode_flags,
@@ -375,6 +388,23 @@ func _launched(ending: String, inherits_handles: Integer, flags: Integer, startu
     return made_with_a_block != 0
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _application_of(found: String?): String? {
+    if not found or not _is_run_directly(found) {
+        return _shell()
+    }
+    var spelled = _system_spelling(found)
+    if spelled.length < _longest_classic_path {
+        return spelled
+    }
+    return spelled._long_path()
+}
+
+func _is_run_directly(found: String): Boolean {
+    var kind = _extension_of(found)
+    return kind == ".EXE" or kind == ".COM"
+}
+
 func _child_directory(): String? {
     if working_directory {
         return _system_spelling(working_directory.written)
@@ -383,21 +413,22 @@ func _child_directory(): String? {
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
-func _child_line(ending: String): String? {
-    var found = _found_command()
+func _child_line(ending: String, found: String?): String? {
     var kind = ""
     if found {
         kind = _extension_of(found)
     }
-    if found and (kind == ".EXE" or kind == ".COM") {
+    if found and _is_run_directly(found) {
         return _direct_line(found)
     }
     var is_a_batch = kind == ".BAT" or kind == ".CMD"
     var line = command
     if found {
         var spelled = _system_spelling(found)
+        fallback spelled.index_of("%") == spelled.last_index_of("%")
         line = _quoted_text(spelled)
     }
+    fallback _names_can_stand_beside_the_shell()
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
@@ -412,8 +443,9 @@ func _child_line(ending: String): String? {
     }
     var shell = _shell()
     fallback shell
+    var quoted_shell = _quoted_text(shell)
     var shell_line = _shell_line("{line}{ending}")
-    return "{shell} /d /c {shell_line}"
+    return "{quoted_shell} /d /v:off /c {shell_line}"
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
@@ -428,7 +460,7 @@ func _shell(): String? {
     }
     fallback answered != 0
     var folder: String = room
-    return _quoted_text("{folder}\\cmd.exe")
+    return "{folder}\\cmd.exe"
 }
 
 func _direct_line(found: String): String? {
@@ -447,16 +479,29 @@ func _is_split_by_a_batch(argument: String): Boolean {
     return argument.contains(",") or argument.contains(";") or argument.contains("=")
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
+func _names_can_stand_beside_the_shell(): Boolean {
+    var names = environment_variables.keys()
+    return not names.any(_starts_like_an_escaped_name)
+}
+
+func _starts_like_an_escaped_name(name: String): Boolean {
+    return name.starts_with("^") or name.starts_with(" ")
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func _escaped_for_the_shell(text: String): String {
     var escaped = ""
+    var follows_a_percent = false
     var index = 0
     while index < text.length {
         var character_rune = text[index]
         crash character_rune.class == Rune
         var character: String = character_rune
-        if _shell_characters.contains(character) {
+        if follows_a_percent or _shell_characters.contains(character) {
             escaped = "{escaped}^"
         }
+        follows_a_percent = character == "%"
         escaped = "{escaped}{character}"
         index = index + character.length
     }

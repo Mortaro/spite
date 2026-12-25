@@ -8,11 +8,15 @@ var no_model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_model)
 var replaced = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
+var removed_lines = List<String>()
+var removed_keys = List<String>()
 
 func forget_what_was_paired(kept: HighIntermediaryRepresentation.HighProgram) {
     high = kept
     replaced = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
+    removed_lines = List<String>()
+    removed_keys = List<String>()
 }
 
 func parsed_a_text(
@@ -141,10 +145,24 @@ func pairs_a_tree(
         var function = owner.declared_functions[index]
         var is_from_the_file = function.declaration and function.declaration.path.replace("\\", "/") == path
         var is_left_out = not is_from_the_file or function.is_made_when_needed
-        fallback is_left_out or paired.contains(index)
+        if not is_left_out and not paired.contains(index) {
+            crash function.declaration
+            var line = file_shapes.signature_line(function.declaration)
+            fallback removed_lines.contains(line)
+            removed_keys.append(function.key)
+        }
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped
+func drop_the_removed_from(owner: Model.ClassModel) {
+    owner.declared_functions.remove_where(is_removed)
+}
+
+func is_removed(function: Model.FunctionModel): Boolean {
+    return removed_keys.contains(function.key)
 }
 
 # ../../../documentation/architecture.md#a-cast-constructor-waits-for-the-class-it-takes

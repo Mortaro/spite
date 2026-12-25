@@ -1,0 +1,82 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 1200
+var _lowered_before = Dictionary<String, String>()
+
+func Lines() {
+    console.debug(greeter)
+    var counted = greeter.counted()
+    var spared = greeter.spared()
+    console.print("ready", greeter.greeting, counted, spared)
+}
+
+func wait_for_the_server(): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file_beside("compile_server").exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    _lowered_before = lowered_now()
+    return "the compile server listens"
+}
+
+func save(name: String): String {
+    var from_path: Path? = "{build.program}/{name}"
+    var to_path: Path? = "{build.program}/greeter.spite"
+    crash from_path and to_path
+    var text = File(from_path).read_as_string()
+    crash text.class == String
+    var saved = File(to_path)
+    crash saved.write_string(text)
+    return "saved"
+}
+
+func changed(): String {
+    var now = lowered_now()
+    var keys = now.keys()
+    var found = List<String>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if now[key] != _lowered_before[key] and not key.starts_with("Spite.") {
+            found.append(key)
+        }
+        index = index + 1
+    }
+    _lowered_before = now
+    if found.is_empty {
+        return "written: nothing but what the line itself needs"
+    }
+    var joined = found.join(", ")
+    return "written: {joined}"
+}
+
+func lowered_now(): Dictionary<String, String> {
+    var found = Dictionary<String, String>()
+    var text = file_beside("reload_host").read_as_string()
+    crash text.class == String
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var parts = lines[index].split("\t")
+        if parts[0] == "lowered" {
+            var key = parts[1]
+            var digest = parts[2]
+            crash key.class == String and digest.class == String
+            found[key] = digest
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func file_beside(extension: String): File {
+    var file_path: Path? = "{build.program}/.spite/build/lines.{extension}"
+    crash file_path
+    return File(file_path)
+}

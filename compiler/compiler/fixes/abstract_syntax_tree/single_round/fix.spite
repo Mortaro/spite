@@ -1,0 +1,59 @@
+var rule = Validators.AbstractSyntaxTree.SingleRound.Validator()
+var found = List<Diagnostics.Problem>()
+var class_name = ""
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
+
+# ../../../../../documentation/control_flow.md#while-is-the-only-loop
+func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    found = List<Diagnostics.Problem>()
+    class_name = starting_class_name
+    walked = walk
+    walk.statements.each(fix_found)
+    return found
+}
+
+func fix_found(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = statement_found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement
+    fix_a_loop(statement_found, statement)
+}
+
+func fix_a_loop(
+    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+) {
+    var answer = rule.check_a_loop(walked, statement_found, loop)
+    fallback answer.is_fixable
+    fallback not walked.waits(statement_found)
+    crash statement_found.holder and loop.condition and loop.body
+    var printer = Printers.Spite.ExpressionPrinter(loop.condition)
+    var condition = printer.text()
+    var once = AbstractSyntaxTree.Shapes.Statements.IfStatement(loop.condition, loop.body, null)
+    once.line = loop.line
+    var written = List<Compiler.WrittenStatement>()
+    written.append(once)
+    walked.mark_replaced(statement_found, written)
+    put_in_place_of(loop, once, statement_found.holder.statements)
+    var text = "this 'while' could only run once; wrote 'if {condition}'"
+    var problem = Diagnostics.Problem(walked.file.path, loop.line, text)
+    problem.class_name = class_name
+    problem.function_name = statement_found.function_name
+    problem.is_fix = true
+    problem.rewrites("while", "if")
+    found.append(problem)
+}
+
+func put_in_place_of(
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+    once: AbstractSyntaxTree.Shapes.Statements.IfStatement,
+    statements: List<Compiler.WrittenStatement>,
+) {
+    var index = 0
+    while index < statements.count {
+        if statements[index] === loop {
+            statements[index] = once
+        }
+        index = index + 1
+    }
+}

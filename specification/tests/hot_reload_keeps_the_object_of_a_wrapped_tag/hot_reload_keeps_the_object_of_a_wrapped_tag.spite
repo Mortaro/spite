@@ -1,0 +1,60 @@
+var console = Console()
+var build = Build()
+var program = Program()
+var reload = Reload()
+
+var order = Order()
+
+var _most_waits = 1200
+
+# ../../../documentation/markup.md#a-reload-that-changes-the-tags
+func HotReloadKeepsTheObjectOfAWrappedTag() {
+    var cups = order.tree_node.find_all_children(Cups)
+    var second = cups[1]
+    crash second
+    second.add()
+    show("as it starts")
+    var one_wrapped = ["func Order() \{", "    <Cups />", "    <Card>", "        <Cups />", "    </Card>", "}", ""]
+    write_the_tags("order.spite", one_wrapped)
+    wait_for(1)
+    show("one wrapped")
+    write_the_tags("order.spite", ["func Order() \{", "    <Cups />", "    <Cups />", "}", ""])
+    wait_for(2)
+    show("taken out again")
+    var both_wrapped = [
+        "func Order() \{"
+        "    <Card>"
+        "        <Cups />"
+        "        <Cups />"
+        "    </Card>"
+        "}"
+        ""
+    ]
+    write_the_tags("order.spite", both_wrapped)
+    wait_for(3)
+    show("both wrapped")
+}
+
+func show(step: String) {
+    var cups = order.tree_node.find_all_children(Cups)
+    var texts = cups.map_texts()
+    var line = texts.join(" | ")
+    console.print("{step}: {line}")
+}
+
+func wait_for(generation: Integer) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reload.generation() < generation and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func write_the_tags(name: String, lines: List<String>) {
+    var text = lines.join("\n")
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}

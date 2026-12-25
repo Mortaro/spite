@@ -26,6 +26,9 @@ var in_flight_sites = 0
 var frame_hold_paths = List<String>()
 var frame_hold_lines = List<Integer>()
 var frame_hold_texts = List<String>()
+var frame_start_paths = List<String>()
+var frame_start_lines = List<Integer>()
+var frame_start_texts = List<String>()
 var unfused_chain_paths = List<String>()
 var unfused_chain_lines = List<Integer>()
 var unfused_chain_texts = List<String>()
@@ -68,6 +71,7 @@ var absent_attributes = Dictionary<String, Boolean>()
 var attributes_through_shapes = List<String>()
 var makes_observers_at_first_use = false
 var empty_slots = Dictionary<String, List<String>>()
+var observers_made_with_their_holder = List<String>()
 var unsubscribed_observers = List<String>()
 var shared_members = List<String>()
 var quiet_singletons = List<String>()
@@ -155,6 +159,20 @@ func is_an_ordinary_class(class_key: String): Boolean {
     fallback found and not found.is_singleton
     fallback not entry or entry.owner != class_key
     return not class_key.starts_with("Spite.")
+}
+
+# ../../documentation/high_representation.md#the-defaults-a-function-runs-first
+func defaults_blocks_of(class_key: String): List<Statements.Block> {
+    var found = List<Statements.Block>()
+    var index = 0
+    while index < built_functions.count {
+        var built = built_functions[index]
+        if built.function.owner == class_key and built.defaults {
+            found.append(built.defaults)
+        }
+        index = index + 1
+    }
+    return found
 }
 
 # ../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join

@@ -2,7 +2,9 @@ var printed = LowIntermediaryRepresentation.LowFunction("", 0)
 var lines = List<String>()
 var block_index = 0
 var shown_fields = List<String>()
-var hides_data_labels = false
+var hides_what_a_build_numbers = false
+
+var _numbered_by_a_build = ["label", "labels", "slot"]
 
 func Printer(starting_function: LowIntermediaryRepresentation.LowFunction) {
     printed = starting_function
@@ -120,7 +122,7 @@ func fields_text(instruction: Compiler.Instruction): String {
 # ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func note_field(field: Attribute<Console.Shown?>) {
     fallback field.name != "dropping" and field.name != "known_arguments" and field.name != "making"
-    fallback not hides_data_labels or field.name != "label" and field.name != "labels"
+    fallback not hides_what_a_build_numbers or not _numbered_by_a_build.contains(field.name)
     if field.class == List {
         var listed = field.value.join(",")
         shown_fields.append("{field.name}=[{listed}]")
@@ -420,7 +422,7 @@ func registers_text(registers: List<Integer>): String {
 
 # ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func data_address_text(instruction: LowIntermediaryRepresentation.Instructions.DataAddress): String {
-    if hides_data_labels {
+    if hides_what_a_build_numbers {
         return "r{instruction.target} = address of data"
     }
     return "r{instruction.target} = address of data {instruction.label}"
@@ -428,7 +430,7 @@ func data_address_text(instruction: LowIntermediaryRepresentation.Instructions.D
 
 # ../../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 func stop_text(instruction: LowIntermediaryRepresentation.Instructions.Stop): String {
-    if hides_data_labels {
+    if hides_what_a_build_numbers {
         return "stop with data"
     }
     return "stop with data {instruction.label}"

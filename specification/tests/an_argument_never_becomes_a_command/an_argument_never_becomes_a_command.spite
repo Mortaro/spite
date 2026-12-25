@@ -1,0 +1,63 @@
+var console = Console()
+var build = Build()
+
+# ../../../standard_library/documentation/processes.md
+func AnArgumentNeverBecomesACommand() {
+    prints("%HELD%")
+    prints("%HELD:a=%")
+    prints("%HELD:a=b%")
+    prints("%HELD:~0,3%")
+    prints("%%HELD:a=%%")
+    prints("%CMDCMDLINE:zz=%")
+    prints("%=x%")
+    prints("100% of it")
+    prints("!HELD!")
+    prints("^&^%HELD:a=^%")
+    prints("a (b) & c | d > e < f")
+    prints("ends with \\")
+    prints("x\"&echo SECOND&\"")
+    starts_beside("^HELD")
+    starts_beside(" HELD")
+    starts_beside("HELD&echo SECOND")
+    starts_a_batch_in("100% ours")
+    starts_a_batch_in("%HELD%")
+}
+
+func prints(argument: String) {
+    var process = Process("echo", [argument])
+    process.environment_variables["HELD"] = "a&echo SECOND"
+    show(argument, process)
+}
+
+func starts_beside(name: String) {
+    var process = Process("echo", ["%HELD:a=%"])
+    process.environment_variables[name] = "a&echo SECOND"
+    show("beside '{name}'", process)
+}
+
+func starts_a_batch_in(folder_name: String) {
+    var folder_path: Path? = "{build.program}/{folder_name}"
+    var batch_path: Path? = "{build.program}/{folder_name}/say.bat"
+    crash folder_path and batch_path
+    var folder = Directory(folder_path)
+    if not folder.exists() {
+        crash folder.create()
+    }
+    crash File(batch_path).write_string("@echo the batch ran\r\n")
+    var process = Process("say.bat", [])
+    process.working_directory = folder_path
+    process.environment_variables["HELD"] = "x\"&echo SECOND&\""
+    show("a batch in '{folder_name}'", process)
+}
+
+func show(what: String, process: Process) {
+    var code = process.run()
+    var output = process.read_output_as_string()
+    if code.class == Integer and output.class == String {
+        var without_returns = output.trimmed.replace("\r", "")
+        var shown = without_returns.replace("\n", " <line> ")
+        console.print(what, "->", code, shown)
+        return
+    }
+    console.print(what, "-> not started")
+}

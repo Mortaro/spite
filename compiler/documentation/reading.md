@@ -119,6 +119,10 @@ commit, because the line endings come from `.gitattributes` files that may lie a
 **No symbolic link is written as one** (`core.symlinks=false`), so inside a copy the text of a path, with its `..` taken out, is its
 real place on every system. A `load` or `preload` through a name that is a link in the commit is refused by git's own list of names.
 
+A pin written inside a copy names its repository from where that file stood in the repository, and that folder may be gone from the
+repository's files of today. So the `..` are taken out of the text before the folder is looked for (`PinnedCopy.absolute_of`): Linux walks a
+path folder by folder and would find nothing (tests/merged_versions).
+
 ## Where to look
 
 | What | In `compiler/compiler/` |

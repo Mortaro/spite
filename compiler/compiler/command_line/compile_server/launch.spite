@@ -3,7 +3,6 @@
 var root_keys = Mapping.RootKeys()
 var console = Console()
 var program = Program()
-var environment = Environment()
 var clock = Clock()
 var awaited = Diagnostics.Awaited()
 
@@ -133,59 +132,17 @@ func text_of(path: String): String {
 }
 
 # ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
-func handed_flags(a_start: Boolean): List<String> {
-    var handed = environment.handed_settings()
-    if a_start {
-        handed = environment.start_settings()
-    }
-    var names = command_line.build_values.keys()
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var value = command_line.build_values[name]
-        crash value.class == String
-        if name != "program" {
-            if value == "true" {
-                handed.append(name)
-            } else {
-                handed.append("{name}={value}")
-            }
-        }
-        index = index + 1
-    }
-    return handed
-}
-
-# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
 func argument_words(): List<String> {
     var words = words_for(false)
     words.append("--build")
     return words
 }
 
-# ../../../documentation/hot_reload.md#a-full-answer-is-compiled-by-the-server
+# ../../../documentation/settings_and_plan.md#a-setting-as-text
 func words_for(a_start: Boolean): List<String> {
-    var words = List<String>()
-    var handed = handed_flags(a_start)
-    var index = 0
-    while index < handed.count {
-        var pair = handed[index]
-        var flag = pair.replace("_", "-")
-        var equals = pair.index_of("=")
-        if equals.class == Integer {
-            var name = pair.slice(0, equals)
-            var length = pair.length
-            var value = pair.slice(equals + 1, length)
-            crash name.class == String
-            crash value.class == String
-            var named = name.replace("_", "-")
-            var forward = value.replace("\\", "/")
-            flag = "{named}={forward}"
-        }
-        words.append("--{flag}")
-        index = index + 1
-    }
-    return words
+    var values = command_line.build_constants()
+    var kinds = SettingKinds()
+    return kinds.flag_words(values, a_start, command_line.bare_flags)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program

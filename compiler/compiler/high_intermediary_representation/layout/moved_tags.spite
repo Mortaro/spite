@@ -1,0 +1,74 @@
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+
+enum Fit {
+    'the_same_key'
+    'no_key'
+    'one_key'
+}
+
+var tag_names = AbstractSyntaxTree.Markup.TagNames()
+var gone = List<String>()
+var running: Dictionary<String, String>
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func MovedTags(starting_running: Dictionary<String, String>) {
+    running = starting_running
+}
+
+# ../../../documentation/hot_reload.md#a-tag-that-moved-is-found-again
+func find_again(names: List<String>, types: List<String>) {
+    var held = running.keys()
+    var index = 0
+    while index < held.count {
+        var name = held[index]
+        if tag_names.is_a_tag(name) and not names.contains(name) {
+            gone.append(name)
+        }
+        index = index + 1
+    }
+    fallback not gone.is_empty
+    match_each(names, types, 'the_same_key')
+    match_each(names, types, 'no_key')
+    match_each(names, types, 'one_key')
+}
+
+func match_each(names: List<String>, types: List<String>, fit: MovedTags.Fit) {
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var shown = types[index]
+        crash shown.class == String
+        if tag_names.is_a_tag(name) and not running.contains(name) {
+            take_over(name, shown, fit)
+        }
+        index = index + 1
+    }
+}
+
+func take_over(name: String, shown: String, fit: MovedTags.Fit) {
+    var key = tag_names.key_in(name)
+    var index = 0
+    while index < gone.count {
+        var old_name = gone[index]
+        var was = running[old_name]
+        crash was.class == String
+        var old_key = tag_names.key_in(old_name)
+        if was.starts_with("{shown}@") and fits(key, old_key, fit) {
+            running[name] = was
+            running.remove_at(old_name)
+            gone.remove_at(index)
+            return
+        }
+        index = index + 1
+    }
+}
+
+func fits(key: String, old_key: String, fit: MovedTags.Fit): Boolean {
+    if fit == 'the_same_key' {
+        return not key.is_empty and key == old_key
+    }
+    if fit == 'no_key' {
+        return key.is_empty and old_key.is_empty
+    }
+    return key.is_empty != old_key.is_empty
+}

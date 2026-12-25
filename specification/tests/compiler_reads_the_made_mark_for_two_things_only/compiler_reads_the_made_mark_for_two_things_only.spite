@@ -1,0 +1,86 @@
+var console = Console()
+
+var root = "../compiler/compiler"
+var broken = 0
+var words = ["made_source", "is_made_when_needed", "compiler member made when needed"]
+
+# ../../../compiler/documentation/high_representation.md#what-the-mark-of-a-made-conversion-means
+var allowed_places = [
+    "symbols/written/members.spite made_source"
+    "symbols/written/members.spite compiler member made when needed"
+    "model/function_model.spite made_source"
+    "model/function_model.spite is_made_when_needed"
+    "high_intermediary_representation/desugaring/written_conversions.spite made_source"
+    "high_intermediary_representation/building/declarations.spite is_made_when_needed"
+    "high_intermediary_representation/building/fingerprints.spite is_made_when_needed"
+    "command_line/compile_server/class_skeletons.spite is_made_when_needed"
+    "command_line/compile_server/tree_pairs.spite is_made_when_needed"
+    "printers/instantiated_class/printer.spite is_made_when_needed"
+    "printers/optimization_report/printer.spite is_made_when_needed"
+]
+var found_places = List<String>()
+
+# ../../../compiler/documentation/high_representation.md#what-the-mark-of-a-made-conversion-means
+func CompilerReadsTheMadeMarkForTwoThingsOnly() {
+    var top_path: Path? = root
+    crash top_path
+    var top = Directory(top_path)
+    read_a_folder(top, "")
+    allowed_places.each(judge_an_allowed_place)
+    if broken == 0 {
+        console.print("the mark of a made conversion is read only to leave it out of what a program lists")
+    }
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries.class == List<Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    var path = "{relative}{name}/"
+    read_a_folder(folder, path)
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text.class == String
+    judge("{relative}{name}", text)
+}
+
+func judge(path: String, text: String) {
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        if text.contains(word) {
+            judge_a_place("{path} {word}")
+        }
+        index = index + 1
+    }
+}
+
+func judge_a_place(place: String) {
+    found_places.append(place)
+    fallback not allowed_places.contains(place)
+    broken = broken + 1
+    console.print("{place}: reads the mark of a made conversion; only what lists a program's functions may read it")
+}
+
+func judge_an_allowed_place(place: String) {
+    fallback not found_places.contains(place)
+    broken = broken + 1
+    console.print("{place}: no longer named there, take it off the allowed places")
+}

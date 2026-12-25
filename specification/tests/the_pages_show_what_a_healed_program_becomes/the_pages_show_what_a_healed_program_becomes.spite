@@ -1,0 +1,31 @@
+var console = Console()
+
+var before = ""
+var after = ""
+
+# ../../../documentation/self_healing.md
+func ThePagesShowWhatAHealedProgramBecomes() {
+    before = example_of("a_healed_shop.spite")
+    after = example_of("expected_source.txt")
+    check_a_page("README.md")
+    check_a_page("documentation/self_healing.md")
+}
+
+func example_of(name: String): String {
+    var written = read("conformance/a_healed_shop/{name}")
+    return written.replace("AHealedShop", "Shop")
+}
+
+func check_a_page(name: String) {
+    var page = read("../{name}")
+    var shows_both = page.contains(before) and page.contains(after)
+    console.print(name, "shows the program before and after:", shows_both)
+}
+
+func read(name: String): String {
+    var path: Path? = name
+    crash path
+    var text = File(path).read_as_string()
+    crash text.class == String
+    return text.replace("\r", "")
+}

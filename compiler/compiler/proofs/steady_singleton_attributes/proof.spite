@@ -22,7 +22,7 @@ func note_a_singleton(model: Model.ClassModel) {
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if never_changes(attribute) {
-            high.steady_singleton_attributes.append("{attribute.owner}.{attribute.name}")
+            high.steady_singleton_attributes.append(attribute.key)
         }
         index = index + 1
     }
@@ -30,7 +30,7 @@ func note_a_singleton(model: Model.ClassModel) {
 
 # ../../../documentation/proofs.md#a-singleton-attribute-that-never-changes-is-read-in-place
 func never_changes(attribute: Model.AttributeModel): Boolean {
-    fallback not forms.attributes_assigned_after_making.contains("{attribute.owner}.{attribute.name}")
+    fallback not forms.attributes_assigned_after_making.contains(attribute.key)
     crash high.layout
     var layout = high.layout
     fallback not layout.is_back(attribute) and not layout.is_lent(attribute) and not layout.is_embedded(attribute)

@@ -69,8 +69,7 @@ func is_trusted(key: String): Boolean {
 
 func note_the_writes_of(function: HighIntermediaryRepresentation.HighFunction) {
     walked = function.function
-    fallback walked.name != "_attribute_defaults"
-    var body = function.body
+    var body = function.rest_after_the_defaults()
     note_writes_in_a_block(body)
     fallback walked.is_a_constructor
     var leading = true
@@ -88,7 +87,7 @@ func note_a_leading_write(written: HighIntermediaryRepresentation.Statements.Ass
     fallback written.value and written.value.class == HighIntermediaryRepresentation.Values.LocalRead
     var place = parameter_place(walked, written.value.name)
     fallback place >= 0
-    leading_writes["{written.attribute.owner}.{written.attribute.name}"] = place
+    leading_writes[written.attribute.key] = place
     return true
 }
 
@@ -138,7 +137,7 @@ func note_writes_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) 
 }
 
 func note_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
-    var name = "{written.attribute.owner}.{written.attribute.name}"
+    var name = written.attribute.key
     var count = 1
     if writes.contains(name) {
         count = 2

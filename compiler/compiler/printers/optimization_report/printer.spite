@@ -10,6 +10,7 @@ var heap_objects = Section("Objects not in the frame")
 var copies = Section("Copies not elided")
 var checks = Section("Overflow checks kept")
 var waits = Section("Waits that hold the frame")
+var later_work = Section("Frame work that may end in a later frame")
 var chains = Section("Chains run step by step")
 var literals = Section("Text literals made on each evaluation")
 var unset_rooms = Section("Loops whose room grows as they fill")
@@ -65,6 +66,7 @@ func text(): String {
     high.built_functions.each(read_a_function)
     add_the_list_references()
     add_the_held_waits()
+    add_the_later_work()
     add_the_kept_chains()
     add_the_fresh_literals()
     add_the_unset_rooms()
@@ -85,6 +87,7 @@ func text(): String {
     add_a_placed_section(written, copies)
     add_a_section(written, checks)
     add_a_section(written, waits)
+    add_a_section(written, later_work)
     add_a_section(written, chains)
     add_a_section(written, literals)
     add_a_section(written, unset_rooms)
@@ -913,17 +916,26 @@ func is_a_number(written: String): Boolean {
 }
 
 func add_the_held_waits() {
+    add_the_programs_own(waits, high.frame_hold_paths, high.frame_hold_lines, high.frame_hold_texts)
+}
+
+# ../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func add_the_later_work() {
+    add_the_programs_own(later_work, high.frame_start_paths, high.frame_start_lines, high.frame_start_texts)
+}
+
+func add_the_programs_own(into: Section, places: List<String>, lines: List<Integer>, texts: List<String>) {
     var index = 0
-    while index < high.frame_hold_texts.count {
-        var held_text = high.frame_hold_texts[index]
-        var path = high.frame_hold_paths[index]
-        var line = high.frame_hold_lines[index]
+    while index < texts.count {
+        var reason = texts[index]
+        var path = places[index]
+        var line = lines[index]
         crash path.class == String
         crash line.class == Integer
         var forward = path.replace("\\", "/")
         if not symbols.is_library_path(path) {
             var shown = resolved(forward)
-            waits.add(shown, line, held_text)
+            into.add(shown, line, reason)
         }
         index = index + 1
     }
