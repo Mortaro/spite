@@ -1,0 +1,66 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var teller = Teller()
+var holder = Holder<Integer>()
+var shown = ""
+
+var _most_rounds = 1200
+var _more_rounds = 5
+var _pause = 50
+
+func Changing() {
+    var pause = Duration(_pause, 'milliseconds')
+    var kept = teller.twice
+    var first = ""
+    var told = ""
+    var rounds = 0
+    var after = 0
+    while rounds < _most_rounds and after < _more_rounds {
+        var made = Box(4)
+        teller.level = 6
+        told = "text {teller.line_of(1)}, more {teller.more(1)}, size {teller.size_of(5)}, kept {kept(4)}, box {made.size}, level {teller.level}, state {teller.state}, held {holder.held(5)}"
+        if first.is_empty {
+            first = told
+            console.print("running code:", first)
+            save_the_changes()
+        }
+        if told != first {
+            console.print("running code changed to:", told)
+            first = told
+        }
+        shown = told_by_new_code()
+        if shown.starts_with("new") {
+            after = after + 1
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("new code:", shown)
+    console.print("running code still:", told)
+}
+
+func told_by_new_code(): String {
+    teller.level = 5
+    return "old {teller.level}"
+}
+
+func save_the_changes() {
+    save("teller")
+    save("box")
+    save("holder")
+    save("changing")
+}
+
+func save(name: String) {
+    var changed_path: Path? = "{build.program}/changed_{name}.txt"
+    var saved_path: Path? = "{build.program}/{name}.spite"
+    crash changed_path and saved_path
+    var text = File(changed_path).read_as_string()
+    crash text.class == String
+    var saved = File(saved_path)
+    if not saved.write_string(text) {
+        console.print("{name} could not be written")
+    }
+}

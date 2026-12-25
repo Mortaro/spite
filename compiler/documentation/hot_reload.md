@@ -63,6 +63,9 @@ One fact on each line, with tabs between the fields:
 | `quick <name> <kinds> <answer>` | a function that a line can [call without a compile](#a-line-that-only-calls-a-function) |
 | `session <variable>` | a variable a typed line declared |
 | `file <path> <digest>` | each file of the program |
+| `called <key> <digest>` | what one of the program's own functions [takes and answers](#a-function-that-takes-other-things-is-a-new-one) |
+| `old <key> <attributes>` | an old body that may still be called, and [what it reads](#an-old-body-never-reads-an-attribute-that-is-gone) |
+| `reads <key> <attributes>`, `callers <key> <keys>`, `stops <key>` | what a function of the program reads or writes, who calls it (`!`: code that may be stopped), and that it [may be stopped itself](#an-old-body-never-reads-an-attribute-that-is-gone) |
 
 The first line names the form of the manifest. A manifest of another form, or one with a line that cannot be read, is answered as no manifest: a reload asks for the program
 to be built again, and a kept build is [built again](#a-run-starts-from-the-kept-build) instead of started.
@@ -95,6 +98,7 @@ a large program that is tens of megabytes less at the start. A constant that the
 - the program doesn't compile,
 - the values of an enum change in another way than by new ones at the end,
 - a class gets more attributes than its objects [have room for](#a-reload-moves-objects-to-new-attributes),
+- it removes an attribute, or changes its type, and [an old body that may still be called reads it](#an-old-body-never-reads-an-attribute-that-is-gone),
 - a function writes more or fewer literal objects of one form than before, since nobody could say which running object came from which literal,
 - the routines that all functions share are compiled differently,
 - changed code reaches state without a name,
@@ -104,6 +108,53 @@ a large program that is tens of megabytes less at the start. A constant that the
 The program then keeps all of its code.
 
 ## Swapping
+
+### A function that takes other things is a new one
+
+A call goes through the slot, and code that still runs hands over what the function took when that code was written. So when a save changes the types, the number or the order
+of a function's parameters, or the type of its answer, the new body doesn't get the old slot. It gets a start and a slot of its own, like a function the program never
+had (`RenewedFunctions`, mortaro/spite#1486):
+
+- **Code that still runs**, such as the program's own loop, and a function value that was taken before the save keep the old start. That leads to the old body.
+- **Every function that calls it** is written again, also one whose own code came out the same, and calls the new start.
+- **An entry that the compiler wrote** for such a function is renewed with it: the one of a function value that holds its owner back, of a callback from C, of started work.
+
+`FunctionModel.call_form` tells whether a call still fits: a digest of the types, followed by the names if two parameters have the same type, since then only the names show
+that they changed places. A parameter that only gets a new name keeps the function as it is. The manifest keeps the form for the program's own functions.
+
+A setter, a constructor and a function of a generic class are functions like any other here.
+
+**What stays behind** is the old body and its eight bytes of slot, as with every replaced body: a library is never unloaded. It is a fixed amount for each function that
+changed, and it doesn't grow while the program runs.
+
+**A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
+that no function starts there.
+
+### An old body never reads an attribute that is gone
+
+A running body that is called as it was knows the objects as they were. An attribute that a save removes or gives another type keeps nothing in objects made
+later, and its place may be given to another one. So a reload is refused if an old body that may still be called reads such an attribute, whether both changed in one save or one after the
+other.
+
+The manifest holds what this needs, for the program's own functions. Every compile adds to it (`RunningBodies`), so it always fits the code that runs:
+
+- **Who calls each function.** Callers are never taken out again: the program's own loop may still run a body from many saves ago, and calls what that body names.
+- **Which functions a check point can stop**: those with a loop, those that wait or call something unknown, and those that call one of them.
+- **What each body reads or writes.**
+
+An old body may still be called if a function that a check point can stop calls it, or another old body of which the same is true. If only functions that always
+run to their end between two check points call it, nobody can call the old body once the new code is in, and nothing is refused. After the swap the manifest names each
+old body that may still be called, so a later save is judged too.
+
+The program doesn't tell when the last caller has returned, so the refusal lasts until the next start. It names the function and the attribute, and
+putting the attribute back lets the save in. These cases refuse, always only if the old body reads or writes the attribute:
+
+| The old body is called by | Why |
+|---|---|
+| a loop that never ends, such as the program's own | it does call it, on every pass |
+| a function that has a loop or waits, or calls one that does | the save may have come while it ran, even if it ended long ago |
+| whoever holds it as a function value | nothing counts who does |
+| anything, in a program with threads | another thread may stand anywhere |
 
 ### System functions a reload adds
 
@@ -601,7 +652,7 @@ functions are built again without it. The answer is `full` in three cases (`Remo
 - the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   is studied over the whole program, so the server studies it again and compares every answer that the running program used.
 
-A private function with another signature is removed and added.
+A private function with another signature is removed and added, and [gets a slot of its own](#a-function-that-takes-other-things-is-a-new-one).
 
 ### A typed function is swapped in
 
