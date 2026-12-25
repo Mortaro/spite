@@ -904,6 +904,9 @@ A class nobody declared a place for gets one when something asks for it (`TreePl
 checkpoint can take the place out again, with the comparison written before it and the defaults built before it (`Context.left_out`). `DefaultOrder` judges
 only the defaults built for the attributes the class has at the end.
 
+A class read while the build runs may tag one that is filled already, and that one's file grows (`Live.Watches.grown`). The files stay as they were read when a
+checkpoint is put back, so what they grew by is filled into the models again (`TreeStanding.grown_by_reading`, `Instances.fill_the_growth_again`).
+
 ### A note is told once a build
 
 A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,
@@ -2281,7 +2284,9 @@ is going is not let go again, so singletons that use each other stop there: the 
 fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
 attributes, so the use is mostly a call, not a fetch: each function of a singleton in such a circle, other than its
 constructor and `drop()`, starts by reading its slot's turn (`Singletons.halt_once_let_go`), and a call after its
-turn halts the same way, before reading an attribute already let go.
+turn halts the same way, before reading an attribute already let go. Which singletons stand in a circle is asked only
+for the classes whose functions are being lowered, so a save or a typed line asks for one class, not for the whole
+program (`Lowering.note_the_exit_circles`).
 
 ### Work a condition needs runs where the condition reaches it
 

@@ -1,0 +1,179 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+var compiler = ""
+var library = ""
+var child = ""
+
+var _most_waits = 200
+
+# ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func HotReloadSeesAChangeBelowAFolderNamedSpite() {
+    var above = "{build.program}/.spite"
+    var between = "{above}/kept_programs"
+    child = "{between}/quick"
+    make_a_folder(above)
+    make_a_folder(between)
+    make_a_folder(child)
+    copy_a_text("quick.txt", "{child}/quick.spite")
+    var here = program.working_directory()
+    crash here.class == String
+    var named = program.environment("SPITE_COMPILER")
+    crash named.class == String
+    compiler = named
+    library = "{here}/../standard_library"
+    var built = "{child}/.spite/build"
+    remove_a_file("{built}/{executable_name}")
+    remove_a_file("{built}/quick.build_key")
+    remove_a_file("{built}/quick.build_host")
+    remove_a_file("{built}/quick.build_kept")
+    run_once("first run")
+    wait_for_the_manifest(built)
+    run_once("unchanged")
+    var source = read_a_text("{child}/quick.spite")
+    var edited = source.replace("quick runs", "quick runs again")
+    write_a_text("{child}/quick.spite", edited)
+    run_once("after an edit")
+    wait_for_the_manifest(built)
+    stop_the_compile_server(built)
+}
+
+func wait_for_the_manifest(built: String) {
+    var kept: Path? = "{built}/quick.development_start_kept"
+    crash kept
+    var file = File(kept)
+    var pause = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file.exists() and waited < _most_waits {
+        program.sleep(pause)
+        waited = waited + 1
+    }
+}
+
+func get_executable_name(): String {
+    if build.target_operating_system == "windows" {
+        return "quick.exe"
+    }
+    return "quick"
+}
+
+func run_once(step: String) {
+    var arguments = ["--hot-reload", "--standard-library-path={library}"]
+    var running = Process(compiler, arguments)
+    var child_path: Path? = child
+    crash child_path
+    running.working_directory = child_path
+    running.with_errors = true
+    var code = running.run()
+    crash code.class == Integer
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    var lines = printed.replace("\r", "").split("\n")
+    var shown = lines.filter(is_shown)
+    var printed_lines = shown.join("\n").trimmed
+    var told = read_a_text("{child}/.spite/build/quick.build_kept").trimmed
+    var said = without_the_wait(told)
+    var forward = said.replace("\\", "/")
+    var hidden = with_folders_hidden(forward)
+    console.print("{step} printed: {printed_lines}")
+    console.print("{step} kept: {hidden}")
+}
+
+# ../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func without_the_wait(told: String): String {
+    var at = told.index_of(" (after waiting ")
+    if at.class == Integer {
+        var cut = told.slice(0, at)
+        crash cut.class == String
+        return cut
+    }
+    return told
+}
+
+func is_shown(line: String): Boolean {
+    var a_progress_line = line.starts_with("spite --hot-reload: ")
+    return not line.starts_with("spite: repl listening") and not a_progress_line
+}
+
+func with_folders_hidden(text: String): String {
+    var words = text.split(" ")
+    var hidden = words.map(with_its_folder_hidden)
+    return hidden.join(" ")
+}
+
+func with_its_folder_hidden(word: String): String {
+    if not is_absolute(word) {
+        return word
+    }
+    var parts = word.split("/")
+    var name = parts.last
+    crash name.class == String
+    return "<folder>/{name}"
+}
+
+func is_absolute(word: String): Boolean {
+    if word.starts_with("/") {
+        return true
+    }
+    var drive = word.index_of(":/")
+    fallback drive.class == Integer
+    return drive == 1
+}
+
+func stop_the_compile_server(folder: String) {
+    var port_path: Path? = "{folder}/quick.compile_server"
+    crash port_path
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told.class == String
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    write_a_text("{folder}/quick.compile_server_stop_{id}", id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port.class == Integer
+    var socket = Tcp.Client()
+    if socket.connect_locally(port) and socket.write_line("stop") {
+        socket.close()
+    }
+}
+
+func copy_a_text(name: String, to: String) {
+    var text = read_a_text("{build.program}/{name}")
+    write_a_text(to, text)
+}
+
+func read_a_text(path: String): String {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text.class == String
+    return text
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    crash file.remove()
+}
