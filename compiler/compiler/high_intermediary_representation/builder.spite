@@ -1012,6 +1012,7 @@ func start(owner: Model.ClassModel, function: Model.FunctionModel) {
     context.current_function = function
     context.body_reads.start(context.plan.checks_the_body_reads)
     context.object_count = 0
+    context.build_reads_before_the_body = context.folded_build_reads
     statements_state.values.temporary_count = 0
     statements_state.reported_count = 0
     context.reported_texts = Dictionary<String, String>()
@@ -1088,6 +1089,7 @@ func finish(function: Model.FunctionModel, body: Statements.Block) {
     var made = HighFunction(function, body)
     made.is_from_the_source = true
     made.dropped_reads = context.dropped_reads
+    made.rests_on_one_build = context.folded_build_reads > context.build_reads_before_the_body
     program.built_functions.append(made)
     keep_the_reads(function)
 }

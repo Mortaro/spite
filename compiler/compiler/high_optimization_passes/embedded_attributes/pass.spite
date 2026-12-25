@@ -395,7 +395,7 @@ func study_a_declare(
 ) {
     var given = declare.value
     if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        var key = key_of(given.attribute)
+        var key = given.attribute.key
         if candidates.contains(key) {
             study_a_named_part(declare, given, key, statements, at)
             return
@@ -475,7 +475,7 @@ func gather_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conve
 }
 
 func gather_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead, watched: List<String>): Boolean {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     watched.append(key)
     return gather(read.object, watched)
 }
@@ -667,7 +667,7 @@ func study_an_attribute_write(
     statements: List<Compiler.Statement>,
 ) {
     study_value(written.object, written.attribute.owner, statements)
-    var key = key_of(written.attribute)
+    var key = written.attribute.key
     if candidates.contains(key) {
         study_a_kept_write(written, key, statements)
         return
@@ -864,7 +864,7 @@ func study_a_read(
     part_owner: String,
     statements: List<Compiler.Statement>,
 ) {
-    var key = key_of(read.attribute)
+    var key = read.attribute.key
     var held = candidates[key]
     if held.class == String and held != part_owner {
         refused.append(key)
@@ -941,8 +941,4 @@ func study_a_value_call(
 func study_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall, statements: List<Compiler.Statement>) {
     study_value(call.receiver, "", statements)
     study_values(call.arguments, statements)
-}
-
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
 }

@@ -1185,6 +1185,12 @@ and `compiler/systems/linux`, one class of the same name and functions in each (
 folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
 `--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
 
+### A file beside the executable
+
+A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on
+a system (`.exe` on Windows, nothing on Linux) is known in one place, `command_line/executable_name.spite`, which gives
+the ending a build writes and the name of a file beside an executable (#841).
+
 ### What a target's folder holds
 
 Each file a target keeps, and the system detail that keeps it there (D5058, mortaro/spite#969):

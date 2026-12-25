@@ -1491,6 +1491,30 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/decimal_argument_loses_its_fraction, conformance/decimal_returned_loses_its_fraction,
   conformance/decimal_declared_may_not_fit.
 
+### A check of a number that always fits is taken out
+
+- **Status**: built (D5498, #596).
+- **Rule**: a check of a `T?` whose number the ranges prove always fits tells a reader nothing, so the compiler writes
+  the declaration without its `?` and says so in a `fixed:` line. The next compile then takes out the check, which is
+  now a check of a plain number. Only the declaration of a local is written, and only when all of this holds:
+  - the local is declared once and never assigned again;
+  - each test of it is the whole condition of an `if`, `crash` or `fallback`, and every other read of it stands behind
+    such a test. A `while`, a `switch`, a test beside an `and` and a read that hands the `T?` on leave it alone;
+  - the branch that never runs holds nothing but a `return` of a written value, so no code of the program is lost (the
+    report of a `crash` and the note of a `fallback` are the compiler's own, so they don't count);
+  - the range holds in every copy of the function that was built;
+  - the range rests on nothing another build of the same file answers differently: not on a setting of the build, and not
+    on an attribute that only this program never writes.
+- **Buys**: a check that can't fail isn't written down as if it could. The executable stays the same: `answered_facts`
+  already left the check out ([optimizations.md](optimizations.md#a-check-of-a-narrowing-the-ranges-prove-is-not-made)).
+- **Falls back**: the source stays as it is and the check is left out silently, as it was.
+- **Measured**: of the compiler's own source it took out 13 checks, each behind a mask, a remainder or a bound written
+  just above it.
+- **Lives in**: `proofs/fitted_checks`, which reads the `NarrowingSite`s that `proofs/ranges` recorded,
+  `validators/high_intermediary_representation/fitted_check` and `fixes/after_building/fitted_check`. A function whose
+  ranges or folded code rest on this build alone is marked by `HighFunction.rests_on_one_build`.
+- **Checked by**: conformance/check_of_a_number_that_always_fits.
+
 ### A range proves arithmetic fits
 
 - **Status**: partly built (D768).
@@ -1788,17 +1812,19 @@ long chain still reads each left side once, as below. The building itself reads 
   passes: the first such call reads every body once.
   A local whose value may hold frame work waits when it is let go at the end of its scope, unless the function
   hands it on: passes it as an argument, stores it in an attribute, names it again or returns it (D1253).
-  The fixed point is reached from what changed (mortaro/spite#737): a question about functions with no body to read
-  (or left out) adds no fact and runs no pass; after the newly asked bodies are read, a body
-  is read again only when the facts of a function it calls grew, and one last pass over the newly asked bodies confirms
-  nothing grows (the old pass-until-nothing-changes loop stays as that check). A body studied for an earlier question
+  The fixed point is reached from the callees up (mortaro/spite#737, mortaro/spite#831): a question about functions with
+  no body to read (or left out) adds no fact and runs no pass; the newly asked bodies are read in the order of
+  `CallCycles.callees_first`, the functions of one cycle of calls until nothing in it grows before the next cycle is
+  read, and one last pass over all of them confirms nothing grows. Both are one loop, `read_until_nothing_grows`: it
+  keeps no list of what changed. On the compiler's own source (28,084 functions) it takes 21.3 s, where the list of
+  the callers of what grew, kept by hand before, took 40.4 s, and one loop over every function in the program's order
+  takes 75.2 s: that is what the compiler would have to make up by itself (mortaro/spite#421). A body
+  studied for an earlier question
   is not read again: every function it calls was studied with it, so nothing it reads can have grown since
   (mortaro/spite#421). Frame starts gather each body's writes
   and calls once. Before, one `program.sleep` loop in a function reaching the whole program (the compiler's own
   compile server) made every pass read every body again as waiting spread one call level a pass: `--validate-unreached` of the
   compiler took 628 s instead of about 60 s.
-  Every pass reads a function after the functions it calls (`CallCycles.callees_first`), so a fact climbs a whole chain
-  of calls in one pass, not one level.
   Whether a function waits, and whether it calls the system, is known for every function read so far: a function that waits
   marks everyone who calls it, and a call noted later marks its caller when the callee is marked (`building/reaching.spite`).
   A question is one lookup.
@@ -2860,26 +2886,46 @@ every build.
   comparison was false for it; a store it finds is compared as before; and the stores of one key are visited in the
   order the old pass met them, so every link, slot and summary entry is noted in the same order.
 
+### The back-reference study reads callees first
+
+- **Status**: built (mortaro/spite#1357).
+- **Rule**: a function's summary is worked out once everything it calls has its own, so a function outside a cycle of
+  calls is read once with the summaries of its callees, and only the functions of a cycle are read in rounds.
+- **How**: the study first reads every function without its calls, which gives each one's own stores and says who
+  calls whom. `CallCycles.callees_first` lists the cycles of calls from the deepest callee up, the functions of a cycle
+  in program order. A function waits for a reading when the summary of one it calls holds something new, so one whose
+  callees store nothing is never read again. Each cycle is read until none of its functions waits, then the next one.
+- **Why it is the same answer**: a summary only grows, and it grows only from the summaries of the functions called, so
+  the stores it ends with don't depend on the order of the readings. Every function whose callee grew is read after
+  that, in its own cycle or a later one.
+- **The order of the stores**: a summary lists its stores as the reading meets them, a call's where the call stands.
+  So the store that closes a circle ([a pair linked through one
+  attribute](#a-pair-linked-through-one-attribute-is-cleared-when-it-goes)) is the later one in the source, and not
+  the one an earlier round happened to find first. Inside a cycle of calls it is the order of the last reading that found
+  something new, and what that reading didn't meet stands behind.
+- **Measured** on the compiler's own source, 59,441 functions, `--validate-unreached` on Linux: the readings after the
+  first go from 80,061 in 32 rounds to 8,791, and their time from 36.6 s to 10.2 s. The 944,359 stores and every link are
+  the same, and the compiler builds itself to the same bytes as the compiler before it does. Nothing of the study is
+  kept between builds, so a second one with one changed file takes as long (13.5 s and 14.8 s, both with two other
+  checks or a build beside them).
+
 ### The back-reference study ends
 
 - **Status**: built.
 - **Rule**: the rounds of the back-reference study above end on every program: a key can only grow a bounded number
   of parts, and a summary only grows, so the rounds reach a fixed point.
 - **How**: two things make that so. First, every call the study follows is in the cycles it folds around: a call is
-  noted as an edge whenever it is followed, in any round, not only in the first one, and the cycles are worked out
-  again after a round that found a new edge. Before, a call found only in a later round (on an object made in
+  noted as an edge whenever it is followed, in any reading, not only in the first one, and the cycles are worked out
+  again when a function still waits after all of them were read. Before, a call found only later (on an object made in
   another function, whose class is known only once that function's summary is placed) was followed without being
   in any cycle, so a recursion through it deepened its keys every round without end, and `--validate-unreached` of the
-  compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary is kept with what
-  its earlier rounds found, so it never shrinks and the count it is compared by only grows.
+  compiler's own source ran out of memory in `keep_in_a_summary`. Second, a function's summary keeps what
+  its earlier readings found, so it never shrinks and the count it is compared by only grows.
 - **Why it ends**: a key grows only when a call places it under an argument, and an argument's key is a path
   written in the calling function. Along calls that form no cycle, a key can grow only as many times as the chain of
   calls is long, which the program bounds. Along a cycle, a key that would grow is folded to its first part. An edge
   found late can make one round deepen through it before the cycles are worked out again, and the program has
   finitely many edges. So the keys a summary can hold are a finite set, and a summary that only grows reaches it.
-- **Order**: a round reads a function after the functions it calls (the order in which the walk for the cycles finishes
-  them), so a store reaches the top of a chain of calls in one round. In the order of the program it climbs one
-  call per round, and every function on the way is read again each time.
 
 ### A held child keeps its parent
 

@@ -119,7 +119,7 @@ func look_in_a_statement(statement: Compiler.Statement) {
 
 func look_in_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     look_in(written.object)
-    var key = key_of(written.attribute)
+    var key = written.attribute.key
     if candidates.contains(key) {
         judge_a_lent_write(written, key)
     }
@@ -186,7 +186,7 @@ func list_read_of_a_call(read: HighIntermediaryRepresentation.Values.Call): Stri
 func list_attribute_of_this(list: HighIntermediaryRepresentation.Values.AttributeRead, list_class: String): String {
     var on_this = list.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback on_this and list.attribute.owner == current_owner
-    var list_key = key_of(list.attribute)
+    var list_key = list.attribute.key
     var known = list_classes_of[list_key]
     fallback known.class != String or known == list_class
     list_classes_of[list_key] = list_class
@@ -350,7 +350,7 @@ func this_attribute_key_of_a_read(read: HighIntermediaryRepresentation.Values.At
     if not on_this or read.attribute.owner != current_owner {
         return "?"
     }
-    return key_of(read.attribute)
+    return read.attribute.key
 }
 
 func look_in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
@@ -453,7 +453,7 @@ func always_writes(function: HighIntermediaryRepresentation.HighFunction): Boole
 
 func writes_it_at_the_top(statement: Compiler.Statement): Boolean {
     switch statement {
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return key_of(statement.attribute) == watched
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return statement.attribute.key == watched
         HighIntermediaryRepresentation.Statements.Evaluate: return calls_a_writer(statement.value)
         HighIntermediaryRepresentation.Statements.Declare: return calls_a_writer(statement.value)
         HighIntermediaryRepresentation.Statements.Assign: return calls_a_writer(statement.value)
@@ -649,7 +649,7 @@ func follow_left_link_of(
 }
 
 func follow_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
-    var is_watched = key_of(read.attribute) == watched
+    var is_watched = read.attribute.key == watched
     if is_watched and not written_here and not unwritten_reads.contains(followed) {
         unwritten_reads.append(followed)
     }
@@ -766,8 +766,4 @@ func has_an_uncovered_site(function_key: String, covered: Dictionary<String, Boo
         index = index + 1
     }
     return false
-}
-
-func key_of(attribute: Model.AttributeModel): String {
-    return "{attribute.owner}.{attribute.name}"
 }
