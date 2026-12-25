@@ -211,7 +211,7 @@ program runs, and nothing is optimised. A number measured there says something a
 
 ## Pass settings to the program
 
-There are two kinds of settings, and they are given in different places.
+There are [two kinds of settings](programs.md#two-kinds-of-settings-environment-and-build), and they are given in different places.
 
 **Settings of the build** are given to `spite`. They become constants in the program:
 

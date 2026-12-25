@@ -1,7 +1,9 @@
 var console = Console()
+var program = Program()
 
 var teams = List<Team>()
 
+# ../../../compiler/documentation/optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop
 func FusedChainAllocations() {
     var ann = Person("ann", 34, false)
     var ann_team = Team(4, true, ann)
@@ -25,4 +27,56 @@ func FusedChainAllocations() {
         round = round + 1
     }
     console.print(total)
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var kept = retired_leads(depth)
+    console.print("retired:", kept.count)
+    show_what_asks_for_memory()
+}
+
+func retired_leads(depth: Integer): List<Person> {
+    if depth > 0 {
+        return retired_leads(depth - 1)
+    }
+    var leads = teams.map_leads()
+    return leads.filter_retired()
+}
+
+func show_what_asks_for_memory() {
+    var chains = 0
+    var asking_chains = 0
+    var asks_for_a_kept_list = false
+    var functions = _low_ir().split("\nfunction ")
+    var index = 1
+    while index < functions.count {
+        var function = functions[index]
+        var heading = function.split(": ").first
+        crash heading.class == String
+        var asks = function.contains(" = allocate ")
+        if heading.contains("._fused_") {
+            chains = chains + 1
+            if asks {
+                asking_chains = asking_chains + 1
+            }
+        }
+        if heading == "FusedChainAllocations.retired_leads" {
+            asks_for_a_kept_list = asks
+        }
+        index = index + 1
+    }
+    console.print("chains that are one loop:", chains)
+    console.print("of them ask for memory:", asking_chains)
+    console.print("a list that is kept asks for memory:", asks_for_a_kept_list)
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
 }

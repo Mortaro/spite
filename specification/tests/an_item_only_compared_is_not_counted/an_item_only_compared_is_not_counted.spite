@@ -1,0 +1,82 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#a-list-item-read-only-to-test-it-is-not-counted
+func AnItemOnlyComparedIsNotCounted() {
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var names = List<String>()
+    var tracks = List<Track>()
+    var index = 0
+    while index < 10 {
+        names.append("a long name with number {index}")
+        var made = Track("track {index}")
+        tracks.append(made)
+        index = index + 1
+    }
+    var named = count_named(names, "a long name with number 7", depth)
+    crash tracks[7]
+    var found = count_found(tracks, tracks[7], depth)
+    console.print("found:", named, found, tracks[7].name)
+    var naming = _function_named("AnItemOnlyComparedIsNotCounted.count_named")
+    var finding = _function_named("AnItemOnlyComparedIsNotCounted.count_found")
+    var counts_a_text = naming.contains(" retain ")
+    var counts_an_object = finding.contains(" retain ")
+    console.print("an item is counted:", counts_a_text, counts_an_object)
+}
+
+func count_named(names: List<String>, wanted: String, depth: Integer): Integer {
+    if depth > 0 {
+        return count_named(names, wanted, depth - 1)
+    }
+    var same = 0
+    var index = 0
+    while index < names.count {
+        if names[index] == wanted {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    return same
+}
+
+func count_found(tracks: List<Track>, wanted: Track, depth: Integer): Integer {
+    if depth > 0 {
+        return count_found(tracks, wanted, depth - 1)
+    }
+    var same = 0
+    var index = 0
+    while index < tracks.count {
+        if tracks[index] === wanted {
+            same = same + 1
+        }
+        index = index + 1
+    }
+    return same
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    return text
+}
