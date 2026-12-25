@@ -1,0 +1,83 @@
+var console = Console()
+var program = Program()
+
+var asked = 0
+
+var _never_reached = 1000000
+
+func ACrashTheCompilerCannotWorkOutRuns() {
+    var given = program.live_allocations()
+    if given > _never_reached {
+        over_a_file_on_the_disk()
+        over_a_long_count()
+        over_a_text_given_again()
+        over_a_list_that_grows()
+        over_a_file_that_moves()
+        after_a_fallback(given)
+        over_what_is_handed("varying vec2 place")
+    }
+    over_an_effect()
+}
+
+func over_a_file_on_the_disk() {
+    var file = File("place.txt")
+    var source = file.read_as_string()
+    crash source.class == String
+    crash source.contains("uniform float amount")
+}
+
+func over_a_long_count() {
+    var counted = counted_far
+    crash counted == 3
+}
+
+func get_counted_far(): Integer {
+    var index = 0
+    while index < 100000000 {
+        index = index + 1
+    }
+    return index
+}
+
+func over_a_text_given_again() {
+    var source = "varying vec2 place"
+    if asked > 0 {
+        source = "uniform float amount"
+    }
+    crash source.contains("uniform float amount")
+}
+
+func over_a_list_that_grows() {
+    var names = List<String>()
+    names.append("amount")
+    crash names.is_empty
+}
+
+func over_a_file_that_moves() {
+    var file = File("place.txt")
+    crash file.move_to("moved.txt")
+    crash file.file_name == "place.txt"
+}
+
+func after_a_fallback(given: Long) {
+    fallback given > _never_reached
+    var source = "varying vec2 place"
+    crash source.contains("uniform float amount")
+}
+
+func over_what_is_handed(source: String) {
+    crash source.contains("uniform float amount")
+}
+
+func over_an_effect() {
+    var source = printed_source()
+    crash source.contains("vec2")
+    crash source.contains("uniform float amount")
+    console.print("never printed")
+}
+
+func printed_source(): String {
+    asked = asked + 1
+    console.print("asked while running")
+    return "varying vec2 place"
+}

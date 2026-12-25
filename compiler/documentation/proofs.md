@@ -2064,7 +2064,8 @@ every build.
   not compiled, and so is the rest of a block after a `crash` that folds false
   ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Decided**: a `Build` field, a `Fact`, a Boolean constant, a comparison of two written numbers, and every answer of
-  the next section. The condition of an `if` on such a value decides which branch counts.
+  [a walk over known classes](#a-walk-over-known-classes-is-decided-while-compiling), and what
+  [the next section](#a-crash-over-known-values-is-worked-out) works out. The condition of an `if` on such a value decides which branch counts.
 - **Not refused**: a `crash` in a branch that never runs; one under an `if`, a `while` or a `switch` case not decided while compiling, or after a `return`, a
   `fallback` or a `crash` under one, since the function can run without reaching it, and it stays a `crash` that halts at run time; one in a function the
   program does not reach, in every build. The refusal is this proof's and never the builder's, so a function built only
@@ -2072,7 +2073,7 @@ every build.
 - **Reach**: `proofs/folded_crashes/reach.spite`, walked only once a `crash` is found, so a program with none pays nothing:
   from the entries, what tree shaking protects and the constructors of singletons, through `HighOptimizationPasses.References`, without the branch a decided
   condition drops. What lists a class's functions (`.functions`, and the functions that call one from there) is not followed, so a function that is only
-  listed is not refused. One called by its name is judged by [the next section](#a-crash-only-a-name-reaches).
+  listed is not refused. One called by its name is judged by [its own section](#a-crash-only-a-name-reaches).
 - **Buys**: a generic class that cannot work for a class is refused for it, and a broken shape of the program stops the
   build.
 - **Falls back**: refused, "'crash ...' always halts in ...: its condition is decided while compiling and is false
@@ -2082,6 +2083,33 @@ every build.
 - **Checked by**: conformance/folded_crash, conformance/folded_build_crash, conformance/folded_crash_and_side,
   conformance/empty_walk_crash, conformance/snapshot_argument_writes, conformance/folded_crash_numbers,
   conformance/folded_crash_after_a_decided_if; tests/folded_crash_uncalled, tests/folded_checks, tests/folded_crash_not_decided.
+
+### A crash over known values is worked out
+
+- **Status**: built (mortaro/spite#466).
+- **Rule**: a `crash` that [the section above](#a-crash-that-folds-false-is-a-compile-error) would refuse if its condition were
+  written `false`, and whose condition the compiler can run to the end on values it knows, is refused with the same words when the answer is
+  false. The run is the one of [a making](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), so no function is
+  known by its name: `text.contains("amount")` runs the library's own Spite code over the bytes of `text`.
+- **Known**: a number, `null`, a text constant; what a function answers when the run follows it to its end; and
+  - **a local** declared once in its function and never assigned, whose value is known. A text never changes once it is made. An object
+    of another class counts only while every other line that names the local is one the run can follow as well, and
+    hands on nothing but a number, an enum value or a text: the object is frozen, and a write on it ends the run.
+  - **an attribute** of an object the run didn't make, when it holds an object and the only write to it in the whole
+    program is its own default, and that default is a text or a singleton made with known arguments.
+  - **a singleton made with known arguments**, such as `Volume("shaders")`: its making is run once, and of its attributes
+    those are known that nothing writes after a making and that hold a number, `null` or a text.
+  - **a preloaded file** of up to 100000 bytes: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
+- **Never runs an effect**: the run has no foreign call, no console, no clock and no file of the disk. It gives up there, and the `crash` is asked
+  when the program runs, as it is after 100000 steps, 48 calls deep, over a decimal, or over anything it doesn't know. The same
+  code without `preload` reads the disk, so it is asked at run time.
+- **Buys**: a shader, a table or any other text the program carries is checked when the program is built.
+- **Falls back**: the `crash` stays.
+- **Lives in**: `high_intermediary_representation/closed` (`known_values.spite` for the function's locals, `outside.spite` for attributes and
+  singletons, `preloaded_files.spite`), asked by `proofs/folded_crashes` for a `crash` nothing simpler decided.
+- **Checked by**: conformance/crash_over_a_known_text, conformance/crash_over_what_a_function_answers,
+  conformance/crash_over_a_preloaded_file; tests/a_crash_over_known_values_that_holds_runs,
+  tests/a_crash_the_compiler_cannot_work_out_runs.
 
 ### A crash only a name reaches
 

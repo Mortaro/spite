@@ -42,6 +42,39 @@ func read_the_volume(preloads: Preloads, key: String) {
     }
 }
 
+func holds_a_file_at(index: Integer): Boolean {
+    var file = file_at(index)
+    if file {
+        return true
+    }
+    return false
+}
+
+func content_at(index: Integer): Buffer {
+    var file = file_at(index)
+    crash file
+    var content = file.read_as_buffer()
+    crash content.class == Buffer
+    return content
+}
+
+# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func content_below(index: Integer, largest: Long): Buffer? {
+    var file = file_at(index)
+    fallback file
+    var size = file.byte_count()
+    fallback size.class == Long and size <= largest
+    return content_at(index)
+}
+
+func file_at(index: Integer): File? {
+    var disk_path = disk_paths[index]
+    fallback disk_path.class == String and not disk_path.is_empty
+    var place: Path? = disk_path
+    crash place
+    return File(place)
+}
+
 func add_a_folder(key: String, folder: String) {
     paths.append(key)
     disk_paths.append("")

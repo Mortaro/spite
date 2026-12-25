@@ -17,8 +17,10 @@ var texts = Dictionary<String, Object>()
 var intrinsics = Intrinsics()
 var places = Places()
 var counted_loops = CountedLoops()
+var held_texts = HeldTexts()
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var numbers = LowIntermediaryRepresentation.Numbers()
+var outside: Outside? = null
 var has_returned = false
 var has_answered = false
 var has_failed = false
@@ -210,8 +212,15 @@ func value_of(value: Compiler.Value?): Value {
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
         HighIntermediaryRepresentation.Values.Class.Object: return failed()
         HighIntermediaryRepresentation.Values.Class.OfValue: return failed()
-        HighIntermediaryRepresentation.Values.Function.Fact: return failed()
+        HighIntermediaryRepresentation.Values.Function.Fact: return answered_fact(value)
     }
+}
+
+func answered_fact(fact: HighIntermediaryRepresentation.Values.Function.Fact): Value {
+    if fact.is_answered {
+        return boolean_of(fact.answer)
+    }
+    return failed()
 }
 
 func values_of(values: List<Compiler.Value>): List<Value> {
@@ -241,40 +250,9 @@ func text_of(constant: HighIntermediaryRepresentation.Values.TextConstant): Valu
     if constant.value_type.name != "String" {
         return unknown()
     }
-    var text = Object("String")
-    text.is_constant = true
-    var text_numbers = meanings.text_numbers(constant.text)
-    hold_the_numbers(text, text_numbers)
-    var buffer = Object("Buffer")
-    buffer.is_constant = true
-    var buffer_numbers = meanings.buffer_numbers(constant.text.length)
-    hold_the_numbers(buffer, buffer_numbers)
-    var storage = Bytes()
-    var written: Buffer = constant.text
-    var index = 0
-    while index < written.filled_bytes {
-        var code = written[index]
-        var byte = number_of(code)
-        var cell = Cell(byte, 1, 1)
-        storage.write(index, cell)
-        index = index + 1
-    }
-    buffer.storage = storage
-    text.held_values["_buffer"] = object_value(buffer)
+    var text = held_texts.text_holding(constant.text)
     texts[constant.text] = text
     return object_value(text)
-}
-
-func hold_the_numbers(object: Object, held: Dictionary<String, Integer>) {
-    var names = held.keys()
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        var number = held[name]
-        crash number.class == Integer
-        object.held_values[name] = number_of(number)
-        index = index + 1
-    }
 }
 
 func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
@@ -284,13 +262,61 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
     }
     places.note_a_read(read.attribute.name)
     if not object.object {
-        return unknown()
+        return outside_value_of(read.attribute)
     }
     var known = object.object.held_values[read.attribute.name]
     if known {
         return known
     }
     return unknown()
+}
+
+# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func outside_value_of(attribute: Model.AttributeModel): Value {
+    if not outside {
+        return unknown()
+    }
+    var key = "{attribute.owner}.{attribute.name}"
+    var known = outside.attribute_values[key]
+    if known {
+        return known
+    }
+    var held = unknown()
+    outside.attribute_values[key] = held
+    var given = outside.only_default_of(attribute)
+    if given {
+        held = lasting_value_of(given)
+        outside.attribute_values[key] = held
+    }
+    return held
+}
+
+# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func lasting_value_of(given: Compiler.Value): Value {
+    var outer_locals = locals
+    var outer_declared_in = declared_in
+    var outer_this = held_this
+    var outer_steps = steps
+    var outer_depth = depth
+    locals = Dictionary<String, Value>()
+    declared_in = Dictionary<String, Integer>()
+    held_this = null
+    steps = 0
+    depth = 0
+    var held = value_of(given)
+    locals = outer_locals
+    declared_in = outer_declared_in
+    held_this = outer_this
+    steps = outer_steps
+    depth = outer_depth
+    if has_failed {
+        has_failed = false
+        return unknown()
+    }
+    if held.object and not held_texts.settle(held.object) {
+        return unknown()
+    }
+    return held
 }
 
 # ../../../documentation/proofs.md#a-quiet-value-changes-nothing-handed-in-and-never-halts
@@ -373,6 +399,11 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     object.made_in = places.making
     hold_the_empty_slots(object)
     var held = object_value(object)
+    run_the_making(made, held, arguments)
+    return held
+}
+
+func run_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, held: Value, arguments: List<Value>) {
     var no_arguments = List<Value>()
     if not made.skips_the_defaults {
         var defaults_key = defaults_of_a_making(made)
@@ -382,7 +413,6 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
         var constructor_key = made.constructor.key
         run(constructor_key, held, arguments)
     }
-    return held
 }
 
 # ../../../documentation/optimizations.md#a-development-build-makes-an-observer-at-its-first-subscription
@@ -399,7 +429,7 @@ func hold_the_empty_slots(object: Object) {
 
 func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     if not made.arguments.is_empty {
-        return failed()
+        return a_singleton_with_arguments(made)
     }
     var index = 0
     while index < singletons_made.count {
@@ -414,6 +444,34 @@ func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): V
     }
     singletons_made.append(made)
     return unknown()
+}
+
+# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func a_singleton_with_arguments(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
+    var arguments = values_of(made.arguments)
+    if not outside or has_failed {
+        return failed()
+    }
+    var place = held_texts.shown(arguments)
+    if place.is_empty {
+        return failed()
+    }
+    var key = "{made.value_type.name} {place}"
+    var known = outside.singletons[key]
+    if known {
+        return known
+    }
+    var object = Object(made.value_type.name)
+    object.made_in = places.making
+    hold_the_empty_slots(object)
+    var held = object_value(object)
+    run_the_making(made, held, arguments)
+    if has_failed {
+        return unknown()
+    }
+    outside.keep_what_lasts(object)
+    outside.singletons[key] = held
+    return held
 }
 
 func called(call: HighIntermediaryRepresentation.Values.Call): Value {
@@ -472,6 +530,12 @@ func intrinsic_answer(
     receiver: Value,
     arguments: List<Value>,
 ): Value {
+    if outside {
+        var preloaded = outside.preloaded_files.answer(call, arguments)
+        if preloaded {
+            return preloaded
+        }
+    }
     var owner = model.class_named(call.function.owner)
     var answered = intrinsics.answer(call, owner, receiver, arguments)
     if answered {

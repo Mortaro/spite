@@ -67,13 +67,12 @@ func table_label(): Integer {
 }
 
 # ../../../../documentation/programs.md#preloaded-files
-func make_the_table() {
+func make_the_table(table: Symbols.VolumeTable) {
     var program = lowering.state.program
     var layout = lowering.state.layout
     var holds_texts_whole = layout.holds_texts_whole
     crash holds_texts_whole
-    var paths = program.preloaded_paths.copy()
-    var disk_paths = program.preloaded_disk_paths.copy()
+    var paths = table.paths
     var count = paths.count
     var data = TextData(lowering)
     var bytes = Buffer()
@@ -86,25 +85,14 @@ func make_the_table() {
     var index = 0
     while index < count {
         var path = paths[index]
-        var disk_path = disk_paths[index]
-        crash disk_path.class == String
         var path_at = data.append_a_text(bytes, label, path)
         program.note_a_pointer(label, index * _entry_size, path_at)
         var bytes_at = empty_at
-        if not disk_path.is_empty {
-            var content = read_the_file(disk_path)
+        if table.holds_a_file_at(index) {
+            var content = table.content_at(index)
             bytes_at = data.append_a_buffer(bytes, label, content)
         }
         program.note_a_pointer(label, index * _entry_size + _word, bytes_at)
         index = index + 1
     }
-}
-
-func read_the_file(disk_path: String): Buffer {
-    var place: Path? = disk_path
-    crash place
-    var file = File(place)
-    var content = file.read_as_buffer()
-    crash content.class == Buffer
-    return content
 }
