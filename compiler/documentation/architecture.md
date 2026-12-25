@@ -449,6 +449,14 @@ copied, nor is a function already copied on the way to this copy for types of a 
 the size of each type it is bound to), so a recursion that wraps its argument calls it as written (#601), and a parameter the body assigns or copies into a local with no written
 type keeps its declared type (`TypedCopies.keeps_its_type`), since that local may later hold any value of it.
 
+### Two types with the same members
+
+Two classes may declare a union or a type with the same members, each its own. They count as one, so a generic class or a
+function is written once for both (`name_resolution/same_members.spite`). The members are compared by what their names mean in
+the class that wrote them, never as text: a class and an enum by their key, a union or a type inside by its own members. Two
+types that name each other are compared once, and count as the same as long as nothing in them differs. So `Tone` in two
+classes with an enum `Tone` each is two enums, and the types that hold them are two types.
+
 ### A type is filled by the classes that reach it
 
 Every place names what it holds (D2635, D2637), so no type is filled with every class. A `type` is
