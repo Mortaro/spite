@@ -2951,6 +2951,11 @@ costs little beside the loop, and the loop is
 where it stands), to a call outside every loop, or when the caller already holds 4000 instructions or has inlined
 64 calls.
 
+"The only call" is asked when the call is copied, not once before all copying. When a copy brings calls of its own along, those
+count from then on, and when it takes the place of the last call, that call is gone. A function that took in
+a large callee because it was the callee's only caller is itself copied only when it has one call: otherwise the
+large body would be written once for each of them.
+
 A `--hot-reload` build inlines nothing, and neither evaluates calls while compiling nor writes a copy of a callee
 for a call: every call goes through the callee's slot, so a loop that is running when a reload swaps a function
 calls the new code at its next pass ([hot_reload.md](hot_reload.md#the-parts)).
