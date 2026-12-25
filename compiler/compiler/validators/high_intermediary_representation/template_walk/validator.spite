@@ -35,8 +35,8 @@ func check(
     var generated_text = context.resolver.state.symbols.generated_texts[path]
     fallback generated_text.class != String
     fallback context.block_index > 0
-    var before = context.block_statements[context.block_index - 1]
-    crash before
+    var before = counter_before(context, statement.condition)
+    fallback before
     counter = ""
     listed = ""
     walks_a_range = false
@@ -329,6 +329,25 @@ func statement_after(context: HighIntermediaryRepresentation.Building.Context): 
         return printed_statement(later)
     }
     return ""
+}
+
+# ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
+func counter_before(
+    context: HighIntermediaryRepresentation.Building.Context,
+    condition: Compiler.Expression?,
+): Compiler.WrittenStatement? {
+    var before = context.block_statements[context.block_index - 1]
+    fallback before
+    if context.block_index < 2 or before.class != AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        return before
+    }
+    var value = printed(before.value)
+    var starts_a_result = value == "0" or value == "0.0" or value.starts_with("List<") and value.ends_with(">()")
+    var condition_text = printed(condition)
+    if not starts_a_result or mentions(condition_text, before.name) {
+        return before
+    }
+    return context.block_statements[context.block_index - 2]
 }
 
 func started_counter(declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement): String {
@@ -664,7 +683,8 @@ func check_a_sum(
     assignment: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
 ) {
     var total = printed(assignment.target)
-    fallback is_a_started_total(context, total)
+    var total_type = type_of_a_started_sum(context, total)
+    fallback total_type
     var value = printed(assignment.value)
     var opening = "{total} + "
     fallback value.starts_with(opening)
@@ -672,15 +692,51 @@ func check_a_sum(
     var start = opening.length
     var added = value.slice(start, length)
     crash added.class == String
+    if added == element {
+        check_a_sum_of_the_items(context, total, total_type)
+        return
+    }
     var member = member_read(context, added)
     if not member.is_empty {
+        var member_type = member_type_of(context, member)
+        fallback member_type and member_type.is_the_same_as(total_type)
         refuse(context, "add up '{member}'", "var {total} = {listed}.sum_{member}()")
         return
     }
     var function = function_given_the_element(context, added)
     fallback not function.is_empty
     fallback is_a_list(context)
+    var measure = context.current_class.function_named(function)
+    fallback measure and measure.answer and measure.answer.is_the_same_as(total_type)
     refuse(context, "add up what '{function}' answers for each", "var {total} = {listed}.sum_by({function})")
+}
+
+# ../../../../../standard_library/documentation/list.md#add-up-and-sort
+func check_a_sum_of_the_items(
+    context: HighIntermediaryRepresentation.Building.Context,
+    total: String,
+    total_type: Model.Type,
+) {
+    var sites = HighIntermediaryRepresentation.Building.FixableSite()
+    fallback sites.is_written_once(context)
+    var collection = collection_of(context)
+    fallback collection and collection.file.namespace == "List"
+    var element_type = collection.bound_types["$element_type"]
+    fallback element_type and element_type.is_the_same_as(total_type)
+    var shown = context.shown(total_type)
+    refuse(context, "add its items up", "var {total}: {shown} = {listed}.sum()")
+}
+
+# ../../../../../standard_library/documentation/list.md#add-up-and-sort
+func type_of_a_started_sum(context: HighIntermediaryRepresentation.Building.Context, total: String): Model.Type? {
+    var declared = declared_before(context, total)
+    fallback declared
+    var value = printed(declared.value)
+    fallback value == "0" or value == "0.0"
+    var total_type = type_of_a_name(context, total)
+    fallback total_type
+    fallback total_type.kind == 'scalar' and not total_type.is_nullable
+    return total_type
 }
 
 func check_a_test(
@@ -946,7 +1002,7 @@ func declared_before(
     context: HighIntermediaryRepresentation.Building.Context,
     name: String,
 ): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
-    var index = context.block_index - 2
+    var index = context.block_index - 1
     while index >= 0 {
         var earlier = context.block_statements[index]
         if earlier.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and earlier.name == name {

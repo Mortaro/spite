@@ -220,14 +220,14 @@ func ProvenRead() {
     var total = 0
     var index = 0
     while index < values.count {
-        total = total + values[index]
+        total = total * 10 + values[index]
         index = index + 1
     }
     console.print(total)
 }
 ```
 ```output
-27
+495
 ```
 
 Any of these proves it: `index < list.count`, `list.count >= 3`, `list.count != 0`, `not list.is_empty`. The count may be in a `var`, and the index may have

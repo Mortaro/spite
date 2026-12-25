@@ -658,7 +658,8 @@ its read is the error everywhere.
   items.count`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
   `var total = items.sum_price()` for you (`fixed: this 'while' walked every element of 'items' only to add up
   'price'; wrote 'var total = items.sum_price()'`; the counter, the `0` or empty list it filled and a `return` it
-  answers go with it; in a generic class or a walk it stays the error). The same goes for a `while` that only passes each element to one function of yours:
+  answers go with it; in a generic class or a walk it stays the error). Adding up the items themselves (`total = total + prices[index]`) becomes `var total: Integer = prices.sum()`: write that form, since `sum()` is `null` for an empty list and the typed place makes it 0. A `while` that can only run
+  once (it leaves the function on every path, or a local flag or counter surely ends it) is rewritten to an `if`. The same goes for a `while` that only passes each element to one function of yours:
   `say_hello(names[index])` is `names.each(say_hello)`, and likewise `filter`, `count`, `sum_by`, `find`,
   `any` and `all`, on a list of anything, numbers and text included. Keep `while` for loops that need the index,
   pass more than the element, or walk state. A call that casts the element at its parameter (`show(index)` with

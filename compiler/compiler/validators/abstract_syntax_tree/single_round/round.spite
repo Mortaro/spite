@@ -1,0 +1,259 @@
+# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+
+var leaves = false
+var known = Dictionary<String, String>()
+var counted: List<String>
+
+func Round(starting_counted: List<String>) {
+    counted = starting_counted
+}
+
+func run(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    fallback block
+    block.statements.each(step)
+}
+
+func step(statement: Compiler.WrittenStatement) {
+    fallback not leaves
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
+        leaves = true
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        leaves = truth_of(statement.condition) == "false"
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        write(statement.name, statement.value)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement {
+        assign(statement.target, statement.value)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.Block {
+        run(statement)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+        forget_what_it_writes(statement)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
+        step_into_an_if(statement)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
+        step_into_a_switch(statement)
+    }
+}
+
+func assign(target: Compiler.Expression?, value: Compiler.Expression?) {
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    write(target.name, value)
+}
+
+func write(name: String, value: Compiler.Expression?) {
+    var written = value_of(value)
+    if written.is_empty or not counted.contains(name) {
+        known.remove_at(name)
+        return
+    }
+    known[name] = written
+}
+
+func forget_what_it_writes(loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {
+    var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var inside = AbstractSyntaxTree.Walk(empty_file)
+    inside.read_statement(loop)
+    inside.statements.each(forget_the_written)
+}
+
+func forget_the_written(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = statement.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    known.remove_at(target.name)
+}
+
+func step_into_an_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    var otherwise = after(statement.else_branch)
+    run(statement.then_branch)
+    join(otherwise)
+}
+
+func step_into_a_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
+    var ways = List<Round>()
+    var has_the_rest = false
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        var way = after(switch_case.body)
+        ways.append(way)
+        var is_the_rest = is_named(switch_case.value, "_")
+        has_the_rest = has_the_rest or is_the_rest
+        index = index + 1
+    }
+    leaves = has_the_rest
+    ways.each(join)
+}
+
+# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+func after(block: AbstractSyntaxTree.Shapes.Statements.Block?): Round {
+    var way = Round(counted)
+    way.known = known.copy()
+    way.run(block)
+    return way
+}
+
+func join(other: Round) {
+    fallback not other.leaves
+    if leaves {
+        leaves = false
+        known = other.known.copy()
+        return
+    }
+    var names = known.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var is_the_same = value_named(name) == other.value_named(name)
+        if not is_the_same {
+            known.remove_at(name)
+        }
+        index = index + 1
+    }
+}
+
+func value_named(name: String): String {
+    if known[name] {
+        return known[name]
+    }
+    return ""
+}
+
+func is_named(expression: Compiler.Expression?, name: String): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == name
+}
+
+# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+func value_of(expression: Compiler.Expression?): String {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return value_named(expression.name)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return literal_value(expression)
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    var left = number_of(expression.left)
+    var right = number_of(expression.right)
+    fallback left.class == Integer and right.class == Integer
+    if expression.operator == 'plus' {
+        return whole(left + right)
+    }
+    fallback expression.operator == 'minus'
+    return whole(left - right)
+}
+
+func literal_value(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    if literal.text == "true" or literal.text == "false" {
+        fallback literal.kind != 'text_literal'
+        return literal.text
+    }
+    fallback literal.kind == 'integer_literal'
+    var number: Integer? = literal.text
+    fallback number.class == Integer
+    return whole(number)
+}
+
+func whole(number: Integer): String {
+    fallback number > -10000 and number < 10000
+    return number
+}
+
+func number_of(expression: Compiler.Expression?): Integer? {
+    return value_of(expression)
+}
+
+func truth_of(condition: Compiler.Expression?): String {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        fallback condition.operator == 'not'
+        return opposite_of(condition.operand)
+    }
+    if condition.class != AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return value_of(condition)
+    }
+    if condition.operator == 'and' {
+        return truth_of_both(condition)
+    }
+    if condition.operator == 'or' {
+        return truth_of_either(condition)
+    }
+    return compared(condition)
+}
+
+func opposite_of(condition: Compiler.Expression?): String {
+    var truth = truth_of(condition)
+    if truth == "true" {
+        return "false"
+    }
+    if truth == "false" {
+        return "true"
+    }
+    return ""
+}
+
+func truth_of_both(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    var left = truth_of(condition.left)
+    if left == "false" {
+        return "false"
+    }
+    var right = truth_of(condition.right)
+    if left == "true" {
+        return right
+    }
+    fallback right == "false" and reads_only_counted(condition.left)
+    return "false"
+}
+
+func truth_of_either(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    var left = truth_of(condition.left)
+    if left == "true" {
+        return "true"
+    }
+    var right = truth_of(condition.right)
+    if left == "false" {
+        return right
+    }
+    fallback right == "true" and reads_only_counted(condition.left)
+    return "true"
+}
+
+func compared(condition: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    var left = number_of(condition.left)
+    var right = number_of(condition.right)
+    fallback left.class == Integer and right.class == Integer
+    var operator = condition.operator
+    if operator == 'equal_equal' {
+        return left == right
+    }
+    if operator == 'not_equal' {
+        return left != right
+    }
+    var is_at_most = operator == 'less_or_equal'
+    if is_at_most or operator == 'less' {
+        return left < right or is_at_most and left == right
+    }
+    var is_at_least = operator == 'greater_or_equal'
+    fallback is_at_least or operator == 'greater'
+    return left > right or is_at_least and left == right
+}
+
+# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+func reads_only_counted(expression: Compiler.Expression?): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return counted.contains(expression.name)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return reads_only_counted(expression.operand)
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return reads_only_counted(expression.left) and reads_only_counted(expression.right)
+    }
+    return expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+}

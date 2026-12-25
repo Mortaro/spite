@@ -228,6 +228,8 @@ function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or
 **A loop must be able to end.** `while true` is an error, and so is a loop whose condition reads only locals that nothing in the loop
 changes. Write what ends it: `while running`, with `running = false` where it stops.
 
+**A loop must be able to go round twice.** One that always ends in its first round is an `if`.
+
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
 ([failure.md](failure.md#narrowing-a-path)). After `while not found { ... }`, `found` is there.
 Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.

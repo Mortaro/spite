@@ -1,0 +1,89 @@
+var library = Mapping.LibraryFile()
+
+# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+func check_a_loop(
+    walk: AbstractSyntaxTree.Walk,
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+): Validators.Answer {
+    fallback found.holder and not library.is_written_by_the_compiler(walk.file.path)
+    fallback reads_a_name(loop.condition)
+    var counted = counted_locals(walk, found.function_name)
+    var round = Round(counted)
+    var index = 0
+    while index < found.holder.statements.count {
+        var before = found.holder.statements[index]
+        if before === loop {
+            round.run(loop.body)
+            return answer_after(round, loop)
+        }
+        round.step(before)
+        index = index + 1
+    }
+    return Validators.Answer()
+}
+
+func answer_after(round: Round, loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement): Validators.Answer {
+    fallback round.leaves or round.truth_of(loop.condition) == "false"
+    var fixable = Validators.Answer()
+    fixable.fix = "write 'if' in place of 'while'"
+    return fixable
+}
+
+func reads_a_name(condition: Compiler.Expression?): Boolean {
+    var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var reading = AbstractSyntaxTree.Walk(empty_file)
+    reading.read_expression(condition)
+    return reading.expressions.any(names_something)
+}
+
+func names_something(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    var expression = found.expression
+    return expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+}
+
+# ../../../../documentation/fixes.md#a-while-that-runs-once-is-an-if
+func counted_locals(walk: AbstractSyntaxTree.Walk, function_name: String): List<String> {
+    var declared = List<String>()
+    var counted = List<String>()
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        var is_its_own = found.function_name == function_name
+        if is_its_own and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+            var is_counted = declares_a_counted(statement) and not declared.contains(statement.name)
+            counted.remove(statement.name)
+            declared.append(statement.name)
+            if is_counted {
+                counted.append(statement.name)
+            }
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func declares_a_counted(declared: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
+    var written = declared.declared_type
+    if written {
+        var name = written.path.join(".")
+        return not written.is_nullable and (name == "Integer" or name == "Boolean")
+    }
+    var value = declared.value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return value.kind == 'integer_literal' or value.kind == 'keyword_true' or value.kind == 'keyword_false'
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return value.operator == 'not'
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return compares(value.operator)
+}
+
+func compares(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    var is_equality = operator == 'equal_equal' or operator == 'not_equal'
+    var is_an_order = operator == 'less' or operator == 'less_or_equal'
+    is_an_order = is_an_order or operator == 'greater' or operator == 'greater_or_equal'
+    return is_equality or is_an_order or operator == 'and' or operator == 'or'
+}

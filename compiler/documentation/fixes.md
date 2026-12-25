@@ -92,6 +92,32 @@ this build or this copy.
 An `if` that only returns `null`, `0`, `false` or `""` becomes a `fallback` with the opposite condition. With a comment in the `if`, or in a constructor, it is an
 error.
 
+### A loop that adds up a list
+
+A `while` from 0 to `prices.count` that only does `total = total + prices[index]` becomes `var total: Integer = prices.sum()`. The type is written because
+`sum()` answers `null` for an empty list, and a typed place makes 0 of it. An attribute of each item becomes `sum_price()`, which is 0 by itself. The empty
+`total` and the index may stand in either order above the loop.
+
+The loop stays when
+
+- the index is read after the loop, or anything besides the addition happens in it;
+- the total starts at another number, or its type isn't the type of what is added, since the loop would convert each item and the function wouldn't;
+- the class is generic, since `var total: Integer` would be right in one copy only.
+
+`sum()` of decimals answers `0`, never `-0`, as adding to `0.0` does.
+
+### A `while` that runs once is an `if`
+
+A `while` whose first round is surely its last becomes an `if`. `validators/abstract_syntax_tree/single_round` works through the body as it is written and
+keeps what each local surely holds. The round is the last one when every path leaves the function, or when the condition is surely false at the end of it.
+
+Only a local is followed, one that is declared once in the function and holds a whole number or a `Boolean` that the text shows. What a branch writes counts when
+all branches write the same. So a loop stays when its end depends on an attribute, a call, a field of `Build` or what a generic class is filled with. It
+also stays when a call or a getter stands before the part that ends it: in `while is_open() and going`, the second test calls `is_open` again, and an `if`
+wouldn't. `while true` stays the error it is.
+
+The new `if` is then treated as any other: the last one of a function becomes a `fallback`.
+
 ### A comparison no copy builds
 
 `value.class == Named` with a `type` or a union is fixed while the function is built. A generic class that nothing fills and a function that nobody calls are

@@ -35,12 +35,7 @@ var console = Console()
 
 func Shop() {
     var prices = [3, 12, 30]
-    var total = 0
-    var index = 0
-    while index < prices.count {
-        total = total + prices[index]
-        index = index + 1
-    }
+    var total: Integer = prices.sum()
     if total > 40 and not prices.is_empty {
         console.print("total:", total)
     }
@@ -84,6 +79,9 @@ shows you an error.
 | | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
 | | `is_on and lamp`, when `lamp` is always there | `is_on` |
 | Long ways to say something | see [the short forms](style.md#the-short-form-is-the-only-form) | |
+| | a loop that adds up `prices` | `var total: Integer = prices.sum()` |
+| | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
+| | a `while` that can only run once | `if` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
 | | `retrun value` | `return value` |
