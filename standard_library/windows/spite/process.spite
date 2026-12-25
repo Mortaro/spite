@@ -403,6 +403,9 @@ func _child_line(ending: String): String? {
         var argument = arguments[index]
         fallback _goes_through_the_shell(argument, is_a_batch)
         var quoted = _quoted_argument(argument)
+        if is_a_batch and _is_split_by_a_batch(argument) {
+            quoted = _quoted_text(argument)
+        }
         var escaped = _escaped_for_the_shell(quoted)
         line = "{line} {escaped}"
         index = index + 1
@@ -438,6 +441,10 @@ func _direct_line(found: String): String? {
 func _goes_through_the_shell(argument: String, is_a_batch: Boolean): Boolean {
     fallback not argument.contains("\n") and not argument.contains("\r") and not _holds_a_zero(argument)
     return not is_a_batch or not argument.contains("\"") and not argument.contains("%")
+}
+
+func _is_split_by_a_batch(argument: String): Boolean {
+    return argument.contains(",") or argument.contains(";") or argument.contains("=")
 }
 
 func _escaped_for_the_shell(text: String): String {
