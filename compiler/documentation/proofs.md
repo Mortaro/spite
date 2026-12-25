@@ -3821,7 +3821,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`item_origin`), asked twice by
   `position_loops.spite` (`proof_of`).
 - **Checked by**: tests/a_pass_that_reads_what_points_back_runs_in_bands,
-  tests/a_pass_in_bands_reads_the_counter_of_its_rounds.
+  tests/a_pass_in_bands_reads_the_counter_of_its_rounds,
+  tests/rounds_ask_again_what_ends_them.
 
 ### An object made for its owner is told apart
 
