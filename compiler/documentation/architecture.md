@@ -2045,7 +2045,7 @@ one about a line that does nothing at all, answers through `mistake` and judges 
 
 ### A text of one value is taken out where the place wants a text
 
-`"{count}"` is the same as `count` only where a text is wanted. Before anything is built, `LoneHole.SurelyText` lets the fixer take the quotes off a value
+`"{count}"` is the same as `count` only where a text is wanted. Before anything is built, `AbstractSyntaxTree.SurelyText` lets the fixer take the quotes off a value
 that is a text itself, by the way it's declared. All others wait for the builder: `Literals.known_of_a_lone_hole` notes each one with the type
 its place wants (`expected`):
 

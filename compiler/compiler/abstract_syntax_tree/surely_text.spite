@@ -1,23 +1,19 @@
-var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-var walked = AbstractSyntaxTree.Walk(empty_file)
+var empty_file = Shapes.SourceFile("", "")
+var walked = Walk(empty_file)
 var function_name = ""
 
-# ../../../../documentation/architecture.md#a-text-of-one-value-is-taken-out-where-the-place-wants-a-text
-func is_surely_a_text(
-    walk: AbstractSyntaxTree.Walk,
-    starting_function_name: String,
-    expression: Compiler.Expression?,
-): Boolean {
+# ../../documentation/architecture.md#a-text-of-one-value-is-taken-out-where-the-place-wants-a-text
+func is_surely_a_text(walk: Walk, starting_function_name: String, expression: Compiler.Expression?): Boolean {
     walked = walk
     function_name = starting_function_name
     return is_a_text(expression)
 }
 
 func is_a_text(expression: Compiler.Expression?): Boolean {
-    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+    if expression.class == Shapes.Expressions.IdentifierExpression {
         return names_a_text(expression.name)
     }
-    return expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
+    return expression.class == Shapes.Expressions.TextLiteral
 }
 
 func names_a_text(name: String): Boolean {
@@ -41,13 +37,13 @@ func names_a_text(name: String): Boolean {
     return is_declared_a_text(attribute.declared_type, attribute.value)
 }
 
-func local_named(name: String): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
+func local_named(name: String): Shapes.Statements.VariableStatement? {
     var index = 0
     while index < walked.statements.count {
         var found = walked.statements[index]
         crash found.statement
         var is_here = found.function_name == function_name
-        if is_here and found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.name == name {
+        if is_here and found.statement.class == Shapes.Statements.VariableStatement and found.statement.name == name {
             return found.statement
         }
         index = index + 1
@@ -55,7 +51,7 @@ func local_named(name: String): AbstractSyntaxTree.Shapes.Statements.VariableSta
     return null
 }
 
-func is_declared_a_text(declared: AbstractSyntaxTree.Shapes.Types.NamedType?, value: Compiler.Expression?): Boolean {
+func is_declared_a_text(declared: Shapes.Types.NamedType?, value: Compiler.Expression?): Boolean {
     if not declared {
         return is_a_text(value)
     }
