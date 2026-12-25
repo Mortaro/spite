@@ -136,7 +136,7 @@ clearing a function's facts once it has, so no fact outlives the round that prov
 5. `literal_dictionaries`: a local dictionary written out and only read by keys written out holds exactly its
    entries; it records each one and marks each read of a key it lacks (a speed proof, and what lets the next proof
    refuse a `crash` on such a read).
-6. `folded_crashes`: a `crash` that folds false in reached code, or that the run over known values works out as false, is a compile error.
+6. `folded_crashes`: a `crash` that folds false in reached code, or that a run over a preloaded file works out as false, is a compile error.
 7. `every_attribute_is_read`: an attribute nothing reads is a compile error.
 8. `every_preload_is_read`: a `preload` no `Volume` reads is a compile error.
 9. `narrowings_kept_across_calls`: a narrowed attribute is not read past a call that may assign it.

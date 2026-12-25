@@ -1,4 +1,4 @@
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -8,6 +8,7 @@ var singletons_used = Dictionary<String, List<HighIntermediaryRepresentation.Val
 var split_defaults = Dictionary<String, SplitDefaults>()
 var preloaded_files = PreloadedFiles(high.preloads)
 
+var _bytes_behind = Dictionary<String, Long>()
 var _defaults = Dictionary<String, Compiler.Value>()
 var _written_after_the_default = Dictionary<String, Boolean>()
 var _written_after_making = Dictionary<String, Boolean>()
@@ -22,6 +23,17 @@ func Outside(starting_high: HighIntermediaryRepresentation.HighProgram) {
     preloaded_files = PreloadedFiles(starting_high.preloads)
 }
 
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func note_the_files_read(key: String, bytes_before: Long) {
+    _bytes_behind[key] = preloaded_files.bytes_read - bytes_before
+}
+
+func read_its_files_again(key: String) {
+    var behind = _bytes_behind[key]
+    fallback behind.class == Long
+    preloaded_files.bytes_read = preloaded_files.bytes_read + behind
+}
+
 func only_default_of(attribute: Model.AttributeModel): Compiler.Value? {
     look_at_every_write()
     var key = "{attribute.owner}.{attribute.name}"
@@ -30,7 +42,7 @@ func only_default_of(attribute: Model.AttributeModel): Compiler.Value? {
     return _defaults[key]
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func keep_what_lasts(object: Object) {
     look_at_every_write()
     object.is_constant = true

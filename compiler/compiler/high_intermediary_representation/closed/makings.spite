@@ -26,9 +26,11 @@ var has_returned = false
 var has_answered = false
 var has_failed = false
 var steps = 0
+var allowed_steps: Long = 0
 var depth = 0
 
 var _step_limit = 100000
+var _steps_for_a_byte: Long = 40
 var _depth_limit = 48
 var _smallest_worked: Long = -1073741824
 var _largest_worked: Long = 1073741823
@@ -85,7 +87,13 @@ func start_afresh() {
     has_answered = false
     has_failed = false
     steps = 0
+    allowed_steps = _step_limit
     depth = 0
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func allow_for_bytes(bytes: Long) {
+    allowed_steps = allowed_steps + bytes * _steps_for_a_byte
 }
 
 func forget_the_answers() {
@@ -280,7 +288,7 @@ func read_of(read: HighIntermediaryRepresentation.Values.AttributeRead): Value {
     return unknown()
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func outside_value_of(attribute: Model.AttributeModel): Value {
     if attribute.attribute_type.kind != 'object' {
         return unknown()
@@ -288,7 +296,7 @@ func outside_value_of(attribute: Model.AttributeModel): Value {
     return sole_value_of(attribute)
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func sole_value_of(attribute: Model.AttributeModel): Value {
     if not outside {
         return unknown()
@@ -296,19 +304,22 @@ func sole_value_of(attribute: Model.AttributeModel): Value {
     var key = "{attribute.owner}.{attribute.name}"
     var known = outside.attribute_values[key]
     if known {
+        allow_for_its_files(key)
         return known
     }
     var held = unknown()
     outside.attribute_values[key] = held
     var given = outside.only_default_of(attribute)
     if given {
+        var bytes_before = outside.preloaded_files.bytes_read
         held = lasting_value_of(given)
+        outside.note_the_files_read(key, bytes_before)
         outside.attribute_values[key] = held
     }
     return held
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func lasting_value_of(given: Compiler.Value): Value {
     var outer_locals = locals
     var outer_declared_in = declared_in
@@ -420,7 +431,7 @@ func made_of(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     return held
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func value_put_off(object: Object, name: String, put_off: PutOffDefault): Value {
     var outer_making = places.making
     places.making = object.made_in
@@ -449,7 +460,7 @@ func value_of_a_default(put_off: PutOffDefault): Value {
     return held
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func run_the_defaults(key: String, held: Value) {
     var no_arguments = List<Value>()
     var function = bodies[key]
@@ -566,6 +577,13 @@ func hold_the_empty_slots(object: Object) {
     }
 }
 
+func allow_for_its_files(key: String) {
+    fallback outside
+    var bytes_before = outside.preloaded_files.bytes_read
+    outside.read_its_files_again(key)
+    allow_for_bytes(outside.preloaded_files.bytes_read - bytes_before)
+}
+
 func a_singleton_used(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     if not made.arguments.is_empty {
         return a_singleton_with_arguments(made)
@@ -588,7 +606,7 @@ func note_a_use(made: HighIntermediaryRepresentation.Values.MakeObject) {
     singletons_made.append(made)
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func a_singleton_with_arguments(made: HighIntermediaryRepresentation.Values.MakeObject): Value {
     var arguments = values_of(made.arguments)
     if not outside or has_failed {
@@ -601,9 +619,11 @@ func a_singleton_with_arguments(made: HighIntermediaryRepresentation.Values.Make
     var key = "{made.value_type.name} {place}"
     var known = outside.singletons[key]
     if known {
+        allow_for_its_files(key)
         note_what_it_used(key)
         return known
     }
+    var bytes_before = outside.preloaded_files.bytes_read
     var used_before = singletons_made
     singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
     var object = Object(made.value_type.name)
@@ -612,6 +632,7 @@ func a_singleton_with_arguments(made: HighIntermediaryRepresentation.Values.Make
     var held = object_value(object)
     run_the_making(made, held, arguments)
     outside.singletons_used[key] = singletons_made
+    outside.note_the_files_read(key, bytes_before)
     singletons_made = used_before
     if has_failed {
         return unknown()
@@ -686,7 +707,9 @@ func intrinsic_answer(
     arguments: List<Value>,
 ): Value {
     if outside {
+        var bytes_before = outside.preloaded_files.bytes_read
         var preloaded = outside.preloaded_files.answer(call, arguments)
+        allow_for_bytes(outside.preloaded_files.bytes_read - bytes_before)
         if preloaded {
             return preloaded
         }
@@ -976,7 +999,7 @@ func run_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 
 func run_statement(statement: Compiler.Statement) {
     steps = steps + 1
-    if steps > _step_limit {
+    if allowed_steps < steps {
         fail()
         return
     }
@@ -1095,7 +1118,7 @@ func run_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
             run_an_open_loop(loop)
             return
         }
-        if condition.kind != 'number' or steps > _step_limit {
+        if condition.kind != 'number' or allowed_steps < steps {
             fail()
             return
         }
@@ -1124,7 +1147,7 @@ func run_an_open_loop(loop: HighIntermediaryRepresentation.Statements.While) {
         places.start_noting_the_reads()
         var condition = value_of(loop.condition)
         places.stop_noting_the_reads()
-        if condition.kind == 'null' or steps > _step_limit {
+        if condition.kind == 'null' or allowed_steps < steps {
             fail()
         }
         goes_on = places.has_widened

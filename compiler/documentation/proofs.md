@@ -2139,7 +2139,7 @@ every build.
   ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Decided**: a `Build` field, a `Fact`, a Boolean constant, a comparison of two written numbers, and every answer of
   [a walk over known classes](#a-walk-over-known-classes-is-decided-while-compiling), and what
-  [the next section](#a-crash-over-known-values-is-worked-out) works out. The condition of an `if` on such a value decides which branch counts.
+  [the next section](#a-crash-over-a-preloaded-file-is-worked-out) works out. The condition of an `if` on such a value decides which branch counts.
 - **Not refused**: a `crash` in a branch that never runs; one under an `if`, a `while` or a `switch` case not decided while compiling, or after a `return`, a
   `fallback` or a `crash` under one, since the function can run without reaching it, and it stays a `crash` that halts at run time; one in a function the
   program does not reach, in every build. The refusal is this proof's and never the builder's, so a function built only
@@ -2158,12 +2158,12 @@ every build.
   conformance/empty_walk_crash, conformance/snapshot_argument_writes, conformance/folded_crash_numbers,
   conformance/folded_crash_after_a_decided_if; tests/folded_crash_uncalled, tests/folded_checks, tests/folded_crash_not_decided.
 
-### A crash over known values is worked out
+### A crash over a preloaded file is worked out
 
 - **Status**: built (mortaro/spite#466).
 - **Rule**: a `crash` that [the section above](#a-crash-that-folds-false-is-a-compile-error) would refuse if its condition were
   written `false`, and whose condition the compiler can run to the end on values it knows, is refused with the same words when the answer is
-  false. The run is the one of [a making](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), so no function is
+  false and the run read a preloaded file for it. The run is the one of [a making](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), so no function is
   known by its name: `text.contains("amount")` runs the library's own Spite code over the bytes of `text`.
 - **Known**: a number, `null`, a text constant; what a function answers when the run follows it to its end; and
   - **a local** declared once in its function and never assigned, whose value is known. A text never changes once it is made. An object
@@ -2176,10 +2176,11 @@ every build.
     those are known that nothing writes after a making and that hold a number, `null` or a text.
   - **a preloaded file** of up to 100000 bytes: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
 - **Never runs an effect**: the run has no foreign call, no console, no clock and no file of the disk. It gives up there, and the `crash` is asked
-  when the program runs, as it is after 100000 steps, 48 calls deep, over a decimal, or over anything it doesn't know. The same
+  when the program runs, as it is after too many steps (100000, and 40 more for each byte of a preloaded file behind the values asked), 48
+  calls deep, over a decimal, or over anything it doesn't know. The same
   code without `preload` reads the disk, so it is asked at run time.
-- **Only in a program without another error**: a file of a volume nothing preloads isn't there, so a `crash` over it would be told beside the
-  error that names the volume. The first error is mended first.
+- **Only over a preloaded file**: a `crash` over a text the program itself writes, or over a file its volume doesn't hold, still stops the program
+  when it runs, as `tests/color_from_text` says it does. So a program without a `Volume` isn't studied, and compiles as fast as before.
 - **A filled default waits**: a default that fills a list or a dictionary, that nothing writes again and that comes to its end alone, without
   `this` and without a singleton, is run when something reads it. Every `String` has such tables for its plurals, and running them for each text
   took thousands of steps.
@@ -2187,8 +2188,7 @@ every build.
 - **Falls back**: the `crash` stays.
 - **Lives in**: `high_intermediary_representation/closed` (`known_values.spite` for the function's locals, `outside.spite` for attributes and
   singletons, `preloaded_files.spite`), asked by `proofs/folded_crashes` for a `crash` nothing simpler decided.
-- **Checked by**: conformance/crash_over_a_known_text, conformance/crash_over_what_a_function_answers,
-  conformance/crash_over_a_preloaded_file; tests/a_crash_over_known_values_that_holds_runs,
+- **Checked by**: conformance/crash_over_a_preloaded_file, conformance/crash_over_what_a_function_answers; tests/a_crash_over_known_values_that_holds_runs,
   tests/a_crash_the_compiler_cannot_work_out_runs.
 
 ### A crash only a name reaches

@@ -1,4 +1,4 @@
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 
 var no_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 var no_body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -10,7 +10,9 @@ var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var outside = Outside(no_high)
 var singletons_used = List<HighIntermediaryRepresentation.Values.MakeObject>()
 
+var _most_bytes: Long = 200000
 var _locals = Dictionary<String, Value>()
+var _bytes_behind = Dictionary<String, Long>()
 var _declared = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
 var _assigned = Dictionary<String, Boolean>()
 var _statements = List<Compiler.Statement>()
@@ -33,24 +35,48 @@ func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
 func enter(entered: HighIntermediaryRepresentation.HighFunction) {
     function = entered
     _locals = Dictionary<String, Value>()
+    _bytes_behind = Dictionary<String, Long>()
     _has_looked = false
 }
 
-func holds_for_certain(condition: Compiler.Value?): Boolean {
+func holds_over_a_preloaded_file(condition: Compiler.Value?): Boolean {
     fallback condition
     know_the_locals_in(condition)
+    var bytes_before = outside.preloaded_files.bytes_read
     var held = worked_out(condition)
-    return held.kind == 'number' and held.number != 0
+    fallback held.kind == 'number' and held.number != 0
+    return bytes_behind(condition, bytes_before) > 0
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+func bytes_behind(value: Compiler.Value, bytes_before: Long): Long {
+    var behind = outside.preloaded_files.bytes_read - bytes_before + bytes_behind_the_locals_in(value)
+    if behind > _most_bytes {
+        return _most_bytes
+    }
+    return behind
+}
+
+func bytes_behind_the_locals_in(value: Compiler.Value): Long {
+    var names = names_in(value)
+    var behind = names.map(bytes_behind_a_local)
+    var together: Long = behind.sum()
+    return together
+}
+
+func bytes_behind_a_local(name: String): Long {
+    var behind = _bytes_behind[name]
+    fallback behind.class == Long
+    return behind
+}
+
+# ../../../documentation/optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant
 func text_read_from_a_volume(value: Compiler.Value): String? {
     know_the_locals_in(value)
     var names = names_in(value)
     fallback names.all(is_known)
-    var files_read = outside.preloaded_files.files_read
+    var bytes_before = outside.preloaded_files.bytes_read
     var held = worked_out(value)
-    fallback held.object and outside.preloaded_files.files_read > files_read
+    fallback held.object and outside.preloaded_files.bytes_read > bytes_before
     singletons_used = makings.singletons_made
     return held_texts.text_of(held.object)
 }
@@ -64,6 +90,8 @@ func is_known(name: String): Boolean {
 func worked_out(value: Compiler.Value): Value {
     makings.start_afresh()
     makings.locals = _locals
+    var bytes = bytes_behind_the_locals_in(value)
+    makings.allow_for_bytes(bytes)
     var held = makings.value_of(value)
     if makings.has_failed {
         return Value('unknown')
@@ -95,7 +123,7 @@ func know_the_locals_in(value: Compiler.Value) {
     names.each(know_a_local)
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func know_a_local(name: String) {
     fallback not _locals.contains(name)
     _locals[name] = Value('unknown')
@@ -107,8 +135,10 @@ func know_a_local(name: String) {
     var given = declared.value
     fallback given
     know_the_locals_in(given)
+    var bytes_before = outside.preloaded_files.bytes_read
     var held = worked_out(given)
     fallback held.kind != 'unknown'
+    _bytes_behind[name] = bytes_behind(given, bytes_before)
     _locals[name] = held
     if held.object and not held_texts.settle(held.object) {
         held.object.freeze()
@@ -118,7 +148,7 @@ func know_a_local(name: String) {
     }
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func is_only_looked_at(name: String): Boolean {
     var index = 0
     while index < _statements.count {
@@ -150,7 +180,7 @@ func names_in_a_condition(condition: Compiler.Value?): List<String> {
     return List<String>()
 }
 
-# ../../../documentation/proofs.md#a-crash-over-known-values-is-worked-out
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
 func only_looks(statement: Compiler.Statement): Boolean {
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         return is_followed(statement.condition)

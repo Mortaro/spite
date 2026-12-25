@@ -1,34 +1,48 @@
 var console = Console()
 var program = Program()
+var shaders = Volume("shaders")
 
 var asked = 0
 
 var _never_reached = 1000000
 
 func ACrashTheCompilerCannotWorkOutRuns() {
+    preload "shaders"
     var given = program.live_allocations()
     if given > _never_reached {
+        over_a_text_of_the_program()
         over_a_file_on_the_disk()
+        over_a_file_that_is_missing()
         over_a_long_count()
         over_a_text_given_again()
         over_a_list_that_grows()
-        over_a_file_that_moves()
         after_a_fallback(given)
-        over_what_is_handed("varying vec2 place; uniform sampler2D noise;")
+        over_what_is_handed(asked)
     }
     over_an_effect()
 }
 
+func over_a_text_of_the_program() {
+    var source = "varying vec2 place; uniform sampler2D noise;"
+    crash source.contains("uniform float amount")
+}
+
 func over_a_file_on_the_disk() {
-    var file = File("place.txt")
+    var file = File("shaders/dissolve.txt")
     var source = file.read_as_string()
     crash source.class == String
     crash source.contains("uniform float amount")
 }
 
+func over_a_file_that_is_missing() {
+    var file = shaders.file("missing.txt")
+    crash file.exists()
+}
+
 func over_a_long_count() {
-    var counted = counted_far
-    crash counted == 3
+    var source = shaders.file("dissolve.txt").read_as_string()
+    crash source.class == String
+    crash source.length == counted_far
 }
 
 func get_counted_far(): Integer {
@@ -40,44 +54,45 @@ func get_counted_far(): Integer {
 }
 
 func over_a_text_given_again() {
-    var source = "varying vec2 place; uniform sampler2D noise;"
+    var source = shaders.file("dissolve.txt").read_as_string()
     if asked > 0 {
         source = "uniform float amount"
     }
+    crash source.class == String
     crash source.contains("uniform float amount")
 }
 
 func over_a_list_that_grows() {
-    var names = List<String>()
-    names.append("amount")
-    crash names.is_empty
-}
-
-func over_a_file_that_moves() {
-    var file = File("place.txt")
-    crash file.move_to("moved.txt")
-    crash file.file_name == "place.txt"
+    var sources = List<String>()
+    var source = shaders.file("dissolve.txt").read_as_string()
+    crash source.class == String
+    sources.append(source)
+    crash sources.is_empty
 }
 
 func after_a_fallback(given: Long) {
     fallback given > _never_reached
-    var source = "varying vec2 place; uniform sampler2D noise;"
+    var source = shaders.file("dissolve.txt").read_as_string()
+    crash source.class == String
     crash source.contains("uniform float amount")
 }
 
-func over_what_is_handed(source: String) {
-    crash source.contains("uniform float amount")
+func over_what_is_handed(wanted: Integer) {
+    var source = shaders.file("dissolve.txt").read_as_string()
+    crash source.class == String
+    crash source.length == wanted
 }
 
 func over_an_effect() {
     var source = printed_source()
+    crash source.class == String
     crash source.contains("vec2")
     crash source.contains("uniform float amount")
     console.print("never printed")
 }
 
-func printed_source(): String {
+func printed_source(): String? {
     asked = asked + 1
     console.print("asked while running")
-    return "varying vec2 place; uniform sampler2D noise;"
+    return shaders.file("dissolve.txt").read_as_string()
 }
