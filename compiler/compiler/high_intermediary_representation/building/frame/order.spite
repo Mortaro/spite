@@ -60,17 +60,23 @@ func reason_for(site: Site): String {
 
 # ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
 func conflict_in_the_block(work: Accesses, rest: Following): String {
-    var near = Accesses(program)
-    var everything = reached_with_its_own(rest.polled)
-    keep_the_names(everything, near, false)
-    var touched = touched_from(rest.polled)
-    keep_the_names(touched, near, true)
+    var near = near_to(rest.polled)
     var conflict = work.held_conflict_with(near)
     if not conflict.is_empty {
         return conflict
     }
     var handed = reached_with_its_own(rest.handed)
     return work.held_conflict_with(handed)
+}
+
+# ../../../../documentation/optimizations.md#what-stands-after-a-started-call-goes-with-it
+func near_to(direct: Accesses): Accesses {
+    var near = Accesses(program)
+    var everything = reached_with_its_own(direct)
+    keep_the_names(everything, near, false)
+    var touched = touched_from(direct)
+    keep_the_names(touched, near, true)
+    return near
 }
 
 func keep_the_names(from: Accesses, into: Accesses, of_the_library: Boolean) {

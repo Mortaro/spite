@@ -18,7 +18,12 @@ var calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var blocks = List<HighIntermediaryRepresentation.Statements.Block>()
 var made = List<HighIntermediaryRepresentation.HighFunction>()
 var made_count = 0
+var kept_reason = ""
+var kept_statements = List<Compiler.Statement>()
+var kept_paths = List<String>()
+var kept_reasons = List<String>()
 var polling_calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
+var reruns: Reruns
 
 func Rests(
     starting_program: Model.ProgramModel,
@@ -30,10 +35,12 @@ func Rests(
     bodies = starting_bodies
     built = starting_built
     reach = starting_reach
+    reruns = Reruns(starting_program, starting_bodies, starting_reach)
 }
 
 # ../../../../documentation/optimizations.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
 func make_the_pieces() {
+    reruns = Reruns(program, bodies, reach)
     var index = 0
     while index < reach.loop_bodies.count {
         var body = reach.loop_bodies[index]
@@ -87,7 +94,11 @@ func pieces_in(block: HighIntermediaryRepresentation.Statements.Block?) {
         var statement = block.statements[index]
         pieces_inside(statement)
         if waits_in_place(statement) {
+            var before = calls.count
             make_a_piece(block, index)
+            if calls.count == before and not kept_reason.is_empty {
+                note_a_kept_wait(statement)
+            }
         }
         if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
             take_the_rest(block, index, statement)
@@ -106,11 +117,15 @@ func take_the_rest(
     fallback number >= 0
     var site = reach.sites[number]
     crash site
-    fallback site.polls_beside_its_rest()
+    fallback site.polls_beside_its_rest
     var before = calls.count
     make_a_piece(block, index)
     if calls.count == before {
-        site.hold(site.takes_its_rest)
+        if kept_reason.is_empty {
+            site.hold(site.takes_its_rest)
+        } else {
+            site.hold(kept_reason)
+        }
         return
     }
     crash calls.last
@@ -136,6 +151,20 @@ func pieces_inside(statement: Compiler.Statement) {
     } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
         pieces_in(statement)
     }
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func note_a_kept_wait(statement: Compiler.Statement) {
+    var index = 0
+    while index < kept_statements.count {
+        fallback kept_statements[index] !== statement
+        index = index + 1
+    }
+    var owner = program.class_named(current.function.owner)
+    crash owner
+    kept_statements.append(statement)
+    kept_paths.append(owner.file.path)
+    kept_reasons.append(kept_reason)
 }
 
 func own_values_of(statement: Compiler.Statement): Accesses {
@@ -172,6 +201,7 @@ func paces(found: Accesses): Boolean {
 
 # ../../../../documentation/optimizations.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
 func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first: Integer) {
+    kept_reason = ""
     var last = last_of_the_piece(block, first)
     var inside = Accesses(program)
     inside.function_key = current.function.key
@@ -190,6 +220,8 @@ func make_a_piece(block: HighIntermediaryRepresentation.Statements.Block, first:
     var names = List<String>()
     var types = List<Model.Type>()
     fallback typed_the_names(inside, names, types)
+    kept_reason = reruns.reason_for(current, block, first, last)
+    fallback kept_reason.is_empty
     var owner = program.class_named(current.function.owner)
     crash owner
     made_count = made_count + 1

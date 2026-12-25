@@ -1,0 +1,46 @@
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+var names: List<String>
+var into: Accesses
+
+func LocalValues(starting_names: List<String>, starting_into: Accesses) {
+    names = starting_names
+    into = starting_into
+}
+
+func gather_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(gather_statement)
+}
+
+func gather_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        gather_a_value(statement.name, statement.value)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        gather_a_value(statement.name, statement.value)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        gather_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        gather_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        gather_block(statement)
+    }
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func gather_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        gather_block(current.then_branch)
+        link = current.else_if
+        if not link {
+            gather_block(current.else_branch)
+        }
+    }
+}
+
+func gather_a_value(name: String, value: Compiler.Value?) {
+    fallback names.contains(name)
+    into.gather(value)
+}

@@ -1,0 +1,129 @@
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+
+var followed = List<String>()
+var program: Model.ProgramModel
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var reach: Reach
+var order: Order
+var steps: Steps
+var written: Accesses
+
+func Reruns(
+    starting_program: Model.ProgramModel,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_reach: Reach,
+) {
+    program = starting_program
+    bodies = starting_bodies
+    reach = starting_reach
+    order = Order(starting_program, starting_bodies, starting_reach)
+    steps = Steps(starting_program, starting_bodies, starting_reach)
+    written = Accesses(starting_program)
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func reason_for(
+    high: HighIntermediaryRepresentation.HighFunction,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    first: Integer,
+    last: Integer,
+): String {
+    var moved = Accesses(program)
+    moved.function_key = high.function.key
+    var index = first + 1
+    while index <= last {
+        var statement = block.statements[index]
+        crash statement
+        moved.gather_statement(statement)
+        index = index + 1
+    }
+    var waiting = Accesses(program)
+    waiting.function_key = high.function.key
+    var waiting_statement = block.statements[first]
+    crash waiting_statement
+    waiting.gather_statement(waiting_statement)
+    moved.join_names(waiting.writes, moved.writes)
+    written = order.near_to(moved)
+    fallback not written.writes.is_empty
+    followed = List<String>()
+    var routes = Routes(program, reach, order, steps, written, high)
+    var found = routes.to_a_block(block, first)
+    var decided = decided_along(found, high.function.key)
+    if decided.class == String and not decided.is_empty {
+        return "a line that would move with it changes {decided}, which decides whether it runs again"
+    }
+    return ""
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func decided_along(routes: List<Route>, key: String): String? {
+    var is_open = false
+    var index = 0
+    while index < routes.count {
+        var route = routes[index]
+        if not route.is_run_once {
+            var further: String? = ""
+            if not route.is_in_the_loop {
+                further = decided_above(key)
+            }
+            if further.class == String {
+                is_open = true
+                var here = changed_and_asked(route)
+                if not here.is_empty {
+                    return here
+                }
+                if not further.is_empty {
+                    return further
+                }
+            }
+        }
+        index = index + 1
+    }
+    if is_open {
+        return ""
+    }
+    return null
+}
+
+func decided_above(key: String): String? {
+    fallback not followed.contains(key)
+    followed.append(key)
+    var callers = order.callers_of(key)
+    var is_open = false
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        var high = bodies[caller]
+        if high {
+            var routes = Routes(program, reach, order, steps, written, high)
+            var found = routes.to_the_calls_of(key)
+            var decided = decided_along(found, caller)
+            if decided.class == String {
+                is_open = true
+                if not decided.is_empty {
+                    return decided
+                }
+            }
+        }
+        index = index + 1
+    }
+    followed.remove(key)
+    if is_open {
+        return ""
+    }
+    return null
+}
+
+func changed_and_asked(route: Route): String {
+    var asked = order.near_to(route.asked)
+    var names = written.writes.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if asked.reads.contains(name) {
+            return "`{name}`"
+        }
+        index = index + 1
+    }
+    return ""
+}

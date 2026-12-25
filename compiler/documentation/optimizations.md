@@ -4642,6 +4642,27 @@ The body of the frame loop itself polls. There only a line that mentions an obje
 behind the call, that flag would never be set (tests/crash_under_a_resumable_function,
 tests/a_waiting_getter_behind_a_type_gives_way).
 
+## A moved line never decides whether its call runs again
+
+mortaro/spite#1319. `if not started { step() }`, and in `step()` a `store.begin(job)`, a read of `job.loans.count` and then
+`started = true`. Moved with the call, the flag would be set some frames later, and every frame until then would start the call again:
+37 starts in 60 frames instead of one. So before a rest is moved, for either kind of piece, `Frame.Reruns` asks what the moved
+lines write, also through the functions they call, and compares it with what the routes to the call ask. A route (`Frame.Routes`) holds every condition
+around the call, every one that left the function earlier (`fallback not started`), and what the locals in them were given, and goes on
+through each caller up to the condition of the frame loop. If one of them asks what a moved line writes, nothing moves: the call waits in place, the
+frame with it, and the report says so.
+
+What the first statement's own call writes isn't counted, since it is written after the wait in any case. Attributes count as in
+[the block after a started call](#what-stands-after-a-started-call-goes-with-it): a class of the library only through the
+object a line names.
+
+A route that can't come again counts for nothing, or `if frames == 1 { var note = reader.read()` … `finished = true }` in a
+`while not finished` would hold the frame for no reason. Two are proven:
+
+- a counter that every write in the frame only raises (`frames = frames + 1`, `Frame.Steps`) equals a number in one pass alone, unless a
+  moved line raises it;
+- a flag the lines before the call set to a constant (`started = true` under `if not started`) already closes the route.
+
 ## A loop whose only wait is started keeps it
 
 A `while` that is neither a frame loop nor counted (its condition compares a counter below a bound and its last

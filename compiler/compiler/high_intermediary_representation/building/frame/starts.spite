@@ -86,7 +86,10 @@ func start_what_the_frames_reach() {
     var may_start = first.may_start_any()
     var rests = Rests(context.program, bodies, built, first)
     rests.make_the_pieces()
-    fallback may_start or not rests.made.is_empty
+    if not may_start and rests.made.is_empty {
+        note_the_kept_waits(rests)
+        return
+    }
     if not rests.made.is_empty {
         value_targets.follow(built, context.program)
     }
@@ -94,6 +97,7 @@ func start_what_the_frames_reach() {
     var reach = find_the_starts(rests, holds, frame_keys)
     if not reach.may_start_any() {
         undo_every_piece(rests)
+        note_the_kept_waits(rests)
         return
     }
     study_the_program()
@@ -109,6 +113,22 @@ func start_what_the_frames_reach() {
     }
     undo_the_unstarted_pieces(rests, reach)
     report_and_start(reach, rests)
+    note_the_kept_waits(rests)
+}
+
+# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
+func note_the_kept_waits(rests: Rests) {
+    var index = 0
+    while index < rests.kept_statements.count {
+        var statement = rests.kept_statements[index]
+        var path = rests.kept_paths[index]
+        var reason = rests.kept_reasons[index]
+        crash path.class == String and reason.class == String
+        held_paths.append(path)
+        held_lines.append(statement.line)
+        held.append("a wait whose answer the frame reads waits in place: {reason}")
+        index = index + 1
+    }
 }
 
 func find_the_starts(rests: Rests, holds: Holds, frame_keys: Dictionary<String, Boolean>): Reach {

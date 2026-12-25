@@ -1,3 +1,5 @@
+var library_names = Symbols.LibraryNames()
+
 var callees = Dictionary<String, List<String>>()
 var callees_beyond_reports = Dictionary<String, List<String>>()
 var current_beyond_reports = List<String>()
@@ -15,7 +17,6 @@ var model = Model.ProgramModel()
 var held_work = HeldWork(model)
 var touches_itself = false
 var taken_as_values = List<String>()
-var reach: FunctionValueReach? = null
 var current_key = ""
 var touching = List<String>()
 var makes = Dictionary<String, List<String>>()
@@ -41,8 +42,6 @@ var plain_leaves = List<String>()
 var is_unplain = false
 var is_starting = false
 var attributes_assigned_after_making = List<String>()
-var blocking = List<String>()
-var sleep = ""
 var deferred_keys = List<String>()
 var reached_owners = List<String>()
 var known_waits = Dictionary<String, Boolean>()
@@ -65,12 +64,14 @@ var locks_over_bands: LocksOverBands? = null
 var lock_owners = Dictionary<String, String>()
 var waits_for_work = List<String>()
 var is_joining = false
+var reach: FunctionValueReach?
+var blocking: List<String>
+var sleep: String
 var assignments: Assignments?
 
 func Waits(high: HighProgram) {
     assignments = high.assignments
-    var library_names = Symbols.LibraryNames()
-    blocking = library_names.all_waits()
+    blocking = library_names.every_wait
     sleep = library_names.sleep
     model = high.model
     held_work = HeldWork(model)

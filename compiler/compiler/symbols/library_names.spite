@@ -1,4 +1,9 @@
+# ../../documentation/architecture.md#the-librarys-names-are-made-once
+
+singleton
+
 var waits = List<String>()
+var every_wait = List<String>()
 var file_reads = List<String>()
 var file_writes = List<String>()
 var file_changes = List<String>()
@@ -41,6 +46,9 @@ func LibraryNames() {
         "Directory.{members.directory_create}"
     ]
     sleep = "Program.{members.program_sleep}"
+    every_wait = waits.copy()
+    file_reads.each(every_wait.append)
+    file_writes.each(every_wait.append)
     relied_on_by_name(members)
     relied_on_privately(members)
 }
@@ -100,13 +108,6 @@ func relied_on_by_name(members: LibraryMembers) {
     var listening = "symbols/live/watches.spite and live/holds.spite"
     relied_on["Spite.Tree.Place.watch_changes"] = listening
     relied_on["Spite.Tree.Place.unwatch_changes"] = listening
-}
-
-func all_waits(): List<String> {
-    var every = waits.copy()
-    file_reads.each(every.append)
-    file_writes.each(every.append)
-    return every
 }
 
 # ../../documentation/optimizations.md#a-started-call-keeps-the-order-of-what-follows-it
