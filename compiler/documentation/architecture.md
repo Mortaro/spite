@@ -2013,6 +2013,20 @@ pass that makes it, and the ones still made inside a step or a pass, with why.
 | `run_after_a_swap` | every proof one at a time (`PausedRun`), so the compile server can stop between two when a file is saved |
 | `run_for_a_typed_line` | the proofs registered with `register_for_a_typed_line_too` |
 
+## The program's classes are one listing
+
+`ProgramModel.order` holds every class of a build, the library's among them. A rule that means the program's own classes asks
+`Model.ProgramClasses` (`model/program_classes.spite`) and never sorts the library out by itself. Forgetting that was a mistake
+made three times: a name the library uses then counted as the program's (mortaro/spite#838).
+
+| Question | Answer |
+|---|---|
+| `of(program)` | the classes whose file is the program's |
+| `attributes_of(model)` | the attributes the program wrote in a class, by the file each is declared in, so those it adds to a class of the library are among them |
+| `holds(model)`, `wrote(path)` | whether one class or one file is the program's |
+
+A package counts as the program's here. A rule about what the program's author may change asks the folder map too.
+
 ## A walk stops where it passed before
 
 A walk that follows names, functions or registers keeps what it passed and stops where it would pass one again,
