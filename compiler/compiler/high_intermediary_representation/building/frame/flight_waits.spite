@@ -1,0 +1,186 @@
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var number_type = Model.Type('scalar', "Long")
+var truth_type = Model.Type('scalar', "Boolean")
+var work: Model.ClassModel? = null
+
+var _never: Long = 9_000_000_000_000_000_000
+
+func FlightWaits(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func known_work(): Model.ClassModel {
+    if work {
+        return work
+    }
+    var no_answer = Model.Type('nothing', "")
+    var handle_type = context.resolver.monomorphiser.handle_of("Concurrent", no_answer)
+    var values = Values(context)
+    values.need_the_scheduler(handle_type)
+    var work_type = Model.Type('object', handle_type.carrier)
+    var made = context.class_of(work_type)
+    work = made
+    return made
+}
+
+func call(name: String, on: Compiler.Value, arguments: List<Compiler.Value>): Compiler.Value {
+    var own_work = known_work()
+    var function = own_work.function_named(name)
+    crash function
+    return HighIntermediaryRepresentation.Values.Call(function, on, arguments, "", "")
+}
+
+func own_object_of(function: Model.FunctionModel): Compiler.Value {
+    var owner = context.program.class_named(function.owner)
+    crash owner
+    var own_type = owner.type_of_an_instance()
+    return HighIntermediaryRepresentation.Values.ThisRead(own_type)
+}
+
+func number(value: Long): HighIntermediaryRepresentation.Values.WholeNumber {
+    return HighIntermediaryRepresentation.Values.WholeNumber(number_type, value, false)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func lines_before(
+    function: Model.FunctionModel,
+    queued: Queued,
+    receiver: Compiler.Value?,
+    line: Integer,
+): List<Compiler.Statement> {
+    var lines = List<Compiler.Statement>()
+    queued.receiver = receiver
+    var waiting = wait_for_the(function, queued, true, line)
+    lines.append(waiting)
+    return lines
+}
+
+func tickets_asked_in(function: Model.FunctionModel): List<Compiler.Value> {
+    var since = asked_for_a_ticket("_first_ticket_of_the_pass", function)
+    var before = asked_for_a_ticket("_next_ticket", function)
+    return [since, before]
+}
+
+func asked_for_a_ticket(name: String, function: Model.FunctionModel): Compiler.Value {
+    var no_arguments = List<Compiler.Value>()
+    var own = own_object_of(function)
+    return call(name, own, no_arguments)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func wait_for_the(
+    function: Model.FunctionModel,
+    queued: Queued,
+    of_this_pass: Boolean,
+    line: Integer,
+): Compiler.Statement {
+    var asking = asked_with(queued, of_this_pass)
+    var own = own_object_of(function)
+    var condition = call("_waits_for_a_flight", own, asking)
+    var waiting = asked_with(queued, of_this_pass)
+    var other_own = own_object_of(function)
+    var flight = call("_flight_to_wait_for", other_own, waiting)
+    var joined = HighIntermediaryRepresentation.Values.Conversion(truth_type, 'join', flight, "")
+    var joining = HighIntermediaryRepresentation.Statements.Evaluate(joined, line)
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    body.statements.append(joining)
+    return HighIntermediaryRepresentation.Statements.While(condition, body, line)
+}
+
+func asked_with(queued: Queued, of_this_pass: Boolean): List<Compiler.Value> {
+    var asking = List<Compiler.Value>()
+    var always = number(0)
+    queued.always.append(always)
+    asking.append(always)
+    var on_the_same = number(0)
+    queued.on_the_same.append(on_the_same)
+    asking.append(on_the_same)
+    var receiver = receiver_or_none(queued.receiver)
+    asking.append(receiver)
+    if of_this_pass {
+        var since = HighIntermediaryRepresentation.Values.LocalRead(number_type, queued.since)
+        var before = HighIntermediaryRepresentation.Values.LocalRead(number_type, queued.before)
+        asking.append(since)
+        asking.append(before)
+        return asking
+    }
+    var from_the_first = number(0)
+    var to_the_last = number(_never)
+    asking.append(from_the_first)
+    asking.append(to_the_last)
+    return asking
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func receiver_or_none(receiver: Compiler.Value?): Compiler.Value {
+    var copied = copied_path(receiver)
+    if copied {
+        return copied
+    }
+    return number(0)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func wait_after_a_loop(function: Model.FunctionModel, bits: Long, line: Integer): Compiler.Statement {
+    var queued = Queued()
+    var waiting = wait_for_the(function, queued, false, line)
+    queued.waits_for(bits, 0)
+    return waiting
+}
+
+func begin_a_pass(function: Model.FunctionModel, line: Integer): Compiler.Statement {
+    var no_arguments = List<Compiler.Value>()
+    var own = own_object_of(function)
+    var beginning = call("_begin_a_pass", own, no_arguments)
+    return HighIntermediaryRepresentation.Statements.Evaluate(beginning, line)
+}
+
+# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
+func copied_path(value: Compiler.Value?): Compiler.Value? {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead or value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var object = copied_path(value.object)
+        fallback object
+        var read = value.copy()
+        read.object = object
+        return read
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.kind == 'proven'
+        var converted = copied_path(value.converted)
+        fallback converted
+        var made = value.copy()
+        made.converted = converted
+        return made
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return copied_item_read(value)
+    }
+    return null
+}
+
+func copied_item_read(asked: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    var language_names = Model.LanguageNames()
+    fallback asked.function.name == language_names.get_at_name and asked.arguments.count == 1
+    var asked_position = asked.arguments[0]
+    var receiver = copied_path(asked.receiver)
+    var position = copied_path(asked_position)
+    fallback receiver and position
+    var read = asked.copy()
+    read.receiver = receiver
+    read.arguments = [position]
+    return read
+}
