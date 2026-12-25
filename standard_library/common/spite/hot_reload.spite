@@ -43,10 +43,20 @@ var _deferred_checks = 0
 var _most_deferred_checks = 20
 var _server_pause_milliseconds = 100
 var _most_server_pauses = 6000
+var _line_question = Tcp.Client()
+var _asks_for_a_line = false
+var _line_heard = List<String>()
+var _line_waits_since: Long = -1
+var _line_tried_at: Long = 0
+var _said_the_line_waits = false
+var _said_a_save_goes_first = false
 var _room_size: Long = 1006632960
 var _room_step = 65536
 var _room_places = 64
 var _between_places = 1048576
+var _looked_at: Long = 0
+var _between_looks_milliseconds = 20
+var _saw_the_server = false
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#how-it-works
 func start(built_in: String, built_by: String, built_with: List<String>, watched_folders: List<String>) {
@@ -82,14 +92,18 @@ func check_point() {
     } else {
         _may_be_taken_back = false
     }
-    _tell_what_the_server_said()
+    if _is_time_to_look() {
+        _tell_what_the_server_said()
+        _saw_the_server = _waits_for_the_server and _server_listens()
+    }
     var changed = _saved_files()
     if holds_saved_code(changed) {
         _a_save_waits = true
         _note_the_saves(changed)
     }
+    fallback not _asks_for_a_line
     fallback not _asks or _heard_the_whole_answer()
-    var due = _asks or _a_save_waits or _waits_for_the_server and _server_listens()
+    var due = _asks or _a_save_waits or _waits_for_the_server and _saw_the_server
     fallback due
     if not _rescues_a_swap_here() and _deferred_checks < _most_deferred_checks {
         _deferred_checks = _deferred_checks + 1
@@ -104,6 +118,14 @@ func check_point() {
         _rescue_the_swap()
         _raise_the_check_point()
     }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
+func _is_time_to_look(): Boolean {
+    var now: Long = _clock.elapsed().total('milliseconds')
+    fallback now - _looked_at >= _between_looks_milliseconds
+    _looked_at = now
+    return true
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-save-is-compiled-while-the-program-goes-on
@@ -516,6 +538,116 @@ func reload_the_session(text: String): String {
     return told
 }
 
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func lets_the_program_go_on(): Boolean {
+    return not _runs_alone()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func answered_line(session: String): String? {
+    var now: Long = _clock.elapsed().total('milliseconds')
+    if _line_waits_since < 0 {
+        _line_waits_since = now
+        _said_the_line_waits = false
+        _said_a_save_goes_first = false
+    }
+    var told: String? = null
+    if _asks_for_a_line {
+        told = _heard_for_the_line()
+    } else if _a_save_goes_first() {
+        _say_a_save_goes_first()
+    } else if now - _line_tried_at >= _server_pause_milliseconds {
+        _line_tried_at = now
+        told = _asked_for_the_line(session)
+    }
+    var longest = _most_server_pauses * _server_pause_milliseconds
+    if told.class != String and not _asks_for_a_line and now - _line_waits_since > longest {
+        told = _refused_line("the compile server did not answer, so the line was not compiled: send it again once the server listens")
+    }
+    fallback told.class == String
+    _line_waits_since = -1
+    return told
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _a_save_goes_first(): Boolean {
+    fallback lost_the_manifest.is_empty
+    return _asks or _a_save_waits or _waits_for_the_server
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _say_a_save_goes_first() {
+    fallback _said_it_compiles or _waits_for_the_server
+    fallback not _said_a_save_goes_first
+    _said_a_save_goes_first = true
+    console.error("spite: the line waits for the save before it, and runs with the new code")
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _asked_for_the_line(session: String): String? {
+    if not lost_the_manifest.is_empty {
+        return _refused_line(lost_the_manifest)
+    }
+    if not reserve_the_room() {
+        return _refused_line("no room near the program could be reserved for the new code")
+    }
+    var executable = program.executable_path()
+    if executable.class != String {
+        return _refused_line("the program's own path could not be read")
+    }
+    session_facts = List<String>()
+    if not write_the_session(session) {
+        var path = session_path()
+        return _refused_line("a line is written to '{path}' for the compiler, and that file cannot be written")
+    }
+    quiet = true
+    _asks_for_a_line = _sent_the_question(_line_question, executable, next_address)
+    _line_heard = List<String>()
+    if not _asks_for_a_line and not _said_the_line_waits {
+        _said_the_line_waits = true
+        _say_the_line_waits()
+    }
+    quiet = false
+    return null
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _heard_for_the_line(): String? {
+    var connection = _line_question._connection
+    var line = connection._read_line_now()
+    while line.class == String and line != "end" {
+        if line != _compiles_in_full {
+            _line_heard.append(line)
+        }
+        line = connection._read_line_now()
+    }
+    var heard_the_end = line.class == String
+    fallback heard_the_end or connection.closed
+    _asks_for_a_line = false
+    _line_question.close()
+    fallback _understood(_line_heard, heard_the_end)
+    quiet = true
+    succeeded = true
+    _swapped_now = false
+    var told = _took_the_answer(next_address)
+    quiet = false
+    return told
+}
+
+func _refused_line(why: String): String {
+    quiet = true
+    var told = refused(why)
+    quiet = false
+    return told
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-line-is-compiled-while-the-program-goes-on
+func _drop_the_question_for_a_line() {
+    fallback _asks_for_a_line
+    _asks_for_a_line = false
+    _line_question.close()
+}
+
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func _rescues_a_swap_here(): Boolean
 
@@ -666,6 +798,7 @@ func _put_back_the_swap() {
     _put_back_values = List<Long>()
     _put_back_the_manifest()
     _drop_the_question()
+    _drop_the_question_for_a_line()
     last_answer = "the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload"
     console.error("spite: {last_answer}")
 }
@@ -805,6 +938,7 @@ func _mark_running_for(id: String) {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
 func _waits_for_the_server_now(): String {
     _waits_for_the_server = true
+    _saw_the_server = false
     last_answer = "the compile server is not listening yet, so the save reloads once it listens"
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
     if not _said_it_waits and not quiet and started_by_a_run.class == String {
