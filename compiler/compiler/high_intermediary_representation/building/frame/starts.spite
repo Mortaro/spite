@@ -33,6 +33,7 @@ var written_in_walk = List<Integer>()
 var walk_count = 0
 var returns_carried = Dictionary<String, String>()
 var parameter_writes = Dictionary<String, List<String>>()
+var noted_parameter_writes = Dictionary<String, Dictionary<String, Boolean>>()
 var parameter_writes_grew = false
 var derived = Dictionary<String, String>()
 var carried = Dictionary<String, String>()
@@ -235,6 +236,7 @@ func study_the_program() {
     gathered_effects = Dictionary<String, Mentions>()
     returns_carried = Dictionary<String, String>()
     parameter_writes = Dictionary<String, List<String>>()
+    noted_parameter_writes = Dictionary<String, Dictionary<String, Boolean>>()
     reached_steps = List<ReachedStep>()
     step_numbers = Dictionary<String, Integer>()
     leave_out_what_cannot_run()
@@ -1330,10 +1332,14 @@ func carries_a_parameter(locals: List<String>): Boolean {
 func note_a_parameter_write(attribute: String) {
     if not parameter_writes.contains(current_key) {
         parameter_writes[current_key] = List<String>()
+        noted_parameter_writes[current_key] = Dictionary<String, Boolean>()
     }
     var written = parameter_writes[current_key]
     crash written.class == List<String>
-    if not written.contains(attribute) {
+    var noted = noted_parameter_writes[current_key]
+    crash noted.class == Dictionary<String, Boolean>
+    if not noted.contains(attribute) {
+        noted[attribute] = true
         written.append(attribute)
         parameter_writes_grew = true
     }
