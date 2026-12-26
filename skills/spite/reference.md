@@ -409,7 +409,7 @@ its read is the error everywhere.
 - Numbers: `Integer` (32 bit, the default), `Long`, `Tiny`, `Short`, `Byte`, `UnsignedShort`, `UnsignedInteger`,
   `UnsignedLong`, `Float` (the default for decimals), `Double`. A decimal is always written with its point, never
   as a whole number: `speed * 2.0`, `half_of(4.0)`, `Vector3(1.0, 2.5, 0.0)`, `1.0..2.5` (a whole number where a
-  `Float` or `Double` is meant is rewritten with `fixed:`; generic code and a walk's copy per attribute keep their `0`). `Boolean`. `String` (double quotes only; escapes
+  `Float` or `Double` is meant is rewritten with `fixed:`; generic code and a walk's copy per attribute keep their `0`). A written decimal is never cut: `count = 3.9` or `show(3.9)` into a whole number is an error, `3.0` there is rewritten to `3`, and `[1, 2.5]` holds decimals; only `var count: Integer = 2.5` keeps the part before the point. `Boolean`. `String` (double quotes only; escapes
   `\n`, `\t`, `\r`, `\\`, `\"` and `\{` for a literal brace, in any order: `"\\\{"` is a backslash and a brace; a
   text inside a hole keeps its own escapes and holes). One character is a `Rune`: `text[index]` is the `Rune?` starting
   at byte `index` (`null` out of range or inside a character), `rune.unicode` its Unicode number (`"é"` is 233),
@@ -1059,7 +1059,9 @@ its read is the error everywhere.
   (`Runner.functions["run_each"]`); a selection is a member template (`Runner.functions.filter_name_ends_with("_each")`).
   `var walked = Runner.functions.filter(walks_each)` then `walked.each(run)` compiles `run` only for the functions
   whose `walks_each` copy is not a constant `false` (`function.name` is known in each copy), so a function the
-  filter refuses may take arguments `run` could not handle.
+  filter refuses may take arguments `run` could not handle. A walker over a class named in the code that reads
+  `function.name` gets a copy per function, with the name a constant in it. A local given a class that nothing
+  assigns again (`var kind: Class = Axle`, `var kind = Gear.Axle`) is that class, constant: `kind.attributes.count` folds.
   A name is selected, never built from text known only while running (holes known while compiling, `functions["set_{attribute.name}"]`, are a name written in the code). A line that only binds a singleton (`var console = Console()`)
   is no attribute: `.attributes`, a walk, `.index`, `.reads`, `.writes`, `.functions`'s `get_`/`set_` and `is_stateful`
   pass over it, and `attributes["console"]` is an error; a function that changes a singleton still makes its class stateful. A walk sees private `_` attributes and

@@ -35,11 +35,32 @@ func check_a_union_member(
         return check_a_function(context, function, shown, name)
     }
     var article = every_rule.article_of(shown)
-    var listed = holders.join(", ")
+    var listed = the_first_of(holders)
+    var has = "has"
+    if holders.count > 1 {
+        has = "have"
+    }
     return mistake(
         context,
-        "only {listed} has '{name}', and {article} {shown} may be another class: read it where its class is proven, like inside 'if value.class == {holders[0]} \{ }' (a call in the path, or a write or call since the test that may change it, undoes the proof)",
+        "a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == {holders[0]} \{ }' (a call in the path, or a later write or call, may undo it too): only {listed} {has} '{name}', and {article} {shown} may be another class",
     )
+}
+
+# ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func the_first_of(holders: List<String>): String {
+    var named = List<String>()
+    var index = 0
+    while index < holders.count and index < 3 {
+        var holder = holders[index]
+        named.append(holder)
+        index = index + 1
+    }
+    var listed = named.join(", ")
+    var more = holders.count - named.count
+    if more > 0 {
+        return "{listed} and {more} more"
+    }
+    return listed
 }
 
 func check_a_member(

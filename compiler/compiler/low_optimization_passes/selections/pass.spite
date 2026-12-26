@@ -25,7 +25,7 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func transformed(): LowIntermediaryRepresentation.LowFunction {
-    if function.is_resumable or holds_decimals {
+    if function.is_resumable {
         return function
     }
     var register_total = function.register_count
@@ -51,24 +51,6 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     return function
 }
 
-func get_holds_decimals(): Boolean {
-    var block_index = 0
-    while block_index < function.blocks.count {
-        var block = function.blocks[block_index]
-        if block.instructions.any(is_a_decimal) {
-            return true
-        }
-        block_index = block_index + 1
-    }
-    return false
-}
-
-func is_a_decimal(instruction: Compiler.Instruction): Boolean {
-    var is_decimal = instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic
-    is_decimal = is_decimal or instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare
-    return is_decimal or instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion
-}
-
 func count_the_operands() {
     var block_index = 0
     while block_index < function.blocks.count {
@@ -80,6 +62,9 @@ func count_the_operands() {
             operands.defines.each(count_a_definition)
             operands.uses.each(count_a_reading)
             if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+                compared[instruction.target] = true
+            }
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
                 compared[instruction.target] = true
             }
             index = index + 1
