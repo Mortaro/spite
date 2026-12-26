@@ -69,6 +69,7 @@ calendar of the system, and Linux opens none.
 - `_exists_on_the_disk()`: whether there is something at the path that is no folder.
 - `_removed_on_the_disk()`: removes the file; `false` when it can't.
 - `_handle_to_lock()`: opens the file, or makes it, to lock it; `null` when it can't.
+- `_locks_at_once(handle)`: whether the file could be locked without waiting; `false` when somebody else holds it. It closes the handle, so the lock is gone again.
 - `_rename_to(new_path)`: moves the file, in one step on one disk; `false` when it can't. To another disk Windows copies it, and Linux answers `false`.
 - `_open_handle(mode)`: the open file for `rb`, `wb` or `ab`, never 0; 0 when it can't be opened. `wb` keeps the old bytes, `ab` writes at the end.
 - `_close_handle(handle)`: closes it, and always answers 0.
@@ -118,6 +119,7 @@ calendar of the system, and Linux opens none.
 - `_milliseconds_now()`: a count that never goes back.
 - `_run_child()`: runs the program, gives it the input and keeps its output; the exit code, or `null` when it doesn't start.
 - `_quoted_argument(argument)`: the argument as the shell must read it, so that nothing in it is run.
+- `_console_text(bytes)`: a program's output as text; `null` when it is none. Windows also reads the console's code page.
 
 ### Program
 
