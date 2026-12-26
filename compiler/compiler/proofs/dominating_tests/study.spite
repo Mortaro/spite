@@ -10,6 +10,9 @@ var order_of = List<Integer>()
 var dominators = List<Integer>()
 var fact_keys = List<String>()
 var fact_values = List<Boolean>()
+var fact_is_kept = List<Boolean>()
+var fact_lefts = List<Integer>()
+var fact_rights = List<Integer>()
 var largest_function = 2000
 var facts = LowIntermediaryRepresentation.ProvenTests()
 var answered = 0
@@ -218,6 +221,9 @@ func find_the_facts() {
     while index < count {
         fact_keys.append("")
         fact_values.append(false)
+        fact_is_kept.append(false)
+        fact_lefts.append(-1)
+        fact_rights.append(-1)
         index = index + 1
     }
     (1..count - 1).each(note_a_fact)
@@ -231,9 +237,12 @@ func note_a_fact(block_index: Integer) {
     var branch = branch_of(only)
     fallback branch
     fallback compare_of(branch.condition, only)
-    var key = key_of(only, false)
-    fallback not key.is_empty
-    fact_keys[block_index] = key
+    var is_kept = compare_block == only and not is_written_from(only, compare_index + 1)
+    fallback is_kept or are_settled_before(only)
+    fact_is_kept[block_index] = is_kept
+    fact_keys[block_index] = key_of(false)
+    fact_lefts[block_index] = compared_left
+    fact_rights[block_index] = compared_right
     fact_values[block_index] = branch.when_true == block_index
 }
 
@@ -253,20 +262,18 @@ func decide_the_branch(block_index: Integer) {
     fallback compare_of(branch.condition, block_index)
     var at = compare_index
     var made_in = compare_block
+    var asked = key_of(false)
+    var opposite = key_of(true)
     var holder = block_index
     while holder != 0 {
-        var fact = fact_keys[holder]
-        crash fact.class == String
         var tested = dominators[holder]
         crash tested.class == Integer
-        if not fact.is_empty {
-            var value = fact_values[holder] == true
-            if fact == key_of(tested, false) {
+        if fact_lefts[holder] == compared_left and fact_rights[holder] == compared_right {
+            var fact = fact_keys[holder]
+            var is_the_same = fact == asked
+            if (is_the_same or fact == opposite) and still_holds(holder, tested, block_index) {
+                var value = fact_values[holder] == is_the_same
                 answer(block_index, made_in, at, value)
-                return
-            }
-            if fact == key_of(tested, true) {
-                answer(block_index, made_in, at, not value)
                 return
             }
         }
@@ -285,7 +292,7 @@ func answer(block_index: Integer, made_in: Integer, at: Integer, value: Boolean)
         number = 1
     }
     facts.decide(block_index, at, number)
-    answered = answered + 1
+    take_the_branch(block_index, value)
 }
 
 func take_the_branch(block_index: Integer, value: Boolean) {
@@ -333,14 +340,75 @@ func compare_of(condition: Integer, branch_block: Integer): Boolean {
     return false
 }
 
-func key_of(tested_block: Integer, inverted: Boolean): String {
-    fallback settled_before(compared_left, tested_block) and settled_before(compared_right, tested_block)
+func key_of(inverted: Boolean): String {
     var comparison = compared_comparison
     if inverted {
         fallback not compares_decimals or comparison == 'equal' or comparison == 'not_equal'
         comparison = opposite_of(compared_comparison)
     }
     return "{comparison} {compared_kind} r{compared_left} r{compared_right}"
+}
+
+# ../../../documentation/proofs.md#a-test-a-dominating-test-already-made-is-answered
+func still_holds(holder: Integer, tested_block: Integer, block_index: Integer): Boolean {
+    if is_stable(compared_left) and is_stable(compared_right) {
+        return are_settled_before(tested_block)
+    }
+    fallback fact_is_kept[holder] == true and compare_block == block_index
+    return not is_written_on_the_way(holder, block_index)
+}
+
+func is_written_on_the_way(holder: Integer, block_index: Integer): Boolean {
+    if is_written_between(block_index, 0, compare_index) {
+        return true
+    }
+    var seen = List<Boolean>()
+    while seen.count < function.blocks.count {
+        seen.append(false)
+    }
+    var waiting = List<Integer>()
+    if block_index != holder {
+        flow.predecessors_of(block_index).each(waiting.append)
+    }
+    while not waiting.is_empty {
+        var before = waiting.remove_last()
+        crash before.class == Integer
+        if seen[before] != true {
+            seen[before] = true
+            if is_written_from(before, 0) {
+                return true
+            }
+            if before != holder {
+                flow.predecessors_of(before).each(waiting.append)
+            }
+        }
+    }
+    return false
+}
+
+func is_written_from(block_index: Integer, start: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    return is_written_between(block_index, start, block.instructions.count)
+}
+
+func is_written_between(block_index: Integer, start: Integer, end: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    var index = start
+    while index < end and index < block.instructions.count {
+        var instruction = block.instructions[index]
+        operands.read(instruction)
+        if operands.defines.contains(compared_left) or operands.defines.contains(compared_right) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func are_settled_before(tested_block: Integer): Boolean {
+    return settled_before(compared_left, tested_block) and settled_before(compared_right, tested_block)
 }
 
 func opposite_of(

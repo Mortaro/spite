@@ -34,8 +34,14 @@ var waiting_keys = List<String>()
 var made_functions = Dictionary<String, Boolean>()
 var removed_functions = Dictionary<String, Boolean>()
 var standard_classes = Dictionary<String, Boolean>()
+var call_forms = Dictionary<String, String>()
+var old_bodies = Dictionary<String, String>()
+var body_reads = Dictionary<String, String>()
+var callers = Dictionary<String, List<String>>()
+var stopping = Dictionary<String, Boolean>()
 
 var _made_by_the_compiler = "-"
+var _may_be_stopped = "!"
 
 func add_a_function(key: String, stub: Long, slot: Long, digest: String, owner: String) {
     if not function_keys.contains(key) {
@@ -203,4 +209,158 @@ func get_largest_class_id(): Integer {
         index = index + 1
     }
     return largest
+}
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func call_form_of(key: String): String {
+    var form = call_forms[key]
+    fallback form.class == String
+    return form
+}
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func is_called_otherwise(key: String, form: String): Boolean {
+    var before = call_form_of(key).split(" ")
+    var now = form.split(" ")
+    if before[0] != now[0] {
+        return true
+    }
+    var names_before = before[1]
+    var names_now = now[1]
+    fallback names_before and names_now
+    var places_before = names_before.split(",")
+    var places_now = names_now.split(",")
+    return any_changed_places(places_before, places_now)
+}
+
+func any_changed_places(before: List<String>, now: List<String>): Boolean {
+    var index = 0
+    while index < before.count {
+        var name = before[index]
+        if now[index] != name and now.contains(name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func keep_the_old_body_of(key: String, renewed: Dictionary<String, Boolean>) {
+    fallback digests.contains(key)
+    var base = key.split("$")[0]
+    crash base
+    if is_called_as_it_was(base, renewed) {
+        note_an_old_body(base)
+    }
+    function_keys.remove(key)
+    stubs.remove_at(key)
+    slots.remove_at(key)
+    states.remove_at("slot.{key}")
+    digests.remove_at(key)
+    owners.remove_at(key)
+    lowered_keys.remove(key)
+    lowered_digests.remove_at(key)
+    written_at_last(key)
+}
+
+func note_an_old_body(key: String) {
+    var read = body_reads[key]
+    if read.class != String {
+        read = ""
+    }
+    var known = old_bodies[key]
+    if known.class == String and known != read {
+        old_bodies[key] = "{known},{read}"
+        return
+    }
+    old_bodies[key] = read
+}
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func ask_for_new_code_of(key: String) {
+    fallback digests.contains(key) and waiting[key] != true
+    digests[key] = ""
+    lowered_keys.remove(key)
+    lowered_digests.remove_at(key)
+}
+
+# ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func note_a_caller(key: String, caller: String) {
+    var known = callers[key]
+    if known.class != List<String> {
+        callers[key] = [caller]
+    } else if not known.contains(caller) {
+        known.append(caller)
+    }
+}
+
+# ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func note_a_stopped_caller(key: String) {
+    note_a_caller(key, _may_be_stopped)
+}
+
+# ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func note_that_it_may_be_stopped(key: String) {
+    fallback not stopping.contains(key)
+    stopping[key] = true
+    var known = callers[key]
+    fallback known.class == List<String>
+    known.each(note_that_it_may_be_stopped)
+}
+
+# ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func is_called_as_it_was(key: String, renewed: Dictionary<String, Boolean>): Boolean {
+    var pending = [key]
+    var seen = Dictionary<String, Boolean>()
+    while not pending.is_empty {
+        var called = pending.remove_last()
+        crash called.class == String
+        var known = callers[called]
+        if known.class == List<String> and not seen.contains(called) {
+            var index = 0
+            while index < known.count {
+                var caller = known[index]
+                if caller == _may_be_stopped or stopping.contains(caller) {
+                    return true
+                }
+                if renewed.contains(caller) or old_bodies.contains(caller) {
+                    pending.append(caller)
+                }
+                index = index + 1
+            }
+        }
+        seen[called] = true
+    }
+    return false
+}
+
+# ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func attributes_read_by_an_old_body(key: String, gone: List<String>): String {
+    var read = old_bodies[key]
+    fallback read.class == String
+    return attributes_among(read, gone)
+}
+
+# ../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func attributes_read_by(key: String, gone: List<String>): String {
+    var read = body_reads[key]
+    fallback read.class == String
+    return attributes_among(read, gone)
+}
+
+func attributes_among(read: String, gone: List<String>): String {
+    var names = read.split(",")
+    var found = List<String>()
+    var index = 0
+    while index < gone.count {
+        var attribute = gone[index]
+        var name = attribute.split(".").last
+        crash name.class == String
+        if names.contains(attribute) or names.contains("shape {name}") {
+            found.append(attribute)
+        }
+        index = index + 1
+    }
+    return found.join(", ")
 }

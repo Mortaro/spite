@@ -5,6 +5,7 @@ var taken = Dictionary<String, List<Integer>>()
 var shape_members = List<String>()
 var quiet = Dictionary<String, Boolean>()
 var visiting = List<String>()
+var quiet_on_trust = List<String>()
 var excluded: List<String>
 
 func TakenParameters(starting_model: Model.ProgramModel, starting_excluded: List<String>) {
@@ -80,7 +81,7 @@ func may_take(function: Model.FunctionModel): Boolean {
     var language_names = Model.LanguageNames()
     fallback not function.is_written_by_the_compiler and not function.is_synthetic and function.declaration
     fallback function.has_a_body
-    fallback function.name != language_names.drop_name and function.name != "_attribute_defaults" and not function.fused
+    fallback function.name != language_names.drop_name and function.name != "_attribute_defaults"
     var key = function.key
     fallback not excluded.contains(key) and not shape_members.contains(function.name) and not key.starts_with("Spite.")
     var owner = model.class_named(function.owner)
@@ -229,7 +230,20 @@ func frees_quietly(class_key: String): Boolean {
     var answer = holds_only_quiet(found)
     crash visiting.remove_last().class == String
     quiet[class_key] = answer
+    if not visiting.is_empty {
+        quiet_on_trust.append(class_key)
+        return answer
+    }
+    if not answer {
+        quiet_on_trust.each(forget_the_quiet)
+    }
+    quiet_on_trust.clear()
     return answer
+}
+
+# ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted
+func forget_the_quiet(class_key: String) {
+    quiet.remove_at(class_key)
 }
 
 func holds_only_quiet(found: Model.ClassModel): Boolean {

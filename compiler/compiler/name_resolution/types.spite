@@ -749,6 +749,21 @@ func template_of(owner_file: Mapping.ClassFile): Model.ClassModel? {
 }
 
 func declared_type_of(path: List<String>): Model.Type? {
+    var written = written_type_of(path)
+    fallback written
+    return same_members.same_member_type(written)
+}
+
+# ../../documentation/architecture.md#two-types-with-the-same-members
+func written_type_in(path: List<String>, model: Model.ClassModel): Model.Type? {
+    var outer = state.context
+    state.context = model
+    var found = written_type_of(path)
+    state.context = outer
+    return found
+}
+
+func written_type_of(path: List<String>): Model.Type? {
     var owner = state.context
     var name = path[0]
     crash name.class == String
@@ -777,19 +792,9 @@ func declared_type_of(path: List<String>): Model.Type? {
         owner = owner_model
         name = last_name
     }
-    var made_enum = owner.enum_named(name)
-    if made_enum {
-        return Model.Type('enumeration', made_enum.key)
-    }
-    var made_union = owner.union_named(name)
-    if made_union {
-        var union_type = Model.Type('union', made_union.key)
-        return same_members.same_member_type(union_type)
-    }
-    var made_shape = owner.shape_named(name)
-    if made_shape {
-        var shape_type = Model.Type('shape', made_shape.key)
-        return same_members.same_member_type(shape_type)
+    var declared = declared_in(owner, name)
+    if declared {
+        return declared
     }
     fallback path.count == 1
     var outer_declared = declared_in_an_outer_class(name)
@@ -876,13 +881,11 @@ func declared_in(model: Model.ClassModel, name: String): Model.Type? {
     }
     var made_union = model.union_named(name)
     if made_union {
-        var union_type = Model.Type('union', made_union.key)
-        return same_members.same_member_type(union_type)
+        return Model.Type('union', made_union.key)
     }
     var made_shape = model.shape_named(name)
     if made_shape {
-        var shape_type = Model.Type('shape', made_shape.key)
-        return same_members.same_member_type(shape_type)
+        return Model.Type('shape', made_shape.key)
     }
     return null
 }

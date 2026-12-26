@@ -1,10 +1,17 @@
 func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
+    move(low, false)
+}
+
+func move(low: LowIntermediaryRepresentation.LoweredProgram, loads_only: Boolean) {
     var index = 0
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
-        if low.is_selected(function.key) {
+        var is_worth_it = not loads_only or function.has_lost_a_branch
+        if is_worth_it and low.is_selected(function.key) {
             var pass = Pass(function)
+            pass.moves_loads_only = loads_only
             pass.uses_threads = low.uses_threads
+            pass.written_by_calls = low.written_by_calls
             pass.locked_owners = low.locked_singletons
             pass.shared_owners = low.shared_classes
             pass.quiet_labels = low.header.rested_singletons(low.quiet_singletons)

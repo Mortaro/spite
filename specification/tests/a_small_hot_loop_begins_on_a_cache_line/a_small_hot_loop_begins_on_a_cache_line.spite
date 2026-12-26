@@ -1,0 +1,127 @@
+var console = Console()
+var program = Program()
+
+var _rounds = 1000
+var _line = 64
+
+# ../../../compiler/documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
+func ASmallHotLoopBeginsOnACacheLine() {
+    var path = program.executable_path()
+    crash path.class == String
+    var depth = path.length
+    var total = stepped_sum(_rounds, depth)
+    console.print("total:", total)
+    var printed = function_named("ASmallHotLoopBeginsOnACacheLine.stepped_sum")
+    var lines = printed.lines()
+    var starts = Dictionary<String, Integer>()
+    var waiting = ""
+    var found = false
+    var on_a_line = true
+    var index = 1
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("  block ") {
+            waiting = after(line, "  block ")
+        } else if line.starts_with("    ") {
+            var place = place_of(line)
+            if not waiting.is_empty {
+                starts[waiting] = place
+                waiting = ""
+            }
+            var targets = jumped_to(line)
+            var target_index = 0
+            while target_index < targets.count {
+                var start = starts[targets[target_index]]
+                if start.class == Integer and start <= place {
+                    found = true
+                    on_a_line = on_a_line and start % _line == 0
+                }
+                target_index = target_index + 1
+            }
+        }
+        index = index + 1
+    }
+    console.print("the loop is found:", found)
+    console.print("the loop begins a cache line:", on_a_line)
+}
+
+func stepped_sum(rounds: Integer, depth: Integer): Integer {
+    if depth > 0 {
+        return stepped_sum(rounds, depth - 1)
+    }
+    var total = 0
+    var value = 1
+    var round = 0
+    while round < rounds {
+        value = value * 7 % 1013
+        if value % 3 == 0 {
+            total = total + value
+        }
+        round = round + 1
+    }
+    return total
+}
+
+func jumped_to(line: String): List<String> {
+    var targets = List<String>()
+    var written = after(line, " | ")
+    var parts = written.split("block ")
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        var number = ""
+        var at = 0
+        while at < part.length and "0123456789".contains("{part[at]}") {
+            number = "{number}{part[at]}"
+            at = at + 1
+        }
+        if not number.is_empty {
+            targets.append(number)
+        }
+        index = index + 1
+    }
+    return targets
+}
+
+func place_of(line: String): Integer {
+    var digits = "0123456789abcdef"
+    var place = 0
+    var index = 4
+    while index < 12 {
+        var digit = digits.index_of("{line[index]}")
+        crash digit.class == Integer
+        place = place * 16 + digit
+        index = index + 1
+    }
+    return place
+}
+
+func after(text: String, mark: String): String {
+    var at = text.index_of(mark)
+    crash at.class == Integer
+    var length = text.length
+    var rest = text.slice(at + mark.length, length)
+    crash rest.class == String
+    return rest
+}
+
+func function_named(name: String): String {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.machine_code.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    var functions = text.split("function ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}

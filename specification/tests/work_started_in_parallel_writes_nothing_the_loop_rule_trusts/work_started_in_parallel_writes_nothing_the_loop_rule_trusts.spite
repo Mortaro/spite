@@ -1,0 +1,93 @@
+# ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+
+var console = Console()
+
+var root = "../compiler/compiler"
+var starts = List<String>()
+var unlinked = List<String>()
+var link = "proofs.md#a-value-no-other-thread-writes-leaves-its-loop"
+var parallel_start = "handle_of(\"Parallel\""
+var known_starts = [
+    "high_optimization_passes/banded_loops/position_loops.spite"
+    "high_optimization_passes/overlapped_work/pass.spite"
+]
+
+# ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func WorkStartedInParallelWritesNothingTheLoopRuleTrusts() {
+    var top_path: Path? = root
+    crash top_path
+    var top = Directory(top_path)
+    read_a_folder(top, "")
+    var number = starts.count
+    console.print("files that start work in parallel: {number}")
+    known_starts.each(show_a_known_start)
+    starts.each(judge_a_start)
+    unlinked.each(show_an_unlinked)
+    var studied = text_of("low_intermediary_representation/studied_calls.spite")
+    var leaves_it_out = not studied.contains("started_in_parallel")
+    console.print("the loop rule leaves work started in parallel out of what runs beside:", leaves_it_out)
+    var waits = text_of("high_intermediary_representation/waits.spite")
+    var parts = waits.split("started_in_parallel.append(key)")
+    var places = parts.count - 1
+    console.print("places that note a parallel start apart:", places)
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries.class == List<Directory.Entry>
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    read_a_folder(folder, "{relative}{name}/")
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text.class == String
+    fallback text.contains(parallel_start)
+    var path = "{relative}{name}"
+    starts.append(path)
+    if not text.contains(link) {
+        unlinked.append(path)
+    }
+}
+
+func show_a_known_start(path: String) {
+    if starts.contains(path) {
+        console.print(path)
+        return
+    }
+    console.print("{path}: starts no work in parallel any more; take it off the list")
+}
+
+func judge_a_start(path: String) {
+    fallback not known_starts.contains(path)
+    console.print(
+        "{path}: starts work in parallel, which the loop rule takes as writing nothing another loop reads; prove that and list it here",
+    )
+}
+
+func show_an_unlinked(path: String) {
+    console.print("{path}: names no link to the loop rule it rests on")
+}
+
+func text_of(path: String): String {
+    var file_path: Path? = "{root}/{path}"
+    crash file_path
+    var text = File(file_path).read_as_string()
+    crash text.class == String
+    return text
+}

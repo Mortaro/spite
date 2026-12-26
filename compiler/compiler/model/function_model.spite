@@ -23,7 +23,6 @@ var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration?
 var declared: DeclaredFunction?
 var binding: TemplateBinding?
 var walk_copy: WalkCopy?
-var fused: FusedStep?
 var is_synthetic: Boolean
 var is_written_by_the_compiler: Boolean
 var is_an_attribute: Boolean
@@ -37,7 +36,6 @@ func FunctionModel(
     starting_declared: DeclaredFunction?,
     starting_binding: TemplateBinding?,
     starting_walk_copy: WalkCopy?,
-    starting_fused: FusedStep?,
     starting_is_synthetic: Boolean,
     starting_is_written_by_the_compiler: Boolean,
     starting_is_an_attribute: Boolean,
@@ -50,7 +48,6 @@ func FunctionModel(
     declared = starting_declared
     binding = starting_binding
     walk_copy = starting_walk_copy
-    fused = starting_fused
     is_synthetic = starting_is_synthetic
     is_written_by_the_compiler = starting_is_written_by_the_compiler
     is_an_attribute = starting_is_an_attribute
@@ -235,4 +232,38 @@ func get_has_a_body(): Boolean {
         return true
     }
     return false
+}
+
+# ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
+func get_call_form(): String {
+    var taken = List<String>()
+    var names = List<String>()
+    var takes_two_alike = false
+    var index = 0
+    while index < parameters.count {
+        var parameter = parameters[index]
+        var shown = parameter.parameter_type.call_form
+        if taken.contains(shown) {
+            takes_two_alike = true
+        }
+        taken.append(shown)
+        names.append(parameter.name)
+        index = index + 1
+    }
+    fallback answer or not taken.is_empty
+    var parts = [taken.join(",")]
+    if answer {
+        var answered = answer.call_form
+        parts.append(answered)
+    } else {
+        parts.append("nothing")
+    }
+    var digest = Digest()
+    var whole = parts.join(">")
+    digest.add_text(whole)
+    if takes_two_alike {
+        var shown_names = names.join(",")
+        return "{digest.digest_text} {shown_names}"
+    }
+    return digest.digest_text
 }

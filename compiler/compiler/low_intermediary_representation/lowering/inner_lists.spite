@@ -1,0 +1,322 @@
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var meanings = Meanings()
+var library_members = Symbols.LibraryMembers()
+var language_names = Model.LanguageNames()
+
+var _word = 8
+
+func InnerLists(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+}
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func answer_of(call: HighIntermediaryRepresentation.Values.Call): Lowered? {
+    var list = inner_list_of(call.receiver)
+    fallback list
+    var name = call.function.name
+    if name == library_members.list_count {
+        var count = count_of(list)
+        return known_answer(list, count)
+    }
+    if name == library_members.list_is_empty {
+        return known_answer(list, 0)
+    }
+    if name == language_names.get_at_name {
+        return item_or_null(list, call)
+    }
+    if name == language_names.set_at_name and is_a_known_item(list, call.arguments[0]) {
+        return written_item(list, call)
+    }
+    return null
+}
+
+func inner_list_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback lowering.state.layout.holds_items_inside(value.attribute)
+        return value
+    }
+    return null
+}
+
+func count_of(list: HighIntermediaryRepresentation.Values.AttributeRead): Integer {
+    return lowering.state.layout.items_inside(list.attribute)
+}
+
+func is_a_known_item(list: HighIntermediaryRepresentation.Values.AttributeRead, position: Compiler.Value?): Boolean {
+    if position.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return position.number >= 0 and position.number < count_of(list)
+    }
+    return false
+}
+
+func known_answer(list: HighIntermediaryRepresentation.Values.AttributeRead, answer: Integer): Lowered {
+    var lowering_counting = Counting(lowering.state)
+    crash list.object
+    var object = lowering.lower_value(list.object)
+    lowering_counting.discard(object, list.object.value_type)
+    var register = lowering.constant(answer)
+    return lowering.single(register)
+}
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func proven_item(conversion: HighIntermediaryRepresentation.Values.Conversion): Lowered? {
+    var call = conversion.converted
+    if call.class == HighIntermediaryRepresentation.Values.Call {
+        fallback call.function.name == language_names.get_at_name
+        var list = inner_list_of(call.receiver)
+        fallback list
+        return read_the_item(list, call, conversion.shown)
+    }
+    return null
+}
+
+func read_the_item(
+    list: HighIntermediaryRepresentation.Values.AttributeRead,
+    call: HighIntermediaryRepresentation.Values.Call,
+    shown: String,
+): Lowered {
+    var lowering_conversions = Conversions(lowering.state)
+    var outer = lowering.state.pending_releases
+    lowering.state.pending_releases = List<Integer>()
+    var object = held_object(list)
+    var position = call.arguments[0]
+    var at = lowering.lower_value(position)
+    if not is_a_known_item(list, position) {
+        var inside = tested_place(list, at.value)
+        var tested = Lowered(-1, inside)
+        lowering_conversions.stop_if_missing(tested, shown)
+    }
+    var item = loaded_item(list, object, position, at.value)
+    let_go_of_the_object(outer)
+    return lowering.single(item)
+}
+
+# ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
+func presence_of(tested: Compiler.Value?): Lowered? {
+    if tested.class == HighIntermediaryRepresentation.Values.Call {
+        fallback tested.function.name == language_names.get_at_name
+        var list = inner_list_of(tested.receiver)
+        fallback list
+        return presence_of_an_item(list, tested)
+    }
+    return null
+}
+
+func presence_of_an_item(
+    list: HighIntermediaryRepresentation.Values.AttributeRead,
+    call: HighIntermediaryRepresentation.Values.Call,
+): Lowered {
+    var outer = lowering.state.pending_releases
+    lowering.state.pending_releases = List<Integer>()
+    crash held_object(list) >= 0
+    var at = lowering.lower_value(call.arguments[0])
+    var inside = tested_place(list, at.value)
+    let_go_of_the_object(outer)
+    return lowering.single(inside)
+}
+
+func item_or_null(
+    list: HighIntermediaryRepresentation.Values.AttributeRead,
+    call: HighIntermediaryRepresentation.Values.Call,
+): Lowered {
+    var outer = lowering.state.pending_releases
+    lowering.state.pending_releases = List<Integer>()
+    var object = held_object(list)
+    var position = call.arguments[0]
+    var at = lowering.lower_value(position)
+    if is_a_known_item(list, position) {
+        var known = loaded_item(list, object, position, at.value)
+        var present = lowering.constant(1)
+        let_go_of_the_object(outer)
+        return Lowered(known, present)
+    }
+    var inside = tested_place(list, at.value)
+    var answer = lowering.new_register()
+    var zero = lowering.constant(0)
+    var zeroed = LowIntermediaryRepresentation.Instructions.Copy(answer, zero)
+    lowering.emit(zeroed)
+    var reading = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(inside, reading, after)
+    lowering.emit(test)
+    lowering.switch_to(reading)
+    var item = loaded_item(list, object, position, at.value)
+    var taken = LowIntermediaryRepresentation.Instructions.Copy(answer, item)
+    lowering.emit(taken)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+    let_go_of_the_object(outer)
+    return Lowered(answer, inside)
+}
+
+func written_item(
+    list: HighIntermediaryRepresentation.Values.AttributeRead,
+    call: HighIntermediaryRepresentation.Values.Call,
+): Lowered {
+    var outer = lowering.state.pending_releases
+    lowering.state.pending_releases = List<Integer>()
+    var object = held_object(list)
+    var given = lowering.lower_value(call.arguments[1])
+    var element = element_of(list)
+    var place = place_of(list, call.arguments[0])
+    var width = lowering.width_of(element)
+    var region = lowering.items_region_of(list.value_type.name, element)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, place, given.value, width, region, false)
+    lowering.emit(stored)
+    let_go_of_the_object(outer)
+    return Lowered(-1, -1)
+}
+
+func held_object(list: HighIntermediaryRepresentation.Values.AttributeRead): Integer {
+    var lowering_counting = Counting(lowering.state)
+    crash list.object
+    var object = lowering.lower_value(list.object)
+    lowering_counting.release_later(object, list.object.value_type)
+    return object.value
+}
+
+func let_go_of_the_object(outer: List<Integer>) {
+    var lowering_counting = Counting(lowering.state)
+    lowering_counting.release_the_pending()
+    lowering.state.pending_releases = outer
+}
+
+func tested_place(list: HighIntermediaryRepresentation.Values.AttributeRead, at: Integer): Integer {
+    var known_count = count_of(list)
+    var count = lowering.constant(known_count)
+    var inside = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(inside, 'less', at, count, false)
+    lowering.emit(compared)
+    return inside
+}
+
+func place_of(list: HighIntermediaryRepresentation.Values.AttributeRead, position: Compiler.Value?): Integer {
+    var start = lowering.state.layout.offset_of(list.attribute)
+    if position.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        var index: Integer? = position.number
+        crash index.class == Integer
+        var element = element_of(list)
+        return start + index * meanings.item_size_of(element)
+    }
+    return start
+}
+
+func loaded_item(
+    list: HighIntermediaryRepresentation.Values.AttributeRead,
+    object: Integer,
+    position: Compiler.Value?,
+    at: Integer,
+): Integer {
+    var element = element_of(list)
+    var base = object
+    if position.class != HighIntermediaryRepresentation.Values.WholeNumber {
+        base = past_the_items(object, at, element)
+    }
+    var item = lowering.new_register()
+    var place = place_of(list, position)
+    var width = lowering.width_of(element)
+    var signed = lowering.is_signed(element)
+    var region = lowering.items_region_of(list.value_type.name, element)
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(item, base, place, width, signed, region, false)
+    lowering.emit(loaded)
+    return item
+}
+
+func past_the_items(object: Integer, at: Integer, element: Model.Type): Integer {
+    var item_size = meanings.item_size_of(element)
+    var size = lowering.constant(item_size)
+    var scaled = lowering.new_register()
+    var multiplied = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        scaled,
+        'multiply',
+        at,
+        size,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(multiplied)
+    return lowering.address_plus(object, scaled)
+}
+
+func element_of(list: HighIntermediaryRepresentation.Values.AttributeRead): Model.Type {
+    var owner = lowering.state.layout.program.class_named(list.value_type.name)
+    crash owner
+    var element = owner.bound_types["$element_type"]
+    crash element
+    return element
+}
+
+# ../../../documentation/optimizations.md#a-reader-is-handed-a-list-that-points-inside
+func handed_whole(object: Integer, attribute: Model.AttributeModel): Lowered {
+    var layout = lowering.state.layout
+    var list_key = attribute.attribute_type.name
+    var list_size = rounded_size_of(list_key)
+    var size = list_size + rounded_size_of("Buffer")
+    var list = lowering.new_register()
+    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(list, size, size)
+    lowering.emit(taken)
+    var past_the_list = lowering.constant(list_size)
+    var buffer = lowering.address_plus(list, past_the_list)
+    var start = layout.offset_of(attribute)
+    var to_the_items = lowering.constant(start)
+    var items = lowering.address_plus(object, to_the_items)
+    var count = layout.items_inside(attribute)
+    var owner = layout.program.class_named(list_key)
+    crash owner
+    var element = owner.bound_types["$element_type"]
+    crash element
+    var bytes = count * meanings.item_size_of(element)
+    write_the_head(list, list_key)
+    write_a_number(list, list_key, library_members.length, count)
+    write_a_number(list, list_key, library_members.list_capacity, count)
+    var buffer_attribute = owner.attribute_named(library_members.buffer)
+    crash buffer_attribute
+    var buffer_place = layout.offset_of(buffer_attribute)
+    write_a_pointer(list, buffer_place, buffer, "{list_key}.{library_members.buffer}")
+    write_the_head(buffer, "Buffer")
+    write_a_number(buffer, "Buffer", library_members.buffer_filled_bytes, bytes)
+    write_a_number(buffer, "Buffer", library_members.buffer_reserved_bytes, bytes)
+    write_a_pointer(buffer, layout.storage_offset, items, "Buffer.$storage")
+    return lowering.single(list)
+}
+
+func rounded_size_of(class_key: String): Integer {
+    var size = lowering.state.layout.size_of(class_key)
+    return (size + _word - 1) / _word * _word
+}
+
+func write_the_head(object: Integer, class_key: String) {
+    var layout = lowering.state.layout
+    if layout.has_a_class_word(class_key) {
+        var class_id = lowering.class_id_constant(class_key)
+        var stored_id = lowering.state.program.class_word_write(object, class_id)
+        lowering.emit(stored_id)
+    }
+    var count = lowering.constant(layout.immortal_count)
+    var stored_count = LowIntermediaryRepresentation.Instructions.Store(object, _word, count, 'bits_64', "", false)
+    lowering.emit(stored_count)
+}
+
+func write_a_number(object: Integer, class_key: String, name: String, number: Integer) {
+    var layout = lowering.state.layout
+    var region = "{class_key}.{name}"
+    fallback layout.has_slot_named(region)
+    var owner = layout.program.class_named(class_key)
+    crash owner
+    var attribute = owner.attribute_named(name)
+    crash attribute
+    var place = layout.offset_of(attribute)
+    var width = lowering.width_of(attribute.attribute_type)
+    var written = lowering.constant(number)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, place, written, width, region, false)
+    lowering.emit(stored)
+}
+
+func write_a_pointer(object: Integer, place: Integer, pointer: Integer, region: String) {
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, place, pointer, 'bits_64', region, false)
+    lowering.emit(stored)
+}

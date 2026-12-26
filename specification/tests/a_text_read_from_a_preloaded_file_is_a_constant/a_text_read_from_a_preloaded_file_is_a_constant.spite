@@ -1,0 +1,33 @@
+var console = Console()
+var program = Program()
+var shaders = Volume("shaders")
+
+var _noise = shaders.file("noise.txt").read_as_string()
+
+func ATextReadFromAPreloadedFileIsAConstant() {
+    preload "shaders"
+    var file = shaders.file("folder/dissolve.txt")
+    var length = 0
+    var index = 0
+    while index < 1000 {
+        var source = file.read_as_string()
+        crash source.class == String
+        length = length + source.length
+        var again = shaders.file("noise.txt").read_as_string()
+        crash again.class == String
+        length = length + again.length
+        index = index + 1
+    }
+    console.print("read", length)
+    var nothing = shaders.file("nothing.txt").read_as_string()
+    crash nothing.class == String
+    var missing = shaders.file("missing.txt").read_as_string()
+    console.print("nothing", nothing.length, "missing", missing)
+    crash _noise.class == String
+    console.print(_noise)
+    var before = program.live_allocations()
+    var held = shaders.file("long.txt").read_as_string()
+    var after = program.live_allocations()
+    crash held.class == String
+    console.print("held", held.length, "allocations", after - before)
+}

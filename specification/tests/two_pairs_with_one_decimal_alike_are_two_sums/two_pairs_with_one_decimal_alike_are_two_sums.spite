@@ -1,0 +1,48 @@
+var console = Console()
+var program = Program()
+
+# ../../../compiler/documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
+func TwoPairsWithOneDecimalAlikeAreTwoSums() {
+    var line = program.command_line()
+    var shift: Double = line.length % 1
+    var first = Point()
+    first.x = 1.5 + shift
+    first.y = 2.25 + shift
+    var second = Point()
+    second.x = 10.0 + shift
+    second.y = 20.0 + shift
+    var third = Point()
+    third.x = 10.0 + shift
+    third.y = 300.0 + shift
+    var near = moved(first, second)
+    var far = moved(first, third)
+    console.print("near:", near.x, near.y)
+    console.print("far:", far.x, far.y)
+    var mixed = moved_apart(first, second, third)
+    console.print("mixed:", mixed.x, mixed.y)
+    var scaled_near = scaled(first, second)
+    var scaled_far = scaled(first, third)
+    console.print("scaled near:", scaled_near.x, scaled_near.y)
+    console.print("scaled far:", scaled_far.x, scaled_far.y)
+}
+
+func moved(from: Point, by: Point): Point {
+    var made = Point()
+    made.x = from.x + by.x
+    made.y = from.y + by.y
+    return made
+}
+
+func scaled(from: Point, by: Point): Point {
+    var made = Point()
+    made.x = from.x * by.x
+    made.y = from.y * by.y
+    return made
+}
+
+func moved_apart(from: Point, by: Point, up: Point): Point {
+    var made = Point()
+    made.x = from.x + by.x
+    made.y = from.y + up.y
+    return made
+}
