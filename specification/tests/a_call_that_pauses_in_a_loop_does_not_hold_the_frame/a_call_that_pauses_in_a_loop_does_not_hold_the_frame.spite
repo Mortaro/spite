@@ -8,37 +8,53 @@ var through_a_call = Keeper()
 var nested = Keeper()
 var after_the_loop = Keeper()
 var frames = 0
+var waited = 0
+
+var _frames_that_must_run = 5
 
 func ACallThatPausesInALoopDoesNotHoldTheFrame() {
     var one_millisecond = Duration(1, 'milliseconds')
-    while plain.kept.is_empty {
+    frames = 0
+    waited = 0
+    while frames < 100 {
         frames = frames + 1
         if frames == 3 {
             plain.keep_in_a_loop()
         }
+        if frames > 3 and plain.kept.is_empty {
+            waited = waited + 1
+        }
         program.sleep(one_millisecond)
     }
-    console.print("in a loop, frames kept stepping:", frames > 5)
+    console.print("in a loop, frames that ran while it waited:", waited > _frames_that_must_run)
 
     frames = 0
-    while through_a_call.kept.is_empty {
+    waited = 0
+    while frames < 100 {
         frames = frames + 1
         if frames == 3 {
             through_a_call.keep_through_a_call()
         }
+        if frames > 3 and through_a_call.kept.is_empty {
+            waited = waited + 1
+        }
         program.sleep(one_millisecond)
     }
-    console.print("through a call, frames kept stepping:", frames > 5)
+    console.print("through a call, frames that ran while it waited:", waited > _frames_that_must_run)
 
     frames = 0
-    while nested.kept.is_empty {
+    waited = 0
+    while frames < 100 {
         frames = frames + 1
         if frames == 3 {
             nested.keep_in_nested_loops()
         }
+        if frames > 3 and nested.kept.is_empty {
+            waited = waited + 1
+        }
         program.sleep(one_millisecond)
     }
-    console.print("in nested loops, frames kept stepping:", frames > 5)
+    console.print("in nested loops, frames that ran while it waited:", waited > _frames_that_must_run)
 
     frames = 0
     while frames < 3 {
