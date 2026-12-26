@@ -186,6 +186,7 @@ Windows.
 
 1. Build in `compiler/compiler/`: `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe` is the development
    build, for trying a change. Add `--release` for the optimised one.
+   The first thing a new release compiler does is compile a hello world and its own source.
 2. Run the tests your change touches: in `specification/`, `runner/.spite/build/runner.exe --tests=tests/<name>,conformance/<name>`.
 3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
    `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
