@@ -810,6 +810,8 @@ ada is 36
 true
 ```
 
+In a constructor the `if` stays, since [a constructor has no `fallback`](#fallback-is-not-allowed-in-a-constructor).
+
 Several such `if`s in a row stay as they are, since each asks its own question:
 
 ```gdscript piece

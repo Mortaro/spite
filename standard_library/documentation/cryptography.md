@@ -9,7 +9,7 @@ uses argon = Cryptography.Argon2()
 
 func KeepAPassword() {
     var stored = argon.hash("correct horse")
-    crash stored.class == String
+    crash stored != null
     var right = argon.verify("correct horse", stored)
     var wrong = argon.verify("wrong horse", stored)
     var damaged = argon.verify("correct horse", "nonsense")
@@ -64,7 +64,7 @@ uses base64 = Base64()
 
 func ResetLink() {
     var bytes = random.random_buffer(16)
-    crash bytes.class == Buffer
+    crash bytes != null
     var token = base64.encode_url(bytes)
     console.print("a token of", token.length, "letters")
 }
@@ -102,7 +102,7 @@ func SignedMessage() {
 
 func is_signed(message: Buffer, signature: Buffer): Boolean {
     var once = random.random_buffer(32)
-    fallback once.class == Buffer
+    fallback once != null
     var expected = sha256.hmac(_key, message)
     var mine = sha256.hmac(once, expected)
     var theirs = sha256.hmac(once, signature)
