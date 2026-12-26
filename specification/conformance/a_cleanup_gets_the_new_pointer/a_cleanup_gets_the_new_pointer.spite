@@ -1,0 +1,74 @@
+var library = DynamicLibrary()
+
+func ACleanupGetsTheNewPointer() {
+    crash library.load_file("kernel32.dll")
+    var close = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+        'needs_no_cleanup',
+    )
+    library.declarations["closes_the_old_one"] = DynamicLibrary.FunctionDeclaration(
+        "DuplicateHandle",
+        [
+            DynamicLibrary.Argument("from", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("into", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("duplicate", DynamicLibrary.CNewPointer),
+        ],
+        DynamicLibrary.CBool,
+        close,
+    )
+    library.declarations["answers_with_its_name"] = DynamicLibrary.FunctionDeclaration(
+        "OpenEventW",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+        close,
+    )
+    var free = DynamicLibrary.FunctionDeclaration(
+        "HeapFree",
+        [
+            DynamicLibrary.Argument("heap", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("memory", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+        'needs_no_cleanup',
+    )
+    library.declarations["two_left_over"] = DynamicLibrary.FunctionDeclaration(
+        "VirtualAlloc",
+        [
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CPointer,
+        free,
+    )
+    library.declarations["one_lost"] = DynamicLibrary.FunctionDeclaration(
+        "HeapAlloc2",
+        [
+            DynamicLibrary.Argument("heap", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("memory", DynamicLibrary.CNewPointer),
+        ],
+        DynamicLibrary.CBool,
+        free,
+    )
+    library.declarations["another_type"] = DynamicLibrary.FunctionDeclaration(
+        "HeapAlloc",
+        [
+            DynamicLibrary.Argument("heap", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+        free,
+    )
+    library.declarations["no_pointer"] = DynamicLibrary.FunctionDeclaration(
+        "GetTickCount",
+        [],
+        DynamicLibrary.CInt,
+        close,
+    )
+}

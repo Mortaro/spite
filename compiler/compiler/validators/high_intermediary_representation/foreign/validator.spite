@@ -231,24 +231,79 @@ func check_an_unknown_cleanup(
     )
 }
 
-# ../../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
-func check_an_undo(
+# ../../../../../documentation/foreign_libraries.md#what-the-cleanup-gets
+func check_a_cleanup_without_its_pointer(
     context: HighIntermediaryRepresentation.Building.Context,
-    has_a_handle: Boolean,
-    missing: String,
-    undo: String,
     maker: String,
+    cleanup: String,
+    written: List<String>,
+    answers_a_pointer: Boolean,
 ): Validators.Answer {
-    if not has_a_handle {
+    var lost = written[0]
+    if lost.class == String {
         return mistake(
             context,
-            "'{undo}' cleans up after '{maker}', but no pointer ties them: '{undo}' needs a DynamicLibrary.CPointer argument for what '{maker}' answers, or one named like the DynamicLibrary.CNewPointer it fills",
+            "'{cleanup}' cleans up after '{maker}', but never gets '{lost}': give the argument of both the same name",
         )
     }
-    fallback not missing.is_empty
+    if answers_a_pointer {
+        return mistake(
+            context,
+            "'{cleanup}' cleans up after '{maker}', but never gets the pointer that '{maker}' answers: give its argument a name that '{maker}' does not have",
+        )
+    }
     return mistake(
         context,
-        "'{undo}' cleans up after '{maker}' and needs '{missing}', and '{maker}' has no argument of that name: a cleanup gets its arguments by name from the call that made the pointer",
+        "'{cleanup}' cleans up after '{maker}', but '{maker}' makes no pointer, and '{cleanup}' gets none that '{maker}' was given",
+    )
+}
+
+# ../../../../../documentation/foreign_libraries.md#what-the-cleanup-gets
+func check_a_lost_argument(
+    context: HighIntermediaryRepresentation.Building.Context,
+    maker: String,
+    cleanup: String,
+    lost: List<String>,
+): Validators.Answer {
+    var listed = lost.join("' and '")
+    if lost.count > 1 {
+        return mistake(
+            context,
+            "'{cleanup}' cleans up after '{maker}' and needs '{listed}', and '{maker}' has no arguments of these names: only the new pointer may be missing there",
+        )
+    }
+    return mistake(
+        context,
+        "'{cleanup}' cleans up after '{maker}' and needs '{listed}', and '{maker}' has no argument of that name",
+    )
+}
+
+# ../../../../../documentation/foreign_libraries.md#what-the-cleanup-gets
+func check_a_cleanup_of_another_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    cleanup: String,
+    argument: String,
+    wanted: String,
+    maker: String,
+    given: String,
+): Validators.Answer {
+    var wanted_plain = plain_name(wanted)
+    var given_plain = plain_name(given)
+    return mistake(
+        context,
+        "'{cleanup}' takes '{argument}' as a {wanted_plain}, and gets a {given_plain} from '{maker}': give both the same type",
+    )
+}
+
+# ../../../../../documentation/foreign_libraries.md#what-the-cleanup-gets
+func check_several_new_pointers(
+    context: HighIntermediaryRepresentation.Building.Context,
+    maker: String,
+    cleanup: String,
+): Validators.Answer {
+    return mistake(
+        context,
+        "'{maker}' writes several new pointers, and '{cleanup}' can clean up only one",
     )
 }
 

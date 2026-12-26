@@ -1,0 +1,27 @@
+var library = DynamicLibrary()
+
+func APointerThatCWritesIsNotFilled() {
+    crash library.load_file("kernel32.dll")
+    var close = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [
+            DynamicLibrary.Argument("duplicate", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CBool,
+        'needs_no_cleanup',
+    )
+    library.declarations["copy"] = DynamicLibrary.FunctionDeclaration(
+        "DuplicateHandle",
+        [
+            DynamicLibrary.Argument("from", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("into", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("duplicate", DynamicLibrary.CNewPointer),
+        ],
+        DynamicLibrary.CBool,
+        close,
+    )
+    var room = DynamicLibrary.CMemory(8)
+    var call = DynamicLibrary.Call(library.declarations["copy"])
+    call.arguments["duplicate"] = room
+}

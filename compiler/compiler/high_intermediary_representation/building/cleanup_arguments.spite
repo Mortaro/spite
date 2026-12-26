@@ -1,0 +1,149 @@
+# ../../../../documentation/foreign_libraries.md#what-the-cleanup-gets
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var rule = Validators.HighIntermediaryRepresentation.Foreign.Validator()
+var written = List<String>()
+var place = -1
+var maker: Model.FunctionModel
+var maker_symbol: String
+var cleanup: Model.FunctionModel
+var cleanup_symbol: String
+
+func CleanupArguments(
+    starting_context: Context,
+    starting_values: Values,
+    starting_maker: Model.FunctionModel,
+    starting_maker_symbol: String,
+    starting_cleanup: UndoneBy,
+) {
+    context = starting_context
+    values = starting_values
+    maker = starting_maker
+    maker_symbol = starting_maker_symbol
+    cleanup = starting_cleanup.function
+    cleanup_symbol = starting_cleanup.symbol
+    note_what_c_writes()
+}
+
+func note_what_c_writes() {
+    var new_pointers = NewPointers(context, values)
+    var index = 0
+    while index < maker.parameters.count {
+        var parameter = maker.parameters[index]
+        if new_pointers.is_a_new_pointer(parameter.parameter_type) {
+            written.append(parameter.name)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/foreign_libraries.md#what-the-cleanup-gets
+func are_right(): Boolean {
+    place = place_of_the_pointer()
+    var answer = checked()
+    var key = "{maker_symbol}|{cleanup_symbol}"
+    if answer.is_a_mistake and not context.told_cleanups.contains(key) {
+        context.told_cleanups.append(key)
+        context.tell_and_go_on(answer)
+    }
+    return not answer.is_a_mistake
+}
+
+func checked(): Validators.Answer {
+    if written.count > 1 {
+        return rule.check_several_new_pointers(context, maker_symbol, cleanup_symbol)
+    }
+    var is_answered = answers_a_pointer()
+    if place == -1 {
+        return rule.check_a_cleanup_without_its_pointer(context, maker_symbol, cleanup_symbol, written, is_answered)
+    }
+    var pointed = cleanup.parameters[place]
+    crash pointed
+    var pointer = "DynamicLibrary.CPointer"
+    var lost = lost_arguments()
+    if lost.is_empty and pointed.parameter_type.name != pointer {
+        var pointed_shown = context.shown(pointed.parameter_type)
+        return rule.check_a_cleanup_of_another_type(
+            context,
+            cleanup_symbol,
+            pointed.name,
+            pointed_shown,
+            maker_symbol,
+            pointer,
+        )
+    }
+    if not lost.is_empty {
+        if is_answered and written.is_empty {
+            lost.insert(0, pointed.name)
+        }
+        return rule.check_a_lost_argument(context, maker_symbol, cleanup_symbol, lost)
+    }
+    return the_types_checked()
+}
+
+func answers_a_pointer(): Boolean {
+    var answer = maker.answer
+    fallback answer
+    return answer.name == "DynamicLibrary.CPointer"
+}
+
+func place_of_the_pointer(): Integer {
+    var is_answered = answers_a_pointer()
+    var index = 0
+    while index < cleanup.parameters.count {
+        var parameter = cleanup.parameters[index]
+        if not written.is_empty {
+            if written.contains(parameter.name) {
+                return index
+            }
+        } else if is_answered {
+            if not maker.parameters.find_by_name(parameter.name) {
+                return index
+            }
+        } else if parameter.parameter_type.name == "DynamicLibrary.CPointer" and maker.parameters.find_by_name(parameter.name) {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func lost_arguments(): List<String> {
+    var lost = List<String>()
+    var index = 0
+    while index < cleanup.parameters.count {
+        var parameter = cleanup.parameters[index]
+        if index != place and not maker.parameters.find_by_name(parameter.name) {
+            lost.append(parameter.name)
+        }
+        index = index + 1
+    }
+    return lost
+}
+
+func the_types_checked(): Validators.Answer {
+    var index = 0
+    while index < cleanup.parameters.count {
+        var parameter = cleanup.parameters[index]
+        var given = maker.parameters.find_by_name(parameter.name)
+        if index != place and given and not given.parameter_type.is_the_same_as(parameter.parameter_type) {
+            var wanted_shown = context.shown(parameter.parameter_type)
+            var given_shown = context.shown(given.parameter_type)
+            return rule.check_a_cleanup_of_another_type(
+                context,
+                cleanup_symbol,
+                parameter.name,
+                wanted_shown,
+                maker_symbol,
+                given_shown,
+            )
+        }
+        index = index + 1
+    }
+    return Validators.Answer()
+}

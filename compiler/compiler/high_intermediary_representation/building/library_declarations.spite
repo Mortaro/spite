@@ -467,7 +467,7 @@ func ran_named(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, call_
         return answered
     }
     var giving_back = GivenBack(context, values, library, file_name)
-    return giving_back.tracked(answered, undo, declared, arguments, new_pointers, call_name)
+    return giving_back.tracked(answered, undo, declared, arguments, new_pointers, call_name, symbol)
 }
 
 func argument_for(
@@ -533,7 +533,7 @@ func check_the_cleanup(made: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
         var library_file = Mapping.LibraryFile()
         if not library_file.holds(context.path) {
             var missing = rule.check_a_missing_cleanup(context, symbol)
-            context.tell(missing)
+            context.tell_and_go_on(missing)
         }
         return
     }
@@ -542,11 +542,31 @@ func check_the_cleanup(made: AbstractSyntaxTree.Shapes.Expressions.CallExpressio
     var library_members = Symbols.LibraryMembers()
     fallback word != library_members.foreign_no_cleanup
     var cleaning = declaration_in(names, cleanup)
-    fallback not cleaning
+    if cleaning {
+        var cleaning_symbol = symbol_known_in(names, cleaning)
+        check_what_it_gets(made, symbol, cleaning, cleaning_symbol)
+        return
+    }
     var printer = Printers.Spite.ExpressionPrinter(cleanup)
     var shown = printer.text()
     var unknown = rule.check_an_unknown_cleanup(context, symbol, shown)
-    context.tell(unknown)
+    context.tell_and_go_on(unknown)
+}
+
+# ../../../../documentation/foreign_libraries.md#what-the-cleanup-gets
+func check_what_it_gets(
+    made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    symbol: String,
+    cleaning: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    cleaning_symbol: String,
+) {
+    var maker = declared_function(symbol, made)
+    fallback maker
+    var cleanup = declared_function(cleaning_symbol, cleaning)
+    fallback cleanup
+    var undone_by = UndoneBy(cleanup, cleaning_symbol)
+    var matched = CleanupArguments(context, values, maker, symbol, undone_by)
+    matched.are_right()
 }
 
 # ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call

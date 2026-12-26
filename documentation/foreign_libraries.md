@@ -143,8 +143,6 @@ kernel.declarations["create_file"] = DynamicLibrary.FunctionDeclaration("CreateF
 The call answers a `CPointer`. When nothing holds it any more, the cleanup runs, at the same moment a `drop()` would: at the end of the block that made it, or
 together with the object that keeps it. To clean up earlier, set what holds it to `null`.
 
-- **The other arguments** come by name from the call that made the pointer: a cleanup with `device` and `sampler` gets the `device` you passed. It stays alive until then.
-- **A call that answers no pointer**, like one that locks a file, ties its cleanup to the pointer that it was given under the cleanup's name for it. The newest cleanup runs first: unlock, then close.
 - **A call that failed** cleans nothing up. For a `CPointer` that is 0 or -1 (a call of Linux itself: below 0), for a `CBool` it is false, for a number it is below 0.
 
 A pointer like this can't be kept as a number, because a number doesn't hold it. Storing it in a `Long`, returning it as one or handing it to a parameter of that
@@ -152,6 +150,20 @@ type is an error: use `DynamicLibrary.CPointer`. You can still compare it as a n
 
 A C function that says "failed" with a positive number isn't covered. Neither is a 32-bit answer of a library function declared as a `CPointer`, a cleanup that lives in
 another library, nor a pointer that was turned into a number elsewhere.
+
+#### What the cleanup gets
+
+The arguments are matched by name. Those of the call go to the arguments of the cleanup with the same names and types: a cleanup with `device` and `sampler` gets
+the `device` you passed, which stays alive until then. The new pointer goes
+
+- to the argument with the name of the [`CNewPointer`](#a-pointer-that-c-writes),
+- or, when the call answers it, to the one argument of the cleanup that the call doesn't have: `CloseHandle` takes a `handle` and `CreateFileW` doesn't, so `handle` is
+  the new file.
+
+It is an error if the cleanup never gets the new pointer, if it needs something that is in neither place, or if the types differ.
+
+A call that makes no pointer, like one that locks a file, ties its cleanup to the first pointer it was given that the cleanup takes too. The newest cleanup runs first:
+unlock, then close.
 
 ### A pointer that C writes
 

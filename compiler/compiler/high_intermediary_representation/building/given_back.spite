@@ -8,7 +8,6 @@ var context = Context(no_program, no_resolver)
 var values = Values(context)
 var library_members = Symbols.LibraryMembers()
 var language_names = Model.LanguageNames()
-var rule = Validators.HighIntermediaryRepresentation.Foreign.Validator()
 var kept_values = List<Compiler.Value>()
 var passed = List<Compiler.Value>()
 var library: Compiler.Value
@@ -34,19 +33,17 @@ func tracked(
     given: List<Compiler.Value>,
     new_pointers: NewPointers,
     call_name: String,
+    maker_symbol: String,
 ): Compiler.Value {
     var held = held_answer(answered)
     var written = new_pointers.rooms.keys()
     var place = -1
     if undo {
-        var is_answered = is_a_handle(held.value_type)
-        place = place_of_the_handle(undo.function, maker, is_answered, written)
-        var missing = missing_argument(undo.function, maker, place)
-        var undo_answer = rule.check_an_undo(context, place >= 0, missing, undo.symbol, maker.name)
-        context.tell(undo_answer)
-        if undo_answer.is_a_mistake {
+        var matched = CleanupArguments(context, values, maker, maker_symbol, undo)
+        if not matched.are_right() {
             return values.unbuilt()
         }
+        place = matched.place
     }
     new_pointers.forget(call_name)
     if undo and written.is_empty {
@@ -149,48 +146,6 @@ func keep_a_new_pointer(
 
 func is_a_handle(held: Model.Type): Boolean {
     return held.kind == 'object' and held.name == "DynamicLibrary.CPointer"
-}
-
-# ../../../../documentation/foreign_libraries.md#what-cleans-up-after-a-call
-func place_of_the_handle(
-    undoing: Model.FunctionModel,
-    maker: Model.FunctionModel,
-    is_answered: Boolean,
-    written: List<String>,
-): Integer {
-    var index = 0
-    while index < undoing.parameters.count {
-        var parameter = undoing.parameters[index]
-        var is_handed_in = has_a_parameter(maker, parameter.name)
-        var is_the_one = is_handed_in != is_answered
-        if not written.is_empty {
-            is_the_one = written.contains(parameter.name)
-        }
-        if is_a_handle(parameter.parameter_type) and is_the_one {
-            return index
-        }
-        index = index + 1
-    }
-    return -1
-}
-
-func has_a_parameter(function: Model.FunctionModel, name: String): Boolean {
-    if function.parameters.find_by_name(name) {
-        return true
-    }
-    return false
-}
-
-func missing_argument(undoing: Model.FunctionModel, maker: Model.FunctionModel, place: Integer): String {
-    var index = 0
-    while index < undoing.parameters.count {
-        var parameter = undoing.parameters[index]
-        if index != place and not has_a_parameter(maker, parameter.name) {
-            return parameter.name
-        }
-        index = index + 1
-    }
-    return ""
 }
 
 func given_as(name: String, maker: Model.FunctionModel, given: List<Compiler.Value>): Compiler.Value {
