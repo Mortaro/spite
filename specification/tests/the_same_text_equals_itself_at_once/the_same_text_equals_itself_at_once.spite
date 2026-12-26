@@ -1,0 +1,65 @@
+var console = Console()
+var clock = Clock()
+
+var _doublings = 22
+var _times = 200
+
+func TheSameTextEqualsItselfAtOnce() {
+    say_what_is_equal()
+    var text = doubled("ab")
+    var other = doubled("ab")
+    var with_itself = took(text, text)
+    var with_an_equal = took(text, other)
+    var is_at_once = with_itself * 10 < with_an_equal
+    console.print("the same text at once: {is_at_once}")
+}
+
+func doubled(start: String): String {
+    var text = start
+    var round = 0
+    while round < _doublings {
+        text = "{text}{text}"
+        round = round + 1
+    }
+    return text
+}
+
+func took(left: String, right: String): Long {
+    var started = clock.elapsed()
+    var equal = 0
+    var round = 0
+    while round < _times {
+        if left == right {
+            equal = equal + 1
+        }
+        round = round + 1
+    }
+    var ended = clock.elapsed()
+    crash equal == _times
+    var taken = ended - started
+    return taken.total('microseconds')
+}
+
+func say_what_is_equal() {
+    var first = named(1)
+    var again = named(1)
+    var second = named(2)
+    var kept = first
+    console.print("{first == kept} {first == again} {first == second}")
+    kept = "{kept}!"
+    console.print("{first == kept} {first == again} {kept}")
+    first = "{first}!"
+    console.print("{first == kept} {first == again}")
+    var nothing = first.replace(first, "")
+    console.print("{nothing == ""} {nothing == first}")
+    var places = Dictionary<String, Integer>()
+    places[first] = 1
+    places[second] = 2
+    var names = [first, second]
+    console.print("{places[kept]} {places[second]} {places[again]}")
+    console.print("{names.index_of(kept)} {names.index_of(second)} {names.contains(again)}")
+}
+
+func named(number: Integer): String {
+    return "a name that is longer than one room {number}"
+}
