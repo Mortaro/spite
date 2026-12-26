@@ -702,8 +702,10 @@ bob is freed, still with ann
 the pair is gone
 ```
 
-The search costs about as much as the objects it looks at. A small cycle is freed right away. In a program with a large structure of such objects the
-search runs less often as the structure grows, so at worst three times as much waits to be freed as is in use. At the end of the program everything is
+The search costs about as much as the objects it looks at. In a program that keeps at most three objects of such cycles, a cycle is freed at the end of
+the statement that let it go, before the next one runs, so a `drop()` in it comes when you expect it: after `person = null`, after `people.clear()`, or after
+a call that did one of these. In a program with a larger structure of such objects the search runs less often as the structure grows, so a cycle and its
+`drop()`s wait for a later one, and at worst three times as much waits to be freed as is in use. At the end of the program everything is
 freed.
 
 Objects that can't be part of a cycle pay nothing for this.

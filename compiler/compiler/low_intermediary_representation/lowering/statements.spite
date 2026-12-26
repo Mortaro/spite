@@ -28,6 +28,9 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         state.gathers_for_the_statement = false
         state.statement_index = state.statement_index + 1
         release_at_the_statement_end(statement)
+        if state.statement_releases.is_empty {
+            counting.let_the_goodbye_come()
+        }
     }
     state.statement_releases = outer_releases
     state.gathers_for_the_statement = outer_gathering
@@ -35,6 +38,7 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     state.statement_index = outer_index
     if not state.terminated {
         held.each(counting.release_held)
+        counting.let_the_goodbye_come()
     }
     var last = state.scopes.count - 1
     state.scopes.remove_at(last)
@@ -1132,6 +1136,22 @@ func lower_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate
     var value = lowering.lower_value(evaluate.value)
     crash evaluate.value
     counting.discard(value, evaluate.value.value_type)
+    await_what_a_list_let_go(evaluate.value)
+}
+
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func await_what_a_list_let_go(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.receiver
+    var held_type = value.receiver.value_type
+    var library_members = Symbols.LibraryMembers()
+    var name = value.function.name
+    fallback name != library_members.list_append and name != library_members.list_prepend and name != library_members.list_insert
+    var holder = state.layout.program.class_named(held_type.name)
+    fallback holder
+    var calls = Calls(state)
+    fallback calls.holds_items(holder)
+    var counting = Counting(state)
+    counting.await_a_goodbye(-1, held_type)
 }
 
 func lower_if(branch: HighIntermediaryRepresentation.Statements.If) {

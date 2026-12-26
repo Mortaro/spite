@@ -133,6 +133,54 @@ func reaches_a_capable(capable: Dictionary<String, Integer>, of_type: Model.Type
     return false
 }
 
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func holders_of_goodbyes(capable: Dictionary<String, Integer>, hears_every_goodbye: Boolean): Dictionary<String, Boolean> {
+    var closing = capable.keys()
+    if not hears_every_goodbye {
+        var parting = keys.filter(says_goodbye)
+        var leading_to_one = what_holds(parting)
+        closing = closing.filter(leading_to_one.contains)
+    }
+    return what_holds(closing)
+}
+
+func says_goodbye(key: String): Boolean {
+    fallback is_a_node(key)
+    var language_names = Model.LanguageNames()
+    var class_model = model.class_named(key)
+    fallback class_model
+    var drop = class_model.function_named(language_names.drop_name)
+    if drop {
+        return true
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func what_holds(held: List<String>): Dictionary<String, Boolean> {
+    var found = Dictionary<String, Boolean>()
+    var waiting = held.copy()
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key.class == String
+        if not found.contains(key) {
+            found[key] = true
+            var holders = held_by[key]
+            if holders.class == List<String> {
+                holders.each(waiting.append)
+            }
+        }
+    }
+    return found
+}
+
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func holds_a_goodbye(goodbyes: Dictionary<String, Boolean>, of_type: Model.Type): Boolean {
+    var reached = List<String>()
+    add_the_classes_of(of_type, reached)
+    return reached.any(goodbyes.contains)
+}
+
 func note_the_receivers(high: HighIntermediaryRepresentation.HighProgram) {
     if not high.assignments {
         receivers.append(_anything)

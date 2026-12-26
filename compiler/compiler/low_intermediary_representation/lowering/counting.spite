@@ -59,6 +59,47 @@ func release_overwritten(register: Integer, of_type: Model.Type, name: String) {
         site.name = name
     }
     release_counted_at(register, of_type, site)
+    await_a_goodbye(register, of_type)
+}
+
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func await_a_goodbye(register: Integer, of_type: Model.Type) {
+    var library = Mapping.LibraryFile()
+    fallback may_end_in_a_goodbye(of_type) and not library.holds(state.path)
+    state.goodbye = drop_site(
+        register,
+        of_type,
+        "its statement ended: a cycle it was the last to hold says goodbye here",
+    )
+}
+
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func let_the_goodbye_come() {
+    var goodbye = state.goodbye
+    fallback goodbye
+    state.goodbye = null
+    fallback not state.terminated
+    var lowering = FunctionLowering(state)
+    var no_arguments = List<Integer>()
+    var asked = LowIntermediaryRepresentation.Instructions.Call(-1, "_cycle_when_due", no_arguments, -1, false)
+    asked.dropping = goodbye
+    lowering.emit(asked)
+}
+
+# ../../../documentation/optimizations.md#a-goodbye-in-a-cycle-comes-with-its-statement
+func may_end_in_a_goodbye(of_type: Model.Type): Boolean {
+    fallback not state.program.goodbyes_in_cycles.is_empty
+    var held_key = type_key(of_type)
+    var key = "goodbye {held_key}"
+    var known = known_answer(key)
+    if known != 0 {
+        return known > 0
+    }
+    var lowering = FunctionLowering(state)
+    var stores = ClosingStores(state.layout, lowering)
+    var answer = stores.holds_a_goodbye(state.program.goodbyes_in_cycles, of_type)
+    keep_an_answer(key, answer)
+    return answer
 }
 
 # ../../../documentation/proofs.md#a-hold-that-moves-is-followed
@@ -434,6 +475,7 @@ func release_later(value: Lowered, of_type: Model.Type) {
     if lowering.may_point(of_type) and value.owned {
         note_the_count(value.value, of_type)
         state.pending_releases.append(value.value)
+        await_a_goodbye(value.value, of_type)
     }
 }
 
@@ -446,6 +488,7 @@ func discard(value: Lowered, of_type: Model.Type) {
     var lowering = FunctionLowering(state)
     if lowering.may_point(of_type) and value.owned {
         release_counted(value.value, of_type)
+        await_a_goodbye(value.value, of_type)
     }
 }
 
@@ -471,11 +514,16 @@ func release_every_scope() {
     if state.locks_its_singleton {
         singletons.unlock_the_singleton()
     }
+    let_the_goodbye_come()
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func note_a_drop_point(of_type: Model.Type, register: Integer) {
-    fallback state.program.collects_cycles and reaches_a_cycle(of_type)
+    fallback state.program.collects_cycles
+    if not reaches_a_cycle(of_type) {
+        await_a_goodbye(register, of_type)
+        return
+    }
     var lowering = FunctionLowering(state)
     var no_arguments = List<Integer>()
     var dropped = LowIntermediaryRepresentation.Instructions.Call(-1, "_cycle_drop_point", no_arguments, -1, false)

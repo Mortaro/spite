@@ -1610,6 +1610,34 @@ hot-reloaded build. A program with no closing store carries none of it.
 **What a program can observe:** a cycle's `drop()`s run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
 
+## A goodbye in a cycle comes with its statement
+
+The count that knows cycles looks for one at a drop point, where a block lets go of a local. A store that overwrites the
+last hold on a cycle (`kept = null`) is no such place, so the cycle's `drop()` ran at some later drop point, after the
+next statement or much later. Now a statement that may have let go of such a cycle asks at its end whether a search is
+due (`_cycle_when_due`), and the cycle goes before the next statement runs.
+
+- **Which classes ask.** `ClosingStores.holders_of_goodbyes` walks the graph of who holds whom backwards twice: from
+  every class with a `drop()` to the classes on a cycle that lead to one, and from those to everything that holds
+  them, a box around a cycle too. The answer is kept in `LoweredProgram.goodbyes_in_cycles`. A build that swaps code
+  counts every cycle, since a save may add the `drop()`.
+- **Which statements ask.** One that overwrites a value of such a class (`release_overwritten`), throws one away
+  (`discard`, `release_later`), or calls a function of a `List` or a `Dictionary` of them other than `append`,
+  `prepend` and `insert`. A `return` and the end of a block ask for what they let go of when no drop point stands
+  there. `Counting.await_a_goodbye` notes it and `let_the_goodbye_come` asks once, after everything the statement
+  held is let go and after its lock is given back. The library's own functions never ask: the statement that called
+  them does, when the list is whole again.
+- **What it costs.** One call that reads two words, at such a statement, and no event is counted, so the searches of a
+  program run as often as before.
+
+**When it applies:** to a program with a `drop()` that runs when a cycle is freed.
+
+**When it does not apply:** a program whose cycles run no `drop()` is compiled as before, without a single such call.
+
+**What a program can observe:** the `drop()`s of a cycle run before the next statement, as long as the program keeps
+few such objects ([memory.md](../../documentation/memory.md#every-other-cycle-is-freed-by-a-count-that-knows-it) says how
+many); otherwise at a later search, as before.
+
 ## A function value leads only to what flows into it
 
 A function value holds the object its function is called on, so a cycle can run through it. Which classes that may be is
