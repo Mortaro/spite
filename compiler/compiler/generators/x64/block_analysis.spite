@@ -2,6 +2,8 @@ var state = EmitterState()
 var edge_moves = EdgeMoves(state)
 
 var _most_repeated_instructions = 8
+var _most_hot_loop_instructions = 24
+var loop_ends = Dictionary<Integer, Integer>()
 
 func BlockAnalysis(starting_state: EmitterState) {
     state = starting_state
@@ -10,6 +12,7 @@ func BlockAnalysis(starting_state: EmitterState) {
 
 func find_the_loop_heads(function: LowIntermediaryRepresentation.LowFunction) {
     state.loop_heads = List<Boolean>()
+    loop_ends = Dictionary<Integer, Integer>()
     var index = 0
     while index < function.blocks.count {
         state.loop_heads.append(false)
@@ -41,7 +44,67 @@ func note_a_head(target: Integer, position: Integer) {
     var target_position = state.allocation.state.written_positions[target]
     if target_position >= 0 and target_position <= position and not only_comes_back(target, position) {
         state.loop_heads[target] = true
+        var known_end = loop_ends[target]
+        if known_end.class != Integer or known_end < position {
+            loop_ends[target] = position
+        }
     }
+}
+
+# ../../../documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
+func find_the_hot_loop_starts(function: LowIntermediaryRepresentation.LowFunction) {
+    state.hot_loop_starts = List<Boolean>()
+    var index = 0
+    while index < function.blocks.count {
+        state.hot_loop_starts.append(false)
+        index = index + 1
+    }
+    fallback state.value_allocation.hot_loop_alignment > 0
+    var position = 0
+    while position < state.allocation.state.written.count {
+        var block_index = state.allocation.state.written[position]
+        crash block_index.class == Integer
+        if state.loop_heads[block_index] == true and is_a_small_hot_loop(function, block_index, position) {
+            note_the_start_of(function, block_index, position)
+        }
+        position = position + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
+func is_a_small_hot_loop(function: LowIntermediaryRepresentation.LowFunction, head: Integer, first: Integer): Boolean {
+    fallback not is_rare(head)
+    var last = loop_ends[head]
+    crash last.class == Integer
+    var lives = Lives(state.allocation.state)
+    var instructions = 0
+    var position = first
+    while position <= last {
+        var block_index = state.allocation.state.written[position]
+        crash block_index.class == Integer
+        fallback position == first or state.loop_heads[block_index] != true
+        var block = function.blocks[block_index]
+        crash block
+        if not block.is_rare {
+            fallback not block.instructions.any(lives.clobbers_the_volatiles)
+            instructions = instructions + block.instructions.count
+        }
+        position = position + 1
+    }
+    return instructions <= _most_hot_loop_instructions
+}
+
+# ../../../documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
+func note_the_start_of(function: LowIntermediaryRepresentation.LowFunction, head: Integer, position: Integer) {
+    if position + 1 < state.allocation.state.written.count {
+        var following = state.allocation.state.written[position + 1]
+        crash following.class == Integer
+        if follows_a_rotating_head(function, position + 1, following) {
+            state.hot_loop_starts[following] = true
+            return
+        }
+    }
+    state.hot_loop_starts[head] = true
 }
 
 # ../../../documentation/optimizations.md#what-rarely-runs-is-written-after-the-function
