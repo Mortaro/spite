@@ -9583,10 +9583,13 @@ made on the heap, and those alone are placed and cleaned once more.
 
 An object in the frame stays there: no later pass moves it into registers, which are better. So an object that would
 [keep its count in its room](#each-place-that-makes-an-object-has-its-own-room), or needs one room for each place, waits for
-the last placement while registers are still possible: when no call or comparison takes it, or when the call that takes it is in
-a loop, where [the late inlining](#a-function-called-in-a-loop-is-inlined-into-it) may still remove the call. Its function is
-marked (`waits_for_a_room`), and `low_optimization_passes/held_by_placed.spite` picks it for the last placement.
-`drop_places_reported` shows an object that ends in registers this way.
+the last placement while registers are still possible: when no call or comparison takes it, or when
+[the late inlining](#a-function-called-in-a-loop-is-inlined-into-it) may still remove the call that takes it. That is a call
+in a loop, or any call in a function whose first inlining
+[ran out of room](#a-program-is-copied-only-so-far) and left one out (`leaves_a_call_out`), since the late inlining starts
+with new room. The function is marked (`waits_for_a_room`), and `low_optimization_passes/held_by_placed.spite` picks it for the last placement.
+`drop_places_reported` shows an object that ends in registers this way, and `default_replaced_beside_a_kept_one_is_not_built`
+one that waited for a call left out.
 
 Every other such object gets its room at once. When all of them waited, 4,450 of the compiler's functions were placed and
 cleaned once more instead of 80, and building it took 15% more processor time.

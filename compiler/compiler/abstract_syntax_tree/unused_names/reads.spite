@@ -12,6 +12,9 @@ var type_reads = List<String>()
 var table: Symbols.SymbolTable? = null
 var namespace = ""
 
+var _dot = 46
+var _opening_bracket = 91
+
 func knows_the_classes(starting_table: Symbols.SymbolTable?, starting_namespace: String) {
     table = starting_table
     namespace = starting_namespace
@@ -37,7 +40,8 @@ func read_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
     fallback found.function_name == function_name
     var expression = found.expression
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        note_a_read(expression.name, found)
+        var read = first_of_a_path(expression.name)
+        note_a_read(read, found)
         read_type_arguments(expression.generic_arguments, found)
     }
     if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
@@ -45,6 +49,21 @@ func read_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
     }
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     read_type_arguments(expression.generic_arguments, found)
+}
+
+# ../../../../documentation/style.md#nothing-unused
+func first_of_a_path(written: String): String {
+    var index = 0
+    while index < written.length {
+        var byte = written.byte_at(index)
+        if byte == _dot or byte == _opening_bracket {
+            var first = written.slice(0, index)
+            crash first.class == String
+            return first
+        }
+        index = index + 1
+    }
+    return written
 }
 
 func note_a_read(name: String, found: AbstractSyntaxTree.Walk.Found.Expression) {

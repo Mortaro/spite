@@ -45,11 +45,10 @@ func check_a_parameter(
 
 func check_a_refill(
     context: HighIntermediaryRepresentation.Building.Context,
-    is_filled: Boolean,
     call_name: String,
     argument: String,
 ): Validators.Answer {
-    fallback is_filled
+    fallback context.scope.is_filled_on_some_way("{call_name}.{argument}")
     return mistake(
         context,
         "'{call_name}.arguments[\"{argument}\"]' is already set: a call fills each argument once, before '{call_name}.call()' runs it",
@@ -70,12 +69,11 @@ func check_a_run(
 
 func check_a_filled_argument(
     context: HighIntermediaryRepresentation.Building.Context,
-    is_filled: Boolean,
     call_name: String,
     argument: String,
     function_name: String,
 ): Validators.Answer {
-    fallback not is_filled
+    fallback not context.scope.is_filled_on_some_way("{call_name}.{argument}")
     return mistake(
         context,
         "'{call_name}' leaves the argument '{argument}' of '{function_name}' unfilled: set '{call_name}.arguments[\"{argument}\"]' before 'call()'",

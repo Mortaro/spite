@@ -3105,6 +3105,8 @@ every build.
 - **Lives in**: `model/given_links.spite`, `model/open_store.spite` and the judging in `model/back_references.spite`.
 - **Checked by**: tests/a_link_keeps_what_it_is_given, the same one in development,
   tests/a_link_to_a_choice_keeps_its_object, tests/a_link_beside_a_counted_one_keeps_its_own,
+  tests/a_link_given_a_new_object_spares_its_sibling, tests/a_link_given_in_a_helper_spares_its_sibling,
+  tests/a_counted_link_spares_both_its_siblings,
   tests/links_to_a_parent_are_reported.
 
 ### A link is known by its class and its attribute

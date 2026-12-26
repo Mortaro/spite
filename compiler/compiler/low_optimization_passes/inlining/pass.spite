@@ -55,6 +55,7 @@ var knows_the_made = false
 var weights = Dictionary<String, Integer>()
 var room_left = 0
 var takes_the_rest = false
+var ran_out_of_room = false
 
 var _size_of_a_call = 6
 var _room_outside_loops = 40
@@ -420,10 +421,12 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     knows_the_made = false
     room_left = own_size + _room_in_loops
     takes_the_rest = false
+    ran_out_of_room = false
     var inlined = inlined_calls(function, 0)
     room_left = own_size / _part_outside_loops + _room_outside_loops
     takes_the_rest = true
     inlined = inlined_calls(function, inlined)
+    function.leaves_a_call_out = ran_out_of_room and not is_late
     if inlined > 0 {
         changed_keys.append(function.key)
     }
@@ -934,7 +937,10 @@ func has_room_for(
     if grown <= 0 {
         return true
     }
-    fallback grown <= room_left
+    if grown > room_left {
+        ran_out_of_room = ran_out_of_room or takes_the_rest
+        return false
+    }
     fallback takes_the_rest or is_in_a_loop(caller, block_index)
     room_left = room_left - grown
     return true
