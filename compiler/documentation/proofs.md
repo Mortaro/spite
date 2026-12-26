@@ -1075,7 +1075,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Rule**: what a `crash`, a `fallback` or an `if` proved of a place holds for the next question about the same place: an attribute, a getter
   such as `crates.first`, or an item such as `crates[0]` and `crates[place]`. An `if` that asks again is taken out, and so is one side of an `and`. Where
   something in between may have changed the list, the item or the index, the question stays and runs.
-- **How**: `Statements.note_a_proven_condition` records the question, `note_a_proven_item` the one about an item. The item's read is
+- **How**: `Statements.note_a_proven_condition` records the question, `ItemQuestions.note` the one about an item. The item's read is
   followed by a `NarrowedRead` with its `maybe_item`, so another item put in that place counts too (`Collections.note_a_rechecked_item`), and
   `KeptCopies.may_change_under` answers whether anything may have changed. Every call is logged as it is built, the question's own getter
   included. Asking a getter or a list for the same place again changes nothing (`KeptCopies.only_asks_the_path`).
@@ -1083,7 +1083,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: the question stays in the condition of a `while`, for a value that can count as false, in a generic class, a walk and the library, and in
   a file that several programs load when a call stands in between. So it does when a call in between is
   [handed the list](#a-call-handed-what-holds-a-path-may-change-it).
-- **Lives in**: `building/statements.spite`, `building/collections.spite`, `proofs/proven_checks`.
+- **Lives in**: `building/statements.spite`, `building/item_questions.spite`, `building/collections.spite`, `proofs/proven_checks`.
 - **Checked by**: conformance/a_place_in_a_list_is_asked_once, tests/a_place_is_asked_again_after_its_list_changed.
 
 ### A copy made to narrow is an error
