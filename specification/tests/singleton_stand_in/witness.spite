@@ -1,0 +1,70 @@
+singleton
+
+var build = Build()
+
+var _system = DynamicLibrary()
+var _standard_output: Long = 1
+var _written = DynamicLibrary.CBuffer(4)
+
+func Witness() {
+    var name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        name = "kernel32.dll"
+    }
+    var opened = _system.load_file(name)
+    crash opened
+    _system.declarations["standard_handle"] = DynamicLibrary.FunctionDeclaration(
+        "GetStdHandle",
+        [DynamicLibrary.Argument("kind", DynamicLibrary.CInt)],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["write_file"] = DynamicLibrary.FunctionDeclaration(
+        "WriteFile",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("length", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("written", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("overlapped", DynamicLibrary.CPointer)
+        ],
+        Nothing,
+    )
+    _system.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        "write",
+        [
+            DynamicLibrary.Argument("file", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("length", DynamicLibrary.CInt)
+        ],
+        Nothing,
+    )
+    if build.target_operating_system == "windows" {
+        _standard_output = _standard_handle(-11)
+    }
+}
+
+# ../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func tell(line: String) {
+    var text = "{line}\n"
+    if build.target_operating_system == "windows" {
+        var writing = DynamicLibrary.Call(_system.declarations["write_file"])
+        writing.arguments["handle"] = _standard_output
+        writing.arguments["text"] = text
+        writing.arguments["length"] = text.length
+        writing.arguments["written"] = _written
+        writing.arguments["overlapped"] = 0
+        writing.call()
+    } else {
+        var writing = DynamicLibrary.Call(_system.declarations["write"])
+        writing.arguments["file"] = _standard_output
+        writing.arguments["text"] = text
+        writing.arguments["length"] = text.length
+        writing.call()
+    }
+}
+
+func _standard_handle(kind: Integer): Long {
+    var call = DynamicLibrary.Call(_system.declarations["standard_handle"])
+    call.arguments["kind"] = kind
+    return call.call()
+}
