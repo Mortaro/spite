@@ -16,6 +16,7 @@ var assigned_names = AssignedNames()
 var room_beside = RoomBeside()
 var range_arithmetic = RangeArithmetic()
 
+var _ways_that_add_more_than_once = 2
 var _largest_integer: Long = 2147483647
 var _largest_long: Long = 9223372036854775807
 var _largest_exact_decimal: Long = 9007199254740992
@@ -564,30 +565,39 @@ func total_range(
     fallback is_whole(named_type)
     var entry = entries[name]
     fallback entry
-    var written = assigned_names.assignments_of(loop.body, name)
-    fallback written == 1
-    var operation = top_level_total(loop.body, name)
-    fallback operation
-    var term = term_of(operation, name)
-    fallback term
-    var term_range = range_of(term)
-    fallback term_range
+    var totals = List<HighIntermediaryRepresentation.Values.MachineOperation>()
+    var on_one_way = totals_on_one_way(loop.body, name, totals)
+    fallback on_one_way == 1
     var widest_step: Long = 2147483648
     var widest_entry: Long = 2305843009213693952
-    var step_low_size = range_arithmetic.magnitude(term_range.lowest)
-    var step_high_size = range_arithmetic.magnitude(term_range.highest)
     var entry_low_size = range_arithmetic.magnitude(entry.lowest)
     var entry_high_size = range_arithmetic.magnitude(entry.highest)
-    fallback passes <= widest_step and step_low_size <= widest_step and step_high_size <= widest_step
+    fallback passes <= widest_step
     fallback entry_low_size < widest_entry and entry_high_size < widest_entry
     var zero: Long = 0
-    var low_step = range_arithmetic.smaller(term_range.lowest, zero)
-    var high_step = range_arithmetic.larger(term_range.highest, zero)
-    if operation.operator == 'subtract' {
-        var most = range_arithmetic.larger(term_range.highest, zero)
+    var low_step = zero
+    var high_step = zero
+    var index = 0
+    while index < totals.count {
+        var operation = totals[index]
+        var term = term_of(operation, name)
+        fallback term
+        var term_range = range_of(term)
+        fallback term_range
+        var step_low_size = range_arithmetic.magnitude(term_range.lowest)
+        var step_high_size = range_arithmetic.magnitude(term_range.highest)
+        fallback step_low_size <= widest_step and step_high_size <= widest_step
         var least = range_arithmetic.smaller(term_range.lowest, zero)
-        low_step = zero - most
-        high_step = zero - least
+        var most = range_arithmetic.larger(term_range.highest, zero)
+        if operation.operator == 'subtract' {
+            var taken_most = zero - least
+            var taken_least = zero - most
+            least = taken_least
+            most = taken_most
+        }
+        low_step = range_arithmetic.smaller(low_step, least)
+        high_step = range_arithmetic.larger(high_step, most)
+        index = index + 1
     }
     var lowest: Long = entry.lowest + passes * low_step
     var highest: Long = entry.highest + passes * high_step
@@ -596,34 +606,76 @@ func total_range(
     return cut_to(found, named_type)
 }
 
-func top_level_total(
-    body: HighIntermediaryRepresentation.Statements.Block,
+# ../../../documentation/proofs.md#a-range-proves-arithmetic-fits
+func totals_on_one_way(
+    block: HighIntermediaryRepresentation.Statements.Block,
     name: String,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var found: HighIntermediaryRepresentation.Values.MachineOperation? = null
+    totals: List<HighIntermediaryRepresentation.Values.MachineOperation>,
+): Integer {
+    var count = 0
     var index = 0
-    while index < body.statements.count {
-        var statement = body.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.Assign {
-            found = total_of_the_assignment(statement, name, found)
-        }
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var inside = totals_in(statement, name, totals)
+        count = count + inside
         index = index + 1
     }
-    return found
+    return count
 }
 
-func total_of_the_assignment(
+func totals_in(
+    statement: Compiler.Statement,
+    name: String,
+    totals: List<HighIntermediaryRepresentation.Values.MachineOperation>,
+): Integer {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        return total_written_by(statement, name, totals)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return totals_in_branches(statement, name, totals)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return totals_on_one_way(statement, name, totals)
+    }
+    var written = assigned_names.assignments_in(statement, name)
+    return written * _ways_that_add_more_than_once
+}
+
+func total_written_by(
     assignment: HighIntermediaryRepresentation.Statements.Assign,
     name: String,
-    found: HighIntermediaryRepresentation.Values.MachineOperation?,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var total = found
-    var value = assignment.value
-    var is_the_total = assignment.name == name and value.class == HighIntermediaryRepresentation.Values.MachineOperation
-    if is_the_total {
-        total = operation_of(value)
+    totals: List<HighIntermediaryRepresentation.Values.MachineOperation>,
+): Integer {
+    if assignment.name != name {
+        return 0
     }
-    return total
+    var operation = operation_of(assignment.value)
+    if operation and term_of(operation, name) {
+        totals.append(operation)
+        return 1
+    }
+    return _ways_that_add_more_than_once
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func totals_in_branches(
+    branch: HighIntermediaryRepresentation.Statements.If,
+    name: String,
+    totals: List<HighIntermediaryRepresentation.Values.MachineOperation>,
+): Integer {
+    var most = 0
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        var then_count = totals_on_one_way(current.then_branch, name, totals)
+        most = most.maximum(then_count)
+        link = current.else_if
+        if not link and current.else_branch.class == HighIntermediaryRepresentation.Statements.Block {
+            var else_count = totals_on_one_way(current.else_branch, name, totals)
+            most = most.maximum(else_count)
+        }
+    }
+    return most
 }
 
 func operation_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.MachineOperation? {

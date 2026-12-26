@@ -1591,7 +1591,8 @@ is skipped. The names and places of all of them are written into the text that `
   `_shifted_right`, whose count must be below the width) by a count with a range bounds a receiver that is never negative
   by its range, and any unsigned receiver by the bits it keeps (from 0 to 2^(width - count) - 1, so
   `hashed._shifted_right(32)` of an `UnsignedLong` fits an `UnsignedInteger`, #594); loops widen counters and
-  count passes; a total holds at most `passes` terms
+  count passes; a total holds at most `passes` terms, also when it adds in a branch of an `if`, as long as no way
+  through one pass adds to it twice
   ([proofs.md](../../documentation/proofs.md#a-range-proves-arithmetic-fits)). A range is kept only
   within 2^62 either way, so the proof's own arithmetic on bounds never overflows; an 8-byte local a condition bounds
   on one side only keeps that side apart (`name|floor`, `name|ceiling`), read by a step of the local and by the next condition on it, which
@@ -1626,7 +1627,7 @@ is skipped. The names and places of all of them are written into the text that `
 - **Checked by**: tests/proven_ranges, tests/optimization_report, tests/counter_room, tests/down_counter_ranges,
   tests/leaving_or_proves_ranges, tests/named_bounds_prove_ranges, tests/long_comparisons_bound,
   tests/clamping_if_keeps_its_bound, tests/shifted_right_bounds_a_narrowing, tests/nullable_read_keeps_its_bound,
-  tests/library_functions_bound_their_answers;
+  tests/library_functions_bound_their_answers, tests/a_total_that_adds_in_a_branch_is_not_checked;
   conformance/signed_shift_may_not_fit.
 
 ### A range proves a decimal fits
