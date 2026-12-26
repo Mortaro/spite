@@ -1878,6 +1878,11 @@ byte on any number of threads.
 
 - **Why in stretches:** what is known of a function's values takes more memory than its code. A stretch keeps it for 1024
   functions, never for the whole program.
+- **What only the giving out needs goes at once:** where each value starts and ends, what it weighs and in which blocks it
+  is read take most of that memory, and the writing never asks for them. They stand in a class of their own
+  (`AllocationWork`), which is dropped as soon as the function has its registers. So at most one function for each thread
+  has them at a time, not a whole stretch. `Allocation.let_go_of_the_work` drops it by hand; it goes when the compiler
+  sees by itself that nothing reads an attribute any more (mortaro/spite#1410).
 - **A written function is let go:** nothing reads a function's blocks once its code is written, so the
   end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
   the program runs keeps them (`Slotted`), since a reload writes from them again.
@@ -1885,9 +1890,9 @@ byte on any number of threads.
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
 
-**What a moron can observe:** the time of a build.
+**What a moron can observe:** the time of a build and the memory it takes.
 
-**Lives in:** `generators/x64/emitter.spite`.
+**Lives in:** `generators/x64/emitter.spite`, `generators/x64/allocation_work.spite`.
 
 ## Small blocks come from the compiler's own free lists
 
@@ -6188,6 +6193,23 @@ made them: after a block comes the block it jumps to, or the true side of its br
 once the path that went the other way ends. A loop's exit comes after its body, and the body of an inlined call
 right after its call. A jump to the block written next costs nothing, and a branch whose true side comes next is
 inverted.
+
+## Which values live in a block is a sorted list
+
+A value that is live into a block, or live at its end, is noted in that block's list, and nowhere else. The
+values are followed one after the other in the order of their numbers, so each list is sorted without sorting it,
+and asking whether a value lives there is a binary search. The room is four bytes for each value in each block
+where it lives. A dictionary with a key for each value in each block needs many times that, and it needs it at
+once for every function whose registers are being given, which in a large program is many functions.
+
+```
+var entering = BlockRegisters()
+
+entering.note(register, block_index)
+if entering.holds(register, block_index) {
+    keep_it_there(register)
+}
+```
 
 ## Values live in registers
 
