@@ -13,6 +13,8 @@ This compiles `game/game.spite` and the classes it uses, and runs the result. Th
 spite                               the development build, run: save a file and it changes while it runs
 spite --release                     the optimised build, run: what you ship and measure
 spite --build                       build without running (add --release for the optimised executable)
+spite --test                        build, start the program once and run its tests
+spite --test=CartTests              run the tests of a folder, a class or one test
 spite --validate-unreached          look for mistakes in everything, build nothing
 spite --connect --command="x"       send a line of Spite to the program a plain spite runs in this folder
 spite --executable-path=out/game.exe    put the executable there
@@ -120,6 +122,7 @@ can delete at any time.
 | File | What it is |
 |---|---|
 | `.spite/build/<name>.exe` | the executable, `<name>` on Linux. `--executable-path` puts it elsewhere, in a folder that exists |
+| `.spite/build/<name>_test.exe` | the executable of `spite --test`, so the program itself may go on running |
 | `.spite/build/<name>.functions` | which function each address belongs to. A crash report reads it to name the functions of a [native fault](failure.md#what-a-native-fault-reports) |
 | `.spite/build/<name>.crashes` | the condition behind each `crash` and `fallback` ([failure.md](failure.md#what-a-crash-reports)) |
 | `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt` | written with `--high-ir`, `--low-ir` and `--machine-code` |
@@ -179,6 +182,7 @@ Every option is a field of the class `Build`:
 | Option | Default | What it does |
 |---|---|---|
 | `build` | `false` | builds without running |
+| `test` | `""` | [runs the tests of the program](testing.md#run-the-tests-of-a-program), or those that `--test=name` names, and ends. Only the flag sets it |
 | `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too. Without `build`, it builds nothing |
 | `executable_path` | `""` | where the executable goes. `""` is `.spite/build/<name>.exe` |
 | `final_classes` | `""` | writes the merged classes to this folder |

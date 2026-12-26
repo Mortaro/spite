@@ -1092,6 +1092,11 @@ func describes_a_change(known: String, changed_calls: List<String>): Boolean {
 func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation.HighFunction) {
     fallback built.function.declaration and not changed_default_names.is_empty
     fallback not new_declaration_of(built)
+    if starts_with_a_changed_default(built) {
+        var own = built.function.declaration
+        tree_pairs.replaced[tree_pairs.place_of(own)] = own
+        return
+    }
     var text = built_texts.raw_texts[built.function.key]
     fallback text.class == String
     var index = 0
@@ -1107,6 +1112,12 @@ func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func starts_with_a_changed_default(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback built.defaults and not built.runs_only_its_defaults
+    return changed_default_classes.contains(built.function.owner)
 }
 
 func new_declaration_of(

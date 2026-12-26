@@ -556,8 +556,9 @@ its read is the error everywhere.
   holds) is freed while the program only calls, narrows, stores, clears or subscribes that attribute (for the list:
   `append`/`insert`/`count`/`is_empty`/`clear`, items called directly or kept in a local only narrowed and
   subscribed) and never copies the class; any other use keeps the count, and the count that knows the cycle frees it.
-- A chain of templates, `teams.filter_active().map_leads().sum_age()`, runs as one loop with no list in between,
-  element by element: each element's members run before the next element's, even ones that print, and that order is the rule.
+- A chain, `teams.filter_active().map_leads().sum_age()` or `book.values().filter(is_open).count`, runs as one loop with no list in between,
+  element by element: each element's members and passed functions run before the next element's, even ones that print, and that order is the rule.
+  An argument (`.find_by_size(limit + 1)`) is worked out before the first item; a chain whose earlier step may change what it reads runs step by step.
   Your own template on `List` joins when it answers something and is one loop over every item that asks nothing else of
   the list. `each_` answers nothing: `teams.filter_active().each_grow()` asks every team first, then grows them.
 - To remove many elements, never call `remove_at` or `remove_swapping` in a loop: `creatures.remove_where_dead()`
@@ -1006,7 +1007,7 @@ its read is the error everywhere.
   error), so write the last `return` after them, `return null` included.
 - A native fault (a null read or an illegal instruction inside a foreign library, a stack overflow) is never
   silent either: the program prints `spite.fault<TAB>kind<TAB>path:line<TAB>Class<TAB>function<TAB>...`, then
-  `spite.function` (the faulting function, bare when the fault is outside Spite code, `-` in code the compiler wrote for itself; `A or B (they share this code)` where folded functions share it) and `spite.caller` lines,
+  `spite.function` (the faulting function, bare when the fault is outside Spite code, `-` in code the compiler wrote for itself; `A or B (they share this code)` where folded functions share it) and `spite.caller` lines (or one `spite.map` line when the `.functions` file beside the program is another build's: copy both files together),
   innermost first (the first is the Spite function that called the faulting code; resumable functions included), and ends; also at exit, after `Console`'s turn (the report makes it again). `-	-	-` in the place means the fault is outside
   Spite: `at=` names the library and offset, `foreign=` the C function the faulting thread is in (each thread its own; in a callback, the call that called back), and `from=` the
   Spite line that called it (start there). A C++ exception thrown out of a foreign call into a callback and caught further out is
@@ -1016,14 +1017,22 @@ its read is the error everywhere.
   A fault a foreign library catches itself (`__try`/`__except`, or its own handler, as graphics drivers do) is left
   to it and the call returns normally; only a fault no library takes is reported
   ([failure.md](https://github.com/mortaro/spite/blob/master/documentation/failure.md#a-fault-a-foreign-library-catches-itself)).
-- A test is a function named `test` or `test_...` that takes nothing and crashes when wrong, in a class of a
-  folder of its own (the entry class's functions are not found). A test program loads the project and runs
-  `var tester = Test(Checks)` (a `Class`, the folder's; it runs the classes nested in it, then those nested in
-  them, recursively) then `tester.run()`: each class is built with its constructor (the setup) and each test
-  runs in a run of its own, printing `pass`/`fail` per test and a count, exiting 1 when any fails; `SPITE_TEST=<Class>.<test>`
-  runs one ([testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)).
-  A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder
-  runs them with `Test(Pkg.Tests)` alone: naming a folder's class keeps its `load`; a build checks the package files
+- A test is a function named `test` or `test_...` that takes nothing and crashes when wrong, in any class of the
+  program. **`spite --test` in the program's folder runs them all and ends**: it builds the program, runs its constructor first
+  (load and prepare there; it runs again for each test), then every test in a run of its own, on a new object of its class (its constructor
+  is the setup; a test in the entry class gets the started object), printing `pass`/`fail` per test and a count, exiting 1 when any
+  fails or when there is none. `--test=Tests.Prices`, `--test=CartTests` and `--test=test_adds` run a folder, a class or one test; the front of a
+  name may be left out, a name that fits several places runs them all with a `note:`, one that fits none is an error with the closest
+  names. Tests of a loaded program run only when named: `--test=Shop.Tests`. The usual layout, a habit and not a rule: `shop/` (the
+  program), `tests/tests.spite` (`load "../spite"`, `load "../shop"`), `spite/` (what both change in the library)
+  ([testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)).
+- Every way through a test reaches a `crash`, else it is an error under `--test`: write `crash price`, not `fallback price`, before the first
+  check. `program.exit()` before it is refused too. A `crash` in a function the test always calls counts; one in a loop that may run zero times does not. A `fallback` decided
+  while compiling (`fallback build.target_operating_system == "linux"`) skips the test, counted as `skipped`.
+- `var tester = Test(Checks)` then `tester.run()` runs the tests of one folder (a `Class`; nested ones too, the entry class's not) from inside a program.
+  With no test in the folder it says so and exits 1.
+  A package keeps its own tests in a folder of its own (`pkg/pkg/tests/`); a check program in another folder that loads it
+  runs them with `--test=Pkg.Tests`, or with `Test(Pkg.Tests)`: naming a folder's class keeps its `load`; a build checks the package files
   something names, and `--validate-unreached` checks every file of the program and its packages.
 
 ## Metaprogramming
@@ -1186,6 +1195,10 @@ its read is the error everywhere.
   under an `if`, `while` or `switch` case only the run decides is left to the run. A function that `.functions` only lists isn't reached by that; one that
   `troll.functions["roar"]` and `call_function()` call is judged only when every path from the program's start gets there. Write a library's rules as
   `crash $row_type.functions["update_each"]` and a class that breaks one fails the build.
+- A `crash` over what a preloaded file says is decided the same way: `crash source.contains("uniform float amount")` on
+  `shaders.file("dissolve.txt").read_as_string()`, also through functions without an effect. A text the program writes itself, a local assigned
+  again, a parameter, a file of the disk, a file of more
+  than 100000 bytes, anything with an effect and anything long is left to the run.
 - A getter with no setter makes a read-only attribute: `get_fahrenheit()` answers `.fahrenheit`, and assigning
   it is an error.
 - `person.age = 1` calls `set_age(1)` and `person.age` calls `get_age()` when the class has them, with or without

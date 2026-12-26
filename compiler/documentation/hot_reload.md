@@ -129,6 +129,9 @@ If you change `var health = 30` to `50`, the objects that still have 30 get 50. 
 stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
 defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
 
+Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
+class's constructors again with it (`QuickReload.starts_with_a_changed_default`).
+
 `_reload_settle` runs once for each reload. The library reaches it through `_settle_the_reload()`, a function without a body that means nothing in other builds.
 
 ### A reload settles with every other thread stopped
@@ -569,11 +572,14 @@ is found, and the save compiles everything only when there is one:
 
 ### A reload asks again which chains are one loop
 
-[A chain of `filter_` steps is one loop](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop) in every build, since that decides the order in which its members are
-called. The loop calls the members and holds none of their code, so a changed member is swapped alone. Two things depend on what a member does:
+[A chain of loops over lists is one loop](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop) in every build, since that decides the order in which its members are
+called. The loop calls the members and the passed functions and holds none of their code, so a changed member is swapped alone. Three things are asked again:
 
-- If it now changes the list, the chain has to run step by step, and the answer is `full`.
+- If a member now changes the list, the chain has to run step by step, and the answer is `full`.
 - If it no longer does, the functions with such chains, noted as `keys_keeping_a_chain`, are asked again and swapped in as one loop.
+- The loop does hold a copy of each step's own body (`HighFunction.merged_from` names the steps). When a save changes a step that the program added to `List`, `TakenApart`
+  forgets the loops made from it, writes their calls as the steps again and notes the callers in `keys_keeping_a_chain`. The same pass then merges them anew,
+  or leaves them step by step if the step is no such loop any more, and the callers are swapped in either way.
 
 A chain that is running when its member changes finishes with the new one. Since that may change the list, the loop takes the count once at its start and never goes past the
 present one.
@@ -669,7 +675,7 @@ A new file is a new class, and it can be nearer than the one that a name meant u
 A constructor doesn't make a default that it
 [replaces anyway](optimizations.md#defaults-the-constructor-replaces-are-never-made). Development builds do this too, although it is an optimisation, because
 without it the compiler's own objects would each make a whole resolver for nothing. Which defaults are left out depends on other classes, so the server asks
-again after every save. If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
+again after every save, each constructor from all of the defaults it started with (`HighFunction.whole_defaults`). If the answer changes for a class whose code isn't rebuilt, the save goes `full`. A constructor that the running program never had is no change,
 since only new code makes objects with it (`QuickReload.keys_the_running_code_makes_with`). Neither does one whose
 left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
 files without the lines typed before. `tests/repl_line_describes_a_class_for_the_first_time`.

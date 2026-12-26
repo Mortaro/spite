@@ -205,6 +205,10 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     }
     var object = lowering.single(object_register)
     var offset = state.layout.offset_of(attribute)
+    if state.layout.holds_items_inside(attribute) {
+        var inner_lists = InnerLists(lowering)
+        return inner_lists.handed_whole(object_register, attribute)
+    }
     if state.layout.is_embedded(attribute) {
         return the_part_inside(object_register, offset)
     }
@@ -510,24 +514,13 @@ func make_object_for(class_key: String, made: HighIntermediaryRepresentation.Val
 }
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
 func defaults_key_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    fallback not made.skips_the_defaults
+    fallback not made.skips_the_defaults and not made.constructor
     if not made.trimmed_defaults_key.is_empty {
         return "{made.trimmed_defaults_key}$defaults"
     }
-    if made.constructor {
-        var constructor_key = made.constructor.key
-        if state.trimmed_keys.contains(constructor_key) {
-            return "{constructor_key}$defaults"
-        }
-        expect_slots_with_defaults(constructor_key)
-    }
     return "{class_key}._attribute_defaults"
-}
-
-func expect_slots_with_defaults(constructor_key: String) {
-    var expects_its_slots_fresh = state.fresh_by_constructor.contains(constructor_key)
-    crash not expects_its_slots_fresh
 }
 
 func make_object(class_key: String): Integer {
@@ -677,7 +670,11 @@ func call_the_constructor(object: Integer, made: HighIntermediaryRepresentation.
         var working = Working(lowering)
         working.waited_into(constructor_key, arguments, -1, -1)
     } else {
-        var called = LowIntermediaryRepresentation.Instructions.Call(-1, constructor_key, arguments, -1, false)
+        var called_key = constructor_key
+        if not made.trimmed_defaults_key.is_empty {
+            called_key = "{made.trimmed_defaults_key}$defaults"
+        }
+        var called = LowIntermediaryRepresentation.Instructions.Call(-1, called_key, arguments, -1, false)
         lowering.emit(called)
     }
     counting.release_the_pending()
@@ -1112,6 +1109,11 @@ func test_the_classes(fillers: List<Model.Type>, class_id: Integer, target: Inte
 func lower_presence_test(test: HighIntermediaryRepresentation.Values.PresenceTest): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
+    var inner_lists = InnerLists(lowering)
+    var from_inside = inner_lists.presence_of(test.tested)
+    if from_inside {
+        return from_inside
+    }
     var reads = ListReads(lowering)
     var ranged = reads.presence_of(test.tested)
     if ranged {
@@ -1242,17 +1244,6 @@ func lower_class_object(object: HighIntermediaryRepresentation.Values.Class.Obje
 
 # ../../../../documentation/reflection.md#the-spite-classes
 func reflection_object_of(kind: String): Integer {
-    var model = state.layout.program.class_named(kind)
-    crash model
-    var index = 0
-    while index < model.declared_functions.count {
-        var declared = model.declared_functions[index]
-        var constructor_key = declared.key
-        if declared.is_a_constructor and state.trimmed_keys.contains(constructor_key) {
-            return make_object_with(kind, "{constructor_key}$defaults")
-        }
-        index = index + 1
-    }
     return make_object(kind)
 }
 

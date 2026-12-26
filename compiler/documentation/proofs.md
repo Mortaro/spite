@@ -1111,6 +1111,7 @@ long chain still reads each left side once, as below. The building itself reads 
   own model of objects, and reads a decimal itself where the library reads one (`Double._decimal_of`, `Float._decimal_of`,
   which each system's folder implements, D4802), so it never asks a system library. An `equals` the builder guards
   against a cycle (D5031) runs as its `_equals_unguarded`, since no comparison is under way while it folds a literal.
+  `===` between two objects it made is worked out; one that may be a singleton stays for the run.
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a singleton, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a
@@ -1237,6 +1238,26 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/class_test, tests/generic_class_test, tests/codegen_class_test, tests/null_class_test_false,
   tests/tested_classes, tests/a_class_held_is_compared_and_stays_a_class, tests/a_class_tested_in_a_walk_proves_the_value;
   conformance/class_test_not_member, conformance/a_class_held_has_nothing_of_its_objects.
+
+### Every way through a test reaches a crash
+
+A test that ends without a [`crash`](../../documentation/testing.md#every-way-through-a-test-reaches-a-crash) has checked nothing, so a test run refuses it.
+`tests_reach_a_crash` walks each test the builder built, before any pass changes it, and keeps two answers for the way it is on: whether it still
+goes on, and whether it has reached a `crash`.
+
+- A `crash` is an `If` that says what it crashes unless, or a `Stop`.
+- An `If` has reached one when every side that goes on has. A `while` has when its condition calls something that does, and never by its body, which may
+  run zero times.
+- A call has when the called function reaches one on every way itself. Functions of the library don't count: a read past the end that halts is not
+  what the test wrote down. A function that calls itself is taken as reaching one
+  until another way says it doesn't: a chain of calls that ends does so on one of the other ways. When a function turns out not to, every yes found so far is
+  worked out again, since it may rest on that one.
+- A `return` before that is the way out, and its line is the one in the error. Without one the error is at the test itself.
+- `Program.exit` is a way out like a `return`, in the test and in a function that should reach the `crash` for it. A call to a function that ends the
+  program somewhere inside isn't followed: much of what a program tests may do that when something is wrong.
+
+A `fallback` that was false already while compiling is a block marked `is_a_decided_fallback`. When the test always comes to it before its first `crash`, the test
+is skipped. The names and places of all of them are written into the text that `Spite.TestRun` hands to `Test._take_the_notes`. Only a build with `--test` registers this proof.
 
 ### Every path ends in a `return`
 
@@ -2273,7 +2294,8 @@ every build.
   not compiled, and so is the rest of a block after a `crash` that folds false
   ([metaprogramming.md](../../documentation/metaprogramming.md)).
 - **Decided**: a `Build` field, a `Fact`, a Boolean constant, a comparison of two written numbers, and every answer of
-  the next section. The condition of an `if` on such a value decides which branch counts.
+  [a walk over known classes](#a-walk-over-known-classes-is-decided-while-compiling), and what
+  [the next section](#a-crash-over-a-preloaded-file-is-worked-out) works out. The condition of an `if` on such a value decides which branch counts.
 - **Not refused**: a `crash` in a branch that never runs; one under an `if`, a `while` or a `switch` case not decided while compiling, or after a `return`, a
   `fallback` or a `crash` under one, since the function can run without reaching it, and it stays a `crash` that halts at run time; one in a function the
   program does not reach, in every build. The refusal is this proof's and never the builder's, so a function built only
@@ -2281,7 +2303,7 @@ every build.
 - **Reach**: `proofs/folded_crashes/reach.spite`, walked only once a `crash` is found, so a program with none pays nothing:
   from the entries, what tree shaking protects and the constructors of singletons, through `HighOptimizationPasses.References`, without the branch a decided
   condition drops. What lists a class's functions (`.functions`, and the functions that call one from there) is not followed, so a function that is only
-  listed is not refused. One called by its name is judged by [the next section](#a-crash-only-a-name-reaches).
+  listed is not refused. One called by its name is judged by [its own section](#a-crash-only-a-name-reaches).
 - **Buys**: a generic class that cannot work for a class is refused for it, and a broken shape of the program stops the
   build.
 - **Falls back**: refused, "'crash ...' always halts in ...: its condition is decided while compiling and is false
@@ -2291,6 +2313,39 @@ every build.
 - **Checked by**: conformance/folded_crash, conformance/folded_build_crash, conformance/folded_crash_and_side,
   conformance/empty_walk_crash, conformance/snapshot_argument_writes, conformance/folded_crash_numbers,
   conformance/folded_crash_after_a_decided_if; tests/folded_crash_uncalled, tests/folded_checks, tests/folded_crash_not_decided.
+
+### A crash over a preloaded file is worked out
+
+- **Status**: built (mortaro/spite#466).
+- **Rule**: a `crash` that [the section above](#a-crash-that-folds-false-is-a-compile-error) would refuse if its condition were
+  written `false`, and whose condition the compiler can run to the end on values it knows, is refused with the same words when the answer is
+  false and the run read a preloaded file for it. The run is the one of [a making](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), so no function is
+  known by its name: `text.contains("amount")` runs the library's own Spite code over the bytes of `text`.
+- **Known**: a number, `null`, a text constant; what a function answers when the run follows it to its end; and
+  - **a local** declared once in its function and never assigned, whose value is known. A text never changes once it is made. An object
+    of another class counts only while every other line that names the local is one the run can follow as well, and
+    hands on nothing but a number, an enum value or a text: the object is frozen, and a write on it ends the run.
+  - **an attribute** of an object the run didn't make, when it holds an object and the only write to it in the whole
+    program is its own default, and that default is a text or a singleton made with known arguments.
+  - **an attribute no write but its default reaches**, of a text or a buffer the run knows the bytes of: its default's value.
+  - **a singleton made with known arguments**, such as `Volume("shaders")`: its making is run once, and of its attributes
+    those are known that nothing writes after a making and that hold a number, `null` or a text.
+  - **a preloaded file** of up to 100000 bytes: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
+- **Never runs an effect**: the run has no foreign call, no console, no clock and no file of the disk. It gives up there, and the `crash` is asked
+  when the program runs, as it is after too many steps (100000, and 40 more for each byte of a preloaded file behind the values asked), 48
+  calls deep, over a decimal, or over anything it doesn't know. The same
+  code without `preload` reads the disk, so it is asked at run time.
+- **Only over a preloaded file**: a `crash` over a text the program itself writes, or over a file its volume doesn't hold, still stops the program
+  when it runs, as `tests/color_from_text` says it does. So a program without a `Volume` isn't studied, and compiles as fast as before.
+- **A filled default waits**: a default that fills a list or a dictionary, that nothing writes again and that comes to its end alone, without
+  `this` and without a singleton, is run when something reads it. Every `String` has such tables for its plurals, and running them for each text
+  took thousands of steps.
+- **Buys**: a shader, a table or any other text the program carries is checked when the program is built.
+- **Falls back**: the `crash` stays.
+- **Lives in**: `high_intermediary_representation/closed` (`known_values.spite` for the function's locals, `outside.spite` for attributes and
+  singletons, `preloaded_files.spite`), asked by `proofs/folded_crashes` for a `crash` nothing simpler decided.
+- **Checked by**: conformance/crash_over_a_preloaded_file, conformance/crash_over_what_a_function_answers; tests/a_crash_over_known_values_that_holds_runs,
+  tests/a_crash_the_compiler_cannot_work_out_runs.
 
 ### A crash only a name reaches
 
@@ -2683,20 +2738,33 @@ every build.
 
 ### Local and variadic lists in the frame
 
-- **Status**: partly built (D991).
+- **Status**: built (D991, D5585).
 - **Rule**: a local list made by a literal or `List<T>()` and filled at its own level, then only read, lives in the
   frame; a variadic list its callee only reads lives in the caller's frame
   ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
+- **Why it holds**: only the function's own names reach the list, and each use of them is a read, so nothing writes to it,
+  keeps it or answers it. A read is `count`, `[]`, or handing the list to a function that only reads it: one whose
+  every mention of the list (its `this`, for a function of `List`) is a read of a number in it, the read of an item, or
+  handing it to another such function. That question is asked of the whole chain of calls at once, and a refusal goes back to
+  every function that hands the list on, so a function that calls itself is a reader when nothing else in it speaks
+  against it. A function that may wait is never one, as its call could go on after the caller's frame is gone. A text or an
+  object in the list is held by the function itself, one count each, from where it is written to where the list would
+  have been let go.
 - **Buys**: no allocation.
-- **Missing**: variadic lists; lists of objects or texts; reads other than `count()` and `[]`; constant data.
+- **Missing**: a list written to (`list[0] = value`, `append` further on, `sort_by`); a list a function answers; items that
+  sit inside the list's storage, or may be missing.
 - **Falls back**: a heap list.
-- **Lives in**: the speed proof `proofs/lists_in_the_frame`, run on the high representation after the acceptance
-  proofs, which records on the list's declaration (and on a name that only holds it) how many items it holds
-  (`Declare.frame_items`); the lowering lays out what was recorded. A name declared twice in one function is never
-  placed in the frame. The proof runs before the cleaning passes, so a pass that hands such a list to a call takes it
+- **Lives in**: the speed proof `proofs/lists_in_the_frame`, which records on the list's declaration (and on a name that
+  only holds it) how many items it holds (`Declare.frame_items`); the lowering lays out what was recorded
+  (`lowering/frame_lists.spite`). It runs twice. After the acceptance proofs it takes the lists that are only counted and read
+  by index, whose items alone lie in the frame. After the last high pass it takes those handed to readers (`Readers`),
+  which lie there whole (`Declare.is_a_whole_list`). A name declared twice in one function is never
+  placed in the frame. The first run comes before the cleaning passes, so a pass that hands such a list to a call takes it
   back out: a loop run in bands passes every list it reads to its band functions, which read a list object, so the
-  banded loops pass clears `frame_items` on those lists and on the names that hold them, and they are made on the heap.
+  banded loops pass clears `frame_items` on those lists and on the names that hold them, and the second run asks again.
 - **Checked by**: tests/frame_lists, tests/frame_lists_of_decimals, tests/variadic_answers_in_frame,
+  tests/a_list_of_texts_lives_in_the_frame, tests/a_list_of_objects_lives_in_the_frame,
+  tests/a_list_handed_to_a_reader_lives_in_the_frame,
   tests/text_building (output only), tests/band_passes_read_a_list_the_frame_would_hold.
 
 ### A list its callee only walks is never made
@@ -3606,7 +3674,9 @@ object's fill gives.
 - **Rule**: a singleton the entry class's attribute defaults make on every path is made before the entry function
   starts, so a function that cannot run before those defaults end reads its slot without testing that it is made;
   the functions that may run before are the ones reached by calls and function addresses from what the start calls
-  up to the defaults, the fault handler and every singleton's destroy at exit.
+  up to the defaults, the fault handler and every singleton's destroy at exit. The entry's constructor starts with those
+  defaults like any constructor; a build that runs this proof lowers them apart, as `{entry}$defaults`, which the start
+  calls before the entry function.
 - **Buys**: no first-use test, and a slot load that never changes (moved out of loops, shared across calls).
 - **Falls back**: the test stays in every function that may run before the defaults end, and for every singleton
   made only on some paths.
@@ -3794,6 +3864,31 @@ refuses nothing (D1781).
 - **Lives in**: the proof `proofs/setup_lists`, a speed proof run after the acceptance proofs; it records each walk it
   proves (`HighProgram.setup_list_walks`) for `high_optimization_passes/setup_list_calls`.
 - **Checked by**: the compiler's own stages (their `run` is direct calls in its low representation).
+
+### A constructor fills a list with a fixed number of items
+
+- **Status**: built.
+- **Rule**: a list attribute whose default is empty holds `N` items when the constructor ends, if every path through every
+  constructor of the class appends to it exactly `N` times. Both branches of an `if` must append equally often, a loop must
+  not append at all, and a `return` must come after the last append. Until the last append the constructor uses `this` only
+  to read or write its own attributes and does not read the list, and the defaults of the class don't hand `this` on, so
+  nothing sees the list before it is full. Every object of the class is made by one of these constructors, and no
+  constructor is called on an object that is already there.
+- **Buys**: [a list of fixed size lies inside its object](optimizations.md#a-list-of-fixed-size-lies-inside-its-object).
+- **Falls back**: the list stays an object of its own; nothing is refused.
+- **Lives in**: `high_optimization_passes/inner_lists`, `filling.spite` for one constructor and `pass.spite` for the program.
+- **Checked by**: tests/a_list_filled_by_its_constructor_lies_inside_its_object.
+
+### An inner list is read while its object is held
+
+- **Status**: built.
+- **Rule**: a list that lies inside its object is read or handed on only while something holds the object. That is so when
+  the object is `this` or a local. For an object found further away (`holder.box.margins[at]`), the index and the arguments
+  may only be names, numbers, attributes, operations and other list reads, because a call between finding the object and
+  reading the item could let go of the object.
+- **Falls back**: the list stays an object of its own; nothing is refused.
+- **Lives in**: `high_optimization_passes/inner_lists`.
+- **Checked by**: tests/a_list_filled_by_its_constructor_lies_inside_its_object.
 
 ### A table filled once holds what its setup put in
 
@@ -4534,20 +4629,79 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### A fused chain leaves its first list
 
 - **Status**: built.
-- **Rule**: no member a chain's steps run (a `filter_`, `map_` or `find_by_` step, or the last step) reaches, through
-  everything it calls, a write of the chained list's class: its slots (`_write_value`, `_forget_value`), its growth or
-  any of its attributes (`_length` among them). The writes are those `HighIntermediaryRepresentation.Assignments`
-  gathers, keyed by class, so a member that writes any list of that class counts. A member read as an attribute writes
+- **Rule**: nothing a chain's steps do for an item (the code in their loops, the members it calls and the functions
+  passed at this call) reaches, through everything it calls and every `drop()` it may run, a write of the chained list's class: its slots
+  (`_write_value`, `_forget_value`), its growth or any of its attributes (`_length` among them). The writes are those `HighIntermediaryRepresentation.Assignments`
+  gathers, keyed by class, so a member that writes any list of that class counts. An append to a list the step made
+  itself does not count, since no step can hold the first list under that name. A passed function that is only known
+  while running may be any function the program passes. A step that only reads attributes writes
   nothing (mortaro/spite#240).
 - **Buys**: the chain runs as one loop over the first list read in place
-  ([optimizations.md](optimizations.md#a-chain-of-filter_-steps-runs-as-one-loop)).
+  ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
 - **Falls back**: each step on its own copy, as written, and the optimisation report lists the chain under "Chains run
-  step by step" naming the member. Nothing is an error, and the output is the step-by-step output.
-- **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each chain it would fuse;
-  it reads the program's assignments itself, the first time a chain has a member function, since `call_assignments`
+  step by step" naming the member or the function. Nothing is an error, and the output is the step-by-step output.
+- **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each step of a chain it would
+  fuse, with the step's loop as `AskedCopy` writes it out for this call;
+  it reads the program's assignments itself, the first time a step calls something, since `call_assignments`
   runs later. A compile server asks it again from the assignments it keeps
   ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-chains-are-one-loop)).
-- **Checked by**: tests/fused_chain_changes_its_list, tests/hot_reload_changes_a_fused_member.
+- **Checked by**: tests/fused_chain_changes_its_list, tests/a_chain_of_passed_functions_changes_its_list,
+  tests/hot_reload_changes_a_fused_member.
+
+### What a step starts with has no effect
+
+- **Status**: built.
+- **Rule**: every step of a chain starts its locals before the one loop, so a value a step starts with may only answer.
+  Its calls, in the function as it is built, are getters, which another proof already keeps from doing anything
+  ([Whether an answer is already there](#whether-an-answer-is-already-there)), or functions this program's bodies show
+  to be [pure](#whether-a-function-is-pure). Writing the object it is called on counts, unless that is a new library
+  object made for the call, as the text of a hole is. A value call, a foreign call, a wait and an object of the
+  program's own are refused.
+- **Buys**: a function of `List` that begins with `var limit = least * 2`, `var width = other.width` or
+  `var shown = "{least}:"` joins a chain.
+- **Falls back**: the function is no step, and works on the list the steps before it made.
+- **Lives in**: `proofs/chains_leave_their_list` (`PureStarts`), asked once for each function a chain meets. The study
+  of the program's bodies is made only when a start calls something that is no getter.
+- **Checked by**: tests/every_step_of_a_chain_keeps_its_order, tests/a_step_starts_with_what_only_answers.
+
+### What a later step is given is worked out first
+
+- **Status**: built.
+- **Rule**: the arguments of a later step, and the values its function starts with, are worked out before the chain's
+  loop. That is sound when nothing the steps before it do for an item reaches a write of what those values read: an
+  attribute, or the items of a list, read by the value itself or by a getter it calls. What a value both reads and
+  writes itself, as a text being built does, does not count. A write to an object the step has just made does not count
+  either, since the value cannot read that object. Working the values out must leave the first list alone as well.
+- **A halt does not count**: `limit * 1000` may stop the program, and then it stops before the first element's members
+  run, in every build. No question here asks what a range proof found, since that may differ between builds (D5324).
+- **Buys**: `lamps.filter_is_lit().find_by_size(limit * 2)` is one loop.
+- **Falls back**: each step on its own copy, and the optimisation report names the step that may change what a later one
+  is given.
+- **Lives in**: `proofs/chains_leave_their_list` (`read_by`, `leaves`). A write is asked after three times, and only while
+  the answer is yes: of the assignments the first question read; of a study that skips what goes into new objects; and,
+  for a value that reads `names.count` or `names[0]`, by the lists themselves (`FollowedLists`). A list
+  [followed](#a-followed-list-tells-only-its-own-changes) through every place that holds it changes only where one of
+  those places is written, so a member that appends to another list of the same class leaves the value as it was.
+- **Checked by**: tests/a_step_changes_what_a_later_step_is_given, tests/every_step_of_a_chain_keeps_its_order,
+  tests/a_sum_that_does_not_fit_stops_before_the_chain, tests/a_chain_of_passed_functions_changes_its_list.
+
+### A map may wait for the steps before it
+
+- **Status**: built.
+- **Rule**: a chain that ends in a map may run its other steps over the whole list first, and the map after them, when nothing
+  tells that order from one element after the other (D3350). Two things are asked:
+  - The steps before the map are unseen. What they do for an item reaches only [pure](#whether-a-function-is-pure) functions
+    and makes no object of a class with a `drop()`. A taken `fallback` is only noted, so it is allowed as long as the map's
+    function takes none and the build doesn't print them.
+  - The map's function is pure, and it leaves alone what those steps read, a `drop()` it may run included.
+- **Buys**: [the map runs in bands over a long list](optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
+- **Falls back**: the chain is one loop at every length.
+- **A step and the map's function may stop the program.** Neither shows anything before, so the program stops either way. Of
+  two calls that would stop, either may be the one reported, as in
+  [any band](optimizations.md#a-walk-given-a-named-function-runs-in-bands).
+- **Lives in**: `proofs/chains_leave_their_list` (`WaitingMaps`), asked by `fused_chains/maps_apart.spite` only for a chain that
+  ends in a map given a named function. The study of the program's bodies is made for the first such chain.
+- **Checked by**: tests/a_map_waits_only_for_steps_nobody_sees.
 
 ### What still switches an optimisation off for the whole program
 

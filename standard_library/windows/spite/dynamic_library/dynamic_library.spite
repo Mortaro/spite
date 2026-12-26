@@ -30,12 +30,22 @@ func _is_a_system_library(path: String): Boolean {
 }
 
 func _names_a_system_library(name: String): Boolean {
-    var graphics_and_sound = " dwmapi.dll gdi32.dll user32.dll uxtheme.dll winmm.dll "
-    var network = " dnsapi.dll iphlpapi.dll winhttp.dll wininet.dll ws2_32.dll "
-    var security = " advapi32.dll bcrypt.dll crypt32.dll ncrypt.dll secur32.dll userenv.dll "
-    var system = " icu.dll kernel32.dll ntdll.dll ucrtbase.dll version.dll "
-    var is_first = _is_a_word_of(graphics_and_sound, name) or _is_a_word_of(network, name)
-    return is_first or _is_a_word_of(security, name) or _is_a_word_of(system, name)
+    var graphics = " d2d1.dll d3d11.dll d3d12.dll d3d9.dll dcomp.dll ddraw.dll dwmapi.dll dwrite.dll dxgi.dll gdi32.dll glu32.dll opengl32.dll "
+    var windows_and_input = " comdlg32.dll dinput8.dll hid.dll imm32.dll shcore.dll shell32.dll user32.dll uxtheme.dll xinput1_4.dll "
+    var sound = " avrt.dll dsound.dll mmdevapi.dll winmm.dll "
+    var network = " dnsapi.dll iphlpapi.dll netapi32.dll winhttp.dll wininet.dll ws2_32.dll "
+    var security = " advapi32.dll bcrypt.dll crypt32.dll ncrypt.dll secur32.dll userenv.dll wintrust.dll "
+    var system = " icu.dll kernel32.dll msvcrt.dll ntdll.dll ole32.dll oleaut32.dll psapi.dll rpcrt4.dll shlwapi.dll ucrtbase.dll version.dll "
+    var devices = " cfgmgr32.dll powrprof.dll setupapi.dll winusb.dll wtsapi32.dll "
+    var lists = [graphics, windows_and_input, sound, network, security, system, devices]
+    var index = 0
+    while index < lists.count {
+        if _is_a_word_of(lists[index], name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func _is_a_word_of(words: String, name: String): Boolean {

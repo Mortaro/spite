@@ -1,0 +1,21 @@
+var console = Console()
+var program = Program()
+var build = Build()
+
+func TestFlagRunsNoTestTwice() {
+    show("runs_them_all")
+    show("runs_some")
+}
+
+func show(folder: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, ["--test"])
+    running.working_directory = "{build.program}/programs/{folder}"
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed.class == String
+    console.print(printed.trimmed)
+    console.print(folder, "ended with", code)
+}

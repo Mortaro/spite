@@ -1,7 +1,9 @@
 # ../../../documentation/proofs.md#a-conversion-that-only-works-out-its-answer
 
 var reaching = Reaching()
+var noting_a_fallback = Reaching()
 var quiet_note = ""
+var lets_it_stop = false
 var library = Mapping.LibraryFile()
 var language_names = Model.LanguageNames()
 
@@ -12,14 +14,17 @@ func note(key: String) {
 func note_a_call(caller: String, callee: String) {
     fallback not reports_a_stop(caller)
     reaching.note_a_call(caller, callee)
+    noting_a_fallback.note_a_call(caller, callee)
 }
 
-func passes_over(key: String): Boolean {
-    return key == quiet_note
+func passes_over(caller: String, key: String): Boolean {
+    fallback key == quiet_note
+    noting_a_fallback.start_from(caller)
+    return true
 }
 
 func note_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop, key: String) {
-    fallback not stop.then
+    fallback not stop.then and not lets_it_stop
     note(key)
 }
 
@@ -28,7 +33,7 @@ func note_the_numbers(
     key: String,
     path: String,
 ) {
-    fallback not library.holds(path)
+    fallback not library.holds(path) and not lets_it_stop
     if operations.any(may_not_fit) {
         note(key)
     }
@@ -40,7 +45,7 @@ func may_not_fit(operation: HighIntermediaryRepresentation.Values.MachineOperati
 }
 
 func note_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion, key: String, path: String) {
-    fallback not library.holds(path) and not conversion.never_halts()
+    fallback not library.holds(path) and not lets_it_stop and not conversion.never_halts()
     note(key)
 }
 

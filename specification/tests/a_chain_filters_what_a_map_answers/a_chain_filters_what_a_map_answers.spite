@@ -1,0 +1,69 @@
+var console = Console()
+
+var teams = List<Team>()
+
+var _rounds = 1000
+
+func AChainFiltersWhatAMapAnswers() {
+    add_team("ann", 34, true)
+    add_team("bob", 12, true)
+    add_team("cid", 71, false)
+    add_team("dee", 71, true)
+    print_what_is_found()
+    print_what_is_kept()
+    print_in_order()
+    print_what_a_round_finds()
+}
+
+func add_team(name: String, age: Integer, active: Boolean) {
+    var lead = Person(name, age)
+    var team = Team(lead, active)
+    teams.append(team)
+}
+
+func print_what_is_found() {
+    var found = teams.map_leads().find_by_age(71)
+    crash found
+    console.print("map, find", found.name)
+    var active = teams.filter_active().map_leads().find_by_age(71)
+    crash active
+    console.print("filter, map, find", active.name)
+    var deep = teams.filter_active().map_leads().filter_is_adult().map_badges().find_by_level(7)
+    crash deep
+    console.print("filter, map, filter, map, find", deep.level)
+    var missing = teams.map_leads().find_by_name("eve")
+    console.print("nobody", missing.class == Person)
+}
+
+func print_what_is_kept() {
+    var adults = teams.map_leads().filter_is_adult()
+    var adult_names = adults.map_names().join(",")
+    console.print("map, filter", adult_names, adults.count)
+    var retired = teams.filter_active().map_leads().filter_is_adult().filter_is_retired()
+    var retired_names = retired.map_names().join(",")
+    console.print("filter, map, filter, filter", retired_names, retired.count)
+    var levels = teams.map_leads().map_badges().filter_is_high()
+    var level = levels.sum_level()
+    console.print("map, map, filter", level, levels.count)
+    adults.clear()
+    console.print("a list of its own", adults.count, teams.count)
+}
+
+func print_in_order() {
+    var asked = teams.map_leads().filter_is_asked()
+    console.print("asked", asked.count)
+    var first = teams.map_leads().filter_is_asked().find_by_name("ann")
+    console.print("the first answers", first.class == Person)
+}
+
+func print_what_a_round_finds() {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var found = teams.filter_active().map_leads().filter_is_adult().find_by_age(71)
+        crash found
+        total = total + found.age
+        round = round + 1
+    }
+    console.print("found", total)
+}

@@ -84,8 +84,10 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
         frame_lists.make_in_the_slot(declare)
         return
     }
-    if declare.frame_items > 0 and not state.resumable_mode {
-        state.frame_list_counts[declare.name] = declare.frame_items
+    if frame_lists.lives_in_the_frame(declare) {
+        if not declare.is_a_whole_list {
+            state.frame_list_counts[declare.name] = declare.frame_items
+        }
         frame_lists.lower_a_frame_list(declare, declare.frame_items)
         return
     }
@@ -628,6 +630,10 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     fallback not is_atomic_here or not updates.lowered_an_update(assign)
     if assign.gives_its_default {
         fallback state.layout.has_slot_named(assign.attribute.key)
+    }
+    if state.layout.holds_items_inside(assign.attribute) {
+        crash state.lowers_the_defaults
+        return
     }
     var columns = ColumnLists(lowering)
     fallback not columns.writes(assign)

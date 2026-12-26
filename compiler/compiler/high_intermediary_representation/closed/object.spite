@@ -1,6 +1,7 @@
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
 
 var held_values = Dictionary<String, Value>()
+var put_off = Dictionary<String, PutOffDefault>()
 var storage: Bytes? = null
 var is_constant = false
 var made_in = 0
@@ -8,4 +9,24 @@ var class_key: String
 
 func Object(starting_class_key: String) {
     class_key = starting_class_key
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func freeze() {
+    fallback not is_constant
+    is_constant = true
+    var held = held_values.values()
+    held.each(freeze_a_value)
+    fallback storage
+    var cells = storage.cells.values()
+    cells.each(freeze_a_cell)
+}
+
+func freeze_a_cell(cell: Cell) {
+    freeze_a_value(cell.value)
+}
+
+func freeze_a_value(value: Value) {
+    fallback value.object
+    value.object.freeze()
 }
