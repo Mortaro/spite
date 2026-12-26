@@ -330,17 +330,17 @@ func _new_key_name(scratch: Long, view: Buffer): String {
 }
 
 func _hex(bytes: Buffer): String {
-    var digits = "0123456789abcdef"
     var text = ""
     var index = 0
     while index < bytes.filled_bytes {
         var byte = bytes[index]
         crash byte.class == Byte
         var value: Integer = byte
-        var high = digits.slice(value / 16, value / 16 + 1)
-        var low = digits.slice(value % 16, value % 16 + 1)
-        crash high.class == String and low.class == String
-        text = "{text}{high}{low}"
+        var pair = value.hexadecimal()
+        if pair.length == 1 {
+            pair = "0{pair}"
+        }
+        text = "{text}{pair}"
         index = index + 1
     }
     return text
