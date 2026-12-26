@@ -1,0 +1,35 @@
+var build = Build()
+var program = Program()
+
+var request_name = "TAKES_THE_FOLDER_OF_A_KEEPER"
+
+var _most_looks = 6000
+
+func is_asked(): Boolean {
+    var asked = program.environment(request_name)
+    return asked.class == String and not asked.is_empty
+}
+
+func get_child_folder(): String {
+    return "{build.program}/kept"
+}
+
+func take_the_folder() {
+    var lock_path: Path? = "{child_folder}/.spite/build/kept.compile_server_keeper_KEPT.lock"
+    crash lock_path
+    var lock = File(lock_path)
+    var pause = Duration(10, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not lock.exists() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    fallback lock.exists()
+    var kept_path: Path? = child_folder
+    crash kept_path
+    var kept = Directory(kept_path)
+    while looks < _most_looks and kept.exists() and not kept.remove_all() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+}

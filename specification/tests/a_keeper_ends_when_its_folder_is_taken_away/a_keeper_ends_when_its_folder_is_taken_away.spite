@@ -1,0 +1,59 @@
+var console = Console()
+var program = Program()
+
+var taker = Taker()
+
+var _most_seconds = 30
+
+# ../../../compiler/documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
+func AKeeperEndsWhenItsFolderIsTakenAway() {
+    if taker.is_asked() {
+        taker.take_the_folder()
+        return
+    }
+    make_a_folder(taker.child_folder)
+    make_a_folder("{taker.child_folder}/.spite")
+    make_a_folder("{taker.child_folder}/.spite/build")
+    write_a_text("{taker.child_folder}/kept.spite", "func Kept() \{ }\n")
+    start_the_taker()
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here.class == String and compiler.class == String
+    var words = [
+        "--build"
+        "--standard-library-path={here}/../standard_library"
+        "--executable-path={taker.child_folder}/.spite/build/kept.exe"
+        "--keeps-the-compile-server=KEPT"
+    ]
+    var keeping = Process(compiler, words)
+    var child_path: Path? = taker.child_folder
+    crash child_path
+    keeping.working_directory = child_path
+    keeping.time_limit = Duration(_most_seconds, 'seconds')
+    var code = keeping.run()
+    crash code.class == Integer
+    console.print("the keeper ended by itself:", not keeping.was_stopped)
+}
+
+func start_the_taker() {
+    var own = program.executable_path()
+    crash own.class == String
+    var no_arguments = List<String>()
+    var taking = Process(own, no_arguments)
+    taking.environment_variables[taker.request_name] = "yes"
+    crash taking.start()
+}
+
+func make_a_folder(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    crash folder.exists() or folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
