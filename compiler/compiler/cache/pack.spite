@@ -1,0 +1,138 @@
+# ../../documentation/cache.md#packs
+
+var is_used = false
+var is_gone = false
+var name: String
+var byte_count: Long
+
+var _index: Buffer? = null
+var _is_opened = false
+var _index_start: Long = 0
+var _count_bytes = 8
+var _name_bytes = 72
+var _entry_bytes = 84
+var _words = 9
+var _word_bytes = 8
+var _tail_bytes = 16384
+var _file: File
+var _seal: Seal
+
+func Pack(path: Path, starting_name: String, starting_byte_count: Long, starting_seal: Seal) {
+    _file = File(path)
+    name = starting_name
+    byte_count = starting_byte_count
+    _seal = starting_seal
+}
+
+# ../../documentation/cache.md#packs
+func sealed_entry(entry_name: String): Buffer? {
+    var at = place_of(entry_name)
+    fallback at >= 0
+    return sealed_entry_at(at)
+}
+
+# ../../documentation/cache.md#packs
+func sealed_entry_at(at: Integer): Buffer? {
+    fallback _index
+    var start = _index.read_long_little_endian_at(at * _entry_bytes + _name_bytes)
+    var count = _index.read_integer_little_endian_at(at * _entry_bytes + _name_bytes + _word_bytes)
+    fallback start.class == Long and count.class == Integer
+    fallback start >= 0 and count > 0 and start <= _index_start - count
+    var bytes = _file.read_buffer_at(start, count)
+    is_gone = bytes.class != Buffer
+    fallback bytes.class == Buffer and bytes.filled_bytes == count
+    return bytes
+}
+
+func entry_count(): Integer {
+    _open()
+    fallback _index
+    return _index.filled_bytes / _entry_bytes
+}
+
+func name_at(at: Integer): String? {
+    fallback _index
+    return _index.read_string_at(at * _entry_bytes, _name_bytes)
+}
+
+# ../../documentation/cache.md#packs
+func place_of(entry_name: String): Integer {
+    var wanted: Buffer = entry_name
+    if wanted.filled_bytes != _name_bytes {
+        return -1
+    }
+    var low = 0
+    var high = entry_count() - 1
+    while low <= high {
+        var middle = low + (high - low) / 2
+        var order = _compared(wanted, middle)
+        if order == 0 {
+            return middle
+        }
+        if order < 0 {
+            high = middle - 1
+        } else {
+            low = middle + 1
+        }
+    }
+    return -1
+}
+
+func _compared(wanted: Buffer, at: Integer): Integer {
+    fallback _index
+    var word = 0
+    while word < _words {
+        var asked = wanted.read_unsigned_long_big_endian_at(word * _word_bytes)
+        var there = _index.read_unsigned_long_big_endian_at(at * _entry_bytes + word * _word_bytes)
+        fallback asked.class == UnsignedLong and there.class == UnsignedLong
+        if asked < there {
+            return -1
+        }
+        if asked > there {
+            return 1
+        }
+        word = word + 1
+    }
+    return 0
+}
+
+# ../../documentation/cache.md#a-damaged-entry-counts-as-missing
+func _open() {
+    fallback not _is_opened
+    _is_opened = true
+    fallback byte_count > _count_bytes
+    var tail_start: Long = 0
+    if byte_count > _tail_bytes {
+        tail_start = byte_count - _tail_bytes
+    }
+    var tail = _read_from(tail_start, byte_count - tail_start)
+    is_gone = tail.class != Buffer
+    fallback tail.class == Buffer
+    var length = tail.read_long_little_endian_at(tail.filled_bytes - _count_bytes)
+    fallback length.class == Long and length > 0 and length <= byte_count - _count_bytes
+    var start = byte_count - _count_bytes - length
+    var sealed = _index_bytes(tail, tail_start, start, length)
+    fallback sealed.class == Buffer
+    var opened = _seal.opened(sealed, "index/{name}")
+    fallback opened.class == Buffer and opened.filled_bytes % _entry_bytes == 0
+    _index_start = start
+    _index = opened
+}
+
+func _index_bytes(tail: Buffer, tail_start: Long, start: Long, length: Long): Buffer? {
+    if start < tail_start {
+        return _read_from(start, length)
+    }
+    var inside: Integer? = start - tail_start
+    var count: Integer? = length
+    fallback inside.class == Integer and count.class == Integer
+    return tail.read_buffer_at(inside, count)
+}
+
+func _read_from(start: Long, length: Long): Buffer? {
+    var count: Integer? = length
+    fallback count.class == Integer
+    var bytes = _file.read_buffer_at(start, count)
+    fallback bytes.class == Buffer and bytes.filled_bytes == count
+    return bytes
+}

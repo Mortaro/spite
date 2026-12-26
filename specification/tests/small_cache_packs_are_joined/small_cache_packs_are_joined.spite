@@ -1,0 +1,98 @@
+var console = Console()
+var program = Program()
+
+var folder = ".spite/joined_packs/changing_words"
+var store = ".spite/joined_packs/store"
+
+var _builds = 34
+var _most_packs = 4
+
+# ../../../compiler/documentation/cache.md#small-packs-are-joined
+func SmallCachePacksAreJoined() {
+    var here = program.working_directory()
+    crash here.class == String
+    remove_the_folder(".spite/joined_packs")
+    make_the_folder(".spite")
+    make_the_folder(".spite/joined_packs")
+    make_the_folder(folder)
+    var all_clean = true
+    var most_seen = 0
+    var build = 0
+    while build < _builds {
+        write_the_program("word {build}")
+        all_clean = all_clean and is_clean(here)
+        var now = packs_in()
+        if now > most_seen {
+            most_seen = now
+        }
+        build = build + 1
+    }
+    var left = packs_in()
+    console.print("every check is clean:", all_clean)
+    console.print("each one added a pack until they were joined:", most_seen > left, left <= _most_packs)
+    write_the_program("word 0")
+    var is_the_first_clean = is_clean(here)
+    var after_the_first = packs_in()
+    console.print("the first one's entries are still there:", is_the_first_clean, after_the_first == left)
+    console.print("nothing is left of the joining:", not is_there("joining"))
+}
+
+func write_the_program(word: String) {
+    var path: Path? = "{folder}/changing_words.spite"
+    crash path
+    var file = File(path)
+    crash file.write_string("var console = Console()\n\nfunc ChangingWords() \{\n    console.print(\"{word}\")\n}\n")
+}
+
+func is_clean(here: String): Boolean {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler.class == String
+    var checking = Process(compiler, ["--validate-unreached", "--release"])
+    checking.working_directory = folder
+    checking.with_errors = true
+    checking.environment_variables["CACHE_PATH"] = "{here}/{store}"
+    var code = checking.run()
+    var said = checking.read_output_as_string()
+    crash said.class == String
+    return code == 0 and said.is_empty
+}
+
+func tree(): String {
+    var entries = folder_at(store).entries()
+    crash entries.class == List<Directory.Entry>
+    var name = entries.filter_directories().map_folder_names().first
+    crash name.class == String
+    return "{store}/{name}"
+}
+
+func packs_in(): Integer {
+    var place = tree()
+    var entries = folder_at("{place}/packs").entries()
+    crash entries.class == List<Directory.Entry>
+    return entries.count
+}
+
+func is_there(name: String): Boolean {
+    var place = tree()
+    return folder_at("{place}/{name}").exists()
+}
+
+func folder_at(text: String): Directory {
+    var path: Path? = text
+    crash path
+    return Directory(path)
+}
+
+func make_the_folder(path: String) {
+    var made = folder_at(path)
+    if not made.exists() {
+        crash made.create()
+    }
+}
+
+func remove_the_folder(path: String) {
+    var removed = folder_at(path)
+    if removed.exists() {
+        crash removed.remove_all()
+    }
+}

@@ -27,9 +27,17 @@ func ABrokenCacheEntryIsReadAgain() {
     var broken = break_every_entry(store)
     var third = checked(compiler, store_path)
     var mended = mended_entries(store)
-    console.print("checked cleanly", first == "0:", "entries made", first_entries > 0)
-    console.print("warm same", second == first, "no entry added", second_entries == first_entries)
+    console.print("checked cleanly", first == "0:", "packs made", first_entries > 0)
+    console.print("warm same", second == first, "no pack added", second_entries == first_entries)
     console.print("broken", broken == first_entries, "same", third == first, "written again", mended == first_entries)
+    var before = entries_in(store)
+    spoil_an_entry(store)
+    var fourth = checked(compiler, store_path)
+    var after = entries_in(store)
+    console.print("one entry of a pack spoiled", "same", fourth == first, "written again", after == before + 1)
+    var fifth = checked(compiler, store_path)
+    var at_last = entries_in(store)
+    console.print("and read back", fifth == first, "no pack added", at_last == after)
 }
 
 func checked(compiler: String, store_path: String): String {
@@ -63,7 +71,7 @@ func files_in(path: String): List<File> {
             var deeper = files_in(entry.path)
             deeper.each(found.append)
         }
-        if entry.class == File and entry.path.contains("/objects/") {
+        if entry.class == File and entry.path.contains("/packs/") {
             found.append(entry)
         }
         index = index + 1
@@ -80,6 +88,21 @@ func break_every_entry(path: String): Integer {
         index = index + 1
     }
     return files.count
+}
+
+func spoil_an_entry(path: String) {
+    var files = files_in(path)
+    var index = 0
+    while index < files.count {
+        var file = files[index]
+        var bytes = file.read_as_buffer()
+        crash bytes.class == Buffer
+        var first = bytes[0]
+        crash first
+        bytes[0] = first.bits_exclusive_or(1)
+        crash file.write_buffer(bytes)
+        index = index + 1
+    }
 }
 
 func mended_entries(path: String): Integer {

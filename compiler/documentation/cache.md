@@ -17,9 +17,10 @@ library two programs load is read once for both. Inside, each compiler has a tre
 meets what an old one wrote:
 
     <cache folder>/<digest of the compiler>/
-        objects/ab/abcdef0123...       one file per entry, named by its key, never changed once written
-        records/cd/cdef4567...         the questions an entry asked, one file per entry
+        packs/<time>-<session>-<n>     the entries one build added, in one file, never changed once written
+        used/<pack>                    its time says on which day a build last used an entry of this pack
         temporary/<session>-<n>        files being written
+        joining/                       a build is joining small packs right now
         last_used                      its time says on which day a build last opened this tree
 
 No entry holds an absolute path or anything else of the machine. A cache folder can be copied to another path or another
@@ -30,8 +31,8 @@ In a program's own folder, or one its `.env` names, a folder in here may have co
 folder right before it first writes or removes something in it (`check_once`), and refuses one that leads outside the program. A start that
 writes nothing asks nothing.
 
-Once a day a build sweeps the folder: trees of compilers unused for 30 days go, and past 8 GB the oldest entries go until
-6 GB are left. A build that loses an entry to the sweep makes it again.
+Once a day a build sweeps the folder: trees of compilers and packs unused for 30 days go, and past 2 GB the packs whose last use is longest ago go too. A pack's age doesn't
+count, because the entries of the library are written first and used every day. A build that loses an entry to the sweep makes it again.
 
 ### Only what is new is written
 
@@ -46,6 +47,30 @@ A build that is refused must not leave an older program that looks like its resu
 `<program>.exe.last` beside it (`<program>.last` on Linux), which writes none of its bytes. When the new program has the same bytes it's moved back, and otherwise it is removed
 and the new one written. After a refused build it waits there for the next one. A program that runs can't be moved aside: it is removed as far as the system allows it, so on
 Windows the build is refused. A program that `--executable-path` puts outside `.spite/` is removed and written anew at each build, so that nothing is left in a folder of yours.
+
+## Packs
+
+An entry is often smaller than 1 KB, and a file of its own costs the disk at least 4 KB, a folder entry and a rename. So a build keeps its new entries in memory and writes them
+together as one pack. That happens once every file is read, before a compile that starts over or is refused ends, and whenever 4 MB wait. A
+[compile server](hot_reload.md#a-compile-server-translates-a-changed-body-alone) doesn't write a pack for each save: it writes when it answers a question and entries have waited for
+over two minutes, and when it ends. A build that is killed loses the entries that waited, and the next one makes them again.
+
+A pack holds the sealed entries one after the other, then its index, then the length of the index as 8 bytes. The index has a row of 84 bytes for each entry, in the order of
+the names: the name (`objects/<key>` or `records/<key>`), where the entry starts and how long it is. A build reads the index of each pack once and finds a name by halving; the entries
+stay on the disk until one is asked for.
+
+The index is data from outside like the entries, so it carries a seal of its own over the name `index/<pack>`, and every place and length in it is checked against the length of the
+file. An index that doesn't read makes its pack empty. When a pack disappears under a running build, because another build joined or swept it, this one lists the folder again; an entry
+that still isn't found counts as missing.
+
+### Small packs are joined
+
+Each build that adds something leaves a pack, so there would soon be thousands. Packs are joined with others of their size: up to 32 KB, up to 1 MB and up to 32 MB. When 32 of a size lie
+there, the build that wrote the last one joins them, at most 64 MB at once. The result usually belongs to the next size, so a byte is written about three more times in its life, and
+a build finds at most around a hundred packs. An entry that several of them hold is kept once, and one whose seal is broken is left out.
+
+One build joins at a time. It makes a folder with one file in `temporary/` and renames it to `joining/`, which only one build can do. The others see the folder and go on. A folder left
+behind by a killed build is taken away after a minute. The joined pack is in its place before the small ones go, so no entry is ever missing on the way.
 
 ## Units
 
@@ -91,14 +116,13 @@ If the kept list is damaged, it is thrown away.
 Many builds may write one cache at the same moment, and there is no lock. That works because of three rules:
 
 - **An entry never changes.** Two builds that work out the same key write the same bytes.
-- **Written aside, then renamed.** A build writes into `temporary/` and renames the file to its key. If the name exists
-  with this cache's seal, another build was first, and this one removes its copy; a file there without the seal is moved
-  away first. Nobody ever reads half a file.
-- **Sealed.** Every entry ends with its length and a sum of its bytes. A short or changed file is moved away and
+- **Written aside, then renamed.** A build writes its [pack](#packs) into `temporary/` and renames it into `packs/`, under a name no other
+  build uses. Nobody ever reads half a file.
+- **Sealed.** Every entry ends with its length and a sum of its bytes. One that is short or changed is
   treated as missing. Which sum depends on who could have written the folder
   ([sealed by this machine](#sealed-by-this-machine)).
 
-Two builds that need the same new entry both make it. That costs a little time once. The test
+Two builds that need the same new entry both make it, and it lies in two packs until those are joined. That costs a little time once. The test
 `two_compiles_at_once_share_one_cache` runs two compiles on one empty cache.
 
 ## Sealed by this machine
@@ -166,8 +190,8 @@ bytes are read as data from outside. The seal finds a short or changed file. Pas
 what it reads: a count larger than the bytes left, a text that is not UTF-8, a number longer than five bytes or past an
 `Integer`, a flag other than 0 or 1, a tag, a kind or an earlier node's place outside its list, and a node more than 10 000 levels inside
 others, which would need more stack than a thread has, each mark the reading broken, and from then on every read answers nothing. `entry()` and `desugared_entry()` answer `null` for a broken
-reading or one that ends before its bytes do, a record that does not read is `null` as well, and each is put aside, so
-the build reads the file itself and writes the entry again.
+reading or one that ends before its bytes do, a record that does not read is `null` as well, and each is passed over, so
+the build reads the file itself and keeps the entry again, in a newer pack that is asked first.
 
 ## The desugared entry
 
@@ -207,6 +231,7 @@ The fixes of tags read the tag's class directly and run on every build.
 | the four entries | `cache/file_reading.spite`, `cache/file_entry/`, `cache/checked_files.spite`, `cache/fixed_files.spite` |
 | the questions of a file | `symbols/file_questions.spite`, `symbols/desugaring.spite` |
 | the digest of a file on disk, kept so an unchanged file is not hashed again | `cache/file_digests.spite` |
+| packs: finding, writing, joining | `cache/packs.spite`, `cache/pack.spite`, `cache/pack_writing.spite`, `cache/joining.spite` |
 | the sweep | `cache/sweep.spite` |
 | the name of a compiler's tree | `cache/compiler_digest.spite`, `cache/source_digest.spite`, `cache/quick_digest.spite` |
 

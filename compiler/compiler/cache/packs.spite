@@ -1,0 +1,300 @@
+# ../../documentation/cache.md#packs
+
+var program = Program()
+var clock = Clock()
+
+var tree: String
+var session: String
+
+var _packs = List<Pack>()
+var _known = Dictionary<String, Pack>()
+var _is_listed = false
+var _waiting = Dictionary<String, Buffer>()
+var _waiting_names = List<String>()
+var _waiting_bytes = 0
+var _waiting_since: Instant? = null
+var _passed_over = Dictionary<String, Boolean>()
+var _written_count = 0
+var _most_waiting = 4194304
+var _day_hours: Long = 24
+var _longest_wait_minutes: Long = 2
+var _seal: Seal
+var _links: CommandLine.LinkedPlaces
+
+func Packs(
+    starting_tree: String,
+    starting_session: String,
+    starting_seal: Seal,
+    starting_links: CommandLine.LinkedPlaces,
+) {
+    tree = starting_tree
+    session = starting_session
+    _seal = starting_seal
+    _links = starting_links
+}
+
+# ../../documentation/cache.md#packs
+func entry(entry_name: String): Buffer? {
+    var waiting = _waiting[entry_name]
+    if waiting {
+        var copied = waiting.read_buffer_at(0, waiting.filled_bytes)
+        fallback copied.class == Buffer
+        return _seal.opened(copied, entry_name)
+    }
+    fallback not _passed_over.contains(entry_name)
+    list_once()
+    var found = kept_entry(entry_name)
+    if found.class == Buffer {
+        return found
+    }
+    fallback a_pack_went
+    _packs = listed()
+    return kept_entry(entry_name)
+}
+
+func kept_entry(entry_name: String): Buffer? {
+    var index = 0
+    while index < _packs.count {
+        var pack = _packs[index]
+        var sealed: Buffer? = null
+        if not pack.is_gone {
+            sealed = pack.sealed_entry(entry_name)
+        }
+        if sealed.class == Buffer {
+            var opened = _seal.opened(sealed, entry_name)
+            if opened.class == Buffer {
+                pack.is_used = true
+                return opened
+            }
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../documentation/cache.md#a-damaged-entry-counts-as-missing
+func pass_over(entry_name: String) {
+    _passed_over[entry_name] = true
+}
+
+# ../../documentation/cache.md#packs
+func keep(entry_name: String, sealed: Buffer) {
+    fallback _passed_over.contains(entry_name) or not is_kept(entry_name)
+    if not _waiting.contains(entry_name) {
+        _waiting_names.append(entry_name)
+        _waiting_bytes = _waiting_bytes + sealed.filled_bytes
+    }
+    if not _waiting_since {
+        _waiting_since = clock.now()
+    }
+    _waiting[entry_name] = sealed
+    if _waiting_bytes >= _most_waiting {
+        write_what_waits()
+    }
+}
+
+# ../../documentation/cache.md#packs
+func write_what_waited_long() {
+    fallback _waiting_since
+    var longest = Duration(_longest_wait_minutes, 'minutes')
+    fallback clock.now() - _waiting_since > longest
+    write_what_waits()
+}
+
+func get_has_waiting(): Boolean {
+    return not _waiting_names.is_empty
+}
+
+# ../../documentation/cache.md#packs
+func write_what_waits() {
+    mark_the_used()
+    fallback has_waiting
+    var writing = PackWriting(_seal)
+    var index = 0
+    while index < _waiting_names.count {
+        var entry_name = _waiting_names[index]
+        var sealed = _waiting[entry_name]
+        crash sealed
+        writing.add(entry_name, sealed)
+        index = index + 1
+    }
+    _waiting.clear()
+    _waiting_names.clear()
+    _waiting_bytes = 0
+    _waiting_since = null
+    _passed_over.clear()
+    var now = clock.now()
+    var milliseconds = now.since_1970.total('milliseconds')
+    var made = write_a_pack(writing, milliseconds)
+    fallback made
+    _packs.prepend(made)
+    var joining = Joining(this, _seal)
+    joining.run_when_due()
+}
+
+# ../../documentation/cache.md#many-sessions-at-once
+func write_a_pack(writing: PackWriting, made_at: String): Pack? {
+    _written_count = _written_count + 1
+    var pack_name = "{made_at}-{session}-{_written_count}"
+    var bytes = writing.written(pack_name)
+    fallback bytes.class == Buffer
+    var aside_path: Path? = "{tree}/temporary/{pack_name}"
+    var path: Path? = path_of(pack_name)
+    crash aside_path and path
+    _links.check_once("{tree}/packs")
+    var aside = File(aside_path)
+    fallback aside.write_buffer(bytes)
+    if not aside.move_to(path) {
+        fallback aside.remove()
+        return null
+    }
+    var count: Long = bytes.filled_bytes
+    return Pack(path, pack_name, count, _seal)
+}
+
+func path_of(pack_name: String): String {
+    return "{tree}/packs/{pack_name}"
+}
+
+# ../../documentation/cache.md#packs
+func list_once() {
+    fallback not _is_listed
+    _is_listed = true
+    _packs = listed()
+}
+
+# ../../documentation/cache.md#packs
+func listed(): List<Pack> {
+    var found = List<Pack>()
+    var folder_path: Path? = "{tree}/packs"
+    crash folder_path
+    _links.check_once("{tree}/packs")
+    var folder = Directory(folder_path)
+    var entries = folder.entries()
+    if entries.class != List<Directory.Entry> {
+        return found
+    }
+    var sizes = Dictionary<String, Long>()
+    var names = List<String>()
+    var index = 0
+    while index < entries.count {
+        var each = entries[index]
+        if each.class == File {
+            var size = each.byte_count()
+            if size.class == Long {
+                names.append(each.file_name)
+                sizes[each.file_name] = size
+            }
+        }
+        index = index + 1
+    }
+    var order = Compiler.TextOrder()
+    var oldest_first = order.sorted(names)
+    var at = oldest_first.count - 1
+    while at >= 0 {
+        var pack_name = oldest_first[at]
+        crash pack_name.class == String
+        var pack_size = sizes[pack_name]
+        crash pack_size.class == Long
+        var pack = known_pack(pack_name, pack_size)
+        if not pack.is_gone {
+            found.append(pack)
+        }
+        at = at - 1
+    }
+    return found
+}
+
+func known_pack(pack_name: String, pack_size: Long): Pack {
+    var known = _known[pack_name]
+    if known {
+        return known
+    }
+    var path: Path? = path_of(pack_name)
+    crash path
+    var pack = Pack(path, pack_name, pack_size, _seal)
+    _known[pack_name] = pack
+    return pack
+}
+
+func get_a_pack_went(): Boolean {
+    return _packs.any_is_gone()
+}
+
+func is_kept(entry_name: String): Boolean {
+    list_once()
+    var index = 0
+    while index < _packs.count {
+        var pack = _packs[index]
+        if not pack.is_gone and pack.place_of(entry_name) >= 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/cache.md#many-sessions-at-once
+func used_minutes(pack: Pack): Integer {
+    var marked = written_minutes("{tree}/used/{pack.name}")
+    var path = path_of(pack.name)
+    var made = written_minutes(path)
+    if marked > made {
+        return marked
+    }
+    return made
+}
+
+func written_minutes(path: String): Integer {
+    var file_path: Path? = path
+    fallback file_path
+    var file = File(file_path)
+    var written = file.last_written()
+    fallback written
+    var minutes = written.since_1970.total('minutes')
+    var narrowed: Integer? = minutes
+    crash narrowed.class == Integer
+    return narrowed
+}
+
+# ../../documentation/cache.md#many-sessions-at-once
+func remove(pack: Pack) {
+    var path: Path? = path_of(pack.name)
+    crash path
+    pack.is_gone = true
+    var folders = Folders()
+    folders.remove_a_file(path)
+    folders.remove_a_file("{tree}/used/{pack.name}")
+}
+
+# ../../documentation/cache.md#many-sessions-at-once
+func mark_the_used() {
+    var index = 0
+    while index < _packs.count {
+        var pack = _packs[index]
+        if pack.is_used and not pack.is_gone {
+            pack.is_used = false
+            mark(pack)
+        }
+        index = index + 1
+    }
+}
+
+func mark(pack: Pack) {
+    var marker = "{tree}/used/{pack.name}"
+    fallback is_a_day_old("{tree}/packs/{pack.name}") and is_a_day_old(marker)
+    var folders = Folders()
+    folders.touch(marker)
+}
+
+func is_a_day_old(path: String): Boolean {
+    var file_path: Path? = path
+    fallback file_path
+    var file = File(file_path)
+    var written = file.last_written()
+    if not written {
+        return true
+    }
+    var day = Duration(_day_hours, 'hours')
+    return clock.now() - written > day
+}
