@@ -443,6 +443,47 @@ is a `Console.Shown`, the library's `type` every class fits, so the program says
 `if made.class == Gear` narrows it. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
 the same way. It halts, saying why, for the program's entry class and for a class whose constructor takes arguments. In a walk over classes each copy knows its class, so `part()` there is that class.
 
+#### A call filled in the branches of an `if`
+
+An `if` may fill an argument, when every way to `call()` fills it exactly once: each branch fills it, or the branches
+that don't leave the function. The call then gets what the branch that ran filled it with, and nothing is added at run
+time for it. A way that reaches `call()` without a fill is refused (`'call.arguments["points"]' is filled in a branch
+that may not run`), and so is a way that fills the argument twice. A `switch` is a choice like an `if`: every case fills
+it, or the cases that don't leave the function, and there is no way past the cases. A fill inside a `while` doesn't
+count after it, since the loop may run no time:
+
+```gdscript title=filled_by_branches/troll.spite
+var points = 10
+
+func take(amount: Integer) {
+    points = points + amount
+}
+```
+```gdscript title=filled_by_branches/filled_by_branches.spite entry
+var console = Console()
+
+func FilledByBranches() {
+    give(5)
+    give(-1)
+}
+
+func give(amount: Integer) {
+    var troll = Troll()
+    var call = Call(Troll.functions["take"], troll)
+    if amount > 0 {
+        call.arguments["amount"] = amount
+    } else {
+        call.arguments["amount"] = 0
+    }
+    call.call()
+    console.print(troll.points)
+}
+```
+```output
+15
+10
+```
+
 ### A name built while compiling
 
 A name in `[]` may be built from holes, `Watched.functions["set_{name}"]`, when every value the holes read is known
@@ -508,7 +549,8 @@ it fills no arguments.
 ### A call filled in each copy of a walk
 
 A walk over the functions of a class named in the code makes one copy of the walker per function when the walker fills a
-`Call` built from the function it is handed. In each copy the declaration is known, so a call is filled as if the
+`Call` built from the function it is handed, or reads its `.name`, so each copy knows the name and no name is asked
+while the program runs (except in a build that swaps code, where a save can add a function). In each copy the declaration is known, so a call is filled as if the
 declaration and the name were written out. What a function's arguments are called and which class each one is are known
 there too, so nothing has to be looked up:
 
@@ -1830,7 +1872,8 @@ var written = update_each.writes.map_names()
 ## Known while compiling
 
 Most reflection is asked of something the compiler can already identify: a class (a folder's included) or an enum
-named in the code, `$T`, `class`, and everything read from one of them. Such an object is a **constant**, and
+named in the code, `$T`, `class`, a local given one of them that nothing assigns again (`var kind = Gear.Axle`,
+`var kind: Class = Axle`), and everything read from one of them. Such an object is a **constant**, and
 reflection on it is ordinary code that costs nothing at run time:
 
 - **A question folds.** `Monster.is_singleton`, `update.is_resumable` or `argument.is_mutated` is a `true` or a

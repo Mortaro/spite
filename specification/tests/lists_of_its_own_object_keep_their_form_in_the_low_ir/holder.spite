@@ -1,0 +1,74 @@
+var waiting = List<String>()
+var seen = List<String>()
+var open = List<Step>()
+var built = 0
+var found = 0
+var taken = 0
+
+func work(count: Integer) {
+    drain(count)
+    search(count)
+    take_the_cheapest(count)
+}
+
+func drain(count: Integer) {
+    waiting.append("first")
+    var asked = 1
+    while not waiting.is_empty {
+        var next = waiting.remove_first()
+        crash next
+        built = built + 1
+        if asked < count {
+            waiting.append("function {asked}")
+            asked = asked + 1
+        }
+        if asked < count {
+            waiting.append("function {asked}")
+            asked = asked + 1
+        }
+    }
+}
+
+func search(count: Integer) {
+    var index = 0
+    while index < count {
+        var key = "name{index % 50}"
+        if seen.contains(key) {
+            found = found + 1
+        } else {
+            seen.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func take_the_cheapest(count: Integer) {
+    var index = 0
+    while index < count {
+        var step = Step(index * 7 % 31)
+        open.append(step)
+        index = index + 1
+    }
+    while not open.is_empty {
+        var cheapest = cheapest_step()
+        taken = taken + cheapest.cost
+    }
+}
+
+func cheapest_step(): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count {
+        var step = open[index]
+        var held = open[chosen]
+        crash held
+        if step.cost < held.cost {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var cheapest = open[chosen]
+    crash cheapest
+    open.remove_at(chosen)
+    return cheapest
+}

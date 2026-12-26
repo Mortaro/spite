@@ -470,6 +470,22 @@ long chain still reads each left side once, as below. The building itself reads 
   conformance/narrowed_past_a_write_to_an_earlier_attribute,
   conformance/narrowed_past_a_write_to_an_object_handed_on, tests/narrowed_past_filling_a_new_object.
 
+### A list only this function holds
+
+- **Status**: built (mortaro/spite#1272).
+- **Rule**: a check of a member of a list the function made (`crash steps.last`) is not taken back by a call that may
+  write a list of the same class, when the list is not among the shared ones (`context.shared_lists`: a parameter, a name
+  given from another value, a list handed to a call, stored in an attribute or written through a shape) and the logged
+  value doesn't name it (`CallReach.mentions`, which answers that it does for a function value or a foreign call). A
+  path of another form (`holder.items.last`, `steps[0].name`) is asked as before.
+- **Buys**: `fill(others)` leaves `steps.last` proven.
+- **Falls back**: the proof is taken back.
+- **Lives in**: `high_intermediary_representation/building/kept_reads.spite` (`note_the_list_it_reads`),
+  `high_intermediary_representation/narrowed_read.spite` (`is_out_of_reach_of`), asked by
+  `Path.Changes.may_assign_there`.
+- **Checked by**: tests/a_call_filling_a_handed_over_list_keeps_a_proof,
+  conformance/a_call_that_gets_at_the_proven_list_takes_the_proof_back.
+
 ### A call changes only what it can reach
 
 - **Status**: built for a call that may assign an attribute a proof reads (`Path.Changes.may_assign_there`).
@@ -827,13 +843,15 @@ long chain still reads each left side once, as below. The building itself reads 
   made before the block opened reaches every local's object being given and every let-go of an older holder inside
   the block, a call or an assignment, which already count, so the block's end adds nothing for it and the ordinary
   case keeps its proof. The refusal names "the block's end, letting go of its locals, runs '<Class>.drop', which ...".
-  A loop body hands no proof on, so a pass's end needs no mark.
+  A loop body hands no proof on, so a pass's end needs no mark. The end of a statement is logged the same way when it made
+  something [under a name of the compiler](high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement),
+  which goes there (mortaro/spite#1537).
 - **Buys**: `shrinker = null` between `if registry.names.count > 0` and `registry.names[0]`, where the
   `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
 - **Falls back**: a write through a `type` and a block's end count every drop that may run in their function, since
   what they let go of is not followed.
 - **Lives in**: `high_intermediary_representation/building/logged_writes.spite` (`LoggedWrites`: `log_an_assignment`,
-  `log_an_attribute_write`, `log_a_shape_write`, `log_a_blocks_end`), asked by `building/statements.spite`
+  `log_an_attribute_write`, `log_a_shape_write`, `log_a_blocks_end`, `log_the_hidden_ends`), asked by `building/statements.spite`
   (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
   `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
   `proofs/proven_checks/kept_copies.spite`.
@@ -2108,8 +2126,9 @@ rules for unread names keep such a line and refuse it with these words.
 statements in order, a branch's only when every branch that goes on makes them, a loop's body only when its condition
 is always true, and never the right side of an `and` or an `or`. A `return`, a `crash` written in the function, and a
 call that may reach the system's end of the program are ways out, so what follows them is not certain; a call through
-a function value is one when some function the program takes as a value may end the program (a list's change
-observers are called that way on every `append`), and a call through a `type` is one when a class that
+a function value is one when a function that [flows into that value](#a-call-through-a-function-value-reaches-what-flows-into-it)
+may end the program, so `names.each(stop)` hides no cycle that never calls `stop` (mortaro/spite#1471). The values are followed only
+when a cycle would be told without them, so most builds never pay for it. And a call through a `type` is one when a class that
 fills the type answers it with such a call (`console.print(count)` converts through `Printable`, which only `Integer`
 fills here, so a cycle through it stays certain). The report of a failed `crash` in a function
 it calls is no such way: it ends the program only as a failure, never as the way back, so `console.print` before the
@@ -2541,9 +2560,8 @@ every build.
   in the frame is an address no other object has while it lives, so the comparison answers as it would on the heap,
   and an object compared is placed only in the frame, never in registers, where it would have no address.
 - **Buys**: no allocation, no count.
-- **Missing**: the fresh result of a function that is not inlined goes to the heap; an object whose class lets go
-  of attributes is placed only in registers, never in the frame, but a `Buffer`, which is placed in the frame and
-  lets go of its own bytes; `.memory.section` answering `'stack'`.
+- **Missing**: the fresh result of a function that is not inlined goes to the heap; an object that may be `null`
+  goes to the heap; `.memory.section` answering `'stack'`.
 - **Falls back**: a heap object.
 - **Lives in**: the low proof `proofs/objects_in_the_frame`, run on the low representation after inlining and
   compile-time evaluation (and again after the late inlining, on the functions it changed): it follows each object
@@ -2565,6 +2583,27 @@ every build.
   Only an argument that may be an object, a text's buffer or an address made in the calling function is asked about.
 - **Checked by**: tests/generic_vectors, tests/written_codegen_in_frame, tests/owned_objects (output only),
   tests/compared_object_in_the_frame (counts with `--debug-memory`).
+
+### A function that may call itself gets no further rooms
+
+- **Status**: built.
+- **Rule**: a function that may come back to itself through its calls keeps only the objects in its frame that let go of
+  nothing and that it holds one at a time. An object that lets go of its parts, and objects of [several places at
+  once](optimizations.md#each-place-that-makes-an-object-has-its-own-room), stay on the heap there. Every room counts
+  once for each time the function is on the stack: the compiler's own lowering took 4,208 bytes a level with these rooms
+  and 1,584 without, and ran out of stack on a function with 32,768 blocks.
+- **Buys**: a program that calls itself deeply reaches as deep as before.
+- **Counts as a call**: a direct call; making a function value, for the function that makes it, since `items.each(visit)`
+  calls `visit` while it runs; and a call of a function value read from an attribute or a list, to every function that
+  flows there. A function that calls what it was handed, as `each` does, gets no further rooms itself and adds nothing to
+  its callers: otherwise every caller of `each` would seem to reach every function anyone hands to it, which took 22,179 of
+  the compiler's 28,277 functions for ones that call themselves, instead of about 4,900.
+- **Falls back**: a function value whose flow is not known is not followed, so a circle only it closes keeps its rooms. A
+  freeing is no call here: a circle through a `drop()` is as deep as the objects hang together, and
+  [freeing takes no stack per link](optimizations.md#freeing-a-chain-takes-no-stack-per-link).
+- **Lives in**: `proofs/objects_in_the_frame/repeating_calls.spite`, one walk over all calls, asked once by
+  `low_optimization_passes/further_rooms.spite` before the first placement.
+- **Checked by**: tests/a_function_that_calls_itself_keeps_a_small_frame.
 
 ### A short text that never leaves its function lives in the frame
 
@@ -2799,15 +2838,15 @@ every build.
 
 ### A function value its callee only calls lives in the frame
 
-- **Status**: partly built (only through inlining and known closures, D1043).
-- **Rule**: a function value passed to a function whose every mention of it is a call lives in the caller's frame,
-  uncounted ([functions_and_operators.md](../../documentation/functions_and_operators.md)).
-- **Missing**: the "only calls it" proof over the callee, so a callee not inlined gets a counted heap value.
+- **Status**: built.
+- **Rule**: a function value passed to a function whose every mention of it is a call lives in the caller's frame
+  ([functions_and_operators.md](../../documentation/functions_and_operators.md)), also when it is one of several picked
+  while running: [each place that makes one has its own room](optimizations.md#each-place-that-makes-an-object-has-its-own-room).
 - **Falls back**: a heap function value with a counted receiver.
 - **Lives in**: indirectly, `compile_time_evaluation/partial_evaluation.spite` (an optimisation, which calls a
   known closure directly) and the low proof `proofs/objects_in_the_frame` (a closure object the inlined callee only
-  calls never leaves the caller).
-- **Checked by**: tests/function_value_in_frame, tests/held_value_functions, tests/function_values.
+  calls never leaves the caller; `kept_parameters.spite` asks a callee that is not inlined).
+- **Checked by**: tests/each_place_that_makes_an_object_has_its_own_room, tests/function_value_in_frame, tests/held_value_functions, tests/function_values.
 
 ### A back reference read holds its object
 
@@ -3226,6 +3265,10 @@ every build.
   that stands in an attribute, in a class that has a list of nodes too, may stand in both: its mark waits for that count.
 - **Costs**: a node freed by itself is asked for the nodes below it. A family that goes is walked twice before it is
   freed, once down and once up; no program code runs in between. A back word is written, nothing is allocated per node.
+  A node that moves pays one test of its own mark for each store of its link, one of the old node's mark where an attribute takes
+  another node, and one where a count goes down and stays; the functions are called only when the mark is set
+  (`NodeMarks`). An object of another class pays the test of its class. Beside threads a store of the link still takes
+  the lock.
 - **Threads**: the looks, the marks and a link read on a node whose count is zero take the lock of the cycles. A node is
   only looked into while nobody else can reach it: its count is hidden first, in one step that fails when somebody holds
   it. A node held elsewhere is marked without looking below it, and handed to the count that knows a cycle.
@@ -3234,8 +3277,9 @@ every build.
   link reads `null`, as does the link of a node of which another class keeps its parent.
 - **Lives in**: `model/parent_pair_study.spite` (`refusal_in_a_tree`), `Layout.kept_trees`, and in
   `low_intermediary_representation/lowering`: `one_class_families.spite` (the functions `_tree_*`),
-  `nearby_nodes.spite`, `tree_reads.spite` (reads beside threads), `suspect_walks.spite` (the link in the cycle's walk).
-- **Checked by**: tests/a_held_node_keeps_the_whole_way_up, tests/a_leaf_far_below_keeps_its_root,
+  `nearby_nodes.spite`, `node_marks.spite`, `tree_reads.spite` (reads beside threads), `suspect_walks.spite` (the link
+  in the cycle's walk).
+- **Checked by**: tests/a_held_node_keeps_the_whole_way_up, tests/a_node_moved_unmarked_makes_no_call, tests/a_leaf_far_below_keeps_its_root,
   tests/a_held_node_lets_its_tree_go_at_once_after_a_jump, tests/trees_holding_each_others_nodes_are_freed,
   tests/held_nodes_keep_their_trees_beside_threads,
   tests/hot_reload_refuses_to_let_a_kept_root_go, tests/links_to_a_parent_are_reported.
@@ -3364,6 +3408,22 @@ every build.
   tests/a_maker_that_leaves_through_its_helper_is_kept,
   tests/a_drop_that_reaches_its_helper_keeps_the_count.
 
+### An object whose end no `drop()` can show
+
+- **Status**: built (mortaro/spite#1537).
+- **Rule**: the moment an object is freed shows only through a `drop()` of the program. None can tell for a class without a
+  `drop()` when nothing it may hold, however deep, has one: the classes of its attributes, of its type parameters and of the
+  members of a union.
+- **How**: one walk over the classes that hang below it, each looked at once. A singleton below it ends the walk there,
+  since letting go of its holder never frees it. An attribute of a `type` may hold any class that has the members of
+  that `type`, so each of those is walked too, but only where the whole program is known; otherwise it isn't proven. A
+  function value may hold any object, so it is never proven, nor is a handle.
+- **Buys**: [a name the compiler makes](high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement)
+  needs no block of its own.
+- **Falls back**: the object is freed where the general rule says, and what depends on this proof isn't done.
+- **Lives in**: `high_intermediary_representation/ownership/silent_ends.spite`.
+- **Checked by**: tests/what_a_statement_made_goes_with_it.
+
 ### A listing of attributes reads only the class it lists
 
 - **Status**: built (mortaro/spite#1144, #1151, D5220, D5221).
@@ -3482,9 +3542,11 @@ every build.
   presence: both values are the same function on the two objects being compared, which are equal while they compare.
 - **Buys**: the cycle the default makes frees, with no `drop()` skipped.
 - **Costs**: a back slot in the owner, and a count up and down around each call through the value.
-- **Missing**: a function value of the class stored in its own attribute by a function (not the default), one read
-  for anything but a call, and one whose function waits (a resumable function) keep their counts and leak, which
-  `--debug-memory` names at exit.
+- **Falls back**: an attribute that is given another function somewhere, or is read for anything but a call, keeps its
+  count. The object marks itself a suspect while it is made, and
+  [the count that knows cycles](optimizations.md#an-object-may-hold-itself-before-it-is-made) frees it.
+- **Missing**: one whose function waits (a resumable function) keeps its count and leaks, which `--debug-memory` names
+  at exit.
 - **Lives in**: `model/own_function_values.spite`, `high_intermediary_representation/builder.spite`,
   `building/copying.spite`, `low_intermediary_representation/lowering/held_owner_entries.spite` and `calls.spite`
   (`lower_function_value`).
@@ -4510,6 +4572,30 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   pass's fallback and a write into a list the pass does not own), tests/band_passes_read_each_others_texts,
   tests/band_pass_makes_a_singleton_it_reads, tests/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
 
+### A deep copy in a pass has a table of its own
+
+- **Status**: built (mortaro/spite#411).
+- **Rule**: a pass may make deep copies. The copy the compiler writes looks objects up by their address: the address of
+  an original leads to the address of its copy. That is allowed in exactly one form, the one the copy uses, and every
+  other address refuses the pass as before:
+  - the table is one the pass itself made, so no other thread sees it;
+  - the address of an object is only a key or an answer handed to that table (`copy_at`, `remember`);
+  - an address becomes an object again only when that table answered it. What comes out was put in by a `remember` of
+    this pass, so it has the origin of what the pass remembered: what any `remember` of the pass stored, joined.
+- **The original is only read**: the copy reads the attributes of the original as any other code of the pass does. When
+  a pass writes such an attribute, or an element that could be the original, the loop runs in order. Two passes may copy
+  objects that share a part: each reads the part and makes its own copy of it.
+- **Back references**: they are settled at the end by the functions the copies left in the table (`later`). `settle` is
+  studied as a call to each function the pass left, on the copy that left it.
+- **Nothing depends on an address**: the table is asked for one key at a time and never walked, so where objects lie
+  changes neither the copy nor the order of anything.
+- **Falls back**: a table the pass did not make, a program that replaces a function of the copy table, a list, a dictionary,
+  an observer or a buffer, and a pass that puts the object it writes itself into a table: the loop in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_table_call`,
+  `is_a_found_copy`, `origin_of_the_settling`).
+- **Checked by**: tests/a_deep_copy_in_a_pass_runs_in_bands, tests/a_pass_that_copies_what_another_writes_runs_in_order,
+  tests/a_copied_part_that_answers_itself_keeps_the_loop_in_order.
+
 ### A singleton a pass reaches is shared
 
 - **Status**: built.
@@ -4582,7 +4668,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   through its item, can reach (`Writes.held_types`, followed through attributes, list items, union members and
   shape fillers); a block that only ends the program counts every class it names.
 - **Buys**: [plain counts](optimizations.md#plain-counts-where-no-other-thread-counts-a-class) for every other
-  class whose objects' class is known where they are counted.
+  class whose objects' class is known where they are counted, for a union or a `type` no member or filler of which
+  another thread counts, and for function values where no code on another thread names one
+  (`HighProgram.thread_counts_function_values`).
 - **Falls back**: an atomic count wherever the class is not known while compiling, or another thread may count it, and
   everywhere [in a build that swaps code](hot_reload.md#a-build-that-swaps-code-counts-with-a-lock).
 - **Lives in**: `proofs/no_thread_counts`, registered among the high passes right after `singleton_locks`, whose
@@ -4937,10 +5025,13 @@ everywhere, each for a reason:
   A loop [proven on its item alone](#a-pass-that-writes-only-its-item-asks-only-for-the-item) doesn't need the rule: what its passes
   write is an attribute of the item, and reading that of another object takes a value that could be an element, which
   that proof refuses.
-- **Falls back**: the loop runs in order, and `--optimization-report` says "a pass may read what another pass writes".
+- **Falls back**: the loop runs in order, and `--optimization-report` names the attribute or the items, and in brackets
+  why the proof on its item alone refused it: "a pass may read `amount` of a `Part`, which another pass writes (it
+  writes into a `Part` it does not own (in `Work.follow`))".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
   `position_loops.spite`.
-- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items.
+- **Checked by**: tests/a_pass_reading_what_another_writes_runs_in_order, tests/band_passes_of_linked_items,
+  tests/an_ordered_loop_names_what_another_pass_writes.
 
 ### A pass that may change how long its own list is asks the count
 

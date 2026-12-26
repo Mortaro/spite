@@ -105,7 +105,7 @@ threads needs that, since it makes more objects on a machine with more processor
 
 ### Output that is no text
 
-If a program prints bytes that aren't UTF-8, the runner shows each as a question mark and says so. The test then fails like any other whose output is wrong.
+If a program prints bytes that aren't UTF-8, the runner shows each as a question mark and says so. It reads the bytes itself and never by the console's code page, so a run says the same on every computer. The test then fails like any other whose output is wrong.
 
 A file of the test that isn't UTF-8 is read the same way, and `git` or a compiler that prints such bytes too.
 
@@ -182,6 +182,25 @@ a program in the documentation show a rule, and the rule holds in a function nob
 
 When the compiler corrects a test's source (`fixed:`), the runner compiles the corrected copy once more. That second compile
 must correct nothing and refuse nothing new, so a fix never writes code that the compiler then refuses.
+
+### Every block is a program or says what it is
+
+A Spite block of a page with a `title=` is compiled. A block without one says after its language what it is: `piece` (not
+a whole program) or `error` (it shows something wrong). Neither shows on GitHub. The blocks that still say nothing are
+counted, and `runner/untitled_blocks.txt` holds their number: a run that reads the pages fails when there are more, and
+when there are fewer it says to write the lower number there, so the number only goes down.
+
+### The healed form is written back
+
+`runner.exe --heal=true --tests=...` writes the form the compiler healed a program to back into its source, so the
+specification and the code blocks of the pages follow the language (D5621). For a test in `tests/` that passes, the
+`.spite` files of its copy are written over its own; for a titled block of a page, the block's lines are replaced, and
+everything around them, the title line and the line endings stay as they were. Never written: a program in
+`conformance/`, a block of a program marked `error`, a test or a page program whose expected output has a `fixed:` line
+(it tests a fix), and a program whose healed source does not compile again without one. What was written, and what
+could not be, is listed at the end with file and line; a program in which the compiler made or moved a file is listed
+and left alone. A second run changes nothing. Try it on a copy of a few programs first (`--documentation=<folder>` for
+pages), and read `git diff` afterwards.
 
 ### A program that compiles is told no error
 

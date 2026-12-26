@@ -1,3 +1,5 @@
+# ../README.md#the-same-answers-in-both-builds
+
 var _listening_mark = "spite: repl listening on 127.0.0.1:"
 var _voided_mark = "void: "
 var _last_plain_character = 127
@@ -246,4 +248,86 @@ func shown_bytes(bytes: Buffer): String {
     var shown = readable.read_as_string()
     crash shown.class == String
     return "{shown}\n(some bytes are no text, shown as question marks)"
+}
+
+func flattened(text: String): String {
+    var tabs = text.replace("\t", " ")
+    var returns = tabs.replace("\r", " ")
+    var flat = returns.replace("\n", " ")
+    while flat.contains("  ") {
+        flat = flat.replace("  ", " ")
+    }
+    return flat.trimmed
+}
+
+func without_trailing_spaces(text: String): String {
+    var lines = text.lines()
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var trimmed = line
+        while trimmed.ends_with(" ") or trimmed.ends_with("\t") {
+            var trimmed_length = trimmed.length
+            var shorter = trimmed.slice(0, trimmed_length - 1)
+            crash shorter.class == String
+            trimmed = shorter
+        }
+        kept.append(trimmed)
+        index = index + 1
+    }
+    var joined = kept.join("\n")
+    return joined.trimmed
+}
+
+func only_formatting(wanted: String): Boolean {
+    var lines = wanted.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        fallback line.starts_with("formatted ") or line.contains(": fixed: ") or line.contains(": note: ")
+        index = index + 1
+    }
+    return true
+}
+
+func without_notes(printed: String): String {
+    var lines = printed.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.contains(": note: ") {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+func without_formatting(errors: String): String {
+    var lines = errors.split("\n")
+    var kept = List<String>()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.starts_with("formatted ") and not line.starts_with("fetched ") {
+            kept.append(line)
+        }
+        index = index + 1
+    }
+    return kept.join("\n")
+}
+
+# ../README.md#a-fixed-program-is-compiled-again
+func without_digits(line: String): String {
+    var digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    var bare = line
+    var index = 0
+    while index < digits.count {
+        var digit = digits[index]
+        bare = bare.replace(digit, "")
+        index = index + 1
+    }
+    return bare
 }

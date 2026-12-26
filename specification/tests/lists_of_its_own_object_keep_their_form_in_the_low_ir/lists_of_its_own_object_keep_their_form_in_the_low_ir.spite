@@ -1,0 +1,75 @@
+var console = Console()
+var program = Program()
+
+var _holder_count = 64
+var _items_per_holder = 300
+
+func ListsOfItsOwnObjectKeepTheirFormInTheLowIr() {
+    var holders = List<Holder>()
+    var made = 0
+    while made < _holder_count {
+        var holder = Holder()
+        holders.append(holder)
+        made = made + 1
+    }
+    var index = 0
+    while index < holders.count {
+        var holder = holders[index]
+        holder.work(_items_per_holder)
+        index = index + 1
+    }
+    var built = holders.sum_built()
+    var found = holders.sum_found()
+    var taken = holders.sum_taken()
+    console.print("built:", built, "found:", found, "taken:", taken)
+    var bands = functions_named("ListsOfItsOwnObjectKeepTheirFormInTheLowIr.ListsOfItsOwnObjectKeepTheirFormInTheLowIr$band")
+    console.print("its loop runs in bands:", bands > 0)
+    var queued = lines_with("ListsOfItsOwnObjectKeepTheirFormInTheLowIr.Holder.drain:", "_start$queue")
+    console.print("takes from the front without moving the rest:", queued > 0)
+    var indexed = lines_with("ListsOfItsOwnObjectKeepTheirFormInTheLowIr.Holder.search:", "_index$set")
+    console.print("searches through an index:", indexed > 0)
+    var heaped = lines_with("", "remove_at$smallest_by_cost(")
+    console.print("takes the smallest from a heap:", heaped > 0)
+}
+
+func low_lines(): List<String> {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written.class == String
+    return written.split("\n")
+}
+
+func functions_named(stem: String): Integer {
+    var lines = low_lines()
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function {stem}") {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func lines_with(function_key: String, wanted: String): Integer {
+    var lines = low_lines()
+    var in_the_function = false
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with("function {function_key}")
+        } else if in_the_function and line.contains(wanted) {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}

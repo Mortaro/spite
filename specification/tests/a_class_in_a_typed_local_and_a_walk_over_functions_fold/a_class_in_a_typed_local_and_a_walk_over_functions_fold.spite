@@ -1,0 +1,56 @@
+var console = Console()
+var program = Program()
+
+var written = List<String>()
+
+var _asked = "get_attributes("
+var _named = "get_name("
+
+func AClassInATypedLocalAndAWalkOverFunctionsFold() {
+    var held: Class = Axle
+    var count = held.attributes.count
+    var axle = Axle()
+    console.print(held.name, count, axle.width + axle.height)
+    Axle.functions.each(show)
+    read_the_high_ir()
+    var class_name = "AClassInATypedLocalAndAWalkOverFunctionsFold"
+    var counted = lines_with("{class_name}.{class_name}(", _asked)
+    console.print("the attributes of a class in a local, asked:", counted)
+    var named = lines_with("{class_name}.show", _named)
+    console.print("the names of a walk over functions, asked:", named)
+}
+
+func show(function: FunctionDeclaration) {
+    console.print(function.name)
+}
+
+func read_the_high_ir() {
+    var path = program.executable_path()
+    crash path.class == String
+    var stem = path.replace(".exe", "")
+    var high_path = "{stem}.high_ir.txt"
+    var text_path: Path? = high_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text.class == String
+    written = text.split("\n")
+}
+
+func lines_with(function: String, wanted: String): Integer {
+    var inside = false
+    var was_found = false
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with("function {function}")
+            was_found = was_found or inside
+        } else if inside and line.contains(wanted) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return found
+}

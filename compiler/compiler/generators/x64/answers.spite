@@ -208,17 +208,66 @@ func moves_at_the_head(block_index: Integer): Boolean {
 }
 
 func moves_on_the_edge(from_block: Integer, to_block: Integer): Boolean {
+    return registers_moved_on(from_block, to_block).count > 0
+}
+
+# ../../../documentation/optimizations.md#a-value-leaves-a-scratch-register-only-around-a-call
+func list_what_lies_in_slots() {
     fallback not state.split_values.is_empty
-    var entering = state.entering_registers.of(to_block)
-    var index = 0
-    while index < entering.count {
-        var register = entering[index]
-        if differs_on_the_edge(register, from_block, to_block) {
-            return true
+    state.slot_registers.make_room_for(state.block_total)
+    var register = 0
+    while register < state.register_total {
+        if state.is_split[register] == true {
+            note_the_slots_of(register)
         }
+        register = register + 1
+    }
+}
+
+func note_the_slots_of(register: Integer) {
+    var blocks = state.work.split_blocks[register]
+    crash blocks.class == List<Integer>
+    var index = 0
+    while index < blocks.count {
+        state.slot_registers.note(register, blocks[index])
         index = index + 1
     }
-    return false
+}
+
+# ../../../documentation/optimizations.md#a-value-leaves-a-scratch-register-only-around-a-call
+func registers_moved_on(from_block: Integer, to_block: Integer): List<Integer> {
+    var moved = List<Integer>()
+    if state.split_values.is_empty {
+        return moved
+    }
+    var left = state.slot_registers.of(from_block)
+    var entered = state.slot_registers.of(to_block)
+    var left_at = 0
+    var entered_at = 0
+    while left_at < left.count or entered_at < entered.count {
+        var leaving = register_or_none(left, left_at)
+        var entering = register_or_none(entered, entered_at)
+        if leaving <= entering {
+            left_at = left_at + 1
+        }
+        if entering <= leaving {
+            entered_at = entered_at + 1
+        }
+        if leaving != entering {
+            var register = leaving.minimum(entering)
+            if state.entering_registers.holds(register, to_block) and differs_on_the_edge(register, from_block, to_block) {
+                moved.append(register)
+            }
+        }
+    }
+    return moved
+}
+
+func register_or_none(registers: List<Integer>, index: Integer): Integer {
+    if index < registers.count {
+        return registers[index]
+    }
+    return state.register_total
 }
 
 func differs_on_the_edge(register: Integer, from_block: Integer, to_block: Integer): Boolean {

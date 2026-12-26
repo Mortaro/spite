@@ -6,28 +6,36 @@ union Piece {
 var console = Console()
 var program = Program()
 
+var made = 0
+
 func ALocalOfAKnownClassIsFreedWithoutASearch() {
-    var parts = List<Part>()
-    var index = 0
-    while parts.count < 50 {
-        var part = made_part(index)
-        if part.weight % 3 != 0 {
-            parts.append(part)
-        }
-        index = index + 1
-    }
+    var keeping = [kept_parts]
+    var parts = keeping[0]()
     var weight = parts.sum_weight()
-    console.print("kept", parts.count, "of", index, "weighing", weight)
+    console.print("kept", parts.count, "of", made, "weighing", weight)
     crash parts.last
     console.print("the last one:", parts.last.name)
     var mixed = List<Piece>()
     var wheel = Wheel(4)
     var first = parts[0]
+    crash first
     mixed.append(first)
     mixed.append(wheel)
     console.print("mixed:", mixed.count, "with a wheel of", wheel.spokes)
-    var searches = searches_in("ALocalOfAKnownClassIsFreedWithoutASearch.ALocalOfAKnownClassIsFreedWithoutASearch")
+    var searches = searches_in("ALocalOfAKnownClassIsFreedWithoutASearch.kept_parts")
     console.print("searches for a class in the loop's function:", searches)
+}
+
+func kept_parts(): List<Part> {
+    var parts = List<Part>()
+    while parts.count < 50 {
+        var part = made_part(made)
+        if part.weight % 3 != 0 {
+            parts.append(part)
+        }
+        made = made + 1
+    }
+    return parts
 }
 
 func made_part(index: Integer): Part {

@@ -77,6 +77,9 @@ func write_nothing_to_do() {
     machine.begin("_cycle_drop_point", 0)
     machine.answered_nothing()
     machine.finish()
+    machine.begin("_cycle_when_due", 0)
+    machine.answered_nothing()
+    machine.finish()
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
@@ -185,6 +188,9 @@ func suspect_a_marked_node(word: Integer) {
 
 # ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up
 func free_what_a_node_kept() {
+    var marks = NodeMarks(lowering)
+    var is_marked = marks.may_be_on(0)
+    var asking = machine.opened_when(is_marked)
     var passed = machine.one_listed(0)
     var root = machine.called("_tree_root_let_go", passed)
     var keeps = machine.is_zero(root)
@@ -194,6 +200,7 @@ func free_what_a_node_kept() {
     var no = machine.constant_of(0)
     machine.answered(no)
     machine.closed(freeing)
+    machine.closed(asking)
 }
 
 # ../../../documentation/proofs.md#a-held-node-keeps-the-whole-way-up

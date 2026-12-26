@@ -1,3 +1,5 @@
+var error_lines = Diagnostics.ErrorLines()
+
 var path = ""
 var lines = List<String>()
 var moves: List<Move>
@@ -20,9 +22,15 @@ func followed(starting_path: String, text: String): String {
     }
     var changed = lines.join("\n")
     if changed != text {
-        rule.check_the_followed(path, text, changed)
+        var answer = rule.check_the_followed(path, text, changed)
+        answer.mistakes.each(tell_what_would_change)
+        crash answer.is_fine
     }
     return changed
+}
+
+func tell_what_would_change(mistake: Diagnostics.Problem) {
+    error_lines.tell(mistake.text)
 }
 
 func follow_a_class(text: String) {
