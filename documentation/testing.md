@@ -16,39 +16,72 @@ func test_append_and_prepend_keep_order() {
 If one of them is wrong, the test stops there and [reports](failure.md#what-a-crash-reports) the file, the line and the values. There is nothing to register
 and no other statement to learn.
 
-## A test program runs `Test`
+## Run the tests of a program
 
-Tests live in classes in a folder. A small program of its own runs them with `Test`:
+`spite --test` builds the program of this folder, starts it, and then runs its tests. A test program is a program like any other. It can
+stand beside the one it tests:
 
-```gdscript title=test_package/checks/text_tests.spite
-func test_trim_removes_the_spaces_around_text() {
-    var trimmed = "  spite  ".trimmed
-    crash trimmed == "spite"
-}
-
-func test_split_keeps_empty_pieces() {
-    var pieces = "a,,b".split(",")
-    crash pieces.count == 3
+```text
+shop/
+    shop.spite              the program
+    cart.spite
+tests/
+    tests.spite             the test program
+    prices/
+        cart_tests.spite
+spite/
+    string.spite            what both change in the library
+```
+```gdscript
+# tests/tests.spite
+func Tests() {
+    load "../spite"
+    load "../shop"
 }
 ```
-```gdscript title=test_package/test_package.spite entry
-func TestPackage() {
-    var tester = Test(Checks)
-    tester.run()
+```gdscript
+# tests/prices/cart_tests.spite
+var cart = Cart()
+
+func test_a_new_cart_is_free() {
+    crash cart.total == 0
 }
 ```
-```output
-pass TestPackage.Checks.TextTests.test_trim_removes_the_spaces_around_text
-pass TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
-2 tests, 2 passed, 0 failed
+```bash
+$ cd tests
+$ spite --test
+pass Tests.Prices.CartTests.test_a_new_cart_is_free
+1 tests, 1 passed, 0 failed
 ```
 
-- `Test(Checks)` takes the class of a folder. `run()` runs every test in it and in the folders below. A path such as `Test(Shop.Tools)` picks one folder.
-- To test your program, `load` it in the test program. Its entry class isn't started.
-- Don't write tests in the entry class. They aren't found there.
-- The name is exactly `test`, or it starts with `test_`. A test has no parameters.
+These places are a habit, not a rule. A program can hold its tests itself, and the folders can have any name. The
+[`spite` folder](packages.md#the-spite-folder-beside-the-program) is only there when you change the library.
 
-Each test gets a new object of its class. So the constructor prepares what all tests of the class need:
+- **The constructor of the program runs first.** There it loads what it tests, and prepares what all tests need. It runs again for each test, since
+  [every test has a process of its own](#each-test-runs-on-its-own). A program that only has tests needs none.
+- **The tests are the functions named `test`, or `test_` and something**, in every class of the program. A test has no parameters.
+- **The tests of a loaded program run only when you [name them](#run-some-of-the-tests).** `load "../shop"` doesn't start the shop's entry class either.
+- **The command ends after one run**, with status 1 if a test failed and with 0 if none did. If the program has no test, it says so and ends with
+  status 1. `--release` runs the tests in a [release build](compiler.md#development-and-release-builds).
+
+## Run some of the tests
+
+Name a folder, a class or one test after `--test=`:
+
+| Command | Runs |
+|---|---|
+| `spite --test` | every test of the program in this folder |
+| `spite --test=Tests.Prices` | the tests in that folder and below it |
+| `spite --test=CartTests` | the tests of that class |
+| `spite --test=test_a_new_cart_is_free` | that test |
+| `spite --test=Shop.Tests` | the tests in the folder `tests` of the loaded program `shop` |
+
+The front of a name can be left out. If what is left fits several places, all of them run and a `note:` names them. If it fits none, that's an error
+that names the closest ones. Once a test passes, run them all again, since a fix can break something else.
+
+## Each test gets a new object
+
+A test runs on a new object of its class. So the constructor prepares what all tests of the class need:
 
 ```gdscript title=test_setup/bank/account.spite
 var balance = 0
@@ -89,17 +122,7 @@ pass TestSetup.Bank.AccountTests.test_starts_from_its_own_setup
 2 tests, 2 passed, 0 failed
 ```
 
-### Tests in a loaded package
-
-If a package has its tests in a folder `tests`, load the package and name that folder:
-
-```gdscript
-func PkgCheck() {
-    load "../packages/pkg"
-    var tester = Test(Pkg.Tests)
-    tester.run()
-}
-```
+A test in the entry class runs on the object that the program was started with.
 
 ## Each test runs on its own
 
@@ -115,10 +138,74 @@ fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
 2 tests, 1 passed, 1 failed
 ```
 
-The test says `pieces.count == 2` and the report says `pieces.count=3`. The program ends with status 1 if a test failed and with 0 if none did.
+The test says `pieces.count == 2` and the report says `pieces.count=3`. To look around while a program runs, [send it lines](repl.md#remote---repl-port).
 
-**To run one test**, set `SPITE_TEST` to its full name, for example `SPITE_TEST=TestPackage.Checks.TextTests.test_split_keeps_empty_pieces`. Once it passes, run them
-all again, since a fix can break something else. To look around while a test program runs, [send it lines](repl.md#remote---repl-port).
+## Every way through a test reaches a `crash`
+
+A test that ends without a `crash` passes and has checked nothing. So that is an error:
+
+```gdscript
+func test_the_price_is_kept() {
+    var price = prices["apple"]
+    fallback price
+    crash price > 0
+}
+```
+
+If there is no apple, the `fallback` lets the test end, and nobody hears that the price is missing. Write `crash price` there. A `program.exit()` before the
+first `crash` is an error for the same reason. A `crash` counts wherever the
+test always comes by: also in a function that the test always calls, but not in a loop that may run zero times, unless there is another one outside of it.
+
+**To skip a test on some systems**, start it with a `fallback` that is decided while compiling:
+
+```gdscript
+var build = Build()
+
+func test_only_on_linux() {
+    fallback build.target_operating_system == "linux"
+    var lines = read_the_mounted_folders()
+    crash not lines.is_empty
+}
+```
+
+On Windows the test isn't started, and it counts as skipped, not as passed:
+
+```text
+skip Tests.SystemTests.test_only_on_linux (system_tests.spite:4)
+5 tests, 4 passed, 0 failed, 1 skipped
+```
+
+## Run tests from a program
+
+A program can also run tests by itself, with [`Test`](../standard_library/documentation/testing.md):
+
+```gdscript title=test_package/checks/text_tests.spite
+func test_trim_removes_the_spaces_around_text() {
+    var trimmed = "  spite  ".trimmed
+    crash trimmed == "spite"
+}
+
+func test_split_keeps_empty_pieces() {
+    var pieces = "a,,b".split(",")
+    crash pieces.count == 3
+}
+```
+```gdscript title=test_package/test_package.spite entry
+func TestPackage() {
+    var tester = Test(Checks)
+    tester.run()
+}
+```
+```output
+pass TestPackage.Checks.TextTests.test_trim_removes_the_spaces_around_text
+pass TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
+2 tests, 2 passed, 0 failed
+```
+
+`Test(Checks)` takes the class of a folder. `run()` runs every test in it and in the folders below. A path such as `Test(Shop.Tools)` picks one folder, and
+`Test(Pkg.Tests)` the folder `tests` of a loaded package. The entry class is no folder, so its own tests are not among them.
+
+With `spite --test` such a program does what it always does, and then come the tests that it didn't run itself.
 
 ## A number a test expects
 

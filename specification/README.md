@@ -167,6 +167,11 @@ A test is built with `--release`, as a program is shipped. A test of the develop
 `--development`, `--hot-reload`, `--repl` or `--repl-port`. The line such a program prints about the port it listens on is
 not compared, also when it stands behind a prompt.
 
+### A test that names its executable
+
+`spite --test` calls its executable `<name>_test`. A test of it writes `--executable-path=.spite/build/<name>` into its `flags.txt`, so that
+the runner finds it. On Windows the runner adds the ending `.exe`.
+
 ### A rule is checked in every function
 
 A build refuses only what the program reaches, and `--validate-unreached` looks at every function, called or not. A refused program and
@@ -252,7 +257,9 @@ counts it.
 A test that measures how long its own work takes, or compares two such times, has an empty `runs_alone.txt` in its
 folder. The runner starts these after all other tests have ended, one at a time whatever `--jobs` says, so no other test
 takes their processor. A failure of one of them counts when nothing else runs on the machine: a compiler building beside
-the suite makes it say nothing. The file is only for tests that compare times. A test that is slow, or that only gives up
+the suite makes it say nothing. A test that takes about a gigabyte has the file too (`a_buffer_grows_past_one_gibibyte`,
+and `a_compile_that_runs_out_of_memory_says_so_once`, which builds the whole compiler: a compile looks at its memory every
+half second, and no smaller program is sure to be at its proofs just then). A test that is slow, or that only gives up
 after a time limit, runs with the others. `runner/run_on_linux.sh` runs `SPITE_JOBS` tests at once (four when it is
 not set) and these after them, one at a time; what it prints keeps the order of the tests, with a count every 50.
 

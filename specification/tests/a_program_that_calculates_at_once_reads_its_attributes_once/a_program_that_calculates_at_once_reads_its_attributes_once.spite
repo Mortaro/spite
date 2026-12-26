@@ -1,0 +1,53 @@
+var console = Console()
+var program = Program()
+var words: List<String> = [
+    "cactus"
+    "spider"
+    "cave"
+]
+
+var factor = 3
+var _name = "AProgramThatCalculatesAtOnceReadsItsAttributesOnce"
+
+# ../../../compiler/documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func AProgramThatCalculatesAtOnceReadsItsAttributesOnce() {
+    var line = program.command_line()
+    factor = factor + line.length % 1
+    var left = blend(3)
+    var right = blend(5)
+    var both: Long? = left + right
+    crash both.class == Long
+    console.print("both: {both}")
+    var weight = weighed(100)
+    console.print("weight: {weight}")
+    var low = LowText()
+    var factors = low.reads_in_loops("weighed", "factor")
+    console.print("factor read in the loop: {factors}")
+    var lists = low.reads_in_loops("weighed", "words")
+    console.print("words read in the loop: {lists}")
+    var started = low.contains("function _parallel_{_name}.{_name}")
+    console.print("calculated at once: {started}")
+}
+
+func blend(seed: Integer): Double {
+    var total: Double = 0.0
+    var step: Double = seed
+    var index = 0
+    while index < 1_000_000 {
+        total = total * 0.999999 + step
+        index = index + 1
+    }
+    return total
+}
+
+func weighed(limit: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < limit {
+        var word = words[index % 3]
+        crash word.class == String
+        total = total + word.length * factor
+        index = index + 1
+    }
+    return total
+}

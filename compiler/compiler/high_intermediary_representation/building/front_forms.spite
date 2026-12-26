@@ -11,29 +11,16 @@ func FrontForms(starting_context: Context) {
 }
 
 # ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
-func take_off_the_front(
-    owner: Model.ClassModel,
-    function: Model.FunctionModel,
-    body: HighIntermediaryRepresentation.Statements.Block,
-) {
+func answered_by_the_plan(function: Model.FunctionModel): Compiler.Value? {
     var library_members = Symbols.LibraryMembers()
-    fallback function.name == library_members.remove_at and keeps_its_front(owner)
-    var place = place_of_the_move(body)
-    fallback place >= 0 and place + 1 < body.statements.count
-    var moving = body.statements[place]
-    var shrinking = body.statements[place + 1]
-    fallback moving.class == HighIntermediaryRepresentation.Statements.Evaluate
-    fallback shrinking.class == HighIntermediaryRepresentation.Statements.Evaluate and calls(shrinking.value, library_members.list_shrink_to)
-    var index = index_moved_to(moving)
-    fallback index
-    var asked = asked_of(owner, library_members.list_takes_off_the_front, index)
-    var nothing_more = HighIntermediaryRepresentation.Statements.Block(moving.line)
-    var as_written = HighIntermediaryRepresentation.Statements.Block(moving.line)
-    as_written.statements.append(moving)
-    as_written.statements.append(shrinking)
-    var choosing = HighIntermediaryRepresentation.Statements.If(asked, nothing_more, as_written, moving.line, "")
-    body.statements[place] = choosing
-    body.statements.remove_at(place + 1)
+    fallback function.name == library_members.list_takes_off_the_front and not context.plan.holds
+    var owner = context.program.class_named(function.owner)
+    var library = Mapping.LibraryFile()
+    fallback owner and owner.file.namespace == "List" and library.holds(owner.file.path)
+    fallback keeps_its_front(owner)
+    context.folded_build_reads = context.folded_build_reads + 1
+    var boolean = context.boolean()
+    return HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
 }
 
 # ../../../documentation/optimizations.md#a-development-builds-list-keeps-where-its-front-is
@@ -70,31 +57,4 @@ func asked_of(
     var arguments = List<Compiler.Value>()
     arguments.append(argument)
     return HighIntermediaryRepresentation.Values.Call(asking, own, arguments, "", "")
-}
-
-func place_of_the_move(body: HighIntermediaryRepresentation.Statements.Block): Integer {
-    var library_members = Symbols.LibraryMembers()
-    var index = 0
-    while index < body.statements.count {
-        var statement = body.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.Evaluate and calls(statement.value, library_members.list_move_values) {
-            return index
-        }
-        index = index + 1
-    }
-    return -1
-}
-
-func calls(value: Compiler.Value?, name: String): Boolean {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call
-    return value.function.name == name
-}
-
-func index_moved_to(moving: HighIntermediaryRepresentation.Statements.Evaluate): Compiler.Value? {
-    var call = moving.value
-    fallback call.class == HighIntermediaryRepresentation.Values.Call
-    var moved_to = call.arguments[1]
-    fallback moved_to
-    var rooms = RoomForms(context)
-    return rooms.again(moved_to)
 }

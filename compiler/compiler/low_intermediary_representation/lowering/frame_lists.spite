@@ -1,6 +1,8 @@
 var state = FunctionLoweringState()
 var meanings = Meanings()
 
+var _word = 8
+
 func FrameLists(starting_state: FunctionLoweringState) {
     state = starting_state
 }
@@ -9,6 +11,17 @@ func FrameLists(starting_state: FunctionLoweringState) {
 func note_the_frame_lists() {
     state.frame_list_counts = Dictionary<String, Integer>()
     state.frame_list_filled = Dictionary<String, Integer>()
+    state.frame_list_rooms = Dictionary<String, Integer>()
+}
+
+func lives_in_the_frame(declare: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    fallback declare.frame_items > 0 and not state.resumable_mode
+    var list_key = declare.declared_type.name
+    if declare.is_a_whole_list {
+        var counting = Counting(state)
+        fallback counting.holds_no_suspect(declare.declared_type)
+    }
+    return state.layout.inline_stride_of(list_key) == 0 and not state.layout.columnar.contains(list_key)
 }
 
 func lower_a_frame_list(declare: HighIntermediaryRepresentation.Statements.Declare, count: Integer) {
@@ -23,11 +36,114 @@ func lower_a_frame_list(declare: HighIntermediaryRepresentation.Statements.Decla
     }
     var size = frame_item_size(declare.declared_type)
     var made = lowering.new_register()
-    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(made, count * size, -1)
+    var room_at = 0
+    if declare.is_a_whole_list {
+        room_at = room_place(declare.declared_type.name)
+    }
+    var taken = LowIntermediaryRepresentation.Instructions.FrameRoom(made, room_at + count * size, -1)
+    taken.holds_a_list = true
     lowering.emit(taken)
+    if declare.is_a_whole_list {
+        write_the_list_itself(made, declare.declared_type.name, count, count * size)
+    }
+    state.frame_list_rooms[declare.name] = room_at
     state.locals[declare.name] = made
     state.register_names[made] = declare.name
     state.frame_list_filled[declare.name] = 0
+}
+
+# ../../../documentation/optimizations.md#a-local-list-of-known-size-lives-in-the-frame
+func write_the_list_itself(list: Integer, list_key: String, count: Integer, bytes: Integer) {
+    var lowering = FunctionLowering(state)
+    var members = Symbols.LibraryMembers()
+    var layout = state.layout
+    var buffer_at = buffer_place(list_key)
+    var room_at = room_place(list_key)
+    write_the_head(list, 0, list_key)
+    write_a_number(list, 0, list_key, members.length, count)
+    write_a_number(list, 0, list_key, "_capacity", count)
+    write_the_head(list, buffer_at, "Buffer")
+    write_a_number(list, buffer_at, "Buffer", members.buffer_filled_bytes, bytes)
+    write_a_number(list, buffer_at, "Buffer", members.buffer_reserved_bytes, bytes)
+    var tables = ConstantTables(state)
+    var buffer_attribute = tables.attribute_of(list_key, members.buffer)
+    if layout.is_embedded(buffer_attribute) {
+        var one = lowering.constant(1)
+        write_a_word(list, buffer_at + layout.embedded_flag_offset, one, 'bits_8', "")
+    } else {
+        var buffer_offset = layout.offset_of(buffer_attribute)
+        var buffer = place_inside(list, buffer_at)
+        write_a_word(list, buffer_offset, buffer, 'bits_64', "{list_key}.{members.buffer}")
+    }
+    var room = place_inside(list, room_at)
+    write_a_word(list, buffer_at + layout.storage_offset, room, 'bits_64', "Buffer.$storage")
+}
+
+func buffer_place(list_key: String): Integer {
+    var members = Symbols.LibraryMembers()
+    var tables = ConstantTables(state)
+    var buffer_attribute = tables.attribute_of(list_key, members.buffer)
+    if state.layout.is_embedded(buffer_attribute) {
+        return state.layout.offset_of(buffer_attribute)
+    }
+    var made_size = state.layout.made_size_of(list_key)
+    return rounded(made_size)
+}
+
+func room_place(list_key: String): Integer {
+    var members = Symbols.LibraryMembers()
+    var tables = ConstantTables(state)
+    var made_size = state.layout.made_size_of(list_key)
+    var list_size = rounded(made_size)
+    var buffer_attribute = tables.attribute_of(list_key, members.buffer)
+    if state.layout.is_embedded(buffer_attribute) {
+        return list_size
+    }
+    return list_size + state.layout.inline_offset
+}
+
+func rounded(size: Integer): Integer {
+    return (size + _word - 1) / _word * _word
+}
+
+func write_the_head(list: Integer, at: Integer, class_key: String) {
+    var lowering = FunctionLowering(state)
+    if state.layout.has_a_class_word(class_key) {
+        var object = place_inside(list, at)
+        var number = lowering.class_id_constant(class_key)
+        var named = state.program.class_word_write(object, number)
+        lowering.emit(named)
+    }
+    var count = lowering.constant(state.layout.immortal_count)
+    write_a_word(list, at + 8, count, 'bits_64', "")
+}
+
+func write_a_number(list: Integer, at: Integer, class_key: String, name: String, number: Integer) {
+    var lowering = FunctionLowering(state)
+    fallback state.layout.has_slot_named("{class_key}.{name}")
+    var tables = ConstantTables(state)
+    var attribute = tables.attribute_of(class_key, name)
+    var offset = state.layout.offset_of(attribute)
+    var written = lowering.constant(number)
+    write_a_word(list, at + offset, written, 'bits_32', "{class_key}.{name}")
+}
+
+func write_a_word(
+    list: Integer,
+    at: Integer,
+    value: Integer,
+    width: LowIntermediaryRepresentation.Instructions.Load.Width,
+    region: String,
+) {
+    var lowering = FunctionLowering(state)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(list, at, value, width, region, false)
+    lowering.emit(stored)
+}
+
+func place_inside(list: Integer, at: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var distance = lowering.constant(at)
+    return lowering.address_plus(list, distance)
 }
 
 func frame_item_size(list_type: Model.Type): Integer {
@@ -64,17 +180,19 @@ func fill_a_frame_list(
     crash filled.class == Integer
     var room = state.locals[receiver.name]
     crash room.class == Integer
+    var room_at = state.frame_list_rooms[receiver.name]
+    crash room_at.class == Integer
     var item = call.arguments[0]
     crash item
-    var stored_value = lowering.lower_value(item)
     var size = frame_item_size(receiver.value_type)
     var element = frame_element_of(receiver.value_type)
+    var item_register = held_item(item, element)
     var width = lowering.width_of(element)
     var region = lowering.items_region_of(receiver.value_type.name, element)
     var stored = LowIntermediaryRepresentation.Instructions.Store(
         room,
-        filled * size,
-        stored_value.value,
+        room_at + filled * size,
+        item_register,
         width,
         region,
         false,
@@ -82,6 +200,23 @@ func fill_a_frame_list(
     lowering.emit(stored)
     state.frame_list_filled[receiver.name] = filled + 1
     return true
+}
+
+func held_item(item: Compiler.Value, element: Model.Type): Integer {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    if not lowering.may_point(element) {
+        return lowering.lower_value(item).value
+    }
+    var value = counting.lower_a_kept_value(item)
+    counting.kept(value, element)
+    var register = lowering.new_register()
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(register, value.value)
+    lowering.emit(copied)
+    counting.hold(register)
+    state.held_types[register] = element
+    counting.note_the_count(register, element)
+    return register
 }
 
 func frame_list_count_of(value: Compiler.Value?): Integer {
@@ -275,21 +410,16 @@ func fill_the_slot(slot: Integer, made: HighIntermediaryRepresentation.Values.Ma
     var count = lowering.constant(state.layout.immortal_count)
     var stored_count = LowIntermediaryRepresentation.Instructions.Store(slot, 8, count, 'bits_64', "", false)
     lowering.emit(stored_count)
-    var defaults_key = "{class_key}._attribute_defaults"
-    if not made.trimmed_defaults_key.is_empty {
-        defaults_key = "{made.trimmed_defaults_key}$defaults"
-    } else if made.constructor {
-        var constructor_key = made.constructor.key
-        if state.trimmed_keys.contains(constructor_key) {
-            defaults_key = "{constructor_key}$defaults"
-        } else {
-            values.expect_slots_with_defaults(constructor_key)
+    if not made.constructor {
+        var defaults_key = "{class_key}._attribute_defaults"
+        if not made.trimmed_defaults_key.is_empty {
+            defaults_key = "{made.trimmed_defaults_key}$defaults"
         }
+        var arguments = List<Integer>()
+        arguments.append(slot)
+        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
+        lowering.emit(defaults)
     }
-    var arguments = List<Integer>()
-    arguments.append(slot)
-    var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
-    lowering.emit(defaults)
     values.call_the_constructor(slot, made)
 }
 

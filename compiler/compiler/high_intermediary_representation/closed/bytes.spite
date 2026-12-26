@@ -2,6 +2,7 @@
 
 var cells = Dictionary<Integer, Cell>()
 var widest = 1
+var content: Buffer? = null
 var numbers = LowIntermediaryRepresentation.Numbers()
 
 func write(at: Integer, cell: Cell) {
@@ -44,6 +45,9 @@ func start_holding(at: Integer): Integer? {
 }
 
 func little_bytes(at: Integer, size: Integer): Long? {
+    if content {
+        return little_bytes_of(content, at, size)
+    }
     var exact = cell_at(at, size)
     if exact and exact.number_size == size and exact.value.kind == 'number' {
         return exact.value.number
@@ -58,6 +62,20 @@ func little_bytes(at: Integer, size: Integer): Long? {
         fallback held and held.value.kind == 'number' and place - start < held.number_size
         var code = numbers.byte_of(held.value.number, place - start)
         var placed = code.shifted_left(8 * index)
+        little = little.bits_or(placed)
+        index = index + 1
+    }
+    return little
+}
+
+func little_bytes_of(whole: Buffer, at: Integer, size: Integer): Long? {
+    fallback at + size <= whole.filled_bytes
+    var little: Long = 0
+    var index = 0
+    while index < size {
+        var code = whole[at + index]
+        var wide: Long = code
+        var placed = wide.shifted_left(8 * index)
         little = little.bits_or(placed)
         index = index + 1
     }

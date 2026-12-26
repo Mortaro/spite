@@ -26,10 +26,23 @@ func is_a_tested_get(call: HighIntermediaryRepresentation.Values.Call): Boolean 
 
 func presence_of(tested: Compiler.Value?): Lowered? {
     if tested.class == HighIntermediaryRepresentation.Values.Call {
+        if is_a_slot_that_may_be_empty(tested) {
+            return presence_in_the_slot(tested)
+        }
         fallback is_a_tested_get(tested)
         return presence(tested)
     }
     return null
+}
+
+# ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
+func presence_in_the_slot(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var held = held_item_or_null(call)
+    var zero = lowering.constant(0)
+    var present = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(present, 'not_equal', held.value, zero, true)
+    lowering.emit(compared)
+    return lowering.single(present)
 }
 
 func presence(call: HighIntermediaryRepresentation.Values.Call): Lowered {
@@ -77,6 +90,12 @@ func held_item(conversion: HighIntermediaryRepresentation.Values.Conversion): Lo
         return read_the_item(converted, conversion.shown, false)
     }
     return lowering.lower_value(conversion)
+}
+
+# ../../../documentation/proofs.md#an-item-used-at-once-is-not-counted
+func is_a_slot_that_may_be_empty(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback gets.is_a_get_of_an_object_that_may_be_missing(call)
+    return not holds_its_items_inside(call)
 }
 
 func holds_its_items_inside(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -155,6 +174,10 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
     var read_region = lowering.items_region_of(owner.key, element)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(value, address, 0, width, signed, read_region, false)
     lowering.emit(loaded)
+    if element.is_nullable {
+        var held_value = Lowered(value, -1)
+        lowering_conversions.stop_if_the_slot_is_empty(held_value, shown)
+    }
     var class_word = -1
     if lowering.carries_its_class(element) {
         class_word = lowering.new_register()

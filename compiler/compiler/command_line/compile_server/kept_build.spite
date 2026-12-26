@@ -22,9 +22,6 @@ func KeptBuild(starting_command_line: CommandLine) {
 # ../../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func keep(symbols: Symbols.SymbolTable) {
     fallback command_line.plan.swaps
-    var manifest = text_beside("reload_host")
-    fallback not manifest.is_empty
-    write_beside("build_host", manifest)
     _generated.each(keep_the_generated)
     keep_the_folders(symbols.map)
     keep_the_library(symbols.read_digests.digests)
@@ -288,7 +285,8 @@ func starts_the_kept_build(): Boolean {
         return false
     }
     tell_the_start("started the kept build")
-    write_beside("reload_host", manifest)
+    var changes = Model.ManifestChanges()
+    write_beside("reload_host", changes.unchanged)
     var launch = Launch(command_line)
     var session_path = command_line.beside_the_executable("reload_session")
     launch.remove_a_file(session_path)

@@ -9,6 +9,7 @@ var resolved = List<List<Integer>>()
 var is_resolved = List<Boolean>()
 var writers = Dictionary<String, List<Integer>>()
 var reaches = Dictionary<Integer, Reached>()
+var effects = Effects()
 var taken_as_values = List<String>()
 var drops = List<String>()
 var callbacks = List<String>()
@@ -31,6 +32,7 @@ var waits_reach_the_work = false
 var joins_reach_the_work = false
 var started_work = List<String>()
 var skips_fresh_objects = false
+var made_objects: MadeObjects? = null
 var makes_a_fresh_object = false
 var fresh_locals = List<String>()
 var fresh_writes = List<Statements.Assign.Attribute>()
@@ -77,6 +79,7 @@ func read_the_program(high: HighProgram) {
     is_resolved = List<Boolean>()
     writers = Dictionary<String, List<Integer>>()
     reaches = Dictionary<Integer, Reached>()
+    effects = Effects()
     taken_as_values = List<String>()
     drops = List<String>()
     callbacks = List<String>()
@@ -183,6 +186,7 @@ func forget_the_reaches() {
         index = index + 1
     }
     reaches = Dictionary<Integer, Reached>()
+    effects = Effects()
     held_drops.forget_what_drops_run()
 }
 
@@ -217,6 +221,11 @@ func add_the_drops_reached_by(asked: List<String>, among: List<String>, found: L
         held_drops.add_the_drops_among(reached, among, found)
         index = index + 1
     }
+}
+
+# ../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func drops_run_in(key: String): List<String> {
+    return held_drops.drops_run_in(key, drops)
 }
 
 # ../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
@@ -296,6 +305,9 @@ func read_a_function(function: HighFunction) {
     is_in_an_untold_observer = untold_observers.contains(function.function.owner)
     var makes_its_object = function.function.is_a_constructor or function.function.name == "_attribute_defaults"
     makes_a_fresh_object = skips_fresh_objects and (makes_its_object or reads_on_what_it_made)
+    if made_objects {
+        made_objects.begin_a_function(function)
+    }
     fresh_locals = List<String>()
     fresh_writes = List<Statements.Assign.Attribute>()
     current_parameters = List<String>()
@@ -450,13 +462,16 @@ func forget_what_was_read() {
 
 func touches_none_of(watched: List<String>): Boolean {
     note_the_drops_reached(drops)
-    var watched_index = 0
-    while watched_index < watched.count {
-        var attribute_key = watched[watched_index]
-        fallback not is_touched(attribute_key)
-        watched_index = watched_index + 1
-    }
-    return true
+    return not watched.any(is_touched)
+}
+
+# ../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
+func calls_made_in(statements: List<Compiler.Statement>): List<String> {
+    current_calls = List<String>()
+    current_writes = List<String>()
+    held_drops.hold_nothing_yet()
+    statements.each(read_a_statement)
+    return current_calls.copy()
 }
 
 func is_touched(attribute_key: String): Boolean {
@@ -512,25 +527,7 @@ func read_for_narrowings(high: HighProgram) {
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
 func may_have_an_effect(key: String): Boolean {
-    if not indices.contains(key) {
-        return true
-    }
-    var reached = reach_of(key)
-    var foreign = indices["$foreign"]
-    crash foreign.class == Integer
-    if reached.holds(foreign) {
-        return true
-    }
-    var written = writers.keys()
-    var index = 0
-    while index < written.count {
-        var attribute_key = written[index]
-        if any_written(reached, attribute_key) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return effects.has_one(key, this)
 }
 
 # ../../documentation/proofs.md#a-getter-narrows-while-it-only-reads
@@ -904,6 +901,8 @@ func read_a_declaration(declared: Statements.Declare) {
     if skips_fresh_objects and gives_a_made_object {
         fresh_locals.append(declared.name)
     }
+    fallback made_objects
+    made_objects.note_a_declaration(declared.name, gives_a_made_object)
 }
 
 func takes_a_made_list(value: Compiler.Value?): Boolean {
@@ -919,10 +918,7 @@ func read_an_assignment(assigned: Statements.Assign) {
     if current_parameters.contains(assigned.name) {
         calls_only_its_parameters = false
     }
-    var place = fresh_locals.index_of(assigned.name)
-    if place.class == Integer {
-        fresh_locals.remove_at(place)
-    }
+    fresh_locals.remove(assigned.name)
     read_a_value(assigned.value)
     hand_on(assigned.value)
 }
@@ -940,9 +936,7 @@ func hand_on(value: Compiler.Value?) {
         hand_on(value.converted)
     }
     fallback value.class == Values.LocalRead
-    var place = fresh_locals.index_of(value.name)
-    fallback place.class == Integer
-    fresh_locals.remove_at(place)
+    fresh_locals.remove(value.name)
 }
 
 func read_a_stop(stop: Statements.Stop) {
@@ -960,10 +954,7 @@ func read_an_attribute_write(written: Statements.Assign.Attribute) {
         written.is_to_a_fresh_object = true
         fresh_writes.append(written)
     }
-    if not is_fresh and writes_through_what_it_made(object) {
-        is_fresh = true
-    }
-    if not is_fresh {
+    if not is_fresh and not writes_through_what_it_made(object) {
         current_writes.append(attribute_key)
     }
     read_a_value(written.object)
@@ -1002,6 +993,9 @@ func read_the_calls_on_what_it_made() {
 
 # ../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func writes_through_what_it_made(object: Compiler.Value?): Boolean {
+    if made_objects and object and made_objects.holds(object, makes_a_fresh_object) {
+        return true
+    }
     fallback object and object.class == Values.AttributeRead and object.object
     fallback made_once and is_made_here(object.object)
     return made_once.holds_what_it_made(object.attribute)
