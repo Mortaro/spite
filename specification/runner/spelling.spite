@@ -1,0 +1,122 @@
+var shapes = List<String>()
+var numbers = List<Integer>()
+var lines = List<String>()
+
+var _name_characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.[]"
+
+# ../README.md#the-healed-form-is-written-back
+func Spelling(text: String) {
+    var without_returns = text.replace("\r", "")
+    lines = without_returns.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var shape = shape_of(line)
+        if not shape.is_empty {
+            shapes.append(shape)
+            numbers.append(index)
+        }
+        index = index + 1
+    }
+}
+
+# ../README.md#the-healed-form-is-written-back
+func shape_of(line: String): String {
+    var joined = line.replace(" ", "")
+    var uncalled = joined.replace("()", "")
+    var unnamed = uncalled.replace("get_", "")
+    var present = unnamed.replace("!=null", "")
+    var negated = with_not_for_null(present)
+    return with_uses(negated)
+}
+
+func with_not_for_null(line: String): String {
+    var parts = line.split("==null")
+    var made = parts[0]
+    crash made.class == String
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        var start = operand_start(made)
+        var length = made.length
+        var before = made.slice(0, start)
+        var operand = made.slice(start, length)
+        crash before.class == String
+        crash operand.class == String
+        made = "{before}not{operand}{part}"
+        index = index + 1
+    }
+    return made
+}
+
+func operand_start(text: String): Integer {
+    var at = text.length - 1
+    while at >= 0 and is_in_a_name(text, at) {
+        at = at - 1
+    }
+    return at + 1
+}
+
+func is_in_a_name(text: String, at: Integer): Boolean {
+    var after = at + 1
+    var character = text.slice(at, after)
+    fallback character.class == String
+    return _name_characters.contains(character)
+}
+
+func with_uses(line: String): String {
+    var written = line
+    if line.starts_with("uses") and line.contains("=") {
+        var length = line.length
+        var rest = line.slice(4, length)
+        written = "var{rest}"
+    }
+    var sides = written.split("=")
+    if written.starts_with("var") and sides.count == 2 {
+        var left = sides[0]
+        var right = sides[1]
+        var left_length = left.length
+        var name = left.slice(3, left_length)
+        crash name.class == String
+        var bare = name.replace("_", "")
+        var lower = right.lower_case
+        var bare_lower = bare.lower_case
+        if bare_lower == lower {
+            return "uses{right}"
+        }
+    }
+    return written
+}
+
+func is_spelled_the_same(other: Spelling): Boolean {
+    var mine = shapes.join("\n")
+    var theirs = other.shapes.join("\n")
+    return mine == theirs
+}
+
+func first_difference(other: Spelling): Integer {
+    var index = 0
+    while index < shapes.count and index < other.shapes.count {
+        var mine = shapes[index]
+        var theirs = other.shapes[index]
+        if mine != theirs {
+            return index
+        }
+        index = index + 1
+    }
+    return index
+}
+
+func line_number(at: Integer): Integer {
+    var index = numbers[at]
+    fallback index.class == Integer
+    return index + 1
+}
+
+func line_at(at: Integer): String {
+    var index = numbers[at]
+    fallback index.class == Integer
+    var line = lines[index]
+    fallback line.class == String
+    return line.trimmed
+}
