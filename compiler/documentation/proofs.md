@@ -3067,6 +3067,10 @@ every build.
 - **A default** that isn't `null` counts, and so does every link of a class the program calls `copy()` on: the copy names
   the same object, which holds the first one and not the copy. Which classes those are is known once the build has
   read every call, and the study is [made again](#a-deep-copy-is-written-when-every-class-is-known) when one is new.
+- **A second class with a link to the same parent** counts too once one link of the parent's own children counts
+  (`another_link_counts`). A counted `coach.team` is one more way to hold the team, so
+  [a held child keeps its parent](#a-held-child-keeps-its-parent) would refuse `player.team`, and a player held from
+  elsewhere would lose the team it had without the coach.
 - **Costs**: nothing where every store is answered: the link holds no count, as before. A link that counts costs one
   count up and one down at each store, and its cycle is freed by the count that knows it.
 - **Missing**: `child.deep_copy()` names the parent of the first child without a count when the copy doesn't hold it.
@@ -3074,7 +3078,8 @@ every build.
   link such an object, under "Links to a parent".
 - **Lives in**: `model/given_links.spite`, `model/open_store.spite` and the judging in `model/back_references.spite`.
 - **Checked by**: tests/a_link_keeps_what_it_is_given, the same one in development,
-  tests/a_link_to_a_choice_keeps_its_object, tests/links_to_a_parent_are_reported.
+  tests/a_link_to_a_choice_keeps_its_object, tests/a_link_beside_a_counted_one_keeps_its_own,
+  tests/links_to_a_parent_are_reported.
 
 ### A link is known by its class and its attribute
 
