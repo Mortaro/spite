@@ -7,6 +7,7 @@ func Statements(starting_state: FunctionLoweringState) {
 func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var counting = Counting(state)
     crash block
+    var first_block = state.current
     var lowered_the_defaults = state.lowers_the_defaults
     if state.high_function and state.high_function.is_its_defaults(block) {
         state.lowers_the_defaults = true
@@ -38,6 +39,26 @@ func lower_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     var last = state.scopes.count - 1
     state.scopes.remove_at(last)
     state.lowers_the_defaults = lowered_the_defaults
+    if state.high_function and state.high_function.is_its_defaults(block) and not block.statements.is_empty {
+        end_the_defaults(first_block)
+    }
+}
+
+# ../../../documentation/optimizations.md#small-functions-are-inlined
+func end_the_defaults(first_block: Integer) {
+    fallback state.high_function and not state.high_function.runs_only_its_defaults
+    fallback not state.terminated and not state.resumable_mode
+    var lowering = FunctionLowering(state)
+    var rest = lowering.new_block()
+    var index = first_block
+    while index < rest {
+        var block = state.function.blocks[index]
+        crash block
+        block.runs_defaults = true
+        index = index + 1
+    }
+    lowering.jump_to(rest)
+    lowering.switch_to(rest)
 }
 
 func is_a_plain_statement(statement: Compiler.Statement): Boolean {

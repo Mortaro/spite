@@ -17,8 +17,9 @@ func same_member_type(given: Model.Type): Model.Type {
     while index < state.first_types.count {
         var first = state.first_types[index]
         var first_members = state.first_type_members[index]
-        crash first_members.class == List<String>
-        if first.kind == given.kind and has_the_same_members(members, first_members) {
+        crash first_members.class == List<WrittenMember>
+        var compared = List<String>()
+        if first.kind == given.kind and has_the_same_members(members, first_members, compared) {
             var copy = first.present()
             copy.written_name = given.name
             if given.is_nullable {
@@ -34,21 +35,67 @@ func same_member_type(given: Model.Type): Model.Type {
     return given
 }
 
-func has_the_same_members(members: List<String>, others: List<String>): Boolean {
+# ../../documentation/architecture.md#two-types-with-the-same-members
+func has_the_same_members(members: List<WrittenMember>, others: List<WrittenMember>, compared: List<String>): Boolean {
     fallback members.count == others.count
     var index = 0
     while index < members.count {
         var member = members[index]
-        fallback others.contains(member)
+        fallback holds_the_same_member(others, member, compared)
         index = index + 1
     }
     return true
 }
 
+func holds_the_same_member(members: List<WrittenMember>, wanted: WrittenMember, compared: List<String>): Boolean {
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        if member.reads_like(wanted) and declares_the_same(wanted.declared_types, member.declared_types, compared) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_the_same(given: List<Model.Type>, others: List<Model.Type>, compared: List<String>): Boolean {
+    var count_before = compared.count
+    var index = 0
+    while index < given.count {
+        var declared = given[index]
+        var other = others[index]
+        crash other
+        if not is_the_same_type(declared, other, compared) {
+            compared.truncate(count_before)
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+# ../../documentation/architecture.md#two-types-with-the-same-members
+func is_the_same_type(declared: Model.Type, other: Model.Type, compared: List<String>): Boolean {
+    if declared.name == other.name {
+        return true
+    }
+    fallback declared.kind == other.kind and declared.kind != 'enumeration'
+    var pair = "{declared.name} {other.name}"
+    if compared.contains(pair) {
+        return true
+    }
+    compared.append(pair)
+    var members = written_members_of(declared)
+    var other_members = written_members_of(other)
+    fallback not members.is_empty
+    return has_the_same_members(members, other_members, compared)
+}
+
 # ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
-func written_members_of(declared: Model.Type): List<String> {
+func written_members_of(declared: Model.Type): List<WrittenMember> {
     var known = state.written_members[declared.name]
-    if known.class == List<String> {
+    if known.class == List<WrittenMember> {
         return known
     }
     var members = members_as_written(declared)
@@ -56,8 +103,8 @@ func written_members_of(declared: Model.Type): List<String> {
     return members
 }
 
-func members_as_written(declared: Model.Type): List<String> {
-    var members = List<String>()
+func members_as_written(declared: Model.Type): List<WrittenMember> {
+    var members = List<WrittenMember>()
     var parts = declared.name.split(".")
     var simple = parts.remove_last()
     crash simple.class == String
@@ -81,29 +128,32 @@ func members_as_written(declared: Model.Type): List<String> {
 }
 
 func add_the_written_members(
-    members: List<String>,
+    members: List<WrittenMember>,
     declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration,
     owner: Model.ClassModel,
 ) {
     var index = 0
     while index < declaration.member_names.count {
         var member = declaration.member_types[index]
-        var answer = resolved_type_text(member, owner)
-        members.append(answer)
+        var written = WrittenMember()
+        written.text = resolved_type_text(member, owner, written.declared_types)
+        members.append(written)
         index = index + 1
     }
 }
 
 func add_the_written_signatures(
-    members: List<String>,
+    members: List<WrittenMember>,
     declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration,
     owner: Model.ClassModel,
 ) {
     var index = 0
     while index < declaration.members.count {
         var member = declaration.members[index]
-        var answer = resolved_type_text(member.result, owner)
-        members.append("{member.name}: {answer}")
+        var written = WrittenMember()
+        var answer = resolved_type_text(member.result, owner, written.declared_types)
+        written.text = "{member.name}: {answer}"
+        members.append(written)
         index = index + 1
     }
 }
@@ -117,7 +167,11 @@ func written_type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType?): Str
 }
 
 # ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
-func resolved_type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType?, owner: Model.ClassModel): String {
+func resolved_type_text(
+    written: AbstractSyntaxTree.Shapes.Types.NamedType?,
+    owner: Model.ClassModel,
+    declared_types: List<Model.Type>,
+): String {
     var text = written_type_text(written)
     if not written {
         return text
@@ -132,6 +186,13 @@ func resolved_type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType?, own
         name = "{bound.name}?"
     } else if bound {
         name = bound.name
+    } else {
+        var types = Types(state)
+        var declared = types.written_type_in(written.path, owner)
+        if declared {
+            declared_types.append(declared)
+            name = "#"
+        }
     }
     if not written.arguments.is_empty {
         var arguments = List<String>()
@@ -139,7 +200,7 @@ func resolved_type_text(written: AbstractSyntaxTree.Shapes.Types.NamedType?, own
         while index < written.arguments.count {
             var argument = written.arguments[index]
             if argument.is_type and argument.type_reference {
-                var inner = resolved_type_text(argument.type_reference, owner)
+                var inner = resolved_type_text(argument.type_reference, owner, declared_types)
                 arguments.append(inner)
             } else {
                 arguments.append(argument.text)

@@ -1,0 +1,41 @@
+# ../../documentation/hot_reload.md#a-write-no-running-function-can-hold-changes-nothing
+
+var works_side_by_side: Boolean
+
+var _reassigned = List<String>()
+var _made = List<String>()
+var _declared = List<String>()
+
+func MadeObjects(starting_works_side_by_side: Boolean) {
+    works_side_by_side = starting_works_side_by_side
+}
+
+func begin_a_function(function: HighFunction) {
+    _made = List<String>()
+    _declared = List<String>()
+    _reassigned = List<String>()
+    var assigned = AssignedNames()
+    _reassigned = assigned.assigned_in(function.body)
+}
+
+func note_a_declaration(name: String, gives_a_made_object: Boolean) {
+    if _declared.contains(name) or not gives_a_made_object {
+        _made.remove(name)
+    } else {
+        _made.append(name)
+    }
+    _declared.append(name)
+}
+
+# ../../documentation/hot_reload.md#a-write-no-running-function-can-hold-changes-nothing
+func holds(object: Compiler.Value, is_in_a_made_object: Boolean): Boolean {
+    fallback not works_side_by_side or object.value_type.name == "String"
+    if object.class == Values.MakeObject {
+        return true
+    }
+    if object.class == Values.ThisRead {
+        return is_in_a_made_object
+    }
+    fallback object.class == Values.LocalRead
+    return _made.contains(object.name) and not _reassigned.contains(object.name)
+}

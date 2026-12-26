@@ -50,6 +50,19 @@ func _handle_to_lock(): Long? {
     return handle
 }
 
+func _locks_at_once(handle: Long): Boolean {
+    var no_bytes: Long = 0
+    var every_byte = -1
+    var place = Buffer(32)
+    place.append_long_little_endian(no_bytes)
+    place.append_long_little_endian(no_bytes)
+    place.append_long_little_endian(no_bytes)
+    place.append_long_little_endian(no_bytes)
+    var locked = kernel.lock_file(handle, _refusing_at_once, 0, every_byte, every_byte, place)
+    kernel.close_handle(handle)
+    return locked
+}
+
 func _rename_to(new_path: String): Boolean {
     var copy_across_volumes = 2
     var from = path._long_path()

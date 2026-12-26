@@ -127,11 +127,13 @@ func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
             _is_checked = true
         }
         if not _is_checked {
-            follow_a_block(test.then_branch)
-            some_side_goes_on = some_side_goes_on or _is_open
-            every_side_is_checked = every_side_is_checked and (_is_checked or not _is_open)
-            _is_open = true
-            _is_checked = false
+            if not never_holds(test.condition) {
+                follow_a_block(test.then_branch)
+                some_side_goes_on = some_side_goes_on or _is_open
+                every_side_is_checked = every_side_is_checked and (_is_checked or not _is_open)
+                _is_open = true
+                _is_checked = false
+            }
             link = test.else_if
             if not link {
                 follow_a_block(test.else_branch)
@@ -159,4 +161,12 @@ func follow_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
 func always_holds(condition: Compiler.Value?): Boolean {
     fallback condition.class == HighIntermediaryRepresentation.Values.WholeNumber
     return condition.number != 0
+}
+
+# ../../../documentation/proofs.md#every-way-through-a-test-reaches-a-crash
+func never_holds(condition: Compiler.Value?): Boolean {
+    if condition.class == HighIntermediaryRepresentation.Values.Negation {
+        return always_holds(condition.negated)
+    }
+    return condition.class == HighIntermediaryRepresentation.Values.WholeNumber and condition.number == 0
 }

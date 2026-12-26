@@ -1,0 +1,62 @@
+var console = Console()
+var build = Build()
+var program = Program()
+
+var teller = Teller()
+var apple = Apple()
+var pear = Pear()
+var shown = ""
+
+var _most_rounds = 1200
+var _more_rounds = 5
+var _pause = 50
+
+func Changing() {
+    var pause = Duration(_pause, 'milliseconds')
+    var first = ""
+    var told = ""
+    var rounds = 0
+    var after = 0
+    while rounds < _most_rounds and after < _more_rounds {
+        told = "cost {teller.cost_of(apple)}, weight {teller.weighed(9)}, minus {teller.minus(10, 3)}, pear {pear.price} {pear.weight}, apple {apple.weight}"
+        if first.is_empty {
+            first = told
+            console.print("running code:", first)
+            save_the_changes()
+        }
+        if told != first {
+            console.print("running code changed to:", told)
+            first = told
+        }
+        shown = told_by_new_code()
+        if shown.starts_with("new") {
+            after = after + 1
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("new code:", shown)
+    console.print("running code still:", told)
+}
+
+func told_by_new_code(): String {
+    pear.price = 8
+    return "old {pear.price}"
+}
+
+func save_the_changes() {
+    save("teller")
+    save("changing")
+}
+
+func save(name: String) {
+    var changed_path: Path? = "{build.program}/changed_{name}.txt"
+    var saved_path: Path? = "{build.program}/{name}.spite"
+    crash changed_path and saved_path
+    var text = File(changed_path).read_as_string()
+    crash text.class == String
+    var saved = File(saved_path)
+    if not saved.write_string(text) {
+        console.print("{name} could not be written")
+    }
+}

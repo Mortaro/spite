@@ -133,6 +133,25 @@ func point_into(register: Integer, object: Integer) {
     place_register(register, 4, 0, object)
 }
 
+# ../../../../documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
+func take_either(target: Integer, first: Integer, second: Integer) {
+    var first_kind = kind_of(first)
+    var second_kind = kind_of(second)
+    if first_kind == 3 or second_kind == 3 {
+        forget(target, true)
+        return
+    }
+    var first_value = value_of(first)
+    var first_tag = tag_of(first)
+    var second_value = value_of(second)
+    var second_tag = tag_of(second)
+    shared.merge(first_kind, first_value, first_tag, second_kind, second_value, second_tag)
+    var kind = shared.merged_kind
+    var value = shared.merged_value
+    var tag = shared.merged_tag
+    place_register(target, kind, value, tag)
+}
+
 func base_of(register: Integer): Integer {
     var kind = kind_of(register)
     if kind == 4 {
