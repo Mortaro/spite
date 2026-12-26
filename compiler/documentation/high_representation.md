@@ -64,6 +64,35 @@ looked up by, with `Scope.give_the_name`:
 A name of the second kind has a space in it, and so have the parameters the builder adds to a function's copy
 (`walked object`, `wrapped owner`), since no program can write such a name.
 
+### A name the compiler makes lives as long as its statement
+
+A statement that has to work something out first keeps it under a name the program never wrote (`assigned_1`, `made_3`,
+`given_function`; `Scope.declare` notes them, and `HighFunction.hidden_names` hands them on). Such a name counts what it
+holds, so after `room.lamp = Lamp("a")` the lamp was held by the room and by the name, until the block ended: `room.lamp =
+null` freed nothing, and `drop()` ran at the end of the function (mortaro/spite#1537).
+
+`high_optimization_passes/hidden_holds` closes that life before any proof looks at the function, in every kind of build. It
+puts everything from the name's declaration to the last statement of its block that mentions it into a block of its own, so
+the name goes right after that statement, as any local goes at the end of its block. No proof has to know about it.
+
+- **What the statement made to keep** outlives that block, and is declared in front of it: a name read later, and every name
+  the program wrote whose end a `drop()` shows, read later or not. **A name of the program ends where it always did**, and
+  names keep the order they go in.
+- **`var lamps = [bought()]`** needs no second name. The list is made under the written one, which saves a count too.
+- **Only where the end shows.** When [no `drop()` can show the end](proofs.md#an-object-whose-end-no-drop-can-show), the
+  statements stay side by side, where the passes that follow look for them. A list the compiler filled with nothing but
+  numbers and texts, such as the one `console.print` is handed, stays as well. A build that swaps code asks more: a class of
+  the program may gain a `drop()` while it runs, so there every object of one counts as shown.
+- **What stays as it was**: a name whose statement is the last of its block, one that a later statement still reads, and a
+  statement that declares a name again (`var lamp = ...` over an earlier `lamp`) or one of a union or a `type`, when that name is
+  read later.
+
+The builder logs the end of such a statement as [a let-go](proofs.md#an-assignment-lets-go-of-what-it-overwrites), since a
+`drop()` may run there now.
+
+**Checked by**: tests/what_a_statement_made_goes_with_it, the same in a development build
+(tests/what_a_statement_made_goes_with_it_in_a_development_build), tests/what_is_still_read_outlives_its_statement.
+
 ### A body records what it read
 
 A body may read answers that other functions add while the program builds (spite_compiler#868). When the

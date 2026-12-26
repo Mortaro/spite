@@ -46,10 +46,7 @@ func log_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
 func log_a_blocks_end(block_start: Integer, line: Integer) {
     fallback holds_a_local_with_an_object()
-    var boolean = state.context.boolean()
-    var nothing_called = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
-    var statements = Statements(state)
-    statements.log_a_value(nothing_called, line)
+    log_nothing_called(line)
     var at = state.context.logged_calls.count - 1
     state.context.block_end_let_gos[at] = block_start
 }
@@ -61,12 +58,38 @@ func holds_a_local_with_an_object(): Boolean {
     while index < internal_names.count {
         var internal_name = internal_names[index]
         var held = state.context.scope.types[internal_name]
-        if held and may_hold_an_object(held) and not was_only_given_plain_values(internal_name) {
+        if held and may_hold_an_object(held) and not was_only_given_plain_values(internal_name, 0) {
             return true
         }
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
+func log_the_hidden_ends(first_hidden: Integer, first_call: Integer, line: Integer) {
+    var hidden_names = state.context.scope.hidden_names
+    var index = first_hidden
+    var is_logged = false
+    while index < hidden_names.count {
+        var name = hidden_names[index]
+        var held = state.context.scope.types[name]
+        if held and may_hold_an_object(held) and not was_only_given_plain_values(name, first_call) {
+            if not is_logged {
+                log_nothing_called(line)
+            }
+            is_logged = true
+            note_a_let_go(held)
+        }
+        index = index + 1
+    }
+}
+
+func log_nothing_called(line: Integer) {
+    var boolean = state.context.boolean()
+    var nothing_called = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
+    var statements = Statements(state)
+    statements.log_a_value(nothing_called, line)
 }
 
 func note_a_let_go(held: Model.Type) {
@@ -102,9 +125,9 @@ func item_of_a_list(held: Model.Type): Model.Type? {
 }
 
 # ../../../documentation/proofs.md#an-assignment-lets-go-of-what-it-overwrites
-func was_only_given_plain_values(internal_name: String): Boolean {
+func was_only_given_plain_values(internal_name: String, first_call: Integer): Boolean {
     fallback internal_name.starts_with("made_")
-    var index = 0
+    var index = first_call
     while index < state.context.logged_calls.count {
         var called = state.context.logged_calls[index]
         if called.class == HighIntermediaryRepresentation.Values.Call {

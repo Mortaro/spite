@@ -827,13 +827,15 @@ long chain still reads each left side once, as below. The building itself reads 
   made before the block opened reaches every local's object being given and every let-go of an older holder inside
   the block, a call or an assignment, which already count, so the block's end adds nothing for it and the ordinary
   case keeps its proof. The refusal names "the block's end, letting go of its locals, runs '<Class>.drop', which ...".
-  A loop body hands no proof on, so a pass's end needs no mark.
+  A loop body hands no proof on, so a pass's end needs no mark. The end of a statement is logged the same way when it made
+  something [under a name of the compiler](high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement),
+  which goes there (mortaro/spite#1537).
 - **Buys**: `shrinker = null` between `if registry.names.count > 0` and `registry.names[0]`, where the
   `Shrinker`'s drop clears the list, is refused at build time instead of halting at run time.
 - **Falls back**: a write through a `type` and a block's end count every drop that may run in their function, since
   what they let go of is not followed.
 - **Lives in**: `high_intermediary_representation/building/logged_writes.spite` (`LoggedWrites`: `log_an_assignment`,
-  `log_an_attribute_write`, `log_a_shape_write`, `log_a_blocks_end`), asked by `building/statements.spite`
+  `log_an_attribute_write`, `log_a_shape_write`, `log_a_blocks_end`, `log_the_hidden_ends`), asked by `building/statements.spite`
   (`log_the_calls_of`, `closed_branch`, `narrowed_body_of`); the proofs ask
   `Assignments.let_go_may_shrink` and `let_go_may_assign` in `proofs/narrowings_kept_across_calls/proof.spite` and
   `proofs/proven_checks/kept_copies.spite`.
@@ -3299,6 +3301,22 @@ every build.
   tests/a_helper_that_leaves_its_maker_keeps_it, tests/a_maker_let_go_while_its_helper_works_stays,
   tests/a_maker_that_leaves_through_its_helper_is_kept,
   tests/a_drop_that_reaches_its_helper_keeps_the_count.
+
+### An object whose end no `drop()` can show
+
+- **Status**: built (mortaro/spite#1537).
+- **Rule**: the moment an object is freed shows only through a `drop()` of the program. None can tell for a class without a
+  `drop()` when nothing it may hold, however deep, has one: the classes of its attributes, of its type parameters and of the
+  members of a union.
+- **How**: one walk over the classes that hang below it, each looked at once. A singleton below it ends the walk there,
+  since letting go of its holder never frees it. An attribute of a `type` may hold any class that has the members of
+  that `type`, so each of those is walked too, but only where the whole program is known; otherwise it isn't proven. A
+  function value may hold any object, so it is never proven, nor is a handle.
+- **Buys**: [a name the compiler makes](high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement)
+  needs no block of its own.
+- **Falls back**: the object is freed where the general rule says, and what depends on this proof isn't done.
+- **Lives in**: `high_intermediary_representation/ownership/silent_ends.spite`.
+- **Checked by**: tests/what_a_statement_made_goes_with_it.
 
 ### A listing of attributes reads only the class it lists
 

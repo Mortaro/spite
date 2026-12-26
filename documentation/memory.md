@@ -269,6 +269,9 @@ made first
 kept 1
 ```
 
+What a statement makes and nothing keeps goes with that statement: in `var count = keeper.count_of([Lamp("a")])` the list and its lamp are gone, and the
+lamp's `drop()` has run, before the next line. So `room.lamp = null` frees a lamp only the room held, wherever the lamp was made.
+
 When a whole structure goes, an object's own `drop()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
 the order of the class. When a tree goes with the last hold on any of its objects, a leaf too, they run from the root down, as if the root had been
 let go.
