@@ -194,7 +194,7 @@ Waits for others to connect. The example is [above](#tcpclient-tcpconnection).
 
 Nothing on a plain TCP connection is secret, and nobody proves who they are. For that there is [TLS](#tlsclient-tlsconnection).
 
-```gdscript title=open_doors/open_doors.spite entry
+```gdscript title=open_doors/open_doors.spite entry network
 var console = Console()
 
 var _port = 47443
@@ -262,7 +262,7 @@ Each answers `false` if it can't, usually because another program has the port. 
 
 Keep a datagram under about 1200 bytes. Larger ones get lost more often, and more than 65507 bytes can't be sent at all.
 
-```gdscript title=any_port/any_port.spite entry
+```gdscript title=any_port/any_port.spite entry network
 var console = Console()
 
 var _port = 47444
@@ -452,7 +452,7 @@ Give it a certificate, and it works like a [`Tcp.Server`](#tcpserver).
 
 The server doesn't know who the client is. Let people log in if that matters.
 
-```gdscript title=no_certificate/no_certificate.spite entry
+```gdscript title=no_certificate/no_certificate.spite entry network
 var console = Console()
 
 var _port = 47446

@@ -1,0 +1,100 @@
+var written_functions = List<WrittenFunction>()
+var types = Dictionary<String, String>()
+var stem: String
+var text: String
+
+func SourceFile(starting_stem: String, starting_text: String) {
+    stem = starting_stem
+    text = starting_text.replace("\r", "")
+    _read()
+}
+
+func function_named(name: String): WrittenFunction? {
+    return written_functions.find_by_name(name)
+}
+
+func note_a_type(line: String, noted: Dictionary<String, String>) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("var ")
+    var sides = trimmed.replace("var ", "").split(" = ")
+    var left = "{sides.first}".split(": ")
+    var name = "{left.first}"
+    if left.count == 2 {
+        noted[name] = "{left[1]}"
+        return
+    }
+    fallback sides.count > 1
+    var value = "{sides[1]}"
+    fallback value.contains("(")
+    noted[name] = "{value.split("(").first}"
+}
+
+func note_the_parameters(written: WrittenFunction, noted: Dictionary<String, String>) {
+    var pieces = written.signature.replace("(", " ").replace(")", " ").replace(",", " ").split(" ")
+    var index = 0
+    while index + 1 < pieces.count {
+        var piece = "{pieces[index]}"
+        if piece.ends_with(":") {
+            noted[piece.replace(":", "")] = "{pieces[index + 1]}"
+        }
+        index = index + 1
+    }
+}
+
+func _read() {
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = "{lines[index]}"
+        if line.starts_with("func ") {
+            index = _read_a_function(lines, index)
+        } else if line.starts_with("var ") {
+            note_a_type(line, types)
+        }
+        index = index + 1
+    }
+}
+
+func _read_a_function(lines: List<String>, start: Integer): Integer {
+    var index = start
+    var written = "{lines[index]}"
+    if written.ends_with("(") {
+        var parameters = List<String>()
+        index = index + 1
+        while not "{lines[index]}".starts_with(")") {
+            parameters.append("{lines[index]}".trimmed)
+            index = index + 1
+        }
+        var joined = parameters.join(" ")
+        written = "{written}{joined}{lines[index]}".replace(",)", ")")
+    }
+    var signature = written.replace("func ", "").replace(" \{", "")
+    var name = "{signature.split("(").first}"
+    var place = "{stem}.{name}"
+    var found = WrittenFunction(name, signature, place)
+    written_functions.append(found)
+    if not written.ends_with("\{") {
+        return index
+    }
+    found.has_a_body = true
+    index = index + 1
+    while "{lines[index]}" != "}" {
+        var line = _without_texts("{lines[index]}")
+        found.lines.append(line)
+        index = index + 1
+    }
+    return index
+}
+
+func _without_texts(line: String): String {
+    var parts = line.replace("\\\"", "").split("\"")
+    var kept = List<String>()
+    var index = 0
+    while index < parts.count {
+        if index % 2 == 0 or "{parts[index]}".contains("\{") {
+            kept.append("{parts[index]}")
+        }
+        index = index + 1
+    }
+    return kept.join("\"")
+}
