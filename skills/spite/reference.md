@@ -711,7 +711,7 @@ its read is the error everywhere.
   value attribute the same way. Comparing keeps nothing alive.
 - `enum`, `union` and `type` declarations take no `=`, one entry per line, no commas:
 
-  ```gdscript
+  ```gdscript piece
   enum Job {
       'knight'
       'mage'
@@ -1892,7 +1892,7 @@ in a `cdylib`, Zig `export fn` in a dynamic library, Go `//export` with `-buildm
 - A C status or enum becomes a Spite enum the binding writes, with Spite names, each value mapped to its C number;
   the mapping is `if`s on the number ending in a bare `crash`, so a number it does not list halts at the boundary:
 
-  ```gdscript
+  ```gdscript piece
   func packing_of(code: Integer): Packing {
       if code == 0 {
           return 'packed'
