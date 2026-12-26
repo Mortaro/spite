@@ -3,7 +3,7 @@
 A class has two shapes:
 
 - **The written shape** is the class as its file declares it: these attributes, in this order, each a value of its own.
-- **The secret shape** is how the compiler really lays its objects out in memory. The programmer never sees it.
+- **The secret shape** is how the compiler really lays its objects out in memory. The moron never sees it.
 
 ```gdscript
 var across: Integer

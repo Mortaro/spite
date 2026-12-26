@@ -12,7 +12,7 @@ func DepthGains(starting_state: AllocationState) {
 func learn(register: Integer) {
     by_depth = List<Long>()
     by_depth.append(0)
-    var blocks = state.value_blocks[register]
+    var blocks = state.work.value_blocks[register]
     crash blocks.class == List<Integer>
     var index = 0
     while index < blocks.count {
@@ -36,7 +36,7 @@ func learn(register: Integer) {
 func add_the_uses(register: Integer, block_index: Integer) {
     var saved: Long = lives.weight_in(register, block_index)
     fallback saved > 0
-    var depth = state.depths[block_index]
+    var depth = state.work.depths[block_index]
     crash depth.class == Integer
     while by_depth.count <= depth {
         by_depth.append(0)
@@ -45,9 +45,9 @@ func add_the_uses(register: Integer, block_index: Integer) {
 }
 
 func take_off_the_moves(register: Integer, block_index: Integer) {
-    var depth = state.depths[block_index]
+    var depth = state.work.depths[block_index]
     var coming = state.predecessors[block_index]
-    var leaving = state.successors[block_index]
+    var leaving = state.work.successors[block_index]
     crash depth.class == Integer
     crash coming.class == List<Integer>
     crash leaving.class == List<Integer>
@@ -57,7 +57,7 @@ func take_off_the_moves(register: Integer, block_index: Integer) {
     var index = 0
     while is_live and index < coming.count {
         var predecessor = coming[index]
-        var depth_before = state.depths[predecessor]
+        var depth_before = state.work.depths[predecessor]
         crash depth_before.class == Integer
         add_between(depth + 1, depth_before, cost)
         index = index + 1
@@ -65,7 +65,7 @@ func take_off_the_moves(register: Integer, block_index: Integer) {
     index = 0
     while index < leaving.count {
         var successor = leaving[index]
-        var depth_after = state.depths[successor]
+        var depth_after = state.work.depths[successor]
         crash depth_after.class == Integer
         if depth_after > depth and lives.is_live_into(register, successor) {
             add_between(depth + 1, depth_after, cost)

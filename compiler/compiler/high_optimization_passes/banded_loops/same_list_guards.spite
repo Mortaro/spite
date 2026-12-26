@@ -1,0 +1,68 @@
+# ../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
+
+var loops: PositionLoops
+
+func SameListGuards(starting_loops: PositionLoops) {
+    loops = starting_loops
+}
+
+# ../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
+func guard_the_loose_lists(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    bands_name: String,
+    place: Compiler.Value,
+) {
+    var index = 0
+    while index < loops.loose_parted.loose_names.count {
+        var name = loops.loose_parted.loose_names[index]
+        var list_type = loops.loose_parted.loose_type_of(name)
+        var others = loops.loose_guards.copy()
+        if place.value_type.name == list_type.name {
+            others.append(place)
+        }
+        var later = index + 1
+        while later < loops.loose_parted.loose_names.count {
+            var other_name = loops.loose_parted.loose_names[later]
+            var other_type = loops.loose_parted.loose_type_of(other_name)
+            var other = loops.read(other_name, other_type)
+            others.append(other)
+            later = later + 1
+        }
+        var other_index = 0
+        while other_index < others.count {
+            var guarded_place = others[other_index]
+            if guarded_place.value_type.name == list_type.name {
+                var asking = loops.intrinsic_returning("_same_object$made", loops.boolean)
+                var loose = loops.read(name, list_type)
+                asking.arguments.append(loose)
+                var compared = loops.rebuilt(guarded_place)
+                asking.arguments.append(compared)
+                loops.one_band_when(block, bands_name, asking)
+            }
+            other_index = other_index + 1
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-pass-that-writes-its-own-number-reads-no-other-slot-of-its-list
+func guard_the_slot_list(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    bands_name: String,
+    place: Compiler.Value,
+) {
+    fallback not loops.slot_list.is_empty
+    var index = 0
+    while index < loops.loose_guards.count {
+        var guarded_place = loops.loose_guards[index]
+        if guarded_place.value_type.name == loops.slot_list {
+            var asking = loops.intrinsic_returning("_same_object$made", loops.boolean)
+            var walked = loops.rebuilt(place)
+            asking.arguments.append(walked)
+            var compared = loops.rebuilt(guarded_place)
+            asking.arguments.append(compared)
+            loops.one_band_when(block, bands_name, asking)
+        }
+        index = index + 1
+    }
+}

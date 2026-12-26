@@ -31,6 +31,8 @@ var shown_lines = ShownLines("")
 var full_texts = List<String>()
 var error_mark = ": error: "
 
+var _defaults_check = "the defaults of "
+
 # ../../documentation/architecture.md#a-failure-stops-its-own-check
 func start(starting_folder: String) {
     program_folder = starting_folder
@@ -54,6 +56,7 @@ func add(problem: Problem) {
     if problem.typed_line.is_empty {
         problem.typed_line = typed.shown_at(problem.file_path, problem.line)
     }
+    problem.is_in_the_defaults = builds_the_defaults
     problems.append(problem)
     fallback not fixes.has_fixed(problem.file_path, problem.line) and not printed_later.contains(running_check)
     show(problem)
@@ -139,7 +142,8 @@ func has_one_in_the_function_of(problem: Problem): Boolean {
     while index < problems.count {
         var earlier = problems[index]
         var is_the_same_place = earlier.file_path == problem.file_path and earlier.class_name == problem.class_name
-        if is_the_same_place and earlier.function_name == problem.function_name {
+        var is_beside_it = earlier.is_in_the_defaults == builds_the_defaults
+        if is_the_same_place and is_beside_it and earlier.function_name == problem.function_name {
             return true
         }
         index = index + 1
@@ -152,6 +156,14 @@ func add_a_gathered(problem: Problem) {
     add(problem)
 }
 
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func let_no_check_go_on() {
+    goes_on = false
+    answers_a_question = false
+    running_check = ""
+    builds_on = false
+}
+
 func start_a_check(check: String) {
     running_check = check
     builds_on = false
@@ -161,6 +173,15 @@ func start_a_check(check: String) {
 func start_a_building_check(check: String) {
     running_check = check
     builds_on = true
+}
+
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func get_builds_the_defaults(): Boolean {
+    return running_check.starts_with(_defaults_check)
+}
+
+func check_of_the_defaults(class_key: String): String {
+    return "{_defaults_check}{class_key}"
 }
 
 # ../../documentation/architecture.md#a-failure-stops-its-own-check

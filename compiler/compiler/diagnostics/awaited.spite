@@ -4,9 +4,12 @@ singleton
 
 var program = Program()
 var clock = Clock()
+var gathering = Gathering()
 
 var waiting_port = 0
 var stop_path = ""
+var memory = CompileMemory()
+var step = ""
 
 var _between_looks = 500
 var _looked_at = clock.now()
@@ -20,6 +23,17 @@ func look() {
     if is_told_to_stop() or is_left_alone() {
         program.exit(1)
     }
+    if memory.runs_out() {
+        tell_of_the_memory()
+    }
+}
+
+# ../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+func tell_of_the_memory() {
+    var validator = Validators.CommandLine.CompileMemory.Validator()
+    var answer = validator.check(step, memory.taken, memory.left, memory.beside_the_memory)
+    gathering.let_no_check_go_on()
+    answer.tell()
 }
 
 func is_told_to_stop(): Boolean {

@@ -139,13 +139,20 @@ errors: one two output: 0
 
 | Write | You get |
 |---|---|
-| `process.read_output_as_string()` | what it printed, or `null` if it didn't run or that isn't valid UTF-8 text |
+| `process.read_output_as_string()` | what it printed, or `null` if it didn't run or that isn't text (see [the console's text](#the-consoles-text)) |
 | `process.read_output_as_buffer()` | the same as bytes. `null` only if it didn't run |
 | `process.read_errors_as_string()`, `process.read_errors_as_buffer()` | what it printed as errors. `null` if you didn't set `keeps_errors_apart` |
 | `process.was_stopped` | whether the last `run` took longer than `time_limit`. What it had printed until then can still be read |
 
 The text ends as the program ended it, usually with a new line: `output.trimmed` takes that away. On Windows a line ends with two
 characters, `\r\n`. All of the output is kept in memory, with no limit.
+
+### The console's text
+
+What a program prints is read as UTF-8. On Windows many programs, `cmd`, `net` and `ipconfig` among them, print in the
+console's code page instead (850 on a Portuguese Windows, 437 on an English one), so a text that isn't UTF-8 is read in that
+code page. The whole of what it printed is read one way, so a letter that came in two pieces is still one letter. Bytes that
+are neither, or that hold a zero, give `null`; `read_output_as_buffer()` still has them. On Linux the text is UTF-8 or `null`.
 
 ```gdscript title=not_run_yet/not_run_yet.spite entry
 var console = Console()

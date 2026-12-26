@@ -31,7 +31,7 @@ func fuse_when_it_fits(instruction: Compiler.Instruction, following: Compiler.In
     if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and following.class == LowIntermediaryRepresentation.Instructions.Branch {
         var target = instruction.target
         var only_read_here = following.condition == target and answers.reading_count_of(target) == 1
-        var defined_once = state.definitions[target] == 1
+        var defined_once = state.work.definitions[target] == 1
         if only_read_here and defined_once and not answers.constant_of(target) and target >= state.function.parameter_count {
             state.fused[target] = true
         }
@@ -39,7 +39,7 @@ func fuse_when_it_fits(instruction: Compiler.Instruction, following: Compiler.In
     if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare and following.class == LowIntermediaryRepresentation.Instructions.Branch {
         var decimal_target = instruction.target
         var read_here = following.condition == decimal_target and answers.reading_count_of(decimal_target) == 1
-        var written_once = state.definitions[decimal_target] == 1 and decimal_target >= state.function.parameter_count
+        var written_once = state.work.definitions[decimal_target] == 1 and decimal_target >= state.function.parameter_count
         if read_here and written_once {
             state.fused[decimal_target] = true
         }
@@ -107,19 +107,19 @@ func note_a_rematerialised(
 ) {
     var target = loaded.target
     fallback loaded.is_invariant and target >= state.function.parameter_count and target < state.register_total
-    var count = state.definitions[target]
+    var count = state.work.definitions[target]
     var decimal_size = state.decimal_sizes[target]
     crash count.class == Integer
     crash decimal_size.class == Integer
     fallback count == 1 and decimal_size == 0
     state.rematerialised[target] = true
     state.rematerialised_labels[target] = label
-    state.rematerialised_blocks[target] = block_index
+    state.work.rematerialised_blocks[target] = block_index
 }
 
 func is_single(register: Integer): Boolean {
     fallback register >= state.function.parameter_count and not answers.constant_of(register)
-    return state.definitions[register] == 1 and state.readings[register] == 1
+    return state.work.definitions[register] == 1 and state.work.readings[register] == 1
 }
 
 func fold_the_address(block: LowIntermediaryRepresentation.LowBlock, using: Integer, address: Integer) {

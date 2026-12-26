@@ -18,6 +18,8 @@ var _standard_error = -12
 var _finished_waiting = 0
 var _alone_without_a_window = 134218240
 var _creates_a_unicode_environment = 1024
+var _utf8_code_page = 65001
+var _only_valid_bytes = 8
 var _plain_extensions = ".COM;.EXE;.BAT;.CMD"
 var _shell_characters = "()%!^\"<>&|"
 var _shell_commands = [
@@ -742,6 +744,40 @@ func _terminate_process(process: Long, exit_code: Integer) {
 
 func _wait_for_single_object(handle: Long, milliseconds: Integer): Integer {
     return kernel.wait_for_single_object(handle, milliseconds)
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#the-consoles-text
+func _console_text(bytes: Buffer): String? {
+    var as_utf8 = bytes.read_as_string()
+    if as_utf8.class == String {
+        return as_utf8
+    }
+    fallback not _holds_a_zero_byte(bytes)
+    var code_page = kernel._console_output_code_page()
+    if code_page == 0 {
+        code_page = kernel._oem_code_page()
+    }
+    fallback code_page != _utf8_code_page
+    var count = bytes.filled_bytes
+    var no_room: Long = 0
+    var characters = kernel._measured_wide_of_console_bytes(code_page, _only_valid_bytes, bytes, count, no_room, 0)
+    fallback characters > 0
+    var wide = Buffer(characters * 2)
+    var written = kernel._wide_of_console_bytes(code_page, _only_valid_bytes, bytes, count, wide, characters)
+    fallback written == characters
+    wide._take_written(written * 2)
+    return wide._read_wide_string_at(0, written)
+}
+
+func _holds_a_zero_byte(bytes: Buffer): Boolean {
+    var index = 0
+    while index < bytes.filled_bytes {
+        if bytes[index] == 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func _milliseconds_now(): Long {
